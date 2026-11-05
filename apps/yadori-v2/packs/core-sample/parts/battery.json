@@ -34,6 +34,11 @@
 					"value": "M8",
 					"unit": null,
 					"source": "sample"
+				},
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": null
 				}
 			}
 		},
@@ -44,7 +49,12 @@
 			"x": 50,
 			"y": 10,
 			"facts": {
-				"studSize": null
+				"studSize": null,
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": null
+				}
 			}
 		}
 	],

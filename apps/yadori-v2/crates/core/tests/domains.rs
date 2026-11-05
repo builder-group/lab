@@ -52,7 +52,7 @@ fn compatibility_comes_from_the_pack_data() {
     let analysis = analyze(&parse(&project), &[can_bus_pack()]);
     let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "can-bus-test.compatibility").unwrap();
     assert_eq!(finding.severity, Severity::Warning);
-    assert_eq!(finding.explanation, "Debug doesn't fit Debug.");
+    assert_eq!(finding.summary, "Debug doesn't fit Debug.");
 }
 
 #[test]
