@@ -280,20 +280,20 @@ Like a store. Search field first, then categories. Each result has a small drawi
 
 ## Art guide
 
-Part drawings are simplified, flat, recognisable technical illustrations. They do not try to look real. Each one is drawn from a reference image and the real dimensions, by a person or an agent working alone, with this guide as the only style reference. Style A, flat tone, is the recommended style.
+Part drawings are detailed, clean 2D product illustrations. You should recognise the actual product at a glance: its real colours, housing shape, terminals, vents, screws, display and label areas. They are stylised and not photographs, but they are rich rather than minimal. Each one is drawn from a reference image and the real dimensions, by a person or an agent working alone, with this guide as the only style reference. Style A, flat tone, is the base, raised to this detail level.
 
 ### The file
 
 - One SVG per part, in the pack's `art/` folder.
 - `viewBox="0 0 W H"` where W and H are the part's body width and height in millimetres. One unit is one millimetre, with the origin at the body's top-left.
-- No `width`, `height`, `transform` on the root, or scale wrappers. No text, logos, trademarks, gradients, filters, images, clip paths or external references.
+- No `width`, `height`, `transform` on the root, or scale wrappers. No text, logos, trademarks, filters, images or external references. Subtle linear gradients and clip paths are allowed where they make a form read, such as a cylinder or a rounded housing. Printed text on a label is suggested with thin bars.
 - No port positions. Ports live in the part's data.
-- Named layer groups, in drawing order, using `id`: `body`, then part-specific ones such as `head`, `bowl`, `motor`, `vents`, then `plate`, `terminals`, `barbs`, `lever`.
+- Named layer groups, in drawing order, using `id`: `body`, then part-specific ones such as `head`, `bowl`, `motor`, `vents`, then `plate`, `terminals`, `barbs`, `lever`, then `detail`. The `detail` group holds the finest shapes, and the canvas hides it when the part is very small on screen.
 - Brand and model are never in the SVG. The app draws them as live text from the part's data.
 
 ### Materials
 
-Every fill comes from this table. Each material has one base tone and one shade.
+Common materials come from this table so parts look related. Each material has a base tone and a shade, and a highlight or a third tone is fine where it adds form. A part's own real colours, read from its photo, are used as well: a blue inverter housing is blue, a red busbar base is red.
 
 | Material | Base | Shade | For |
 | --- | --- | --- | --- |
@@ -304,7 +304,7 @@ Every fill comes from this table. Each material has one base tone and one shade.
 | Label plate | `#F7F7F5` | `#E2E2DE` | Displays, label areas |
 | Accent | `#E9BE2A` | `#C79F16` | One thing that makes the part recognisable, such as a yellow lever |
 
-An accent may change hue only when it is a real, recognisable feature of the product. One accent per part, and no brand colours used as a whole body.
+Colours must be true to the product and slightly calmer than the photo, so the canvas stays composed. Connection colours are still the loudest thing where they run.
 
 ### Shape kit
 
@@ -316,17 +316,20 @@ Build with these shapes, sized in real millimetres, so that all parts look relat
 | Edge band | A shade rectangle along one edge, the only shading most parts need |
 | Vent or fin | A row of 8 mm bars with 12 mm gaps in the shade tone |
 | Terminal bar | Black housing bar with steel circles at the real terminal spacing |
-| Bolt or stud | A steel circle, no cross or thread |
+| Bolt or stud | Steel circles with a darker ring and a small highlight, with a nut or hex where visible |
+| Screw | A small dark circle with a slot, at the real corners |
+| Label or display | A plate with thin bars for text, and a darker inset for a screen |
+| LED | A small coloured circle where the product has one |
 | Barb | A brass or steel stub with 2 to 3 shade ribs across it |
 | Thread | A stub with 3 thin shade lines |
 | Cylinder | A rectangle with a shade band on one side, not a gradient |
 | Lever | A 16 mm rounded bar in accent, with a steel pivot circle |
 
-Shapes are `rect`, `circle` and simple `path` only. Aim for 10 to 40 shapes. A small plain part such as a brass tee needs fewer than 10.
+Use `rect`, `circle`, `ellipse`, `line` and `path`. Aim for 40 to 200 shapes on a device such as an inverter or charger, and 15 to 50 on a small part such as a brass tee. Reuse repeated shapes with `<use>` inside the file.
 
 ### Detail level
 
-At 50% zoom the silhouette and main parts must read. Draw what makes the part recognisable and what shows where things connect. Leave out screws that do not matter, printed text, cooling holes finer than 5 mm, reflections and textures. Details under about 2 mm do not belong.
+Viewed at about 120 px wide, a person who knows the product should name it. Zoomed in, it should reward looking: housing edges and bevels, terminals with their bolts, cable entries, vents and fins, screws, display, label areas, LEDs, buttons and mounting ears, each at its real position. Details down to about 1 mm belong, placed in the `detail` group. Leave out readable printed text, logos, photographic reflections and textures. Stay flat on: no perspective.
 
 ### From one photo to a finished SVG
 
@@ -334,28 +337,30 @@ At 50% zoom the silhouette and main parts must read. Draw what makes the part re
 2. **Choose the view.** Use the face with the connections, flat on, with no perspective. Correct for perspective if the photo is angled.
 3. **Set the view box.** Set it to the real width and height. Validation rejects a drawing that does not match the body.
 4. **Trace the silhouette.** Block in the outer shape with `rect` shapes in the main material. Do not auto-trace. Check that the outline alone is recognisable.
-5. **Add three to five features.** Use the shape kit, at real positions measured from the photo against the known size.
-6. **Assign materials.** Map each shape to a material from the table. Use two tones, plus shade only where it separates parts.
-7. **Add one accent if earned.**
+5. **Add every feature that identifies the product.** Use the shape kit, at real positions measured from the photo against the known size. Work from large forms to small.
+6. **Assign colours.** Read the product's real colours, then use materials from the table for steel, brass and the like. Add shade and highlight where they give form.
+7. **Add the fine details** to the `detail` group.
 8. **Name the layers** and remove anything unused.
-9. **Compare.** View it beside the photo at 100% and 25%. If it does not read at 25%, simplify. Do not add detail.
-10. **Run the pack check.** `yadori pack validate` checks view box against body, the palette, allowed elements and that no text is present.
+9. **Compare.** View it beside the photo at 100% and at 120 px wide. If you can't tell which product it is, add what's missing. If a detail just makes noise at the small size, move it to `detail`.
+10. **Run the pack check.** `yadori pack validate` checks view box against body, allowed elements and that no text is present.
 11. **Record the sidecar facts** in the part's data: `referenceImage`, the dimension source and date, and who drew it. Anything unconfirmed stays unknown.
 
 ### Examples of what a part needs
 
 | Part | Features |
 | --- | --- |
-| Inverter | Plastic body, vents, label plate, black terminal bar with steel studs |
-| DC-DC converter | Plastic body, label plate, terminal bar |
-| Pump on bracket | Steel bracket, black motor with fins, plastic head, brass barbs |
-| Brass tee | Brass arms, shade ribs for barbs |
-| Spin-down filter | Black head with brass ports, plastic bowl with a spin disc, drain |
-| Three-way ball valve | Brass body and arms, steel stem, yellow lever |
+| Inverter | Real housing colour with bevels, corner caps and screws, display inset, label bars, LEDs, vents, terminal strip with studs and cable entries |
+| DC-DC converter | Finned housing with slots, label bars, terminal block with screws, mounting ears |
+| Pump on bracket | Steel bracket with slots, motor with fins and cable, head with screws, port stubs |
+| Busbar | Base in its real colour, bar with evenly spaced bolts, nuts and rings, mounting holes |
+| Battery | Case with ribs, lid, terminal posts in red and black, label plate and handles where present |
+| Brass tee | Brass arms with hex flats, highlight, shade ribs for barbs |
+| Spin-down filter | Head with brass ports, clear bowl with mesh lines, spin disc, drain valve |
+| Three-way ball valve | Brass body with flats, steel stem and nut, yellow lever |
 
 ### Styles considered
 
-- **A Flat tone, chosen:** two tones per material, no outlines. Materials read at once and connection colours stay the loudest thing on the canvas.
+- **A Flat tone, chosen and raised in detail:** real colours and materials with no heavy outlines. Materials read at once, and products are recognisable at a glance.
 - **B Outline:** crisp when zoomed in, but outlines clog at fit zoom and compete with connections.
 - **C Stencil:** clear silhouettes, but heavy across hundreds of parts, and it hides materials.
 
