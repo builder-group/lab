@@ -1,0 +1,249 @@
+{
+	"id": "electrical-eu/victron-phoenix-12-800",
+	"name": "Victron Phoenix Inverter 12/800 VE.Direct",
+	"brand": "Victron Energy",
+	"model": "Inverter 12/800 230V VE.Direct SCHUKO, PIN121801200",
+	"category": "inverter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-VE.Direct-250W-1600W-230V-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/inverters/phoenix-inverter-vedirect-250va-800va"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 325.4,
+			"unit": "mm",
+			"source": "V-INV-DD"
+		},
+		"height": {
+			"value": 231.9,
+			"unit": "mm",
+			"source": "V-INV-DD"
+		},
+		"depth": {
+			"value": 96,
+			"unit": "mm",
+			"source": "V-INV-DD"
+		}
+	},
+	"art": "art/phoenix-inverter-800.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Inverter%20VE.Direct.png",
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 303.9236,
+			"y": 129.864,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "end face, same end as the AC outlet; offset not dimensioned",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"connection": {
+					"value": "screw terminal, 2 Nm",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 303.9236,
+			"y": 166.968,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "same end",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"connection": {
+					"value": "screw terminal, 2 Nm",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out",
+			"name": "AC-out",
+			"kind": "ac-power",
+			"x": 303.9236,
+			"y": 69.57,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "end face",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"connection": {
+					"value": "Schuko CEE 7/4 outlet",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "vedirect",
+			"name": "VE.Direct",
+			"kind": "ve-direct",
+			"x": 302.622,
+			"y": 104.355,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 312.38399999999996,
+			"y": 104.355,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-INV-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"ratings": {
+					"value": "12 V, 9.2-17 V. 800 W at 25 C, 650 W at 40 C, peak 1200 W for 15 s. Max efficiency 90 %. Zero load 8 W, ECO 1 W. IP21",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"minimumCable": {
+					"value": "16 mm2 at 0-1.5 m; 25 mm2 at 1.5-3 m; terminal takes up to 25 mm2",
+					"unit": null,
+					"source": "V-INV-M"
+				},
+				"protection": {
+					"value": "Internal 150 A 32 V MIDI, replaceable. Add a fuse or breaker near the battery if the cable exceeds 1.5 m; rating not stated",
+					"unit": null,
+					"source": "V-INV-M"
+				},
+				"mounting": {
+					"value": "Wall or floor flanges; holes 203.6 x 212.7 mm, slots R3.1",
+					"unit": null,
+					"source": "V-INV-DD"
+				},
+				"weight": {
+					"value": "5.5 kg",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"note": {
+					"value": "Datasheet and drawing disagree on length by 8.6 mm. The shop title says 650 W, which is the 40 C figure",
+					"unit": null,
+					"source": "V-INV-DS"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-INV-DS"
+				},
+				"continuousPower25C": {
+					"value": 800,
+					"unit": "W",
+					"source": "V-INV-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 233.66,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 233.66,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-INV-DD": {
+			"title": "Dimension drawing Inverter 12/800, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter-VE.Direct-12V-800VA.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-INV-DS": {
+			"title": "Inverter VE.Direct 250W-1600W 230V datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-VE.Direct-250W-1600W-230V-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-INV-M": {
+			"title": "Inverter VE.Direct, Smart and SUN manual (VE.Direct 230V HW15), Victron Energy, rev 02, 01/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

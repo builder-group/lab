@@ -1,0 +1,93 @@
+{
+	"id": "electrical-eu/surface-breaker-150a",
+	"name": "Surface-mount breaker 150 A",
+	"brand": null,
+	"model": null,
+	"category": "breaker",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/surface-breaker.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "line",
+			"name": "LINE",
+			"kind": "dc-power",
+			"x": 15.6,
+			"y": 8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "load",
+			"name": "LOAD",
+			"kind": "dc-power",
+			"x": 44.4,
+			"y": 8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"rating": {
+					"value": 150,
+					"unit": "A",
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 23,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

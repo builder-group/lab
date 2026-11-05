@@ -1,0 +1,130 @@
+{
+	"id": "electrical-eu/bluesea-187-7144",
+	"name": "Blue Sea 187-Series 100A",
+	"brand": "Blue Sea Systems",
+	"model": "187-Series Circuit Breaker, Surface Mount 100A, 7144",
+	"category": "breaker",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.bluesea.com/products/7144/187-Series_Circuit_Breaker_-_Surface_Mount_100A"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.bluesea.com/products/7144/187-Series_Circuit_Breaker_-_Surface_Mount_100A"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/surface-breaker.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "line",
+			"name": "LINE",
+			"kind": "dc-power",
+			"x": 15.6,
+			"y": 8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"connection": {
+					"value": "5/16 in-18 stud, 8.47 Nm second-hand",
+					"unit": null,
+					"source": "BS-7144"
+				}
+			}
+		},
+		{
+			"id": "load",
+			"name": "LOAD",
+			"kind": "dc-power",
+			"x": 44.4,
+			"y": 8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"connection": {
+					"value": "5/16 in-18 stud, 8.47 Nm second-hand",
+					"unit": null,
+					"source": "BS-7144"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"ratings": {
+					"value": "100 A. Max 48 V DC. Interrupting 5000 A at 14 V, 3000 A at 28 V, 1500 A at 48 V. -40 to +85 C, all second-hand",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"protection": {
+					"value": "itself a breaker",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"mounting": {
+					"value": "Surface mount",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"weight": {
+					"value": "0.26 kg second-hand",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"note": {
+					"value": "US maker, used here because it is common in van builds. Not a German rule source",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"rating": {
+					"value": 100,
+					"unit": "A",
+					"source": "BS-7144"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"BS-7144": {
+			"title": "187-Series Circuit Breaker Surface Mount 100A. bluesea.com returned 403; values come from the search tool's excerpt, Blue Sea Systems (second-hand)",
+			"link": "https://www.bluesea.com/products/7144/187-Series_Circuit_Breaker_-_Surface_Mount_100A",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -1,0 +1,250 @@
+{
+	"id": "water-eu/shurflo-4009-101-b32",
+	"name": "SHURflo 4009 Trail King II",
+	"brand": "SHURflo (Pentair)",
+	"model": "Trail King II 4009-101-B32, OEM 4009-101-A32",
+	"category": "pump",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4009-101-X32.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 206,
+			"unit": "mm",
+			"source": "PEN-4009"
+		},
+		"height": {
+			"value": 124.97,
+			"unit": "mm",
+			"source": "PEN-4009"
+		},
+		"depth": {
+			"value": 111,
+			"unit": "mm",
+			"source": "PEN-4009"
+		}
+	},
+	"art": "art/diaphragm-pump-black.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "fluid-fresh",
+			"x": 47.4886,
+			"y": 2,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionBasis": {
+					"value": "side",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"connection": {
+					"value": "1/2 in-14 NPSM male",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"threadSize": {
+					"value": "1/2 in-14",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"threadStandard": {
+					"value": "NPSM",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "PEN-4009"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "fluid-fresh",
+			"x": 47.4886,
+			"y": 122.97,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionBasis": {
+					"value": "opposite side, 124.97 mm from IN",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"connection": {
+					"value": "1/2 in-14 NPSM male",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"threadSize": {
+					"value": "1/2 in-14",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"threadStandard": {
+					"value": "NPSM",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "PEN-4009"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 166,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionBasis": {
+					"value": "pressure switch end",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"connection": {
+					"value": "flying lead red",
+					"unit": null,
+					"source": "PEN-4009"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 166,
+			"y": 121.97,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"positionBasis": {
+					"value": "motor end",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"connection": {
+					"value": "flying lead black",
+					"unit": null,
+					"source": "PEN-4009"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "pump",
+			"facts": {
+				"ratings": {
+					"value": "12 V DC, intermittent duty. 11.3 l/min open, 1.85 A; 3.89 l/min at 1.1 bar, 3.44 A; max 4.14 A. Shut-off 1.37 bar, restart 0.82 bar, bypass 1.86 bar. Inlet up to 2.0 bar. Liquid max 54 C",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"protection": {
+					"value": "5 A",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"mounting": {
+					"value": "Floor or wall feet; 64 and 73 mm spacings read at low resolution",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"weight": {
+					"value": "2.3 kg",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"note": {
+					"value": "Shut-off of 1.37 bar is still above the Truma Therme limit of 1.2 bar. The 'Trail King 7' sold in EU shops was not found as a datasheet",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"maxFlow": {
+					"value": 11.3,
+					"unit": "L/min",
+					"source": "PEN-4009"
+				},
+				"shutOffPressure": {
+					"value": 1.37,
+					"unit": "bar",
+					"source": "PEN-4009"
+				},
+				"restartPressure": {
+					"value": 0.82,
+					"unit": "bar",
+					"source": "PEN-4009"
+				},
+				"bypassPressure": {
+					"value": 1.86,
+					"unit": "bar",
+					"source": "PEN-4009"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "PEN-4009"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"PEN-4009": {
+			"title": "SHURflo Trail King II 4009-101-A32 [B32] technical data sheet, Pentair, Rev. 05/14",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4009-101-X32.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

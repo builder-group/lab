@@ -1,0 +1,128 @@
+{
+	"id": "electrical-eu/victron-orion-24-12-70",
+	"name": "Victron Orion 24/12-70",
+	"brand": "Victron Energy",
+	"model": "Orion 24/12-70",
+	"category": "dc-dc-converter",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/orion-24-12-70.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-pos",
+			"name": "IN+",
+			"kind": "dc-power",
+			"x": 11,
+			"y": 40.3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "common-neg",
+			"name": "Common -",
+			"kind": "dc-power",
+			"x": 11,
+			"y": 65,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "out-pos",
+			"name": "OUT+",
+			"kind": "dc-power",
+			"x": 11,
+			"y": 89.7,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "converter",
+			"facts": {
+				"inputVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "owner"
+				},
+				"outputVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"outputCurrent": {
+					"value": 70,
+					"unit": "A",
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 120,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

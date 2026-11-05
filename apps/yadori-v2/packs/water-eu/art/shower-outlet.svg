@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 70">
+	<defs>
+		<linearGradient id="shower-outlet-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C8084"/><stop offset="0.12" stop-color="#C9CDD0"/><stop offset="0.3" stop-color="#F4F6F7"/><stop offset="0.46" stop-color="#BFC3C7"/><stop offset="0.62" stop-color="#8D9195"/><stop offset="0.82" stop-color="#DADDDF"/><stop offset="1" stop-color="#74787C"/></linearGradient>
+		<linearGradient id="shower-outlet-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D6FB4"/><stop offset="0.3" stop-color="#57A7E2"/><stop offset="0.6" stop-color="#2C86CB"/><stop offset="1" stop-color="#155A96"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="29.5" width="48" height="18" rx="1" fill="url(#shower-outlet-g1)"/>
+	</g>
+	<g id="flange">
+		<ellipse cx="51" cy="38.5" rx="8" ry="26" fill="#8F8F89"/>
+		<ellipse cx="51" cy="38.5" rx="7.2" ry="25" fill="#E3E5E6"/>
+		<ellipse cx="51" cy="38.5" rx="3.6" ry="14" fill="#3C3E41"/>
+	</g>
+	<g id="cap">
+		<path d="M55 18.5L61 4Q69 0 73 6L67 26.5Z" fill="#232322"/>
+		<path d="M57 19.5L62 6Q67 3 70 8L65 25.5Z" fill="#4A4A47"/>
+	</g>
+	<g id="connector">
+		<rect x="84" y="31.5" width="7.5" height="14" rx="1" fill="#2E9F58"/>
+		<rect x="85" y="31.5" width="2" height="14" fill="#52C07B"/>
+		<rect x="91.5" y="30" width="37.5" height="17" rx="1.4" fill="url(#shower-outlet-g2)"/>
+		<rect x="94.5" y="30" width="1" height="17" fill="#155A96" opacity="0.55"/>
+		<rect x="101.25" y="30" width="1" height="17" fill="#155A96" opacity="0.55"/>
+		<rect x="108" y="30" width="1" height="17" fill="#155A96" opacity="0.55"/>
+		<rect x="114.75" y="30" width="1" height="17" fill="#155A96" opacity="0.55"/>
+		<rect x="121.5" y="30" width="1" height="17" fill="#155A96" opacity="0.55"/>
+		<rect x="129" y="27.5" width="19.5" height="22" rx="2" fill="url(#shower-outlet-g2)"/>
+		<ellipse cx="147" cy="38.5" rx="2.6" ry="8" fill="#155A96"/>
+	</g>
+	<g id="detail">
+		<rect x="2" y="32.5" width="45" height="0.8" fill="#FFFFFF" opacity="0.5"/>
+		<rect x="132" y="27.5" width="0.7" height="22" fill="#155A96" opacity="0.5"/>
+		<rect x="136" y="27.5" width="0.7" height="22" fill="#155A96" opacity="0.5"/>
+		<rect x="140" y="27.5" width="0.7" height="22" fill="#155A96" opacity="0.5"/>
+	</g>
+</svg>

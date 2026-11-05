@@ -1,0 +1,58 @@
+{
+	"id": "electrical-eu/solar-cable-6",
+	"name": "Solar cable H1Z2Z2-K 6 mm2",
+	"brand": null,
+	"model": null,
+	"category": "cable",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "cable",
+		"rollLengths": [
+			10,
+			50,
+			100
+		],
+		"facts": {
+			"crossSection": {
+				"value": 6,
+				"unit": "mm2",
+				"source": "pv"
+			},
+			"cableType": {
+				"value": "H1Z2Z2-K",
+				"unit": null,
+				"source": "pv"
+			},
+			"standard": {
+				"value": "EN 50618",
+				"unit": null,
+				"source": "pv"
+			},
+			"outerDiameter": null,
+			"carries": {
+				"value": [
+					"dc-power"
+				],
+				"unit": null,
+				"source": "pv"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"pv": {
+			"title": "Hornbach Solarkabel listing, roll lengths (second-hand)",
+			"link": "https://www.hornbach.de/s/Solarkabel",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

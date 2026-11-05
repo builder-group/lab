@@ -1,0 +1,96 @@
+{
+	"id": "water-eu/check-valve-34-npt",
+	"name": "Check valve 3/4\" NPT",
+	"brand": null,
+	"model": null,
+	"category": "valve",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/foot-check-valve.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "out",
+			"name": "Top",
+			"kind": "fluid-fresh",
+			"x": 20,
+			"y": 2,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"threadSize": {
+					"value": "3/4 in",
+					"unit": null,
+					"source": "owner"
+				},
+				"threadStandard": {
+					"value": "NPT",
+					"unit": null,
+					"source": "owner"
+				},
+				"gender": null
+			}
+		},
+		{
+			"id": "in",
+			"name": "Strainer",
+			"kind": "fluid-fresh",
+			"x": 20,
+			"y": 82,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "valve",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 9,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

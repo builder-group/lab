@@ -1,0 +1,203 @@
+{
+	"id": "electrical-eu/votronic-pb-1230-smt",
+	"name": "Votronic Pb 1230 SMT 2B",
+	"brand": "Votronic",
+	"model": "Automatic Charger Pb 1230 SMT 2B, Art. 3114",
+	"category": "charger",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.votronic.de/download/103/produktbroschueren/20021/broschuere-ladetechnik2025_low.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.votronic.de/en/charging-technology/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 228,
+			"unit": "mm",
+			"source": "VT-LADE"
+		},
+		"height": {
+			"value": 74,
+			"unit": "mm",
+			"source": "VT-LADE"
+		},
+		"depth": {
+			"value": 139,
+			"unit": "mm",
+			"source": "VT-LADE"
+		}
+	},
+	"art": "art/votronic-pb-1230.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "batt-1-pos",
+			"name": "Batt-1+",
+			"kind": "dc-power",
+			"x": 53.2,
+			"y": 53.150000000000006,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-LADE"
+				}
+			}
+		},
+		{
+			"id": "batt-s",
+			"name": "Batt-S",
+			"kind": "dc-power",
+			"x": 114.0,
+			"y": 53.150000000000006,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-LADE"
+				}
+			}
+		},
+		{
+			"id": "batt-neg",
+			"name": "Batt-",
+			"kind": "dc-power",
+			"x": 174.8,
+			"y": 53.150000000000006,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-LADE"
+				}
+			}
+		},
+		{
+			"id": "ac-in",
+			"name": "AC-in",
+			"kind": "ac-power",
+			"x": 6.84,
+			"y": 22.2,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"connection": {
+					"value": "mains cable, in the scope of delivery",
+					"unit": null,
+					"source": "VT-LADE"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"ratings": {
+					"value": "12 V, 30 A main, secondary output S 12 V 3 A. Battery 75-350 Ah. Mains 110 or 230 V AC, max 490 W",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"mounting": {
+					"value": "Flanges included in the published size; hole pattern unknown",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"weight": {
+					"value": "1.35 kg",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"note": {
+					"value": "Published as L x W x H, excluding connections; how it sits when mounted is unknown",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "VT-LADE"
+				},
+				"chargeCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "VT-LADE"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 327.77,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 327.77,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"VT-LADE": {
+			"title": "Broschuere Ladetechnik 2025, Votronic, August 2025",
+			"link": "https://www.votronic.de/download/103/produktbroschueren/20021/broschuere-ladetechnik2025_low.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -1,0 +1,109 @@
+{
+	"id": "water-eu/mixing-valve-round",
+	"name": "Shower mixing valve",
+	"brand": null,
+	"model": null,
+	"category": "valve",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mixing-valve-round.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "cold",
+			"name": "Cold",
+			"kind": "fluid-fresh",
+			"x": 8,
+			"y": 55,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "hot",
+			"name": "Hot",
+			"kind": "fluid-hot",
+			"x": 102,
+			"y": 55,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "mixed",
+			"name": "Mixed",
+			"kind": "fluid-mixed",
+			"x": 55,
+			"y": 102,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "valve",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 100,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

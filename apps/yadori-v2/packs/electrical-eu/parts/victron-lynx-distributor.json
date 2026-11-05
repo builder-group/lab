@@ -1,0 +1,490 @@
+{
+	"id": "electrical-eu/victron-lynx-distributor",
+	"name": "Victron Lynx Distributor",
+	"brand": "Victron Energy",
+	"model": "Lynx Distributor, LYN060102000 (M8)",
+	"category": "busbar",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Lynx_Distributor/24531-Lynx_Distributor_Manual-pdf-en.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/lynx-distributor"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 288,
+			"unit": "mm",
+			"source": "V-LYN-DD"
+		},
+		"height": {
+			"value": 168.8,
+			"unit": "mm",
+			"source": "V-LYN-DD"
+		},
+		"depth": {
+			"value": 77.5,
+			"unit": "mm",
+			"source": "V-LYN-DD"
+		}
+	},
+	"art": "art/lynx-distributor.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Lynx%20distributor.png",
+	"ports": [
+		{
+			"id": "bus-pos-left",
+			"name": "Bus+ left",
+			"kind": "dc-power",
+			"x": 12.24,
+			"y": 43.888000000000005,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "left and right ends, 87 mm apart with Bus-",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "busbar tab, hole Ø 8.8 on the M8 version",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "bus-pos-right",
+			"name": "Bus+ right",
+			"kind": "dc-power",
+			"x": 275.76,
+			"y": 43.888000000000005,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "left and right ends, 87 mm apart with Bus-",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "busbar tab, hole Ø 8.8 on the M8 version",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "bus-left",
+			"name": "Bus- left",
+			"kind": "dc-power",
+			"x": 12.24,
+			"y": 114.78400000000002,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "left and right ends, 87 mm apart with Bus+",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "busbar tab, hole Ø 8.8 on the M8 version",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "bus-right",
+			"name": "Bus- right",
+			"kind": "dc-power",
+			"x": 275.76,
+			"y": 114.78400000000002,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "left and right ends, 87 mm apart with Bus+",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "busbar tab, hole Ø 8.8 on the M8 version",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "out-1",
+			"name": "Out 1",
+			"kind": "dc-power",
+			"x": 45.9936,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; 4 circuits",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 fuse stud, fused",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "out-2",
+			"name": "Out 2",
+			"kind": "dc-power",
+			"x": 98.5824,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; 4 circuits",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 fuse stud, fused",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "out-3",
+			"name": "Out 3",
+			"kind": "dc-power",
+			"x": 165.51359999999997,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; 4 circuits",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 fuse stud, fused",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "out-4",
+			"name": "Out 4",
+			"kind": "dc-power",
+			"x": 218.1024,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; 4 circuits",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 fuse stud, fused",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "neg-1",
+			"name": "Neg 1",
+			"kind": "dc-power",
+			"x": 69.8976,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; four connections per the manual",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "neg-2",
+			"name": "Neg 2",
+			"kind": "dc-power",
+			"x": 122.48639999999999,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; four connections per the manual",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "neg-3",
+			"name": "Neg 3",
+			"kind": "dc-power",
+			"x": 189.41759999999996,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; four connections per the manual",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "neg-4",
+			"name": "Neg 4",
+			"kind": "dc-power",
+			"x": 242.00639999999999,
+			"y": 160.8,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"positionBasis": {
+					"value": "front face, cable boots; four connections per the manual",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYN-DD"
+				}
+			}
+		},
+		{
+			"id": "ground",
+			"name": "Ground",
+			"kind": "chassis-earth",
+			"x": 144.0,
+			"y": 162.8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYN-M"
+				}
+			}
+		},
+		{
+			"id": "rj10",
+			"name": "RJ10",
+			"kind": "rj10-link",
+			"x": 251.56799999999998,
+			"y": 16.880000000000003,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"connection": {
+					"value": "RJ10, 40 cm cable",
+					"unit": null,
+					"source": "V-LYN-M"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {
+				"ratings": {
+					"value": "9-60 V DC; 12, 24 or 48 V systems. 1000 A DC continuous. Draw up to 100 mA, with LEDs lit. Tinned copper bar 8 x 30 mm",
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"minimumCable": {
+					"value": "Depends on the circuit",
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"protection": {
+					"value": "4 MEGA fuses per circuit, purchased separately; place all 4, dummy in unused circuits",
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"mounting": {
+					"value": "Surface. 2 x 6.5 mm holes, 190 mm apart; 2 slots, 178 mm apart",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"weight": {
+					"value": "2.2 kg",
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"note": {
+					"value": "M8 and M10 refer to the busbar joints. The fuse and cable connections are always M8",
+					"unit": null,
+					"source": "V-LYN-M"
+				},
+				"rating": {
+					"value": 1000,
+					"unit": "A",
+					"source": "V-LYN-M"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"V-LYN-DD": {
+			"title": "Dimension drawing Lynx Distributor (M8 busbar, LYN060102000), Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Lynx-Distributor.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-LYN-M": {
+			"title": "Lynx Distributor manual, Victron Energy, rev 05, 10/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Lynx_Distributor/24531-Lynx_Distributor_Manual-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

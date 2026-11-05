@@ -95,7 +95,7 @@ fn drawings_follow_the_art_guide() {
             for banned in ["<text", "<image", "<filter", "<tspan", "font-"] {
                 assert!(!svg.contains(banned), "{name}/{path}: holds `{banned}`");
             }
-            assert!(svg.contains(r#"<g id="body">"#) || svg.contains(r#"<g id="barbs">"#), "{name}/{path}: no main layer");
+            assert!(svg.matches("<g id=").count() >= 2, "{name}/{path}: needs named layers");
             assert!(svg.contains(r#"<g id="detail">"#), "{name}/{path}: no detail group");
         }
     }

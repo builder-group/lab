@@ -1,0 +1,253 @@
+{
+	"id": "electrical-eu/victron-multiplus-12-3000-120",
+	"name": "Victron MultiPlus 12/3000/120",
+	"brand": "Victron Energy",
+	"model": "MultiPlus 12/3000/120 230V",
+	"category": "inverter-charger",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-inverter-charger-800VA-5kVA-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/inverters-chargers/multiplus-12v-24v-48v-800va-3kva"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 295,
+			"unit": "mm",
+			"source": "V-MP-DS"
+		},
+		"height": {
+			"value": 364,
+			"unit": "mm",
+			"source": "V-MP-DS"
+		},
+		"depth": {
+			"value": 221,
+			"unit": "mm",
+			"source": "V-MP-DS"
+		}
+	},
+	"art": "art/multiplus-classic.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/documents/MultiPlus-12-3000-120-50_front_300dpi.jpg",
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 70.8,
+			"y": 353.08,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"connection": {
+					"value": "2 x stud M8",
+					"unit": null,
+					"source": "V-MP-DS"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 106.2,
+			"y": 353.08,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"connection": {
+					"value": "2 x stud M8",
+					"unit": null,
+					"source": "V-MP-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-in",
+			"name": "AC-in",
+			"kind": "ac-power",
+			"x": 147.5,
+			"y": 353.08,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"connection": {
+					"value": "screw terminals 13 mm2",
+					"unit": null,
+					"source": "V-MP-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out-1",
+			"name": "AC-out-1",
+			"kind": "ac-power",
+			"x": 185.85,
+			"y": 353.08,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"connection": {
+					"value": "screw terminals 13 mm2",
+					"unit": null,
+					"source": "V-MP-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out-2",
+			"name": "AC-out-2",
+			"kind": "ac-power",
+			"x": 212.4,
+			"y": 353.08,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "V-MP-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-MP-M"
+				}
+			}
+		},
+		{
+			"id": "vebus",
+			"name": "VE.Bus",
+			"kind": "ve-bus",
+			"x": 241.89999999999998,
+			"y": 353.08,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-MP-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"ratings": {
+					"value": "12 V, 9.5-17 V DC, 250 A DC input current. 3000 VA, 2400 W at 25 C, 2200 W at 40 C, 1700 W at 65 C, peak 6000 W. Charge 120 A. Zero load 20 W. IP20",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"minimumCable": {
+					"value": "2 x 50 mm2 at 0-5 m; 2 x 70 mm2 at 5-10 m",
+					"unit": null,
+					"source": "V-MP-M"
+				},
+				"protection": {
+					"value": "DC fuse 400 A . AC input breaker at most 16 A or 50 A by variant",
+					"unit": null,
+					"source": "V-MP-M"
+				},
+				"weight": {
+					"value": "18 kg",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-MP-DS"
+				},
+				"chargeCurrent": {
+					"value": 120,
+					"unit": "A",
+					"source": "V-MP-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"V-MP-DS": {
+			"title": "MultiPlus inverter/charger 800VA-5kVA datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-inverter-charger-800VA-5kVA-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-MP-M": {
+			"title": "MultiPlus 3k 230V manual, firmware xxxx4xx, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-3k-230V-16A-50A-(firmware-xxxx4xx)-EN-NL-FR-DE-ES-SE.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

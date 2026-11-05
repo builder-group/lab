@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 130">
+	<g id="terminals">
+		<rect x="17" y="0" width="14" height="15" rx="1.6" fill="#2F2F2D"/>
+		<rect x="18.4" y="3" width="11.2" height="12" rx="1" fill="#4A4A47"/>
+		<rect x="20.6" y="1" width="6.8" height="4.4" rx="0.6" fill="#62625E"/>
+		<rect x="17" y="115" width="14" height="15" rx="1.6" fill="#2F2F2D"/>
+		<rect x="18.4" y="115" width="11.2" height="12" rx="1" fill="#4A4A47"/>
+		<rect x="20.6" y="124" width="6.8" height="4.4" rx="0.6" fill="#62625E"/>
+		<rect x="49" y="0" width="14" height="15" rx="1.6" fill="#2F2F2D"/>
+		<rect x="50.4" y="3" width="11.2" height="12" rx="1" fill="#4A4A47"/>
+		<rect x="52.6" y="1" width="6.8" height="4.4" rx="0.6" fill="#62625E"/>
+		<rect x="49" y="115" width="14" height="15" rx="1.6" fill="#2F2F2D"/>
+		<rect x="50.4" y="115" width="11.2" height="12" rx="1" fill="#4A4A47"/>
+		<rect x="52.6" y="124" width="6.8" height="4.4" rx="0.6" fill="#62625E"/>
+	</g>
+	<g id="body">
+		<rect x="2" y="12" width="76" height="106" rx="4" fill="#CFCFCA"/>
+		<rect x="2.6" y="12.6" width="74.8" height="104.8" rx="3.6" fill="#ECECE8"/>
+		<rect x="4" y="13.4" width="72" height="2" rx="1" fill="#F6F6F3"/>
+		<rect x="8" y="101.4" width="64" height="1" fill="#CFCFCA"/>
+	</g>
+	<g id="screws">
+		<circle cx="8" cy="19" r="3" fill="#6E6E6A"/>
+		<circle cx="8" cy="19" r="2.52" fill="#B8B8B3"/>
+		<line x1="6.48" y1="17.93" x2="9.52" y2="20.07" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+		<line x1="9.07" y1="17.48" x2="6.93" y2="20.52" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+		<circle cx="72" cy="19" r="3" fill="#6E6E6A"/>
+		<circle cx="72" cy="19" r="2.52" fill="#B8B8B3"/>
+		<line x1="70.48" y1="17.93" x2="73.52" y2="20.07" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+		<line x1="73.07" y1="17.48" x2="70.93" y2="20.52" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+		<circle cx="8" cy="111" r="3" fill="#6E6E6A"/>
+		<circle cx="8" cy="111" r="2.52" fill="#B8B8B3"/>
+		<line x1="6.48" y1="109.93" x2="9.52" y2="112.07" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+		<line x1="9.07" y1="109.48" x2="6.93" y2="112.52" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+		<circle cx="72" cy="111" r="3" fill="#6E6E6A"/>
+		<circle cx="72" cy="111" r="2.52" fill="#B8B8B3"/>
+		<line x1="70.48" y1="109.93" x2="73.52" y2="112.07" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+		<line x1="73.07" y1="109.48" x2="70.93" y2="112.52" stroke="#6E6E6A" stroke-width="0.78" stroke-linecap="round"/>
+	</g>
+	<g id="knob">
+		<circle cx="40" cy="61.1" r="21" fill="#CFCFCA"/>
+		<circle cx="40" cy="61.1" r="20" fill="#F6F6F3"/>
+		<circle cx="40" cy="61.1" r="16.4" fill="#232322"/>
+		<circle cx="40" cy="61.1" r="15.2" fill="#4A4A47"/>
+		<rect x="24.4" y="58.3" width="31.2" height="5.6" rx="1" fill="#A23522"/>
+		<rect x="24.4" y="58.3" width="31.2" height="3.6" rx="1" fill="#C8452F"/>
+		<circle cx="40" cy="61.1" r="3" fill="#62625E"/>
+	</g>
+	<g id="plate">
+		<rect x="20.8" y="24.7" width="38.4" height="4.55" rx="0.6" fill="#62625E"/>
+		<rect x="25.6" y="30.55" width="28.8" height="2.08" rx="0.5" fill="#62625E"/>
+	</g>
+	<g id="detail">
+		<path d="M22 48.1A22 22 0 0 1 42 38.5" fill="none" stroke="#62625E" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"/>
+		<rect x="42" y="37.1" width="8" height="1" rx="0.5" fill="#62625E"/>
+		<rect x="14" y="61.6" width="5" height="1" rx="0.5" fill="#62625E"/>
+		<rect x="10" y="105.3" width="24" height="1" rx="0.5" fill="#62625E"/>
+		<rect x="10" y="107.5" width="19.2" height="1" rx="0.5" fill="#62625E"/>
+		<rect x="48" y="105.3" width="19.2" height="3.6" rx="0.5" fill="#62625E"/>
+	</g>
+</svg>

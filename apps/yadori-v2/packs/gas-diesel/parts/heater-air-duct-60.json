@@ -1,0 +1,48 @@
+{
+	"id": "gas-diesel/heater-air-duct-60",
+	"name": "Heater air duct 60 mm",
+	"brand": null,
+	"model": null,
+	"category": "hose",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"sizeBasis": {
+				"value": "inner-diameter",
+				"unit": null,
+				"source": "manual"
+			},
+			"bore": {
+				"value": 60,
+				"unit": "mm",
+				"source": "manual"
+			},
+			"carries": {
+				"value": [
+					"air"
+				],
+				"unit": null,
+				"source": "manual"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"manual": {
+			"title": "Autoterm Air heaters installation manual, 2023",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

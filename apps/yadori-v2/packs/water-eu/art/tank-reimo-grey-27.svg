@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 560">
+	<g id="body">
+		<path d="M30 0H840L940 90V530Q940 560 910 560H30Q0 560 0 530V30Q0 0 30 0Z" fill="#191918"/>
+		<path d="M30 0H840L940 90V530Q940 560 910 560H30Q0 560 0 530V30Q0 0 30 0Z" fill="#303030" transform="translate(6 5)" opacity="0.95"/>
+	</g>
+	<g id="ribs">
+		<rect x="40" y="70" width="700" height="16" rx="8" fill="#454544"/>
+		<rect x="40" y="80" width="700" height="6" rx="3" fill="#141413"/>
+		<rect x="40" y="160" width="760" height="16" rx="8" fill="#454544"/>
+		<rect x="40" y="170" width="760" height="6" rx="3" fill="#141413"/>
+		<rect x="40" y="250" width="760" height="16" rx="8" fill="#454544"/>
+		<rect x="40" y="260" width="760" height="6" rx="3" fill="#141413"/>
+		<rect x="40" y="340" width="760" height="16" rx="8" fill="#454544"/>
+		<rect x="40" y="350" width="760" height="6" rx="3" fill="#141413"/>
+		<rect x="40" y="430" width="760" height="16" rx="8" fill="#454544"/>
+		<rect x="40" y="440" width="760" height="6" rx="3" fill="#141413"/>
+		<rect x="582.8" y="30" width="14" height="500" rx="7" fill="#454544"/>
+	</g>
+	<g id="terminals">
+		<rect x="820" y="516" width="40" height="44" rx="4" fill="#4A4A47"/>
+		<rect x="740" y="520" width="60" height="40" rx="4" fill="#4A4A47"/>
+		<rect x="740" y="520" width="60" height="8" rx="4" fill="#62625E"/>
+	</g>
+	<g id="detail">
+		<rect x="120" y="336" width="120" height="44" rx="4" fill="#3D3D3C"/>
+		<rect x="134" y="346" width="90" height="6" rx="3" fill="#6A6A66"/>
+		<rect x="134" y="358" width="60" height="6" rx="3" fill="#6A6A66"/>
+	</g>
+</svg>

@@ -1,0 +1,100 @@
+{
+	"id": "water-eu/l-port-valve",
+	"name": "L-port three-way valve",
+	"brand": null,
+	"model": null,
+	"category": "valve",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/l-port-valve.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "left",
+			"name": "Port 1",
+			"kind": "fluid-fresh",
+			"x": 10.799999999999997,
+			"y": 74.4,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "right",
+			"name": "Port 2",
+			"kind": "fluid-fresh",
+			"x": 94.8,
+			"y": 74.4,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "stem",
+			"name": "Common",
+			"kind": "fluid-fresh",
+			"x": 52.8,
+			"y": 118,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "valve",
+			"facts": {
+				"portType": {
+					"value": "L-port",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 20,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

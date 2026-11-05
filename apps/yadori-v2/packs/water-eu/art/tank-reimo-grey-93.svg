@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 915">
+	<g id="body">
+		<rect x="0" y="0" width="950" height="915" rx="26" fill="#C8C8C2"/>
+		<rect x="6" y="5" width="938" height="903" rx="22" fill="#ECECE8"/>
+		<rect x="20" y="14" width="910" height="14" rx="7" fill="#F6F6F3"/>
+		<rect x="60" y="60" width="140" height="170" rx="8" fill="#CFCFC9"/>
+		<rect x="66" y="66" width="128" height="158" rx="6" fill="#F5F5F1"/>
+		<rect x="750" y="60" width="140" height="170" rx="8" fill="#CFCFC9"/>
+		<rect x="756" y="66" width="128" height="158" rx="6" fill="#F5F5F1"/>
+		<rect x="60" y="685" width="140" height="170" rx="8" fill="#CFCFC9"/>
+		<rect x="66" y="691" width="128" height="158" rx="6" fill="#F5F5F1"/>
+		<rect x="750" y="685" width="140" height="170" rx="8" fill="#CFCFC9"/>
+		<rect x="756" y="691" width="128" height="158" rx="6" fill="#F5F5F1"/>
+		<circle cx="475" cy="256.2" r="64" fill="#CFCFC9"/>
+		<circle cx="475" cy="256.2" r="56" fill="#FFFFFF"/>
+		<circle cx="475" cy="658.8" r="64" fill="#CFCFC9"/>
+		<circle cx="475" cy="658.8" r="56" fill="#FFFFFF"/>
+	</g>
+	<g id="caps">
+		<circle cx="285" cy="457.5" r="88" fill="#8E2A1B"/>
+		<circle cx="285" cy="457.5" r="78" fill="#C8452F"/>
+		<circle cx="285" cy="457.5" r="34" fill="#8E2A1B"/>
+		<line x1="285" y1="479.5" x2="285" y2="525.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="265.95" y1="446.5" x2="226.11" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="304.05" y1="446.5" x2="343.89" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<circle cx="665" cy="457.5" r="88" fill="#8E2A1B"/>
+		<circle cx="665" cy="457.5" r="78" fill="#C8452F"/>
+		<circle cx="665" cy="457.5" r="34" fill="#8E2A1B"/>
+		<line x1="665" y1="479.5" x2="665" y2="525.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="645.95" y1="446.5" x2="606.11" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="684.05" y1="446.5" x2="723.89" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+	</g>
+	<g id="detail">
+		<rect x="361" y="54.9" width="228" height="8" rx="4" fill="#CFCFCA"/>
+		<rect x="361" y="841.8" width="228" height="8" rx="4" fill="#CFCFCA"/>
+	</g>
+</svg>

@@ -1,0 +1,277 @@
+{
+	"id": "water-eu/truma-combi-d",
+	"name": "Truma Combi D",
+	"brand": "Truma",
+	"model": "Combi D",
+	"category": "boiler",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/diesel-combi-heater.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "fluid-fresh",
+			"x": 150,
+			"y": 290,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "hot-out",
+			"name": "Hot out",
+			"kind": "fluid-hot",
+			"x": 210,
+			"y": 290,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "drain",
+			"name": "Frost drain",
+			"kind": "fluid-grey",
+			"x": 270,
+			"y": 290,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "diesel",
+			"name": "Diesel",
+			"kind": "diesel",
+			"x": 460,
+			"y": 280,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"kind": "exhaust",
+			"x": 480,
+			"y": 150,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "combustion-air",
+			"name": "Combustion air",
+			"kind": "air",
+			"x": 480,
+			"y": 190,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "air-out-1",
+			"name": "Warm air 1",
+			"kind": "air",
+			"x": 5,
+			"y": 112,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "air-out-2",
+			"name": "Warm air 2",
+			"kind": "air",
+			"x": 5,
+			"y": 208,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "12 V +",
+			"kind": "dc-power",
+			"x": 315,
+			"y": 100,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "12 V -",
+			"kind": "dc-power",
+			"x": 330,
+			"y": 118,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "boiler",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 3100,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

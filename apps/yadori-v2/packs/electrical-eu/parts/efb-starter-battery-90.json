@@ -1,0 +1,98 @@
+{
+	"id": "electrical-eu/efb-starter-battery-90",
+	"name": "EFB starter battery 12V 90Ah",
+	"brand": null,
+	"model": null,
+	"category": "battery",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/efb-starter-battery.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 34.75,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 243.25,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"capacity": {
+					"value": 90,
+					"unit": "Ah",
+					"source": "owner"
+				},
+				"coldCranking": {
+					"value": "800 A EN, as printed on the owner's photo",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

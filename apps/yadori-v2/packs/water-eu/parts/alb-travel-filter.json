@@ -1,0 +1,163 @@
+{
+	"id": "water-eu/alb-travel-filter",
+	"name": "Alb TRAVEL filter",
+	"brand": "Alb Filter (Blaufaktor)",
+	"model": "TRAVEL set, ACTIVE, NANO or FUSION",
+	"category": "filter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://shop.grueneperlen.com/media/pdf/aa/c3/66/Bedienungsanleitung_ALB_MOBIL-TRAVEL_DE.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 69,
+			"unit": "mm",
+			"source": "ALB"
+		},
+		"height": null,
+		"depth": {
+			"value": 69,
+			"unit": "mm",
+			"source": "ALB"
+		}
+	},
+	"art": "art/cylinder-water-filter.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "fluid-fresh",
+			"x": 34.5,
+			"y": 2,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "ALB"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ALB"
+				},
+				"positionBasis": {
+					"value": "top cap",
+					"unit": null,
+					"source": "ALB"
+				},
+				"connection": {
+					"value": "1/2 in female thread",
+					"unit": null,
+					"source": "ALB"
+				},
+				"threadSize": {
+					"value": "1/2 in",
+					"unit": null,
+					"source": "ALB"
+				},
+				"gender": {
+					"value": "female",
+					"unit": null,
+					"source": "ALB"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "fluid-fresh",
+			"x": 34.5,
+			"y": 208,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "ALB"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ALB"
+				},
+				"positionBasis": {
+					"value": "bottom cap",
+					"unit": null,
+					"source": "ALB"
+				},
+				"connection": {
+					"value": "1/2 in male thread",
+					"unit": null,
+					"source": "ALB"
+				},
+				"threadSize": {
+					"value": "1/2 in",
+					"unit": null,
+					"source": "ALB"
+				},
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "ALB"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "filter",
+			"facts": {
+				"ratings": {
+					"value": "About 5-11 l/min at 2-3 bar, by cartridge. Food-safe anodised alloy. Element 69 x 125 mm",
+					"unit": null,
+					"source": "ALB"
+				},
+				"mounting": {
+					"value": "Fixed, behind the tank",
+					"unit": null,
+					"source": "ALB"
+				},
+				"weight": {
+					"value": "0.45 kg without cartridge",
+					"unit": null,
+					"source": "ALB"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 179.9,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 179.9,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"ALB": {
+			"title": "Bedienungsanleitung MOBIL/TRAVEL, manufacturer manual on a reseller's server, Alb Filter (Blaufaktor), hosted by grueneperlen.com",
+			"link": "https://shop.grueneperlen.com/media/pdf/aa/c3/66/Bedienungsanleitung_ALB_MOBIL-TRAVEL_DE.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"RM-61502": {
+			"title": "Alb Filter MOBIL Nano, art. 61502, price reference for the Alb range, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/39132/alb-filter-mobil-nano-trinkwasserfilter",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

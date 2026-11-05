@@ -1,0 +1,101 @@
+{
+	"id": "electrical-eu/victron-fuse-holder-anl",
+	"name": "Victron Fuse holder for ANL fuse",
+	"brand": "Victron Energy",
+	"model": "Fuse holder for ANL fuse",
+	"category": "fuse-holder",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/fuses-and-fuse-holders"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/fuse-holder-anl.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 24.5,
+			"y": 20,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-FHANL-DD"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-FHANL-DD"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 85.5,
+			"y": 20,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-FHANL-DD"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-FHANL-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fitting",
+			"facts": {
+				"ratings": {
+					"value": "Holds ANL fuses",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"protection": {
+					"value": "Holds ANL fuses",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"note": {
+					"value": "A follow-up could read the size from the STEP file",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"V-FHANL-DD": {
+			"title": "Fuse-holder-for-ANL-fuse.pdf. The URL served STEP-format CAD text, not a PDF, so it was not read, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Fuse-holder-for-ANL-fuse.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-FUSE-DS": {
+			"title": "MIDI, MEGA and ANL fuses and fuse holders datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

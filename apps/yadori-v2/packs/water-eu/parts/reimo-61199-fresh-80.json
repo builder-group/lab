@@ -1,0 +1,214 @@
+{
+	"id": "water-eu/reimo-61199-fresh-80",
+	"name": "Reimo fresh water tank Van 80 l",
+	"brand": "Reimo (shop label)",
+	"model": "Frischwassertank Van 80 l, art. 61199",
+	"category": "tank",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 1150,
+			"unit": "mm",
+			"source": "RM-61199"
+		},
+		"height": {
+			"value": 645,
+			"unit": "mm",
+			"source": "RM-61199"
+		},
+		"depth": {
+			"value": 260,
+			"unit": "mm",
+			"source": "RM-61199"
+		}
+	},
+	"art": "art/tank-reimo-van-80.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/40/d9/61199.jpg",
+	"ports": [
+		{
+			"id": "drain",
+			"name": "Drain",
+			"kind": "fluid-fresh",
+			"x": 92.0,
+			"y": 322.5,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"positionBasis": {
+					"value": "bottom",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"connection": {
+					"value": "3/4 in male thread",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"threadSize": {
+					"value": "3/4 in",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"threadStandard": null,
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "RM-61199"
+				}
+			}
+		},
+		{
+			"id": "fill",
+			"name": "Fill",
+			"kind": "fluid-fresh",
+			"x": 989.0,
+			"y": 322.5,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"positionBasis": {
+					"value": "top",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"connection": {
+					"value": "hose Ø 40 mm",
+					"unit": null,
+					"source": "RM-61199"
+				}
+			}
+		},
+		{
+			"id": "vent",
+			"name": "Vent",
+			"kind": "vent",
+			"x": 713.0,
+			"y": 77.39999999999999,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"connection": {
+					"value": "about Ø 40 mm",
+					"unit": null,
+					"source": "RM-61199"
+				}
+			}
+		},
+		{
+			"id": "clean-out",
+			"name": "Clean-out",
+			"kind": "access",
+			"x": 437.0,
+			"y": 322.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"connection": {
+					"value": "Ø 130 mm opening",
+					"unit": null,
+					"source": "RM-61199"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "tank",
+			"facts": {
+				"ratings": {
+					"value": "80 l fresh water. Plastic",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"mounting": {
+					"value": "Inside the vehicle, above the wheel arch, especially Ducato",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"weight": {
+					"value": "8.25 kg",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"note": {
+					"value": "Shaped tank; the box size overstates its volume and footprint",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"capacity": {
+					"value": 80,
+					"unit": "L",
+					"source": "RM-61199"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 214.0,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l"
+	},
+	"priceHistory": [
+		{
+			"amount": 214.0,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-61199": {
+			"title": "Frischwassertank Van 80 l, art. 61199, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

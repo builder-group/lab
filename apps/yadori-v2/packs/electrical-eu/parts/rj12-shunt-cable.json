@@ -1,0 +1,43 @@
+{
+	"id": "electrical-eu/rj12-shunt-cable",
+	"name": "RJ12 cable, shunt to monitor",
+	"brand": null,
+	"model": null,
+	"category": "cable",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "communication-cable",
+		"rollLengths": [],
+		"facts": {
+			"connector": {
+				"value": "RJ12 both ends",
+				"unit": null,
+				"source": "catalog"
+			},
+			"carries": {
+				"value": [
+					"rj12-link"
+				],
+				"unit": null,
+				"source": "catalog"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Named by its connector. No product or lengths are confirmed.",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

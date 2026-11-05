@@ -1,0 +1,56 @@
+{
+	"id": "electrical-eu/chassis-ground-point",
+	"name": "Chassis ground point",
+	"brand": null,
+	"model": null,
+	"category": "ground",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/chassis-ground-point.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "bolt",
+			"name": "Earth bolt",
+			"kind": "chassis-earth",
+			"x": 23,
+			"y": 23,
+			"facts": {
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 670">
+	<g id="body">
+		<path d="M25 415.4L200 160.8H250V20.1H450V134L525 227.8H1225V522.6H1050V643.2H300L275 536Z" fill="#BDBDB8"/>
+		<path d="M25 415.4L200 160.8H250V20.1H450V134L525 227.8H1225V522.6H1050V643.2H300L275 536Z" fill="#ECECE8" transform="translate(5 4)"/>
+		<path d="M500 227.8H1225V254.6H500Z" fill="#F6F6F3"/>
+		<path d="M250 20.1H450V46.9H250Z" fill="#F6F6F3"/>
+	</g>
+	<g id="ribs">
+		<rect x="575" y="308.2" width="575" height="10" rx="5" fill="#CFCFCA"/>
+		<rect x="575" y="442.2" width="450" height="10" rx="5" fill="#CFCFCA"/>
+	</g>
+	<g id="caps">
+		<ellipse cx="325" cy="314.9" rx="72" ry="52" fill="#1C4A91"/>
+		<ellipse cx="325" cy="314.9" rx="62" ry="44" fill="#3066B8"/>
+		<ellipse cx="315" cy="304.9" rx="26" ry="14" fill="#6A95D6"/>
+		<rect x="295" y="310.9" width="60" height="8" rx="4" fill="#1C4A91"/>
+		<rect x="650" y="603" width="60" height="67" rx="4" fill="#D9B45B"/>
+		<rect x="650" y="603" width="22" height="67" rx="4" fill="#EBCE85"/>
+	</g>
+	<g id="detail">
+		<rect x="300" y="80.4" width="100" height="6" rx="3" fill="#CFCFCA"/>
+		<rect x="750" y="361.8" width="250" height="8" rx="4" fill="#CFCFCA" opacity="0.7"/>
+	</g>
+</svg>

@@ -1,0 +1,144 @@
+{
+	"id": "water-eu/reich-uniquick-straight-12",
+	"name": "Reich UniQuick straight 12 mm",
+	"brand": "Reich",
+	"model": "UniQuick straight connector 12 mm, Reimo art. 65103",
+	"category": "fitting",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/3111/verbinder-gerade-uni-quick"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/3111/verbinder-gerade-uni-quick"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/uniquick-straight-12.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "fluid-fresh",
+			"x": 1,
+			"y": 12,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"positionBasis": {
+					"value": "end",
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"connection": {
+					"value": "12 mm UniQuick push-fit",
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"nominalSize": {
+					"value": 12,
+					"unit": "mm",
+					"source": "RM-65103"
+				},
+				"system": {
+					"value": "UniQuick",
+					"unit": null,
+					"source": "RM-65103"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "fluid-fresh",
+			"x": 79,
+			"y": 12,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"positionBasis": {
+					"value": "opposite end",
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"connection": {
+					"value": "12 mm UniQuick push-fit",
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"nominalSize": {
+					"value": 12,
+					"unit": "mm",
+					"source": "RM-65103"
+				},
+				"system": {
+					"value": "UniQuick",
+					"unit": null,
+					"source": "RM-65103"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fitting",
+			"facts": {
+				"ratings": {
+					"value": "Material approved for drinking water up to 90 C, per shop text",
+					"unit": null,
+					"source": "RM-65103"
+				},
+				"mounting": {
+					"value": "In line",
+					"unit": null,
+					"source": "RM-65103"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 4.41,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/3111/verbinder-gerade-uni-quick"
+	},
+	"priceHistory": [
+		{
+			"amount": 4.41,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/3111/verbinder-gerade-uni-quick",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-65103": {
+			"title": "Uni-Quick Verbinder gerade 12 mm, art. 65103, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/3111/verbinder-gerade-uni-quick",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

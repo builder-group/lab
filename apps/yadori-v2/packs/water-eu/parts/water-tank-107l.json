@@ -1,0 +1,134 @@
+{
+	"id": "water-eu/water-tank-107l",
+	"name": "Fresh water tank 107 L",
+	"brand": null,
+	"model": null,
+	"category": "tank",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/water-tank-green.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "fill",
+			"name": "Fill",
+			"kind": "fluid-fresh",
+			"x": 500,
+			"y": 110,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "pickup",
+			"name": "Pickup",
+			"kind": "fluid-fresh",
+			"x": 180,
+			"y": 190,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "vent",
+			"name": "Vent and overflow",
+			"kind": "vent",
+			"x": 740,
+			"y": 90,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "sensor",
+			"name": "Level sensor",
+			"kind": "access",
+			"x": 260,
+			"y": 190,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "tank",
+			"facts": {
+				"capacity": {
+					"value": 107,
+					"unit": "L",
+					"source": "owner"
+				},
+				"note": {
+					"value": "Owner installs every fitting from the top, with no bottom fittings",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 150,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

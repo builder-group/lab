@@ -1,0 +1,149 @@
+{
+	"id": "water-eu/reich-uniquick-tank-fitting-12",
+	"name": "Reich UniQuick tank fitting 12 mm",
+	"brand": "Reich",
+	"model": "UniQuick 12 mm tank fitting, Reimo art. 650557",
+	"category": "fitting",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/14136/uni-quick-12mm-rohrsystem-tankdurchfuehrung"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/14136/uni-quick-12mm-rohrsystem-tankdurchfuehrung"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/uniquick-tank-fitting.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/0d/8d/650557.jpg",
+	"ports": [
+		{
+			"id": "tank",
+			"name": "Tank",
+			"kind": "fluid-fresh",
+			"x": 1,
+			"y": 22,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"positionBasis": {
+					"value": "tank side",
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"connection": {
+					"value": "tank wall fitting; hole size unknown",
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 6,
+							"temperatureC": 80
+						}
+					],
+					"unit": null,
+					"source": "RM-650557"
+				}
+			}
+		},
+		{
+			"id": "pipe",
+			"name": "Pipe",
+			"kind": "fluid-fresh",
+			"x": 119,
+			"y": 22,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"positionBasis": {
+					"value": "outer side",
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"connection": {
+					"value": "12 mm UniQuick push-fit",
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"nominalSize": {
+					"value": 12,
+					"unit": "mm",
+					"source": "RM-650557"
+				},
+				"system": {
+					"value": "UniQuick",
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 6,
+							"temperatureC": 80
+						}
+					],
+					"unit": null,
+					"source": "RM-650557"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fitting",
+			"facts": {
+				"ratings": {
+					"value": "Tight to 6 bar at 80 C",
+					"unit": null,
+					"source": "RM-650557"
+				},
+				"mounting": {
+					"value": "Through the tank wall",
+					"unit": null,
+					"source": "RM-650557"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 8.4,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/14136/uni-quick-12mm-rohrsystem-tankdurchfuehrung"
+	},
+	"priceHistory": [
+		{
+			"amount": 8.4,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/14136/uni-quick-12mm-rohrsystem-tankdurchfuehrung",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-650557": {
+			"title": "Uni-Quick 12 mm Tankdurchfuehrung, art. 650557, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasser-rohrsysteme-12mm-und-38-zoll/14136/uni-quick-12mm-rohrsystem-tankdurchfuehrung",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

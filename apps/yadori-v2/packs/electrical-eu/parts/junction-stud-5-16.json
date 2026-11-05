@@ -1,0 +1,61 @@
+{
+	"id": "electrical-eu/junction-stud-5-16",
+	"name": "Junction stud 5/16\"",
+	"brand": null,
+	"model": null,
+	"category": "busbar",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/junction-stud.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "stud",
+			"name": "Stud",
+			"kind": "dc-power",
+			"x": 23,
+			"y": 15,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "5/16 in stud",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 12,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

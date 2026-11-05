@@ -1,0 +1,173 @@
+{
+	"id": "water-eu/yachticon-inline-65340",
+	"name": "Yachticon inline water filter",
+	"brand": "Yachticon",
+	"model": "Inline water filter, Reimo art. 65340",
+	"category": "filter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 195,
+			"unit": "mm",
+			"source": "RM-65340"
+		},
+		"height": {
+			"value": 55,
+			"unit": "mm",
+			"source": "RM-65340"
+		},
+		"depth": {
+			"value": 55,
+			"unit": "mm",
+			"source": "RM-65340"
+		}
+	},
+	"art": "art/inline-water-filter.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/93/57/65340.jpg",
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "fluid-fresh",
+			"x": 1,
+			"y": 22.0,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"positionBasis": {
+					"value": "end",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-65340"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 8.6
+						}
+					],
+					"unit": null,
+					"source": "RM-65340"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "fluid-fresh",
+			"x": 194,
+			"y": 22.0,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"positionBasis": {
+					"value": "opposite end",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-65340"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 8.6
+						}
+					],
+					"unit": null,
+					"source": "RM-65340"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "filter",
+			"facts": {
+				"ratings": {
+					"value": "Active carbon, 5 micron. 9 l/min. Up to 8.6 bar. Life 3000 l or one season",
+					"unit": null,
+					"source": "RM-65340"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 37.95,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung"
+	},
+	"priceHistory": [
+		{
+			"amount": 37.95,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-65340": {
+			"title": "Einbauwasserfilter Inline, art. 65340, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

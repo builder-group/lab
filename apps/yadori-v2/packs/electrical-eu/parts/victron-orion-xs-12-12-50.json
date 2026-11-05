@@ -1,0 +1,225 @@
+{
+	"id": "electrical-eu/victron-orion-xs-12-12-50",
+	"name": "Victron Orion XS 12/12-50",
+	"brand": "Victron Energy",
+	"model": "Orion XS 12/12-50A, ORI121217040",
+	"category": "dc-dc-charger",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Orion_XS_12-12-50A_DC-DC_battery_charger/124067-Orion_XS_DC-DC_battery_charger-pdf-en.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-dc-converters/orion-xs-dc-dc-battery-chargers"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 123.1,
+			"unit": "mm",
+			"source": "V-ORX-DD"
+		},
+		"height": {
+			"value": 137.3,
+			"unit": "mm",
+			"source": "V-ORX-DD"
+		},
+		"depth": {
+			"value": 40,
+			"unit": "mm",
+			"source": "V-ORX-DD"
+		}
+	},
+	"art": "art/orion-xs.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "power-1",
+			"name": "Power 1",
+			"kind": "dc-power",
+			"x": 32.82666666666667,
+			"y": 122.74620000000003,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre",
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"connection": {
+					"value": "3 screw terminals up to 21.2 mm2; assignment not on the drawing",
+					"unit": null,
+					"source": "V-ORX-DD"
+				}
+			}
+		},
+		{
+			"id": "power-2",
+			"name": "Power 2",
+			"kind": "dc-power",
+			"x": 61.55,
+			"y": 122.74620000000003,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre",
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"connection": {
+					"value": "3 screw terminals up to 21.2 mm2; assignment not on the drawing",
+					"unit": null,
+					"source": "V-ORX-DD"
+				}
+			}
+		},
+		{
+			"id": "power-3",
+			"name": "Power 3",
+			"kind": "dc-power",
+			"x": 90.27333333333333,
+			"y": 122.74620000000003,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, centre",
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"connection": {
+					"value": "3 screw terminals up to 21.2 mm2; assignment not on the drawing",
+					"unit": null,
+					"source": "V-ORX-DD"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 11.078999999999999,
+			"y": 126.31600000000002,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, left of centre",
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"connection": {
+					"value": "2-pin plug-in terminal",
+					"unit": null,
+					"source": "V-ORX-DD"
+				}
+			}
+		},
+		{
+			"id": "vedirect",
+			"name": "VE.Direct",
+			"kind": "ve-direct",
+			"x": 112.021,
+			"y": 126.31600000000002,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"positionBasis": {
+					"value": "bottom face, right of centre",
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"connection": {
+					"value": "VE.Direct socket",
+					"unit": null,
+					"source": "V-ORX-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "converter",
+			"facts": {
+				"ratings": {
+					"value": "Input 9-17 V, output 10-17 V, input and output 1-50 A, 700 W up to 40 C. Max efficiency 98.5 %. Standby under 1.5 mA. -20 to +60 C. IP65",
+					"unit": null,
+					"source": "V-ORX-M"
+				},
+				"minimumCable": {
+					"value": "16 mm2 under 5 m; 21.2 mm2 at 5-10 m; terminal max 21.2 mm2",
+					"unit": null,
+					"source": "V-ORX-M"
+				},
+				"protection": {
+					"value": "External 60-70 A",
+					"unit": null,
+					"source": "V-ORX-M"
+				},
+				"mounting": {
+					"value": "Wall. 4 x 4.3 mm holes, 109.3 x 113 mm",
+					"unit": null,
+					"source": "V-ORX-DD"
+				},
+				"weight": {
+					"value": "0.33 kg",
+					"unit": null,
+					"source": "V-ORX-M"
+				},
+				"note": {
+					"value": "The page's lead image shows the 1400 model, so none is recorded",
+					"unit": null,
+					"source": "V-ORX-M"
+				},
+				"outputCurrent": {
+					"value": 50,
+					"unit": "A",
+					"source": "V-ORX-M"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"V-ORX-DD": {
+			"title": "Dimension drawing Orion XS 12/12-50A, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/DimensionDrawing-ORI121217040-Orion-XS-12-12-50A-DC-DC-battery-charger.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-ORX-DS": {
+			"title": "Orion XS DC-DC battery charger datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-XS-DC-DC-battery-charger-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-ORX-M": {
+			"title": "Orion XS 12/12-50A manual, Victron Energy, Rev 12, 09/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Orion_XS_12-12-50A_DC-DC_battery_charger/124067-Orion_XS_DC-DC_battery_charger-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

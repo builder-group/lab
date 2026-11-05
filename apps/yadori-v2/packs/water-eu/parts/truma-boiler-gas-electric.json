@@ -1,0 +1,276 @@
+{
+	"id": "water-eu/truma-boiler-gas-electric",
+	"name": "Truma Boiler Gas/Electric",
+	"brand": "Truma",
+	"model": "Boiler Gas/Electric, 73611-20",
+	"category": "boiler",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.truma.com/products/water-systems/boiler/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 360,
+			"unit": "mm",
+			"source": "TR-CAT"
+		},
+		"height": {
+			"value": 261,
+			"unit": "mm",
+			"source": "TR-CAT"
+		},
+		"depth": {
+			"value": 347,
+			"unit": "mm",
+			"source": "TR-CAT"
+		}
+	},
+	"art": "art/truma-boiler.svg",
+	"image": null,
+	"referenceImage": "https://www.truma.com/wp-content/uploads/truma-water-systems-boiler-gas-elektro-01-2400x2400-1.webp",
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "fluid-fresh",
+			"x": 185.5,
+			"y": 256,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "water connection side",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "TR-CAT"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 4.5
+						}
+					],
+					"unit": null,
+					"source": "TR-BOILER"
+				}
+			}
+		},
+		{
+			"id": "hot-out",
+			"name": "Hot out",
+			"kind": "fluid-hot",
+			"x": 221.5,
+			"y": 256,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "water connection side",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "TR-CAT"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 4.5
+						}
+					],
+					"unit": null,
+					"source": "TR-BOILER"
+				}
+			}
+		},
+		{
+			"id": "gas",
+			"name": "Gas",
+			"kind": "lpg",
+			"x": 111.6,
+			"y": 256,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "gas connection side, shown on the drawing",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "flue",
+			"name": "Flue",
+			"kind": "exhaust",
+			"x": 345.59999999999997,
+			"y": 130.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "cowl",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "12-v",
+			"name": "12 V",
+			"kind": "dc-power",
+			"x": 28.8,
+			"y": 240.12,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-BOILER"
+				}
+			}
+		},
+		{
+			"id": "mains",
+			"name": "Mains",
+			"kind": "ac-power",
+			"x": 64.8,
+			"y": 240.12,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-BOILER"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "boiler",
+			"facts": {
+				"ratings": {
+					"value": "10 l. 850 or 1300 W at 230 V, 3.7 or 5.7 A. Gas 1500 W, 120 g/h. 12 V: ignition 0.16 A, heating 0.12 A, standby 0.05 A. Limit 70 C. Pump max 2.8 bar, system max 4.5 bar",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"mounting": {
+					"value": "Installed with wall flue; hole pattern unknown",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"weight": {
+					"value": "7.4 kg empty",
+					"unit": null,
+					"source": "TR-BOILER"
+				},
+				"note": {
+					"value": "Published size 360 x 347 x 261; the catalogue drawing also shows a 383 dimension. Gas rules are out of this scope, but the gas connection is still a port",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"waterCapacity": {
+					"value": 10,
+					"unit": "L",
+					"source": "TR-BOILER"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"TR-BOILER": {
+			"title": "Boiler Gas / Electric product page, Truma",
+			"link": "https://www.truma.com/products/water-systems/boiler/",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"TR-CAT": {
+			"title": "Truma Dealer Catalog 2025, 01/2025",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

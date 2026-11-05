@@ -1,0 +1,186 @@
+{
+	"id": "electrical-eu/victron-lifepo4-12-200-smart",
+	"name": "Victron LiFePO4 12.8V/200Ah Smart",
+	"brand": "Victron Energy",
+	"model": "LiFePO4 12.8V/200Ah Smart",
+	"category": "battery",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/batteries/lithium-battery-12-8v"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 321,
+			"unit": "mm",
+			"source": "V-LFP-DS"
+		},
+		"height": {
+			"value": 237,
+			"unit": "mm",
+			"source": "V-LFP-DS"
+		},
+		"depth": {
+			"value": 152,
+			"unit": "mm",
+			"source": "V-LFP-DS"
+		}
+	},
+	"art": "art/lifepo4-smart-200.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Lithium%20battery%2012%2C8V%20Smart.png",
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 51,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-LFP-DS"
+				}
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 271,
+			"y": 4,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-LFP-DS"
+				}
+			}
+		},
+		{
+			"id": "bms",
+			"name": "BMS",
+			"kind": "data",
+			"x": 3,
+			"y": 42,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"connection": {
+					"value": "male and female cable with M8 circular connector, 50 cm",
+					"unit": null,
+					"source": "V-LFP-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12.8,
+					"unit": "V",
+					"source": "V-LFP-DS"
+				},
+				"capacity": {
+					"value": 200,
+					"unit": "Ah",
+					"source": "V-LFP-DS"
+				},
+				"energy": {
+					"value": 2560,
+					"unit": "Wh",
+					"source": "V-LFP-DS"
+				},
+				"maxChargeCurrent": {
+					"value": 400,
+					"unit": "A",
+					"source": "V-LFP-DS"
+				},
+				"chargeVoltage": {
+					"value": "14-14.4 V, 14.2 V recommended",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"floatVoltage": {
+					"value": 13.5,
+					"unit": "V",
+					"source": "V-LFP-DS"
+				},
+				"weight": {
+					"value": 20,
+					"unit": "kg",
+					"source": "V-LFP-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 920,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"V-LFP-DS": {
+			"title": "12,8 and 25,6 Volt LiFePO4 batteries Smart datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

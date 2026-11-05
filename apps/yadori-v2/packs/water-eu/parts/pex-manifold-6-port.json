@@ -1,0 +1,286 @@
+{
+	"id": "water-eu/pex-manifold-6-port",
+	"name": "6 port manifold",
+	"brand": null,
+	"model": null,
+	"category": "manifold",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/pex-manifold-6.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "Inlet",
+			"kind": "fluid-fresh",
+			"x": 3,
+			"y": 36.0,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": {
+					"value": "nominal pipe size",
+					"unit": null,
+					"source": "owner"
+				},
+				"nominalSize": {
+					"value": "3/4 in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-1",
+			"name": "Outlet 1",
+			"kind": "fluid-fresh",
+			"x": 72.0,
+			"y": 118,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": {
+					"value": "nominal pipe size",
+					"unit": null,
+					"source": "owner"
+				},
+				"nominalSize": null
+			}
+		},
+		{
+			"id": "out-2",
+			"name": "Outlet 2",
+			"kind": "fluid-fresh",
+			"x": 111.6,
+			"y": 118,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": {
+					"value": "nominal pipe size",
+					"unit": null,
+					"source": "owner"
+				},
+				"nominalSize": null
+			}
+		},
+		{
+			"id": "out-3",
+			"name": "Outlet 3",
+			"kind": "fluid-fresh",
+			"x": 151.2,
+			"y": 118,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": {
+					"value": "nominal pipe size",
+					"unit": null,
+					"source": "owner"
+				},
+				"nominalSize": null
+			}
+		},
+		{
+			"id": "out-4",
+			"name": "Outlet 4",
+			"kind": "fluid-fresh",
+			"x": 190.8,
+			"y": 118,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": {
+					"value": "nominal pipe size",
+					"unit": null,
+					"source": "owner"
+				},
+				"nominalSize": null
+			}
+		},
+		{
+			"id": "out-5",
+			"name": "Outlet 5",
+			"kind": "fluid-fresh",
+			"x": 230.4,
+			"y": 118,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": {
+					"value": "nominal pipe size",
+					"unit": null,
+					"source": "owner"
+				},
+				"nominalSize": null
+			}
+		},
+		{
+			"id": "out-6",
+			"name": "Outlet 6",
+			"kind": "fluid-fresh",
+			"x": 270.0,
+			"y": 118,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": {
+					"value": "nominal pipe size",
+					"unit": null,
+					"source": "owner"
+				},
+				"nominalSize": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "manifold",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 14,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

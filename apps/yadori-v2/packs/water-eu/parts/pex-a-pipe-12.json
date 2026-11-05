@@ -1,0 +1,56 @@
+{
+	"id": "water-eu/pex-a-pipe-12",
+	"name": "PEX-A pipe 1/2\"",
+	"brand": null,
+	"model": null,
+	"category": "hose",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"system": {
+				"value": "PEX-A expansion",
+				"unit": null,
+				"source": "owner"
+			},
+			"sizeBasis": {
+				"value": "nominal pipe size",
+				"unit": null,
+				"source": "owner"
+			},
+			"nominalSize": {
+				"value": "1/2 in",
+				"unit": null,
+				"source": "owner"
+			},
+			"carries": {
+				"value": [
+					"fluid-fresh",
+					"fluid-hot",
+					"fluid-mixed"
+				],
+				"unit": null,
+				"source": "owner"
+			},
+			"ratings": null
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

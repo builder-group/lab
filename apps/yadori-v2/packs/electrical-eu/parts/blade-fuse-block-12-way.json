@@ -1,0 +1,623 @@
+{
+	"id": "electrical-eu/blade-fuse-block-12-way",
+	"name": "Blade fuse block, 12 way",
+	"brand": null,
+	"model": null,
+	"category": "distribution",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/blade-fuse-block-12-way.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "feed-pos",
+			"name": "Feed +",
+			"kind": "dc-power",
+			"x": 12.299999999999999,
+			"y": 70.0,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "stud",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "feed-neg",
+			"name": "Feed -",
+			"kind": "dc-power",
+			"x": 192.7,
+			"y": 70.0,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "stud",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-1",
+			"name": "Circuit 1",
+			"kind": "dc-power",
+			"x": 32.595,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-7",
+			"name": "Circuit 7",
+			"kind": "dc-power",
+			"x": 32.595,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-2",
+			"name": "Circuit 2",
+			"kind": "dc-power",
+			"x": 49.405,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-8",
+			"name": "Circuit 8",
+			"kind": "dc-power",
+			"x": 49.405,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-3",
+			"name": "Circuit 3",
+			"kind": "dc-power",
+			"x": 66.215,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-9",
+			"name": "Circuit 9",
+			"kind": "dc-power",
+			"x": 66.215,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-4",
+			"name": "Circuit 4",
+			"kind": "dc-power",
+			"x": 83.025,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-10",
+			"name": "Circuit 10",
+			"kind": "dc-power",
+			"x": 83.025,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-5",
+			"name": "Circuit 5",
+			"kind": "dc-power",
+			"x": 99.835,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-11",
+			"name": "Circuit 11",
+			"kind": "dc-power",
+			"x": 99.835,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-6",
+			"name": "Circuit 6",
+			"kind": "dc-power",
+			"x": 116.64500000000001,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-12",
+			"name": "Circuit 12",
+			"kind": "dc-power",
+			"x": 116.64500000000001,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg-1",
+			"name": "Negative 1",
+			"kind": "dc-power",
+			"x": 139.4,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg-4",
+			"name": "Negative 4",
+			"kind": "dc-power",
+			"x": 139.4,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg-2",
+			"name": "Negative 2",
+			"kind": "dc-power",
+			"x": 157.85,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg-5",
+			"name": "Negative 5",
+			"kind": "dc-power",
+			"x": 157.85,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg-3",
+			"name": "Negative 3",
+			"kind": "dc-power",
+			"x": 176.3,
+			"y": 10.5,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg-6",
+			"name": "Negative 6",
+			"kind": "dc-power",
+			"x": 176.3,
+			"y": 128.5,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {
+				"use": {
+					"value": "The owner uses one at 12 V and one at 24 V",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 68,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

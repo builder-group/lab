@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 190">
+	<defs>
+		<linearGradient id="steel-sink-g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C3C7CA"/><stop offset="0.45" stop-color="#E5E7E8"/><stop offset="1" stop-color="#BCC0C3"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="0" width="210" height="190" rx="3" fill="#83878B"/>
+		<rect x="1.2" y="1.2" width="207.6" height="187.6" rx="2" fill="#D5D8DA"/>
+		<rect x="1.2" y="1.2" width="207.6" height="2" fill="#F0F1F2"/>
+	</g>
+	<g id="well">
+		<path d="M10 10 200 10 182 28 28 28Z" fill="#9EA2A6"/>
+		<path d="M10 10 28 28 28 162 10 180Z" fill="#B8BCBF"/>
+		<path d="M200 10 182 28 182 162 200 180Z" fill="#ACB0B3"/>
+		<path d="M10 180 28 162 182 162 200 180Z" fill="#D8DBDD"/>
+		<rect x="28" y="28" width="154" height="134" fill="url(#steel-sink-g1)"/>
+	</g>
+	<g id="waste">
+		<circle cx="115.5" cy="98.8" r="20" fill="#7E8286"/>
+		<circle cx="115.5" cy="98.8" r="18.4" fill="#D5D8DA"/>
+		<circle cx="115.5" cy="98.8" r="13.4" fill="#8D9195"/>
+		<circle cx="115.5" cy="98.8" r="12" fill="#BFC3C6"/>
+		<circle cx="115.5" cy="98.8" r="4" fill="none" stroke="#6C7074" stroke-width="0.8"/>
+		<circle cx="115.5" cy="98.8" r="8" fill="none" stroke="#6C7074" stroke-width="0.8"/>
+		<circle cx="115.5" cy="98.8" r="1.6" fill="#55585B"/>
+		<circle cx="115.5" cy="98.8" r="15.6" fill="none" stroke="#A5A9AC" stroke-width="0.6"/>
+	</g>
+	<g id="detail">
+		<rect x="28.5" y="28.5" width="153" height="0.6" fill="#83878B"/>
+		<path d="M40 40 120 40 70 110 40 110Z" fill="#FFFFFF" opacity="0.16"/>
+	</g>
+</svg>

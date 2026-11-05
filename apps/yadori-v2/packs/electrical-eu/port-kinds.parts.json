@@ -6,7 +6,7 @@
 			"analysis": "electrical"
 		},
 		{
-			"id": "data",
+			"id": "communication",
 			"name": "Communication",
 			"analysis": null
 		},
@@ -14,11 +14,6 @@
 			"id": "dc-power",
 			"name": "DC power",
 			"analysis": "electrical"
-		},
-		{
-			"id": "signal",
-			"name": "Signal wires",
-			"analysis": null
 		}
 	],
 	"kinds": [
@@ -27,13 +22,22 @@
 			"name": "AC power",
 			"domain": "ac-power",
 			"connectsTo": [
-				"ac-power"
+				"ac-power",
+				"chassis-earth"
+			]
+		},
+		{
+			"id": "chassis-earth",
+			"name": "Chassis and earth",
+			"domain": "dc-power",
+			"connectsTo": [
+				"chassis-earth"
 			]
 		},
 		{
 			"id": "data",
 			"name": "Data",
-			"domain": "data",
+			"domain": "communication",
 			"connectsTo": [
 				"data"
 			]
@@ -43,32 +47,80 @@
 			"name": "DC power",
 			"domain": "dc-power",
 			"connectsTo": [
-				"dc-power"
+				"dc-power",
+				"chassis-earth"
 			]
 		},
 		{
-			"id": "earth",
-			"name": "Earth",
-			"domain": "dc-power",
+			"id": "ethernet",
+			"name": "Ethernet",
+			"domain": "communication",
 			"connectsTo": [
-				"earth",
-				"dc-power"
+				"ethernet"
 			]
 		},
 		{
-			"id": "signal",
-			"name": "Signal",
-			"domain": "signal",
+			"id": "hdmi-display",
+			"name": "Display link",
+			"domain": "communication",
 			"connectsTo": [
-				"signal"
+				"hdmi-display"
+			]
+		},
+		{
+			"id": "rj10-link",
+			"name": "RJ10 link",
+			"domain": "communication",
+			"connectsTo": [
+				"rj10-link"
+			]
+		},
+		{
+			"id": "rj12-link",
+			"name": "RJ12 link",
+			"domain": "communication",
+			"connectsTo": [
+				"rj12-link"
+			]
+		},
+		{
+			"id": "signal-wire",
+			"name": "Signal wire",
+			"domain": "communication",
+			"connectsTo": [
+				"signal-wire"
+			]
+		},
+		{
+			"id": "usb",
+			"name": "USB",
+			"domain": "communication",
+			"connectsTo": [
+				"usb"
 			]
 		},
 		{
 			"id": "ve-bus",
-			"name": "VE.Bus RJ45",
-			"domain": "data",
+			"name": "VE.Bus",
+			"domain": "communication",
 			"connectsTo": [
 				"ve-bus"
+			]
+		},
+		{
+			"id": "ve-can",
+			"name": "VE.Can",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-can"
+			]
+		},
+		{
+			"id": "ve-direct",
+			"name": "VE.Direct",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-direct"
 			]
 		}
 	]

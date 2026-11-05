@@ -151,7 +151,7 @@
 		{
 			"id": "remote",
 			"name": "Remote",
-			"kind": "signal",
+			"kind": "signal-wire",
 			"x": 53.94,
 			"y": 117.0,
 			"facts": {

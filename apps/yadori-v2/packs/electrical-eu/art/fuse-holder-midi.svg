@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 51.36 27.31">
+	<g id="body">
+		<rect x="0" y="0" width="51.36" height="27.31" rx="2" fill="#2F2F2D"/>
+		<rect x="0.5" y="0.4" width="50.36" height="26.31" rx="1.8" fill="#4A4A47"/>
+		<rect x="1" y="0.7" width="49.36" height="1.2" rx="0.6" fill="#62625E"/>
+		<circle cx="3.2" cy="3.2" r="2.2" fill="#232322"/>
+		<circle cx="3.2" cy="3.2" r="1.3" fill="#161615"/>
+		<circle cx="48.16" cy="24.11" r="2.2" fill="#232322"/>
+		<circle cx="48.16" cy="24.11" r="1.3" fill="#161615"/>
+	</g>
+	<g id="terminals">
+		<rect x="8.68" y="9.25" width="34" height="8.8" rx="0.5" fill="#A66D42"/>
+		<rect x="8.68" y="9.25" width="34" height="5.8" rx="0.5" fill="#C98A5B"/>
+		<rect x="18.88" y="8.25" width="13.6" height="10.8" rx="1" fill="#303136"/>
+		<rect x="21.68" y="11.85" width="8" height="1.4" rx="0.3" fill="#E2E2DE"/>
+		<rect x="22.68" y="14.46" width="6" height="1" rx="0.3" fill="#E2E2DE" opacity="0.7"/>
+		<path d="M14.44 15.96 10.81 18.07 7.17 15.96 7.17 11.77 10.81 9.66 14.44 11.76Z" fill="#8F8F89"/>
+		<path d="M14.32 15.75 10.68 17.86 7.04 15.75 7.04 11.55 10.68 9.45 14.32 11.55Z" fill="#D6D6D2"/>
+		<path d="M14.32 11.55 14.32 15.75 10.68 17.86 12.99 13.65Z" fill="#B4B4AE"/>
+		<circle cx="10.68" cy="13.65" r="2.77" fill="#B4B4AE"/>
+		<circle cx="10.68" cy="13.65" r="2.35" fill="#ECECE8"/>
+		<circle cx="10.68" cy="13.65" r="1.76" fill="#D6D6D2"/>
+		<circle cx="10.09" cy="12.98" r="0.59" fill="#FFFFFF" opacity="0.8"/>
+		<path d="M44.44 15.96 40.81 18.07 37.17 15.96 37.17 11.77 40.81 9.66 44.44 11.76Z" fill="#8F8F89"/>
+		<path d="M44.32 15.75 40.68 17.86 37.04 15.75 37.04 11.55 40.68 9.45 44.32 11.55Z" fill="#D6D6D2"/>
+		<path d="M44.32 11.55 44.32 15.75 40.68 17.86 42.99 13.65Z" fill="#B4B4AE"/>
+		<circle cx="40.68" cy="13.65" r="2.77" fill="#B4B4AE"/>
+		<circle cx="40.68" cy="13.65" r="2.35" fill="#ECECE8"/>
+		<circle cx="40.68" cy="13.65" r="1.76" fill="#D6D6D2"/>
+		<circle cx="40.09" cy="12.98" r="0.59" fill="#FFFFFF" opacity="0.8"/>
+	</g>
+	<g id="detail">
+		<rect x="1" y="24.91" width="49.36" height="0.7" rx="0.35" fill="#232322" opacity="0.8"/>
+	</g>
+</svg>

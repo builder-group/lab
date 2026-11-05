@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44">
+	<defs>
+		<linearGradient id="diesel-dosing-pump-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4B4AE"/><stop offset="0.1" stop-color="#D6D6D2"/><stop offset="0.26" stop-color="#ECECE8"/><stop offset="0.34" stop-color="#ECECE8"/><stop offset="0.42" stop-color="#ECECE8"/><stop offset="0.56" stop-color="#D6D6D2"/><stop offset="0.82" stop-color="#B4B4AE"/><stop offset="1" stop-color="#8F8F89"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="24" y="6.36" width="72" height="26" rx="3" fill="url(#diesel-dosing-pump-g1)"/>
+		<rect x="24" y="6.36" width="5" height="26" rx="1.5" fill="#8F8F89"/>
+		<rect x="91" y="6.36" width="5" height="26" rx="1.5" fill="#8F8F89"/>
+		<rect x="48" y="30.36" width="24" height="13.64" rx="1.4" fill="#4A4A47"/>
+		<rect x="48" y="41" width="24" height="3" rx="1" fill="#232322"/>
+	</g>
+	<g id="barbs">
+		<rect x="0" y="15.76" width="24" height="7.2" fill="#D9B45B"/>
+		<rect x="0" y="20.66" width="24" height="2.3" fill="#B8923E"/>
+		<rect x="0" y="16.77" width="24" height="1.22" fill="#EBCE85"/>
+		<path d="M0 15.76 6.24 14.86 6.24 23.86 0 22.96Z" fill="#D9B45B"/>
+		<path d="M1.87 20.66 6.24 21.34 6.24 23.86 0 22.96Z" fill="#B8923E"/>
+		<path d="M1.56 16.62 6.24 15.4 6.24 16.84 1.56 17.92Z" fill="#EBCE85"/>
+		<line x1="6.24" y1="14.86" x2="6.24" y2="23.86" stroke="#94722C" stroke-width="0.32" opacity="0.8" stroke-linecap="round"/>
+		<path d="M8 15.76 14.24 14.86 14.24 23.86 8 22.96Z" fill="#D9B45B"/>
+		<path d="M9.87 20.66 14.24 21.34 14.24 23.86 8 22.96Z" fill="#B8923E"/>
+		<path d="M9.56 16.62 14.24 15.4 14.24 16.84 9.56 17.92Z" fill="#EBCE85"/>
+		<line x1="14.24" y1="14.86" x2="14.24" y2="23.86" stroke="#94722C" stroke-width="0.32" opacity="0.8" stroke-linecap="round"/>
+		<path d="M16 15.76 22.24 14.86 22.24 23.86 16 22.96Z" fill="#D9B45B"/>
+		<path d="M17.87 20.66 22.24 21.34 22.24 23.86 16 22.96Z" fill="#B8923E"/>
+		<path d="M17.56 16.62 22.24 15.4 22.24 16.84 17.56 17.92Z" fill="#EBCE85"/>
+		<line x1="22.24" y1="14.86" x2="22.24" y2="23.86" stroke="#94722C" stroke-width="0.32" opacity="0.8" stroke-linecap="round"/>
+		<rect x="96" y="15.76" width="24" height="7.2" fill="#D9B45B"/>
+		<rect x="96" y="20.66" width="24" height="2.3" fill="#B8923E"/>
+		<rect x="96" y="16.77" width="24" height="1.22" fill="#EBCE85"/>
+		<path d="M120 15.76 113.76 14.86 113.76 23.86 120 22.96Z" fill="#D9B45B"/>
+		<path d="M118.13 20.66 113.76 21.34 113.76 23.86 120 22.96Z" fill="#B8923E"/>
+		<path d="M118.44 16.62 113.76 15.4 113.76 16.84 118.44 17.92Z" fill="#EBCE85"/>
+		<line x1="113.76" y1="14.86" x2="113.76" y2="23.86" stroke="#94722C" stroke-width="0.32" opacity="0.8" stroke-linecap="round"/>
+		<path d="M112 15.76 105.76 14.86 105.76 23.86 112 22.96Z" fill="#D9B45B"/>
+		<path d="M110.13 20.66 105.76 21.34 105.76 23.86 112 22.96Z" fill="#B8923E"/>
+		<path d="M110.44 16.62 105.76 15.4 105.76 16.84 110.44 17.92Z" fill="#EBCE85"/>
+		<line x1="105.76" y1="14.86" x2="105.76" y2="23.86" stroke="#94722C" stroke-width="0.32" opacity="0.8" stroke-linecap="round"/>
+		<path d="M104 15.76 97.76 14.86 97.76 23.86 104 22.96Z" fill="#D9B45B"/>
+		<path d="M102.13 20.66 97.76 21.34 97.76 23.86 104 22.96Z" fill="#B8923E"/>
+		<path d="M102.44 16.62 97.76 15.4 97.76 16.84 102.44 17.92Z" fill="#EBCE85"/>
+		<line x1="97.76" y1="14.86" x2="97.76" y2="23.86" stroke="#94722C" stroke-width="0.32" opacity="0.8" stroke-linecap="round"/>
+	</g>
+	<g id="terminals">
+		<rect x="72" y="0" width="19.2" height="7.36" rx="1" fill="#4A4A47"/>
+		<rect x="74.4" y="1" width="14.4" height="3" rx="1" fill="#62625E"/>
+	</g>
+	<g id="plate">
+		<rect x="36" y="14.36" width="31.2" height="8" rx="0.8" fill="#E2E2DE"/>
+	</g>
+	<g id="detail">
+		<rect x="39.6" y="16.36" width="24" height="1" rx="0.5" fill="#62625E"/>
+		<rect x="39.6" y="19.36" width="16.8" height="1" rx="0.5" fill="#62625E"/>
+		<rect x="26.4" y="9.76" width="67.2" height="1.4" fill="#FFFFFF" opacity="0.45"/>
+	</g>
+</svg>

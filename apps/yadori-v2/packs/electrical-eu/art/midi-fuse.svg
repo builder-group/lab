@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 10">
+	<defs>
+		<linearGradient id="midi-fuse-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7E8D96"/><stop offset="0.5" stop-color="#B9C6CC"/><stop offset="1" stop-color="#6F7D85"/></linearGradient>
+	</defs>
+	<g id="terminals">
+		<rect x="0" y="1.7" width="41" height="6.6" rx="1.45" fill="#A66D42"/>
+		<rect x="0.3" y="2" width="40.4" height="3.83" rx="1.32" fill="#C98A5B"/>
+		<rect x="0.6" y="2.3" width="39.8" height="0.66" rx="0.33" fill="#DDA77F"/>
+		<circle cx="5.5" cy="5" r="3.25" fill="#A66D42"/>
+		<circle cx="5.5" cy="5" r="2.75" fill="#2A1C12"/>
+		<circle cx="35.5" cy="5" r="3.25" fill="#A66D42"/>
+		<circle cx="35.5" cy="5" r="2.75" fill="#2A1C12"/>
+	</g>
+	<g id="body">
+		<rect x="11.07" y="0" width="18.86" height="10" rx="1.4" fill="#232322"/>
+		<rect x="11.47" y="0.4" width="18.06" height="9.2" rx="1.2" fill="url(#midi-fuse-g1)"/>
+		<rect x="13.71" y="3.2" width="13.58" height="3.6" rx="0.4" fill="#B8923E"/>
+	</g>
+	<g id="plate">
+		<rect x="16.35" y="3.7" width="8.3" height="1.1" rx="0.3" fill="#F7F7F5"/>
+		<rect x="17.48" y="5.4" width="6.04" height="0.8" rx="0.3" fill="#E2E2DE"/>
+	</g>
+	<g id="detail">
+		<rect x="10.57" y="2.1" width="0.4" height="5.8" fill="#000000" opacity="0.25"/>
+		<rect x="30.03" y="2.1" width="0.4" height="5.8" fill="#000000" opacity="0.25"/>
+		<rect x="12.58" y="8.2" width="15.84" height="0.5" fill="#000000" opacity="0.3"/>
+	</g>
+</svg>

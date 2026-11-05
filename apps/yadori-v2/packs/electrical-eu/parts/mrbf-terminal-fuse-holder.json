@@ -1,0 +1,94 @@
+{
+	"id": "electrical-eu/mrbf-terminal-fuse-holder",
+	"name": "MRBF terminal fuse block",
+	"brand": null,
+	"model": null,
+	"category": "fuse-holder",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mrbf-terminal.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "battery",
+			"name": "Battery stud",
+			"kind": "dc-power",
+			"x": 10.08,
+			"y": 22.32,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "load",
+			"name": "Load stud",
+			"kind": "dc-power",
+			"x": 28.0,
+			"y": 22.32,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": null,
+				"range": {
+					"value": "50-300 A",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 8,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

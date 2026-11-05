@@ -184,7 +184,7 @@
 		{
 			"id": "pe",
 			"name": "PE",
-			"kind": "earth",
+			"kind": "chassis-earth",
 			"x": 39.5,
 			"y": 448.118,
 			"facts": {
@@ -261,7 +261,7 @@
 		{
 			"id": "remote",
 			"name": "Remote",
-			"kind": "signal",
+			"kind": "signal-wire",
 			"x": 193.90916666666666,
 			"y": 476.38532,
 			"facts": {
@@ -285,7 +285,7 @@
 		{
 			"id": "current-sensor",
 			"name": "Current sensor",
-			"kind": "signal",
+			"kind": "signal-wire",
 			"x": 206.13666666666666,
 			"y": 476.38532,
 			"facts": {
@@ -309,7 +309,7 @@
 		{
 			"id": "alarm",
 			"name": "Alarm",
-			"kind": "signal",
+			"kind": "signal-wire",
 			"x": 218.36416666666668,
 			"y": 476.38532,
 			"facts": {

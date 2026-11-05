@@ -1,0 +1,127 @@
+{
+	"id": "electrical-eu/ato-blade-fuse",
+	"name": "ATO blade fuse",
+	"brand": "Littelfuse",
+	"model": "ATO blade, 257 series, 1-40 A",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://littelfuse.com/products/fuses/automotive-passenger-car/blade-fuses/257/257040_.aspx"
+		},
+		{
+			"title": "Product page",
+			"url": "https://littelfuse.com/products/fuses/automotive-passenger-car/blade-fuses/257/257040_.aspx"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/ato-blade-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 4.8,
+			"y": 17,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"connection": {
+					"value": "blade",
+					"unit": null,
+					"source": "ATO-2H"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 14.2,
+			"y": 17,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"connection": {
+					"value": "blade",
+					"unit": null,
+					"source": "ATO-2H"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"ratings": {
+					"value": "32 V rating, second-hand. One listing marks the 257 series obsolete in favour of ATOF, the type Victron names as internal fuses",
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"protection": {
+					"value": "itself a fuse",
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"mounting": {
+					"value": "Plugs into a blade holder",
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"note": {
+					"value": "A sized blade fuse needs a holder part, and no holder was confirmed",
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"rating": null,
+				"fuseFamily": {
+					"value": "blade",
+					"unit": null,
+					"source": "ATO-2H"
+				},
+				"secondHandSize": {
+					"value": "19.05 x 12.19 x 5.08 mm",
+					"unit": null,
+					"source": "ATO-2H"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"ATO-2H": {
+			"title": "257 series listing, seen only as a search-tool excerpt; littelfuse.com returned 403, distributor, about Littelfuse (second-hand)",
+			"link": "https://littelfuse.com/products/fuses/automotive-passenger-car/blade-fuses/257/257040_.aspx",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-INV-M": {
+			"title": "Inverter VE.Direct, Smart and SUN manual (VE.Direct 230V HW15), Victron Energy, rev 02, 01/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

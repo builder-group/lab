@@ -1,0 +1,110 @@
+{
+	"id": "water-eu/thermostatic-mixing-valve",
+	"name": "Thermostatic mixing valve",
+	"brand": null,
+	"model": null,
+	"category": "valve",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/thermostatic-mixing-valve.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "hot",
+			"name": "Hot in",
+			"kind": "fluid-hot",
+			"x": 2,
+			"y": 66,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "cold",
+			"name": "Cold in",
+			"kind": "fluid-fresh",
+			"x": 118,
+			"y": 66,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "Mixed out",
+			"kind": "fluid-hot",
+			"x": 60,
+			"y": 108,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "valve",
+			"facts": {
+				"use": {
+					"value": "Owner's \"Heat Control\", so outlets don't get boiling water",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

@@ -2,7 +2,7 @@
 	"format": "yadori.pack/1",
 	"id": "electrical-eu",
 	"version": "0.1.0",
-	"name": "Electrical, Europe",
+	"name": "Electrical (Europe)",
 	"licence": "UNLICENSED",
 	"requires": []
 }

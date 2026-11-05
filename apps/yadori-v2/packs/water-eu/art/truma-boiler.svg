@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 261">
+	<defs>
+		<linearGradient id="truma-boiler-g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="26.1" width="302.4" height="234.9" rx="6" fill="#1F2021"/>
+		<rect x="3" y="29.1" width="296.4" height="228.9" rx="4" fill="#3A3B3D"/>
+		<path d="M36 31.32Q36 2 108 2H230.4Q288 2 288 31.32Z" fill="#26272A"/>
+		<rect x="36" y="26.1" width="252" height="3" fill="#4A4B4E"/>
+	</g>
+	<g id="ribs">
+		<rect x="18" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="21.6" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="32.4" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="36" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="46.8" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="50.4" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="61.2" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="64.8" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="75.6" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="79.2" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="90" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="93.6" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="104.4" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="108" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="118.8" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="122.4" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="133.2" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="136.8" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="147.6" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="151.2" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="162" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="165.6" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="176.4" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="180" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="190.8" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="194.4" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="205.2" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="208.8" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="219.6" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="223.2" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="234" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="237.6" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="248.4" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="252" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="262.8" y="52.2" width="3.6" height="140.94" fill="#2C2D2F"/>
+		<rect x="266.4" y="52.2" width="1" height="140.94" fill="#4C4D50"/>
+		<rect x="14.4" y="203.58" width="273.6" height="13.05" rx="2" fill="#2C2D2F"/>
+	</g>
+	<g id="cowl">
+		<path d="M295.2 13.05Q360 5.22 360 36.54V224.46Q360 250.56 295.2 250.56Z" fill="#BDBDB8"/>
+		<path d="M302.4 18.27Q352.8 13.05 352.8 39.15V221.85Q352.8 245.34 302.4 245.34Z" fill="#F1F1ED"/>
+	</g>
+	<g id="terminals">
+		<rect x="93.6" y="219.24" width="36" height="26.1" rx="2" fill="#232322"/>
+		<rect x="108" y="224.46" width="10.8" height="36.54" rx="1" fill="#D9B45B"/>
+		<rect x="180" y="224.46" width="11" height="36.54" rx="1" fill="url(#truma-boiler-g1)"/>
+		<rect x="216" y="224.46" width="11" height="36.54" rx="1" fill="url(#truma-boiler-g1)"/>
+	</g>
+	<g id="detail">
+		<rect x="309.6" y="78.3" width="3" height="104.4" rx="1.5" fill="#D0D0CB"/>
+		<rect x="36" y="227.07" width="36" height="2" rx="1" fill="#6A6B6E"/>
+	</g>
+</svg>

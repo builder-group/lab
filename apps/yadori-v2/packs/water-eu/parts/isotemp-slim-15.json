@@ -1,0 +1,149 @@
+{
+	"id": "water-eu/isotemp-slim-15",
+	"name": "Isotemp Slim 15 l 230 V",
+	"brand": "Isotemp (Indel)",
+	"model": "Slim 15 l 230 V 750 W, FNI2400215 at the shop",
+	"category": "boiler",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.nautimarket-europe.com/en/Isotemp-Basic-Slim-Water-Heater-Boiler-15L-in-nickel-plated-copper-FNI2400215"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/isotemp-boiler.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "fluid-fresh",
+			"x": 72.80000000000001,
+			"y": 4,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "IS-2H"
+				}
+			}
+		},
+		{
+			"id": "hot-out",
+			"name": "Hot out",
+			"kind": "fluid-hot",
+			"x": 145.60000000000002,
+			"y": 4,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "IS-2H"
+				}
+			}
+		},
+		{
+			"id": "engine-loop",
+			"name": "Engine loop",
+			"kind": "fluid-coolant",
+			"x": 374.4,
+			"y": 4,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "IS-2H"
+				}
+			}
+		},
+		{
+			"id": "mains",
+			"name": "Mains",
+			"kind": "ac-power",
+			"x": 260.0,
+			"y": 236.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "IS-2H"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "boiler",
+			"facts": {
+				"ratings": {
+					"value": "15 l, 230 V, 750 W, second-hand",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"weight": {
+					"value": "10.5 kg second-hand; another listing says 9 kg",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"note": {
+					"value": "Used in marine and van builds; size is a cylinder",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"waterCapacity": {
+					"value": 15,
+					"unit": "L",
+					"source": "IS-2H"
+				},
+				"secondHandSize": {
+					"value": "295 mm diameter, 520 mm long",
+					"unit": null,
+					"source": "IS-2H"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"IS-2H": {
+			"title": "Isotemp Basic Slim 15L listing and Slim/B manual excerpt, seen only through the search tool; ManualsLib served a bot challenge, so it was not opened, Nautimarket Europe, about Isotemp (second-hand)",
+			"link": "https://www.nautimarket-europe.com/en/Isotemp-Basic-Slim-Water-Heater-Boiler-15L-in-nickel-plated-copper-FNI2400215",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

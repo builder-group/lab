@@ -1,0 +1,316 @@
+{
+	"id": "water-eu/lilie-manifold-4-65026",
+	"name": "Lilie WeissGELB manifold, 4 outlets",
+	"brand": "Lilie",
+	"model": "WeissGELB water manifold, 4 outlets, 10 mm, Reimo art. 65026",
+	"category": "manifold",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/2082/weissgelb-wasserverteilerblock-4-abgaenge-fuer-10-mm-schlauch"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/2082/weissgelb-wasserverteilerblock-4-abgaenge-fuer-10-mm-schlauch"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/block-manifold-4.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/ec/b3/65026.jpg",
+	"ports": [
+		{
+			"id": "in",
+			"name": "In",
+			"kind": "fluid-fresh",
+			"x": 2,
+			"y": 21,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-65026"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 8
+						}
+					],
+					"unit": null,
+					"source": "RM-65026"
+				}
+			}
+		},
+		{
+			"id": "out-1",
+			"name": "Out 1",
+			"kind": "fluid-fresh",
+			"x": 29.900000000000002,
+			"y": 58,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-65026"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 8
+						}
+					],
+					"unit": null,
+					"source": "RM-65026"
+				}
+			}
+		},
+		{
+			"id": "out-2",
+			"name": "Out 2",
+			"kind": "fluid-fresh",
+			"x": 49.4,
+			"y": 58,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-65026"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 8
+						}
+					],
+					"unit": null,
+					"source": "RM-65026"
+				}
+			}
+		},
+		{
+			"id": "out-3",
+			"name": "Out 3",
+			"kind": "fluid-fresh",
+			"x": 68.9,
+			"y": 58,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-65026"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 8
+						}
+					],
+					"unit": null,
+					"source": "RM-65026"
+				}
+			}
+		},
+		{
+			"id": "out-4",
+			"name": "Out 4",
+			"kind": "fluid-fresh",
+			"x": 88.39999999999999,
+			"y": 58,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"bore": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-65026"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 8
+						}
+					],
+					"unit": null,
+					"source": "RM-65026"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "manifold",
+			"facts": {
+				"ratings": {
+					"value": "Listed at 8 bar. Tested and certified, per shop text; certificate not seen",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"mounting": {
+					"value": "Surface, with fixing",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"weight": {
+					"value": "0.161 kg",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"note": {
+					"value": "Supplied with 1 plug and 5 straight screw-in barbs, so the barb is a separate piece on a 3/8 thread",
+					"unit": null,
+					"source": "RM-65026"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 49.9,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/2082/weissgelb-wasserverteilerblock-4-abgaenge-fuer-10-mm-schlauch"
+	},
+	"priceHistory": [
+		{
+			"amount": 49.9,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/2082/weissgelb-wasserverteilerblock-4-abgaenge-fuer-10-mm-schlauch",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-65026": {
+			"title": "Lilie Wasserverteilerblock 4 Abgaenge 10 mm, art. 65026, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/2082/weissgelb-wasserverteilerblock-4-abgaenge-fuer-10-mm-schlauch",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

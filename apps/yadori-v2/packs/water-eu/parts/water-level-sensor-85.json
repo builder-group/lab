@@ -1,0 +1,81 @@
+{
+	"id": "water-eu/water-level-sensor-85",
+	"name": "Water level sensor 8.5\"",
+	"brand": null,
+	"model": null,
+	"category": "sensor",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/tank-level-sensor.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "signal",
+			"name": "Signal",
+			"kind": "signal-wire",
+			"x": 40,
+			"y": 151,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "ground",
+			"name": "Ground",
+			"kind": "signal-wire",
+			"x": 32,
+			"y": 158,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"rodLength": {
+					"value": "8.5 in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 58,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

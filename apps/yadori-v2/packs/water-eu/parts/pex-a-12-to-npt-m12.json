@@ -18,11 +18,6 @@
 			"x": 0.5,
 			"y": 12.5,
 			"facts": {
-				"role": {
-					"value": "bidirectional",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
@@ -42,11 +42,6 @@
 					"value": "1/2 in",
 					"unit": null,
 					"source": "owner"
-				},
-				"connection": {
-					"value": "PEX-A expansion end",
-					"unit": null,
-					"source": "owner"
 				}
 			}
 		},
@@ -57,11 +52,6 @@
 			"x": 49.5,
 			"y": 12.5,
 			"facts": {
-				"role": {
-					"value": "bidirectional",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -72,13 +62,13 @@
 					"unit": null,
 					"source": "owner"
 				},
-				"threadStandard": {
-					"value": "NPT",
+				"threadSize": {
+					"value": "1/2 in",
 					"unit": null,
 					"source": "owner"
 				},
-				"threadSize": {
-					"value": "1/2 in",
+				"threadStandard": {
+					"value": "NPT",
 					"unit": null,
 					"source": "owner"
 				},
@@ -94,13 +84,7 @@
 	"behaviours": [
 		{
 			"type": "fitting",
-			"facts": {
-				"material": {
-					"value": "brass, as shown in the product photo",
-					"unit": null,
-					"source": "owner"
-				}
-			}
+			"facts": {}
 		}
 	],
 	"material": null,

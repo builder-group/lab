@@ -1,0 +1,127 @@
+{
+	"id": "electrical-eu/liontron-lx-200",
+	"name": "Liontron LX 12.8V/200Ah",
+	"brand": "Liontron",
+	"model": "LX Smart 12.8V 200Ah",
+	"category": "battery",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://batterie24.de/media/5f/22/b2/1752042885/23231_Uebersicht_LX_Smart_Serie_12V_2025_DE.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 351,
+			"unit": "mm",
+			"source": "LT-OV"
+		},
+		"height": {
+			"value": 186,
+			"unit": "mm",
+			"source": "LT-OV"
+		},
+		"depth": {
+			"value": 280,
+			"unit": "mm",
+			"source": "LT-OV"
+		}
+	},
+	"art": "art/liontron-lx-200.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 53,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "LT-OV"
+				}
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 298,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "LT-OV"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"ratings": {
+					"value": "12.8 V, 200 Ah, 2560 Wh. Charge 14.2-14.6 V. Discharge continuous 150 A, peak 200 A. Integrated BMS and Bluetooth",
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"weight": {
+					"value": "24.4 kg",
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"note": {
+					"value": "Discharge limit stays 150 A at 200 Ah, so capacity does not imply current",
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"nominalVoltage": {
+					"value": 12.8,
+					"unit": "V",
+					"source": "LT-OV"
+				},
+				"capacity": {
+					"value": 200,
+					"unit": "Ah",
+					"source": "LT-OV"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"LT-OV": {
+			"title": "Uebersicht LX Smart Serie 12V 2025 DE, manufacturer flyer on a reseller's server, Liontron, hosted by batterie24.de, 2025",
+			"link": "https://batterie24.de/media/5f/22/b2/1752042885/23231_Uebersicht_LX_Smart_Serie_12V_2025_DE.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

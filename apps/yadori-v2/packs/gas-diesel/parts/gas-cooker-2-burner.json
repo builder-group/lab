@@ -1,0 +1,56 @@
+{
+	"id": "gas-diesel/gas-cooker-2-burner",
+	"name": "Gas cooker, 2 burner",
+	"brand": null,
+	"model": null,
+	"category": "gas",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/gas-cooker-2-burner.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "Gas",
+			"kind": "lpg",
+			"x": 250,
+			"y": 310,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "catalog"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Catalog example with no product or size confirmed",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

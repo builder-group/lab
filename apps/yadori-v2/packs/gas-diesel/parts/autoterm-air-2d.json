@@ -1,0 +1,300 @@
+{
+	"id": "gas-diesel/autoterm-air-2d",
+	"name": "Autoterm Air 2D diesel heater",
+	"brand": "Autoterm",
+	"model": "Air 2D",
+	"category": "heater",
+	"links": [
+		{
+			"title": "Installation manual",
+			"url": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 310,
+			"unit": "mm",
+			"source": "manual"
+		},
+		"height": {
+			"value": 145,
+			"unit": "mm",
+			"source": "manual"
+		},
+		"depth": {
+			"value": 119,
+			"unit": "mm",
+			"source": "manual"
+		}
+	},
+	"art": "art/diesel-air-heater-2kw.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "fuel",
+			"name": "Fuel",
+			"kind": "diesel",
+			"x": 192.2,
+			"y": 143,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "combustion-air",
+			"name": "Combustion air",
+			"kind": "air",
+			"x": 136.4,
+			"y": 143,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "manual"
+				},
+				"bore": {
+					"value": 25,
+					"unit": "mm",
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"kind": "exhaust",
+			"x": 164.3,
+			"y": 143,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"sizeBasis": {
+					"value": "inner-diameter",
+					"unit": null,
+					"source": "manual"
+				},
+				"bore": {
+					"value": 24,
+					"unit": "mm",
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "warm-air-in",
+			"name": "Heating air in",
+			"kind": "air",
+			"x": 3,
+			"y": 60,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"bore": {
+					"value": 68,
+					"unit": "mm",
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "warm-air-out",
+			"name": "Warm air out",
+			"kind": "air",
+			"x": 307,
+			"y": 60,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"bore": {
+					"value": 68,
+					"unit": "mm",
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "Power +",
+			"kind": "dc-power",
+			"x": 248.0,
+			"y": 113.10000000000001,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "Power -",
+			"kind": "dc-power",
+			"x": 266.6,
+			"y": 113.10000000000001,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "control",
+			"name": "Control panel",
+			"kind": "signal-wire",
+			"x": 229.4,
+			"y": 113.10000000000001,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "fuel-pump",
+			"name": "Fuel pump drive",
+			"kind": "signal-wire",
+			"x": 217.0,
+			"y": 113.10000000000001,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"minimumDuct": {
+					"value": 60,
+					"unit": "mm",
+					"source": "manual"
+				},
+				"note": {
+					"value": "Do not install the fuel line inside the cabin of a vehicle",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"manual": {
+			"title": "Autoterm Air heaters installation manual, 2023",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

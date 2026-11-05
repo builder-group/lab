@@ -1,0 +1,202 @@
+{
+	"id": "electrical-eu/victron-inverter-smart-12-2000",
+	"name": "Victron Inverter Smart 12/2000",
+	"brand": "Victron Energy",
+	"model": "Inverter 12/2000 230V Smart, PIN122201000",
+	"category": "inverter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-Smart-1600VA-5000VA-EN-.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/inverters/phoenix-inverter-smart"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 217.4,
+			"unit": "mm",
+			"source": "V-SMT-DD"
+		},
+		"height": {
+			"value": 488.2,
+			"unit": "mm",
+			"source": "V-SMT-DD"
+		},
+		"depth": {
+			"value": 134.1,
+			"unit": "mm",
+			"source": "V-SMT-DD"
+		}
+	},
+	"art": "art/inverter-smart.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Inverter%20Smart.png",
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 52.176,
+			"y": 455.9788,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"positionBasis": {
+					"value": "bottom face",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-SMT-DS"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 91.30799999999999,
+			"y": 455.9788,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"positionBasis": {
+					"value": "bottom face",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-SMT-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out",
+			"name": "AC-out",
+			"kind": "ac-power",
+			"x": 152.18,
+			"y": 455.9788,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"positionBasis": {
+					"value": "bottom face",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"connection": {
+					"value": "screw terminals",
+					"unit": null,
+					"source": "V-SMT-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"ratings": {
+					"value": "12 V, 9.3-17 V. 1600 W at 25 C, 1450 W at 40 C, 1000 W at 65 C, peak 4000 W. No internal safety fuse. IP21",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"minimumCable": {
+					"value": "1 x 70 mm2 at 0-5 m; over 5 m not recommended. Battery 350-1000 Ah",
+					"unit": null,
+					"source": "V-SMT-M"
+				},
+				"protection": {
+					"value": "External safety fuse 300 A, required",
+					"unit": null,
+					"source": "V-SMT-M"
+				},
+				"mounting": {
+					"value": "Wall. 4 x 6.3 mm holes, 140 x 392 mm; top bracket 3 x 6.2 mm, 70 mm spacing",
+					"unit": null,
+					"source": "V-SMT-DD"
+				},
+				"weight": {
+					"value": "13 kg",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"note": {
+					"value": "The drawing applies from serial HQ24xx; older units have a separate drawing, so one model code can have two housings",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"wireless": {
+					"value": "built in",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-SMT-DS"
+				},
+				"continuousPower25C": {
+					"value": 1600,
+					"unit": "W",
+					"source": "V-SMT-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"V-SMT-DD": {
+			"title": "Dimension drawing Inverter Smart 1600VA and 2000VA from serial HQ24xx, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter-Smart-1600VA-&-2000VA-onwards-SN-HQ24xx.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-SMT-DS": {
+			"title": "Inverter Smart 1600VA-5000VA datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-Smart-1600VA-5000VA-EN-.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-SMT-M": {
+			"title": "Inverter Smart manual section of the shared inverter manual, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

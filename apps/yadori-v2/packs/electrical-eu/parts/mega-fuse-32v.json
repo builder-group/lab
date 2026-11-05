@@ -1,0 +1,139 @@
+{
+	"id": "electrical-eu/mega-fuse-32v",
+	"name": "MEGA fuse 32 V",
+	"brand": "Victron Energy; Littelfuse 0298 series; Eaton Bussmann AMG",
+	"model": "MEGA fuse 32 V family, 60-500 A",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/fuses-and-fuse-holders"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mega-fuse.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/328_562_20200424091343.png",
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 8.8,
+			"y": 8.4,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "LF-MEGA"
+				},
+				"positionBasis": {
+					"value": "end tab",
+					"unit": null,
+					"source": "LF-MEGA"
+				},
+				"connection": {
+					"value": "M8 bolt hole Ø 8.6 second-hand",
+					"unit": null,
+					"source": "LF-MEGA"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 59.6,
+			"y": 8.4,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "LF-MEGA"
+				},
+				"positionBasis": {
+					"value": "opposite end tab",
+					"unit": null,
+					"source": "LF-MEGA"
+				},
+				"connection": {
+					"value": "M8 bolt hole Ø 8.6 second-hand",
+					"unit": null,
+					"source": "LF-MEGA"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"ratings": {
+					"value": "32 V DC. Ratings 60 to 500 A in Victron's list, voltage drop 70-120 mV, cold resistance 0.1-1.5 mOhm . Interrupting rating given as 2000 A by Littelfuse and 1000 A by Eaton, both second-hand",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"protection": {
+					"value": "itself a fuse",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"mounting": {
+					"value": "Bolt-down on studs, 50.8 mm centres",
+					"unit": null,
+					"source": "EA-AMG"
+				},
+				"note": {
+					"value": "Victron also lists 58 V and 80 V MEGA ranges, with the same form name but different ratings",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"rating": null,
+				"fuseFamily": {
+					"value": "mega-32",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"secondHandSize": {
+					"value": "68.4 x 16.8 x 9 mm",
+					"unit": null,
+					"source": "EA-AMG"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"EA-AMG": {
+			"title": "AMG series page and BK/AMG-100 SKU page, seen only as search-tool excerpts, Eaton (second-hand)",
+			"link": "https://www.eaton.com/us/en-us/catalog/emobility/amg-series.html",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"LF-MEGA": {
+			"title": "MEGA and MEGA Clear Top datasheet. littelfuse.com returned 403; values come from the search tool's excerpt, Littelfuse (second-hand)",
+			"link": "https://www.littelfuse.com/assetdocs/littelfuse-datasheet-mega-32v?assetguid=9fe0cd60-17bf-4fd7-b18d-977d32179af9",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-FHMEGA-DD": {
+			"title": "Dimension drawing fuse holder for MEGA-fuse CIP000100001, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Fuse-holder-for-MEGA-fuse.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-FUSE-DS": {
+			"title": "MIDI, MEGA and ANL fuses and fuse holders datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

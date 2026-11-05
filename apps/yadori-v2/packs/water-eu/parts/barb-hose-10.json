@@ -1,0 +1,50 @@
+{
+	"id": "water-eu/barb-hose-10",
+	"name": "Reinforced hose 10 mm for barbs",
+	"brand": null,
+	"model": null,
+	"category": "hose",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"sizeBasis": {
+				"value": "inner-diameter",
+				"unit": null,
+				"source": "catalog"
+			},
+			"bore": {
+				"value": 10,
+				"unit": "mm",
+				"source": "catalog"
+			},
+			"carries": {
+				"value": [
+					"fluid-fresh",
+					"fluid-hot"
+				],
+				"unit": null,
+				"source": "catalog"
+			},
+			"ratings": null
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Named by its bore, which the barbs on these parts take. No product is confirmed.",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

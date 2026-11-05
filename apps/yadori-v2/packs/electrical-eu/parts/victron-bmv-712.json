@@ -1,0 +1,213 @@
+{
+	"id": "electrical-eu/victron-bmv-712",
+	"name": "Victron BMV-712 Smart",
+	"brand": "Victron Energy",
+	"model": "BMV-712 Smart, BAM030712000",
+	"category": "monitor",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-BMV-712-Smart-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/battery-monitors/bmv-712-smart"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 69,
+			"unit": "mm",
+			"source": "V-BMV-DS"
+		},
+		"height": {
+			"value": 69,
+			"unit": "mm",
+			"source": "V-BMV-DS"
+		},
+		"depth": {
+			"value": 31,
+			"unit": "mm",
+			"source": "V-BMV-DS"
+		}
+	},
+	"art": "art/bmv-712.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/BMV-712%20Smart_SOC.png",
+	"ports": [
+		{
+			"id": "shunt-link",
+			"name": "Shunt link",
+			"kind": "rj12-link",
+			"x": 6,
+			"y": 34.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-BMV-M"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-BMV-M"
+				},
+				"connection": {
+					"value": "RJ12",
+					"unit": null,
+					"source": "V-BMV-M"
+				}
+			}
+		},
+		{
+			"id": "vedirect",
+			"name": "VE.Direct",
+			"kind": "ve-direct",
+			"x": 63,
+			"y": 34.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"connection": {
+					"value": "VE.Direct socket",
+					"unit": null,
+					"source": "V-BMV-DS"
+				}
+			}
+		},
+		{
+			"id": "relay",
+			"name": "Relay",
+			"kind": "signal-wire",
+			"x": 6,
+			"y": 56,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"connection": {
+					"value": "bistable, normally open",
+					"unit": null,
+					"source": "V-BMV-DS"
+				}
+			}
+		},
+		{
+			"id": "aux",
+			"name": "Aux",
+			"kind": "signal-wire",
+			"x": 63,
+			"y": 56,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-BMV-DS"
+				}
+			}
+		},
+		{
+			"id": "shunt-m10",
+			"name": "Shunt M10",
+			"kind": "dc-power",
+			"x": 34.5,
+			"y": 66,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"positionBasis": {
+					"value": "on the shunt",
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"connection": {
+					"value": "2 x stud M10",
+					"unit": null,
+					"source": "V-BMV-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "shunt",
+			"facts": {
+				"ratings": {
+					"value": "Supply 6.5-70 V DC. Draw under 1 mA with backlight off. Auxiliary input 6.5-70 V. Relay 60 V 1 A. Supplied shunt 500 A. IP55, not for outdoor use",
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"mounting": {
+					"value": "Flush mount; 52 mm round body",
+					"unit": null,
+					"source": "V-BMV-DS"
+				},
+				"note": {
+					"value": "Head unit and shunt are two separate placed items, with an RJ12 cable between them",
+					"unit": null,
+					"source": "V-BMV-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 153.75,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 153.75,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-BMV-DS": {
+			"title": "BMV-712 Smart datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-BMV-712-Smart-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-BMV-M": {
+			"title": "BMV and SmartShunt manual, Victron Energy, Rev 20, 10/2026",
+			"link": "https://www.victronenergy.com/upload/documents/BMV-712_Smart/9172-Manual_BMV_and_SmartShunt-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

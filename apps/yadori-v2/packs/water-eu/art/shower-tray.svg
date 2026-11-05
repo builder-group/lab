@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
+	<defs>
+		<linearGradient id="shower-tray-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DADAD4"/><stop offset="1" stop-color="#EFEFEA"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="0" width="180" height="180" rx="3" fill="#BDBDB6"/>
+		<rect x="1.5" y="1.5" width="177" height="177" rx="2" fill="#F1F1ED"/>
+		<rect x="9" y="9" width="162" height="162" rx="1" fill="#CFCFC8"/>
+		<rect x="11" y="11" width="158" height="158" fill="url(#shower-tray-g1)"/>
+	</g>
+	<g id="channels">
+		<path d="M10 2 2 10 170 178 178 170Z" fill="#1A1A19"/>
+		<path d="M170 2 178 10 10 178 2 170Z" fill="#1A1A19"/>
+	</g>
+	<g id="drains">
+		<circle cx="90" cy="41.4" r="5.4" fill="#8F8F88"/>
+		<circle cx="90" cy="41.4" r="3.6" fill="#232322"/>
+		<circle cx="90" cy="138.6" r="5.4" fill="#8F8F88"/>
+		<circle cx="90" cy="138.6" r="3.6" fill="#232322"/>
+		<circle cx="41.4" cy="90" r="5.4" fill="#8F8F88"/>
+		<circle cx="41.4" cy="90" r="3.6" fill="#232322"/>
+		<circle cx="138.6" cy="90" r="5.4" fill="#8F8F88"/>
+		<circle cx="138.6" cy="90" r="3.6" fill="#232322"/>
+	</g>
+	<g id="detail">
+		<rect x="12" y="12" width="156" height="1.2" fill="#FFFFFF" opacity="0.7"/>
+		<rect x="12" y="12" width="1.2" height="156" fill="#FFFFFF" opacity="0.7"/>
+		<rect x="14" y="166" width="152" height="1" fill="#ACACA5" opacity="0.8"/>
+	</g>
+</svg>

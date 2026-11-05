@@ -1,0 +1,85 @@
+{
+	"id": "water-eu/drink-water-faucet",
+	"name": "Drink water faucet",
+	"brand": null,
+	"model": null,
+	"category": "tap",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/drink-faucet.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "In",
+			"kind": "fluid-fresh",
+			"x": 18,
+			"y": 157,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "spout",
+			"name": "Spout",
+			"kind": "fluid-grey",
+			"x": 78,
+			"y": 86,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "outlet",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 45,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

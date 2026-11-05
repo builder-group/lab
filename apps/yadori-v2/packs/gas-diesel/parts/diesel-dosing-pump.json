@@ -1,0 +1,105 @@
+{
+	"id": "gas-diesel/diesel-dosing-pump",
+	"name": "Diesel dosing pump",
+	"brand": null,
+	"model": null,
+	"category": "pump",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/diesel-dosing-pump.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "In",
+			"kind": "diesel",
+			"x": 1,
+			"y": 19.4,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "Out",
+			"kind": "diesel",
+			"x": 119,
+			"y": 19.4,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "manual"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		},
+		{
+			"id": "drive",
+			"name": "Drive",
+			"kind": "signal-wire",
+			"x": 82,
+			"y": 2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "manual"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"note": {
+					"value": "Never connect the fuel pump to continuous DC power",
+					"unit": null,
+					"source": "manual"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"manual": {
+			"title": "Autoterm Air heaters installation manual, 2023",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}
