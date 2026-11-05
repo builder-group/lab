@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 17.5 88">
+	<g id="body">
+		<rect x="1.4" y="0" width="14.7" height="88" rx="1.6" fill="#CFCFCA"/>
+		<rect x="1.75" y="0.5" width="14" height="87" rx="1.2" fill="#ECECE8"/>
+		<rect x="0" y="17.6" width="17.5" height="52.8" rx="1.2" fill="#CFCFCA"/>
+		<rect x="0.4" y="18" width="16.7" height="52" rx="1" fill="#F6F6F3"/>
+	</g>
+	<g id="terminals">
+		<circle cx="8.75" cy="7.92" r="3.6" fill="#CFCFCA"/>
+		<circle cx="8.75" cy="7.92" r="2.8" fill="#8F8F89"/>
+		<circle cx="8.75" cy="7.92" r="2.35" fill="#D6D6D2"/>
+		<line x1="7.33" y1="6.92" x2="10.17" y2="8.92" stroke="#8F8F89" stroke-width="0.73" stroke-linecap="round"/>
+		<line x1="9.75" y1="6.5" x2="7.75" y2="9.34" stroke="#8F8F89" stroke-width="0.73" stroke-linecap="round"/>
+		<circle cx="8.75" cy="80.08" r="3.6" fill="#CFCFCA"/>
+		<circle cx="8.75" cy="80.08" r="2.8" fill="#8F8F89"/>
+		<circle cx="8.75" cy="80.08" r="2.35" fill="#D6D6D2"/>
+		<line x1="7.33" y1="79.08" x2="10.17" y2="81.08" stroke="#8F8F89" stroke-width="0.73" stroke-linecap="round"/>
+		<line x1="9.75" y1="78.66" x2="7.75" y2="81.5" stroke="#8F8F89" stroke-width="0.73" stroke-linecap="round"/>
+	</g>
+	<g id="lever">
+		<rect x="4.2" y="29.92" width="9.1" height="26.4" rx="1" fill="#2F2F2D"/>
+		<rect x="4.8" y="30.8" width="7.9" height="12.32" rx="0.8" fill="#62625E"/>
+		<rect x="4.8" y="44" width="7.9" height="11.44" rx="0.8" fill="#4A4A47"/>
+		<rect x="7.11" y="34.32" width="3.28" height="1" rx="0.5" fill="#F7F7F5"/>
+	</g>
+	<g id="plate">
+		<rect x="3.15" y="21.12" width="11.2" height="1.58" rx="0.5" fill="#62625E"/>
+		<rect x="3.15" y="23.76" width="7.7" height="1.06" rx="0.3" fill="#62625E"/>
+		<rect x="3.85" y="59.84" width="9.8" height="4.4" rx="0.5" fill="#5C8FC4"/>
+	</g>
+	<g id="detail">
+		<rect x="3.5" y="66" width="8.75" height="0.7" rx="0.35" fill="#62625E" opacity="0.7"/>
+		<rect x="3.5" y="67.6" width="6.3" height="0.7" rx="0.35" fill="#62625E" opacity="0.7"/>
+	</g>
+</svg>

@@ -1,0 +1,225 @@
+{
+	"id": "water-eu/comet-lucca",
+	"name": "Comet Lucca kitchen mixer",
+	"brand": "Comet",
+	"model": "Lucca kitchen mixer, chrome, Reimo art. 60093",
+	"category": "tap",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13333/kuechenarmatur-lucca-chrom"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13333/kuechenarmatur-lucca-chrom"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": null,
+		"height": {
+			"value": 305,
+			"unit": "mm",
+			"source": "RM-LUCCA"
+		},
+		"depth": {
+			"value": 160,
+			"unit": "mm",
+			"source": "RM-LUCCA"
+		}
+	},
+	"art": "art/comet-lucca.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/8a/bf/60093.jpg",
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "water",
+			"x": 40,
+			"y": 301,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"size": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-LUCCA"
+				},
+				"maxPressure": {
+					"value": 3,
+					"unit": "bar",
+					"source": "RM-LUCCA"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-LUCCA"
+				}
+			}
+		},
+		{
+			"id": "hot-in",
+			"name": "Hot in",
+			"kind": "water",
+			"x": 62,
+			"y": 301,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"size": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-LUCCA"
+				},
+				"maxPressure": {
+					"value": 3,
+					"unit": "bar",
+					"source": "RM-LUCCA"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-LUCCA"
+				}
+			}
+		},
+		{
+			"id": "switch",
+			"name": "Switch",
+			"kind": "signal-wire",
+			"x": 51,
+			"y": 290,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"connection": {
+					"value": "switch contact, up to 6 A",
+					"unit": null,
+					"source": "RM-LUCCA"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "outlet",
+			"facts": {
+				"specs": {
+					"value": "Mixer with ceramic cartridge. Up to 3 bar. Switch up to 6 A. Spout 360 degrees",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"mounting": {
+					"value": "Worktop, hole Ø 33 mm, thread length 40 mm",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"note": {
+					"value": "A 3 bar limit sits below the 3.8 bar shut-off of the pressure pumps above",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"hasSwitch": {
+					"value": true,
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"maxPressure": {
+					"value": 3,
+					"unit": "bar",
+					"source": "RM-LUCCA"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 88.5,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13333/kuechenarmatur-lucca-chrom"
+	},
+	"priceHistory": [
+		{
+			"amount": 88.5,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13333/kuechenarmatur-lucca-chrom",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-LUCCA": {
+			"title": "Kuechenarmatur Lucca chrom, art. 60093, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13333/kuechenarmatur-lucca-chrom",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

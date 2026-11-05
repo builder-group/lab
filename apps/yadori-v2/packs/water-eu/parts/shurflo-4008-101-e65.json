@@ -1,0 +1,310 @@
+{
+	"id": "water-eu/shurflo-4008-101-e65",
+	"name": "SHURflo 4008 Revolution",
+	"brand": "SHURflo (Pentair)",
+	"model": "Revolution 4008-101-E65, OEM 4008-101-A65",
+	"category": "pump",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 206,
+			"unit": "mm",
+			"source": "PEN-4008"
+		},
+		"height": {
+			"value": 124.97,
+			"unit": "mm",
+			"source": "PEN-4008"
+		},
+		"depth": {
+			"value": 111,
+			"unit": "mm",
+			"source": "PEN-4008"
+		}
+	},
+	"art": "art/diaphragm-pump-black.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "water",
+			"x": 47.4886,
+			"y": 2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"positionBasis": {
+					"value": "side, on the port axis, 84.6 mm above the base",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"connection": {
+					"value": "1/2 in-14 NPSM male",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"threadSize": {
+					"value": "1/2 in-14",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"threadStandard": {
+					"value": "NPSM",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "PEN-4008"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "water",
+			"x": 47.4886,
+			"y": 122.97,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"positionBasis": {
+					"value": "opposite side, 124.97 mm from IN",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"connection": {
+					"value": "1/2 in-14 NPSM male",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"threadSize": {
+					"value": "1/2 in-14",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"threadStandard": {
+					"value": "NPSM",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "PEN-4008"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 166,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"positionBasis": {
+					"value": "pressure switch end",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"connection": {
+					"value": "flying lead 16 AWG red, 25 cm",
+					"unit": null,
+					"source": "PEN-4008"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 166,
+			"y": 121.97,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"positionBasis": {
+					"value": "motor end",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"connection": {
+					"value": "flying lead 16 AWG black, 33 cm",
+					"unit": null,
+					"source": "PEN-4008"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "pump",
+			"facts": {
+				"specs": {
+					"value": "12 V DC, intermittent duty. 11.3 l/min open, 2.2 A; 4.5 l/min at 2.8 bar, 6.0 A; max 6.8 A. Shut-off 3.8 bar, restart 2.8 bar, bypass 4.2 bar. Inlet up to 2.06 bar. Liquid max 54 C. Dry-prime 1.82 m. Can run dry. CSA",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"minimumCable": {
+					"value": "Leads 16 AWG",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"protection": {
+					"value": "10 A",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"mounting": {
+					"value": "Floor or wall feet with rubber mounts; 64 and 73 mm spacings read at low resolution",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"weight": {
+					"value": "2.3 kg",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"note": {
+					"value": "US data sheet. No drinking-water certificate seen for this model. Reimo notes that a similar Aquaking pump lacks one",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"maxFlow": {
+					"value": 11.3,
+					"unit": "L/min",
+					"source": "PEN-4008"
+				},
+				"shutOffPressure": {
+					"value": 3.8,
+					"unit": "bar",
+					"source": "PEN-4008"
+				},
+				"restartPressure": {
+					"value": 2.8,
+					"unit": "bar",
+					"source": "PEN-4008"
+				},
+				"bypassPressure": {
+					"value": 4.2,
+					"unit": "bar",
+					"source": "PEN-4008"
+				},
+				"pumpType": {
+					"value": "pressure",
+					"unit": null,
+					"source": "PEN-4008"
+				},
+				"inletMaxPressure": {
+					"value": 2.06,
+					"unit": "bar",
+					"source": "PEN-4008"
+				},
+				"maxLiquidTemperature": {
+					"value": 54,
+					"unit": "degC",
+					"source": "PEN-4008"
+				},
+				"primeHeight": {
+					"value": 1.82,
+					"unit": "m",
+					"source": "PEN-4008"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "PEN-4008"
+				},
+				"ratedCurrent": {
+					"value": 6.8,
+					"unit": "A",
+					"source": "PEN-4008"
+				},
+				"recommendedFuse": {
+					"value": 10,
+					"unit": "A",
+					"source": "PEN-4008"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"PEN-4008": {
+			"title": "SHURflo Revolution 4008-101-A65 [E65] technical data sheet, Pentair, Rev. 04/16",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

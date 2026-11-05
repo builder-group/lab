@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 34">
+	<defs>
+		<linearGradient id="pex-a-fitting-12-npt-f34-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+		<linearGradient id="pex-a-fitting-12-npt-f34-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8923E"/><stop offset="0.05" stop-color="#D9B45B"/><stop offset="0.2" stop-color="#EBCE85"/><stop offset="0.31" stop-color="#D9B45B"/><stop offset="0.32" stop-color="#B8923E"/><stop offset="0.34" stop-color="#EBCE85"/><stop offset="0.66" stop-color="#D9B45B"/><stop offset="0.68" stop-color="#94722C"/><stop offset="0.7" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+	</defs>
+	<g id="barbs">
+		<path d="M0.4 12.14Q0.4 10.54 2 10.54L3.23 10.54Q4.72 8.12 6.54 10.54L9.84 10.54Q11.33 8.12 13.14 10.54L16.45 10.54Q17.93 8.12 19.75 10.54L24 10.54V23.46L19.75 23.46Q17.93 25.88 16.45 23.46L13.14 23.46Q11.33 25.88 9.84 23.46L6.54 23.46Q4.72 25.88 3.23 23.46L2 23.46Q0.4 23.46 0.4 21.86Z" fill="url(#pex-a-fitting-12-npt-f34-g1)"/>
+		<rect x="6.39" y="10.54" width="0.3" height="12.92" fill="#94722C" opacity="0.55"/>
+		<rect x="4.45" y="9.12" width="0.2" height="15.76" fill="#94722C" opacity="0.22"/>
+		<rect x="12.99" y="10.54" width="0.3" height="12.92" fill="#94722C" opacity="0.55"/>
+		<rect x="11.06" y="9.12" width="0.2" height="15.76" fill="#94722C" opacity="0.22"/>
+		<rect x="19.6" y="10.54" width="0.3" height="12.92" fill="#94722C" opacity="0.55"/>
+		<rect x="17.67" y="9.12" width="0.2" height="15.76" fill="#94722C" opacity="0.22"/>
+	</g>
+	<g id="body">
+		<rect x="22.4" y="7.48" width="2" height="19.04" fill="#B8923E"/>
+		<path d="M24 2.62L25.6 1.02H36.2L37.8 2.62V31.38L36.2 32.98H25.6L24 31.38Z" fill="url(#pex-a-fitting-12-npt-f34-g2)"/>
+		<rect x="23.85" y="2.62" width="0.4" height="28.76" fill="#94722C" opacity="0.7"/>
+		<rect x="37.55" y="2.62" width="0.4" height="28.76" fill="#94722C" opacity="0.7"/>
+	</g>
+	<g id="socket">
+		<rect x="37.8" y="4.76" width="7.9" height="24.48" rx="0.6" fill="url(#pex-a-fitting-12-npt-f34-g1)"/>
+		<rect x="38.2" y="4.76" width="0.4" height="24.48" fill="#94722C" opacity="0.7"/>
+		<rect x="44.3" y="4.76" width="1.2" height="24.48" fill="#94722C" opacity="0.35"/>
+	</g>
+	<g id="detail">
+		<rect x="1.2" y="12.92" width="0.3" height="8.16" fill="#94722C" opacity="0.5"/>
+		<line x1="38.8" y1="9.52" x2="44" y2="9.52" stroke="#94722C" stroke-width="0.25" opacity="0.45" stroke-linecap="round"/>
+		<line x1="38.8" y1="24.48" x2="44" y2="24.48" stroke="#94722C" stroke-width="0.25" opacity="0.45" stroke-linecap="round"/>
+	</g>
+</svg>

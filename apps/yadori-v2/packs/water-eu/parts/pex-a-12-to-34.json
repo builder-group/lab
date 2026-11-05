@@ -1,0 +1,119 @@
+{
+	"id": "water-eu/pex-a-12-to-34",
+	"name": "Pex-A 1/2\" to Pex-A 3/4\"",
+	"brand": null,
+	"model": null,
+	"category": "fitting",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/pex-a-reducer-12-34.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "small",
+			"name": "PEX-A 1/2\"",
+			"kind": "water",
+			"x": 0.5,
+			"y": 13,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": {
+					"value": "1/2 in",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "large",
+			"name": "PEX-A 3/4\"",
+			"kind": "water",
+			"x": 65.5,
+			"y": 13,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
+				"system": {
+					"value": "PEX-A expansion",
+					"unit": null,
+					"source": "owner"
+				},
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": {
+					"value": "3/4 in",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fitting",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 3,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

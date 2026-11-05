@@ -1,0 +1,100 @@
+{
+	"id": "water-eu/shower-tray",
+	"name": "Shower tray",
+	"brand": null,
+	"model": null,
+	"category": "sink",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/shower-tray.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "spray",
+			"name": "Spray in",
+			"kind": "water",
+			"x": 90,
+			"y": 60,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "waste",
+			"name": "Waste",
+			"kind": "water",
+			"x": 90,
+			"y": 139,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fitting",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 350,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

@@ -1,0 +1,136 @@
+{
+	"id": "electrical-eu/victron-fuse-holder-midi",
+	"name": "Victron Fuse holder for MIDI-fuse",
+	"brand": "Victron Energy",
+	"model": "Fuse holder for MIDI-fuse, CIP000050001",
+	"category": "fuse-holder",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/fuses-and-fuse-holders"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 51.36,
+			"unit": "mm",
+			"source": "V-FHMIDI-DD"
+		},
+		"height": {
+			"value": 27.31,
+			"unit": "mm",
+			"source": "V-FHMIDI-DD"
+		},
+		"depth": {
+			"value": 29.36,
+			"unit": "mm",
+			"source": "V-FHMIDI-DD"
+		}
+	},
+	"art": "art/fuse-holder-midi.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 10.68,
+			"y": 13.655,
+			"facts": {
+				"positionBasis": {
+					"value": "30.00 mm between studs, centred",
+					"unit": null,
+					"source": "V-FHMIDI-DD"
+				},
+				"connection": {
+					"value": "hex stud; size unknown",
+					"unit": null,
+					"source": "V-FHMIDI-DD"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 40.68,
+			"y": 13.655,
+			"facts": {
+				"positionBasis": {
+					"value": "second stud",
+					"unit": null,
+					"source": "V-FHMIDI-DD"
+				},
+				"connection": {
+					"value": "hex stud; size unknown",
+					"unit": null,
+					"source": "V-FHMIDI-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {
+				"specs": {
+					"value": "Ratings not given in the datasheet read",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"protection": {
+					"value": "Holds MIDI fuses",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"mounting": {
+					"value": "Surface. 2 screw bosses at opposite corners, 40.97 mm apart",
+					"unit": null,
+					"source": "V-FHMIDI-DD"
+				},
+				"note": {
+					"value": "Stud size is not labelled on the drawing",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 10.12,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 10.12,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-FHMIDI-DD": {
+			"title": "Dimension drawing fuse holder for MIDI-fuse CIP000050001, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Fuse-holder-for-MIDI-fuse.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-FUSE-DS": {
+			"title": "MIDI, MEGA and ANL fuses and fuse holders datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

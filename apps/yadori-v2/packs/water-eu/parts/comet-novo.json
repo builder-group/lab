@@ -1,0 +1,137 @@
+{
+	"id": "water-eu/comet-novo",
+	"name": "Comet Novo tap",
+	"brand": "Comet",
+	"model": "Novo tap, chrome, Reimo art. 630037L",
+	"category": "tap",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": null,
+		"height": {
+			"value": 135,
+			"unit": "mm",
+			"source": "RM-NOVO"
+		},
+		"depth": null
+	},
+	"art": "art/swivel-tap.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/b8/2b/630037L.jpg",
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "water",
+			"x": 68,
+			"y": 133,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-NOVO"
+				}
+			}
+		},
+		{
+			"id": "switch",
+			"name": "Switch",
+			"kind": "signal-wire",
+			"x": 82,
+			"y": 123,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"connection": {
+					"value": "switch contact, 3 A",
+					"unit": null,
+					"source": "RM-NOVO"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "outlet",
+			"facts": {
+				"specs": {
+					"value": "Includes an automatic switch, 3 A. Spout turns and swivels",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"mounting": {
+					"value": "Worktop, hole Ø 17 mm",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"note": {
+					"value": "The microswitch makes it an electrical part too, for pump switching",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"hasSwitch": {
+					"value": true,
+					"unit": null,
+					"source": "RM-NOVO"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 14.0,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose"
+	},
+	"priceHistory": [
+		{
+			"amount": 14.0,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-NOVO": {
+			"title": "Wasserhahn Novo chrom, art. 630037L, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

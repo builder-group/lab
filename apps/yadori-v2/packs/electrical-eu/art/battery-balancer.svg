@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 70">
+	<g id="body">
+		<rect x="0" y="0" width="100" height="70" rx="4" fill="#1B568A"/>
+		<rect x="0.8" y="0.6" width="98.4" height="68.4" rx="3.4" fill="#2A80C2"/>
+		<rect x="3" y="1.6" width="94" height="2" rx="1" fill="#4598D6"/>
+		<circle cx="6" cy="6" r="2.4" fill="#123A5C"/>
+		<circle cx="94" cy="6" r="2.4" fill="#123A5C"/>
+	</g>
+	<g id="terminals">
+		<rect x="14" y="48" width="72" height="18" rx="2" fill="#4A4A47"/>
+		<circle cx="26" cy="57" r="6" fill="#C8452F"/>
+		<circle cx="26" cy="57" r="4.2" fill="#8F8F89"/>
+		<circle cx="26" cy="57" r="3.53" fill="#D6D6D2"/>
+		<line x1="23.87" y1="55.51" x2="28.13" y2="58.49" stroke="#8F8F89" stroke-width="1.09" stroke-linecap="round"/>
+		<line x1="27.49" y1="54.87" x2="24.51" y2="59.13" stroke="#8F8F89" stroke-width="1.09" stroke-linecap="round"/>
+		<circle cx="50" cy="57" r="6" fill="#E9BE2A"/>
+		<circle cx="50" cy="57" r="4.2" fill="#8F8F89"/>
+		<circle cx="50" cy="57" r="3.53" fill="#D6D6D2"/>
+		<line x1="47.87" y1="55.51" x2="52.13" y2="58.49" stroke="#8F8F89" stroke-width="1.09" stroke-linecap="round"/>
+		<line x1="51.49" y1="54.87" x2="48.51" y2="59.13" stroke="#8F8F89" stroke-width="1.09" stroke-linecap="round"/>
+		<circle cx="74" cy="57" r="6" fill="#62625E"/>
+		<circle cx="74" cy="57" r="4.2" fill="#8F8F89"/>
+		<circle cx="74" cy="57" r="3.53" fill="#D6D6D2"/>
+		<line x1="71.87" y1="55.51" x2="76.13" y2="58.49" stroke="#8F8F89" stroke-width="1.09" stroke-linecap="round"/>
+		<line x1="75.49" y1="54.87" x2="72.51" y2="59.13" stroke="#8F8F89" stroke-width="1.09" stroke-linecap="round"/>
+	</g>
+	<g id="plate">
+		<rect x="14" y="10" width="40" height="4" rx="2" fill="#F7F7F5"/>
+		<rect x="14" y="18" width="28" height="2" rx="1" fill="#E2E2DE"/>
+		<rect x="14" y="28" width="72" height="3" rx="0.4" fill="#E2733A"/>
+	</g>
+	<g id="detail">
+		<circle cx="72" cy="16" r="1.6" fill="#57C26A"/>
+		<circle cx="71.55" cy="15.52" r="0.48" fill="#FFFFFF" opacity="0.75"/>
+		<circle cx="82" cy="16" r="1.6" fill="#E2573F"/>
+		<circle cx="81.55" cy="15.52" r="0.48" fill="#FFFFFF" opacity="0.75"/>
+	</g>
+</svg>

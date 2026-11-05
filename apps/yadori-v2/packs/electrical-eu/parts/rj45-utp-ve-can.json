@@ -1,0 +1,43 @@
+{
+	"id": "electrical-eu/rj45-utp-ve-can",
+	"name": "RJ45 UTP cable, VE.Can",
+	"brand": null,
+	"model": null,
+	"category": "cable",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "communication-cable",
+		"rollLengths": [],
+		"facts": {
+			"connector": {
+				"value": "RJ45 both ends",
+				"unit": null,
+				"source": "catalog"
+			},
+			"carries": {
+				"value": [
+					"ve-can"
+				],
+				"unit": null,
+				"source": "catalog"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Named by its connector. No product or lengths are confirmed.",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

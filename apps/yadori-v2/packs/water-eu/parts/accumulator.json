@@ -1,0 +1,85 @@
+{
+	"id": "water-eu/accumulator",
+	"name": "Accumulator",
+	"brand": null,
+	"model": null,
+	"category": "accumulator",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/accumulator-vessel.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "water",
+			"x": 10,
+			"y": 119,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "water",
+			"x": 60,
+			"y": 119,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "accumulator",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 76,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

@@ -1,0 +1,99 @@
+{
+	"id": "electrical-eu/battery-balancer",
+	"name": "Battery balancer",
+	"brand": null,
+	"model": null,
+	"category": "balancer",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/battery-balancer.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 26,
+			"y": 57,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "catalog"
+				}
+			}
+		},
+		{
+			"id": "mid",
+			"name": "Mid",
+			"kind": "dc-power",
+			"x": 50,
+			"y": 57,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "catalog"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 74,
+			"y": 57,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "catalog"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "balancer",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Catalog example with no product or size confirmed",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

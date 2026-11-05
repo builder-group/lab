@@ -1,0 +1,39 @@
+{
+	"id": "gas-diesel/lpg-pipe",
+	"name": "LPG pipe",
+	"brand": null,
+	"model": null,
+	"category": "hose",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"bore": null,
+			"carries": {
+				"value": [
+					"gas"
+				],
+				"unit": null,
+				"source": "catalog"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Catalog example, nothing about the product is confirmed",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

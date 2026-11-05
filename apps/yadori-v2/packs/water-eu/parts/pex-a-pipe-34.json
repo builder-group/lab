@@ -1,0 +1,53 @@
+{
+	"id": "water-eu/pex-a-pipe-34",
+	"name": "PEX-A pipe 3/4\"",
+	"brand": null,
+	"model": null,
+	"category": "hose",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"system": {
+				"value": "PEX-A expansion",
+				"unit": null,
+				"source": "owner"
+			},
+			"innerDiameter": null,
+			"outerDiameter": null,
+			"nominalSize": {
+				"value": "3/4 in",
+				"unit": null,
+				"source": "owner"
+			},
+			"carries": {
+				"value": [
+					"fluid-fresh",
+					"fluid-hot",
+					"fluid-mixed"
+				],
+				"unit": null,
+				"source": "owner"
+			},
+			"ratings": null
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

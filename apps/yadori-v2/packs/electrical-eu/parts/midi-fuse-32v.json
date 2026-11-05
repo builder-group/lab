@@ -1,0 +1,138 @@
+{
+	"id": "electrical-eu/midi-fuse-32v",
+	"name": "MIDI fuse 32 V",
+	"brand": "Littelfuse; Victron Energy",
+	"model": "Clear MIDI 32 V, 0498xxx, 30-200 A",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/fuses-and-fuse-holders"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 41,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"height": {
+			"value": 10,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"depth": {
+			"value": 12,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		}
+	},
+	"art": "art/midi-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 5.5,
+			"y": 5,
+			"facts": {
+				"positionBasis": {
+					"value": "end tab",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"connection": {
+					"value": "M5 bolt hole Ø 5.50",
+					"unit": null,
+					"source": "LF-MIDI"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 35.5,
+			"y": 5,
+			"facts": {
+				"positionBasis": {
+					"value": "opposite end tab",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"connection": {
+					"value": "M5 bolt hole Ø 5.50",
+					"unit": null,
+					"source": "LF-MIDI"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"specs": {
+					"value": "32 V DC. Interrupting 1000 A at 32 V DC. -40 to +125 C. 150-200 A are short-circuit protectors only. Time-current data in the source. ISO 8820-5",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"protection": {
+					"value": "itself a fuse",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"mounting": {
+					"value": "Bolt-down, 2 x Ø 5.50 holes, 30 mm centres, M5, 4.5 Nm",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"note": {
+					"value": "The rating-specific tab thickness is 0.41 or 0.63 mm",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"rating": null,
+				"family": {
+					"value": "midi-32",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "LF-MIDI"
+				},
+				"interruptRating": {
+					"value": 1000,
+					"unit": "A",
+					"source": "LF-MIDI"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"LF-MIDI": {
+			"title": "Clear MIDI style bolt-down fuse 32V, Transportation Products Catalog page, third-party copy, Littelfuse, hosted by theelectricaldepot.com, (c) 2012",
+			"link": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-FHMIDI-DD": {
+			"title": "Dimension drawing fuse holder for MIDI-fuse CIP000050001, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Fuse-holder-for-MIDI-fuse.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

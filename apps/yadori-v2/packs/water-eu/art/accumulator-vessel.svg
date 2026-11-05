@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 136">
+	<defs>
+		<linearGradient id="accumulator-vessel-g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#90938F"/><stop offset="0.15" stop-color="#C6C8C5"/><stop offset="0.32" stop-color="#EDEEEC"/><stop offset="0.52" stop-color="#B8BAB7"/><stop offset="0.8" stop-color="#A5A7A3"/><stop offset="1" stop-color="#7D7F7C"/></linearGradient>
+		<linearGradient id="accumulator-vessel-g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B4B4AE"/><stop offset="0.1" stop-color="#D6D6D2"/><stop offset="0.26" stop-color="#ECECE8"/><stop offset="0.34" stop-color="#ECECE8"/><stop offset="0.42" stop-color="#ECECE8"/><stop offset="0.56" stop-color="#D6D6D2"/><stop offset="0.82" stop-color="#B4B4AE"/><stop offset="1" stop-color="#8F8F89"/></linearGradient>
+		<linearGradient id="accumulator-vessel-g3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B4B4AE"/><stop offset="0.1" stop-color="#D6D6D2"/><stop offset="0.26" stop-color="#ECECE8"/><stop offset="0.34" stop-color="#ECECE8"/><stop offset="0.42" stop-color="#ECECE8"/><stop offset="0.56" stop-color="#D6D6D2"/><stop offset="0.82" stop-color="#B4B4AE"/><stop offset="1" stop-color="#8F8F89"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="32" y="0" width="6" height="8" rx="1" fill="#8F8F89"/>
+		<rect x="33" y="0" width="3" height="8" fill="#ECECE8"/>
+		<path d="M28 7H42Q61 12 63 34L65 40L63 46Q59 74 43 82H27Q11 74 7 46L5 40L7 34Q9 12 28 7Z" fill="url(#accumulator-vessel-g1)"/>
+		<rect x="5" y="38.6" width="60" height="2.8" rx="1.4" fill="#8F8F89"/>
+		<rect x="5" y="38.6" width="60" height="1" rx="0.5" fill="#ECECE8"/>
+	</g>
+	<g id="fitting">
+		<rect x="27" y="82" width="16" height="10" fill="url(#accumulator-vessel-g2)"/>
+		<rect x="24" y="90" width="22" height="8" rx="1" fill="url(#accumulator-vessel-g2)"/>
+		<rect x="28" y="97" width="14" height="12" fill="url(#accumulator-vessel-g2)"/>
+		<rect x="9" y="108" width="52" height="22" rx="2" fill="url(#accumulator-vessel-g3)"/>
+		<rect x="25" y="104" width="20" height="32" rx="1.4" fill="url(#accumulator-vessel-g2)"/>
+		<ellipse cx="9" cy="119" rx="2.4" ry="9" fill="#5D5F5C"/>
+		<ellipse cx="61" cy="119" rx="2.4" ry="9" fill="#5D5F5C"/>
+	</g>
+	<g id="detail">
+		<rect x="10" y="111" width="15" height="0.5" fill="#8F8F89" opacity="0.5"/>
+		<rect x="45" y="111" width="15" height="0.5" fill="#8F8F89" opacity="0.5"/>
+		<rect x="10" y="119" width="15" height="0.5" fill="#8F8F89" opacity="0.5"/>
+		<rect x="45" y="119" width="15" height="0.5" fill="#8F8F89" opacity="0.5"/>
+		<rect x="10" y="127" width="15" height="0.5" fill="#8F8F89" opacity="0.5"/>
+		<rect x="45" y="127" width="15" height="0.5" fill="#8F8F89" opacity="0.5"/>
+		<rect x="17" y="18" width="3" height="18" rx="1.5" fill="#FFFFFF" opacity="0.35"/>
+	</g>
+</svg>

@@ -1,0 +1,104 @@
+{
+	"id": "electrical-eu/kissmann-kb-43",
+	"name": "Kissmann KB 43",
+	"brand": "Kissmann",
+	"model": "KB 43 IPENTt",
+	"category": "fridge",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/compressor-top-loader.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 262,
+			"y": 412,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 282,
+			"y": 412,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "owner"
+				},
+				"ratedCurrent": {
+					"value": 1.67,
+					"unit": "A",
+					"source": "owner"
+				},
+				"current12V": {
+					"value": 3.33,
+					"unit": "A",
+					"source": "owner"
+				},
+				"current24V": null
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 1000,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48.26 73.66">
+	<g id="body">
+		<rect x="4" y="8" width="40.26" height="61.66" rx="4" fill="#232322"/>
+		<rect x="5" y="9" width="38.26" height="59.66" rx="3.4" fill="#4A4A47"/>
+		<rect x="6" y="9.6" width="36.26" height="2" rx="1" fill="#62625E"/>
+		<rect x="0.4" y="20.51" width="9.2" height="7.6" rx="2" fill="#2F2F2D"/>
+		<circle cx="5" cy="24.31" r="1.9" fill="#161615"/>
+		<rect x="38.66" y="20.51" width="9.2" height="7.6" rx="2" fill="#2F2F2D"/>
+		<circle cx="43.26" cy="24.31" r="1.9" fill="#161615"/>
+		<rect x="0.4" y="58.07" width="9.2" height="7.6" rx="2" fill="#2F2F2D"/>
+		<circle cx="5" cy="61.87" r="1.9" fill="#161615"/>
+		<rect x="38.66" y="58.07" width="9.2" height="7.6" rx="2" fill="#2F2F2D"/>
+		<circle cx="43.26" cy="61.87" r="1.9" fill="#161615"/>
+	</g>
+	<g id="terminals">
+		<rect x="4.55" y="0" width="16" height="16" rx="2" fill="#232322"/>
+		<rect x="5.55" y="1" width="14" height="14" rx="1.6" fill="#4A4A47"/>
+		<circle cx="12.55" cy="8" r="6.4" fill="#C8452F"/>
+		<path d="M16.67 10.53 12.69 12.83 8.7 10.53 8.7 5.93 12.69 3.63 16.67 5.93Z" fill="#8F8F89"/>
+		<path d="M16.53 10.3 12.55 12.6 8.56 10.3 8.56 5.7 12.55 3.4 16.53 5.7Z" fill="#D6D6D2"/>
+		<path d="M16.53 5.7 16.53 10.3 12.55 12.6 15.08 8Z" fill="#B4B4AE"/>
+		<circle cx="12.55" cy="8" r="3.04" fill="#B4B4AE"/>
+		<circle cx="12.55" cy="8" r="2.58" fill="#ECECE8"/>
+		<circle cx="12.55" cy="8" r="1.93" fill="#D6D6D2"/>
+		<circle cx="11.9" cy="7.26" r="0.64" fill="#FFFFFF" opacity="0.8"/>
+		<rect x="27.71" y="0" width="16" height="16" rx="2" fill="#232322"/>
+		<rect x="28.71" y="1" width="14" height="14" rx="1.6" fill="#4A4A47"/>
+		<circle cx="35.71" cy="8" r="6.4" fill="#2F2F2D"/>
+		<path d="M39.83 10.53 35.85 12.83 31.87 10.53 31.87 5.93 35.85 3.63 39.83 5.93Z" fill="#8F8F89"/>
+		<path d="M39.7 10.3 35.71 12.6 31.73 10.3 31.73 5.7 35.71 3.4 39.7 5.7Z" fill="#D6D6D2"/>
+		<path d="M39.7 5.7 39.7 10.3 35.71 12.6 38.24 8Z" fill="#B4B4AE"/>
+		<circle cx="35.71" cy="8" r="3.04" fill="#B4B4AE"/>
+		<circle cx="35.71" cy="8" r="2.58" fill="#ECECE8"/>
+		<circle cx="35.71" cy="8" r="1.93" fill="#D6D6D2"/>
+		<circle cx="35.07" cy="7.26" r="0.64" fill="#FFFFFF" opacity="0.8"/>
+	</g>
+	<g id="lever">
+		<rect x="10.62" y="32.41" width="27.03" height="11.79" rx="1.4" fill="#C79F16"/>
+		<rect x="11.1" y="33.15" width="26.06" height="9.58" rx="1.2" fill="#E9BE2A"/>
+		<rect x="12.06" y="33.88" width="24.13" height="1.6" rx="0.8" fill="#F5DC7E"/>
+		<rect x="15.44" y="22.1" width="17.37" height="9.58" rx="1" fill="#2F2F2D"/>
+		<rect x="17.37" y="23.57" width="13.51" height="6.63" rx="0.6" fill="#E2E2DE"/>
+		<circle cx="24.13" cy="54.51" r="6.4" fill="#232322"/>
+		<circle cx="24.13" cy="54.51" r="5" fill="#62625E"/>
+		<circle cx="24.13" cy="54.51" r="3" fill="#4A4A47"/>
+	</g>
+	<g id="detail">
+		<rect x="19.3" y="25.04" width="9.65" height="1" rx="0.5" fill="#2F2F2D"/>
+		<rect x="19.3" y="27.25" width="9.65" height="1" rx="0.5" fill="#2F2F2D"/>
+		<rect x="14.48" y="38.3" width="19.3" height="0.7" rx="0.35" fill="#C79F16"/>
+		<rect x="16.41" y="63.35" width="15.44" height="1" rx="0.5" fill="#E2E2DE" opacity="0.6"/>
+	</g>
+</svg>

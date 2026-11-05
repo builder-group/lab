@@ -1,0 +1,103 @@
+{
+	"domains": [
+		{
+			"id": "dc-power",
+			"name": "DC power",
+			"analysis": "electrical"
+		},
+		{
+			"id": "ac-power",
+			"name": "AC power",
+			"analysis": "electrical"
+		},
+		{
+			"id": "communication",
+			"name": "Communication",
+			"analysis": null
+		}
+	],
+	"kinds": [
+		{
+			"id": "dc-power",
+			"name": "DC power",
+			"domain": "dc-power",
+			"connectsTo": [
+				"dc-power",
+				"chassis-earth"
+			]
+		},
+		{
+			"id": "ac-power",
+			"name": "AC power",
+			"domain": "ac-power",
+			"connectsTo": [
+				"ac-power",
+				"chassis-earth"
+			]
+		},
+		{
+			"id": "chassis-earth",
+			"name": "Chassis and earth",
+			"domain": "dc-power",
+			"connectsTo": [
+				"chassis-earth"
+			]
+		},
+		{
+			"id": "ve-direct",
+			"name": "VE.Direct",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-direct"
+			]
+		},
+		{
+			"id": "ve-can",
+			"name": "VE.Can",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-can"
+			]
+		},
+		{
+			"id": "ve-bus",
+			"name": "VE.Bus",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-bus"
+			]
+		},
+		{
+			"id": "can-bus",
+			"name": "CAN bus",
+			"domain": "communication",
+			"connectsTo": [
+				"can-bus"
+			]
+		},
+		{
+			"id": "signal-wire",
+			"name": "Signal wire",
+			"domain": "communication",
+			"connectsTo": [
+				"signal-wire"
+			]
+		},
+		{
+			"id": "usb",
+			"name": "USB",
+			"domain": "communication",
+			"connectsTo": [
+				"usb"
+			]
+		},
+		{
+			"id": "ethernet",
+			"name": "Ethernet",
+			"domain": "communication",
+			"connectsTo": [
+				"ethernet"
+			]
+		}
+	]
+}

@@ -1,0 +1,512 @@
+{
+	"id": "electrical-eu/victron-lynx-power-in",
+	"name": "Victron Lynx Power In",
+	"brand": "Victron Energy",
+	"model": "Lynx Power In M10",
+	"category": "busbar",
+	"links": [
+		{
+			"title": "Manual",
+			"url": "https://www.victronenergy.com/upload/documents/Lynx_Power_In/24532-Lynx_Power_In_Manual-pdf-en.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 290,
+			"unit": "mm",
+			"source": "V-LYNX-PI"
+		},
+		"height": {
+			"value": 170,
+			"unit": "mm",
+			"source": "V-LYNX-PI"
+		},
+		"depth": {
+			"value": 80,
+			"unit": "mm",
+			"source": "V-LYNX-PI"
+		}
+	},
+	"art": "art/lynx-power-in.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "bus-pos-left",
+			"name": "Bus+ left",
+			"kind": "dc-power",
+			"x": 12.325000000000001,
+			"y": 44.2,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "bus-neg-left",
+			"name": "Bus- left",
+			"kind": "dc-power",
+			"x": 12.325000000000001,
+			"y": 115.60000000000001,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "bus-pos-right",
+			"name": "Bus+ right",
+			"kind": "dc-power",
+			"x": 277.675,
+			"y": 44.2,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "bus-neg-right",
+			"name": "Bus- right",
+			"kind": "dc-power",
+			"x": 277.675,
+			"y": 115.60000000000001,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "pos-1",
+			"name": "+ 1",
+			"kind": "dc-power",
+			"x": 46.313,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "neg-1",
+			"name": "- 1",
+			"kind": "dc-power",
+			"x": 70.383,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "pos-2",
+			"name": "+ 2",
+			"kind": "dc-power",
+			"x": 99.267,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "neg-2",
+			"name": "- 2",
+			"kind": "dc-power",
+			"x": 123.33699999999999,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "pos-3",
+			"name": "+ 3",
+			"kind": "dc-power",
+			"x": 166.66299999999998,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "neg-3",
+			"name": "- 3",
+			"kind": "dc-power",
+			"x": 190.73299999999998,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "pos-4",
+			"name": "+ 4",
+			"kind": "dc-power",
+			"x": 219.61700000000002,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "neg-4",
+			"name": "- 4",
+			"kind": "dc-power",
+			"x": 243.687,
+			"y": 162,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Front face, cable boot",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		},
+		{
+			"id": "ground",
+			"name": "Ground",
+			"kind": "chassis-earth",
+			"x": 145.0,
+			"y": 164,
+			"facts": {
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"connection": {
+					"value": "ground connection",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {
+				"rating": {
+					"value": 1000,
+					"unit": "A",
+					"source": "V-LYNX-PI"
+				},
+				"weight": {
+					"value": 2.1,
+					"unit": "kg",
+					"source": "V-LYNX-PI"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 120,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"V-LYNX-PI": {
+			"title": "Lynx Power In manual, Victron Energy, Rev 04, 10/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Lynx_Power_In/24532-Lynx_Power_In_Manual-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 230">
+	<defs>
+		<linearGradient id="truma-therme-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D2D2CE"/><stop offset="0.25" stop-color="#F4F4F1"/><stop offset="0.6" stop-color="#E5E5E1"/><stop offset="1" stop-color="#BCBCB7"/></linearGradient>
+		<linearGradient id="truma-therme-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9D9D98"/><stop offset="0.3" stop-color="#F0F0ED"/><stop offset="1" stop-color="#8E8E89"/></linearGradient>
+		<linearGradient id="truma-therme-g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F2F2D"/><stop offset="0.1" stop-color="#4A4A47"/><stop offset="0.26" stop-color="#62625E"/><stop offset="0.34" stop-color="#62625E"/><stop offset="0.42" stop-color="#62625E"/><stop offset="0.56" stop-color="#4A4A47"/><stop offset="0.82" stop-color="#2F2F2D"/><stop offset="1" stop-color="#232322"/></linearGradient>
+	</defs>
+	<g id="feet">
+		<path d="M66.6 230L88.8 166.52H288.6L314.5 230H259L244.2 214H133.2L118.4 230Z" fill="#A9A9A4"/>
+		<rect x="55.5" y="224" width="70.3" height="6" rx="1" fill="#8E8E89"/>
+		<rect x="251.6" y="224" width="70.3" height="6" rx="1" fill="#8E8E89"/>
+	</g>
+	<g id="body">
+		<rect x="44.4" y="4.6" width="281.2" height="202.4" rx="26" fill="url(#truma-therme-g1)"/>
+		<rect x="111" y="4.6" width="2" height="202.4" fill="#B8B8B3" opacity="0.8"/>
+		<rect x="266.4" y="4.6" width="2" height="202.4" fill="#B8B8B3" opacity="0.8"/>
+	</g>
+	<g id="duct">
+		<rect x="0" y="71.8" width="51.8" height="68" rx="3" fill="url(#truma-therme-g2)"/>
+		<rect x="318.2" y="71.8" width="51.8" height="68" rx="3" fill="url(#truma-therme-g2)"/>
+		<rect x="325.6" y="71.8" width="2" height="68" fill="#8E8E89" opacity="0.6"/>
+		<rect x="11.1" y="71.8" width="2" height="68" fill="#8E8E89" opacity="0.6"/>
+		<rect x="335.6" y="71.8" width="2" height="68" fill="#8E8E89" opacity="0.6"/>
+		<rect x="21.1" y="71.8" width="2" height="68" fill="#8E8E89" opacity="0.6"/>
+		<rect x="345.6" y="71.8" width="2" height="68" fill="#8E8E89" opacity="0.6"/>
+		<rect x="31.1" y="71.8" width="2" height="68" fill="#8E8E89" opacity="0.6"/>
+	</g>
+	<g id="ports">
+		<rect x="177.6" y="0" width="13" height="16" rx="1" fill="url(#truma-therme-g3)"/>
+		<rect x="214.6" y="0" width="13" height="16" rx="1" fill="url(#truma-therme-g3)"/>
+	</g>
+	<g id="detail">
+		<rect x="148" y="99.8" width="81.4" height="12" rx="2" fill="#D5D5D0"/>
+		<rect x="55.5" y="16.6" width="259" height="3" rx="1.5" fill="#FFFFFF" opacity="0.7"/>
+	</g>
+</svg>

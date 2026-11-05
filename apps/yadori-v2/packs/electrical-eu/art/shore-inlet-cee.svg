@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 110">
+	<g id="body">
+		<rect x="0" y="0" width="110" height="110" rx="6" fill="#1F4E86"/>
+		<rect x="1" y="0.8" width="108" height="108" rx="5" fill="#2F6DB5"/>
+		<rect x="4" y="2" width="102" height="3" rx="1.5" fill="#5A93D2"/>
+		<circle cx="8" cy="8" r="3.2" fill="#3A3A38"/>
+		<circle cx="8" cy="8" r="2.69" fill="#B8B8B3"/>
+		<line x1="6.37" y1="6.86" x2="9.63" y2="9.14" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="9.14" y1="6.37" x2="6.86" y2="9.63" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="102" cy="8" r="3.2" fill="#3A3A38"/>
+		<circle cx="102" cy="8" r="2.69" fill="#B8B8B3"/>
+		<line x1="100.37" y1="6.86" x2="103.63" y2="9.14" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="103.14" y1="6.37" x2="100.86" y2="9.63" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="8" cy="102" r="3.2" fill="#3A3A38"/>
+		<circle cx="8" cy="102" r="2.69" fill="#B8B8B3"/>
+		<line x1="6.37" y1="100.86" x2="9.63" y2="103.14" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="9.14" y1="100.37" x2="6.86" y2="103.63" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="102" cy="102" r="3.2" fill="#3A3A38"/>
+		<circle cx="102" cy="102" r="2.69" fill="#B8B8B3"/>
+		<line x1="100.37" y1="100.86" x2="103.63" y2="103.14" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="103.14" y1="100.37" x2="100.86" y2="103.63" stroke="#3A3A38" stroke-width="0.83" stroke-linecap="round"/>
+	</g>
+	<g id="socket">
+		<circle cx="55" cy="61.6" r="34" fill="#1F4E86"/>
+		<circle cx="55" cy="61.6" r="31" fill="#3A7CC6"/>
+		<circle cx="55" cy="61.6" r="24" fill="#232425"/>
+		<circle cx="55" cy="61.6" r="21" fill="#3A3B3D"/>
+		<circle cx="55" cy="73.1" r="3.8" fill="#B8923E"/>
+		<circle cx="55" cy="73.1" r="2.8" fill="#D9B45B"/>
+		<circle cx="45.04" cy="55.85" r="3.8" fill="#B8923E"/>
+		<circle cx="45.04" cy="55.85" r="2.8" fill="#D9B45B"/>
+		<circle cx="64.96" cy="55.85" r="3.8" fill="#B8923E"/>
+		<circle cx="64.96" cy="55.85" r="2.8" fill="#D9B45B"/>
+		<rect x="52.6" y="36.6" width="4.8" height="5" rx="1" fill="#3A7CC6"/>
+	</g>
+	<g id="lid">
+		<path d="M30 22Q55 4.4 80 22L76 28.6H34Z" fill="#1F4E86"/>
+		<path d="M34 22Q55 8.8 76 22L73 26.4H37Z" fill="#5A93D2"/>
+	</g>
+	<g id="detail">
+		<rect x="43" y="99" width="24" height="1.4" rx="0.7" fill="#CFE3F3"/>
+		<circle cx="55" cy="61.6" r="3" fill="#232425"/>
+	</g>
+</svg>

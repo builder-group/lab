@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 90">
+	<defs>
+		<linearGradient id="water-filler-inlet-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7C8084"/><stop offset="0.12" stop-color="#C9CDD0"/><stop offset="0.3" stop-color="#F4F6F7"/><stop offset="0.46" stop-color="#BFC3C7"/><stop offset="0.62" stop-color="#8D9195"/><stop offset="0.82" stop-color="#DADDDF"/><stop offset="1" stop-color="#74787C"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="48" y="35.8" width="70" height="22" rx="1" fill="url(#water-filler-inlet-g1)"/>
+		<rect x="116" y="35.8" width="4" height="22" rx="1" fill="#8F8F89"/>
+	</g>
+	<g id="flange">
+		<ellipse cx="38.4" cy="46.8" rx="11" ry="31" fill="#8F8F89"/>
+		<ellipse cx="38.4" cy="46.8" rx="10" ry="29.8" fill="#E3E5E6"/>
+		<ellipse cx="38.4" cy="46.8" rx="5.6" ry="18" fill="#55585B"/>
+		<ellipse cx="37.8" cy="46.8" rx="3.6" ry="13" fill="#26272A"/>
+		<ellipse cx="38.4" cy="23.8" rx="1.6" ry="2.4" fill="#7A7E81"/>
+		<ellipse cx="38.4" cy="69.8" rx="1.6" ry="2.4" fill="#7A7E81"/>
+	</g>
+	<g id="cap">
+		<path d="M33.4 18.8L52.4 4Q60.4 0 63.4 5L59.4 32.8Q50.4 30.8 40.4 24.8Z" fill="#232322"/>
+		<path d="M37.4 20.8L52.4 7Q58.4 4 60.4 8L56.4 29.8Q49.4 28.8 41.4 22.8Z" fill="#4A4A47"/>
+		<path d="M44.4 18.8L53.4 12" fill="none" stroke="#62625E" stroke-width="1.2" stroke-linecap="round"/>
+	</g>
+	<g id="detail">
+		<rect x="52.8" y="38.8" width="60" height="1" fill="#FFFFFF" opacity="0.5"/>
+		<line x1="40.4" y1="26.8" x2="37.4" y2="22.8" stroke="#62625E" stroke-width="0.8" stroke-linecap="round"/>
+		<circle cx="38.4" cy="23.8" r="1.2" fill="#55585B"/>
+		<circle cx="38.4" cy="23.8" r="1.01" fill="#AEB1B3"/>
+		<line x1="37.79" y1="23.37" x2="39.01" y2="24.23" stroke="#55585B" stroke-width="0.31" stroke-linecap="round"/>
+	</g>
+</svg>

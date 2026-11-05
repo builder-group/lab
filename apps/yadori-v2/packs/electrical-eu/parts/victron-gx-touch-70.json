@@ -1,0 +1,92 @@
+{
+	"id": "electrical-eu/victron-gx-touch-70",
+	"name": "Victron GX Touch 70",
+	"brand": "Victron Energy",
+	"model": "GX Touch 70",
+	"category": "monitor",
+	"links": [
+		{
+			"title": "Dimension drawing",
+			"url": "https://www.victronenergy.com/upload/documents/GX-Touch-70.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/display-and-panels/gx-touch-50"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 176.2,
+			"unit": "mm",
+			"source": "V-GXT"
+		},
+		"height": {
+			"value": 113.2,
+			"unit": "mm",
+			"source": "V-GXT"
+		},
+		"depth": {
+			"value": 13.5,
+			"unit": "mm",
+			"source": "V-GXT"
+		}
+	},
+	"art": "art/gx-touch-70.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "link",
+			"name": "GX link",
+			"kind": "signal-wire",
+			"x": 88.1,
+			"y": 110.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-GXT"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-GXT"
+				},
+				"connection": {
+					"value": "cable with HDMI and USB to the GX device",
+					"unit": null,
+					"source": "V-GXT"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "monitor",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 380,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"V-GXT": {
+			"title": "GX Touch 70 dimension drawing, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/GX-Touch-70.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

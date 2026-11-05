@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380">
+	<g id="body">
+		<path d="M46 0H836Q900 0 900 54V326Q900 380 836 380H46Q0 380 0 326V54Q0 0 46 0Z" fill="#1F6F65"/>
+		<path d="M46 0H836Q900 0 900 54V326Q900 380 836 380H46Q0 380 0 326V54Q0 0 46 0Z" fill="#37A99A" transform="translate(5 4)" opacity="0.98"/>
+	</g>
+	<g id="ribs">
+		<rect x="63" y="38" width="774" height="22" rx="11" fill="#62C3B6"/>
+		<rect x="63" y="54" width="774" height="7" rx="3.5" fill="#2B8A7E"/>
+		<rect x="63" y="311.6" width="774" height="22" rx="11" fill="#62C3B6"/>
+		<rect x="63" y="327.6" width="774" height="7" rx="3.5" fill="#2B8A7E"/>
+		<rect x="396" y="106.4" width="450" height="40" rx="14" fill="#62C3B6"/>
+		<rect x="396" y="136.4" width="450" height="10" rx="5" fill="#2B8A7E"/>
+		<rect x="396" y="205.2" width="360" height="18" rx="9" fill="#2B8A7E" opacity="0.7"/>
+	</g>
+	<g id="lid">
+		<circle cx="180" cy="190" r="118" fill="#1F6F65"/>
+		<circle cx="180" cy="190" r="108" fill="#8A9098"/>
+		<circle cx="180" cy="190" r="86" fill="#A5ABB2"/>
+		<circle cx="180" cy="134" r="11" fill="#5A6068"/>
+		<circle cx="233.26" cy="172.7" r="11" fill="#5A6068"/>
+		<circle cx="212.92" cy="235.3" r="11" fill="#5A6068"/>
+		<circle cx="147.08" cy="235.3" r="11" fill="#5A6068"/>
+		<circle cx="126.74" cy="172.7" r="11" fill="#5A6068"/>
+		<circle cx="180" cy="190" r="20" fill="#6D7379"/>
+	</g>
+	<g id="detail">
+		<line x1="278" y1="190" x2="286" y2="190" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="274.66" y1="215.36" x2="282.39" y2="217.43" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="264.87" y1="239" x2="271.8" y2="243" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="249.3" y1="259.3" x2="254.95" y2="264.95" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="229" y1="274.87" x2="233" y2="281.8" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="205.36" y1="284.66" x2="207.43" y2="292.39" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="180" y1="288" x2="180" y2="296" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="154.64" y1="284.66" x2="152.57" y2="292.39" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="131" y1="274.87" x2="127" y2="281.8" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="110.7" y1="259.3" x2="105.05" y2="264.95" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="95.13" y1="239" x2="88.2" y2="243" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="85.34" y1="215.36" x2="77.61" y2="217.43" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="82" y1="190" x2="74" y2="190" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="85.34" y1="164.64" x2="77.61" y2="162.57" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="95.13" y1="141" x2="88.2" y2="137" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="110.7" y1="120.7" x2="105.05" y2="115.05" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="131" y1="105.13" x2="127" y2="98.2" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="154.64" y1="95.34" x2="152.57" y2="87.61" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="180" y1="92" x2="180" y2="84" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="205.36" y1="95.34" x2="207.43" y2="87.61" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="229" y1="105.13" x2="233" y2="98.2" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="249.3" y1="120.7" x2="254.95" y2="115.05" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="264.87" y1="141" x2="271.8" y2="137" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<line x1="274.66" y1="164.64" x2="282.39" y2="162.57" stroke="#5A6068" stroke-width="3" stroke-linecap="round"/>
+		<rect x="432" y="258.4" width="144" height="10" rx="5" fill="#2B8A7E"/>
+	</g>
+</svg>

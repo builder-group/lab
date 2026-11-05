@@ -1,0 +1,355 @@
+{
+	"id": "electrical-eu/votronic-mpp-360-ci",
+	"name": "Votronic MPP 360 CI",
+	"brand": "Votronic",
+	"model": "Solar-Regler MPP 360 CI, Nr. 1722",
+	"category": "mppt",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.votronic.de/wp-content/uploads/2023/08/1712_1717_1722_1730_d.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.votronic.de/en/travelling-offroad/solar-charge-controller/mpp-technology/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 131,
+			"unit": "mm",
+			"source": "VT-MPP"
+		},
+		"height": {
+			"value": 40,
+			"unit": "mm",
+			"source": "VT-MPP"
+		},
+		"depth": {
+			"value": 77,
+			"unit": "mm",
+			"source": "VT-MPP"
+		}
+	},
+	"art": "art/votronic-mpp-360.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pv-pos",
+			"name": "PV+",
+			"kind": "dc-power",
+			"x": 21.942500000000003,
+			"y": 28.3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		},
+		{
+			"id": "pv-neg",
+			"name": "PV-",
+			"kind": "dc-power",
+			"x": 39.627500000000005,
+			"y": 28.3,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		},
+		{
+			"id": "batt-pos",
+			"name": "Batt+",
+			"kind": "dc-power",
+			"x": 57.31250000000001,
+			"y": 28.3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		},
+		{
+			"id": "batt-neg",
+			"name": "Batt-",
+			"kind": "dc-power",
+			"x": 74.9975,
+			"y": 28.3,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		},
+		{
+			"id": "start",
+			"name": "Start",
+			"kind": "dc-power",
+			"x": 88.91625,
+			"y": 28.3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"connection": {
+					"value": "clamp 0.5 Nm; cable 1.5-2.5 mm2",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "starter",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		},
+		{
+			"id": "ts",
+			"name": "TS",
+			"kind": "signal-wire",
+			"x": 97.75875,
+			"y": 28.3,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"connection": {
+					"value": "clamp 0.5 Nm",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		},
+		{
+			"id": "aes",
+			"name": "AES",
+			"kind": "signal-wire",
+			"x": 106.60125000000001,
+			"y": 28.3,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"connection": {
+					"value": "clamp 0.5 Nm; 12 V 0.2 A; cable 0.5-1.5 mm2",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		},
+		{
+			"id": "ebl",
+			"name": "EBL",
+			"kind": "signal-wire",
+			"x": 115.44375000000001,
+			"y": 28.3,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"connection": {
+					"value": "clamp 0.5 Nm",
+					"unit": null,
+					"source": "VT-MPP"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "mppt",
+			"facts": {
+				"specs": {
+					"value": "12 V. PV 50-360 Wp, 0-21 A, Voc max 60 V. Charge 0-26 A, starter 0-1.5 A. Battery at least 80 Ah lead, 70 Ah LiFePO4. Charge limit 15.0 V. Temperature sensor mandatory for LiFePO4",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"minimumCable": {
+					"value": "Panel and battery 6-10 mm2; battery cable at most 2 m",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"protection": {
+					"value": "FKS 30 A in the unit and 30 A near the battery",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"mounting": {
+					"value": "Flanges included in the size; hole pattern unknown",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"weight": {
+					"value": "0.285 kg",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"chargeCurrent": {
+					"value": 26,
+					"unit": "A",
+					"source": "VT-MPP"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "VT-MPP"
+				},
+				"outputCurrent": {
+					"value": 26,
+					"unit": "A",
+					"source": "VT-MPP"
+				},
+				"maxPvVoltage": {
+					"value": 60,
+					"unit": "V",
+					"source": "VT-MPP"
+				},
+				"maxPvCurrent": {
+					"value": 21,
+					"unit": "A",
+					"source": "VT-MPP"
+				},
+				"maxPvPower": {
+					"value": 360,
+					"unit": "W",
+					"source": "VT-MPP"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 170.3,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 170.3,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"VT-MPP": {
+			"title": "Montage- und Bedienungsanleitung Solar-Regler MPP CI, Votronic",
+			"link": "https://www.votronic.de/wp-content/uploads/2023/08/1712_1717_1722_1730_d.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"VT-MPP-P": {
+			"title": "MPP technology product page, Votronic",
+			"link": "https://www.votronic.de/en/travelling-offroad/solar-charge-controller/mpp-technology/",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

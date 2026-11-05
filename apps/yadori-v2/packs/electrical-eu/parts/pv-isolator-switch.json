@@ -1,0 +1,199 @@
+{
+	"id": "electrical-eu/pv-isolator-switch",
+	"name": "DC isolator switch",
+	"brand": null,
+	"model": null,
+	"category": "switch",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/pv-isolator.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pv-pos",
+			"name": "PV+",
+			"kind": "dc-power",
+			"x": 24,
+			"y": 8,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "pv-neg",
+			"name": "PV-",
+			"kind": "dc-power",
+			"x": 56,
+			"y": 8,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-pos",
+			"name": "OUT+",
+			"kind": "dc-power",
+			"x": 24,
+			"y": 122,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out-neg",
+			"name": "OUT-",
+			"kind": "dc-power",
+			"x": 56,
+			"y": 122,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "switch",
+			"facts": {
+				"use": {
+					"value": "To disable solar when working on the system",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 37,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

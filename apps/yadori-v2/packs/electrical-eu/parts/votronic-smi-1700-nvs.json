@@ -1,0 +1,360 @@
+{
+	"id": "electrical-eu/votronic-smi-1700-nvs",
+	"name": "Votronic SMI 1700 ST-NVS",
+	"brand": "Votronic",
+	"model": "MobilPOWER Inverter SMI 1700 ST-NVS, Art. 3184",
+	"category": "inverter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.votronic.de/download/103/produktbroschueren/20019/broschuere-wechselrichter2025_low.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.votronic.de/en/sine-wave-inverter/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 482,
+			"unit": "mm",
+			"source": "VT-WR"
+		},
+		"height": {
+			"value": 92,
+			"unit": "mm",
+			"source": "VT-WR"
+		},
+		"depth": {
+			"value": 262,
+			"unit": "mm",
+			"source": "VT-WR"
+		}
+	},
+	"art": "art/votronic-smi-1700.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 80.73500000000001,
+			"y": 66.2,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "terminal clamps for 2 x 50 mm2",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 145.805,
+			"y": 66.2,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "terminal clamps for 2 x 50 mm2",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "ac-in-l",
+			"name": "AC-in L",
+			"kind": "ac-power",
+			"x": 207.875,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "mains cable, NVS version",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "ac-in-n",
+			"name": "AC-in N",
+			"kind": "ac-power",
+			"x": 213.875,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "mains cable, NVS version",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "ac-out-l",
+			"name": "AC-out L",
+			"kind": "ac-power",
+			"x": 272.94500000000005,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "ac-out-n",
+			"name": "AC-out N",
+			"kind": "ac-power",
+			"x": 278.94500000000005,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 375.96000000000004,
+			"y": 66.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"connection": {
+					"value": "removable control panel on 5 m cable",
+					"unit": null,
+					"source": "VT-WR"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"specs": {
+					"value": "12 V. 1700 W continuous, 2100 W short term, 3000 W peak. Standby 10 W. Mains priority switching on the NVS version",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"minimumCable": {
+					"value": "2 x 50 mm2",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"mounting": {
+					"value": "Flanges included in the published size; hole pattern unknown",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"weight": {
+					"value": "5.2 kg",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"note": {
+					"value": "Published as L x W x H including flanges and terminals; how it sits when mounted is unknown",
+					"unit": null,
+					"source": "VT-WR"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "VT-WR"
+				},
+				"ratedAcPower": {
+					"value": 1700,
+					"unit": "W",
+					"source": "VT-WR"
+				},
+				"continuousPower": {
+					"value": 1700,
+					"unit": "W",
+					"source": "VT-WR"
+				},
+				"peakPower": {
+					"value": 3000,
+					"unit": "W",
+					"source": "VT-WR"
+				},
+				"acVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "VT-WR"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 778.05,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 778.05,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"VT-WR": {
+			"title": "Broschuere Wechselrichter 2025, Votronic, 2025",
+			"link": "https://www.votronic.de/download/103/produktbroschueren/20019/broschuere-wechselrichter2025_low.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}
