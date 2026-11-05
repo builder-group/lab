@@ -3,8 +3,11 @@
 
 pub mod commands;
 
+use crate::environment::configs::app::AppConfig;
 use std::path::{Path, PathBuf};
-use yadori_core::{build_pack, settle_pack_loads, PackFile, PackFiles, PackLoad, PackLoadOrigin, ValidationCode, ValidationIssue};
+use yadori_core::{build_pack, build_user_pack, settle_pack_loads, PackFile, PackFiles, PackLoad, PackLoadOrigin, ValidationCode, ValidationIssue};
+
+const USER_PACKS_ENV: &str = "YADORI_USER_PACKS";
 
 pub struct PackFolders {
     pub bundled: Option<PathBuf>,
@@ -12,7 +15,14 @@ pub struct PackFolders {
 }
 
 impl PackFolders {
-    /// Debug builds read the source folder, so an edit to a pack shows on the next load without a rebuild
+    /// The folders of this binary, from its own build configuration. Works with no window, for the CLI and `yadori mcp`.
+    pub fn of_this_binary() -> Self {
+        let context = AppConfig::tauri_context();
+        return Self::resolve(&context.config().identifier, context.package_info());
+    }
+
+    /// Debug builds read the source folder, so an edit to a pack shows on the next load without a rebuild.
+    /// `YADORI_USER_PACKS` overrides the user's pack folder, so tests never touch the real one.
     pub fn resolve(identifier: &str, package_info: &tauri::PackageInfo) -> Self {
         let source_folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../packs");
         let bundled = if cfg!(debug_assertions) && source_folder.is_dir() {
@@ -20,10 +30,8 @@ impl PackFolders {
         } else {
             tauri::utils::platform::resource_dir(package_info, &tauri::Env::default()).ok().map(|folder| folder.join("packs"))
         };
-        return Self {
-            bundled,
-            user: dirs::data_dir().map(|folder| folder.join(identifier).join("packs")),
-        };
+        let user = std::env::var_os(USER_PACKS_ENV).map(PathBuf::from).or_else(|| dirs::data_dir().map(|folder| folder.join(identifier).join("packs")));
+        return Self { bundled, user };
     }
 }
 
@@ -42,7 +50,11 @@ pub fn load_all(folders: &PackFolders) -> Vec<PackLoad> {
 }
 
 pub fn load_folder(origin: PackLoadOrigin, folder: &Path) -> PackLoad {
-    let (pack, issues) = match read_files(folder).and_then(|files| build_pack(&files)) {
+    let build = |files: PackFiles| match origin {
+        PackLoadOrigin::Bundled => build_pack(&files),
+        PackLoadOrigin::User => build_user_pack(&files),
+    };
+    let (pack, issues) = match read_files(folder).and_then(build) {
         Ok(pack) => (Some(pack), Vec::new()),
         Err(issues) => (None, issues),
     };
@@ -54,7 +66,7 @@ pub fn load_folder(origin: PackLoadOrigin, folder: &Path) -> PackLoad {
     };
 }
 
-fn read_files(folder: &Path) -> Result<PackFiles, Vec<ValidationIssue>> {
+pub(crate) fn read_files(folder: &Path) -> Result<PackFiles, Vec<ValidationIssue>> {
     let read_required = |name: &str| {
         return std::fs::read_to_string(folder.join(name)).map_err(|error| {
             vec![ValidationIssue {

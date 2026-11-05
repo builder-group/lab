@@ -28,6 +28,16 @@ pub enum PackLoadOrigin {
 
 /// Turns the raw text of a pack's files into a validated pack
 pub fn build_pack(files: &PackFiles) -> Result<Pack, Vec<ValidationIssue>> {
+    return build_pack_in(files, PartHome::Pack);
+}
+
+/// The same for a pack in the person's own pack folder. It stays on this Mac, so its parts may embed the person's own
+/// images, as a project does.
+pub fn build_user_pack(files: &PackFiles) -> Result<Pack, Vec<ValidationIssue>> {
+    return build_pack_in(files, PartHome::Project);
+}
+
+fn build_pack_in(files: &PackFiles, home: PartHome) -> Result<Pack, Vec<ValidationIssue>> {
     let mut issues = Issues::default();
 
     let manifest: Option<PackManifest> = parse_file(&files.pack, "pack.json", &mut issues);
@@ -50,7 +60,7 @@ pub fn build_pack(files: &PackFiles) -> Result<Pack, Vec<ValidationIssue>> {
         if !part_ids.insert(part.id.as_str()) {
             issues.add(ValidationCode::DuplicatePart, *path, format!("part `{}` appears twice", part.id));
         }
-        validate_part(part, PartHome::Pack, path, &mut issues);
+        validate_part(part, home, path, &mut issues);
         for (index, port) in part.ports.iter().enumerate() {
             if !local_kinds.contains(port.kind.as_str()) && manifest.requires.is_empty() {
                 issues.add(ValidationCode::UnknownPortKind, format!("{path}.ports.{index}.kind"), format!("`{}` isn't in port-kinds.json and the pack requires no other pack", port.kind));
