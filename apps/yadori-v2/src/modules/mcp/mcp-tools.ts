@@ -4,7 +4,7 @@ import type { TCore } from '@/environment/core';
 import type { TAgentBridge, TAgentContent, TAgentToolReply } from '@/environment/host/types';
 import { applyCommand, describeCommands, projectCommands, type TCommandCall, type TCommandError } from '@/modules/project/commands';
 import { SId } from '@/modules/project/commands/schemas';
-import { originOf } from '@/modules/project/catalog';
+import { originOf, pinnedDefinition } from '@/modules/project/catalog';
 import type { ProjectCx } from '@/modules/project/ProjectCx';
 import { describeChanges, diffProjects, type TProjectChanges } from './changes';
 
@@ -254,7 +254,7 @@ function expandCall(context: TToolContext, project: TCore.Project, call: { name:
 
 	const steps: TCommandCall[] = [];
 	if (existing == null) {
-		steps.push({ name: 'part.add', input: { id: projectId, definition, origin: originOf(pack), extraQuantity: extraQuantity ?? 0 } });
+		steps.push({ name: 'part.add', input: { id: projectId, definition: pinnedDefinition(pack, definition), origin: originOf(pack), extraQuantity: extraQuantity ?? 0 } });
 	}
 	if (place != null) {
 		const canvasId = place.canvasId ?? context.view.activeCanvasId() ?? project.canvases[0]?.id;

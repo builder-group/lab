@@ -9,7 +9,7 @@ pub mod solver;
 
 use super::modules::{built_in_finding, check_params, AnalysisModule, BehaviourSpec, CheckType, FactSpec, ModuleOutput, ModuleResults};
 use super::structure::{domains_in_use, render};
-use super::{AnalysisContext, DeviceState, Finding, Flows, NetworkState, NetworkStatus, PortReading, RunReading, Severity, Suggestion, Working, WorkingValue};
+use super::{AnalysisContext, DeviceControl, DeviceState, Finding, Flows, NetworkState, NetworkStatus, PortReading, RunReading, Severity, Suggestion, Working, WorkingValue};
 use crate::fact::{known, Fact, FactValue};
 use crate::pack::Rule;
 use crate::units::{AmpHours, AmpSquaredSeconds, Amps, Celsius, Milliohms, Quantity, SquareMillimetres, Volts, Watts};
@@ -314,6 +314,7 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
             run_id: wire.run_id.clone(),
             name: "current".to_string(),
             value: known_number(amps, Amps::UNIT),
+            is_moving: true,
             is_estimate: is_estimate || has_load_on_no_data,
         });
         let has_resistance = wire.area.is_some() && wire.length.or(wire.estimated_length).is_some();
@@ -321,6 +322,7 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
             run_id: wire.run_id.clone(),
             name: "voltageDrop".to_string(),
             value: if has_resistance { known_number(amps / branch.conductance, Volts::UNIT) } else { Fact::unknown() },
+            is_moving: false,
             is_estimate: is_estimate || wire.length.is_none(),
         });
     }
@@ -373,10 +375,17 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
                 Some(DeviceRun::NoData) => "not-verified",
             },
         };
+        let control = match device.kind {
+            DeviceKind::Switch | DeviceKind::Breaker | DeviceKind::Rcd => Some(DeviceControl::Open),
+            DeviceKind::Fuse | DeviceKind::Busbar | DeviceKind::Shunt | DeviceKind::Bms | DeviceKind::Chassis | DeviceKind::Battery => None,
+            _ => Some(DeviceControl::On),
+        };
         flows.devices.push(DeviceState {
             placement_id: device.placement_id.clone(),
             behaviour_type: device.kind.id().to_string(),
             state: state.to_string(),
+            control,
+            has_acted: simulation.blown.contains(&index),
         });
     }
 }

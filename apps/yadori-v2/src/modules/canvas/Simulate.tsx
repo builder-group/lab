@@ -5,16 +5,13 @@ import { useShellCx } from '@/modules/shell';
 import { useCanvasCx } from './CanvasProvider';
 import { routeLength, routePath } from './routes';
 
-/** The readings that move along a line. A module names its readings, and these two are the ones that travel. */
-const MOVING_READINGS = new Set(['current', 'flow']);
-
-/** What moves along each connection, by run, with its unit */
+/** What moves along each connection, by run, with its unit. The core says which reading that is. */
 function runValues(flows: TCore.Flows | undefined): Map<string, { value: number; unit: string | null; isEstimate: boolean }> {
 	const values = new Map<string, { value: number; unit: string | null; isEstimate: boolean }>();
 	for (const reading of flows?.runs ?? []) {
 		const fact = reading.value;
-		if (MOVING_READINGS.has(reading.name) && fact != null && typeof fact.value === 'number') {
-			values.set(reading.runId, { value: fact.value, unit: fact.unit, isEstimate: (reading as { isEstimate?: boolean }).isEstimate === true });
+		if (reading.isMoving && fact != null && typeof fact.value === 'number') {
+			values.set(reading.runId, { value: fact.value, unit: fact.unit, isEstimate: reading.isEstimate });
 		}
 	}
 	return values;
@@ -101,7 +98,7 @@ export const SimulateValues: React.FC = () => {
 						key={`${device.placementId}-${device.behaviourType}`}
 						style={{
 							transform: `translate(${item.placement.x * camera.zoom + camera.x}px, ${item.placement.y * camera.zoom + camera.y}px)`,
-							display: isTrouble(device.state) ? undefined : 'none'
+							display: device.hasActed ? undefined : 'none'
 						}}
 					>
 						{device.state}
@@ -113,33 +110,23 @@ export const SimulateValues: React.FC = () => {
 				if (operation == null) {
 					return [];
 				}
-				const open = (project.scenario as { open?: string[] }).open ?? [];
-				const isOn = operation === 'on' ? project.scenario.on.includes(item.id) : !open.includes(item.id);
+				const isOn = operation === 'on' ? project.scenario.on.includes(item.id) : !project.scenario.open.includes(item.id);
 				return [<LoadSwitch id={item.id} isOn={isOn} key={item.id} operation={operation} x={item.placement.x * camera.zoom + camera.x} y={item.placement.y * camera.zoom + camera.y} />];
 			})}
 		</div>
 	);
 };
 
-/** A protective device that has acted. Anything else stays quiet. */
-function isTrouble(state: string): boolean {
-	return state === 'blown' || state === 'tripped';
-}
-
-/** How each thing a person can operate is operated: turned on, as a load or an outlet, or opened, as a switch or breaker */
-function switchablePlacements(flows: TCore.Flows | undefined): Map<string, 'on' | 'open'> {
-	const switches = new Map<string, 'on' | 'open'>();
+/** How each thing a person can operate is operated */
+function switchablePlacements(flows: TCore.Flows | undefined): Map<string, TCore.DeviceControl> {
+	const switches = new Map<string, TCore.DeviceControl>();
 	for (const device of flows?.devices ?? []) {
-		if (device.state === 'on' || device.state === 'off' || device.behaviourType === 'outlet') {
-			switches.set(device.placementId, 'on');
-		} else if (OPENABLE_BEHAVIOURS.has(device.behaviourType)) {
-			switches.set(device.placementId, 'open');
+		if (device.control != null) {
+			switches.set(device.placementId, device.control);
 		}
 	}
 	return switches;
 }
-
-const OPENABLE_BEHAVIOURS = new Set(['switch', 'breaker', 'rcd']);
 
 function middleOf(route: TCore.Point[]): TCore.Point {
 	const half = routeLength(route) / 2;
@@ -156,7 +143,7 @@ function middleOf(route: TCore.Point[]): TCore.Point {
 	return route[0] ?? { x: 0, y: 0 };
 }
 
-const LoadSwitch: React.FC<{ id: string; isOn: boolean; operation: 'on' | 'open'; x: number; y: number }> = (props) => {
+const LoadSwitch: React.FC<{ id: string; isOn: boolean; operation: TCore.DeviceControl; x: number; y: number }> = (props) => {
 	const { id, isOn, operation, x, y } = props;
 	const cx = useCanvasCx();
 

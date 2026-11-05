@@ -272,6 +272,8 @@ pub struct RunReading {
     pub run_id: RunId,
     pub name: String,
     pub value: Fact<FactValue>,
+    /// This reading is what travels along the connection, such as a current, so the canvas animates by it
+    pub is_moving: bool,
     /// It rests on something unknown, so it's an estimate. A known reading of a solved network is otherwise exact to the model.
     pub is_estimate: bool,
 }
@@ -291,6 +293,19 @@ pub struct DeviceState {
     pub placement_id: PlacementId,
     pub behaviour_type: String,
     pub state: String,
+    /// How a person operates it in a scenario, or null when they can't
+    pub control: Option<DeviceControl>,
+    /// It acted on its own and has to be dealt with, such as a blown fuse
+    pub has_acted: bool,
+}
+
+/// `on` goes through `scenario.on`, for what's turned on or made available. `open` goes through `scenario.open`, for what
+/// breaks a connection when opened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum DeviceControl {
+    On,
+    Open,
 }
 
 /// What every module and check type reads

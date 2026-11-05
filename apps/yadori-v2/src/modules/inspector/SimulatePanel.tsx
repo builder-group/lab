@@ -46,7 +46,7 @@ export const SimulatePanel: React.FC = () => {
 	const breakers = switches.filter((entry) => entry.control === 'open');
 	const others = switches.filter((entry) => entry.control == null && isNoteworthy(entry.state));
 	const on = new Set(document.scenario.on);
-	const open = new Set((document.scenario as { open?: string[] }).open ?? []);
+	const open = new Set(document.scenario.open);
 	const onCount = loads.filter(({ id }) => on.has(id)).length;
 	const unsettled = networkViews(analysis).filter((network) => network.status !== 'solved');
 

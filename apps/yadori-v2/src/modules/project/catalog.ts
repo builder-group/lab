@@ -29,14 +29,10 @@ export function originOf(pack: TCore.Pack): TCore.PartOrigin {
 
 /**
  * The copy of a catalog part that goes onto the parts list, with its drawing's text inside it, so the project opens
- * without its pack. Everything that runs `part.add` for a catalog part goes through this. The field is set only where the
- * core's definition has it.
+ * without its pack. Everything that runs `part.add` for a catalog part goes through this.
  */
 export function pinnedDefinition(pack: TCore.Pack, definition: TCore.PartDefinition): TCore.PartDefinition {
-	if (!('artSvg' in definition)) {
-		return definition;
-	}
-	return { ...definition, artSvg: definition.art != null ? (pack.art[definition.art] ?? null) : null } as TCore.PartDefinition;
+	return { ...definition, artSvg: definition.art != null ? (pack.art[definition.art] ?? null) : null };
 }
 
 /** The part on the list that came from this catalog part, if it's there */

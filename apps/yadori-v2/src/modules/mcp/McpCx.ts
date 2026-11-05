@@ -215,7 +215,7 @@ export interface TAgentEdit extends TAgentActivity {
 	document: TCore.Project;
 }
 
-/** Selection until the canvas owns it: kept here, so `selection.set` and `get_state` already agree */
+/** Until the window connects its own: kept here, so `selection.set` and `get_state` agree without a window */
 function createLocalView(project: ProjectCx): TAgentView {
 	let selection: TSelectionRef[] = [];
 	return {

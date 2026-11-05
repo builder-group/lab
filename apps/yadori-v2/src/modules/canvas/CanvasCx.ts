@@ -64,6 +64,25 @@ export interface TNotice {
 export type TEditing = { kind: 'frame'; id: string } | { kind: 'note'; id: string } | { kind: 'new-note'; x: number; y: number };
 
 const GRID = 10;
+
+/** The canvas a selected thing sits on */
+function canvasIdOf(project: TCore.Project, ref: TItemRef): string | null {
+	switch (ref.kind) {
+		case 'placement':
+			return project.placements[ref.id]?.canvasId ?? null;
+		case 'frame':
+			return project.frames[ref.id]?.canvasId ?? null;
+		case 'run':
+			return project.runs[ref.id]?.canvasId ?? null;
+		case 'note':
+			return project.notes[ref.id]?.canvasId ?? null;
+		case 'joint': {
+			const joint = project.joints[ref.id];
+			return joint != null ? (project.placements[joint.a.placementId]?.canvasId ?? null) : null;
+		}
+	}
+}
+
 /** With more than this to redraw, the drawing moves as one composited layer */
 const HEAVY_ITEMS = 240;
 
@@ -150,6 +169,9 @@ export class CanvasCx {
 			}),
 			this.shell.$view.listen(() => {
 				this.rebuild();
+			}),
+			this.$heldMaterial.listen(() => {
+				this.reportSelection();
 			}),
 			this.art.onChange((art) => {
 				const world = this.dom.world;
@@ -577,7 +599,12 @@ export class CanvasCx {
 
 	select(refs: TItemRef[]): void {
 		this.$selection.set(refs);
-		this.shell.$hasSelection.set(refs.length > 0);
+		this.reportSelection();
+	}
+
+	/** A roll in hand opens its panel just as a selection does */
+	private reportSelection(): void {
+		this.shell.$hasSelection.set(this.$selection.value.length > 0 || this.$heldMaterial.value != null);
 	}
 
 	isSelected(ref: TItemRef): boolean {
@@ -617,6 +644,7 @@ export class CanvasCx {
 
 	/** Pans to things and selects them */
 	focusItems(refs: TItemRef[]): void {
+		this.showCanvasOf(refs);
 		this.select(refs);
 		const box = this.selectionBox(refs);
 		if (box == null) {
@@ -633,24 +661,21 @@ export class CanvasCx {
 	}
 
 	/** Pans to the problem, selects what it concerns and opens it in the right slot */
-	focusFinding(finding: TCore.Finding): void {
+	focusFinding(finding: Pick<TCore.Finding, 'instanceKey' | 'placementIds' | 'runIds'>): void {
 		const refs: TItemRef[] = [
 			...finding.placementIds.map((id): TItemRef => ({ kind: 'placement', id })),
 			...finding.runIds.map((id): TItemRef => ({ kind: 'run', id }))
 		];
-		const canvasId = this.canvasOfFinding(finding);
-		if (canvasId != null && canvasId !== this.canvasId) {
-			this.shell.showCanvas(canvasId);
-		}
 		this.focusItems(refs);
 		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
 	}
 
-	private canvasOfFinding(finding: TCore.Finding): string | null {
+	private showCanvasOf(refs: TItemRef[]): void {
 		const project = this.project.$document.value;
-		const placementId = finding.placementIds[0];
-		const runId = finding.runIds[0];
-		return (placementId != null ? project.placements[placementId]?.canvasId : null) ?? (runId != null ? project.runs[runId]?.canvasId : null) ?? null;
+		const canvasId = refs.map((ref) => canvasIdOf(project, ref)).find((id) => id != null);
+		if (canvasId != null && canvasId !== this.canvasId) {
+			this.shell.showCanvas(canvasId);
+		}
 	}
 
 	// MARK: - Tools and rolls
