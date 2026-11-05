@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-std-pv-mb-3",
+	"type": "material-standard",
+	"severity": "error",
+	"source": {
+		"title": "TÜV Merkblatt 769 preview, section 3.1",
+		"link": "https://tuev-media.de/media/pdf/d8/68/36/Leseprobe_MB-FZMO-769_2025-08-11.pdf",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"standard": "EN 50618",
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "Exterior PV cable doesn't meet the solar cable standard",
+		"explanation": "{run} is not {standard}, which the source asks for on exterior cable.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-emc-01",
+	"type": "device-flag",
+	"severity": "warning",
+	"source": {
+		"title": "UN ECE R10, section 3.2.9",
+		"link": "https://lexaris.de/book/version/documentflat/head/2048439",
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"behaviour": "load",
+		"fact": "hasEmcApproval",
+		"guideId": "emc"
+	},
+	"wording": {
+		"title": "A device has no vehicle EMC mark",
+		"explanation": "{device} states no E-mark or maker's R10 declaration.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

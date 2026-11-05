@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-inv-04",
+	"type": "required-earth",
+	"severity": "error",
+	"source": {
+		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.4; Wiring Unlimited p.65",
+		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"behaviours": [
+			"inverter-charger"
+		],
+		"guideId": "shore-power"
+	},
+	"wording": {
+		"title": "The inverter's case isn't bonded",
+		"explanation": "{device}'s earth port has no connection.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

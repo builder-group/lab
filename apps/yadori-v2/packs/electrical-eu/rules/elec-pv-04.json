@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-pv-04",
+	"type": "device-limit",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, SmartSolar MPPT 100/30 and 100/50 datasheet",
+		"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "pv-hot-vmp",
+		"marginVolts": 5,
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "Panels may sit too close to the battery voltage",
+		"explanation": "{device} works from {value} V, where it needs about {limit} V to start.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

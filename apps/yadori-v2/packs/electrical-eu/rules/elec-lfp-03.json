@@ -1,0 +1,32 @@
+{
+	"id": "electrical-eu.elec-lfp-03",
+	"type": "required-in-path",
+	"severity": "error",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 4.6, for Smart batteries with an external BMS",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"from": "battery",
+		"to": [
+			"load",
+			"converter",
+			"inverter-charger"
+		],
+		"through": [
+			"bms"
+		],
+		"whenFlag": "requiresExternalBms",
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "A battery that needs a BMS has none",
+		"explanation": "{device} reaches what it feeds with no {required} on the way.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

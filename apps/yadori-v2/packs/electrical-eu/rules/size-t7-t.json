@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.size-t7-t",
+	"type": "cable-temperature",
+	"severity": "error",
+	"source": {
+		"title": "Physics: circuit laws",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "physics"
+	},
+	"table": null,
+	"params": {
+		"guideId": "current-capacity"
+	},
+	"wording": {
+		"title": "The route is as hot as the cable's limit",
+		"explanation": "{run} sits in {ambient} °C air, and the cable's limit is {limit} °C.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

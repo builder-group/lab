@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-vdrop-02",
+	"type": "voltage-drop",
+	"severity": "info",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.10, advice",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"level": "advisory",
+		"guideId": "voltage-drop"
+	},
+	"wording": {
+		"title": "The voltage drop is above the 2.5 % advice",
+		"explanation": "{run} loses {drop} V, above the {limit} V a maker advises as a good aim.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

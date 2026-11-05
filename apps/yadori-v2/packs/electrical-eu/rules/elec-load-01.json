@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-load-01",
+	"type": "device-limit",
+	"severity": "info",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.9",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "load-consistency",
+		"guideId": "design-current"
+	},
+	"wording": {
+		"title": "A load's data doesn't add up",
+		"explanation": "{device} states {limit} A, and its power and voltage give {value} A.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

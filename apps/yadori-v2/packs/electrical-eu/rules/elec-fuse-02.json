@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-fuse-02",
+	"type": "fuse-voltage",
+	"severity": "error",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.34",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-families"
+	},
+	"wording": {
+		"title": "A fuse's voltage rating is too low",
+		"explanation": "{device} is rated {rated} V, and the system reaches {highest} V.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

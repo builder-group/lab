@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.not-covered-legal",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "StVZO § 19",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"what": "Whether the build passes inspection, or is road legal",
+		"standard": "StVZO § 19(2) and the inspector, not any software",
+		"domain": "dc-power"
+	},
+	"wording": {
+		"title": "Whether the build passes inspection, or is road legal",
+		"explanation": "Whether the build passes inspection, or is road legal",
+		"notVerified": "Whether the build passes inspection, or is road legal"
+	}
+}

@@ -1,0 +1,478 @@
+//! The network from wiring to readings and findings, on small systems whose answers can be worked out by hand
+
+mod common;
+
+use common::*;
+use serde_json::{json, Value};
+use yadori_core::analysis::{Analysis, NetworkStatus};
+use yadori_core::fact::FactValue;
+use yadori_core::{analyze, suggest, Severity};
+
+fn fact(value: f64, unit: &str) -> Value {
+    return json!({ "value": value, "unit": unit, "source": null });
+}
+
+fn text(value: &str) -> Value {
+    return json!({ "value": value, "unit": null, "source": null });
+}
+
+fn flag(value: bool) -> Value {
+    return json!({ "value": value, "unit": null, "source": null });
+}
+
+fn part(id: &str, behaviour: &str, facts: Value, ports: &[(&str, &str, Option<&str>)]) -> Value {
+    let ports: Vec<Value> = ports
+        .iter()
+        .map(|(port_id, polarity, side)| {
+            let mut port_facts = json!({ "polarity": text(polarity) });
+            if let Some(side) = side {
+                port_facts["side"] = text(side);
+            }
+            return json!({ "id": port_id, "name": port_id, "kind": "dc-power", "x": 0, "y": 0, "facts": port_facts });
+        })
+        .collect();
+    return json!({
+        "id": id, "name": id, "brand": null, "model": null, "category": null, "unit": "piece", "body": null, "art": null,
+        "image": null, "referenceImage": null, "ports": ports,
+        "behaviours": [{ "type": behaviour, "facts": facts }], "material": null, "price": null
+    });
+}
+
+fn battery(volts: f64, ri: f64) -> Value {
+    return part("battery", "battery", json!({ "nominalVoltage": fact(volts, "V"), "internalResistance": fact(ri, "mohm") }), &[("pos", "positive", None), ("neg", "negative", None)]);
+}
+
+fn load(amps: f64) -> Value {
+    return part("load", "load", json!({ "ratedCurrent": fact(amps, "A") }), &[("pos", "positive", None), ("neg", "negative", None)]);
+}
+
+fn power_load(watts: f64, volts: f64) -> Value {
+    return part("load", "load", json!({ "ratedPower": fact(watts, "W"), "nominalVoltage": fact(volts, "V"), "minVoltage": fact(volts * 0.75, "V") }), &[("pos", "positive", None), ("neg", "negative", None)]);
+}
+
+fn fuse(rating: f64) -> Value {
+    let mut definition = part("fuse", "fuse", json!({ "rating": fact(rating, "A"), "family": text("blade") }), &[("a", "positive", None), ("b", "positive", None)]);
+    definition["ports"][1]["facts"].as_object_mut().unwrap().remove("polarity");
+    definition["ports"][0]["facts"].as_object_mut().unwrap().remove("polarity");
+    return definition;
+}
+
+fn cable(area: f64) -> Value {
+    return json!({
+        "id": format!("cable-{area}"), "name": format!("{area} mm2"), "brand": null, "model": null, "category": null, "unit": "m", "body": null, "art": null,
+        "image": null, "referenceImage": null, "ports": [], "behaviours": [],
+        "material": { "kind": "cable", "rollLengths": [], "facts": { "crossSection": fact(area, "mm2"), "maxTemperature": fact(70.0, "degC"), "ratedVoltage": fact(750.0, "V") } },
+        "price": null
+    });
+}
+
+struct System {
+    project: Value,
+}
+
+impl System {
+    fn new() -> Self {
+        let mut project = project_json();
+        project["canvases"][0]["id"] = json!("c");
+        return Self { project };
+    }
+
+    fn place(&mut self, id: &str, definition: Value) -> &mut Self {
+        let part_id = format!("part-{id}");
+        self.project["parts"][&part_id] = listed(definition);
+        self.project["placements"][id] = placed(&part_id);
+        return self;
+    }
+
+    fn joint(&mut self, id: &str, a: (&str, &str), b: (&str, &str)) -> &mut Self {
+        self.project["joints"][id] = json!({ "a": port(a.0, a.1), "b": port(b.0, b.1) });
+        return self;
+    }
+
+    fn wire(&mut self, id: &str, area: f64, metres: f64, a: (&str, &str), b: (&str, &str)) -> &mut Self {
+        let material = format!("cable-{area}");
+        self.project["parts"][&material] = listed(cable(area));
+        self.project["runs"][id] = run(Some(&material), Some(metres), "confirmed", json!([{ "a": port(a.0, a.1), "b": port(b.0, b.1) }]));
+        self.project["runs"][id]["conditions"] = json!({ "ambient": fact(30.0, "degC"), "installation": text("free-air"), "circuitsInRoute": { "value": 1, "unit": null, "source": null } });
+        return self;
+    }
+
+    fn on(&mut self, ids: &[&str]) -> &mut Self {
+        self.project["scenario"]["on"] = json!(ids);
+        return self;
+    }
+
+    fn analyze(&self) -> Analysis {
+        return analyze(&parse(&self.project), &[electrical_pack()]);
+    }
+}
+
+fn amps(analysis: &Analysis, run_id: &str) -> f64 {
+    let reading = analysis.flows.runs.iter().find(|reading| reading.run_id.as_str() == run_id && reading.name == "current").unwrap();
+    let FactValue::Number(value) = reading.value.details().unwrap().value else {
+        panic!("a number");
+    };
+    return value;
+}
+
+fn volts(analysis: &Analysis, placement: &str, port_id: &str) -> f64 {
+    let reading = analysis.flows.ports.iter().find(|reading| reading.port.placement_id.as_str() == placement && reading.port.port_id.as_str() == port_id).unwrap();
+    let FactValue::Number(value) = reading.value.details().unwrap().value else {
+        panic!("a number");
+    };
+    return value;
+}
+
+fn state(analysis: &Analysis, placement: &str) -> String {
+    return analysis.flows.devices.iter().find(|device| device.placement_id.as_str() == placement).unwrap().state.clone();
+}
+
+fn has(analysis: &Analysis, rule: &str, severity: Severity) -> bool {
+    return analysis.findings.iter().any(|finding| finding.rule_id.as_str() == format!("electrical-eu.{rule}") && finding.severity == severity);
+}
+
+#[track_caller]
+fn close(actual: f64, expected: f64, tolerance: f64) {
+    assert!((actual - expected).abs() <= tolerance, "expected {expected}, got {actual}");
+}
+
+fn simple(load_part: Value, area: f64, metres: f64) -> System {
+    let mut system = System::new();
+    system.place("bat", battery(12.0, 10.0)).place("f", fuse(30.0)).place("l", load_part);
+    system.joint("j1", ("bat", "pos"), ("f", "a"));
+    system.wire("feed", area, metres, ("f", "b"), ("l", "pos"));
+    system.wire("back", area, metres, ("l", "neg"), ("bat", "neg"));
+    return system;
+}
+
+#[test]
+fn a_load_draws_its_current_and_the_cable_drops_its_voltage() {
+    let mut system = simple(load(10.0), 4.0, 5.0);
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    close(amps(&analysis, "feed"), 10.0, 1e-6);
+    // 10 A x 10 mohm in the battery, then 4.95 mohm/m x 1.0393 x 5 m x 2 at 30 degC
+    let battery_drop = 10.0 * 0.010;
+    let wire_each = 10.0 * 4.95 * (1.0 + 0.00393 * 10.0) * 5.0 / 1000.0;
+    close(volts(&analysis, "bat", "pos"), 12.0 - battery_drop, 1e-3);
+    close(volts(&analysis, "l", "pos") - volts(&analysis, "l", "neg"), 12.0 - battery_drop - 2.0 * wire_each, 2e-3);
+    assert_eq!(state(&analysis, "l"), "on");
+    assert_eq!(state(&analysis, "f"), "closed");
+    assert!(analysis.flows.networks.iter().all(|network| network.status != NetworkStatus::NotConverged));
+}
+
+#[test]
+fn a_load_that_is_off_draws_nothing() {
+    let analysis = simple(load(10.0), 4.0, 5.0).analyze();
+    close(amps(&analysis, "feed"), 0.0, 1e-9);
+    assert_eq!(state(&analysis, "l"), "off");
+}
+
+#[test]
+fn a_constant_power_load_draws_more_as_the_voltage_falls() {
+    let mut system = simple(power_load(120.0, 12.0), 1.5, 10.0);
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    let current = amps(&analysis, "feed");
+    assert!(current > 10.0, "{current}");
+    let across = volts(&analysis, "l", "pos") - volts(&analysis, "l", "neg");
+    close(across * current, 120.0, 0.05);
+}
+
+#[test]
+fn a_load_too_big_for_its_cable_does_not_settle_and_gives_no_readings() {
+    let mut system = simple(power_load(5000.0, 12.0), 0.75, 30.0);
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    assert!(analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical.not-converged" && finding.severity == Severity::NotVerified));
+    assert!(analysis.flows.networks.iter().any(|network| network.status == NetworkStatus::NotConverged));
+    assert!(!analysis.flows.runs.iter().any(|reading| reading.name == "current"));
+}
+
+#[test]
+fn a_fuse_over_its_opening_current_blows_and_the_load_loses_its_supply() {
+    let mut system = simple(load(50.0), 16.0, 1.0);
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    assert_eq!(state(&analysis, "f"), "blown");
+    close(amps(&analysis, "feed"), 0.0, 1e-6);
+}
+
+#[test]
+fn a_fuse_between_its_rating_and_its_opening_current_is_overloaded() {
+    let mut system = simple(load(35.0), 16.0, 1.0);
+    system.on(&["l"]);
+    assert_eq!(state(&system.analyze(), "f"), "overloaded");
+}
+
+#[test]
+fn an_open_switch_cuts_the_load() {
+    let mut system = System::new();
+    let mut switch = part("switch", "switch", json!({}), &[("a", "positive", None), ("b", "positive", None)]);
+    switch["ports"][0]["facts"].as_object_mut().unwrap().remove("polarity");
+    switch["ports"][1]["facts"].as_object_mut().unwrap().remove("polarity");
+    system.place("bat", battery(12.0, 10.0)).place("s", switch).place("l", load(5.0));
+    system.joint("j", ("bat", "pos"), ("s", "a"));
+    system.wire("feed", 4.0, 1.0, ("s", "b"), ("l", "pos"));
+    system.wire("back", 4.0, 1.0, ("l", "neg"), ("bat", "neg"));
+    system.on(&["l"]);
+    system.project["scenario"]["open"] = json!(["s"]);
+    let analysis = system.analyze();
+    assert_eq!(state(&analysis, "s"), "open");
+    assert_eq!(state(&analysis, "l"), "no-supply");
+    close(amps(&analysis, "feed"), 0.0, 1e-9);
+}
+
+fn four_batteries(system: &mut System) {
+    for id in ["a", "b", "c", "d"] {
+        system.place(id, battery(12.8, 5.0));
+    }
+}
+
+fn two_s_two_p(system: &mut System) {
+    four_batteries(system);
+    // Strings a over b and c over d, with the tops and bottoms joined
+    system.wire("mid1", 25.0, 0.5, ("a", "neg"), ("b", "pos"));
+    system.wire("mid2", 25.0, 0.5, ("c", "neg"), ("d", "pos"));
+    system.wire("top", 25.0, 0.5, ("a", "pos"), ("c", "pos"));
+    system.wire("bottom", 25.0, 0.5, ("b", "neg"), ("d", "neg"));
+}
+
+#[test]
+fn a_2s2p_bank_is_recognised_and_shares_current() {
+    let mut system = System::new();
+    two_s_two_p(&mut system);
+    system.place("l", load(20.0));
+    system.wire("feed", 25.0, 1.0, ("a", "pos"), ("l", "pos"));
+    system.wire("back", 25.0, 1.0, ("l", "neg"), ("b", "neg"));
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    assert!(!analysis.findings.iter().any(|finding| finding.severity == Severity::Error && finding.rule_id.as_str() == "electrical-eu.elec-short"));
+    assert!(!has(&analysis, "elec-bank-mismatch", Severity::Error));
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical.bank-not-recognised"));
+    close(amps(&analysis, "feed"), 20.0, 1e-6);
+    let through_second_string = amps(&analysis, "mid2");
+    assert!(through_second_string > 8.0 && through_second_string < 12.0, "{through_second_string}");
+    // Each battery adds its 12.8 V, so 25.6 V less what's dropped on the way
+    let across = volts(&analysis, "l", "pos") - volts(&analysis, "l", "neg");
+    assert!(across > 25.0 && across <= 25.6, "{across}");
+}
+
+#[test]
+fn batteries_in_series_add_their_voltages() {
+    let mut system = System::new();
+    system.place("a", battery(12.8, 5.0)).place("b", battery(12.8, 5.0));
+    system.joint("link", ("a", "neg"), ("b", "pos"));
+    system.place("l", load(10.0));
+    system.wire("feed", 4.0, 1.0, ("a", "pos"), ("l", "pos"));
+    system.wire("back", 4.0, 1.0, ("l", "neg"), ("b", "neg"));
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    assert!(!has(&analysis, "elec-short", Severity::Error));
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical-eu.port-kinds"));
+    let across = volts(&analysis, "l", "pos") - volts(&analysis, "l", "neg");
+    assert!(across > 25.0 && across < 25.7, "{across}");
+}
+
+#[test]
+fn a_battery_joined_to_itself_is_a_short() {
+    let mut system = System::new();
+    system.place("a", battery(12.8, 5.0));
+    system.wire("short", 4.0, 1.0, ("a", "pos"), ("a", "neg"));
+    assert!(has(&system.analyze(), "elec-short", Severity::Error));
+}
+
+#[test]
+fn two_batteries_in_a_positive_to_negative_ring_are_a_short() {
+    let mut system = System::new();
+    system.place("a", battery(12.8, 5.0)).place("b", battery(12.8, 5.0));
+    system.joint("one", ("a", "pos"), ("b", "neg"));
+    system.joint("two", ("b", "pos"), ("a", "neg"));
+    assert!(has(&system.analyze(), "elec-short", Severity::Error));
+}
+
+#[test]
+fn two_batteries_in_parallel_with_different_voltages_mismatch() {
+    let mut system = System::new();
+    system.place("a", battery(12.8, 5.0)).place("b", battery(25.6, 5.0));
+    system.joint("one", ("a", "pos"), ("b", "pos"));
+    system.joint("two", ("a", "neg"), ("b", "neg"));
+    assert!(has(&system.analyze(), "elec-bank-mismatch", Severity::Error));
+}
+
+#[test]
+fn a_device_wired_backwards_is_reversed_polarity() {
+    let mut system = System::new();
+    system.place("bat", battery(12.8, 5.0)).place("l", load(5.0));
+    system.wire("feed", 4.0, 1.0, ("bat", "pos"), ("l", "neg"));
+    system.wire("back", 4.0, 1.0, ("l", "pos"), ("bat", "neg"));
+    let analysis = system.analyze();
+    assert!(has(&analysis, "elec-reversed-polarity", Severity::Error));
+}
+
+#[test]
+fn a_12v_device_on_a_24v_bank_mismatches() {
+    let mut system = System::new();
+    system.place("a", battery(12.8, 5.0)).place("b", battery(12.8, 5.0));
+    system.joint("link", ("a", "neg"), ("b", "pos"));
+    let mut device = load(5.0);
+    device["behaviours"][0]["facts"]["nominalVoltage"] = fact(12.0, "V");
+    system.place("l", device);
+    system.wire("feed", 4.0, 1.0, ("a", "pos"), ("l", "pos"));
+    system.wire("back", 4.0, 1.0, ("l", "neg"), ("b", "neg"));
+    assert!(has(&system.analyze(), "elec-device-voltage", Severity::Error));
+}
+
+#[test]
+fn a_device_tapped_from_a_series_midpoint_is_flagged() {
+    let mut system = System::new();
+    system.place("a", battery(12.8, 5.0)).place("b", battery(12.8, 5.0));
+    system.joint("link", ("a", "neg"), ("b", "pos"));
+    system.place("l", load(5.0));
+    system.wire("feed", 4.0, 1.0, ("a", "neg"), ("l", "pos"));
+    system.wire("back", 4.0, 1.0, ("l", "neg"), ("b", "neg"));
+    assert!(has(&system.analyze(), "elec-ser-02", Severity::Warning));
+}
+
+#[test]
+fn a_parallel_string_without_its_own_fuse_is_an_error() {
+    let mut system = System::new();
+    two_s_two_p(&mut system);
+    assert!(has(&system.analyze(), "elec-par-01", Severity::Error));
+}
+
+#[test]
+fn a_load_with_no_fuse_on_either_pole_is_an_error() {
+    let mut system = System::new();
+    system.place("bat", battery(12.8, 5.0)).place("l", load(5.0));
+    system.wire("feed", 4.0, 1.0, ("bat", "pos"), ("l", "pos"));
+    system.wire("back", 4.0, 1.0, ("l", "neg"), ("bat", "neg"));
+    assert!(has(&system.analyze(), "elec-fuse-04", Severity::Error));
+    assert!(!has(&simple(load(5.0), 4.0, 1.0).analyze(), "elec-fuse-04", Severity::Error));
+}
+
+#[test]
+fn a_cable_that_is_too_thin_fails_with_its_working_and_the_known_conditions_decide_the_severity() {
+    let analysis = simple(load(20.0), 1.5, 2.0).analyze();
+    let finding = analysis.findings.iter().find(|finding| finding.instance_key == "electrical-eu.size-t1:feed").unwrap();
+    assert_eq!(finding.severity, Severity::Error);
+    assert_eq!(finding.instance_key, "electrical-eu.size-t1:feed");
+    assert_eq!(finding.guide_id.as_deref(), Some("current-capacity"));
+    assert!(finding.working.formula.as_deref().unwrap().contains("Iz = 16 A"), "{:?}", finding.working.formula);
+    assert_eq!(finding.working.deciding_test.as_deref(), Some("current"));
+    assert!(finding.source.as_ref().unwrap().reading.is_some());
+    assert!(!finding.summary.to_lowercase().contains("safe"));
+}
+
+#[test]
+fn a_cable_that_fails_only_under_assumed_conditions_answers_not_verified() {
+    let mut system = simple(load(20.0), 4.0, 2.0);
+    system.project["runs"]["feed"]["conditions"] = json!(null);
+    let analysis = system.analyze();
+    let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "electrical-eu.size-t1" && finding.instance_key.ends_with(":feed")).unwrap();
+    assert_eq!(finding.severity, Severity::NotVerified);
+    assert!(finding.working.assumptions.iter().any(|text| text.contains("assumed")));
+}
+
+#[test]
+fn a_drawn_length_answers_not_verified_on_voltage_drop() {
+    let mut system = simple(load(5.0), 1.5, 30.0);
+    system.project["runs"]["feed"]["length"]["status"] = json!("drawn");
+    let analysis = system.analyze();
+    assert!(has(&analysis, "size-t2-h", Severity::NotVerified));
+    assert!(analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical-eu.size-t2-h" && finding.run_ids.iter().any(|id| id.as_str() == "feed")));
+    // The confirmed one still answers
+    assert!(analysis.findings.iter().any(|finding| finding.instance_key == "electrical-eu.size-t2-h:back" && finding.severity == Severity::Warning));
+}
+
+#[test]
+fn a_suggestion_never_overwrites_a_chosen_cable_and_keeps_its_data() {
+    let system = simple(load(20.0), 1.5, 2.0);
+    let project = parse(&system.project);
+    let before = project.clone();
+    let suggestions = suggest(&project, &[electrical_pack()]);
+    assert_eq!(project, before);
+    let cable = suggestions.iter().find(|suggestion| suggestion.kind == "cable-size" && suggestion.run_id.as_ref().is_some_and(|id| id.as_str() == "feed")).unwrap();
+    assert!(cable.is_hand_picked);
+    let sizing = cable.sizing.as_ref().unwrap();
+    assert!(sizing.suggested.unwrap().0 > 1.5);
+    assert!(!cable.summary.is_empty());
+    assert_eq!(cable.guide_id.as_deref(), Some("cable-sizing"));
+    assert!(sizing.notice.contains("qualified electrician"));
+}
+
+#[test]
+fn an_undecided_connection_gets_a_suggestion_and_is_not_marked_hand_picked() {
+    let mut system = simple(load(10.0), 4.0, 2.0);
+    system.project["runs"]["feed"]["materialId"] = json!(null);
+    let analysis = system.analyze();
+    let cable = analysis.suggestions.iter().find(|suggestion| suggestion.kind == "cable-size" && suggestion.run_id.as_ref().is_some_and(|id| id.as_str() == "feed")).unwrap();
+    assert!(!cable.is_hand_picked);
+    assert!(cable.sizing.as_ref().unwrap().suggested.is_some());
+    assert!(has(&analysis, "size-t1", Severity::NotVerified));
+}
+
+#[test]
+fn a_load_with_no_data_gives_no_suggestion_on_its_path() {
+    let system = simple(part("load", "load", json!({}), &[("pos", "positive", None), ("neg", "negative", None)]), 4.0, 2.0);
+    let analysis = system.analyze();
+    let cable = analysis.suggestions.iter().find(|suggestion| suggestion.kind == "cable-size" && suggestion.run_id.as_ref().is_some_and(|id| id.as_str() == "feed")).unwrap();
+    assert_eq!(cable.sizing.as_ref().unwrap().reason.as_deref(), Some("current-needed"));
+    assert!(cable.value.details().is_none());
+}
+
+#[test]
+fn a_converter_links_two_networks_by_power_and_efficiency() {
+    let mut system = System::new();
+    let converter = part(
+        "converter",
+        "converter",
+        json!({ "efficiency": fact(90.0, "%"), "outputVoltage": fact(12.0, "V"), "inputNominalVoltage": fact(24.0, "V"), "maxPower": fact(120.0, "W") }),
+        &[("in+", "positive", Some("input")), ("in-", "negative", Some("input")), ("out+", "positive", Some("output")), ("out-", "negative", Some("output"))],
+    );
+    system.place("bat", battery(24.0, 5.0)).place("c", converter).place("l", load(5.0));
+    system.wire("in", 16.0, 0.5, ("bat", "pos"), ("c", "in+"));
+    system.wire("in-back", 16.0, 0.5, ("c", "in-"), ("bat", "neg"));
+    system.wire("out", 16.0, 0.5, ("c", "out+"), ("l", "pos"));
+    system.wire("out-back", 16.0, 0.5, ("l", "neg"), ("c", "out-"));
+    system.on(&["c", "l"]);
+    let analysis = system.analyze();
+    close(amps(&analysis, "out"), 5.0, 1e-3);
+    // About 60 W out at 90 %, from about 24 V
+    let input = amps(&analysis, "in");
+    close(input, 60.0 / 0.9 / 24.0, 0.05);
+    assert_eq!(state(&analysis, "l"), "on");
+}
+
+#[test]
+fn the_voltage_at_a_port_with_no_supply_stays_unknown() {
+    let mut system = System::new();
+    system.place("l", load(5.0)).on(&["l"]);
+    let analysis = system.analyze();
+    let reading = analysis.flows.ports.iter().find(|reading| reading.port.placement_id.as_str() == "l").unwrap();
+    assert!(reading.value.details().is_none());
+}
+
+#[test]
+fn the_not_covered_list_follows_the_domains_in_use() {
+    let analysis = simple(load(5.0), 4.0, 2.0).analyze();
+    assert!(analysis.not_covered.iter().any(|line| line.what.contains("vehicle's own wiring") && line.standard.contains("body builder guide")));
+    assert!(!analysis.not_covered.iter().any(|line| line.id.as_str().contains("en1646")));
+    let empty = analyze(&parse(&project_json()), &[electrical_pack()]);
+    assert!(empty.not_covered.is_empty());
+}
+
+#[test]
+fn a_flag_on_a_part_that_needs_it_is_read_and_unknown_is_not_verified() {
+    let mut lithium = battery(12.8, 5.0);
+    lithium["behaviours"][0]["facts"]["chemistry"] = text("lfp");
+    let mut system = System::new();
+    system.place("bat", lithium.clone()).place("f", fuse(30.0)).place("l", load(5.0));
+    system.joint("j1", ("bat", "pos"), ("f", "a"));
+    system.wire("feed", 4.0, 1.0, ("f", "b"), ("l", "pos"));
+    system.wire("back", 4.0, 1.0, ("l", "neg"), ("bat", "neg"));
+    assert!(has(&system.analyze(), "elec-lfp-01", Severity::NotVerified));
+    lithium["behaviours"][0]["facts"]["lowTemperatureChargeProtection"] = flag(false);
+    system.place("bat", lithium);
+    assert!(has(&system.analyze(), "elec-lfp-01", Severity::Error));
+}

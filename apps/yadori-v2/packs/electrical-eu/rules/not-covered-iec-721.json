@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.not-covered-iec-721",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "DIN VDE 0100-721:2019 summary",
+		"link": "https://vde-verlag.de/standards/0100540/din-vde-0100-721-vde-0100-721-2019-10.html",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "The rest of the caravan installation standard: wiring systems, sockets, the supply notice",
+		"standard": "IEC 60364-7-721 / DIN VDE 0100-721 (paid, only a preview read)",
+		"domain": "ac-power"
+	},
+	"wording": {
+		"title": "The rest of the caravan installation standard: wiring systems, sockets, the supply notice",
+		"explanation": "The rest of the caravan installation standard: wiring systems, sockets, the supply notice",
+		"notVerified": "The rest of the caravan installation standard: wiring systems, sockets, the supply notice"
+	}
+}

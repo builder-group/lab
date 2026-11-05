@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-short",
+	"type": "source-short",
+	"severity": "error",
+	"source": {
+		"title": "Physics: circuit laws",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "physics"
+	},
+	"table": null,
+	"params": {
+		"guideId": "short-circuit"
+	},
+	"wording": {
+		"title": "A source is shorted",
+		"explanation": "{device} has its terminals joined with nothing to limit the current, which is a dead short.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}
