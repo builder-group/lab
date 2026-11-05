@@ -20,16 +20,16 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 
 - `parts`: everything in this project, keyed by ID. Each holds a pinned copy of its definition, so a project opens without its pack, plus `origin` (pack and version), `extraQuantity`, and purchase facts: status `needed | ordered | bought`, and price paid. A part with no placement, such as insulation, appears only in the parts list.
 - `canvases`: the project's editors, each `{ id, name, kind }`. The first kind is `connections`, for anything wired or piped. The parts list belongs to the project and spans all canvases, so a later kind, such as an extrusion editor, adds a canvas and not a new parts list.
-- `placements`: a part on a canvas, in millimetres. `canvasId`, `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`. A part's quantity counts its placements across all canvases.
-- `frames`: named rectangles that contain placements. `isRealSize` says drawn distances inside it mean real distances.
-- `groups`: named sets of placements and frames.
-- `runs`: one physical cable or hose. `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
+- `placements`: a part on a canvas, in millimetres. `canvasId`, `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`. `x` and `y` are canvas coordinates, also inside a frame. A part's quantity counts its placements across all canvases.
+- `frames`: named rectangles on a canvas that contain placements. `canvasId`, `name`, `x`, `y`, `width`, `height`, `groupId`. `isRealSize` says drawn distances inside it mean real distances.
+- `groups`: named sets of placements and frames. Membership is the `groupId` on each member.
+- `runs`: one physical cable or hose on a canvas. `canvasId`, `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
 - `joints`: two ports joined with no cable, such as a fuse bolted to a battery terminal.
-- `notes`: text on the canvas.
-- `scenario`: simulation inputs, such as which loads are on.
+- `notes`: text on a canvas, with its `canvasId`.
+- `scenario`: simulation inputs, such as which placements are on.
 - `dismissed`: finding instance keys the person dismissed. A dismissed finding stays visible as dismissed.
 
-Coordinates are millimetres everywhere. One canvas unit is one millimetre.
+Everything but `canvases` is keyed by ID in a sorted map, so saved files diff cleanly. Coordinates are millimetres everywhere. One canvas unit is one millimetre. A run's or joint's ports must be on its canvas, so a connection doesn't cross canvases.
 
 ### Unknowns
 
@@ -62,7 +62,7 @@ A part is a record with optional sections. This gives a part features by composi
 
 ## Packs
 
-A pack is a versioned folder: `pack.json` (`id`, `version`, `name`, licence), `port-kinds.json`, `parts/*.json`, `art/*.svg`, `tables/*.json`, `rules/*.json`. Packs load at runtime from the app's bundled `packs/` and from the user's pack folder, and `yadori pack validate` checks one.
+A pack is a versioned folder, described in [packs.md](packs.md): `pack.json` (`id`, `version`, `name`, licence, the packs it `requires`), `port-kinds.json` (domains, each naming the analysis module that checks it, and kinds), `parts/*.json`, `art/*.svg`, `tables/*.json`, `rules/*.json`. Packs load at runtime from the app's bundled `packs/` and from the user's pack folder, and `yadori pack validate` checks one.
 
 **Any kind of connection.** Port kinds and domains are pack data, not core enums. A pack can add communication (VE.Direct, VE.Can), diesel for a heater, gas, exhaust or anything else, and the canvas, ports, compatibility, rolls, parts list and budget all work for it at once. A domain without an analysis module draws and counts normally, and its checks answer "not verified". Nothing in the canvas, the project file or the materials plan names electricity or water.
 
@@ -74,6 +74,7 @@ Every rule has an `id`, a `source` and a `severity`. A rule whose input is missi
 
 `analyze(project, packs) -> analysis` is a pure function. It runs after each finished edit, not during a drag. It returns:
 
+- `looks`: each part's look and `isTrueScale`, so the canvas, the panels and agents share one answer. `partLook` gives the same answer for a catalog part.
 - `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `explanation`, the `working` (inputs, method, numbers), `source`, the placements and runs it concerns, and optional `fix` as ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo.
 - `suggestions`: wire sizes and fuse ratings with their working. A value a person picked by hand is never overwritten.
 - `flows`: per run, current or water flow for the current scenario, voltage at each port, and the state of each protective device.
@@ -90,7 +91,7 @@ The wording never says a system is safe. The app says to have a qualified person
 
 ## Editing
 
-All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo.
+All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; dragging from the catalog runs both as one edit. A drag is a gesture: its commands make one Undo step, and analysis waits for the end.
 
 ## Canvas
 
@@ -100,7 +101,7 @@ A wire is drawn with a roll: pick a roll in the tray, press on a port and releas
 
 ## Agents
 
-`yadori` is one binary. With no arguments it opens the app. `yadori check <file> --json`, `yadori suggest`, and `yadori pack validate <dir>` run headless. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so edits appear live and undo. It has a small fixed set of tools; a new command needs no new tool. `get_guide` serves built-in guides, including how to add a part from a pasted link: read the page and datasheet, draw the SVG to the art guide, set dimensions and ports, mark anything unconfirmed as unknown, and submit it to the user's pack. Validation rejects a part whose drawing does not match its body.
+`yadori` is one binary. With no arguments it opens the app. `yadori check <file> --json`, `yadori suggest`, and `yadori pack validate <dir>` run headless, and exit with 0 when fine, 1 when the file has problems (an open `error` finding, or an invalid pack) and 2 when they couldn't run. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so edits appear live and undo. It has a small fixed set of tools; a new command needs no new tool. `get_guide` serves built-in guides, including how to add a part from a pasted link: read the page and datasheet, draw the SVG to the art guide, set dimensions and ports, mark anything unconfirmed as unknown, and submit it to the user's pack. Validation rejects a part whose drawing does not match its body.
 
 ## Layout of the repository
 
@@ -111,7 +112,7 @@ apps/yadori-v2/
 ├── crates/macos/       from the desktop template
 ├── src-tauri/          host, CLI, MCP
 ├── src/                app, following the React project structure
-├── packs/              bundled library
+├── packs/              bundled catalog
 ├── fixtures/           example projects
 └── docs/
 ```
