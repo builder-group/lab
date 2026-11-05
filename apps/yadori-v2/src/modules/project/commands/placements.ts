@@ -31,7 +31,7 @@ function removeConnectionsOf(project: TCore.Project, placementId: string): TCore
 export const placementCommands = [
 	defineCommand(
 		'placement.add',
-		'Place a part that is already on the parts list onto a canvas.',
+		'Place a part that is already on the parts list onto a canvas. It takes one from what the list still wants, if any.',
 		z.strictObject({
 			id: SId,
 			canvasId: SId,
@@ -46,12 +46,14 @@ export const placementCommands = [
 		(project, { id, ...placement }) => {
 			requireFree(project.placements, id, 'Placement');
 			requireCanvas(project, placement.canvasId);
-			requireEntry(project.parts, placement.partId, 'Part');
+			const part = requireEntry(project.parts, placement.partId, 'Part');
 			requireFrameOnCanvas(project, placement.frameId, placement.canvasId);
 			if (placement.groupId != null) {
 				requireEntry(project.groups, placement.groupId, 'Group');
 			}
-			return ok({ ...project, placements: { ...project.placements, [id]: placement } });
+			// A part wanted on the list and now placed is the same one, so the quantity doesn't grow
+			const parts = part.extraQuantity >= 1 ? { ...project.parts, [placement.partId]: { ...part, extraQuantity: part.extraQuantity - 1 } } : project.parts;
+			return ok({ ...project, parts, placements: { ...project.placements, [id]: placement } });
 		}
 	),
 	defineCommand(

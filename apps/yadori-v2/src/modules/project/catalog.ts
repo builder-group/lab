@@ -38,3 +38,41 @@ export function pinnedDefinition(pack: TCore.Pack, definition: TCore.PartDefinit
 	}
 	return { ...definition, artSvg: definition.art != null ? (pack.art[definition.art] ?? null) : null } as TCore.PartDefinition;
 }
+
+/** The part on the list that came from this catalog part, if it's there */
+export function listedPartOf(project: TCore.Project, pack: TCore.Pack, definition: TCore.PartDefinition): string | null {
+	for (const [id, part] of Object.entries(project.parts)) {
+		if (part.origin?.packId === pack.manifest.id && part.definition.id === definition.id) {
+			return id;
+		}
+	}
+	return null;
+}
+
+/**
+ * The key a catalog part goes under on the list. A pack's part ID already names it across packs, so it stays recognisable,
+ * and a hand-made part that took the key first doesn't block it.
+ */
+export function catalogPartKey(project: TCore.Project, definition: TCore.PartDefinition): string {
+	if (project.parts[definition.id] == null) {
+		return definition.id;
+	}
+	for (let index = 2; ; index += 1) {
+		const candidate = `${definition.id}-${String(index)}`;
+		if (project.parts[candidate] == null) {
+			return candidate;
+		}
+	}
+}
+
+/** Puts a catalog part on the list without placing it, or asks for one more when it's there already */
+export function addFromCatalogCommands(project: TCore.Project, pack: TCore.Pack, definition: TCore.PartDefinition): { partId: string; commands: { name: string; input: unknown }[] } {
+	const listed = listedPartOf(project, pack, definition);
+	if (listed != null) {
+		const extraQuantity = (project.parts[listed]?.extraQuantity ?? 0) + 1;
+		return { partId: listed, commands: [{ name: 'part.setExtraQuantity', input: { id: listed, extraQuantity } }] };
+	}
+	const partId = catalogPartKey(project, definition);
+	// A part first added to the list is wanted once, so it counts for one until it's placed
+	return { partId, commands: [{ name: 'part.add', input: { id: partId, definition: pinnedDefinition(pack, definition), origin: originOf(pack), extraQuantity: 1 } }] };
+}

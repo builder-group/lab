@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { validatePart, type TCore } from '@/environment/core';
 import { CommandFailure, defineCommand, ok, omit, requireEntry, requireFree } from './command';
-import { SId, SMoney, SNonNegative, SPartDefinition, SPartOrigin, SPriceObservation, SPurchaseStatus } from './schemas';
+import { SBody, SId, SLink, SMoney, SName, SNonNegative, SPartDefinition, SPartOrigin, SPrice, SPriceObservation, SPurchaseStatus } from './schemas';
 
 function requireWholeForPieces(part: TCore.PartDefinition, extraQuantity: number): void {
 	if (part.unit === 'piece' && !Number.isInteger(extraQuantity)) {
@@ -37,6 +37,29 @@ export const partCommands = [
 				throw new CommandFailure('conflict', `Part \`${id}\` is still in use`);
 			}
 			return ok({ ...project, parts: omit(project.parts, id) });
+		}
+	),
+	defineCommand(
+		'part.edit',
+		'Change what is known about a part on the parts list. A field left out stays as it is. Its pinned definition changes, so this project keeps it.',
+		z.strictObject({
+			id: SId,
+			name: SName.optional(),
+			brand: z.string().nullable().optional(),
+			category: z.string().nullable().optional(),
+			price: SPrice.nullable().optional(),
+			body: SBody.nullable().optional(),
+			links: z.array(SLink).optional()
+		}),
+		(project, { id, ...fields }) => {
+			const part = requireEntry(project.parts, id, 'Part');
+			const known = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
+			const definition = { ...part.definition, ...known } as TCore.PartDefinition;
+			const [isDefinitionOk, definitionErr] = validatePart(definition);
+			if (!isDefinitionOk) {
+				throw new CommandFailure('invalid-input', 'The part definition is invalid', definitionErr);
+			}
+			return ok({ ...project, parts: { ...project.parts, [id]: { ...part, definition } } });
 		}
 	),
 	defineCommand(

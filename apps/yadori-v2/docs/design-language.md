@@ -136,7 +136,7 @@ One calm scrolling column. No tabs, no accordions, no coloured status cards. The
 
 ### Guide
 
-A calm reference, never a support desk. The article opens beside the canvas at 456 px and leaves the canvas visible. A breadcrumb says where you are. The formula is set large in mono, followed by a framed "In your project" block with real numbers, then a plain explanation and its sources, with the formula, rule and pack IDs in small mono at the foot. It is stored offline. `Guide` in the title bar opens it from anywhere.
+A calm reference, never a support desk. The article opens beside the canvas at 456 px and leaves the canvas visible. A breadcrumb says where you are. The formula is set large in mono, followed by a framed "In your project" block with real numbers, then a plain explanation and its sources, with the formula, rule and pack IDs in small mono at the foot. An article's worked example uses this project's numbers only when every one of them is known, and otherwise says its numbers are an example. It is stored offline. `Guide` in the title bar opens it from anywhere.
 
 ### Checks
 
@@ -158,6 +158,8 @@ The project's overview, a table in the spirit of Notion and Linear. Rows are qui
 - **Fast entry:** the last row of each group is `Type a part name to add`. Enter adds the line, with the group's status and category. `Add from Catalog` sits at the right of the toolbar.
 - **Peek panel:** Enter or a click opens it beside the table at 440 px, and the table stays usable. Drawing and reference photo, status, quantity and price, datasheet and shop, facts with sources, price history only when history exists, and where it is used.
 - **Empty:** "Nothing on the list yet." with the name field already focused, Add from Catalog, and a pointer to the canvas.
+- **Keyboard:** the grid holds focus and the cursor is state, so nothing waits on focus moving between cells. Arrows move, Tab goes to the next value and wraps to the next row, and typing replaces the value under the cursor. Enter keeps the value and goes down, as in a spreadsheet, and Esc cancels. Outside an edit, Enter opens the peek, which then follows the cursor, and Esc steps back through selection, peek and cursor. On the status cell, 1, 2, 3 or the first letter set it and Space opens the menu. Option+1, 2, 3 set the status from any cell, for the whole selection as one Undo step. Shift+arrows and Cmd+click select, Backspace removes what isn't placed, `/` filters and `+` goes to the name field. The ring around a cell shows only for someone using the keyboard.
+- **What was paid:** the total is quantity times price until a line is bought. Then the total cell takes what was paid in all, and until it does the total stays dotted and the budget counts it as not entered.
 
 ## Part looks
 
@@ -271,7 +273,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Simulate
 
-A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches and shows the total draw at the top. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`.
+A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches, and switches that can be opened. A network that has no readings says so plainly at the top, with why. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`.
 
 ### Opening a project
 

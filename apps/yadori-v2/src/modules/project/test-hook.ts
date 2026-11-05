@@ -13,6 +13,9 @@ export interface TYadoriTestHook {
 	analysis: () => TCore.Analysis | null;
 	catalog: () => TCore.Pack[];
 	load: (text: string) => boolean;
+	/** Puts packs in the catalog, and shows an analysis until the next edit, so a test can drive what the core will send */
+	setPacks: (packs: TCore.Pack[]) => void;
+	setAnalysis: (analysis: TCore.Analysis) => void;
 }
 
 declare global {
@@ -37,6 +40,12 @@ export function installTestHook(cx: ProjectCx): void {
 		load: (text) => {
 			const [isLoadOk] = cx.load(text, null);
 			return isLoadOk;
+		},
+		setPacks: (packs) => {
+			cx.setPackLoads(packs.map((pack) => ({ origin: 'bundled', location: `test/${pack.manifest.id}`, pack, issues: [] })));
+		},
+		setAnalysis: (analysis) => {
+			cx.$analysis.set(analysis);
 		}
 	};
 }
