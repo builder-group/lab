@@ -1,0 +1,103 @@
+# Architecture
+
+Yadori is a local desktop app for designing a van's wiring and plumbing. You drag real parts onto a canvas, draw connections with cable and hose rolls, and keep a parts list and budget. Checks and suggestions come from deterministic analysis. Agents connect from outside over MCP and a CLI; there is no chat in the app.
+
+## Layers
+
+| Layer | Lives in | Owns |
+| --- | --- | --- |
+| Core | `crates/core` (Rust, no Tauri, no I/O) | Project and pack types, validation, analysis, suggestions, simulation, materials plan |
+| Core in the browser | `crates/core-wasm` | A thin JSON boundary over the core, compiled to WebAssembly |
+| Host | `src-tauri` | Files, packs on disk, CLI, MCP server, native menus |
+| App | `src` (React) | Canvas, editing, undo, selection, panels |
+| Library | `packs/` plus the user's pack folder | Parts, drawings, port kinds, tables and rules, all as data |
+
+The app calls the core through WebAssembly, and the CLI links the same crate natively. **Why WebAssembly over Tauri commands:** the calls are synchronous, there is one code path, and the real app can run and be tested in a plain browser. File access goes through a small host interface with a browser implementation for tests.
+
+## Project file
+
+A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust types in `crates/core` are the source of truth, and TypeScript types are generated from them.
+
+- `parts`: everything in this project, keyed by ID. Each holds a pinned copy of its definition, so a project opens without its pack, plus `origin` (pack and version), `extraQuantity`, and purchase facts: status `needed | ordered | bought`, and price paid. A part with no placement, such as insulation, appears only in the parts list.
+- `placements`: a part on the canvas, in millimetres. `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`.
+- `frames`: named rectangles that contain placements. `isRealSize` says drawn distances inside it mean real distances.
+- `groups`: named sets of placements and frames.
+- `runs`: one physical cable or hose. `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
+- `joints`: two ports joined with no cable, such as a fuse bolted to a battery terminal.
+- `notes`: text on the canvas.
+- `scenario`: simulation inputs, such as which loads are on.
+- `dismissed`: finding instance keys the person dismissed. A dismissed finding stays visible as dismissed.
+
+Coordinates are millimetres everywhere. One canvas unit is one millimetre.
+
+### Unknowns
+
+Every fact can be unknown, and unknown is never a default number. A part with unknown size is drawn in a clearly different placeholder style and never passes as real scale. Totals say when they are incomplete. Length-based checks answer "not verified" until a length is confirmed, even though the drawn length is used for the materials estimate.
+
+## Part definitions
+
+A part is a record with optional sections. This gives a part features by composition without a game-style entity component system: a pump has a body, power ports, water ports and two behaviours; insulation has only a unit and a price.
+
+- Identity: `id`, `name`, `brand`, `model`, `category`, `links`.
+- `unit`: `piece | m | m2 | kg`.
+- `body`: width, height and depth in millimetres, or null.
+- `art`: path to an SVG in the pack, or null. Its view box is in millimetres and matches the body. It holds no port positions and no logos.
+- `ports`: `id`, `name`, `kind` (from the pack's port kinds), `x`, `y` in millimetres from the body's top-left, and optional facts such as a stud size.
+- `behaviours`: a list of `{ type, facts }` such as `battery`, `load`, `fuse`, `breaker`, `switch`, `busbar`, `converter`, `inverter-charger`, `solar-panel`, `mppt`, `shunt`, `pump`, `tank`, `valve`, `filter`, `outlet`, `boiler`, `manifold`, `fitting`. A behaviour type the core does not know survives loading and saving but is not analysed, and is reported as not verified.
+- `material`: for what you draw with: `kind` (`cable | hose | ...`), roll lengths, and facts such as cross-section or inner diameter.
+- `price`: amount, currency, date, link.
+- `facts` hold `{ value, unit, source }`, or `null` when unknown. `sources` holds each source's title, link, date and access level.
+
+## Packs
+
+A pack is a versioned folder: `pack.json` (`id`, `version`, `name`, licence), `port-kinds.json`, `parts/*.json`, `art/*.svg`, `tables/*.json`, `rules/*.json`. Packs load at runtime from the app's bundled `packs/` and from the user's pack folder, and `yadori pack validate` checks one.
+
+**How much the core knows.** The core knows generic structure: graphs of ports, stock allocation, findings and units. It also has two analysis modules, `electrical` and `fluid`, because physics is code. Rules are data on top of a fixed set of check types: a rule picks a type and gives it parameters, a table, a severity, a source and its wording. A pack can add any rule of an existing type without an app update; a new type of check needs a new core version. There is no scripting language in packs, because a check people trust has to be inspectable and testable.
+
+Every rule has an `id`, a `source` and a `severity`. A rule whose input is missing gives "not verified", not a pass.
+
+## Analysis
+
+`analyze(project, packs) -> analysis` is a pure function. It runs after each finished edit, not during a drag. It returns:
+
+- `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `explanation`, the `working` (inputs, method, numbers), `source`, the placements and runs it concerns, and optional `fix` as ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo.
+- `suggestions`: wire sizes and fuse ratings with their working. A value a person picked by hand is never overwritten.
+- `flows`: per run, current or water flow for the current scenario, voltage at each port, and the state of each protective device.
+- `materials`: parts-list lines and the roll plan.
+- `budget`: known total, what is bought, and whether the total is complete.
+
+The wording never says a system is safe. The app says to have a qualified person check the installation.
+
+**Rolls.** One run cannot be made from leftovers. Runs are assigned to rolls of their material by first-fit decreasing, so three 6 m runs on 10 m rolls take three rolls. A run longer than any roll is a finding.
+
+**Check accuracy.** `crates/core/tests/accuracy` holds known-good and known-bad systems with expected findings, written from the sources by someone other than the rule's author. It reports missed problems, false alarms and "not verified" separately, per rule. The target is at least 95% correct with zero missed `error` rules.
+
+## Editing
+
+All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo.
+
+## Canvas
+
+SVG in the DOM, with one transformed world group. Drawings are reused with `<use>`, panning and zooming only change the transform, and a drag updates only what moved until it ends. **Why SVG:** the scene is hundreds of parts, not tens of thousands, text and drawings stay crisp at any zoom, and hit testing and accessibility come free. Target: 60 fps panning with 500 placements and 1,000 runs.
+
+A wire is drawn with a roll: pick a roll in the tray, press on a port and release on another. The neutral "undecided" roll covers choosing material later. Routes are orthogonal with draggable bends.
+
+## Agents
+
+`yadori` is one binary. With no arguments it opens the app. `yadori check <file> --json`, `yadori suggest`, and `yadori pack validate <dir>` run headless. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so edits appear live and undo. It has a small fixed set of tools; a new command needs no new tool. `get_guide` serves built-in guides, including how to add a part from a pasted link: read the page and datasheet, draw the SVG to the art guide, set dimensions and ports, mark anything unconfirmed as unknown, and submit it to the user's pack. Validation rejects a part whose drawing does not match its body.
+
+## Layout of the repository
+
+```txt
+apps/yadori-v2/
+├── crates/core/        analysis, types, tests/accuracy
+├── crates/core-wasm/   WebAssembly boundary
+├── crates/macos/       from the desktop template
+├── src-tauri/          host, CLI, MCP
+├── src/                app, following the React project structure
+├── packs/              bundled library
+├── fixtures/           example projects
+└── docs/
+```
+
+The Rust side of `src-tauri` follows the Rust project structure convention, and `src` follows the React one.
