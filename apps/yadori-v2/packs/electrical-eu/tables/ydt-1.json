@@ -1,0 +1,155 @@
+{
+	"id": "electrical-eu.ydt-1",
+	"name": "Base current per size and installation group, at 30 degC, two loaded conductors, one circuit",
+	"source": {
+		"title": "YDT-1, a Yadori table: the lowest public value per size and installation group, rounded down",
+		"link": null,
+		"date": "2026-11-05",
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"columns": [
+		{
+			"id": "crossSection",
+			"unit": "mm2"
+		},
+		{
+			"id": "free-air",
+			"unit": "A"
+		},
+		{
+			"id": "on-surface",
+			"unit": "A"
+		},
+		{
+			"id": "enclosed",
+			"unit": "A"
+		},
+		{
+			"id": "in-insulation",
+			"unit": "A"
+		}
+	],
+	"rows": [
+		[
+			0.75,
+			9,
+			9,
+			6,
+			6
+		],
+		[
+			1,
+			13,
+			13,
+			9,
+			9
+		],
+		[
+			1.5,
+			16,
+			16,
+			11,
+			11
+		],
+		[
+			2.5,
+			21,
+			21,
+			15,
+			15
+		],
+		[
+			4,
+			34,
+			34,
+			24,
+			24
+		],
+		[
+			6,
+			50,
+			45,
+			35,
+			30
+		],
+		[
+			10,
+			65,
+			60,
+			50,
+			40
+		],
+		[
+			16,
+			90,
+			85,
+			65,
+			55
+		],
+		[
+			25,
+			115,
+			110,
+			85,
+			70
+		],
+		[
+			35,
+			145,
+			135,
+			110,
+			90
+		],
+		[
+			50,
+			175,
+			165,
+			130,
+			110
+		],
+		[
+			70,
+			225,
+			210,
+			165,
+			135
+		],
+		[
+			95,
+			275,
+			255,
+			200,
+			165
+		],
+		[
+			120,
+			320,
+			295,
+			230,
+			190
+		],
+		[
+			150,
+			370,
+			340,
+			265,
+			null
+		],
+		[
+			185,
+			420,
+			390,
+			300,
+			null
+		],
+		[
+			240,
+			500,
+			460,
+			350,
+			null
+		]
+	]
+}

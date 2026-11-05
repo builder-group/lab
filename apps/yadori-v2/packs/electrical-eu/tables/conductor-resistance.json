@@ -1,0 +1,92 @@
+{
+	"id": "electrical-eu.conductor-resistance",
+	"name": "Class 5 copper resistance at 20 degC",
+	"source": {
+		"title": "IEC 60228 class 5 values as reported by a Cembre catalogue page (1.5 to 25 mm2); Top Cable H01N2-D drop figures, back-calculated (35 to 240 mm2); 0.75 and 1 mm2 scaled from 1.5 mm2",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "second-hand",
+		"kind": "standard"
+	},
+	"columns": [
+		{
+			"id": "crossSection",
+			"unit": "mm2"
+		},
+		{
+			"id": "resistance",
+			"unit": "mohm/m"
+		}
+	],
+	"rows": [
+		[
+			0.75,
+			26.6
+		],
+		[
+			1,
+			19.95
+		],
+		[
+			1.5,
+			13.3
+		],
+		[
+			2.5,
+			7.98
+		],
+		[
+			4,
+			4.95
+		],
+		[
+			6,
+			3.3
+		],
+		[
+			10,
+			1.91
+		],
+		[
+			16,
+			1.21
+		],
+		[
+			25,
+			0.78
+		],
+		[
+			35,
+			0.565
+		],
+		[
+			50,
+			0.393
+		],
+		[
+			70,
+			0.277
+		],
+		[
+			95,
+			0.21
+		],
+		[
+			120,
+			0.164
+		],
+		[
+			150,
+			0.132
+		],
+		[
+			185,
+			0.108
+		],
+		[
+			240,
+			0.0804
+		]
+	]
+}

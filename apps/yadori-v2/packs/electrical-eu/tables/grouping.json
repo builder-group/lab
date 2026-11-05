@@ -1,0 +1,104 @@
+{
+	"id": "electrical-eu.grouping",
+	"name": "Factor for circuits sharing a route",
+	"source": {
+		"title": "Schneider Electrical Installation Guide, Fig. G16, IEC table; the same values in Lapp catalogue T12-6",
+		"link": "https://www.electrical-installation.org/enwiki/Sizing_and_protection_of_conductors",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "standard"
+	},
+	"columns": [
+		{
+			"id": "circuits",
+			"unit": null
+		},
+		{
+			"id": "bunched",
+			"unit": null
+		},
+		{
+			"id": "touching",
+			"unit": null
+		},
+		{
+			"id": "spaced",
+			"unit": null
+		}
+	],
+	"rows": [
+		[
+			1,
+			1,
+			1,
+			1
+		],
+		[
+			2,
+			0.8,
+			0.85,
+			0.94
+		],
+		[
+			3,
+			0.7,
+			0.79,
+			0.9
+		],
+		[
+			4,
+			0.65,
+			0.75,
+			0.9
+		],
+		[
+			5,
+			0.6,
+			0.73,
+			0.9
+		],
+		[
+			6,
+			0.57,
+			0.72,
+			0.9
+		],
+		[
+			7,
+			0.54,
+			null,
+			0.9
+		],
+		[
+			8,
+			0.52,
+			null,
+			0.9
+		],
+		[
+			9,
+			0.5,
+			null,
+			0.9
+		],
+		[
+			12,
+			0.45,
+			null,
+			0.9
+		],
+		[
+			16,
+			0.41,
+			null,
+			0.9
+		],
+		[
+			20,
+			0.38,
+			null,
+			0.9
+		]
+	]
+}

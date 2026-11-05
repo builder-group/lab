@@ -1,0 +1,610 @@
+{
+	"id": "electrical-eu.fuse-families",
+	"name": "Fuse and breaker families. A null interrupt list or k2 means the source states nothing, and nothing is assumed from another family.",
+	"source": {
+		"title": "Littelfuse MEGA and MIDI datasheets, Blue Sea Systems fuse guide, Eaton JJN sheet, Victron Wiring Unlimited pp.34-37. A family row takes the lowest public value; a part's own datasheet goes on the part.",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"columns": [
+		{
+			"id": "id",
+			"unit": null
+		},
+		{
+			"id": "name",
+			"unit": null
+		},
+		{
+			"id": "maxVoltage",
+			"unit": null
+		},
+		{
+			"id": "interrupt",
+			"unit": null
+		},
+		{
+			"id": "k2",
+			"unit": null
+		},
+		{
+			"id": "m5",
+			"unit": null
+		},
+		{
+			"id": "overloadUpTo",
+			"unit": null
+		},
+		{
+			"id": "steps",
+			"unit": null
+		},
+		{
+			"id": "margin",
+			"unit": null
+		},
+		{
+			"id": "ratings",
+			"unit": null
+		}
+	],
+	"rows": [
+		[
+			"blade",
+			"Blade (ATO, ATC, ATOF)",
+			32,
+			[
+				{
+					"voltage": 32,
+					"amps": 1000
+				}
+			],
+			1.35,
+			[
+				{
+					"fromA": 0,
+					"toA": 40,
+					"m5": 2.0
+				}
+			],
+			null,
+			[
+				1,
+				2,
+				3,
+				4,
+				5,
+				7.5,
+				10,
+				15,
+				20,
+				25,
+				30,
+				40
+			],
+			1.25,
+			[]
+		],
+		[
+			"mini-blade",
+			"Mini blade (ATM)",
+			32,
+			[
+				{
+					"voltage": 32,
+					"amps": 1000
+				}
+			],
+			null,
+			[],
+			null,
+			[
+				5,
+				10,
+				15,
+				20,
+				30
+			],
+			1.25,
+			[]
+		],
+		[
+			"maxi",
+			"MAXI",
+			32,
+			[
+				{
+					"voltage": 32,
+					"amps": 1000
+				}
+			],
+			1.35,
+			[],
+			null,
+			[
+				30,
+				40,
+				50,
+				60,
+				70,
+				80
+			],
+			1.25,
+			[]
+		],
+		[
+			"midi-32",
+			"MIDI 32 V",
+			32,
+			[
+				{
+					"voltage": 32,
+					"amps": 1000
+				}
+			],
+			1.5,
+			[],
+			125,
+			[
+				30,
+				40,
+				50,
+				60,
+				70,
+				80,
+				100,
+				125,
+				150,
+				200
+			],
+			1.25,
+			[
+				{
+					"rating": 50,
+					"coldResistance": 1.04
+				}
+			]
+		],
+		[
+			"mega-32",
+			"MEGA 32 V",
+			32,
+			[
+				{
+					"voltage": 32,
+					"amps": 2000
+				}
+			],
+			1.35,
+			[
+				{
+					"fromA": 40,
+					"toA": 250,
+					"m5": 3.5
+				}
+			],
+			250,
+			[
+				40,
+				60,
+				80,
+				100,
+				125,
+				150,
+				175,
+				200,
+				225,
+				250,
+				300,
+				350,
+				400,
+				450,
+				500
+			],
+			1.25,
+			[
+				{
+					"rating": 40,
+					"i2t": 8700,
+					"coldResistance": 2.51
+				},
+				{
+					"rating": 60,
+					"coldResistance": 1.504
+				},
+				{
+					"rating": 80,
+					"i2t": 21500,
+					"coldResistance": 0.72
+				},
+				{
+					"rating": 100,
+					"i2t": 31100,
+					"coldResistance": 0.562
+				},
+				{
+					"rating": 125,
+					"i2t": 57800,
+					"coldResistance": 0.423
+				},
+				{
+					"rating": 150,
+					"i2t": 100000,
+					"coldResistance": 0.352
+				},
+				{
+					"rating": 175,
+					"i2t": 168000,
+					"coldResistance": 0.294
+				},
+				{
+					"rating": 200,
+					"i2t": 204000,
+					"coldResistance": 0.257
+				},
+				{
+					"rating": 225,
+					"i2t": 257000,
+					"coldResistance": 0.222
+				},
+				{
+					"rating": 250,
+					"i2t": 389000,
+					"coldResistance": 0.201
+				},
+				{
+					"rating": 300,
+					"i2t": 315000
+				},
+				{
+					"rating": 350,
+					"i2t": 500000,
+					"coldResistance": 0.138
+				},
+				{
+					"rating": 450,
+					"i2t": 1050000,
+					"coldResistance": 0.112
+				},
+				{
+					"rating": 500,
+					"i2t": 2050000,
+					"coldResistance": 0.092
+				}
+			]
+		],
+		[
+			"midi-58",
+			"MIDI 58 V",
+			58,
+			[],
+			null,
+			[],
+			null,
+			[
+				30,
+				40,
+				50,
+				60,
+				100
+			],
+			1.25,
+			[]
+		],
+		[
+			"mega-58",
+			"MEGA 58 V",
+			58,
+			[
+				{
+					"voltage": 58,
+					"amps": 1000
+				}
+			],
+			null,
+			[],
+			null,
+			[
+				125,
+				200,
+				250,
+				300
+			],
+			1.25,
+			[]
+		],
+		[
+			"mrbf",
+			"MRBF terminal fuse",
+			58,
+			[
+				{
+					"voltage": 14,
+					"amps": 10000
+				},
+				{
+					"voltage": 32,
+					"amps": 5000
+				},
+				{
+					"voltage": 58,
+					"amps": 2000
+				}
+			],
+			null,
+			[],
+			null,
+			[
+				30,
+				40,
+				50,
+				60,
+				75,
+				80,
+				90,
+				100,
+				125,
+				150,
+				175,
+				200,
+				225,
+				250,
+				300
+			],
+			1.25,
+			[]
+		],
+		[
+			"anl",
+			"ANL",
+			32,
+			[
+				{
+					"voltage": 32,
+					"amps": 2700
+				}
+			],
+			null,
+			[],
+			null,
+			[
+				35,
+				40,
+				50,
+				60,
+				80,
+				100,
+				130,
+				150,
+				175,
+				200,
+				225,
+				250,
+				275,
+				300,
+				325,
+				350,
+				400,
+				500,
+				600,
+				675,
+				750
+			],
+			1.25,
+			[]
+		],
+		[
+			"class-t",
+			"Class T",
+			160,
+			[
+				{
+					"voltage": 160,
+					"amps": 20000
+				}
+			],
+			1.35,
+			[],
+			null,
+			[
+				15,
+				20,
+				25,
+				30,
+				35,
+				40,
+				45,
+				50,
+				60,
+				70,
+				80,
+				90,
+				100,
+				110,
+				125,
+				150,
+				175,
+				200,
+				225,
+				250,
+				300,
+				350,
+				400,
+				450,
+				500,
+				600
+			],
+			1.25,
+			[]
+		],
+		[
+			"nh-gg",
+			"NH gG",
+			250,
+			[
+				{
+					"voltage": 250,
+					"amps": 25000
+				}
+			],
+			1.6,
+			[],
+			null,
+			[
+				16,
+				20,
+				25,
+				32,
+				35,
+				40,
+				50,
+				63,
+				80,
+				100,
+				125,
+				160,
+				200,
+				224,
+				250,
+				315,
+				355,
+				400,
+				425,
+				500,
+				630
+			],
+			1.25,
+			[]
+		],
+		[
+			"mcb-dc",
+			"Miniature breaker with a DC rating",
+			null,
+			[],
+			1.45,
+			[],
+			null,
+			[
+				6,
+				10,
+				13,
+				16,
+				20,
+				25,
+				32,
+				40,
+				50,
+				63
+			],
+			1.0,
+			[]
+		],
+		[
+			"mcb-ac",
+			"Miniature breaker, 230 V",
+			230,
+			[],
+			1.45,
+			[],
+			null,
+			[
+				6,
+				10,
+				13,
+				16,
+				20,
+				25,
+				32,
+				40,
+				50,
+				63
+			],
+			1.0,
+			[]
+		],
+		[
+			"thermal-187",
+			"Thermal breaker, 187 type",
+			48,
+			[
+				{
+					"voltage": 14,
+					"amps": 5000
+				},
+				{
+					"voltage": 28,
+					"amps": 3000
+				},
+				{
+					"voltage": 48,
+					"amps": 1500
+				}
+			],
+			null,
+			[],
+			null,
+			[
+				25,
+				30,
+				35,
+				40,
+				50,
+				60,
+				70,
+				80,
+				90,
+				100,
+				120,
+				125,
+				135,
+				150,
+				175,
+				200
+			],
+			1.25,
+			[]
+		],
+		[
+			"cnn",
+			"CNN",
+			48,
+			[],
+			null,
+			[],
+			null,
+			[
+				10,
+				15,
+				20,
+				25,
+				30,
+				35,
+				40,
+				50,
+				60,
+				70,
+				80,
+				100,
+				125,
+				150,
+				175,
+				200,
+				225,
+				250,
+				300,
+				350,
+				400,
+				450,
+				500,
+				600,
+				700,
+				800
+			],
+			1.25,
+			[]
+		]
+	]
+}

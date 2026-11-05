@@ -43,6 +43,18 @@ pub fn sample_pack() -> Pack {
     return build_pack(&read_pack_files(&app_root().join("packs/core-sample"))).unwrap();
 }
 
+pub fn electrical_pack() -> Pack {
+    return build_pack(&read_pack_files(&app_root().join("packs/electrical-eu"))).unwrap();
+}
+
+pub fn water_pack() -> Pack {
+    return build_pack(&read_pack_files(&app_root().join("packs/water-eu"))).unwrap();
+}
+
+pub fn gas_diesel_pack() -> Pack {
+    return build_pack(&read_pack_files(&app_root().join("packs/gas-diesel"))).unwrap();
+}
+
 pub fn can_bus_pack() -> Pack {
     return build_pack(&read_pack_files(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/packs/can-bus"))).unwrap();
 }

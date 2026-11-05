@@ -1,0 +1,29 @@
+{
+	"id": "electrical-eu.sizing",
+	"type": "cable-sizing",
+	"severity": "info",
+	"source": {
+		"title": "Yadori sizing method: independent tests per cable, the largest decides",
+		"link": null,
+		"date": "2026-11-05",
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"ampacity": "electrical-eu.ydt-1",
+		"resistance": "electrical-eu.conductor-resistance",
+		"grouping": "electrical-eu.grouping",
+		"voltageDrop": "electrical-eu.voltage-drop",
+		"fuseFamilies": "electrical-eu.fuse-families",
+		"cableTypes": "electrical-eu.cable-types",
+		"settings": "electrical-eu.sizing-settings",
+		"guideId": "cable-sizing"
+	},
+	"wording": {
+		"title": "Cable and fuse suggestion",
+		"explanation": "A {size} mm² cable and a {fuse} fuse, decided by {test}.",
+		"notVerified": "The sizing tables are not loaded, so no cable or fuse is suggested."
+	}
+}
