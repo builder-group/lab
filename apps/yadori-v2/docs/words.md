@@ -21,6 +21,7 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 | Not verified | The check could not run because something is unknown. Never a pass. | Unknown result, skipped |
 | Suggestion | A proposed wire size or fuse rating, with its working shown. | Recommendation, auto-size |
 | Simulate | Turn loads on and off and see current and flow. | Run, test mode |
+| Guide | The in-app documentation: formulas, methods and links to sources, readable offline. Every formula has a stable ID that checks and suggestions link to. | Help desk, docs, wiki |
 | Budget | What the parts list costs: known total, bought so far, and whether the total is complete. | Costs |
 
 ## The main gestures
