@@ -463,16 +463,14 @@ fn string_fuse(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut O
 fn main_cable_area(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
     for bank in model.banks.iter().filter(|bank| bank.strings > 1) {
-        let battery_ports: BTreeSet<usize> = bank.batteries.iter().flat_map(|&battery| model.devices[battery].ports.iter().copied()).collect();
-        let string_areas: Vec<(&Circuit, f64)> = state.circuits.iter().filter(|circuit| circuit.wires.iter().any(|&wire| battery_ports.contains(&model.wires[wire].a) || battery_ports.contains(&model.wires[wire].b))).filter_map(|circuit| Some((circuit, circuit.area?))).collect();
-        let Some(string_area) = string_areas.iter().map(|(_, area)| *area).fold(None, |best: Option<f64>, area| Some(best.map_or(area, |value| value.max(area)))) else {
+        let in_bank = |circuit: &&Circuit| model.network_of_net[model.nets[model.wires[circuit.wires[0]].a]] == model.network_of_net[bank.pos_net];
+        let Some(string_area) = state.circuits.iter().filter(in_bank).filter(|circuit| circuit.parallel_strings.is_some()).filter_map(|circuit| circuit.area).reduce(f64::max) else {
             continue;
         };
         let needed = string_area * f64::from(bank.strings);
-        for circuit in state.circuits.iter().filter(|circuit| model.network_of_net[model.nets[model.wires[circuit.wires[0]].a]] == model.network_of_net[bank.pos_net]) {
-            let is_string_cable = circuit.wires.iter().any(|&wire| battery_ports.contains(&model.wires[wire].a) || battery_ports.contains(&model.wires[wire].b));
-            let ib_bank = bank_current(state, bank);
-            let is_main = !is_string_cable && circuit.ib.zip(ib_bank).is_some_and(|(ib, bank_amps)| ib >= bank_amps * 0.95);
+        let ib_bank = bank_current(state, bank);
+        for circuit in state.circuits.iter().filter(in_bank) {
+            let is_main = circuit.parallel_strings.is_none() && circuit.ib.zip(ib_bank).is_some_and(|(ib, bank_amps)| ib >= bank_amps * 0.95);
             if !is_main {
                 continue;
             }
@@ -888,6 +886,10 @@ fn voltage_drop(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
             output.missing_on_run("no voltage drop limit for this voltage", &circuit.run_id);
             continue;
         };
+        // Where the target is the hard limit, the hard limit's rule says it once
+        if level == "target" && drop_limit_for(circuit, data, nominal, "hard").is_some_and(|hard| (hard - limit).abs() < 1e-9) {
+            continue;
+        }
         let (conditions, assumptions) = conditions_of(circuit, data);
         let Some(drop) = conditions.voltage_drop(area, circuit.parallel) else {
             output.missing_on_run("a cable's resistance isn't known", &circuit.run_id);

@@ -28,6 +28,8 @@ pub struct Circuit {
     pub is_unprotected: bool,
     /// The one device this cable serves, with the port it reaches
     pub device: Option<(usize, usize)>,
+    /// How many strings its bank has, on a cable carrying one string's share
+    pub parallel_strings: Option<u32>,
     pub input: CircuitInput,
     pub sizing: CircuitSizing,
     pub is_undecided: bool,
@@ -163,6 +165,9 @@ pub fn device_currents(model: &Model, data: &SizingData) -> BTreeMap<usize, Devi
                     entry.i_peak = known::<Watts>(device.facts, "peakPower").map(|peak| peak / (efficiency * lowest));
                 }
                 entry.charge = known::<Amps>(device.facts, "chargeCurrent");
+                if entry.charge.is_none() && entry.ib.is_some() {
+                    entry.assumptions.push(format!("{name}: no charge current given, sized as an inverter that doesn't charge"));
+                }
             }
             DeviceKind::Converter => {
                 let (hot, cold) = terminals(model, index, Some("input"));
@@ -332,6 +337,81 @@ fn cable_of(model: &Model, wire_index: usize, data: &SizingData) -> Option<Cable
     return Some(cable);
 }
 
+/// One string of a parallel bank: the cables from its two ends to where the strings meet, and the fuses in series with them
+struct BankString {
+    wires: BTreeSet<usize>,
+    protection: Vec<usize>,
+}
+
+/// Follows each string's wiring out of the bank, through joints, fuses and switches, up to the first node where it branches
+/// or reaches a device
+fn bank_strings(model: &Model, design: &DesignCurrents, graph: &Graph) -> Vec<BankString> {
+    let stops: BTreeSet<usize> = model.ports.iter().enumerate().filter(|(_, port)| port.device.is_some_and(|device| !model.devices[device].kind.is_pass_through())).map(|(index, _)| model.hard[index]).collect();
+    let mut strings = Vec::new();
+    for bank in model.banks.iter().filter(|bank| bank.strings > 1) {
+        let mut unused: BTreeSet<usize> = bank.batteries.iter().copied().collect();
+        let tops: Vec<usize> = bank.batteries.iter().copied().filter(|&battery| terminals(model, battery, None).0.is_some_and(|hot| model.nets[hot] == bank.pos_net)).collect();
+        for top in tops {
+            unused.remove(&top);
+            let mut bottom = top;
+            while let Some(cold) = terminals(model, bottom, None).1.filter(|&cold| model.nets[cold] != bank.neg_net) {
+                let next = unused.iter().copied().find(|&battery| terminals(model, battery, None).0.is_some_and(|hot| model.nets[hot] == model.nets[cold]));
+                let Some(next) = next else {
+                    break;
+                };
+                unused.remove(&next);
+                bottom = next;
+            }
+            let mut string = BankString { wires: BTreeSet::new(), protection: Vec::new() };
+            let ends = [terminals(model, top, None).0, terminals(model, bottom, None).1];
+            for end in ends.into_iter().flatten() {
+                follow_string(model, design, graph, &stops, model.hard[end], &mut string);
+            }
+            string.protection.sort_unstable();
+            string.protection.dedup();
+            strings.push(string);
+        }
+    }
+    return strings;
+}
+
+fn follow_string(model: &Model, design: &DesignCurrents, graph: &Graph, stops: &BTreeSet<usize>, start: usize, string: &mut BankString) {
+    let mut node = start;
+    let mut previous = None;
+    loop {
+        let other_end = |position: usize| -> usize {
+            let branch = &design.network.branches[position];
+            return if branch.a == node { branch.b } else { branch.a };
+        };
+        let onward: Vec<usize> = graph.adjacency[node].iter().copied().filter(|&position| Some(other_end(position)) != previous).collect();
+        // Cables side by side between the same two nodes are one way onward
+        let Some(next) = onward.first().map(|&position| other_end(position)) else {
+            return;
+        };
+        if onward.iter().any(|&position| other_end(position) != next) {
+            return;
+        }
+        for &position in &onward {
+            match design.network.branches[position].element {
+                Element::Wire(wire) => {
+                    string.wires.insert(wire);
+                }
+                Element::Bridge(bridge) => {
+                    let device = model.bridges[bridge].device;
+                    if model.devices[device].kind.is_protective() {
+                        string.protection.push(device);
+                    }
+                }
+            }
+        }
+        previous = Some(node);
+        node = next;
+        if stops.contains(&node) {
+            return;
+        }
+    }
+}
+
 /// The batteries in a network: lithium, charge voltage, low voltage and short-circuit current, as far as known
 struct BankFacts {
     is_lithium: bool,
@@ -402,6 +482,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
     let currents = device_currents(model, data);
     let design = design_currents(model, Some(data), &currents);
     let graph = build_graph(model, &design);
+    let strings = bank_strings(model, &design, &graph);
 
     let mut wires_by_run: BTreeMap<&RunId, Vec<usize>> = BTreeMap::new();
     for (index, wire) in model.wires.iter().enumerate() {
@@ -485,7 +566,19 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             is_unprotected = protection.is_empty();
         }
 
-        // The device it serves: at one of its ends, or the one thing further along
+        let net = model.nets[model.wires[hot_wire].a];
+        let network = model.network_of_net[net];
+        let bank = bank_facts(model, network);
+        let string = strings.iter().find(|string| wires.iter().any(|wire| string.wires.contains(wire)));
+        // A cable of one string is protected by that string's fuse, whichever side of the battery the fuse is on
+        if let Some(string) = string.filter(|string| !string.protection.is_empty()) {
+            protection.clone_from(&string.protection);
+            is_unprotected = false;
+        }
+        let parallel_strings = bank.strings.filter(|&count| count > 1 && (string.is_some() || is_bank_internal));
+
+        // The device it serves: at one of its ends, or the one thing further along. A string carries a share, so a device's
+        // table for its whole cable doesn't apply to it.
         let endpoint_device = [model.wires[hot_wire].a, model.wires[hot_wire].b].iter().find_map(|&port| {
             let device = model.ports[port].device?;
             let kind = model.devices[device].kind;
@@ -496,10 +589,9 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             [single] => Some(*single),
             _ => None,
         });
+        let device = device.filter(|_| parallel_strings.is_none());
 
         let stated = stated_conditions(model, hot_wire);
-        let net = model.nets[model.wires[hot_wire].a];
-        let network = model.network_of_net[net];
         let is_ac = model.is_ac_net(net);
 
         let touches_panel = wires.iter().any(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind == DeviceKind::SolarPanel) || (model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Mppt) && model.ports[port].side == Some("input"))));
@@ -518,12 +610,11 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
                 Some(DeviceKind::Converter | DeviceKind::Mppt | DeviceKind::Alternator) => CircuitClass::Charge,
                 Some(DeviceKind::Load) if device.is_some_and(|(index, _)| model.devices[index].flag("isSafetyCritical") == Some(true)) => CircuitClass::Critical,
                 Some(_) => CircuitClass::General,
-                None if touches_battery || is_bank_internal => CircuitClass::Main,
+                None if touches_battery || is_bank_internal || parallel_strings.is_some() => CircuitClass::Main,
                 None => CircuitClass::General,
             };
         });
 
-        let bank = bank_facts(model, network);
         // A cable sees its own net's voltage above the lowest, except a return or a link inside a bank, which belongs to the system
         let own = model.potentials[net].filter(|potential| *potential > 0.0 && !is_bank_internal);
         let device_nominal = device.and_then(|(index, _)| {
@@ -534,7 +625,8 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         let nominal = if is_ac { nominal_seen.or(Some(230.0)) } else if class == CircuitClass::Pv { nominal_seen } else { nominal_seen.map(voltage_class) };
 
         let mut assumptions: Vec<Assumption> = Vec::new();
-        for (index, _) in device.iter().copied() {
+        let served: &[(usize, usize)] = if parallel_strings.is_some() { &further } else { device.as_slice() };
+        for &(index, _) in served {
             if let Some(list) = design.assumptions_by_device.get(&index) {
                 for text in list {
                     assumptions.push(Assumption::new("design-current", text.clone()));
@@ -595,7 +687,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             extra_resistance: 0.0,
             isc: bank.isc,
             is_lithium: bank.is_lithium,
-            is_first_on_bank: touches_battery,
+            is_first_on_bank: touches_battery || parallel_strings.is_some(),
             is_vehicle_side,
             source_limit: None,
             strings: None,
@@ -615,6 +707,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             protection,
             is_unprotected,
             device,
+            parallel_strings,
             sizing,
             is_undecided: wire.run.material_id.is_none(),
             area: wire.area,
@@ -623,7 +716,27 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             input,
         });
     }
+    size_strings_against_main_cable(model, data, &mut circuits);
     return (design, graph, circuits);
+}
+
+/// A string's sizing also checks the main cable the strings add up to, which is only known once every run is read
+fn size_strings_against_main_cable(model: &Model, data: &SizingData, circuits: &mut [Circuit]) {
+    let network_of = |circuit: &Circuit| model.network_of_net[model.nets[model.wires[circuit.wires[0]].a]];
+    let main_areas: Vec<Option<f64>> = circuits
+        .iter()
+        .map(|circuit| {
+            let all_strings = circuit.ib? * f64::from(circuit.parallel_strings?);
+            let mains = circuits.iter().filter(|other| other.parallel_strings.is_none() && network_of(other) == network_of(circuit) && other.ib.is_some_and(|ib| ib >= all_strings * 0.95));
+            return mains.filter_map(|main| main.area.map(|area| area * f64::from(main.parallel)).or(main.sizing.suggested.map(|size| size.0 * f64::from(main.sizing.parallel)))).reduce(f64::min);
+        })
+        .collect();
+    for (circuit, main_area) in circuits.iter_mut().zip(main_areas) {
+        if let (Some(count), Some(area)) = (circuit.parallel_strings, main_area) {
+            circuit.input.strings = Some((count, area));
+            circuit.sizing = size_circuit(&circuit.input, data);
+        }
+    }
 }
 
 fn design_peak(model: &Model, data: &SizingData, device: usize) -> Option<f64> {

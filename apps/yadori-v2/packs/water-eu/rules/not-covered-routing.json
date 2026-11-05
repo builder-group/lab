@@ -3,7 +3,7 @@
 	"type": "not-covered",
 	"severity": "info",
 	"source": {
-		"title": "Truma manuals",
+		"title": "Truma manuals and John Guest fitting data",
 		"link": null,
 		"date": null,
 		"access": "paid",
@@ -12,13 +12,13 @@
 	},
 	"table": null,
 	"params": {
-		"what": "Water lines near a heater and warm-air duct, and bend radius",
-		"standard": "Truma manuals",
+		"what": "Water line routing: the fall to a drain valve, a boiler's valve hose length, distance from a heater and warm-air duct, and bend radius",
+		"standard": "Truma manuals, John Guest data",
 		"domain": "water"
 	},
 	"wording": {
-		"title": "Water lines near a heater and warm-air duct, and bend radius",
-		"explanation": "Water lines near a heater and warm-air duct, and bend radius",
-		"notVerified": "Water lines near a heater and warm-air duct, and bend radius"
+		"title": "Water line routing: the fall to a drain valve, a boiler's valve hose length, distance from a heater and warm-air duct, and bend radius",
+		"explanation": "Water line routing: the fall to a drain valve, a boiler's valve hose length, distance from a heater and warm-air duct, and bend radius",
+		"notVerified": "Water line routing: the fall to a drain valve, a boiler's valve hose length, distance from a heater and warm-air duct, and bend radius"
 	}
 }

@@ -487,7 +487,7 @@ fn plain_reason(reason: Option<&str>) -> &'static str {
         Some("voltage-needed") => "the system voltage is needed",
         Some("current-needed") => "a device's current is needed",
         Some("vehicle-side") => "this is the vehicle's own wiring, which its body builder guide covers",
-        Some("terminal") => "the safety tests want more than the device's terminal takes",
+        Some("terminal") => "the protection tests want more than the device's terminal takes",
         Some("device-fuse-below-ib") => "the device's fuse is below its own current",
         Some("no-size") => "no size in the list meets every test",
         Some("no-fuse-family") => "no fuse family takes this voltage and current",

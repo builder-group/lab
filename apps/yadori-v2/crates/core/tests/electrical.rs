@@ -476,3 +476,160 @@ fn a_flag_on_a_part_that_needs_it_is_read_and_unknown_is_not_verified() {
     system.place("bat", lithium);
     assert!(has(&system.analyze(), "elec-lfp-01", Severity::Error));
 }
+
+/// The sizing method's 24 V inverter on a 2S2P bank, through the whole path from wiring to suggestion
+fn inverter_on_a_bank() -> System {
+    let mut system = System::new();
+    let mut lithium = battery(12.8, 5.0);
+    lithium["behaviours"][0]["facts"]["chemistry"] = text("lfp");
+    for id in ["a", "b", "c", "d"] {
+        system.place(id, lithium.clone());
+    }
+    let inverter = part(
+        "inverter",
+        "inverter-charger",
+        json!({ "efficiency": fact(94.0, "%"), "continuousPower": fact(2400.0, "W"), "peakPower": fact(5500.0, "W"), "inputVoltageMin": fact(19.0, "V"), "nominalVoltage": fact(24.0, "V"), "recommendedFuse": fact(300.0, "A"), "cableTable": { "value": [{ "maxLength": 5, "area": 50 }], "unit": null, "source": null }, "makerPair": { "value": { "fuse": 300, "area": 50 }, "unit": null, "source": null } }),
+        &[("pos", "positive", Some("dc")), ("neg", "negative", Some("dc"))],
+    );
+    let mut main_fuse = fuse(200.0);
+    main_fuse["behaviours"][0]["facts"]["family"] = text("class-t");
+    let mut string_fuse = main_fuse.clone();
+    string_fuse["behaviours"][0]["facts"]["rating"] = fact(90.0, "A");
+    let bus = json!({
+        "id": "bus", "name": "bus", "brand": null, "model": null, "category": null, "unit": "piece", "body": null, "art": null,
+        "image": null, "referenceImage": null,
+        "ports": [{ "id": "1", "name": "1", "kind": "dc-power", "x": 0, "y": 0, "facts": {} }, { "id": "2", "name": "2", "kind": "dc-power", "x": 0, "y": 0, "facts": {} }, { "id": "3", "name": "3", "kind": "dc-power", "x": 0, "y": 0, "facts": {} }, { "id": "4", "name": "4", "kind": "dc-power", "x": 0, "y": 0, "facts": {} }],
+        "behaviours": [{ "type": "busbar", "facts": {} }], "material": null, "price": null
+    });
+    system.place("inv", inverter).place("main-fuse", main_fuse).place("f1", string_fuse.clone()).place("f2", string_fuse).place("pos-bus", bus.clone()).place("neg-bus", bus);
+    system.joint("a-mid", ("a", "neg"), ("b", "pos"));
+    system.joint("c-mid", ("c", "neg"), ("d", "pos"));
+    system.joint("a-fuse", ("a", "pos"), ("f1", "a"));
+    system.joint("c-fuse", ("c", "pos"), ("f2", "a"));
+    system.wire("string1", 25.0, 0.5, ("f1", "b"), ("pos-bus", "1"));
+    system.wire("string2", 25.0, 0.5, ("f2", "b"), ("pos-bus", "2"));
+    system.wire("return1", 25.0, 0.5, ("b", "neg"), ("neg-bus", "1"));
+    system.wire("return2", 25.0, 0.5, ("d", "neg"), ("neg-bus", "2"));
+    system.joint("bus-fuse", ("pos-bus", "3"), ("main-fuse", "a"));
+    system.wire("main", 70.0, 2.0, ("main-fuse", "b"), ("inv", "pos"));
+    system.wire("main-return", 70.0, 2.0, ("inv", "neg"), ("neg-bus", "3"));
+    // The worked examples' conditions
+    for run in system.project["runs"].as_object_mut().unwrap().values_mut() {
+        run["conditions"]["ambient"] = fact(40.0, "degC");
+    }
+    for area in ["25", "70"] {
+        system.project["parts"][format!("cable-{area}")]["definition"]["material"]["facts"]["maxTemperature"] = fact(90.0, "degC");
+    }
+    return system;
+}
+
+#[test]
+fn the_inverter_on_a_2s2p_bank_gets_the_methods_answer_through_the_graph() {
+    let system = inverter_on_a_bank();
+    let analysis = system.analyze();
+    let cable = |run_id: &str| analysis.suggestions.iter().find(|suggestion| suggestion.kind == "cable-size" && suggestion.run_id.as_ref().is_some_and(|id| id.as_str() == run_id)).unwrap().sizing.as_ref().unwrap();
+
+    let main = cable("main");
+    close(main.values.as_ref().unwrap().ib.0, 2400.0 / (0.94 * 19.0), 0.01);
+    assert_eq!(main.suggested.unwrap().0, 70.0);
+    assert_eq!(main.fuse.as_ref().unwrap().rating.0, 200.0);
+    assert!(main.has_flag("maker-pair-fails-coordination"));
+    assert!(main.has_flag("below-maker-value"));
+
+    let string = cable("string1");
+    close(string.values.as_ref().unwrap().ib.0, 67.2, 0.2);
+    assert_eq!(string.fuse.as_ref().unwrap().family, "class-t");
+    assert_eq!(string.suggested.unwrap().0, 25.0);
+
+    // The chosen cables hold up, and the string fuses are not missing
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical-eu.elec-par-01"));
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical-eu.size-t3-a" && finding.severity == Severity::Error));
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical-eu.elec-par-02" && finding.severity == Severity::Warning));
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical.bank-not-recognised"));
+    // Lithium with no published fault current stays open, and the suggestion says what to consider
+    assert!(has(&analysis, "elec-fuse-01", Severity::NotVerified));
+}
+
+#[test]
+fn a_thinner_cable_than_the_strings_add_up_to_is_flagged() {
+    let mut system = inverter_on_a_bank();
+    system.wire("main", 35.0, 2.0, ("main-fuse", "b"), ("inv", "pos"));
+    let analysis = system.analyze();
+    assert!(has(&analysis, "elec-par-02", Severity::Warning));
+    // 35 mm2 in free air holds well under the 200 A fuse
+    assert!(analysis.findings.iter().any(|finding| finding.instance_key == "electrical-eu.size-t3-a:main" && finding.severity == Severity::Error));
+}
+
+#[test]
+fn a_fix_for_a_thin_cable_offers_a_part_already_on_the_list() {
+    let mut system = simple(load(20.0), 1.5, 2.0);
+    system.project["parts"]["cable-4"] = listed(cable(4.0));
+    let analysis = system.analyze();
+    let finding = analysis.findings.iter().find(|finding| finding.instance_key == "electrical-eu.size-t1:feed").unwrap();
+    let fix = finding.fix.as_ref().unwrap();
+    assert_eq!(fix.commands[0].name, "run.setMaterial");
+}
+
+#[test]
+fn a_weak_fuse_in_series_with_a_strong_one_passes_only_with_a_known_fault_current() {
+    let mut known = inverter_on_a_bank();
+    for id in ["a", "b", "c", "d"] {
+        let part_id = format!("part-{id}");
+        known.project["parts"][&part_id]["definition"]["behaviours"][0]["facts"]["shortCircuitCurrent"] = fact(5000.0, "A");
+    }
+    // Both strings at 10 kA in all. Class T is rated 20 kA, so nothing here is below it.
+    assert!(!has(&known.analyze(), "elec-fuse-01", Severity::Error));
+
+    known.project["parts"]["part-f1"]["definition"]["behaviours"][0]["facts"]["family"] = text("blade");
+    known.project["parts"]["part-f2"]["definition"]["behaviours"][0]["facts"]["family"] = text("blade");
+    known.project["parts"]["part-main-fuse"]["definition"]["behaviours"][0]["facts"]["family"] = text("blade");
+    assert!(has(&known.analyze(), "elec-fuse-01", Severity::Error));
+}
+
+#[test]
+fn analysis_is_deterministic_and_does_not_change_the_project() {
+    let system = inverter_on_a_bank();
+    let project = parse(&system.project);
+    let copy = project.clone();
+    let first = analyze(&project, &[electrical_pack()]);
+    let second = analyze(&project, &[electrical_pack()]);
+    assert_eq!(first, second);
+    assert_eq!(project, copy);
+}
+
+#[test]
+fn every_finding_and_suggestion_explains_itself() {
+    let mut system = inverter_on_a_bank();
+    system.wire("main", 16.0, 2.0, ("main-fuse", "b"), ("inv", "pos"));
+    let analysis = system.analyze();
+    for finding in &analysis.findings {
+        assert!(!finding.summary.contains('{'), "{}: {}", finding.rule_id, finding.summary);
+        assert!(!finding.summary.is_empty());
+        if finding.rule_id.as_str().starts_with("electrical-eu.") {
+            assert!(finding.guide_id.is_some(), "{}", finding.rule_id);
+            assert!(finding.source.is_some());
+            assert!(!finding.working.method.is_empty());
+        }
+    }
+    for suggestion in &analysis.suggestions {
+        assert!(!suggestion.summary.contains('{'), "{}", suggestion.summary);
+        assert!(suggestion.source.is_some());
+        assert!(suggestion.guide_id.is_some());
+    }
+}
+
+#[test]
+fn a_drop_over_a_target_equal_to_the_hard_limit_is_reported_once() {
+    let mut system = simple(load(40.0), 2.5, 12.0);
+    system.project["runs"]["feed"]["conditions"]["circuitClass"] = text("critical");
+    let analysis = system.analyze();
+    assert!(analysis.findings.iter().any(|finding| finding.instance_key == "electrical-eu.size-t2-h:feed"));
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "electrical-eu.size-t2-t" && finding.severity != Severity::NotVerified));
+}
+
+#[test]
+fn a_plain_inverter_with_no_charge_current_is_still_sized_on_what_it_draws() {
+    let analysis = inverter_on_a_bank().analyze();
+    let main = analysis.suggestions.iter().find(|suggestion| suggestion.kind == "cable-size" && suggestion.run_id.as_ref().is_some_and(|id| id.as_str() == "main")).unwrap();
+    assert!(main.working.assumptions.iter().any(|text| text.contains("no charge current")));
+}

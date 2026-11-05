@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-readouts",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Yadori, arithmetic from entered values",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"what": "Days of water, mixed outlet temperature and hot share, and pump suction lift: not worked out",
+		"standard": "Yadori, arithmetic from entered values",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Days of water, mixed outlet temperature and hot share, and pump suction lift: not worked out",
+		"explanation": "Days of water, mixed outlet temperature and hot share, and pump suction lift: not worked out",
+		"notVerified": "Days of water, mixed outlet temperature and hot share, and pump suction lift: not worked out"
+	}
+}
