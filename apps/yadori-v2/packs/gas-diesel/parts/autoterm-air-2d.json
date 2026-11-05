@@ -78,12 +78,8 @@
 					"unit": null,
 					"source": "manual"
 				},
-				"sizeBasis": {
-					"value": "outer-diameter",
-					"unit": null,
-					"source": "manual"
-				},
-				"bore": {
+				"sizeBasis": null,
+				"nominalSize": {
 					"value": 25,
 					"unit": "mm",
 					"source": "manual"

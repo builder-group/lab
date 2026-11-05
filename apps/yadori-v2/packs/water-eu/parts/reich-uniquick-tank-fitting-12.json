@@ -76,11 +76,7 @@
 					"unit": null,
 					"source": "RM-650557"
 				},
-				"sizeBasis": {
-					"value": "outer-diameter",
-					"unit": null,
-					"source": "RM-650557"
-				},
+				"sizeBasis": null,
 				"nominalSize": {
 					"value": 12,
 					"unit": "mm",

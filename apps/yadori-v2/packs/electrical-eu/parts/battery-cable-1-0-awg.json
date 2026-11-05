@@ -52,7 +52,7 @@
 			"access": "private"
 		},
 		"awg": {
-			"title": "American wire gauge to metric, nominal copper area (ASTM B258), as in the chart on the owner's board",
+			"title": "American wire gauge to metric, the standard nominal copper area conversion. Not read from a document here, so confirm before relying on it.",
 			"link": null,
 			"date": "2026-11-05",
 			"access": "public"

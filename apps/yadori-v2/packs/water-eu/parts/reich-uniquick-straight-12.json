@@ -42,11 +42,7 @@
 					"unit": null,
 					"source": "RM-65103"
 				},
-				"sizeBasis": {
-					"value": "outer-diameter",
-					"unit": null,
-					"source": "RM-65103"
-				},
+				"sizeBasis": null,
 				"nominalSize": {
 					"value": 12,
 					"unit": "mm",
@@ -81,11 +77,7 @@
 					"unit": null,
 					"source": "RM-65103"
 				},
-				"sizeBasis": {
-					"value": "outer-diameter",
-					"unit": null,
-					"source": "RM-65103"
-				},
+				"sizeBasis": null,
 				"nominalSize": {
 					"value": 12,
 					"unit": "mm",

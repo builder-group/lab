@@ -21,11 +21,7 @@
 		"kind": "hose",
 		"rollLengths": [],
 		"facts": {
-			"sizeBasis": {
-				"value": "outer-diameter",
-				"unit": null,
-				"source": "RM-650509"
-			},
+			"sizeBasis": null,
 			"nominalSize": {
 				"value": 12,
 				"unit": "mm",

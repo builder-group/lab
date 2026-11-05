@@ -16,12 +16,8 @@
 		"kind": "hose",
 		"rollLengths": [],
 		"facts": {
-			"sizeBasis": {
-				"value": "inner-diameter",
-				"unit": null,
-				"source": "manual"
-			},
-			"bore": {
+			"sizeBasis": null,
+			"minimumSize": {
 				"value": 60,
 				"unit": "mm",
 				"source": "manual"
