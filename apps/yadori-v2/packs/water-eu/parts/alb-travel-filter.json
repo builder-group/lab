@@ -15,16 +15,20 @@
 		"width": {
 			"value": 69,
 			"unit": "mm",
-			"source": "ALB"
+			"source": "ALB-TR"
 		},
-		"height": null,
+		"height": {
+			"value": 122,
+			"unit": "mm",
+			"source": "ALB-TR"
+		},
 		"depth": {
 			"value": 69,
 			"unit": "mm",
-			"source": "ALB"
+			"source": "ALB-TR"
 		}
 	},
-	"art": "art/cylinder-water-filter.svg",
+	"art": "art/alb-travel-housing.svg",
 	"image": null,
 	"referenceImage": null,
 	"ports": [
@@ -72,7 +76,7 @@
 			"name": "OUT",
 			"kind": "fluid-fresh",
 			"x": 34.5,
-			"y": 208,
+			"y": 120,
 			"facts": {
 				"role": {
 					"value": "out",
@@ -125,6 +129,11 @@
 					"value": "0.45 kg without cartridge",
 					"unit": null,
 					"source": "ALB"
+				},
+				"sizeBasis": {
+					"value": "Housing without connections. Plan the length with the couplings added.",
+					"unit": null,
+					"source": "ALB-TR"
 				}
 			}
 		}
@@ -150,6 +159,12 @@
 		"ALB": {
 			"title": "Bedienungsanleitung MOBIL/TRAVEL, manufacturer manual on a reseller's server, Alb Filter (Blaufaktor), hosted by grueneperlen.com",
 			"link": "https://shop.grueneperlen.com/media/pdf/aa/c3/66/Bedienungsanleitung_ALB_MOBIL-TRAVEL_DE.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"ALB-TR": {
+			"title": "TRAVEL Active product page and installation guide, read through a search result, Alb Filter",
+			"link": "https://alb-filter.com/products/camping-wasserfilter-active-travel",
 			"date": "2026-11-05",
 			"access": "public"
 		},

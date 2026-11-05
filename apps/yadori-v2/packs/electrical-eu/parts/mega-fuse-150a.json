@@ -16,7 +16,7 @@
 			"name": "A",
 			"kind": "dc-power",
 			"x": 8.8,
-			"y": 8.4,
+			"y": 8.38,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -40,7 +40,7 @@
 			"name": "B",
 			"kind": "dc-power",
 			"x": 59.6,
-			"y": 8.4,
+			"y": 8.38,
 			"facts": {
 				"positionApproximate": {
 					"value": true,

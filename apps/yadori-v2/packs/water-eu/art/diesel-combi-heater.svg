@@ -1,63 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 320">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 300">
 	<defs>
 		<linearGradient id="diesel-combi-heater-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454749"/><stop offset="0.14" stop-color="#696B6E"/><stop offset="0.36" stop-color="#5A5C5F"/><stop offset="0.8" stop-color="#3E4043"/><stop offset="1" stop-color="#2D2F31"/></linearGradient>
 		<linearGradient id="diesel-combi-heater-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F2F2D"/><stop offset="0.1" stop-color="#4A4A47"/><stop offset="0.26" stop-color="#62625E"/><stop offset="0.34" stop-color="#62625E"/><stop offset="0.42" stop-color="#62625E"/><stop offset="0.56" stop-color="#4A4A47"/><stop offset="0.82" stop-color="#2F2F2D"/><stop offset="1" stop-color="#232322"/></linearGradient>
 	</defs>
 	<g id="feet">
-		<path d="M110 320L150 262.4H310L360 320H320L290 288H170L140 320Z" fill="#BDBDB8"/>
+		<path d="M112.2 300L153 246H316.2L367.2 300H326.4L295.8 270H173.4L142.8 300Z" fill="#BDBDB8"/>
 	</g>
 	<g id="body">
-		<rect x="50" y="25.6" width="330" height="249.6" rx="44" fill="#232425"/>
-		<rect x="53" y="28.6" width="324" height="243.6" rx="40" fill="url(#diesel-combi-heater-g1)"/>
-		<rect x="60" y="41.6" width="300" height="6" rx="3" fill="#7A7C7F"/>
+		<rect x="51" y="24" width="336.6" height="234" rx="44" fill="#232425"/>
+		<rect x="54" y="27" width="330.6" height="228" rx="40" fill="url(#diesel-combi-heater-g1)"/>
+		<rect x="61.2" y="39" width="306" height="6" rx="3" fill="#7A7C7F"/>
 	</g>
 	<g id="exchanger">
-		<rect x="360" y="57.6" width="100" height="198.4" rx="10" fill="#232425"/>
-		<rect x="363" y="60.6" width="94" height="192.4" rx="8" fill="#36383A"/>
-		<rect x="370" y="70.4" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="370" y="92.8" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="370" y="115.2" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="370" y="137.6" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="370" y="160" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="370" y="182.4" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="370" y="204.8" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="370" y="227.2" width="80" height="7" rx="3.5" fill="#232425"/>
-		<rect x="450" y="96" width="50" height="115.2" rx="6" fill="#2D2F31"/>
+		<rect x="367.2" y="54" width="102" height="186" rx="10" fill="#232425"/>
+		<rect x="370.2" y="57" width="96" height="180" rx="8" fill="#36383A"/>
+		<rect x="377.4" y="66" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="377.4" y="87" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="377.4" y="108" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="377.4" y="129" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="377.4" y="150" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="377.4" y="171" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="377.4" y="192" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="377.4" y="213" width="81.6" height="7" rx="3.5" fill="#232425"/>
+		<rect x="459" y="90" width="51" height="108" rx="6" fill="#2D2F31"/>
 	</g>
 	<g id="ducts">
-		<rect x="0" y="83.2" width="65" height="58" rx="4" fill="url(#diesel-combi-heater-g2)"/>
-		<rect x="14" y="83.2" width="3" height="58" fill="#232322" opacity="0.7"/>
-		<rect x="29" y="83.2" width="3" height="58" fill="#232322" opacity="0.7"/>
-		<rect x="44" y="83.2" width="3" height="58" fill="#232322" opacity="0.7"/>
-		<ellipse cx="4" cy="112.2" rx="4" ry="25" fill="#232322"/>
-		<rect x="0" y="179.2" width="65" height="58" rx="4" fill="url(#diesel-combi-heater-g2)"/>
-		<rect x="14" y="179.2" width="3" height="58" fill="#232322" opacity="0.7"/>
-		<rect x="29" y="179.2" width="3" height="58" fill="#232322" opacity="0.7"/>
-		<rect x="44" y="179.2" width="3" height="58" fill="#232322" opacity="0.7"/>
-		<ellipse cx="4" cy="208.2" rx="4" ry="25" fill="#232322"/>
+		<rect x="0" y="78" width="66.3" height="58" rx="4" fill="url(#diesel-combi-heater-g2)"/>
+		<rect x="14" y="78" width="3" height="58" fill="#232322" opacity="0.7"/>
+		<rect x="29" y="78" width="3" height="58" fill="#232322" opacity="0.7"/>
+		<rect x="44" y="78" width="3" height="58" fill="#232322" opacity="0.7"/>
+		<ellipse cx="4" cy="107" rx="4" ry="25" fill="#232322"/>
+		<rect x="0" y="168" width="66.3" height="58" rx="4" fill="url(#diesel-combi-heater-g2)"/>
+		<rect x="14" y="168" width="3" height="58" fill="#232322" opacity="0.7"/>
+		<rect x="29" y="168" width="3" height="58" fill="#232322" opacity="0.7"/>
+		<rect x="44" y="168" width="3" height="58" fill="#232322" opacity="0.7"/>
+		<ellipse cx="4" cy="197" rx="4" ry="25" fill="#232322"/>
 	</g>
 	<g id="plate">
-		<rect x="190" y="96" width="85" height="19.2" rx="2" fill="#E2E2DE"/>
-		<rect x="205" y="124.8" width="50" height="9.6" rx="2" fill="#A9ABAD"/>
+		<rect x="193.8" y="90" width="86.7" height="18" rx="2" fill="#E2E2DE"/>
+		<rect x="209.1" y="117" width="51" height="9" rx="2" fill="#A9ABAD"/>
 	</g>
 	<g id="terminals">
-		<rect x="300" y="76.8" width="30" height="51.2" rx="3" fill="#232425"/>
-		<circle cx="315" cy="92.8" r="3.4" fill="#E9BE2A"/>
-		<circle cx="314.05" cy="91.78" r="1.02" fill="#FFFFFF" opacity="0.75"/>
+		<rect x="306" y="72" width="30.6" height="48" rx="3" fill="#232425"/>
+		<circle cx="321.3" cy="87" r="3.4" fill="#E9BE2A"/>
+		<circle cx="320.35" cy="85.98" r="1.02" fill="#FFFFFF" opacity="0.75"/>
 	</g>
 	<g id="detail">
-		<circle cx="80" cy="51.2" r="3.2" fill="#232425"/>
-		<circle cx="80" cy="51.2" r="2.69" fill="#7A7C7F"/>
-		<line x1="78.37" y1="50.06" x2="81.63" y2="52.34" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
-		<line x1="81.14" y1="49.57" x2="78.86" y2="52.83" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
-		<circle cx="150" cy="51.2" r="3.2" fill="#232425"/>
-		<circle cx="150" cy="51.2" r="2.69" fill="#7A7C7F"/>
-		<line x1="148.37" y1="50.06" x2="151.63" y2="52.34" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
-		<line x1="151.14" y1="49.57" x2="148.86" y2="52.83" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
-		<circle cx="330" cy="51.2" r="3.2" fill="#232425"/>
-		<circle cx="330" cy="51.2" r="2.69" fill="#7A7C7F"/>
-		<line x1="328.37" y1="50.06" x2="331.63" y2="52.34" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
-		<line x1="331.14" y1="49.57" x2="328.86" y2="52.83" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
-		<rect x="100" y="236.8" width="220" height="3" rx="1.5" fill="#2D2F31"/>
+		<circle cx="81.6" cy="48" r="3.2" fill="#232425"/>
+		<circle cx="81.6" cy="48" r="2.69" fill="#7A7C7F"/>
+		<line x1="79.97" y1="46.86" x2="83.23" y2="49.14" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="82.74" y1="46.37" x2="80.46" y2="49.63" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="153" cy="48" r="3.2" fill="#232425"/>
+		<circle cx="153" cy="48" r="2.69" fill="#7A7C7F"/>
+		<line x1="151.37" y1="46.86" x2="154.63" y2="49.14" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="154.14" y1="46.37" x2="151.86" y2="49.63" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
+		<circle cx="336.6" cy="48" r="3.2" fill="#232425"/>
+		<circle cx="336.6" cy="48" r="2.69" fill="#7A7C7F"/>
+		<line x1="334.97" y1="46.86" x2="338.23" y2="49.14" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
+		<line x1="337.74" y1="46.37" x2="335.46" y2="49.63" stroke="#232425" stroke-width="0.83" stroke-linecap="round"/>
+		<rect x="102" y="222" width="224.4" height="3" rx="1.5" fill="#2D2F31"/>
 	</g>
 </svg>

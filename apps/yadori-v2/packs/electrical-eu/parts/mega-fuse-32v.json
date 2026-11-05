@@ -15,7 +15,23 @@
 		}
 	],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 68.4,
+			"unit": "mm",
+			"source": "EA-AMG-300"
+		},
+		"height": {
+			"value": 16.76,
+			"unit": "mm",
+			"source": "EA-AMG-300"
+		},
+		"depth": {
+			"value": 9,
+			"unit": "mm",
+			"source": "EA-AMG-300"
+		}
+	},
 	"art": "art/mega-fuse.svg",
 	"image": null,
 	"referenceImage": "https://www.victronenergy.com/upload/products/328_562_20200424091343.png",
@@ -25,7 +41,7 @@
 			"name": "A",
 			"kind": "dc-power",
 			"x": 8.8,
-			"y": 8.4,
+			"y": 8.38,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -49,7 +65,7 @@
 			"name": "B",
 			"kind": "dc-power",
 			"x": 59.6,
-			"y": 8.4,
+			"y": 8.38,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -99,10 +115,10 @@
 					"unit": null,
 					"source": "V-FUSE-DS"
 				},
-				"secondHandSize": {
-					"value": "68.4 x 16.8 x 9 mm",
+				"sizeBasis": {
+					"value": "Eaton AMG-300 outline. Other makers of this form may differ.",
 					"unit": null,
-					"source": "EA-AMG"
+					"source": "EA-AMG-300"
 				}
 			}
 		}
@@ -114,6 +130,12 @@
 		"EA-AMG": {
 			"title": "AMG series page and BK/AMG-100 SKU page, seen only as search-tool excerpts, Eaton (second-hand)",
 			"link": "https://www.eaton.com/us/en-us/catalog/emobility/amg-series.html",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"EA-AMG-300": {
+			"title": "BK/AMG-300 spec sheet, generated from Eaton product data, distributor copy",
+			"link": "https://voomi-assets-public.s3.amazonaws.com/products/2025-06-19/voomi_EATON_BKAMG300_documents_spec_sheet_13f78e5643aadf6164fb8beddb348188783066.pdf",
 			"date": "2026-11-05",
 			"access": "public"
 		},

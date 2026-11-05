@@ -11,8 +11,24 @@
 		}
 	],
 	"unit": "piece",
-	"body": null,
-	"art": "art/surface-breaker.svg",
+	"body": {
+		"width": {
+			"value": 48.26,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"height": {
+			"value": 73.66,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"depth": {
+			"value": 42.67,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		}
+	},
+	"art": "art/eaton-cb185-100.svg",
 	"image": null,
 	"referenceImage": null,
 	"ports": [
@@ -20,7 +36,7 @@
 			"id": "line",
 			"name": "LINE",
 			"kind": "dc-power",
-			"x": 15.6,
+			"x": 12.5476,
 			"y": 8,
 			"facts": {
 				"polarity": {
@@ -49,7 +65,7 @@
 			"id": "load",
 			"name": "LOAD",
 			"kind": "dc-power",
-			"x": 44.4,
+			"x": 35.712399999999995,
 			"y": 8,
 			"facts": {
 				"polarity": {
@@ -103,11 +119,6 @@
 					"value": 100,
 					"unit": "A",
 					"source": "EA-CB185"
-				},
-				"secondHandSize": {
-					"value": "48.3 x 73.4 x 36.6 mm",
-					"unit": null,
-					"source": "EA-CB185"
 				}
 			}
 		}
@@ -119,6 +130,12 @@
 		"EA-CB185": {
 			"title": "CB185-100 distributor listing, seen only as a search-tool excerpt; Eaton datasheet not found, Zoro, about Eaton Bussmann (second-hand)",
 			"link": "https://www.zoro.com/bussmann-automotive-circuit-breaker-cb185-100a-cb185-100/i/G2476984/",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"EA-CB185-E": {
+			"title": "CB185-100 product page, specifications, read through a search result, Eaton",
+			"link": "https://www.eaton.com/us/en-us/skuPage.CB185-100.html",
 			"date": "2026-11-05",
 			"access": "public"
 		}

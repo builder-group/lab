@@ -1,26 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68.4 16.8">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 68.4 16.76">
 	<g id="terminals">
-		<rect x="0" y="2.86" width="68.4" height="11.09" rx="2.44" fill="#A66D42"/>
-		<rect x="0.3" y="3.16" width="67.8" height="6.43" rx="2.22" fill="#C98A5B"/>
-		<rect x="0.6" y="3.46" width="67.2" height="1.11" rx="0.55" fill="#DDA77F"/>
-		<circle cx="8.8" cy="8.4" r="4.8" fill="#A66D42"/>
-		<circle cx="8.8" cy="8.4" r="4.3" fill="#2A1C12"/>
-		<circle cx="59.6" cy="8.4" r="4.8" fill="#A66D42"/>
-		<circle cx="59.6" cy="8.4" r="4.3" fill="#2A1C12"/>
+		<rect x="0" y="2.85" width="68.4" height="11.06" rx="2.43" fill="#A66D42"/>
+		<rect x="0.3" y="3.15" width="67.8" height="6.42" rx="2.21" fill="#C98A5B"/>
+		<rect x="0.6" y="3.45" width="67.2" height="1.11" rx="0.55" fill="#DDA77F"/>
+		<circle cx="8.8" cy="8.38" r="4.8" fill="#A66D42"/>
+		<circle cx="8.8" cy="8.38" r="4.3" fill="#2A1C12"/>
+		<circle cx="59.6" cy="8.38" r="4.8" fill="#A66D42"/>
+		<circle cx="59.6" cy="8.38" r="4.3" fill="#2A1C12"/>
 	</g>
 	<g id="body">
-		<rect x="18.47" y="0" width="31.46" height="16.8" rx="2.35" fill="#232322"/>
-		<rect x="18.87" y="0.4" width="30.66" height="16" rx="2.02" fill="#333438"/>
-		<rect x="19.27" y="1.34" width="29.86" height="2.69" rx="1.34" fill="#55565B"/>
-		<rect x="24.76" y="5.04" width="18.88" height="7.06" rx="0.4" fill="#26272A"/>
+		<rect x="18.47" y="0" width="31.46" height="16.76" rx="2.35" fill="#232322"/>
+		<rect x="18.87" y="0.4" width="30.66" height="15.96" rx="2.01" fill="#333438"/>
+		<rect x="19.27" y="1.34" width="29.86" height="2.68" rx="1.34" fill="#55565B"/>
+		<rect x="24.76" y="5.03" width="18.88" height="7.04" rx="0.4" fill="#26272A"/>
 	</g>
 	<g id="plate">
-		<rect x="27.28" y="6.22" width="13.84" height="1.85" rx="0.3" fill="#F7F7F5"/>
-		<rect x="29.17" y="9.07" width="10.07" height="1.34" rx="0.3" fill="#E2E2DE"/>
+		<rect x="27.28" y="6.2" width="13.84" height="1.84" rx="0.3" fill="#F7F7F5"/>
+		<rect x="29.17" y="9.05" width="10.07" height="1.34" rx="0.3" fill="#E2E2DE"/>
 	</g>
 	<g id="detail">
-		<rect x="17.97" y="3.26" width="0.4" height="10.29" fill="#000000" opacity="0.25"/>
-		<rect x="50.03" y="3.26" width="0.4" height="10.29" fill="#000000" opacity="0.25"/>
-		<rect x="20.99" y="13.78" width="26.43" height="0.84" fill="#000000" opacity="0.3"/>
+		<rect x="17.97" y="3.25" width="0.4" height="10.26" fill="#000000" opacity="0.25"/>
+		<rect x="50.03" y="3.25" width="0.4" height="10.26" fill="#000000" opacity="0.25"/>
+		<rect x="20.99" y="13.74" width="26.43" height="0.84" fill="#000000" opacity="0.3"/>
 	</g>
 </svg>

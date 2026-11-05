@@ -11,7 +11,23 @@
 		}
 	],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 520,
+			"unit": "mm",
+			"source": "ISO-CAT"
+		},
+		"height": {
+			"value": 295,
+			"unit": "mm",
+			"source": "ISO-CAT"
+		},
+		"depth": {
+			"value": 295,
+			"unit": "mm",
+			"source": "ISO-CAT"
+		}
+	},
 	"art": "art/isotemp-boiler.svg",
 	"image": null,
 	"referenceImage": null,
@@ -37,6 +53,15 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "IS-2H"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 7
+						}
+					],
+					"unit": null,
+					"source": "ISO-CAT"
 				}
 			}
 		},
@@ -61,6 +86,15 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "IS-2H"
+				},
+				"ratings": {
+					"value": [
+						{
+							"pressureBar": 7
+						}
+					],
+					"unit": null,
+					"source": "ISO-CAT"
 				}
 			}
 		},
@@ -113,9 +147,9 @@
 					"source": "IS-2H"
 				},
 				"weight": {
-					"value": "10.5 kg second-hand; another listing says 9 kg",
-					"unit": null,
-					"source": "IS-2H"
+					"value": 9,
+					"unit": "kg",
+					"source": "ISO-CAT"
 				},
 				"note": {
 					"value": "Used in marine and van builds; size is a cylinder",
@@ -125,12 +159,7 @@
 				"waterCapacity": {
 					"value": 15,
 					"unit": "L",
-					"source": "IS-2H"
-				},
-				"secondHandSize": {
-					"value": "295 mm diameter, 520 mm long",
-					"unit": null,
-					"source": "IS-2H"
+					"source": "ISO-CAT"
 				}
 			}
 		}
@@ -142,6 +171,12 @@
 		"IS-2H": {
 			"title": "Isotemp Basic Slim 15L listing and Slim/B manual excerpt, seen only through the search tool; ManualsLib served a bot challenge, so it was not opened, Nautimarket Europe, about Isotemp (second-hand)",
 			"link": "https://www.nautimarket-europe.com/en/Isotemp-Basic-Slim-Water-Heater-Boiler-15L-in-nickel-plated-copper-FNI2400215",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"ISO-CAT": {
+			"title": "Indel Webasto Marine catalogue 2025, Isotemp table, dealer copy",
+			"link": "https://m-p-a.ch/img/cms/CAT_IWM_ENG_2025_SINGLE.pdf",
 			"date": "2026-11-05",
 			"access": "public"
 		}

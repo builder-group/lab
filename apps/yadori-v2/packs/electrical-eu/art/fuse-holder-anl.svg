@@ -1,54 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 110 40">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 36.79">
 	<g id="body">
-		<rect x="7.7" y="11.2" width="94.6" height="17.6" rx="2" fill="#2F2F2D"/>
-		<rect x="0" y="14" width="17.6" height="12" rx="4" fill="#2F2F2D"/>
-		<rect x="0.6" y="14.8" width="16.4" height="10" rx="3.4" fill="#4A4A47"/>
-		<rect x="92.4" y="14" width="17.6" height="12" rx="4" fill="#2F2F2D"/>
-		<rect x="93" y="14.8" width="16.4" height="10" rx="3.4" fill="#4A4A47"/>
-		<rect x="2.6" y="17" width="8" height="6" rx="3" fill="#161615"/>
-		<rect x="99.4" y="17" width="8" height="6" rx="3" fill="#161615"/>
-		<rect x="16.5" y="0" width="77" height="40" rx="3" fill="#2F2F2D"/>
-		<rect x="17.05" y="0.6" width="75.9" height="38.6" rx="2.6" fill="#4A4A47"/>
+		<rect x="6.3" y="10.3" width="77.4" height="16.19" rx="2" fill="#2F2F2D"/>
+		<rect x="0" y="12.39" width="14.4" height="12" rx="4" fill="#2F2F2D"/>
+		<rect x="0.6" y="13.2" width="13.2" height="10" rx="3.4" fill="#4A4A47"/>
+		<rect x="75.6" y="12.39" width="14.4" height="12" rx="4" fill="#2F2F2D"/>
+		<rect x="76.2" y="13.2" width="13.2" height="10" rx="3.4" fill="#4A4A47"/>
+		<rect x="2.6" y="15.39" width="8" height="6" rx="3" fill="#161615"/>
+		<rect x="79.4" y="15.39" width="8" height="6" rx="3" fill="#161615"/>
+		<rect x="13.5" y="0" width="63" height="36.79" rx="3" fill="#2F2F2D"/>
+		<rect x="13.95" y="0.6" width="62.1" height="35.39" rx="2.6" fill="#4A4A47"/>
 	</g>
 	<g id="terminals">
-		<rect x="21.5" y="13" width="67" height="14" rx="1" fill="#A66D42"/>
-		<rect x="21.5" y="13" width="67" height="9.6" rx="1" fill="#C98A5B"/>
-		<rect x="44.5" y="11.6" width="21" height="16.8" rx="1.6" fill="#303136"/>
-		<rect x="49" y="17" width="12" height="2" rx="0.3" fill="#E2E2DE"/>
-		<circle cx="24.5" cy="20" r="8.2" fill="#B4B4AE"/>
-		<circle cx="24.5" cy="20" r="7.38" fill="#D6D6D2"/>
-		<path d="M30.41 23.63 24.7 26.93 18.98 23.63 18.98 17.03 24.7 13.73 30.41 17.03Z" fill="#8F8F89"/>
-		<path d="M30.22 23.3 24.5 26.6 18.78 23.3 18.78 16.7 24.5 13.4 30.22 16.7Z" fill="#D6D6D2"/>
-		<path d="M30.22 16.7 30.22 23.3 24.5 26.6 28.13 20Z" fill="#B4B4AE"/>
-		<circle cx="24.5" cy="20" r="4.36" fill="#B4B4AE"/>
-		<circle cx="24.5" cy="20" r="3.7" fill="#ECECE8"/>
-		<circle cx="24.5" cy="20" r="2.77" fill="#D6D6D2"/>
-		<circle cx="23.58" cy="18.94" r="0.92" fill="#FFFFFF" opacity="0.8"/>
-		<circle cx="85.5" cy="20" r="8.2" fill="#B4B4AE"/>
-		<circle cx="85.5" cy="20" r="7.38" fill="#D6D6D2"/>
-		<path d="M91.41 23.63 85.7 26.93 79.98 23.63 79.98 17.03 85.7 13.73 91.41 17.03Z" fill="#8F8F89"/>
-		<path d="M91.22 23.3 85.5 26.6 79.78 23.3 79.78 16.7 85.5 13.4 91.22 16.7Z" fill="#D6D6D2"/>
-		<path d="M91.22 16.7 91.22 23.3 85.5 26.6 89.13 20Z" fill="#B4B4AE"/>
-		<circle cx="85.5" cy="20" r="4.36" fill="#B4B4AE"/>
-		<circle cx="85.5" cy="20" r="3.7" fill="#ECECE8"/>
-		<circle cx="85.5" cy="20" r="2.77" fill="#D6D6D2"/>
-		<circle cx="84.58" cy="18.94" r="0.92" fill="#FFFFFF" opacity="0.8"/>
+		<rect x="11.5" y="11.39" width="67" height="14" rx="1" fill="#A66D42"/>
+		<rect x="11.5" y="11.39" width="67" height="9.6" rx="1" fill="#C98A5B"/>
+		<rect x="34.5" y="9.99" width="21" height="16.8" rx="1.6" fill="#303136"/>
+		<rect x="39" y="15.39" width="12" height="2" rx="0.3" fill="#E2E2DE"/>
+		<circle cx="14.5" cy="18.39" r="8.2" fill="#B4B4AE"/>
+		<circle cx="14.5" cy="18.39" r="7.38" fill="#D6D6D2"/>
+		<path d="M20.41 22.02 14.7 25.32 8.98 22.02 8.98 15.42 14.7 12.12 20.41 15.42Z" fill="#8F8F89"/>
+		<path d="M20.22 21.7 14.5 24.99 8.78 21.7 8.78 15.09 14.5 11.79 20.22 15.09Z" fill="#D6D6D2"/>
+		<path d="M20.22 15.09 20.22 21.7 14.5 24.99 18.13 18.39Z" fill="#B4B4AE"/>
+		<circle cx="14.5" cy="18.39" r="4.36" fill="#B4B4AE"/>
+		<circle cx="14.5" cy="18.39" r="3.7" fill="#ECECE8"/>
+		<circle cx="14.5" cy="18.39" r="2.77" fill="#D6D6D2"/>
+		<circle cx="13.58" cy="17.34" r="0.92" fill="#FFFFFF" opacity="0.8"/>
+		<circle cx="75.5" cy="18.39" r="8.2" fill="#B4B4AE"/>
+		<circle cx="75.5" cy="18.39" r="7.38" fill="#D6D6D2"/>
+		<path d="M81.41 22.02 75.7 25.32 69.98 22.02 69.98 15.42 75.7 12.12 81.41 15.42Z" fill="#8F8F89"/>
+		<path d="M81.22 21.7 75.5 24.99 69.78 21.7 69.78 15.09 75.5 11.79 81.22 15.09Z" fill="#D6D6D2"/>
+		<path d="M81.22 15.09 81.22 21.7 75.5 24.99 79.13 18.39Z" fill="#B4B4AE"/>
+		<circle cx="75.5" cy="18.39" r="4.36" fill="#B4B4AE"/>
+		<circle cx="75.5" cy="18.39" r="3.7" fill="#ECECE8"/>
+		<circle cx="75.5" cy="18.39" r="2.77" fill="#D6D6D2"/>
+		<circle cx="74.58" cy="17.34" r="0.92" fill="#FFFFFF" opacity="0.8"/>
 	</g>
 	<g id="cover">
-		<rect x="18.7" y="1.4" width="72.6" height="37" rx="2" fill="#7DB0DA" opacity="0.33"/>
-		<rect x="18.7" y="1.4" width="72.6" height="2.4" rx="1.2" fill="#CFE3F3" opacity="0.55"/>
-		<rect x="18.7" y="34.4" width="72.6" height="4" rx="1.5" fill="#3F7BB0" opacity="0.4"/>
+		<rect x="15.3" y="1.4" width="59.4" height="33.79" rx="2" fill="#7DB0DA" opacity="0.33"/>
+		<rect x="15.3" y="1.4" width="59.4" height="2.4" rx="1.2" fill="#CFE3F3" opacity="0.55"/>
+		<rect x="15.3" y="31.19" width="59.4" height="4" rx="1.5" fill="#3F7BB0" opacity="0.4"/>
 	</g>
 	<g id="detail">
-		<rect x="22" y="7" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="87.4" y="7" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="22" y="12.6" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="87.4" y="12.6" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="22" y="18.2" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="87.4" y="18.2" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="22" y="23.8" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="87.4" y="23.8" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="22" y="29.4" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
-		<rect x="87.4" y="29.4" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="18" y="7" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="71.4" y="7" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="18" y="12.6" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="71.4" y="12.6" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="18" y="18.2" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="71.4" y="18.2" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="18" y="23.8" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="71.4" y="23.8" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="18" y="29.4" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
+		<rect x="71.4" y="29.4" width="0.6" height="3" fill="#F7F7F5" opacity="0.5"/>
 	</g>
 </svg>

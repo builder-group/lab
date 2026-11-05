@@ -1,24 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.05 18">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 19.05 18.54">
 	<g id="terminals">
-		<rect x="2.48" y="8.1" width="4.76" height="9.9" fill="#B4B4AE"/>
-		<rect x="2.78" y="8.1" width="3.56" height="9.9" fill="#D6D6D2"/>
-		<rect x="2.78" y="16.8" width="4.16" height="1.2" fill="#ECECE8"/>
-		<rect x="11.81" y="8.1" width="4.76" height="9.9" fill="#B4B4AE"/>
-		<rect x="12.11" y="8.1" width="3.56" height="9.9" fill="#D6D6D2"/>
-		<rect x="12.11" y="16.8" width="4.16" height="1.2" fill="#ECECE8"/>
+		<rect x="2.29" y="6.7" width="4.06" height="11.84" rx="0.3" fill="#B4B4AE"/>
+		<rect x="2.58" y="6.7" width="2.86" height="11.84" rx="0.3" fill="#D6D6D2"/>
+		<rect x="2.58" y="17.34" width="3.46" height="1.2" rx="0.3" fill="#ECECE8"/>
+		<rect x="12.7" y="6.7" width="4.06" height="11.84" rx="0.3" fill="#B4B4AE"/>
+		<rect x="13" y="6.7" width="2.86" height="11.84" rx="0.3" fill="#D6D6D2"/>
+		<rect x="13" y="17.34" width="3.46" height="1.2" rx="0.3" fill="#ECECE8"/>
 	</g>
 	<g id="body">
-		<rect x="0" y="0" width="19.05" height="10.08" rx="1.2" fill="#C79F16"/>
-		<rect x="0.4" y="0.3" width="18.25" height="9" rx="1" fill="#E9BE2A"/>
-		<rect x="0.7" y="0.6" width="17.65" height="1.4" rx="0.7" fill="#F5DC7E"/>
-		<rect x="1.91" y="6.48" width="15.24" height="2.52" rx="0.3" fill="#C79F16"/>
+		<rect x="0" y="0" width="19.05" height="4.14" rx="0.8" fill="#C79F16"/>
+		<path d="M1.14 3.66H17.91L17.14 12.19H1.91Z" fill="#C79F16"/>
+		<rect x="0.4" y="0.3" width="18.25" height="3.41" rx="0.6" fill="#E9BE2A"/>
+		<path d="M1.91 4.14H17.14L16.57 11.79H2.48Z" fill="#E9BE2A"/>
+		<rect x="0.7" y="0.6" width="17.65" height="0.9" rx="0.45" fill="#F5DC7E"/>
+		<rect x="4.95" y="0" width="9.14" height="3.66" rx="0.4" fill="#C79F16"/>
 	</g>
 	<g id="detail">
-		<rect x="6.86" y="1.8" width="5.33" height="3.6" rx="0.5" fill="#C79F16"/>
-		<path d="M5.71 7.92L9.53 5.76L13.33 7.92" fill="none" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round" stroke-linejoin="round"/>
-		<rect x="1.91" y="0.9" width="0.4" height="7.2" fill="#F5DC7E"/>
-		<rect x="16.76" y="0.9" width="0.4" height="7.2" fill="#C79F16"/>
-		<circle cx="4.57" cy="3.96" r="0.9" fill="#C79F16"/>
-		<circle cx="14.48" cy="3.96" r="0.9" fill="#C79F16"/>
+		<path d="M5.71 10.48V7.56C8 7.56 8 4.88 9.53 4.88C11.05 4.88 11.05 7.56 13.33 7.56V10.48" fill="none" stroke="#8F8F89" stroke-width="0.32" stroke-linecap="round" stroke-linejoin="round"/>
+		<rect x="3.05" y="5.61" width="1.52" height="2.68" rx="0.15" fill="#C79F16"/>
+		<rect x="3.25" y="5.97" width="1.12" height="1.95" rx="0.1" fill="#8F8F89"/>
+		<rect x="14.86" y="5.61" width="1.52" height="2.68" rx="0.15" fill="#C79F16"/>
+		<rect x="15.06" y="5.97" width="1.12" height="1.95" rx="0.1" fill="#8F8F89"/>
+		<rect x="1.91" y="0.61" width="0.4" height="3.17" fill="#F5DC7E"/>
+		<rect x="16.76" y="0.61" width="0.4" height="3.17" fill="#C79F16"/>
 	</g>
 </svg>

@@ -1,0 +1,138 @@
+{
+	"id": "water-eu/clearsource-ultra",
+	"name": "Clearsource Ultra water filter system",
+	"brand": "Clearsource",
+	"model": "Ultra",
+	"category": "filter",
+	"links": [
+		{
+			"title": "Product page",
+			"url": "https://www.clearsourcerv.com/products/clearsource-ultra-rv-water-filter-system"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 476.25,
+			"unit": "mm",
+			"source": "cs"
+		},
+		"height": {
+			"value": 387.35,
+			"unit": "mm",
+			"source": "cs"
+		},
+		"depth": {
+			"value": 190.5,
+			"unit": "mm",
+			"source": "cs"
+		}
+	},
+	"art": "art/clearsource-ultra.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "fluid-fresh",
+			"x": 3,
+			"y": 25.177750000000003,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "cs"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "cs"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "cs"
+				},
+				"connection": {
+					"value": "fits a standard RV water hose",
+					"unit": null,
+					"source": "cs"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "fluid-fresh",
+			"x": 473.25,
+			"y": 25.177750000000003,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "cs"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "cs"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "cs"
+				},
+				"connection": {
+					"value": "fits a standard RV water hose",
+					"unit": null,
+					"source": "cs"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "filter",
+			"facts": {
+				"flow": {
+					"value": "4.5 GPM",
+					"unit": null,
+					"source": "cs"
+				},
+				"weight": {
+					"value": "28 lb",
+					"unit": null,
+					"source": "cs"
+				},
+				"cartridges": {
+					"value": "Three, standard 2.5 x 10 in",
+					"unit": null,
+					"source": "cs"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 700,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"cs": {
+			"title": "Clearsource Ultra product page and FAQ, read through a search result; inches converted",
+			"link": "https://www.clearsourcerv.com/products/clearsource-ultra-rv-water-filter-system",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}
