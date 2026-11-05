@@ -28,6 +28,13 @@ pub async fn project_open(app: AppHandle) -> Result<Option<ProjectFileDto>, Proj
     }));
 }
 
+/// Reads a file by its path, for an agent's `project.open`. The dialog is for a person.
+#[tauri::command]
+#[specta::specta]
+pub async fn project_read(path: String) -> Result<String, ProjectFileError> {
+    return read_project(Path::new(&path));
+}
+
 #[tauri::command]
 #[specta::specta]
 pub async fn project_save(path: String, text: String) -> Result<(), ProjectFileError> {

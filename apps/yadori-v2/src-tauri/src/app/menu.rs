@@ -1,7 +1,8 @@
 //! The menu bar. Every item here is real: choosing a custom one emits a `menu-command-event` with its ID, and the front
-//! end runs it. AppKit handles the predefined ones.
+//! end runs it. AppKit handles the predefined ones, and the Agent menu handles its own.
 
 use crate::environment::configs::app::AppConfig;
+use crate::modules::mcp::agent_menu;
 use serde::{Deserialize, Serialize};
 use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Wry};
@@ -64,13 +65,17 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         ],
     )?;
     let window = Submenu::with_items(app, "Window", true, &[&PredefinedMenuItem::minimize(app, None)?, &PredefinedMenuItem::maximize(app, None)?, &PredefinedMenuItem::fullscreen(app, None)?])?;
-    let menu = Menu::with_items(app, &[&app_menu, &file, &edit, &window])?;
+    let agent = agent_menu::build(app)?;
+    let menu = Menu::with_items(app, &[&app_menu, &file, &edit, &agent, &window])?;
     #[cfg(target_os = "macos")]
     window.set_as_windows_menu_for_nsapp()?;
     return Ok(menu);
 }
 
 pub fn on_menu_event(app: &AppHandle, id: &str) {
+    if agent_menu::on_menu_event(app, id) {
+        return;
+    }
     if CUSTOM_ITEMS.contains(&id) {
         let _ = MenuCommandEvent { id: id.to_string() }.emit(app);
     }

@@ -2,6 +2,9 @@ import { defineConfig } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
 const hasChrome = existsSync('/Applications/Google Chrome.app');
+// Parallel checkouts each need their own port
+// eslint-disable-next-line turbo/no-undeclared-env-vars
+const port = process.env['YADORI_E2E_PORT'] ?? '1440';
 
 export default defineConfig({
 	testDir: 'e2e',
@@ -9,13 +12,13 @@ export default defineConfig({
 	outputDir: '.local/e2e/results',
 	reporter: 'line',
 	use: {
-		baseURL: 'http://localhost:1440',
+		baseURL: `http://localhost:${port}`,
 		viewport: { width: 1280, height: 800 },
 		...(hasChrome ? { channel: 'chrome' } : {})
 	},
 	webServer: {
-		command: 'pnpm exec vite dev',
-		url: 'http://localhost:1440',
+		command: `pnpm exec vite dev --port ${port}`,
+		url: `http://localhost:${port}`,
 		reuseExistingServer: true
 	}
 });

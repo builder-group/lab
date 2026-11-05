@@ -2,7 +2,7 @@
 
 A pack is a versioned folder of catalog parts, drawings, port kinds, tables, rules and Guide articles. Everything in it is data, so a pack adds parts, kinds of connection and rules without a code change. This page is for people and agents writing one.
 
-`yadori pack validate <folder>` checks a pack. It reports every problem at once, each with a named code and a path. `packs/core-sample` is a working example.
+`yadori pack validate <folder>` checks a pack. It reports every problem at once, each with a named code and a path. `packs/core-sample` is a working example. To add one part to your own pack, use `yadori part import` or an agent's `add_part`: see [agents.md](agents.md).
 
 ```txt
 my-pack/
@@ -60,7 +60,7 @@ A part is a record with optional sections. Insulation has only a `unit` and a `p
 | `unit` | `piece`, `m`, `m2` or `kg`. `price` is per this unit. |
 | `body` | `{ width, height, depth }` as facts in `mm`, or null |
 | `art` | `art/name.svg`, or null |
-| `image`, `referenceImage` | A link to a photo, or null. A pack stores a link; only a person's project embeds images. |
+| `image`, `referenceImage` | A link to a photo, or null. A pack stores a link; only a person's project and their own pack folder embed images. |
 | `ports` | `{ id, name, kind, x, y, facts }`. `x` and `y` are millimetres from the body's top-left and must be inside the body when its size is known. |
 | `behaviours` | `{ type, facts }`, such as `battery` or `tank`. A type the core doesn't know is kept and reported as `not-verified`. |
 | `material` | For what you draw with: `{ kind, rollLengths, facts }`. `kind` is open, such as `cable` or `hose`. Empty `rollLengths` means cut to any length. |
@@ -96,7 +96,7 @@ Spell units as the core does: `mm`, `m`, `mm2`, `A`, `V`, `W`, `Ah`, `L`, `L/min
 
 ### Drawings
 
-An SVG in `art/`, simplified and flat, that makes the product recognisable and doesn't imitate a photo. Its view box is in millimetres, starts at `0 0`, and matches the body when the size is known; otherwise validation answers `art-view-box-mismatch`. It holds no port positions and no logos. It can't hold scripts, event handlers, or links and references that leave the drawing.
+An SVG in `art/`, simplified and flat, that makes the product recognisable and doesn't imitate a photo. Its view box is in millimetres, starts at `0 0`, and matches the body when the size is known; otherwise validation answers `art-view-box-mismatch`. It holds no port positions and no logos. It can't hold scripts, event handlers, or links and references that leave the drawing. `yadori pack validate` also holds it to the art guide in [design-language.md](design-language.md): allowed elements only, no text, no named logos, and shapes inside the view box and filling it.
 
 ## Tables
 
