@@ -42,6 +42,11 @@ pub fn validate_project(project: &Project) -> Result<(), Vec<ValidationIssue>> {
             issues.add(ValidationCode::UnknownPlacement, format!("scenario.on.{index}"), format!("placement `{id}` doesn't exist"));
         }
     }
+    for (index, id) in project.scenario.open.iter().enumerate() {
+        if !project.placements.contains_key(id) {
+            issues.add(ValidationCode::UnknownPlacement, format!("scenario.open.{index}"), format!("placement `{id}` doesn't exist"));
+        }
+    }
 
     return issues.into_result();
 }

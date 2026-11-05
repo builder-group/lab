@@ -44,7 +44,9 @@ const SSource: z.ZodType<TCore.Source> = z.strictObject({
 	title: z.string().min(1),
 	link: z.string().nullable(),
 	date: SDate.nullable(),
-	access: z.enum(['public', 'registration', 'paid', 'private'])
+	access: z.enum(['public', 'registration', 'paid', 'private']),
+	reading: z.enum(['read', 'read-part', 'second-hand', 'not-read']).nullable().optional(),
+	kind: z.enum(['maker', 'standard', 'law', 'physics', 'derived']).nullable().optional()
 });
 
 export const SPriceObservation: z.ZodType<TCore.PriceObservation> = z.strictObject({
@@ -67,6 +69,7 @@ export const SPartDefinition: z.ZodType<TCore.PartDefinition> = z.strictObject({
 	body: z.strictObject({ width: SLengthFact, height: SLengthFact, depth: SLengthFact }).nullable(),
 	art: z.string().nullable(),
 	image: z.string().nullable(),
+	artSvg: z.string().nullable().default(null),
 	referenceImage: z.string().nullable(),
 	ports: z.array(SPort).optional(),
 	behaviours: z.array(z.strictObject({ type: z.string().min(1), facts: SFacts.optional() })).optional(),

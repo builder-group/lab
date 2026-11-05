@@ -2,8 +2,8 @@
 //! particular domains.
 
 use super::graph::{Connection, ConnectionVia};
-use super::modules::{self, built_in_finding, AnalysisModule, BehaviourSpec, CheckType, ModuleOutput};
-use super::{AnalysisContext, Finding, Flows, Severity, Working, WorkingValue};
+use super::modules::{self, built_in_finding, check_params, AnalysisModule, BehaviourSpec, CheckType, ModuleOutput, ModuleResults};
+use super::{guide_id_of, AnalysisContext, Finding, NotCovered, Severity, Working, WorkingValue};
 use crate::ids::{DomainId, PlacementId, RunId};
 use crate::pack::{Domain, PortKind, Rule};
 use crate::project::LengthStatus;
@@ -15,20 +15,28 @@ pub static MODULE: Structure = Structure;
 pub struct PortKindCompatibility;
 pub const PORT_KIND_COMPATIBILITY: &str = "port-kind-compatibility";
 
+/// A notice for a domain nothing analyses, such as having gas work inspected. It answers "not verified" once per project.
+pub struct DomainNotice;
+pub const DOMAIN_NOTICE: &str = "domain-notice";
+
+/// A line for the list of what the checks don't cover. It gives no finding.
+pub struct NotCoveredLine;
+pub const NOT_COVERED: &str = "not-covered";
+
 impl AnalysisModule for Structure {
     fn id(&self) -> &'static str {
         return "structure";
     }
 
     fn check_types(&self) -> &'static [&'static dyn CheckType] {
-        return &[&PortKindCompatibility];
+        return &[&PortKindCompatibility, &DomainNotice, &NotCoveredLine];
     }
 
     fn behaviours(&self) -> &'static [BehaviourSpec] {
         return &[];
     }
 
-    fn run(&self, cx: &AnalysisContext, output: &mut ModuleOutput) {
+    fn run<'a>(&self, cx: &AnalysisContext<'a>, output: &mut ModuleOutput) {
         check_rule_loaded(cx, output);
         domains_without_module(cx, output);
         behaviours_without_module(cx, output);
@@ -142,7 +150,7 @@ impl CheckType for PortKindCompatibility {
         return problems;
     }
 
-    fn run(&self, rule: &Rule, cx: &AnalysisContext, _flows: &Flows, findings: &mut Vec<Finding>) {
+    fn run(&self, rule: &Rule, cx: &AnalysisContext, _results: &ModuleResults, findings: &mut Vec<Finding>) {
         for connection in cx.graph.connections() {
             let a = cx.port(&connection.a);
             let b = cx.port(&connection.b);
@@ -165,6 +173,66 @@ impl CheckType for PortKindCompatibility {
     }
 }
 
+impl CheckType for DomainNotice {
+    fn id(&self) -> &'static str {
+        return DOMAIN_NOTICE;
+    }
+
+    fn validate_rule(&self, rule: &Rule) -> Vec<String> {
+        return check_params(rule, &["domains"], &[]);
+    }
+
+    fn run(&self, rule: &Rule, cx: &AnalysisContext, _results: &ModuleResults, findings: &mut Vec<Finding>) {
+        let named: Vec<&str> = rule.params.get("domains").and_then(|value| value.as_list()).map(|list| list.iter().filter_map(|item| item.as_text()).collect()).unwrap_or_default();
+        let in_use: Vec<String> = domains_in_use(cx).into_iter().filter(|domain| named.contains(&domain.id.as_str())).map(|domain| domain.name.clone()).collect();
+        if in_use.is_empty() {
+            return;
+        }
+        let working = Working {
+            inputs: vec![WorkingValue::text("connections found", in_use.join(", "))],
+            method: "No analysis module checks these connections, so nothing about them is verified.".to_string(),
+            ..Working::default()
+        };
+        findings.push(Finding::of_rule(rule, "notice", Severity::NotVerified, render(&rule.wording.explanation, &[("domains", in_use.join(" and "))]), working));
+    }
+}
+
+impl CheckType for NotCoveredLine {
+    fn id(&self) -> &'static str {
+        return NOT_COVERED;
+    }
+
+    fn validate_rule(&self, rule: &Rule) -> Vec<String> {
+        return check_params(rule, &["what", "standard"], &["domain"]);
+    }
+
+    fn run(&self, _rule: &Rule, _cx: &AnalysisContext, _results: &ModuleResults, _findings: &mut Vec<Finding>) {}
+}
+
+/// The lines for the domains this project uses, plus those that name no domain
+pub fn not_covered(cx: &AnalysisContext) -> Vec<NotCovered> {
+    let domains = domains_in_use(cx);
+    let mut lines = Vec::new();
+    for rule in cx.catalog.rules().filter(|rule| rule.check_type == NOT_COVERED) {
+        let text = |name: &str| rule.params.get(name).and_then(|value| value.as_text()).map(str::to_string);
+        let domain = text("domain").map(DomainId::new);
+        let applies = match &domain {
+            Some(id) => domains.iter().any(|in_use| &in_use.id == id),
+            None => true,
+        };
+        if applies {
+            lines.push(NotCovered {
+                id: rule.id.clone(),
+                what: text("what").unwrap_or_default(),
+                standard: text("standard").unwrap_or_default(),
+                domain,
+                source: rule.source.clone(),
+            });
+        }
+    }
+    return lines;
+}
+
 fn kind_input(name: &str, id: Option<&str>, kind: Option<&PortKind>) -> WorkingValue {
     return match (id, kind) {
         (_, Some(kind)) => WorkingValue::text(name, kind.name.clone()),
@@ -173,7 +241,7 @@ fn kind_input(name: &str, id: Option<&str>, kind: Option<&PortKind>) -> WorkingV
     };
 }
 
-fn finding(rule: &Rule, connection: &Connection, severity: Severity, explanation: String, inputs: Vec<WorkingValue>, method: &str) -> Finding {
+fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: String, inputs: Vec<WorkingValue>, method: &str) -> Finding {
     let run_ids: Vec<RunId> = match &connection.via {
         ConnectionVia::Run(id) => vec![id.clone()],
         ConnectionVia::Joint(_) => Vec::new(),
@@ -183,13 +251,14 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, explanation
         instance_key: format!("{}:{}", rule.id, connection.key()),
         severity,
         title: rule.wording.title.clone(),
-        explanation,
+        summary,
         working: Working {
             inputs,
             method: method.to_string(),
             ..Working::default()
         },
         source: Some(rule.source.clone()),
+        guide_id: Some(guide_id_of(rule)),
         placement_ids: vec![connection.a.placement_id.clone(), connection.b.placement_id.clone()],
         run_ids,
         fix: None,

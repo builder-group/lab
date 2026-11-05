@@ -13,17 +13,19 @@ pub mod modules;
 pub mod structure;
 
 use crate::fact::{Fact, FactValue};
-use crate::ids::{PartId, PlacementId, RuleId, RunId};
-use crate::pack::{Catalog, Pack};
+use crate::ids::{DomainId, PartId, PlacementId, RuleId, RunId};
+use crate::pack::{Catalog, Pack, Rule};
 use crate::part::{PartDefinition, PartLook, Port, Source};
 use crate::project::{LengthStatus, PortRef, Project, Run};
 use crate::units::Metres;
 use budget::Budget;
+use electrical::sizing::CircuitSizing;
 use graph::PortGraph;
 use materials::Materials;
 use modules::ModuleOutput;
 use serde::{Deserialize, Serialize};
 use specta::Type;
+use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -36,6 +38,19 @@ pub struct Analysis {
     pub flows: Flows,
     pub materials: Materials,
     pub budget: Budget,
+    /// What the checks don't look at, and which standard does
+    pub not_covered: Vec<NotCovered>,
+}
+
+/// One line of the list of what's not checked
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NotCovered {
+    pub id: RuleId,
+    pub what: String,
+    pub standard: String,
+    pub domain: Option<DomainId>,
+    pub source: Source,
 }
 
 /// One problem a check found, or one thing it couldn't verify
@@ -47,13 +62,64 @@ pub struct Finding {
     pub instance_key: String,
     pub severity: Severity,
     pub title: String,
-    pub explanation: String,
+    /// One plain sentence, quoting the deciding number when there is one
+    pub summary: String,
     pub working: Working,
     pub source: Option<Source>,
+    /// The Guide article that explains this, named after the formula or rule
+    pub guide_id: Option<String>,
     pub placement_ids: Vec<PlacementId>,
     pub run_ids: Vec<RunId>,
     pub fix: Option<Fix>,
     pub is_dismissed: bool,
+}
+
+impl Finding {
+    /// A finding of a pack rule. Its key is the rule ID plus what it's about, so a dismissal stays with the same problem.
+    pub fn of_rule(rule: &Rule, about: &str, severity: Severity, summary: String, working: Working) -> Self {
+        return Self {
+            rule_id: rule.id.clone(),
+            instance_key: format!("{}:{about}", rule.id),
+            severity,
+            title: rule.wording.title.clone(),
+            summary,
+            working,
+            source: Some(rule.source.clone()),
+            guide_id: Some(guide_id_of(rule)),
+            placement_ids: Vec::new(),
+            run_ids: Vec::new(),
+            fix: None,
+            is_dismissed: false,
+        };
+    }
+
+    pub fn on_run(mut self, run_id: &RunId) -> Self {
+        self.run_ids.push(run_id.clone());
+        return self;
+    }
+
+    pub fn on_placement(mut self, placement_id: &PlacementId) -> Self {
+        self.placement_ids.push(placement_id.clone());
+        return self;
+    }
+
+    pub fn on_placements<'a>(mut self, placement_ids: impl IntoIterator<Item = &'a PlacementId>) -> Self {
+        self.placement_ids.extend(placement_ids.into_iter().cloned());
+        return self;
+    }
+
+    pub fn with_fix(mut self, fix: Option<Fix>) -> Self {
+        self.fix = fix;
+        return self;
+    }
+}
+
+/// A rule's `guideId` parameter, or its own ID when it has an article of its own
+pub fn guide_id_of(rule: &Rule) -> String {
+    return match rule.params.get("guideId") {
+        Some(FactValue::Text(id)) => id.clone(),
+        _ => rule.id.as_str().to_string(),
+    };
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Type)]
@@ -75,6 +141,12 @@ pub struct Working {
     pub numbers: Vec<WorkingValue>,
     pub deciding: Option<WorkingValue>,
     pub formula_id: Option<String>,
+    /// The formula with this project's numbers in it
+    pub formula: Option<String>,
+    /// Which test decided, when several were compared
+    pub deciding_test: Option<String>,
+    /// What was assumed because it isn't known, each labelled as an assumption
+    pub assumptions: Vec<String>,
 }
 
 /// `value` is null when the input is unknown
@@ -151,8 +223,15 @@ pub struct Suggestion {
     pub run_id: Option<RunId>,
     pub placement_id: Option<PlacementId>,
     pub value: Fact<FactValue>,
+    /// One plain sentence with the deciding number
+    pub summary: String,
     pub working: Working,
+    pub source: Option<Source>,
+    pub guide_id: Option<String>,
+    pub fix: Option<Fix>,
     pub is_hand_picked: bool,
+    /// The whole result as data, per test
+    pub sizing: Option<CircuitSizing>,
 }
 
 /// What flows for the current scenario. Readings are named by the module that produced them.
@@ -162,6 +241,29 @@ pub struct Flows {
     pub runs: Vec<RunReading>,
     pub ports: Vec<PortReading>,
     pub devices: Vec<DeviceState>,
+    /// How each connected network solved. A network that didn't converge has no readings and says so here.
+    pub networks: Vec<NetworkState>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NetworkState {
+    pub id: String,
+    pub domain: String,
+    pub status: NetworkStatus,
+    pub iterations: u32,
+    /// What a reading in this network rests on, such as a source resistance that isn't known
+    pub assumptions: Vec<String>,
+    pub placement_ids: Vec<PlacementId>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "kebab-case")]
+pub enum NetworkStatus {
+    Solved,
+    NoSupply,
+    NotConverged,
+    NotVerified,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -170,6 +272,8 @@ pub struct RunReading {
     pub run_id: RunId,
     pub name: String,
     pub value: Fact<FactValue>,
+    /// It rests on something unknown, so it's an estimate. A known reading of a solved network is otherwise exact to the model.
+    pub is_estimate: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -178,6 +282,7 @@ pub struct PortReading {
     pub port: PortRef,
     pub name: String,
     pub value: Fact<FactValue>,
+    pub is_estimate: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -193,9 +298,23 @@ pub struct AnalysisContext<'a> {
     pub project: &'a Project,
     pub catalog: &'a Catalog<'a>,
     pub graph: &'a PortGraph,
+    /// What the electrical module worked out, for its own check types
+    pub electrical: OnceCell<electrical::State<'a>>,
+    /// What the fluid module worked out, for its own check types
+    pub fluid: OnceCell<fluid::State<'a>>,
 }
 
 impl<'a> AnalysisContext<'a> {
+    pub fn new(project: &'a Project, catalog: &'a Catalog<'a>, graph: &'a PortGraph) -> Self {
+        return Self {
+            project,
+            catalog,
+            graph,
+            electrical: OnceCell::new(),
+            fluid: OnceCell::new(),
+        };
+    }
+
     pub fn definition_of(&self, placement_id: &PlacementId) -> Option<&'a PartDefinition> {
         let placement = self.project.placements.get(placement_id)?;
         return self.project.parts.get(&placement.part_id).map(|part| &part.definition);
@@ -229,17 +348,14 @@ impl<'a> AnalysisContext<'a> {
 pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     let catalog = Catalog::new(packs);
     let graph = PortGraph::build(project);
-    let cx = AnalysisContext {
-        project,
-        catalog: &catalog,
-        graph: &graph,
-    };
+    let cx = AnalysisContext::new(project, &catalog, &graph);
 
     let mut output = ModuleOutput::default();
     for module in modules::MODULES {
         module.run(&cx, &mut output);
     }
     modules::run_rules(&cx, &mut output);
+    let not_covered = structure::not_covered(&cx);
 
     let (materials, mut material_findings) = materials::plan(project);
     output.findings.append(&mut material_findings);
@@ -255,8 +371,21 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
         looks: project.parts.iter().map(|(id, part)| (id.clone(), part.definition.look())).collect(),
         findings,
         suggestions: output.suggestions,
-        flows: output.flows,
+        flows: output.results.flows,
         materials,
         budget,
+        not_covered,
     };
+}
+
+/// Only the suggestions, for `yadori suggest`: wire sizes and fuse ratings with their working
+pub fn suggest(project: &Project, packs: &[Pack]) -> Vec<Suggestion> {
+    let catalog = Catalog::new(packs);
+    let graph = PortGraph::build(project);
+    let cx = AnalysisContext::new(project, &catalog, &graph);
+    let mut output = ModuleOutput::default();
+    for module in modules::MODULES {
+        module.run(&cx, &mut output);
+    }
+    return output.suggestions;
 }
