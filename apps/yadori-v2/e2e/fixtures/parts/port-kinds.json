@@ -1,0 +1,4 @@
+{
+	"domains": [{ "id": "communication", "name": "Communication", "analysis": null }],
+	"kinds": [{ "id": "ve-direct", "name": "VE.Direct", "domain": "communication", "connectsTo": ["ve-direct"] }]
+}
