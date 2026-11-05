@@ -1,17 +1,122 @@
 @import 'tailwindcss';
+@import '../docs/design-tokens.css';
 
-@theme {
-	--color-surface: #ffffff;
-	--color-canvas: #f4f4f2;
-	--color-ink: #1c1c1a;
-	--color-ink-muted: #6b6b66;
-	--color-line: #d9d9d4;
+/*
+ * Tailwind utilities for the tokens. `reference` makes the utilities without emitting these placeholder values, so the
+ * themes in design-tokens.css stay the one source.
+ */
+@theme reference {
+	--color-*: initial;
+	--color-canvas: #000;
+	--color-bench: #000;
+	--color-sidebar: #000;
+	--color-window: #000;
+	--color-panel: #000;
+	--color-control: #000;
+	--color-track: #000;
+	--color-hover: #000;
+	--color-press: #000;
+	--color-line: #000;
+	--color-line-strong: #000;
+	--color-ink: #000;
+	--color-ink-2: #000;
+	--color-ink-3: #000;
+	--color-on-ink: #000;
+	--color-on-ink-2: #000;
+	--color-accent: #000;
+	--color-accent-strong: #000;
+	--color-accent-tint: #000;
+	--color-on-accent: #000;
+	--color-selection: #000;
+	--color-error: #000;
+	--color-warning: #000;
+	--color-ok: #000;
+	--color-not-verified: #000;
+	--color-transparent: transparent;
+
+	--font-ui: sans-serif;
+	--font-mono: monospace;
+
+	--text-micro: 10px;
+	--text-micro--line-height: 12px;
+	--text-label: 11px;
+	--text-label--line-height: 14px;
+	--text-ui: 12px;
+	--text-ui--line-height: 16px;
+	--text-body: 13px;
+	--text-body--line-height: 18px;
+	--text-read: 14px;
+	--text-read--line-height: 22px;
+	--text-title: 16px;
+	--text-title--line-height: 20px;
+	--text-head: 24px;
+	--text-head--line-height: 30px;
+	--text-value: 32px;
+	--text-value--line-height: 36px;
+	--text-display: 44px;
+	--text-display--line-height: 46px;
+
+	--radius-xs: 3px;
+	--radius-sm: 5px;
+	--radius-md: 7px;
+	--radius-lg: 11px;
+
+	--shadow-control: 0 0 #000;
+	--shadow-segment: 0 0 #000;
+	--shadow-float: 0 0 #000;
+	--shadow-popover: 0 0 #000;
+	--shadow-lifted: 0 0 #000;
+
+	--ease-out: linear;
+	--ease-settle: linear;
+	--ease-standard: linear;
 }
 
+/* A Mac app, not a page: the window never scrolls, chrome text never selects, and the arrow stays the arrow. */
 html,
 body,
 #root {
 	height: 100%;
-	background: var(--color-surface);
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
+html {
+	background: var(--color-window);
 	color: var(--color-ink);
+	font-family: var(--font-ui);
+	font-size: var(--text-ui);
+	line-height: var(--text-ui--line-height);
+	-webkit-font-smoothing: antialiased;
+	font-synthesis: none;
+	cursor: default;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+	user-select: text;
+	-webkit-user-select: text;
+	cursor: text;
+}
+
+button {
+	cursor: default;
+}
+
+/* Keyboard focus is always visible, in the accent, and never shows for a mouse */
+:focus {
+	outline: none;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-accent-strong);
+	outline-offset: 1px;
+}
+
+.mono-tabular {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
 }

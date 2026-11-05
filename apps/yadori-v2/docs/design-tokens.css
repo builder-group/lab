@@ -1,36 +1,15 @@
-/* Yadori design tokens. Rules for using them are in design-language.md. */
+/*
+ * Yadori design tokens, the one source of every value. `src/styles.css` imports this file and maps the names to Tailwind
+ * utilities such as `bg-panel`, `text-ink-2` and `shadow-float`. Rules for using them are in design-language.md.
+ *
+ * Colours come in three themes, each light and dark, set on the root as `data-theme` and `data-scheme`. Native is the
+ * default. Grounded and Neutral are a trial for the owner to judge, behind a development-only switch.
+ */
 
 :root {
-	/* Surfaces */
-	--color-canvas: #ffffff;
-	--color-bench: #eeeeeb;
-	--color-panel: #f7f7f5;
-	--color-control: #fdfdfc;
-	--color-track: rgb(25 25 23 / 6%);
+	color-scheme: light;
 
-	/* Lines */
-	--color-line: #dfdfda;
-	--color-line-strong: #c9c9c3;
-	--color-grid-dot: #dadad5;
-
-	/* Text */
-	--color-ink: #191917;
-	--color-ink-2: #5c5c57;
-	--color-ink-3: #7d7d77;
-	--color-on-ink: #ffffff;
-	--color-on-ink-2: #bdbdb7;
-
-	/* Selection and focus */
-	--color-proof: #2b62f0;
-	--color-proof-tint: #e7eefe;
-
-	/* Severity. Not verified has no colour of its own: it is a dashed ink ring. */
-	--color-error: #cf2e1c;
-	--color-warning: #a86f00;
-	--color-ok: #2a7f4b;
-	--color-not-verified: #5c5c57;
-
-	/* Part drawings: one base tone and one shade per material */
+	/* Part drawings: one base tone and one shade per material, the same in every theme */
 	--art-steel: #d6d6d2;
 	--art-steel-shade: #b4b4ae;
 	--art-brass: #d9b45b;
@@ -43,41 +22,36 @@
 	--art-plate-shade: #e2e2de;
 	--art-accent: #e9be2a;
 	--art-accent-shade: #c79f16;
-	--art-unknown-fill: #fafaf8;
 
-	/* Connection kinds. A pack gives a hue or `neutral`, and these fix the rest. */
+	/* Connection kinds. A pack gives a hue or `neutral`, and these fix the rest, so any pack looks like one family. */
 	--kind-line-l: 0.56;
 	--kind-line-c: 0.15;
 	--kind-tint-l: 0.955;
 	--kind-tint-c: 0.025;
 	--kind-ink-l: 0.4;
 	--kind-ink-c: 0.11;
-	--kind-neutral-line: #292929;
 
-	/* Type */
-	--font-ui: "Hanken Grotesk", system-ui, sans-serif;
-	--font-mono: "DM Mono", ui-monospace, monospace;
+	/* Type: the system font, so it reads as a Mac app */
+	--font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 	--text-micro: 10px;
+	--text-micro--line-height: 12px;
 	--text-label: 11px;
+	--text-label--line-height: 14px;
 	--text-ui: 12px;
+	--text-ui--line-height: 16px;
 	--text-body: 13px;
+	--text-body--line-height: 18px;
 	--text-read: 14px;
+	--text-read--line-height: 22px;
 	--text-title: 16px;
-	--text-value: 32px;
+	--text-title--line-height: 20px;
 	--text-head: 24px;
+	--text-head--line-height: 30px;
+	--text-value: 32px;
+	--text-value--line-height: 36px;
 	--text-display: 44px;
-	--leading-micro: 12px;
-	--leading-label: 14px;
-	--leading-ui: 16px;
-	--leading-body: 18px;
-	--leading-read: 22px;
-	--leading-title: 20px;
-	--leading-value: 36px;
-	--leading-head: 30px;
-	--leading-display: 46px;
-	--weight-regular: 400;
-	--weight-medium: 500;
-	--weight-semibold: 600;
+	--text-display--line-height: 46px;
 	--tracking-title: -0.01em;
 	--tracking-head: -0.015em;
 	--tracking-value: -0.02em;
@@ -97,20 +71,11 @@
 	--radius-sm: 5px;
 	--radius-md: 7px;
 	--radius-lg: 11px;
-	--radius-full: 999px;
-
-	/* Elevation */
-	--shadow-control:
-		0 0 0 1px rgb(25 25 23 / 9%), 0 1px 2px rgb(25 25 23 / 10%), inset 0 1px 0 #ffffff;
-	--shadow-segment: 0 0 0 1px rgb(25 25 23 / 7%), 0 1px 2px rgb(25 25 23 / 12%);
-	--shadow-float: 0 0 0 1px rgb(25 25 23 / 9%), 0 2px 6px rgb(25 25 23 / 10%);
-	--shadow-popover: 0 0 0 1px rgb(25 25 23 / 10%), 0 12px 28px rgb(25 25 23 / 18%);
-	--shadow-lifted: 0 0 0 1px rgb(25 25 23 / 12%), 0 8px 18px rgb(25 25 23 / 22%);
 
 	/* Sizes */
 	--size-title-bar: 38px;
-	--size-rail: 52px;
-	--size-left-panel: 248px;
+	--size-rail: 44px;
+	--size-left-panel: 224px;
 	--size-right-panel: 272px;
 	--size-checks-panel: 296px;
 	--size-guide-panel: 456px;
@@ -119,7 +84,7 @@
 	--size-ruler: 18px;
 	--size-control: 26px;
 	--size-row: 26px;
-	--size-tool: 36px;
+	--size-tool: 32px;
 	--size-roll: 34px;
 	--size-port: 8px;
 	--size-port-lit: 9px;
@@ -131,26 +96,248 @@
 	--ease-standard: cubic-bezier(0.3, 0, 0.2, 1);
 	--ease-roll: linear;
 	--duration-instant: 70ms;
+	--duration-dim: 90ms;
 	--duration-fast: 120ms;
 	--duration-base: 180ms;
-	--duration-slow: 280ms;
 	--duration-settle: 220ms;
-	--duration-land: 420ms;
-	--duration-dim: 90ms;
+	--duration-slow: 280ms;
 	--duration-pan: 320ms;
+	--duration-land: 420ms;
 	--duration-spring-tab: 450ms;
+}
+
+/* MARK: - Native Mac, yellow accent. The default. */
+
+:root,
+:root[data-theme='native'] {
+	/* Surfaces */
+	--color-canvas: #ffffff;
+	--color-bench: #f3f3f2;
+	--color-sidebar: rgb(232 232 231 / 80%);
+	--color-window: #dfdfde;
+	--color-panel: #f7f7f6;
+	--color-control: #ffffff;
+	--color-track: rgb(0 0 0 / 6%);
+	--color-hover: rgb(0 0 0 / 5%);
+	--color-press: rgb(0 0 0 / 9%);
+
+	/* Lines */
+	--color-line: rgb(0 0 0 / 10%);
+	--color-line-strong: rgb(0 0 0 / 20%);
+	--color-grid-dot: rgb(0 0 0 / 15%);
+
+	/* Text */
+	--color-ink: #1d1d1f;
+	--color-ink-2: #5e5e62;
+	--color-ink-3: #8a8a8e;
+	--color-on-ink: #ffffff;
+	--color-on-ink-2: #c7c7cc;
+
+	/* Accent: filled controls. Selection is what marks things on the canvas, and must hold against brass and white. */
+	--color-accent: #ffcc00;
+	--color-accent-strong: #a67c00;
+	--color-accent-tint: #fff3bf;
+	--color-on-accent: #1d1d1f;
+	--color-selection: #d69e00;
+	--color-selection-halo: rgb(255 204 0 / 34%);
+	--color-guide: #e0452f;
+
+	/* Severity. Not verified has no colour of its own: it is a dashed ink ring. */
+	--color-error: #d70015;
+	--color-warning: #b25000;
+	--color-ok: #248a3d;
+	--color-not-verified: #5e5e62;
+
+	/* Parts with no drawing */
+	--art-unknown-fill: #fafaf8;
+	--art-plain-fill: #f4f4f2;
+	--art-plain-line: rgb(0 0 0 / 18%);
+
+	/* Elevation */
+	--shadow-control: 0 0 0 0.5px rgb(0 0 0 / 14%), 0 1px 1.5px rgb(0 0 0 / 8%);
+	--shadow-segment: 0 0 0 0.5px rgb(0 0 0 / 10%), 0 1px 2px rgb(0 0 0 / 12%);
+	--shadow-float: 0 0 0 0.5px rgb(0 0 0 / 12%), 0 2px 8px rgb(0 0 0 / 10%);
+	--shadow-popover: 0 0 0 0.5px rgb(0 0 0 / 14%), 0 12px 28px rgb(0 0 0 / 18%);
+	--shadow-lifted: 0 0 0 0.5px rgb(0 0 0 / 16%), 0 8px 18px rgb(0 0 0 / 22%);
+}
+
+:root[data-scheme='dark'],
+:root[data-theme='native'][data-scheme='dark'] {
+	color-scheme: dark;
+
+	--color-canvas: #1c1c1e;
+	--color-bench: #2a2a2c;
+	--color-sidebar: rgb(46 46 48 / 78%);
+	--color-window: #161617;
+	--color-panel: #242426;
+	--color-control: #3a3a3c;
+	--color-track: rgb(255 255 255 / 8%);
+	--color-hover: rgb(255 255 255 / 7%);
+	--color-press: rgb(255 255 255 / 12%);
+
+	--color-line: rgb(255 255 255 / 10%);
+	--color-line-strong: rgb(255 255 255 / 22%);
+	--color-grid-dot: rgb(255 255 255 / 13%);
+
+	--color-ink: #f5f5f7;
+	--color-ink-2: #a8a8ad;
+	--color-ink-3: #77777c;
+	--color-on-ink: #1d1d1f;
+	--color-on-ink-2: #4a4a4e;
+
+	--color-accent: #ffd60a;
+	--color-accent-strong: #ffd60a;
+	--color-accent-tint: rgb(255 214 10 / 16%);
+	--color-on-accent: #1d1d1f;
+	--color-selection: #ffd60a;
+	--color-selection-halo: rgb(255 214 10 / 26%);
+	--color-guide: #ff6b55;
+
+	--color-error: #ff453a;
+	--color-warning: #ff9f0a;
+	--color-ok: #32d74b;
+	--color-not-verified: #a8a8ad;
+
+	--art-unknown-fill: #252527;
+	--art-plain-fill: #2c2c2e;
+	--art-plain-line: rgb(255 255 255 / 20%);
+
+	--shadow-control: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 1px 1.5px rgb(0 0 0 / 40%);
+	--shadow-segment: 0 0 0 0.5px rgb(255 255 255 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
+	--shadow-float: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 2px 8px rgb(0 0 0 / 40%);
+	--shadow-popover: 0 0 0 0.5px rgb(255 255 255 / 14%), 0 12px 28px rgb(0 0 0 / 50%);
+	--shadow-lifted: 0 0 0 0.5px rgb(255 255 255 / 16%), 0 8px 18px rgb(0 0 0 / 55%);
+}
+
+/* MARK: - Grounded natural: stone and moss */
+
+:root[data-theme='grounded'] {
+	--color-canvas: #fbfaf6;
+	--color-bench: #eceae3;
+	--color-sidebar: rgb(226 223 214 / 82%);
+	--color-window: #d6d3c9;
+	--color-panel: #f3f1ea;
+	--color-control: #fdfcf8;
+	--color-track: rgb(52 48 36 / 7%);
+	--color-hover: rgb(52 48 36 / 6%);
+	--color-press: rgb(52 48 36 / 11%);
+
+	--color-line: rgb(52 48 36 / 13%);
+	--color-line-strong: rgb(52 48 36 / 25%);
+	--color-grid-dot: rgb(52 48 36 / 17%);
+
+	--color-ink: #26241d;
+	--color-ink-2: #625f53;
+	--color-ink-3: #8c8877;
+	--color-on-ink: #fbfaf6;
+	--color-on-ink-2: #cfccbf;
+
+	--color-accent: #5f7a3c;
+	--color-accent-strong: #4d6530;
+	--color-accent-tint: #e6edd8;
+	--color-on-accent: #fbfaf6;
+	--color-selection: #5f7a3c;
+	--color-selection-halo: rgb(95 122 60 / 24%);
+	--color-guide: #b4532a;
+
+	--color-error: #b3261e;
+	--color-warning: #99600a;
+	--color-ok: #4d6530;
+	--color-not-verified: #625f53;
+
+	--art-unknown-fill: #f6f4ec;
+	--art-plain-fill: #efece3;
+	--art-plain-line: rgb(52 48 36 / 22%);
+}
+
+:root[data-theme='grounded'][data-scheme='dark'] {
+	--color-canvas: #1e1f1a;
+	--color-bench: #2a2b24;
+	--color-sidebar: rgb(44 45 37 / 82%);
+	--color-window: #151611;
+	--color-panel: #24251f;
+	--color-control: #393a31;
+	--color-track: rgb(245 243 232 / 8%);
+	--color-hover: rgb(245 243 232 / 7%);
+	--color-press: rgb(245 243 232 / 12%);
+
+	--color-line: rgb(245 243 232 / 11%);
+	--color-line-strong: rgb(245 243 232 / 22%);
+	--color-grid-dot: rgb(245 243 232 / 13%);
+
+	--color-ink: #f2f0e6;
+	--color-ink-2: #aeab9c;
+	--color-ink-3: #7c7a6c;
+	--color-on-ink: #1e1f1a;
+	--color-on-ink-2: #4d4c42;
+
+	--color-accent: #a3bf6f;
+	--color-accent-strong: #b5cf84;
+	--color-accent-tint: rgb(163 191 111 / 18%);
+	--color-on-accent: #1e1f1a;
+	--color-selection: #b5cf84;
+	--color-selection-halo: rgb(163 191 111 / 24%);
+	--color-guide: #e08a5f;
+
+	--art-unknown-fill: #26271f;
+	--art-plain-fill: #2d2e26;
+	--art-plain-line: rgb(245 243 232 / 20%);
+}
+
+/* MARK: - Neutral quiet: greys, with ink for selection */
+
+:root[data-theme='neutral'] {
+	--color-canvas: #ffffff;
+	--color-bench: #f2f2f2;
+	--color-sidebar: rgb(234 234 234 / 82%);
+	--color-window: #dedede;
+	--color-panel: #f7f7f7;
+	--color-control: #ffffff;
+
+	--color-ink: #1a1a1a;
+	--color-ink-2: #5c5c5c;
+	--color-ink-3: #8a8a8a;
+
+	--color-accent: #3a3a3c;
+	--color-accent-strong: #1a1a1a;
+	--color-accent-tint: #e8e8e8;
+	--color-on-accent: #ffffff;
+	--color-selection: #1a1a1a;
+	--color-selection-halo: rgb(0 0 0 / 12%);
+	--color-guide: #d6336c;
+}
+
+:root[data-theme='neutral'][data-scheme='dark'] {
+	--color-canvas: #1b1b1b;
+	--color-bench: #292929;
+	--color-sidebar: rgb(46 46 46 / 82%);
+	--color-window: #141414;
+	--color-panel: #232323;
+	--color-control: #383838;
+
+	--color-ink: #f4f4f4;
+	--color-ink-2: #a6a6a6;
+	--color-ink-3: #767676;
+
+	--color-accent: #d6d6d6;
+	--color-accent-strong: #f4f4f4;
+	--color-accent-tint: rgb(255 255 255 / 12%);
+	--color-on-accent: #1a1a1a;
+	--color-selection: #f4f4f4;
+	--color-selection-halo: rgb(255 255 255 / 16%);
+	--color-guide: #ff6b9d;
 }
 
 @media (prefers-reduced-motion: reduce) {
 	:root {
 		--ease-settle: linear;
+		--duration-instant: 0ms;
+		--duration-dim: 0ms;
 		--duration-fast: 0ms;
 		--duration-base: 0ms;
-		--duration-slow: 0ms;
 		--duration-settle: 0ms;
-		--duration-land: 0ms;
-		--duration-dim: 0ms;
+		--duration-slow: 0ms;
 		--duration-pan: 0ms;
-		--duration-spring-tab: 450ms;
+		--duration-land: 0ms;
 	}
 }
