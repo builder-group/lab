@@ -107,6 +107,11 @@ export class ProjectCx {
 		this.$history.set(cancelGesture(this.$history.value));
 	}
 
+	/** A person is mid-drag, so an agent's edit should wait rather than join their Undo step */
+	get isInGesture(): boolean {
+		return this.$history.value.gestureBase != null;
+	}
+
 	// MARK: - Undo
 
 	undo(): void {
@@ -156,7 +161,8 @@ export class ProjectCx {
 		return this.saveTo(null);
 	}
 
-	private async saveTo(path: string | null): Promise<TResult<boolean, THostError>> {
+	/** Saves to `path`, or asks where when it is null. False when the person cancels. */
+	async saveTo(path: string | null): Promise<TResult<boolean, THostError>> {
 		const project = this.$history.value.present;
 		const [isTextOk, textErr, text] = serializeProject(project);
 		if (!isTextOk) {
@@ -175,6 +181,16 @@ export class ProjectCx {
 	}
 
 	// MARK: - Packs
+
+	/** Reads the packs again, such as after an agent added a part */
+	async reloadPacks(): Promise<TResult<boolean, THostError>> {
+		const [isLoadOk, loadErr, loads] = await this.host.loadPacks();
+		if (!isLoadOk) {
+			return Err(loadErr);
+		}
+		this.setPackLoads(loads);
+		return Ok(true);
+	}
 
 	/** Takes what the host loaded and runs analysis again, as the rules may have changed */
 	setPackLoads(loads: TCore.PackLoad[]): void {
