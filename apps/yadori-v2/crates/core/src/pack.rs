@@ -85,6 +85,27 @@ pub struct PortKind {
     /// The name of a small glyph for this kind
     #[serde(default)]
     pub icon: Option<String>,
+    /// A colour per value of one fact on the port, for a kind whose connections differ by it, such as polarity
+    #[serde(default)]
+    pub looks_by_fact: Option<LooksByFact>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LooksByFact {
+    /// The name of the fact on the port
+    pub fact: String,
+    pub looks: BTreeMap<String, KindColour>,
+}
+
+/// `hue` in degrees, or `neutral` as `dark` or `mid`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct KindColour {
+    #[serde(default)]
+    pub hue: Option<u16>,
+    #[serde(default)]
+    pub neutral: Option<String>,
 }
 
 /// `tables/*.json`

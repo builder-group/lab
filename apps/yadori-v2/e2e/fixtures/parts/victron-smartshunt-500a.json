@@ -16,26 +16,26 @@
 		{
 			"id": "battery",
 			"name": "Battery side",
-			"kind": "dc-negative",
+			"kind": "dc-power",
 			"x": 13,
 			"y": 23,
-			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" } }
+			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" }, "polarity": { "value": "negative", "unit": null, "source": "datasheet" } }
 		},
 		{
 			"id": "system",
 			"name": "System side",
-			"kind": "dc-negative",
+			"kind": "dc-power",
 			"x": 107,
 			"y": 23,
-			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" } }
+			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" }, "polarity": { "value": "negative", "unit": null, "source": "datasheet" } }
 		},
 		{
 			"id": "supply",
 			"name": "Supply",
-			"kind": "dc-positive",
+			"kind": "dc-power",
 			"x": 36,
 			"y": 40,
-			"facts": { "voltageRange": { "value": { "min": 6.5, "max": 70 }, "unit": "V", "source": "datasheet" } }
+			"facts": { "voltageRange": { "value": { "min": 6.5, "max": 70 }, "unit": "V", "source": "datasheet" }, "polarity": { "value": "positive", "unit": null, "source": "datasheet" } }
 		},
 		{
 			"id": "ve-direct",

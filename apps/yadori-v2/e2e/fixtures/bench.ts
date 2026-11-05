@@ -312,7 +312,7 @@ export async function injectExplainedFindings(page: Page): Promise<void> {
 					sizing: {
 						status: 'suggested-with-assumptions',
 						suggested: 6,
-						minimumSafe: 4,
+						minimumSize: 4,
 						deciding: ['voltage-drop-target'],
 						perTest: [
 							{ test: 'current', size: 1.5, answer: 'sized' },

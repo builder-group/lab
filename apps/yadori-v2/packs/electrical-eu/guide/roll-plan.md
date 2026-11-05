@@ -2,7 +2,7 @@
 id: roll-plan
 title: Roll plan
 summary: Each run goes whole onto a roll, longest first, so the plan says how many rolls to buy and why.
-group: Materials
+group: About the app
 related: []
 sources: []
 ---

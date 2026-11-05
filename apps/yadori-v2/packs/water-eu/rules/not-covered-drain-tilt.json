@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Whether a drain still falls when the van is parked on a slope",
 		"standard": "Yadori, derived from gravity",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "drains"
 	},
 	"wording": {
 		"title": "Whether a drain still falls when the van is parked on a slope",

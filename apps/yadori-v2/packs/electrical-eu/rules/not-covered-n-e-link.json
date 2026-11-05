@@ -14,7 +14,8 @@
 	"params": {
 		"what": "The neutral to earth link in inverter mode, which sits inside the device",
 		"standard": "Victron Wiring Unlimited pp.62-65 and the inverter's manual",
-		"domain": "ac-power"
+		"domain": "ac-power",
+		"guideId": "earthing"
 	},
 	"wording": {
 		"title": "The neutral to earth link in inverter mode, which sits inside the device",

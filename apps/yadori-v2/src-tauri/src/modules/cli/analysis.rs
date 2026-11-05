@@ -159,7 +159,7 @@ fn print_materials(materials: &Materials) {
 mod tests {
     use super::*;
 
-    const SAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/sample-van.yadori");
+    const SAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/example-van.yadori");
 
     fn strings(items: &[&str]) -> Vec<String> {
         return items.iter().map(ToString::to_string).collect();

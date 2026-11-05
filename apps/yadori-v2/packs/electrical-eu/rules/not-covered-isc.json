@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Real lithium fault current: most makers publish none, so interrupt rating often stays not verified",
 		"standard": "IEC 61660-1 (not read); ask the battery maker",
-		"domain": "dc-power"
+		"domain": "dc-power",
+		"guideId": "interrupt-rating"
 	},
 	"wording": {
 		"title": "Real lithium fault current: most makers publish none, so interrupt rating often stays not verified",

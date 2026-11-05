@@ -3,6 +3,13 @@ import { useProjectCx } from '@/modules/project';
 import { useShellCx } from '@/modules/shell';
 import { CanvasCx } from './CanvasCx';
 
+declare global {
+	interface Window {
+		/** The canvas, for end-to-end tests. Only set in development. */
+		__yadoriCanvas: CanvasCx;
+	}
+}
+
 const CanvasCxContext = React.createContext<CanvasCx | null>(null);
 
 /** One editor for the whole window, so panels and the canvas share one selection */
@@ -14,7 +21,7 @@ export const CanvasProvider: React.FC<{ children: React.ReactNode }> = (props) =
 
 	React.useEffect(() => {
 		if (import.meta.env.DEV) {
-			(window as unknown as { __yadoriCanvas: CanvasCx }).__yadoriCanvas = cx;
+			window.__yadoriCanvas = cx;
 		}
 		return cx.mount();
 	}, [cx]);

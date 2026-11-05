@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Crimps, torque, cable supports, chafe protection and strain relief",
 		"standard": "EN 1648-2, the part makers' manuals",
-		"domain": "dc-power"
+		"domain": "dc-power",
+		"guideId": "qualified-check"
 	},
 	"wording": {
 		"title": "Crimps, torque, cable supports, chafe protection and strain relief",

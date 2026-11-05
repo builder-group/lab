@@ -289,7 +289,7 @@ mod tests {
         return reply.content[0]["text"].as_str().unwrap();
     }
 
-    const SAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/sample-van.yadori");
+    const SAMPLE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/example-van.yadori");
 
     #[test]
     fn with_the_app_closed_the_tools_that_need_it_say_so_clearly() {
@@ -307,7 +307,7 @@ mod tests {
         assert!(text(&guide).contains("# "));
         let found = closed().call(None, "search_catalog", json!({ "query": "battery" }));
         assert!(!found.is_error);
-        assert!(text(&found).contains("core-sample/battery"));
+        assert!(text(&found).contains("electrical-eu/"));
     }
 
     #[test]

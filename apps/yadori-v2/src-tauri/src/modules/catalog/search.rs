@@ -134,7 +134,7 @@ mod tests {
     use yadori_core::PackLoadOrigin;
 
     fn packs() -> Vec<Pack> {
-        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../packs/core-sample");
+        let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/core/tests/packs/core-sample");
         return vec![load_folder(PackLoadOrigin::Bundled, &folder).pack.unwrap()];
     }
 

@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn a_project_with_an_open_error_exits_with_one_and_the_sample_with_none_exits_with_zero() {
-        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/sample-van.yadori");
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/example-van.yadori");
         assert_eq!(run(&[file, "--json"]), 0);
 
         // A run longer than any roll of its material is an error whatever the domain

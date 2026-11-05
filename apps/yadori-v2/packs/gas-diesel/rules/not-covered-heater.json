@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Diesel heater fuel lines, exhaust routing and air intake",
 		"standard": "The heater maker's installation manual",
-		"domain": "diesel"
+		"domain": "diesel",
+		"guideId": "diesel-heater"
 	},
 	"wording": {
 		"title": "Diesel heater fuel lines, exhaust routing and air intake",

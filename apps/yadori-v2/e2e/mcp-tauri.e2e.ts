@@ -84,7 +84,7 @@ test('should serve the open desktop app over its own socket', async () => {
 		// MARK: - An edit, its Undo, and its Redo in the real window
 		const edit = await client.json('run_command', {
 			label: 'Add the battery',
-			commands: [{ name: 'catalog.add', input: { partId: 'core-sample/battery', id: 'battery', place: { id: 'battery-1', x: 100, y: 100 } } }]
+			commands: [{ name: 'catalog.add', input: { partId: 'electrical-eu/victron-lifepo4-12-100-smart', id: 'battery', place: { id: 'battery-1', x: 100, y: 100 } } }]
 		});
 		expect(edit.changed.placements.added).toEqual(['battery-1']);
 		expect((await client.json('get_state')).project.counts.placements).toBe(1);

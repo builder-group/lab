@@ -92,7 +92,7 @@ Ib = P / (η × Vmin)
 
 ## Worked example
 
-A DC-DC charger takes {{power}} at {{efficiency}} efficiency and keeps running down to {{lowVoltage}}.
+A device takes {{power}} at {{efficiency}} efficiency and keeps running down to {{lowVoltage}}.
 
 ```formula
 Ib = {{power}} / ({{efficiency}} × {{lowVoltage}}) = {{designCurrent}}

@@ -113,10 +113,20 @@ export type CurrencyTotal = {
 	bought: number,
 };
 
+/**
+ *  `on` goes through `scenario.on`, for what's turned on or made available. `open` goes through `scenario.open`, for what
+ *  breaks a connection when opened.
+ */
+export type DeviceControl = "on" | "open";
+
 export type DeviceState = {
 	placementId: PlacementId,
 	behaviourType: string,
 	state: string,
+	/**  How a person operates it in a scenario, or null when they can't */
+	control: DeviceControl | null,
+	/**  It acted on its own and has to be dealt with, such as a blown fuse */
+	hasActed: boolean,
 };
 
 /**  A family of connections, such as a communication bus or a diesel line */
@@ -221,6 +231,12 @@ export type Joint = {
 
 export type JointId = string;
 
+/**  `hue` in degrees, or `neutral` as `dark` or `mid` */
+export type KindColour = {
+	hue?: number | null,
+	neutral?: string | null,
+};
+
 export type KnownFact<T> = {
 	value: T,
 	unit: string | null,
@@ -232,6 +248,12 @@ export type LengthStatus = "drawn" | "confirmed";
 export type Link = {
 	title: string,
 	url: string,
+};
+
+export type LooksByFact = {
+	/**  The name of the fact on the port */
+	fact: string,
+	looks: { [key in string]: KindColour },
 };
 
 /**  What you draw with. `kind` is open, such as `cable` or `hose`. */
@@ -296,6 +318,8 @@ export type NotCovered = {
 	what: string,
 	standard: string,
 	domain: DomainId | null,
+	/**  The Guide article on it, when there is one */
+	guideId: string | null,
 	source: Source,
 };
 
@@ -481,6 +505,8 @@ export type PortKind = {
 	pattern?: string | null,
 	/**  The name of a small glyph for this kind */
 	icon?: string | null,
+	/**  A colour per value of one fact on the port, for a kind whose connections differ by it, such as polarity */
+	looksByFact?: LooksByFact | null,
 };
 
 export type PortKindId = string;
@@ -611,6 +637,8 @@ export type RunReading = {
 	runId: RunId,
 	name: string,
 	value: Fact<FactValue>,
+	/**  This reading is what travels along the connection, such as a current, so the canvas animates by it */
+	isMoving: boolean,
 	/**  It rests on something unknown, so it's an estimate. A known reading of a solved network is otherwise exact to the model. */
 	isEstimate: boolean,
 };

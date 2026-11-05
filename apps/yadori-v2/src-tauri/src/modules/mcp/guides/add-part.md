@@ -38,8 +38,8 @@ If the part needs a kind of connection no pack has, such as a bus or a fuel line
 	"image": null,
 	"referenceImage": "https://example.com/photo.jpg",
 	"ports": [
-		{ "id": "in", "name": "In", "kind": "dc-positive", "x": 8, "y": 20, "facts": { "studSize": { "value": "M8", "unit": null, "source": "datasheet" } } },
-		{ "id": "out", "name": "Out", "kind": "dc-positive", "x": 52, "y": 20, "facts": { "studSize": null } }
+		{ "id": "in", "name": "In", "kind": "dc-power", "x": 8, "y": 20, "facts": { "polarity": { "value": "positive", "unit": null, "source": "datasheet" }, "studSize": { "value": "M8", "unit": null, "source": "datasheet" } } },
+		{ "id": "out", "name": "Out", "kind": "dc-power", "x": 52, "y": 20, "facts": { "polarity": { "value": "positive", "unit": null, "source": "datasheet" }, "studSize": null } }
 	],
 	"behaviours": [],
 	"material": null,

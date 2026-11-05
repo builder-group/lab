@@ -294,7 +294,7 @@ export const OutLink: React.FC<{ href: string; children: React.ReactNode; classN
 /** A source: its title, with a link when there is one, and how much of it was read when that's not the whole thing */
 export const SourceLine: React.FC<{ source: TSourceView }> = (props) => {
 	const { source } = props;
-	const notes = [source.date?.slice(0, 4), readingNote(source.reading), accessNote(source.access)].filter((note) => note != null);
+	const notes = [source.date?.slice(0, 4), readingNote(source.reading ?? null), accessNote(source.access)].filter((note) => note != null);
 
 	return (
 		<div className="text-ui text-ink-2">

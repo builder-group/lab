@@ -286,6 +286,8 @@ const Pin: React.FC<TPinProps> = (props) => {
 	const minPixels = finding.severity === 'not-verified' ? 28 : 0;
 	const ref = useLabel(`pin:${pinKey}`, spot.x, spot.y, spot.width, minPixels);
 	const isPill = finding.severity !== 'not-verified' || isHovered || isExpanded || isOpen;
+	// A roll in hand presses on ports, so a pin never gets in its way
+	const isHolding = useFeatureState(cx.$heldMaterial) !== undefined;
 
 	return (
 		<div
@@ -295,7 +297,8 @@ const Pin: React.FC<TPinProps> = (props) => {
 			<button
 				aria-label={finding.title}
 				className={cn(
-					'pointer-events-auto flex h-[18px] max-w-44 -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full text-micro font-medium transition-shadow [transition-duration:var(--duration-fast)]',
+					'flex h-[18px] max-w-44 -translate-y-full translate-x-0.5 items-center gap-1 rounded-full text-micro font-medium transition-shadow [transition-duration:var(--duration-fast)]',
+					isHolding ? 'pointer-events-none' : 'pointer-events-auto',
 					isPill ? 'bg-control text-ink shadow-float pr-2 pl-1.5' : 'bg-control shadow-control w-[18px] justify-center',
 					isOpen ? 'outline-accent-strong outline-2' : null
 				)}

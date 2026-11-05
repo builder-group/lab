@@ -2,7 +2,7 @@
 
 A pack is a versioned folder of catalog parts, drawings, port kinds, tables, rules and Guide articles. Everything in it is data, so a pack adds parts, kinds of connection and rules without a code change. This page is for people and agents writing one.
 
-`yadori pack validate <folder>` checks a pack. It reports every problem at once, each with a named code and a path. `packs/core-sample` is a working example. To add one part to your own pack, use `yadori part import` or an agent's `add_part`: see [agents.md](agents.md).
+`yadori pack validate <folder>` checks a pack. It reports every problem at once, each with a named code and a path. `packs/water-eu` is a small working example. To add one part to your own pack, use `yadori part import` or an agent's `add_part`: see [agents.md](agents.md).
 
 ```txt
 my-pack/

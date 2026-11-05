@@ -125,15 +125,15 @@ mod tests {
     }
 
     #[test]
-    fn loads_the_bundled_sample_pack_through_validation() {
+    fn loads_the_bundled_packs_through_validation() {
         let folders = PackFolders {
             bundled: Some(app_root().join("packs")),
             user: None,
         };
         let loads = load_all(&folders);
-        let sample = loads.iter().find(|load| load.location.ends_with("core-sample")).unwrap();
-        assert_eq!(sample.issues, []);
-        assert_eq!(sample.pack.as_ref().unwrap().parts.len(), 2);
+        let electrical = loads.iter().find(|load| load.location.ends_with("electrical-eu")).unwrap();
+        assert_eq!(electrical.issues, []);
+        assert!(!electrical.pack.as_ref().unwrap().parts.is_empty());
     }
 
     #[test]

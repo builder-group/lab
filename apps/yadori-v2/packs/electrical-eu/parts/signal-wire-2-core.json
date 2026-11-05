@@ -14,7 +14,10 @@
 	"behaviours": [],
 	"material": {
 		"kind": "communication-cable",
-		"rollLengths": [],
+		"rollLengths": [
+			10,
+			25
+		],
 		"facts": {
 			"connector": {
 				"value": "stripped ends",
@@ -27,6 +30,11 @@
 				],
 				"unit": null,
 				"source": "catalog"
+			},
+			"rollLengthsBasis": {
+				"value": "Assumed for a van build. No seller's length was confirmed.",
+				"unit": null,
+				"source": "roll-lengths"
 			}
 		}
 	},
@@ -37,6 +45,12 @@
 			"title": "Named by its connector. No product or lengths are confirmed.",
 			"link": null,
 			"date": "2026-11-05",
+			"access": "public"
+		},
+		"roll-lengths": {
+			"title": "Assumed for a van build. No seller's length was confirmed.",
+			"link": null,
+			"date": "2026-11-06",
 			"access": "public"
 		}
 	}

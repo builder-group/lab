@@ -5,8 +5,8 @@ function fact<T>(value: T, unit: string | null = null): TCore.KnownFact<T> {
 	return { value, unit, source: null };
 }
 
-function port(id: string, kind: string, x: number, y: number): TCore.Port {
-	return { id, name: id, kind, x, y, facts: {} };
+function port(id: string, kind: string, x: number, y: number, polarity?: string): TCore.Port {
+	return { id, name: id, kind, x, y, facts: polarity != null ? { polarity: fact(polarity) } : {} };
 }
 
 function part(id: string, name: string, size: [number, number] | null, ports: TCore.Port[], extra: Partial<TCore.PartDefinition> = {}): TCore.PartDefinition {
@@ -32,21 +32,21 @@ function part(id: string, name: string, size: [number, number] | null, ports: TC
 	};
 }
 
-/** Parts for canvas tests. The kinds are the sample pack's, plus one no pack knows, which connects only to itself. */
+/** Parts for canvas tests. The kinds are the bundled packs', plus one no pack knows, which connects only to itself. */
 export const TEST_PARTS = {
-	battery: part('test/battery', 'Battery', [300, 200], [port('positive', 'dc-positive', 250, 0), port('negative', 'dc-negative', 50, 0)]),
-	busbar: part('test/busbar', 'Busbar', [150, 40], [port('a', 'dc-positive', 0, 20), port('b', 'dc-positive', 150, 20)]),
-	fuse: part('test/fuse', 'Fuse', [40, 20], [port('in', 'dc-positive', 0, 10), port('out', 'dc-positive', 40, 10)]),
-	lamp: part('test/lamp', 'Lamp', [120, 60], [port('plus', 'dc-positive', 0, 30), port('minus', 'dc-negative', 120, 30)]),
-	pump: part('test/pump', 'Pump', [160, 100], [port('in', 'fresh-water', 0, 50), port('out', 'fresh-water', 160, 50), port('power', 'dc-positive', 80, 0)]),
-	mystery: part('test/mystery', 'Mystery box', null, [port('one', 'dc-positive', 0, 10), port('two', 'dc-positive', 10, 10)]),
+	battery: part('test/battery', 'Battery', [300, 200], [port('positive', 'dc-power', 250, 0, 'positive'), port('negative', 'dc-power', 50, 0, 'negative')]),
+	busbar: part('test/busbar', 'Busbar', [150, 40], [port('a', 'dc-power', 0, 20, 'positive'), port('b', 'dc-power', 150, 20, 'positive')]),
+	fuse: part('test/fuse', 'Fuse', [40, 20], [port('in', 'dc-power', 0, 10, 'positive'), port('out', 'dc-power', 40, 10, 'positive')]),
+	lamp: part('test/lamp', 'Lamp', [120, 60], [port('plus', 'dc-power', 0, 30, 'positive'), port('minus', 'dc-power', 120, 30, 'negative')]),
+	pump: part('test/pump', 'Pump', [160, 100], [port('in', 'fresh-water', 0, 50), port('out', 'fresh-water', 160, 50), port('power', 'dc-power', 80, 0, 'positive')]),
+	mystery: part('test/mystery', 'Mystery box', null, [port('one', 'dc-power', 0, 10), port('two', 'dc-power', 10, 10)]),
 	cable: part('test/cable', 'Cable 6 mm², red', null, [], {
 		unit: 'm',
 		material: { kind: 'cable', rollLengths: [2], facts: { hue: fact(28), outerDiameter: fact(7, 'mm') } }
 	}),
 	hose: part('test/hose', 'Hose 12 mm', null, [], {
 		unit: 'm',
-		material: { kind: 'hose', rollLengths: [10], facts: { hue: fact(235), pattern: fact('hollow'), outerDiameter: fact(16, 'mm'), portKinds: fact(['fresh-water']) } }
+		material: { kind: 'hose', rollLengths: [10], facts: { hue: fact(235), pattern: fact('hollow'), outerDiameter: fact(16, 'mm'), carries: fact(['fresh-water']) } }
 	})
 } as const;
 

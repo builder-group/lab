@@ -14,7 +14,8 @@
 	"params": {
 		"what": "The rest of the caravan installation standard: wiring systems, sockets, the supply notice",
 		"standard": "IEC 60364-7-721 / DIN VDE 0100-721 (paid, only a preview read)",
-		"domain": "ac-power"
+		"domain": "ac-power",
+		"guideId": "paid-standards"
 	},
 	"wording": {
 		"title": "The rest of the caravan installation standard: wiring systems, sockets, the supply notice",

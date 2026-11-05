@@ -27,7 +27,7 @@ export interface TSizingTest {
 
 export interface TSizingView {
 	suggested: string | null;
-	minimumSafe: string | null;
+	minimumSize: string | null;
 	/** Why there is no size, when there isn't one */
 	reason: string | null;
 	perTest: TSizingTest[];
@@ -73,6 +73,7 @@ export interface TNotCovered {
 	what: string;
 	standard: string | null;
 	domain: string | null;
+	guideId: string | null;
 	source: TSourceView | null;
 }
 
@@ -127,7 +128,7 @@ function sizingView(sizing: TCore.CircuitSizing | null, unit: string | null): TS
 	}
 	return {
 		suggested: sizeText(sizing.suggested, unit),
-		minimumSafe: sizeText(sizing.minimumSafe, unit),
+		minimumSize: sizeText(sizing.minimumSize, unit),
 		reason: sizing.reason,
 		perTest: sizing.perTest.map((test) => ({
 			label: humanise(test.test),

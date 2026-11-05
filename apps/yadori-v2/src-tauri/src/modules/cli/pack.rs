@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn validates_the_sample_pack() {
-        assert_eq!(run(&["validate", concat!(env!("CARGO_MANIFEST_DIR"), "/../packs/core-sample")]), 0);
+        assert_eq!(run(&["validate", concat!(env!("CARGO_MANIFEST_DIR"), "/../crates/core/tests/packs/core-sample")]), 0);
     }
 
     #[test]
@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn the_strict_check_rejects_writing_in_a_drawing_the_core_lets_through() {
-        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../packs/core-sample");
+        let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../crates/core/tests/packs/core-sample");
         let copy = std::env::temp_dir().join(format!("yadori-pack-strict-{}", std::process::id()));
         for folder in ["parts", "art", "rules"] {
             std::fs::create_dir_all(copy.join(folder)).unwrap();

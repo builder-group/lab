@@ -24,7 +24,7 @@ export function loadPackFolder(folder: string): TCore.Pack {
 	return pack;
 }
 
-export const samplePack = (): TCore.Pack => loadPackFolder('packs/core-sample');
+export const samplePack = (): TCore.Pack => loadPackFolder('crates/core/tests/packs/core-sample');
 export const canBusPack = (): TCore.Pack => loadPackFolder('crates/core/tests/packs/can-bus');
 
 export function partOf(pack: TCore.Pack, id: string): TCore.PartDefinition {

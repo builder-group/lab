@@ -487,7 +487,7 @@ mod tests {
             "body": { "width": { "value": 120, "unit": "mm", "source": "sheet" }, "height": { "value": 46, "unit": "mm", "source": "sheet" }, "depth": null },
             "image": null,
             "referenceImage": "https://example.com/shunt.jpg",
-            "ports": [{ "id": "battery", "name": "Battery", "kind": "dc-negative", "x": 10, "y": 23, "facts": {} }],
+            "ports": [{ "id": "battery", "name": "Battery", "kind": "dc-power", "x": 10, "y": 23, "facts": {} }],
             "behaviours": [],
             "material": null,
             "price": null,
@@ -522,7 +522,7 @@ mod tests {
         assert_eq!(load.issues, []);
         let pack = load.pack.unwrap();
         assert_eq!(pack.parts[0].art.as_deref(), Some("art/test-shunt.svg"));
-        assert_eq!(pack.manifest.requires[0].as_str(), "core-sample");
+        assert_eq!(pack.manifest.requires[0].as_str(), "electrical-eu");
         assert!(pack.art.contains_key("art/test-shunt.svg"));
         assert!(!user.join(format!(".{USER_PACK_ID}.lock")).exists());
         fs::remove_dir_all(user).unwrap();
@@ -555,7 +555,7 @@ mod tests {
         assert_eq!(found.iter().filter(|code| **code == "unknown-port-kind").count(), 1);
         assert_eq!(found.iter().filter(|code| **code == "art-view-box-mismatch").count(), 1);
         let kind_issue = rejected.issues.iter().find(|issue| issue.code == "unknown-port-kind").unwrap();
-        assert!(kind_issue.fix.as_deref().unwrap().contains("dc-positive"));
+        assert!(kind_issue.fix.as_deref().unwrap().contains("dc-power"));
         assert_eq!(fs::read_dir(&user).unwrap().count(), 0);
         fs::remove_dir_all(user).unwrap();
     }

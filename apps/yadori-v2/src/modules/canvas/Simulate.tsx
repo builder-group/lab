@@ -110,7 +110,7 @@ export const SimulateValues: React.FC = () => {
 				if (operation == null) {
 					return [];
 				}
-				const isOn = operation === 'on' ? project.scenario.on.includes(item.id) : !project.scenario.open.includes(item.id);
+				const isOn = operation === 'on' ? project.scenario.on.includes(item.id) : !(project.scenario.open ?? []).includes(item.id);
 				return [<LoadSwitch id={item.id} isOn={isOn} key={item.id} operation={operation} x={item.placement.x * camera.zoom + camera.x} y={item.placement.y * camera.zoom + camera.y} />];
 			})}
 		</div>

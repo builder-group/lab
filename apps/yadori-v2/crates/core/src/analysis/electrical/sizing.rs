@@ -647,14 +647,19 @@ impl Conditions<'_> {
         return Some((self.ambient + (self.max_temperature - self.ambient) * (self.ivd / iz).powi(2)).min(self.max_temperature));
     }
 
+    /// The cable's resistance at this temperature, in mΩ per metre
+    pub fn resistance_at(&self, area: f64, temperature: f64) -> Option<f64> {
+        return Some(self.data.resistance_20(area)? * (1.0 + ALPHA * (temperature - 20.0)));
+    }
+
     pub fn voltage_drop(&self, area: f64, parallel: u32) -> Option<f64> {
         let theta = self.conductor_temperature(area, parallel)?;
-        let r = self.data.resistance_20(area)? * (1.0 + ALPHA * (theta - 20.0));
+        let r = self.resistance_at(area, theta)?;
         return Some(self.ivd * (2.0 * self.length? * r / f64::from(parallel) + self.contacts) / 1000.0);
     }
 
     pub fn far_end_current(&self, area: f64, voltage: f64) -> Option<f64> {
-        let r = self.data.resistance_20(area)? * (1.0 + ALPHA * (self.max_temperature - 20.0));
+        let r = self.resistance_at(area, self.max_temperature)?;
         return Some(voltage / (2.0 * self.length? * r / 1000.0));
     }
 

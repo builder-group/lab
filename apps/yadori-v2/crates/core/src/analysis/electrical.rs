@@ -390,6 +390,23 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
     }
 }
 
+/// What a design current came from, when a device's power set it: the figures in `Ib = P / (efficiency × lowest voltage)`
+fn design_current_inputs(circuit: &Circuit, model: &Model) -> Vec<WorkingValue> {
+    let Some((device, _)) = circuit.device else {
+        return Vec::new();
+    };
+    let facts = model.devices[device].facts;
+    let power = known::<Watts>(facts, "ratedPower").or_else(|| known::<Watts>(facts, "continuousPower")).or_else(|| known::<Watts>(facts, "maxPower"));
+    let (Some(power), Some(ib), Some(ivd), Some(nominal), None) = (power, circuit.ib, circuit.ivd, circuit.nominal, known::<Amps>(facts, "ratedCurrent")) else {
+        return Vec::new();
+    };
+    if ib <= 0.0 || ivd <= 0.0 || nominal <= 0.0 {
+        return Vec::new();
+    }
+    let efficiency = power / (ivd * nominal);
+    return vec![WorkingValue::number("power", power, Watts::UNIT), WorkingValue::number("efficiency", efficiency, "x"), WorkingValue::number("lowest voltage", power / (ib * efficiency), Volts::UNIT)];
+}
+
 fn write_suggestions(rule: &Rule, circuit: &Circuit, model: &Model, suggestions: &mut Vec<Suggestion>) {
     let sizing = &circuit.sizing;
     let is_hand_picked = circuit.area.is_some();
@@ -409,8 +426,12 @@ fn write_suggestions(rule: &Rule, circuit: &Circuit, model: &Model, suggestions:
         inputs.push(WorkingValue::number("system voltage", nominal, Volts::UNIT));
     }
     inputs.push(WorkingValue::text("circuit type", circuit.class.id()));
+    inputs.extend(design_current_inputs(circuit, model));
 
-    let numbers: Vec<WorkingValue> = sizing.per_test.iter().filter_map(|entry| Some(WorkingValue::number(entry.test.id(), entry.size?.0, SquareMillimetres::UNIT))).collect();
+    let mut numbers: Vec<WorkingValue> = sizing.per_test.iter().filter_map(|entry| Some(WorkingValue::number(entry.test.id(), entry.size?.0, SquareMillimetres::UNIT))).collect();
+    if let Some(fuse) = sizing.fuse.as_ref() {
+        numbers.push(WorkingValue::number("fuse", fuse.rating.0, Amps::UNIT));
+    }
     let formula = values.and_then(|values| {
         let drop = values.voltage_drop?;
         return Some(format!("Iz = {} A at fT {:.3} and fG {:.2}; ΔV = {:.3} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));

@@ -210,7 +210,7 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "check",
-            "The checks on the project, each with its explanation, working (inputs, method, numbers) and source. Not verified means something is unknown and is never a pass. No finding is never a statement that the system is safe.",
+            "The checks on the project, each with its summary, working (inputs, method, numbers) and source. Not verified means something is unknown and is never a pass. No finding is never a statement that the system is safe.",
             json!({
                 "file": { "type": "string", "description": FILE_ARGUMENT },
                 "severity": { "type": "array", "items": { "type": "string", "enum": ["error", "warning", "not-verified", "info"] } },

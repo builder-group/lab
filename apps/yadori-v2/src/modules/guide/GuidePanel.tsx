@@ -170,6 +170,17 @@ function useProjectWorking(article: TGuideArticle): { about: string; working: TW
 			return { about: runId != null ? connectionName(document, runId) : finding.title, working: finding.working };
 		}
 	}
+	// An article on a method many results use, such as the design current: the first result that has all its numbers
+	const names = Object.values(article.placeholders).map((placeholder) => placeholder.working);
+	if (names.length > 0) {
+		for (const raw of analysis?.suggestions ?? []) {
+			const suggestion = suggestionView(raw);
+			const values = [...suggestion.working.inputs, ...suggestion.working.numbers, ...(suggestion.working.deciding != null ? [suggestion.working.deciding] : [])];
+			if (names.every((name) => values.some((value) => value.name === name && value.value != null))) {
+				return { about: suggestion.runId != null ? connectionName(document, suggestion.runId) : '', working: suggestion.working };
+			}
+		}
+	}
 	return null;
 }
 

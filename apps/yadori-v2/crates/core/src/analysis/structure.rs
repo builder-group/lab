@@ -193,7 +193,10 @@ impl CheckType for DomainNotice {
             method: "No analysis module checks these connections, so nothing about them is verified.".to_string(),
             ..Working::default()
         };
-        findings.push(Finding::of_rule(rule, "notice", Severity::NotVerified, render(&rule.wording.explanation, &[("domains", in_use.join(" and "))]), working));
+        let mut finding = Finding::of_rule(rule, "notice", Severity::NotVerified, render(&rule.wording.explanation, &[("domains", in_use.join(" and "))]), working);
+        // This one says what isn't looked at, so its title stands as written
+        finding.title = rule.wording.title.clone();
+        findings.push(finding);
     }
 }
 
@@ -226,6 +229,7 @@ pub fn not_covered(cx: &AnalysisContext) -> Vec<NotCovered> {
                 what: text("what").unwrap_or_default(),
                 standard: text("standard").unwrap_or_default(),
                 domain,
+                guide_id: text("guideId"),
                 source: rule.source.clone(),
             });
         }

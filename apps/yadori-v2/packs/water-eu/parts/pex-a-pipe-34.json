@@ -14,7 +14,10 @@
 	"behaviours": [],
 	"material": {
 		"kind": "hose",
-		"rollLengths": [],
+		"rollLengths": [
+			15,
+			30
+		],
 		"facts": {
 			"system": {
 				"value": "PEX-A expansion",
@@ -30,14 +33,17 @@
 			},
 			"carries": {
 				"value": [
-					"fluid-fresh",
-					"fluid-hot",
-					"fluid-mixed"
+					"water"
 				],
 				"unit": null,
 				"source": "owner"
 			},
-			"ratings": null
+			"ratings": null,
+			"rollLengthsBasis": {
+				"value": "Assumed from 50 and 100 ft coils. No seller's length was confirmed.",
+				"unit": null,
+				"source": "roll-lengths"
+			}
 		}
 	},
 	"price": null,
@@ -48,6 +54,12 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"roll-lengths": {
+			"title": "Assumed from 50 and 100 ft coils. No seller's length was confirmed.",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
 		}
 	}
 }

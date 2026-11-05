@@ -5,7 +5,7 @@ import { boxesTouch, unionBox, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
 import { partShape, placementPoint } from './geometry';
 import { frameHandles } from './gestures';
-import { portLook } from './looks';
+import { materialPortKinds, portLook } from './looks';
 import { routePath } from './routes';
 import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, portKey, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
 
@@ -445,8 +445,8 @@ const Ports: React.FC = () => {
 };
 
 function portFitsHeld(roll: { definition: TCore.PartDefinition | null }, kind: string): boolean {
-	const value = roll.definition?.material?.facts?.['portKinds']?.value;
-	return !Array.isArray(value) || value.includes(kind);
+	const kinds = materialPortKinds(roll.definition);
+	return kinds == null || kinds.includes(kind);
 }
 
 const PortDot: React.FC<TPortDotProps> = (props) => {

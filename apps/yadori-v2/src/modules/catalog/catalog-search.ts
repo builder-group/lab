@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { formatFactValue, formatMetres, formatSize, formatUnit, humanise } from '@/modules/inspector/format';
+import { formatFactValue, formatSize, formatUnit, humanise } from '@/modules/inspector/format';
 import { catalogParts } from '@/modules/project';
 
 export interface TCatalogEntry {
@@ -43,8 +43,8 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 export function keySpec(part: TCore.PartDefinition): string | null {
 	if (part.material != null) {
 		const firstFact = Object.values(part.material.facts ?? {}).find((fact) => fact != null && typeof fact.value !== 'object');
-		const roll = part.material.rollLengths?.[0];
-		const pieces = [firstFact != null ? formatFactValue(firstFact.value, firstFact.unit) : null, roll != null ? `${formatMetres(roll)} roll` : part.unit !== 'piece' ? `by the ${formatUnit(part.unit)}` : null];
+		const rolls = part.material.rollLengths ?? [];
+		const pieces = [firstFact != null ? formatFactValue(firstFact.value, firstFact.unit) : null, rolls.length > 0 ? `${rolls.join(' or ')} m roll` : part.unit !== 'piece' ? `by the ${formatUnit(part.unit)}` : null];
 		const text = pieces.filter((piece) => piece != null).join(', ');
 		return text !== '' ? text : null;
 	}

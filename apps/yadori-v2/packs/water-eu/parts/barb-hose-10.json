@@ -14,7 +14,10 @@
 	"behaviours": [],
 	"material": {
 		"kind": "hose",
-		"rollLengths": [],
+		"rollLengths": [
+			10,
+			25
+		],
 		"facts": {
 			"innerDiameter": {
 				"value": 10,
@@ -34,13 +37,17 @@
 			},
 			"carries": {
 				"value": [
-					"fluid-fresh",
-					"fluid-hot"
+					"water"
 				],
 				"unit": null,
 				"source": "catalog"
 			},
-			"ratings": null
+			"ratings": null,
+			"rollLengthsBasis": {
+				"value": "Assumed for a van build. No seller's length was confirmed.",
+				"unit": null,
+				"source": "roll-lengths"
+			}
 		}
 	},
 	"price": null,
@@ -50,6 +57,12 @@
 			"title": "Named by its bore, which the barbs on these parts take. No product is confirmed.",
 			"link": null,
 			"date": "2026-11-05",
+			"access": "public"
+		},
+		"roll-lengths": {
+			"title": "Assumed for a van build. No seller's length was confirmed.",
+			"link": null,
+			"date": "2026-11-06",
 			"access": "public"
 		}
 	}

@@ -467,7 +467,7 @@ mod tests {
     use yadori_core::parse_project;
 
     fn sample() -> Project {
-        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures/sample-van.yadori");
+        let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures/example-van.yadori");
         return parse_project(&std::fs::read_to_string(file).unwrap()).unwrap();
     }
 

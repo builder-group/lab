@@ -24,7 +24,24 @@
 			"connectsTo": [
 				"dc-power",
 				"chassis-earth"
-			]
+			],
+			"neutral": "mid",
+			"pattern": "solid",
+			"icon": "bolt",
+			"looksByFact": {
+				"fact": "polarity",
+				"looks": {
+					"positive": {
+						"hue": 28
+					},
+					"negative": {
+						"neutral": "dark"
+					},
+					"earth": {
+						"hue": 125
+					}
+				}
+			}
 		},
 		{
 			"id": "ac-power",
@@ -33,7 +50,24 @@
 			"connectsTo": [
 				"ac-power",
 				"chassis-earth"
-			]
+			],
+			"hue": 55,
+			"pattern": "solid",
+			"icon": "wave",
+			"looksByFact": {
+				"fact": "polarity",
+				"looks": {
+					"line": {
+						"hue": 55
+					},
+					"neutral": {
+						"hue": 235
+					},
+					"earth": {
+						"hue": 125
+					}
+				}
+			}
 		},
 		{
 			"id": "chassis-earth",
@@ -41,7 +75,10 @@
 			"domain": "dc-power",
 			"connectsTo": [
 				"chassis-earth"
-			]
+			],
+			"hue": 125,
+			"pattern": "solid",
+			"icon": "earth"
 		},
 		{
 			"id": "ve-direct",
@@ -49,7 +86,10 @@
 			"domain": "communication",
 			"connectsTo": [
 				"ve-direct"
-			]
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
 		},
 		{
 			"id": "ve-can",
@@ -57,7 +97,10 @@
 			"domain": "communication",
 			"connectsTo": [
 				"ve-can"
-			]
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
 		},
 		{
 			"id": "ve-bus",
@@ -65,7 +108,10 @@
 			"domain": "communication",
 			"connectsTo": [
 				"ve-bus"
-			]
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
 		},
 		{
 			"id": "can-bus",
@@ -73,7 +119,10 @@
 			"domain": "communication",
 			"connectsTo": [
 				"can-bus"
-			]
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
 		},
 		{
 			"id": "signal-wire",
@@ -81,7 +130,10 @@
 			"domain": "communication",
 			"connectsTo": [
 				"signal-wire"
-			]
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
 		},
 		{
 			"id": "usb",
@@ -89,7 +141,10 @@
 			"domain": "communication",
 			"connectsTo": [
 				"usb"
-			]
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
 		},
 		{
 			"id": "ethernet",
@@ -97,7 +152,10 @@
 			"domain": "communication",
 			"connectsTo": [
 				"ethernet"
-			]
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
 		}
 	]
 }

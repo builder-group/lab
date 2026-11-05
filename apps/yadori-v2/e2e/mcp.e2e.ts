@@ -117,7 +117,7 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 		// MARK: - A command, shown in the window
 		const edit = await client.json('run_command', {
 			label: 'Add the battery',
-			commands: [{ name: 'catalog.add', input: { partId: 'core-sample/battery', id: 'battery', place: { id: 'battery-1', x: 100, y: 100 } } }]
+			commands: [{ name: 'catalog.add', input: { partId: 'electrical-eu/victron-lifepo4-12-100-smart', id: 'battery', place: { id: 'battery-1', x: 100, y: 100 } } }]
 		});
 		expect(edit.changed.placements.added).toEqual(['battery-1']);
 		expect(edit.undo.label).toBe('Add the battery');
@@ -268,9 +268,9 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 		expect(closed.content[0]?.text).toContain("Yadori isn't open");
 		const readClosed = await client.tool('get_state');
 		expect(readClosed.content[0]?.text).toContain('pass `file`');
-		const fileState = await client.json('get_state', { file: join(APP_ROOT, 'fixtures/sample-van.yadori') });
+		const fileState = await client.json('get_state', { file: join(APP_ROOT, 'fixtures/example-van.yadori') });
 		expect(fileState.project.source).toBe('file');
-		const fileChecks = await client.json('check', { file: join(APP_ROOT, 'fixtures/sample-van.yadori'), severity: ['error'] });
+		const fileChecks = await client.json('check', { file: join(APP_ROOT, 'fixtures/example-van.yadori'), severity: ['error'] });
 		expect(fileChecks.total).toBeGreaterThan(0);
 		expect((await client.json('search_catalog', { query: 'smartshunt' })).total).toBe(1);
 		const closedAdd = await client.json('add_part', { part: { ...part, id: 'second-shunt' }, svg, portKinds, validateOnly: true });
@@ -301,7 +301,7 @@ test('should work from the CLI on files with no window', () => {
 			return { code: failed.status, stdout: failed.stdout };
 		}
 	};
-	const sample = join(APP_ROOT, 'fixtures/sample-van.yadori');
+	const sample = join(APP_ROOT, 'fixtures/example-van.yadori');
 	const parts = join(APP_ROOT, 'e2e/fixtures/parts');
 
 	try {
@@ -312,7 +312,7 @@ test('should work from the CLI on files with no window', () => {
 		expect(yadori('suggest', sample).code).toBe(0);
 		expect(yadori('simulate', sample, '--all-on').code).toBe(0);
 		expect(yadori('materials', sample).stdout).toContain('Budget');
-		expect(yadori('pack', 'validate', join(APP_ROOT, 'packs/core-sample')).code).toBe(0);
+		expect(yadori('pack', 'validate', join(APP_ROOT, 'packs/water-eu')).code).toBe(0);
 
 		const part = yadori('part', 'validate', join(parts, 'victron-smartshunt-500a.json'), '--json');
 		expect(part.code).toBe(0);

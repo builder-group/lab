@@ -457,18 +457,13 @@ test.describe('simulate and agent panels', () => {
 
 	test('should open a switch through the scenario', async ({ page }) => {
 		await seedBench(page);
-		const hasCommand = await page.evaluate(() => {
-			const [, error] = window.__yadori.run('scenario.setOpen', { placementId: 'nothing', isOpen: true });
-			return error?.code !== 'unknown-command';
-		});
-		test.skip(!hasCommand, 'Needs the core with scenario.open');
 		await page.getByRole('tab').nth(CANVAS_TAB).click();
 		await page.getByRole('button', { name: 'Simulate' }).click();
 		await injectExplainedFindings(page);
 		const toggle = page.getByTestId('open-switch').first();
 		await expect(toggle).toHaveAttribute('aria-checked', 'true');
 		await toggle.click();
-		expect(await page.evaluate(() => (window.__yadori.document().scenario as { open?: string[] }).open)).toEqual(['f1']);
+		expect(await page.evaluate(() => window.__yadori.document().scenario.open)).toEqual(['f1']);
 	});
 
 	test('should say whether an agent is connected and how to connect one', async ({ page }) => {

@@ -12,7 +12,7 @@ placeholders:
     label: Fuse rating
     value: 15
     unit: A
-    working: rating
+    working: fuse
   m5:
     label: Opening multiple
     value: 2
@@ -32,7 +32,7 @@ placeholders:
     label: Low voltage
     value: 9
     unit: V
-    working: voltage here
+    working: voltage
   resistance:
     label: Hot resistance
     value: 15.9
@@ -82,7 +82,7 @@ Ifar ≥ m5 × In
 
 ## Worked example
 
-A {{rating}} blade fuse with `m5` of {{m5}} on {{length}} of {{area}} cable, with {{lowVoltage}} at the battery and {{resistance}} when hot.
+A {{rating}} fuse with `m5` of {{m5}} on {{length}} of {{area}} cable, with {{lowVoltage}} at the battery and {{resistance}} when hot.
 
 ```formula
 Ifar = {{lowVoltage}} / (2 × {{length}} × {{resistance}} / 1000) = {{fault}}

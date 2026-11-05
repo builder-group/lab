@@ -312,6 +312,7 @@ function whereOf(project: TCore.Project, finding: TFindingView): string | null {
 /** What the checks don't cover and which standard does, then, once, the words about a qualified person */
 const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {
 	const { items } = props;
+	const { guide } = usePanels();
 
 	return (
 		<footer
@@ -326,7 +327,23 @@ const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {
 							className="text-ui flex min-h-[22px] items-baseline justify-between gap-3 py-[2px]"
 							key={item.id}
 						>
-							<span className="text-ink-2">{item.what}</span>
+							<span className="text-ink-2">
+								{item.what}{' '}
+								{item.guideId != null ? (
+									<button
+										className="text-accent-strong hover:underline"
+										data-testid="not-covered-guide"
+										onClick={() => {
+											guide.open(item.guideId);
+										}}
+										type="button"
+									>
+										Read more
+									</button>
+								) : (
+									<span className="text-ink-3">No Guide article yet.</span>
+								)}
+							</span>
 							{item.standard != null ? <span className="mono-tabular text-micro text-ink-2 shrink-0 text-right">{item.standard}</span> : null}
 						</div>
 					))}

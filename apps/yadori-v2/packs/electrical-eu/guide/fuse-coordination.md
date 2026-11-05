@@ -19,7 +19,7 @@ placeholders:
     label: Fuse rating
     value: 40
     unit: A
-    working: rating
+    working: fuse
   k2:
     label: Opening factor
     value: 1.35

@@ -38,7 +38,7 @@ fn an_empty_project_round_trips() {
 
 #[test]
 fn the_sample_fixture_is_valid_and_keeps_every_field_through_a_round_trip() {
-    let text = std::fs::read_to_string(app_root().join("fixtures/sample-van.yadori")).unwrap();
+    let text = std::fs::read_to_string(app_root().join("crates/core/tests/fixtures/sample-van.yadori")).unwrap();
     let project = parse_project(&text).unwrap();
     let saved = serde_json::to_value(&project).unwrap();
     let original: Value = serde_json::from_str(&text).unwrap();
@@ -167,7 +167,7 @@ fn checks_a_pinned_definition_like_a_pack_part() {
 }
 
 fn sample_files() -> yadori_core::PackFiles {
-    return read_pack_files(&app_root().join("packs/core-sample"));
+    return read_pack_files(&app_root().join("crates/core/tests/packs/core-sample"));
 }
 
 fn pack_codes(files: &yadori_core::PackFiles) -> Vec<ValidationCode> {

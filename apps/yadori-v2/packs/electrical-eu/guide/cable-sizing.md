@@ -31,12 +31,12 @@ placeholders:
     label: Size for current capacity
     value: 6
     unit: mm2
-    working: size for current
+    working: current
   dropSize:
     label: Size for voltage drop
     value: 6
     unit: mm2
-    working: size for voltage drop
+    working: voltage-drop-target
   fuseSize:
     label: Size for fuse coordination
     value: 10
@@ -104,7 +104,7 @@ The terminal limit works the other way: it's the largest cable the device's term
 
 ## Worked example
 
-A solar charge controller's battery cable on 24 V: {{current}}, {{length}}, a {{fuse}} fuse, cable rated 70 °C clipped to a panel at 40 °C.
+A cable carries {{current}} over {{length}} behind a {{fuse}} fuse.
 
 | Test | Asks for |
 | --- | --- |
@@ -112,7 +112,7 @@ A solar charge controller's battery cable on 24 V: {{current}}, {{length}}, a {{
 | Voltage drop | {{dropSize}} |
 | Fuse coordination | {{fuseSize}} |
 
-The suggestion is {{fuseSize}}, and fuse coordination decided. With 90 °C cable the same run needs only 6 mm², because hot air costs that cable less.
+The suggestion is {{fuseSize}}, the largest any test asks for. A cable with a higher temperature rating can need a smaller size, because hot air costs it less.
 
 ## Two sizes
 

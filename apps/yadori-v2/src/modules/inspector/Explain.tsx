@@ -283,10 +283,10 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 
 			{sizing?.reason != null ? <p className="text-ui text-ink-2">{sizing.reason}</p> : null}
 
-			{sizing != null && sizing.minimumSafe != null && sizing.minimumSafe !== sizing.suggested ? (
+			{sizing != null && sizing.minimumSize != null && sizing.minimumSize !== sizing.suggested ? (
 				<FactRow
 					label="Minimum size"
-					value={sizing.minimumSafe}
+					value={sizing.minimumSize}
 				/>
 			) : null}
 

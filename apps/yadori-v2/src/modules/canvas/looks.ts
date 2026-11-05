@@ -26,31 +26,21 @@ function patternOf(value: unknown): TLineLook['pattern'] {
 	return value === 'dash' || value === 'hollow' || value === 'multi' ? value : 'solid';
 }
 
-/** A port's polarity is a fact when its kind has no single colour. Known polarity shows as red or black, as on the real thing. */
-const POLARITY_LOOK: Record<string, { hue: number | null; neutral: string | null }> = {
-	positive: { hue: 28, neutral: null },
-	line: { hue: 55, neutral: null },
-	negative: { hue: null, neutral: 'dark' },
-	neutral: { hue: 235, neutral: null },
-	earth: { hue: 125, neutral: null }
-};
-
-function polarityOf(port: TCore.Port | null | undefined): { hue: number | null; neutral: string | null } | null {
-	const polarity = port?.facts?.['polarity']?.value;
-	return typeof polarity === 'string' ? (POLARITY_LOOK[polarity] ?? null) : null;
+/** The colour a kind gives this port, when its pack colours the kind by a fact on the port and the port states that fact */
+function factColour(port: TCore.Port | null | undefined, kind: TCore.PortKind | undefined): TCore.KindColour | null {
+	const looks = kind?.looksByFact;
+	const value = looks != null ? port?.facts?.[looks.fact]?.value : null;
+	return typeof value === 'string' ? (looks?.looks[value] ?? null) : null;
 }
 
 export function portLook(port: TCore.Port, kind: TCore.PortKind | undefined): Pick<TLineLook, 'color' | 'tint'> {
-	const polarity = polarityOf(port);
-	if (polarity != null) {
-		return look(polarity.hue, polarity.neutral);
-	}
-	return look(kind?.hue, kind?.neutral);
+	const colour = factColour(port, kind);
+	return colour != null ? look(colour.hue, colour.neutral) : look(kind?.hue, kind?.neutral);
 }
 
 export function kindLook(port: TCore.Port | null | undefined, kind: TCore.PortKind | undefined): TLineLook {
-	const polarity = kind?.hue == null && kind?.neutral == null ? polarityOf(port) : null;
-	const base = polarity != null ? look(polarity.hue, polarity.neutral) : look(kind?.hue, kind?.neutral);
+	const colour = factColour(port, kind);
+	const base = colour != null ? look(colour.hue, colour.neutral) : look(kind?.hue, kind?.neutral);
 	return { ...base, pattern: patternOf(kind?.pattern), stripes: [] };
 }
 

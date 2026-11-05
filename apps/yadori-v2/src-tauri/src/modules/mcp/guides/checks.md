@@ -7,7 +7,7 @@ Analysis is a pure function of the project and the packs. The app, the CLI and t
 | Field | Means |
 | --- | --- |
 | `severity` | `error`, `warning`, `not-verified` or `info` |
-| `title`, `explanation` | The plain answer |
+| `title`, `summary` | The plain answer |
 | `working` | `inputs`, `method`, `numbers`, the `deciding` number and a `formulaId` |
 | `source` | Where the rule comes from, with its access level |
 | `placementIds`, `runIds` | What it's about |

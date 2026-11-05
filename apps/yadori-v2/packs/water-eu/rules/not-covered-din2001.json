@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Vehicle installation details and marking",
 		"standard": "DIN 2001-2 section 7.4 (paid, not read)",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "paid-standards"
 	},
 	"wording": {
 		"title": "Vehicle installation details and marking",

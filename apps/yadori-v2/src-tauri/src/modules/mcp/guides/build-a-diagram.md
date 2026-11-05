@@ -14,8 +14,8 @@ Millimetres everywhere, with one canvas unit being one millimetre. `x` and `y` a
 {
 	"label": "Add the battery and its fuse",
 	"commands": [
-		{ "name": "catalog.add", "input": { "partId": "core-sample/battery", "id": "battery", "place": { "id": "battery-1", "x": 100, "y": 100 } } },
-		{ "name": "catalog.add", "input": { "partId": "core-sample/cable", "id": "cable" } }
+		{ "name": "catalog.add", "input": { "partId": "electrical-eu/victron-lifepo4-12-100-smart", "id": "battery", "place": { "id": "battery-1", "x": 100, "y": 100 } } },
+		{ "name": "catalog.add", "input": { "partId": "electrical-eu/h07v-k-16", "id": "cable" } }
 	]
 }
 ```

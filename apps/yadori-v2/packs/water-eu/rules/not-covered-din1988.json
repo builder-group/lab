@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Tap flow and flow pressure, so flow at each tap",
 		"standard": "DIN 1988-300 table 2 (paid, not read)",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "paid-standards"
 	},
 	"wording": {
 		"title": "Tap flow and flow pressure, so flow at each tap",
