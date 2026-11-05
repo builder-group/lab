@@ -1,0 +1,369 @@
+# Design language
+
+Exact values live in [design-tokens.css](design-tokens.css). Words follow [words.md](words.md).
+
+## Design brief
+
+- **Goal:** Figma or Paper with good UX and a little FigJam. Easy and uncluttered, with depth for anyone who wants to read further.
+- **Mood candidates:** drafting table, tool crib, proof room, chalk, hangar.
+- **Mood chosen:** proof room, where a printer checks a white proof on a grey bench with a blue pencil. A drafting table was the first instinct, and it pulls towards blueprint cliches.
+- **Palette:** bench `#EEEEEB`, canvas `#FFFFFF`, panel `#F7F7F5`, ink `#191917`, proof blue `#2B62F0`, line `#DFDFDA`.
+- **Type:** Hanken Grotesk for interface and reading, DM Mono for every number and unit. Both are open licence and bundled, so the app works offline.
+- **Direction:** quiet grey tools around a white canvas with millimetre rulers. Colour belongs to connections and rolls, so the drawing is the loudest thing on screen. The fun comes from rolls and motion, not decoration.
+
+### Directions considered
+
+| Direction | Character | Outcome |
+| --- | --- | --- |
+| A Proof | Quiet tool grey, white canvas, rulers, flat parts | Chosen |
+| B Toybox | Stickers, hard shadows, fat lines, big rolls | Fun, but loud over hundreds of parts and far from the Paper look. Its rolls and motion carry over into A. |
+| C Night bench | Dark, mono, thin lines, numbers on every part | Reads as an expert instrument and hides the drawings. A dark theme can come later from the same token names. |
+
+## Principles
+
+1. **Quiet by default.** Show nothing when things are fine. Never show the word OK on a safety matter.
+2. **One place per action.** No duplicate buttons, no tab bars in panels, no stacks of accordions.
+3. **Depth on request.** Every number can be explained, and nothing explains itself until asked.
+4. **Sizes are true.** A dashed box is the only thing that may look unlike its real size, and it never passes as real scale.
+5. **Say it once.** No permanent disclaimers or marketing. The advice to have a qualified person check the installation appears once, at the foot of the checks list and in the Guide.
+6. **General, not electrical.** Nothing in the tools names electricity or water. Packs bring every kind.
+
+## Tokens
+
+### Colour
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--color-canvas` | `#FFFFFF` | Canvas, table, Guide |
+| `--color-bench` | `#EEEEEB` | Title bar, tool rail |
+| `--color-panel` | `#F7F7F5` | Left and right panels |
+| `--color-control` | `#FDFDFC` | Raised control faces, popovers |
+| `--color-line` / `--color-line-strong` | `#DFDFDA` / `#C9C9C3` | Hairlines / frames and control outlines |
+| `--color-ink` / `-2` / `-3` | `#191917` / `#5C5C57` / `#7D7D77` | Text. Ink 3 is only for rulers, placeholders and disabled text. |
+| `--color-proof` / `-tint` | `#2B62F0` / `#E7EEFE` | Selection and focus / selected row. Never a status or a kind. |
+| `--color-error` | `#CF2E1C` | Error dot |
+| `--color-warning` | `#A86F00` | Warning square |
+| `--color-ok` | `#2A7F4B` | Only the agent-connected dot. Never a safety verdict. |
+
+Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring.
+
+### Connection kinds come from packs
+
+A pack gives each kind `{ id, name, hue | neutral, pattern, icon }`. The app derives every colour, so any pack keeps its contrast and looks like one family.
+
+| Derived | Formula |
+| --- | --- |
+| Line | `oklch(0.56 0.15 hue)`, chroma reduced until in gamut |
+| Tint | `oklch(0.955 0.025 hue)` |
+| Ink on tint | `oklch(0.40 0.11 hue)` |
+| Neutral kind | `#292929` for a dark line such as a negative, `#747474` for a mid one |
+
+`pattern` is one of `solid`, `dash`, `hollow` or `multi`. Hollow is a thick line with a white bore, for things that flow through a hose. Dash is for signals. Multi stripes a cable's conductor colours, so a two-core cable reads as one connection. Colour is never the only signal: pattern, icon and port name carry the same fact.
+
+The base pack's hues: positive 28, AC 55, gas 85, diesel 125, air 190, fresh water 235, data 300. A kind the app has never seen behaves the same. A domain with no analysis module draws and counts normally, and its checks answer "not verified".
+
+Line width follows the material's real outer diameter on the canvas scale, with a minimum of 1.5 px on screen. An undecided connection is a thin round-dotted line in its kind's colour.
+
+### Type
+
+| Token | Size / line | Weight | Use |
+| --- | --- | --- | --- |
+| micro | 10 / 12 | 400 mono | Rulers, roll lengths |
+| label | 11 / 14 | 500 | Canvas labels, column heads |
+| ui | 12 / 16 | 400 to 600 | Panels, controls |
+| body | 13 / 18 | 400 to 500 | Table rows, popovers |
+| read | 14 / 22 | 400 | Guide articles |
+| title | 16 / 20 | 600, -0.01em | Panel titles |
+| head | 24 / 30 | 600, -0.015em | Guide article titles |
+| value | 32 / 36 | 600, -0.02em | The one value at the top of a right panel |
+| display | 44 / 46 | 600, -0.025em | Empty states only |
+
+Numbers and units are always DM Mono, right aligned in columns. Sentence case everywhere. No text below 10 px.
+
+### Spacing, radius, elevation
+
+- Spacing is `4, 8, 12, 16, 20, 24, 32`. Controls are 26 px, panel rows 26 px, table rows 34 px, tools 36 px.
+- Radius is `3` for badges, `5` for segments and rows, `7` for controls, `11` for popovers. Parts on the canvas use their own real corners.
+- Elevation has five steps: `control`, `segment`, `float`, `popover`, `lifted`. Panels have no shadow, only a hairline. Only things that float get a real shadow.
+
+### Layout
+
+Title bar 38, tool rail 52, left panel 248. The right slot holds one thing at a time: selection 272, checks list 296, peek 440, Guide 456. When empty it closes and the canvas takes the space. Rulers are 18 px.
+
+### Motion
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--duration-instant` | 70 ms | Hover |
+| `--duration-dim` | 90 ms | Dimming on drag start |
+| `--duration-fast` | 120 ms | Popovers, segments |
+| `--duration-base` | 180 ms | Panels |
+| `--duration-settle` | 220 ms with `--ease-settle` | Snap to a port, part drop |
+| `--duration-slow` | 280 ms | Canvas switch |
+| `--duration-pan` | 320 ms with `--ease-standard` | Pan to a check |
+| `--duration-land` | 420 ms | A new roll landing |
+
+Under Reduce Motion everything becomes an immediate change, with no spin, settle or landing. All state stays visible. Sound is optional and off by default, with one soft tick on a snap.
+
+## Components
+
+- **Canvas switch.** Tabs in the title bar: `Parts list`, then one tab per canvas. No menu and no sidebar. A `+` appears only once more than one canvas kind exists. Cmd+1 is the Parts list, Cmd+2 onward are canvases.
+- **Tool rail.** Select, Hand, Frame, Note, then the rolls. A selected tool is a raised control.
+- **Roll.** A 34 px disc. The ring shows what is left in the material's colour, with the remaining metres below. The undecided roll is a dashed ring. Hollow materials show a white bore in the ring. A multi-core roll shows two concentric rings.
+- **Left panel.** A segmented control, Parts and Catalog. Parts is grouped as Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
+- **Check pin.** A named pill on the thing it concerns, on connections as well as parts. Not verified collapses to a small ring until hover or zoom. Pins hide while dragging and simulating.
+- **Tooltip and hint.** Ink pills. One hint at a time, only during a gesture.
+- **Frame.** A hairline rectangle with its name above, as in Figma. A real-size frame shows `1:1` after its name. Groups have no visible box until selected.
+
+### Right panel
+
+One calm scrolling column. No tabs, no accordions, no coloured status cards. The top is what you most need.
+
+- **Part:** name, brand, status, price, shop. Then drawing beside reference photo when there is one. Then size and facts with a source, then ports with kind samples.
+- **Connection:** where it runs, then the value alone, such as `6 mm²`. Below it length, roll and fuse. Nothing else until asked.
+
+### Layers of explanation
+
+| Layer | What appears | Rule |
+| --- | --- | --- |
+| 1 Value | `6 mm²` and a small question mark | No surrounding text |
+| 2 Question mark | One plain sentence and the deciding number, `2.6%` with `limit 3%`, then "Show working" | A popover, one screen glance |
+| 3 Show working | What each test asks for, which test decided, the formula with this project's numbers, the inputs and the source | Inline in the panel. Every working names its source. |
+| 4 Guide | The article, beside the canvas, with this project's numbers highlighted | The formula name in the working opens it |
+
+### Guide
+
+A calm reference, never a support desk. The article opens beside the canvas at 456 px and leaves the canvas visible. A breadcrumb says where you are. The formula is set large in mono, followed by a framed "In your project" block with real numbers, then a plain explanation and its sources, with the formula, rule and pack IDs in small mono at the foot. It is stored offline. `Guide` in the title bar opens it from anywhere.
+
+### Checks
+
+The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin. A pin shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
+
+Size labels never sit on every connection. They appear on hover, on selection, at high zoom and while simulating.
+
+### Parts list
+
+The project's overview, a table in the spirit of Notion and Linear. Rows are quiet and dense at 34 px with one hairline between them.
+
+- **Columns:** small drawing, name, status, quantity, each, total, placed. Everything rare lives in the peek panel.
+- **Status:** a glyph plus a word: hollow Needed, half Ordered, filled tick Bought.
+- **Placed:** `Connections`, `3 of 4 placed`, `Not placed` in medium weight, or `List only` in ink 3. Rows for parts with no ports, such as insulation, look like any other row. Quantity shows their unit, such as `12 m²`.
+- **Missing facts:** a missing price shows `Add price` and its total shows `?`. Totals never hide this.
+- **Budget:** a calm strip above the table: the known total large, bought so far, and how many lines have no price. It never says a total is final while a line has no price.
+- **Group, filter, sort:** three plain words above the header. Grouping can be by category, status or canvas, each with a subtotal in its group row.
+- **Roll plan:** one section under the list. Each material shows one bar per roll, with each run as a segment. Reading it answers how many rolls to buy and why.
+- **Fast entry:** the last row of each group is `Type a part name to add`. Enter adds the line, with the group's status and category. `Add from Catalog` sits at the right of the toolbar.
+- **Peek panel:** Enter or a click opens it beside the table at 440 px, and the table stays usable. Drawing and reference photo, status, quantity and price, datasheet and shop, facts with sources, price history only when history exists, and where it is used.
+- **Empty:** "Nothing on the list yet." with the name field already focused, Add from Catalog, and a pointer to the canvas.
+
+## Part looks
+
+A part's look comes from what is known. It must be obvious at a glance that a dashed box is not to scale, without shouting.
+
+| Known | Canvas shows | Scale |
+| --- | --- | --- |
+| Drawing and size | The SVG at true size | True |
+| Size, no drawing | A plain box with a hairline at true size, with the name, plus the image inside if there is one | True |
+| Drawing, no size | The SVG inside a dashed box with "size unknown" | Not real |
+| Image, no size | A photo inside a dashed box with "size unknown" | Not real |
+| Neither | The name inside a dashed box with "size unknown" | Not real |
+
+A dashed box is 120 by 120 px, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
+
+- It keeps one size at every zoom, while real parts shrink and grow around it.
+- It has no size badge and shows no measurement when selected.
+- Any length that touches it is not verified.
+- In the parts table it is a small dashed thumbnail.
+
+The right panel shows the drawing beside its reference photo, equal in size, so the two can be compared.
+
+## Interaction
+
+### Familiar shortcuts
+
+These follow Figma and Paper, so nothing needs learning.
+
+| Keys | Action |
+| --- | --- |
+| V | Select |
+| H, or hold Space and drag | Pan |
+| F | Frame tool |
+| T | Note |
+| Shift+1 | Zoom to fit |
+| Shift+2 | Zoom to selection |
+| Cmd+0 | 100%, one screen pixel per millimetre |
+| Cmd+Plus, Cmd+Minus, pinch, Cmd+scroll | Zoom |
+| Cmd+G, Cmd+Shift+G | Group, ungroup |
+| Cmd+Alt+G | Frame the selection |
+| Cmd+D, Alt+drag | Duplicate |
+| Cmd+Z, Cmd+Shift+Z | Undo, redo |
+| Arrows, Shift+arrows | Nudge 1 mm, 10 mm |
+| Shift+R, Shift+Cmd+R | Rotate a quarter turn clockwise, anticlockwise |
+| Cmd+] and Cmd+[ | Bring forward, send back |
+| Enter, Shift+Enter | Into a group or frame, out of it |
+| Cmd+click | Select through a group |
+| Cmd+\ | Hide panels |
+| Backspace | Delete |
+| Esc | Put the roll down, cancel, deselect |
+
+Yadori's own keys:
+
+| Keys | Action |
+| --- | --- |
+| R | Pick up the last roll |
+| C | Checks list |
+| S | Simulate |
+| ? | Shortcuts and the Guide |
+| Cmd+1, Cmd+2 | Parts list, first canvas |
+| Cmd+K | Search the Catalog |
+
+### Selection, frames and zoom
+
+- Dragging empty canvas draws a marquee. Space or H pans. Shift+click adds to a selection. Multi-drag moves the group as one.
+- A dropped part inside a frame belongs to it. Frames nest and groups nest, as in Figma.
+- Parts snap to a 10 mm grid and to alignment guides, shown in proof blue. Cmd held while dragging frees it to 1 mm.
+- Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
+- A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
+
+### Connections
+
+There are two ways to draw, and neither needs a size first.
+
+**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port. The connection starts undecided, and a suggestion chip appears as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
+
+**Roll it out.** Pick up a roll with a click or R. The roll becomes the cursor, and ports light as above. Press on a port and drag. As you drag:
+
+- the roll spins and unspools, one turn for every 200 mm of drawn length,
+- the line grows from the roll in the material's real width,
+- the chip beside the cursor shows drawn length and what is left, and its numbers tick,
+- the ring on the rail empties in step.
+
+On reaching a port the line snaps within 12 px and settles with a small overshoot of 1.5 px over 220 ms. Roll-out stays active for the next connection until Esc.
+
+Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches.
+
+### Dropping parts
+
+- From the Catalog onto a canvas: the part joins the parts list and is placed. The ghost is at true size, with its ports visible and a size chip.
+- The `+` in the Catalog: the part joins the parts list and is not placed.
+- From the Parts panel or the table onto a canvas: the part is placed. From the table, hold over a canvas tab for 450 ms and it opens with the part still in hand.
+- Onto an existing connection: if the part has a compatible in and out, the connection highlights, opens a gap, and the part splices in on release.
+
+### Feedback for each action
+
+| Action | Feedback |
+| --- | --- |
+| Hover a port | Grows from 8 to 9 px, name in a tooltip |
+| Drag starts on a port | Others dim in 90 ms, compatible stay lit |
+| Snap to a port | Halo of the kind's tint, settle, optional tick |
+| Roll draws | Roll spins, length ticks, ring empties |
+| Roll runs out | The ring empties fully, a fresh roll drops into the rail with a 420 ms landing, the Parts panel row highlights, and a popover explains why. Undo is one step. |
+| Part lands | 220 ms settle, row moves from Not placed to Placed |
+| Fuse splices | The gap closes around the fuse |
+| Suggestion accepted | The line changes to the material's width and colour in 180 ms |
+| Check appears | Pin fades in where the problem is, the count ticks. No toast. |
+| Fix applied | Pin leaves, ordinary Undo |
+| Simulate | Dots flow along lines at a speed tied to current or flow, and values appear on connections |
+| Reduce Motion | All of the above without motion. The values and end state stay. |
+
+### Simulate
+
+A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches and shows the total draw at the top. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`.
+
+### Opening a project
+
+No wizard. A new project opens on a blank canvas with the Catalog open, one line saying to drag a part in, and two example projects. The first part dropped removes them.
+
+### Catalog
+
+Like a store. Search field first, then categories. Each result has a small drawing, name, size and `+`. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
+
+## Art guide
+
+Part drawings are simplified, flat, recognisable technical illustrations. They do not try to look real. Each one is drawn from a reference image and the real dimensions, by a person or an agent working alone, with this guide as the only style reference. Style A, flat tone, is the recommended style.
+
+### The file
+
+- One SVG per part, in the pack's `art/` folder.
+- `viewBox="0 0 W H"` where W and H are the part's body width and height in millimetres. One unit is one millimetre, with the origin at the body's top-left.
+- No `width`, `height`, `transform` on the root, or scale wrappers. No text, logos, trademarks, gradients, filters, images, clip paths or external references.
+- No port positions. Ports live in the part's data.
+- Named layer groups, in drawing order, using `id`: `body`, then part-specific ones such as `head`, `bowl`, `motor`, `vents`, then `plate`, `terminals`, `barbs`, `lever`.
+- Brand and model are never in the SVG. The app draws them as live text from the part's data.
+
+### Materials
+
+Every fill comes from this table. Each material has one base tone and one shade.
+
+| Material | Base | Shade | For |
+| --- | --- | --- | --- |
+| Steel | `#D6D6D2` | `#B4B4AE` | Bolts, brackets, nuts, stems |
+| Brass | `#D9B45B` | `#B8923E` | Fittings, barbs, valve bodies |
+| Plastic | `#ECECE8` | `#CFCFCA` | Light housings, bowls, tanks |
+| Black housing | `#4A4A47` | `#2F2F2D` | Dark housings, motors, terminal bars, caps |
+| Label plate | `#F7F7F5` | `#E2E2DE` | Displays, label areas |
+| Accent | `#E9BE2A` | `#C79F16` | One thing that makes the part recognisable, such as a yellow lever |
+
+An accent may change hue only when it is a real, recognisable feature of the product. One accent per part, and no brand colours used as a whole body.
+
+### Shape kit
+
+Build with these shapes, sized in real millimetres, so that all parts look related.
+
+| Shape | Recipe |
+| --- | --- |
+| Body | Rectangle with 2 to 8 mm radius, in the main material |
+| Edge band | A shade rectangle along one edge, the only shading most parts need |
+| Vent or fin | A row of 8 mm bars with 12 mm gaps in the shade tone |
+| Terminal bar | Black housing bar with steel circles at the real terminal spacing |
+| Bolt or stud | A steel circle, no cross or thread |
+| Barb | A brass or steel stub with 2 to 3 shade ribs across it |
+| Thread | A stub with 3 thin shade lines |
+| Cylinder | A rectangle with a shade band on one side, not a gradient |
+| Lever | A 16 mm rounded bar in accent, with a steel pivot circle |
+
+Shapes are `rect`, `circle` and simple `path` only. Aim for 10 to 40 shapes. A small plain part such as a brass tee needs fewer than 10.
+
+### Detail level
+
+At 50% zoom the silhouette and main parts must read. Draw what makes the part recognisable and what shows where things connect. Leave out screws that do not matter, printed text, cooling holes finer than 5 mm, reflections and textures. Details under about 2 mm do not belong.
+
+### From one photo to a finished SVG
+
+1. **Find the dimensions.** Read width and height from the datasheet or dimension drawing, and record the source. If there is no confirmed size, keep it as unknown and draw in proportion to the photo. It then shows in a dashed box.
+2. **Choose the view.** Use the face with the connections, flat on, with no perspective. Correct for perspective if the photo is angled.
+3. **Set the view box.** Set it to the real width and height. Validation rejects a drawing that does not match the body.
+4. **Trace the silhouette.** Block in the outer shape with `rect` shapes in the main material. Do not auto-trace. Check that the outline alone is recognisable.
+5. **Add three to five features.** Use the shape kit, at real positions measured from the photo against the known size.
+6. **Assign materials.** Map each shape to a material from the table. Use two tones, plus shade only where it separates parts.
+7. **Add one accent if earned.**
+8. **Name the layers** and remove anything unused.
+9. **Compare.** View it beside the photo at 100% and 25%. If it does not read at 25%, simplify. Do not add detail.
+10. **Run the pack check.** `yadori pack validate` checks view box against body, the palette, allowed elements and that no text is present.
+11. **Record the sidecar facts** in the part's data: `referenceImage`, the dimension source and date, and who drew it. Anything unconfirmed stays unknown.
+
+### Examples of what a part needs
+
+| Part | Features |
+| --- | --- |
+| Inverter | Plastic body, vents, label plate, black terminal bar with steel studs |
+| DC-DC converter | Plastic body, label plate, terminal bar |
+| Pump on bracket | Steel bracket, black motor with fins, plastic head, brass barbs |
+| Brass tee | Brass arms, shade ribs for barbs |
+| Spin-down filter | Black head with brass ports, plastic bowl with a spin disc, drain |
+| Three-way ball valve | Brass body and arms, steel stem, yellow lever |
+
+### Styles considered
+
+- **A Flat tone, chosen:** two tones per material, no outlines. Materials read at once and connection colours stay the loudest thing on the canvas.
+- **B Outline:** crisp when zoomed in, but outlines clog at fit zoom and compete with connections.
+- **C Stencil:** clear silhouettes, but heavy across hundreds of parts, and it hides materials.
+
+## Alternatives to revisit
+
+| Choice | Alternative | Why not now |
+| --- | --- | --- |
+| Tabs in the title bar for canvases | A canvas menu, a left sidebar | Both add chrome for what is two tabs today |
+| Rolls on the tool rail | A floating tray at the bottom | The owner set tools on the left |
+| Checks list in the right slot | Under the left panel | Checks point at the canvas, so the right slot keeps them beside it without changing the left panel |
+| One true-scale canvas | Schematic first, simplified until placed in a real-size frame | An open decision for the owner. True scale is recommended because it is one drawing, shows what fits and gives a length from the drawing. It has not yet been tested with connections. |

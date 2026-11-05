@@ -1,0 +1,156 @@
+/* Yadori design tokens. Rules for using them are in design-language.md. */
+
+:root {
+	/* Surfaces */
+	--color-canvas: #ffffff;
+	--color-bench: #eeeeeb;
+	--color-panel: #f7f7f5;
+	--color-control: #fdfdfc;
+	--color-track: rgb(25 25 23 / 6%);
+
+	/* Lines */
+	--color-line: #dfdfda;
+	--color-line-strong: #c9c9c3;
+	--color-grid-dot: #dadad5;
+
+	/* Text */
+	--color-ink: #191917;
+	--color-ink-2: #5c5c57;
+	--color-ink-3: #7d7d77;
+	--color-on-ink: #ffffff;
+	--color-on-ink-2: #bdbdb7;
+
+	/* Selection and focus */
+	--color-proof: #2b62f0;
+	--color-proof-tint: #e7eefe;
+
+	/* Severity. Not verified has no colour of its own: it is a dashed ink ring. */
+	--color-error: #cf2e1c;
+	--color-warning: #a86f00;
+	--color-ok: #2a7f4b;
+	--color-not-verified: #5c5c57;
+
+	/* Part drawings: one base tone and one shade per material */
+	--art-steel: #d6d6d2;
+	--art-steel-shade: #b4b4ae;
+	--art-brass: #d9b45b;
+	--art-brass-shade: #b8923e;
+	--art-plastic: #ecece8;
+	--art-plastic-shade: #cfcfca;
+	--art-black: #4a4a47;
+	--art-black-shade: #2f2f2d;
+	--art-plate: #f7f7f5;
+	--art-plate-shade: #e2e2de;
+	--art-accent: #e9be2a;
+	--art-accent-shade: #c79f16;
+	--art-unknown-fill: #fafaf8;
+
+	/* Connection kinds. A pack gives a hue or `neutral`, and these fix the rest. */
+	--kind-line-l: 0.56;
+	--kind-line-c: 0.15;
+	--kind-tint-l: 0.955;
+	--kind-tint-c: 0.025;
+	--kind-ink-l: 0.4;
+	--kind-ink-c: 0.11;
+	--kind-neutral-line: #292929;
+
+	/* Type */
+	--font-ui: "Hanken Grotesk", system-ui, sans-serif;
+	--font-mono: "DM Mono", ui-monospace, monospace;
+	--text-micro: 10px;
+	--text-label: 11px;
+	--text-ui: 12px;
+	--text-body: 13px;
+	--text-read: 14px;
+	--text-title: 16px;
+	--text-value: 32px;
+	--text-head: 24px;
+	--text-display: 44px;
+	--leading-micro: 12px;
+	--leading-label: 14px;
+	--leading-ui: 16px;
+	--leading-body: 18px;
+	--leading-read: 22px;
+	--leading-title: 20px;
+	--leading-value: 36px;
+	--leading-head: 30px;
+	--leading-display: 46px;
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-semibold: 600;
+	--tracking-title: -0.01em;
+	--tracking-head: -0.015em;
+	--tracking-value: -0.02em;
+	--tracking-display: -0.025em;
+
+	/* Spacing */
+	--space-1: 4px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 20px;
+	--space-6: 24px;
+	--space-7: 32px;
+
+	/* Radius */
+	--radius-xs: 3px;
+	--radius-sm: 5px;
+	--radius-md: 7px;
+	--radius-lg: 11px;
+	--radius-full: 999px;
+
+	/* Elevation */
+	--shadow-control:
+		0 0 0 1px rgb(25 25 23 / 9%), 0 1px 2px rgb(25 25 23 / 10%), inset 0 1px 0 #ffffff;
+	--shadow-segment: 0 0 0 1px rgb(25 25 23 / 7%), 0 1px 2px rgb(25 25 23 / 12%);
+	--shadow-float: 0 0 0 1px rgb(25 25 23 / 9%), 0 2px 6px rgb(25 25 23 / 10%);
+	--shadow-popover: 0 0 0 1px rgb(25 25 23 / 10%), 0 12px 28px rgb(25 25 23 / 18%);
+	--shadow-lifted: 0 0 0 1px rgb(25 25 23 / 12%), 0 8px 18px rgb(25 25 23 / 22%);
+
+	/* Sizes */
+	--size-title-bar: 38px;
+	--size-rail: 52px;
+	--size-left-panel: 248px;
+	--size-right-panel: 272px;
+	--size-checks-panel: 296px;
+	--size-guide-panel: 456px;
+	--size-peek-panel: 440px;
+	--size-table-row: 34px;
+	--size-ruler: 18px;
+	--size-control: 26px;
+	--size-row: 26px;
+	--size-tool: 36px;
+	--size-roll: 34px;
+	--size-port: 8px;
+	--size-port-lit: 9px;
+	--size-unknown-box: 120px;
+
+	/* Motion */
+	--ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--ease-settle: cubic-bezier(0.3, 1.5, 0.5, 1);
+	--ease-standard: cubic-bezier(0.3, 0, 0.2, 1);
+	--ease-roll: linear;
+	--duration-instant: 70ms;
+	--duration-fast: 120ms;
+	--duration-base: 180ms;
+	--duration-slow: 280ms;
+	--duration-settle: 220ms;
+	--duration-land: 420ms;
+	--duration-dim: 90ms;
+	--duration-pan: 320ms;
+	--duration-spring-tab: 450ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--ease-settle: linear;
+		--duration-fast: 0ms;
+		--duration-base: 0ms;
+		--duration-slow: 0ms;
+		--duration-settle: 0ms;
+		--duration-land: 0ms;
+		--duration-dim: 0ms;
+		--duration-pan: 0ms;
+		--duration-spring-tab: 450ms;
+	}
+}
