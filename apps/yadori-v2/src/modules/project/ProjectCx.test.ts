@@ -1,0 +1,249 @@
+import { describe, expect, it, vi } from 'vitest';
+import { Ok } from 'tuple-result';
+import { partLook } from '@/environment/core';
+import type { THost, TMenuCommandId } from '@/environment/host/types';
+import { partOf, samplePack } from '@/test-packs';
+import { ProjectCx } from './ProjectCx';
+
+const CANVAS = 'canvas-1';
+
+function createFakeHost(overrides: Partial<THost> = {}): THost {
+	return {
+		kind: 'browser',
+		openProject: async () => Ok(null),
+		saveProject: async (path) => Ok(path ?? 'chosen.yadori'),
+		loadPacks: async () => Ok([{ origin: 'bundled', location: 'test', pack: samplePack(), issues: [] }]),
+		onMenuCommand: () => () => undefined,
+		...overrides
+	};
+}
+
+function createCx(host = createFakeHost()): ProjectCx {
+	const cx = new ProjectCx(host);
+	cx.setPackLoads([{ origin: 'bundled', location: 'test', pack: samplePack(), issues: [] }]);
+	return cx;
+}
+
+function placeBattery(cx: ProjectCx): void {
+	cx.runAll([
+		{ name: 'part.add', input: { id: 'battery', definition: partOf(samplePack(), 'core-sample/battery') } },
+		{ name: 'placement.add', input: { id: 'a', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 } }
+	]);
+}
+
+describe('ProjectCx class', () => {
+	describe('run method', () => {
+		it('should start with one canvas and an analysis', () => {
+			const cx = createCx();
+			expect(cx.$document.value.canvases).toHaveLength(1);
+			expect(cx.$analysis.value?.budget.isComplete).toBe(true);
+		});
+
+		it('should run analysis after each committed edit and expose the result', () => {
+			const cx = createCx();
+			placeBattery(cx);
+			expect(cx.$analysis.value?.materials.lines[0]?.quantity).toBe(1);
+			expect(cx.$analysis.value?.looks['battery']?.isTrueScale).toBe(true);
+		});
+
+		it('should leave the document alone when a command fails', () => {
+			const cx = createCx();
+			const before = cx.$document.value;
+			const [isEditOk, editErr] = cx.run('placement.remove', { id: 'ghost' });
+			expect(isEditOk).toBe(false);
+			expect(editErr?.code).toBe('not-found');
+			expect(cx.$document.value).toBe(before);
+			expect(cx.$canUndo.value).toBe(false);
+		});
+
+		it('should notify subscribers of the document', () => {
+			const cx = createCx();
+			const listener = vi.fn();
+			cx.$document.listen(listener);
+			placeBattery(cx);
+			expect(listener).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	describe('undo and redo', () => {
+		it('should step through immutable snapshots and restore analysis', () => {
+			const cx = createCx();
+			const empty = cx.$document.value;
+			placeBattery(cx);
+			const placed = cx.$document.value;
+
+			cx.undo();
+			expect(cx.$document.value).toBe(empty);
+			expect(cx.$analysis.value?.materials.lines).toEqual([]);
+			expect(cx.$canRedo.value).toBe(true);
+
+			cx.redo();
+			expect(cx.$document.value).toBe(placed);
+			expect(cx.$analysis.value?.materials.lines).toHaveLength(1);
+		});
+
+		it('should drop the redo branch on a new edit', () => {
+			const cx = createCx();
+			placeBattery(cx);
+			cx.undo();
+			cx.run('group.add', { id: 'g', name: 'G' });
+			expect(cx.$canRedo.value).toBe(false);
+		});
+
+		it('should undo a set of commands in one step', () => {
+			const cx = createCx();
+			placeBattery(cx);
+			cx.undo();
+			expect(cx.$document.value.parts).toEqual({});
+			expect(cx.$document.value.placements).toEqual({});
+		});
+	});
+
+	describe('gestures', () => {
+		it('should coalesce a drag into one Undo step and analyse only at the end', () => {
+			const cx = createCx();
+			placeBattery(cx);
+			const before = cx.$document.value;
+			const analysisBefore = cx.$analysis.value;
+
+			cx.beginGesture();
+			for (const x of [10, 20, 30]) {
+				cx.run('placement.move', { id: 'a', x, y: 0 });
+			}
+			expect(cx.$document.value.placements['a']?.x).toBe(30);
+			expect(cx.$analysis.value).toBe(analysisBefore);
+
+			cx.commitGesture();
+			expect(cx.$analysis.value).not.toBe(analysisBefore);
+
+			cx.undo();
+			expect(cx.$document.value).toBe(before);
+			cx.redo();
+			expect(cx.$document.value.placements['a']?.x).toBe(30);
+		});
+
+		it('should restore the start on cancel and leave no step', () => {
+			const cx = createCx();
+			placeBattery(cx);
+			const before = cx.$document.value;
+			cx.beginGesture();
+			cx.run('placement.move', { id: 'a', x: 99, y: 0 });
+			cx.cancelGesture();
+			expect(cx.$document.value).toBe(before);
+			cx.undo();
+			expect(cx.$document.value.placements).toEqual({});
+		});
+
+		it('should leave no step for a gesture that changed nothing, and ignore undo during one', () => {
+			const cx = createCx();
+			placeBattery(cx);
+			cx.beginGesture();
+			cx.undo();
+			expect(cx.$document.value.placements['a']).toBeDefined();
+			cx.commitGesture();
+			cx.undo();
+			expect(cx.$document.value.placements).toEqual({});
+			expect(cx.$canUndo.value).toBe(false);
+		});
+	});
+
+	describe('files', () => {
+		it('should save through the host, then open the same project', async () => {
+			let saved = '';
+			const host = createFakeHost({
+				saveProject: async (path, text) => {
+					saved = text;
+					return Ok(path ?? 'chosen.yadori');
+				}
+			});
+			const cx = createCx(host);
+			placeBattery(cx);
+			expect(cx.$isDirty.value).toBe(true);
+
+			const [isSaveOk] = await cx.save();
+			expect(isSaveOk).toBe(true);
+			expect(cx.$filePath.value).toBe('chosen.yadori');
+			expect(cx.$isDirty.value).toBe(false);
+
+			const other = createCx(createFakeHost({ openProject: async () => Ok({ path: 'chosen.yadori', text: saved }) }));
+			const [isOpenOk, , isOpened] = await other.open();
+			expect(isOpenOk && isOpened).toBe(true);
+			expect(other.$document.value.placements['a']?.partId).toBe('battery');
+			expect(other.$canUndo.value).toBe(false);
+			expect(other.$isDirty.value).toBe(false);
+		});
+
+		it('should be clean again after undoing back to what was saved', async () => {
+			const cx = createCx();
+			placeBattery(cx);
+			await cx.save();
+			cx.run('group.add', { id: 'g', name: 'G' });
+			expect(cx.$isDirty.value).toBe(true);
+			cx.undo();
+			expect(cx.$isDirty.value).toBe(false);
+		});
+
+		it('should refuse an invalid file with a named error and keep the document', async () => {
+			const cx = createCx(createFakeHost({ openProject: async () => Ok({ path: 'bad.yadori', text: '{ "format": "other" }' }) }));
+			placeBattery(cx);
+			const before = cx.$document.value;
+			const [isOpenOk, openErr] = await cx.open();
+			expect(isOpenOk).toBe(false);
+			expect(openErr?.code).toBe('invalid-project');
+			expect(openErr?.message).toContain('unsupported-format');
+			expect(cx.$document.value).toBe(before);
+		});
+
+		it('should do nothing when the person cancels', async () => {
+			const cx = createCx();
+			const before = cx.$document.value;
+			const [isOpenOk, , isOpened] = await cx.open();
+			expect(isOpenOk).toBe(true);
+			expect(isOpened).toBe(false);
+			expect(cx.$document.value).toBe(before);
+		});
+	});
+
+	describe('mount method', () => {
+		it('should load packs into the catalog and run analysis again', async () => {
+			const cx = new ProjectCx(createFakeHost());
+			const stop = cx.mount();
+			await vi.waitFor(() => {
+				expect(cx.$catalog.value).toHaveLength(1);
+			});
+			expect(cx.$packLoads.value[0]?.issues).toEqual([]);
+			stop();
+		});
+
+		it('should run menu commands', () => {
+			let send: (id: TMenuCommandId) => void = () => undefined;
+			const cx = new ProjectCx(
+				createFakeHost({
+					onMenuCommand: (listener) => {
+						send = listener;
+						return () => undefined;
+					}
+				})
+			);
+			const stop = cx.mount();
+			cx.run('group.add', { id: 'g', name: 'G' });
+			send('edit.undo');
+			expect(cx.$document.value.groups).toEqual({});
+			send('edit.redo');
+			expect(cx.$document.value.groups['g']).toBeDefined();
+			send('project.new');
+			expect(cx.$document.value.groups).toEqual({});
+			stop();
+		});
+	});
+});
+
+describe('partLook function', () => {
+	it('should give a catalog part the same answer as the analysis', () => {
+		const cx = createCx();
+		placeBattery(cx);
+		const definition = partOf(samplePack(), 'core-sample/battery');
+		expect(partLook(definition)).toEqual(cx.$analysis.value?.looks['battery']);
+		expect(partLook(definition)).toEqual({ state: 'drawing-and-size', isTrueScale: true });
+	});
+});

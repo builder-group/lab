@@ -1,0 +1,25 @@
+import React from 'react';
+import type { ProjectCx } from './ProjectCx';
+
+const ProjectCxContext = React.createContext<ProjectCx | null>(null);
+
+export const ProjectProvider: React.FC<TProjectProviderProps> = (props) => {
+	const { cx, children } = props;
+
+	React.useEffect(() => cx.mount(), [cx]);
+
+	return <ProjectCxContext value={cx}>{children}</ProjectCxContext>;
+};
+
+interface TProjectProviderProps {
+	cx: ProjectCx;
+	children: React.ReactNode;
+}
+
+export function useProjectCx(): ProjectCx {
+	const cx = React.use(ProjectCxContext);
+	if (cx == null) {
+		throw new Error('useProjectCx needs a ProjectProvider');
+	}
+	return cx;
+}

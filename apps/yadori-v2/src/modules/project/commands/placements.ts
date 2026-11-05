@@ -1,0 +1,101 @@
+import * as z from 'zod';
+import type { TCore } from '@/environment/core';
+import { CommandFailure, defineCommand, ok, omit, requireCanvas, requireEntry, requireFree } from './command';
+import { SId, SRotation } from './schemas';
+
+function requireFrameOnCanvas(project: TCore.Project, frameId: string | null, canvasId: string): void {
+	if (frameId != null && requireEntry(project.frames, frameId, 'Frame').canvasId !== canvasId) {
+		throw new CommandFailure('conflict', `Frame \`${frameId}\` is on another canvas`);
+	}
+}
+
+function touches(port: TCore.PortRef, placementId: string): boolean {
+	return port.placementId === placementId;
+}
+
+/** Joints and conductors go with the placement, and so does a run left with no conductors */
+function removeConnectionsOf(project: TCore.Project, placementId: string): TCore.Project {
+	const joints = Object.fromEntries(Object.entries(project.joints).filter(([, joint]) => !touches(joint.a, placementId) && !touches(joint.b, placementId)));
+	const runs: Record<string, TCore.Run> = {};
+	for (const [id, run] of Object.entries(project.runs)) {
+		const conductors = run.conductors.filter((conductor) => !touches(conductor.a, placementId) && !touches(conductor.b, placementId));
+		if (conductors.length === run.conductors.length) {
+			runs[id] = run;
+		} else if (conductors.length > 0) {
+			runs[id] = { ...run, conductors };
+		}
+	}
+	return { ...project, joints, runs };
+}
+
+export const placementCommands = [
+	defineCommand(
+		'placement.add',
+		'Place a part that is already on the parts list onto a canvas.',
+		z.strictObject({
+			id: SId,
+			canvasId: SId,
+			partId: SId,
+			x: z.number(),
+			y: z.number(),
+			rotation: SRotation.default(0),
+			frameId: SId.nullable().default(null),
+			groupId: SId.nullable().default(null),
+			label: z.string().nullable().default(null)
+		}),
+		(project, { id, ...placement }) => {
+			requireFree(project.placements, id, 'Placement');
+			requireCanvas(project, placement.canvasId);
+			requireEntry(project.parts, placement.partId, 'Part');
+			requireFrameOnCanvas(project, placement.frameId, placement.canvasId);
+			if (placement.groupId != null) {
+				requireEntry(project.groups, placement.groupId, 'Group');
+			}
+			return ok({ ...project, placements: { ...project.placements, [id]: placement } });
+		}
+	),
+	defineCommand(
+		'placement.move',
+		'Move a placement. Coalesce the moves of a drag with a gesture.',
+		z.strictObject({ id: SId, x: z.number(), y: z.number() }),
+		(project, { id, x, y }) => {
+			const placement = requireEntry(project.placements, id, 'Placement');
+			return ok({ ...project, placements: { ...project.placements, [id]: { ...placement, x, y } } });
+		}
+	),
+	defineCommand(
+		'placement.rotate',
+		'Set a placement to a number of quarter turns, 0 to 3.',
+		z.strictObject({ id: SId, rotation: SRotation }),
+		(project, { id, rotation }) => {
+			const placement = requireEntry(project.placements, id, 'Placement');
+			return ok({ ...project, placements: { ...project.placements, [id]: { ...placement, rotation } } });
+		}
+	),
+	defineCommand(
+		'placement.update',
+		'Change the label, frame or group of a placement. A field left out stays as it is.',
+		z.strictObject({ id: SId, label: z.string().nullable().optional(), frameId: SId.nullable().optional(), groupId: SId.nullable().optional() }),
+		(project, { id, label, frameId, groupId }) => {
+			const placement = requireEntry(project.placements, id, 'Placement');
+			if (frameId !== undefined) {
+				requireFrameOnCanvas(project, frameId, placement.canvasId);
+			}
+			if (groupId != null) {
+				requireEntry(project.groups, groupId, 'Group');
+			}
+			const next: TCore.Placement = { ...placement, label: label === undefined ? placement.label : label, frameId: frameId === undefined ? placement.frameId : frameId, groupId: groupId === undefined ? placement.groupId : groupId };
+			return ok({ ...project, placements: { ...project.placements, [id]: next } });
+		}
+	),
+	defineCommand(
+		'placement.remove',
+		'Remove a placement. The part stays on the parts list. Its connections go with it.',
+		z.strictObject({ id: SId }),
+		(project, { id }) => {
+			requireEntry(project.placements, id, 'Placement');
+			const scenario = { on: project.scenario.on.filter((placementId) => placementId !== id) };
+			return ok({ ...removeConnectionsOf(project, id), placements: omit(project.placements, id), scenario });
+		}
+	)
+];

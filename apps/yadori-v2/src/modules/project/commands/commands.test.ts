@@ -1,0 +1,309 @@
+import { describe, expect, it } from 'vitest';
+import { analyzeProject, emptyProject, parseProject, type TCore } from '@/environment/core';
+import { canBusPack, partOf, samplePack } from '@/test-packs';
+import { applyCommand, applyCommands, describeCommands, projectCommands, type TCommandError } from './index';
+
+const CANVAS = 'canvas-1';
+
+function deepFreeze<T>(value: T): T {
+	if (typeof value === 'object' && value != null) {
+		Object.values(value).forEach(deepFreeze);
+		Object.freeze(value);
+	}
+	return value;
+}
+
+/** Applies commands that must succeed, on a frozen document, so a mutation throws */
+function edit(project: TCore.Project, ...commands: [string, unknown][]): TCore.Project {
+	const [isEditOk, editErr, next] = applyCommands(
+		deepFreeze(project),
+		commands.map(([name, input]) => ({ name, input }))
+	);
+	if (!isEditOk) {
+		throw new Error(`${editErr.command}: ${editErr.message}`);
+	}
+	return next;
+}
+
+function failure(project: TCore.Project, name: string, input: unknown): TCommandError {
+	const [isEditOk, editErr] = applyCommand(deepFreeze(project), name, input);
+	if (isEditOk) {
+		throw new Error(`${name} should have failed`);
+	}
+	return editErr;
+}
+
+function projectWithBatteries(): TCore.Project {
+	const pack = samplePack();
+	return edit(
+		emptyProject(),
+		['part.add', { id: 'battery', definition: partOf(pack, 'core-sample/battery'), origin: { packId: 'core-sample', version: '0.1.0' } }],
+		['part.add', { id: 'cable', definition: partOf(pack, 'core-sample/cable') }],
+		['placement.add', { id: 'a', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 }],
+		['placement.add', { id: 'b', canvasId: CANVAS, partId: 'battery', x: 1000, y: 0 }]
+	);
+}
+
+const POSITIVES = { a: { placementId: 'a', portId: 'positive' }, b: { placementId: 'b', portId: 'positive' } };
+
+describe('applyCommand function', () => {
+	it('should name an unknown command', () => {
+		expect(failure(emptyProject(), 'nope', {}).code).toBe('unknown-command');
+	});
+
+	it('should reject unknown fields and say where the input is wrong', () => {
+		const error = failure(emptyProject(), 'note.add', { id: 'n', canvasId: CANVAS, x: 'left', y: 0, text: '', extra: 1 });
+		expect(error.code).toBe('invalid-input');
+		expect(error.issues?.map((issue) => issue.path)).toContain('x');
+	});
+
+	it('should give broken references a named error and change nothing', () => {
+		const project = emptyProject();
+		expect(failure(project, 'placement.add', { id: 'p', canvasId: CANVAS, partId: 'ghost', x: 0, y: 0 }).code).toBe('not-found');
+		expect(failure(project, 'placement.add', { id: 'p', canvasId: 'ghost', partId: 'ghost', x: 0, y: 0 }).message).toContain('ghost');
+	});
+
+	it('should describe every command with a JSON schema for agents', () => {
+		const described = describeCommands();
+		expect(described).toHaveLength(projectCommands.size);
+		expect(described.map((command) => command.name)).toEqual(expect.arrayContaining(['part.add', 'placement.add']));
+		expect(described.every((command) => command.description.length > 0 && command.inputSchema != null)).toBe(true);
+	});
+});
+
+describe('applyCommands function', () => {
+	it('should stop at the first failure and change nothing', () => {
+		const project = emptyProject();
+		const [isEditOk] = applyCommands(project, [
+			{ name: 'group.add', input: { id: 'g', name: 'G' } },
+			{ name: 'group.add', input: { id: 'g', name: 'Again' } }
+		]);
+		expect(isEditOk).toBe(false);
+		expect(project.groups).toEqual({});
+	});
+});
+
+describe('the parts list and placing', () => {
+	it('should add a part to the list without placing it', () => {
+		const project = edit(emptyProject(), ['part.add', { id: 'cable', definition: partOf(samplePack(), 'core-sample/cable') }]);
+		expect(project.parts['cable']?.purchase.status).toBe('needed');
+		expect(project.placements).toEqual({});
+	});
+
+	it('should refuse a definition the core would reject, with the reasons', () => {
+		const definition = { ...partOf(samplePack(), 'core-sample/battery'), image: 'data:image/svg+xml;base64,AAAA' };
+		const error = failure(emptyProject(), 'part.add', { id: 'battery', definition });
+		expect(error.code).toBe('invalid-input');
+		expect(error.issues?.[0]?.path).toBe('definition.image');
+	});
+
+	it('should accept a person\'s own image embedded in the project', () => {
+		const definition = { ...partOf(samplePack(), 'core-sample/battery'), referenceImage: 'data:image/png;base64,AAAA' };
+		const project = edit(emptyProject(), ['part.add', { id: 'battery', definition }]);
+		expect(project.parts['battery']?.definition.referenceImage).toContain('data:image/png');
+	});
+
+	it('should place a part only when it is on the list', () => {
+		const error = failure(emptyProject(), 'placement.add', { id: 'p', canvasId: CANVAS, partId: 'cable', x: 0, y: 0 });
+		expect(error.code).toBe('not-found');
+		const project = projectWithBatteries();
+		expect(project.placements['a']?.partId).toBe('battery');
+	});
+
+	it('should keep a part on the list when its placement goes, and refuse to drop one in use', () => {
+		const project = edit(projectWithBatteries(), ['placement.remove', { id: 'a' }]);
+		expect(project.parts['battery']).toBeDefined();
+		expect(failure(project, 'part.remove', { id: 'battery' }).code).toBe('conflict');
+		const emptied = edit(project, ['placement.remove', { id: 'b' }], ['part.remove', { id: 'battery' }]);
+		expect(emptied.parts['battery']).toBeUndefined();
+	});
+
+	it('should record purchase status and what was paid', () => {
+		const project = edit(
+			projectWithBatteries(),
+			['part.setPurchaseStatus', { id: 'battery', status: 'bought' }],
+			['part.setPricePaid', { id: 'battery', pricePaid: { amount: 199, currency: 'EUR' } }],
+			['part.setExtraQuantity', { id: 'battery', extraQuantity: 1 }]
+		);
+		expect(project.parts['battery']?.purchase).toEqual({ status: 'bought', pricePaid: { amount: 199, currency: 'EUR' } });
+		expect(failure(project, 'part.setPurchaseStatus', { id: 'battery', status: 'lost' }).code).toBe('invalid-input');
+		expect(failure(project, 'part.setExtraQuantity', { id: 'battery', extraQuantity: 0.5 }).code).toBe('conflict');
+	});
+});
+
+describe('canvases', () => {
+	it('should add canvases and count one parts list across them', () => {
+		const project = edit(projectWithBatteries(), ['canvas.add', { id: 'second', name: 'Second' }], ['placement.add', { id: 'c', canvasId: 'second', partId: 'battery', x: 0, y: 0 }]);
+		const [isAnalysisOk, , analysis] = analyzeProject(project, [samplePack()]);
+		expect(isAnalysisOk).toBe(true);
+		expect(analysis?.materials.lines.find((line) => line.partId === 'battery')?.quantity).toBe(3);
+	});
+
+	it('should refuse to remove the last canvas or one that holds things', () => {
+		const project = edit(emptyProject(), ['canvas.add', { id: 'second', name: 'Second' }]);
+		expect(edit(project, ['canvas.remove', { id: 'second' }]).canvases).toHaveLength(1);
+		expect(failure(emptyProject(), 'canvas.remove', { id: CANVAS }).code).toBe('conflict');
+		expect(failure(projectWithBatteries(), 'canvas.remove', { id: CANVAS }).code).toBe('conflict');
+	});
+
+	it('should refuse a joint across canvases', () => {
+		const project = edit(projectWithBatteries(), ['canvas.add', { id: 'second', name: 'Second' }], ['placement.add', { id: 'c', canvasId: 'second', partId: 'battery', x: 0, y: 0 }]);
+		const error = failure(project, 'joint.add', { id: 'j', a: POSITIVES.a, b: { placementId: 'c', portId: 'positive' } });
+		expect(error.code).toBe('conflict');
+	});
+});
+
+describe('runs and lengths', () => {
+	const realFrame = { id: 'bay', canvasId: CANVAS, name: 'Bay', x: -10, y: -10, width: 5000, height: 1000, isRealSize: true };
+	const route = [
+		{ x: 0, y: 0 },
+		{ x: 3000, y: 0 }
+	];
+
+	it('should start undecided, with the length drawn inside a real-size frame', () => {
+		const project = edit(projectWithBatteries(), ['frame.add', realFrame], ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		expect(project.runs['r']?.materialId).toBeNull();
+		expect(project.runs['r']?.length).toEqual({ metres: 3, status: 'drawn' });
+	});
+
+	it('should leave the length unknown outside a real-size frame', () => {
+		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		expect(project.runs['r']?.length.metres).toBeNull();
+	});
+
+	it('should follow the frame while drawn and keep a confirmed length', () => {
+		const drawn = edit(projectWithBatteries(), ['frame.add', realFrame], ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		const notReal = edit(drawn, ['frame.update', { id: 'bay', isRealSize: false }]);
+		expect(notReal.runs['r']?.length.metres).toBeNull();
+
+		const confirmed = edit(drawn, ['run.confirmLength', { id: 'r', metres: 4.2 }], ['frame.remove', { id: 'bay' }]);
+		expect(confirmed.runs['r']?.length).toEqual({ metres: 4.2, status: 'confirmed' });
+		const back = edit(confirmed, ['run.unconfirmLength', { id: 'r' }]);
+		expect(back.runs['r']?.length).toEqual({ metres: null, status: 'drawn' });
+	});
+
+	it('should accept only a material as a run material', () => {
+		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, conductors: [POSITIVES] }]);
+		expect(failure(project, 'run.setMaterial', { id: 'r', materialId: 'battery' }).code).toBe('conflict');
+		expect(edit(project, ['run.setMaterial', { id: 'r', materialId: 'cable' }]).runs['r']?.materialId).toBe('cable');
+	});
+
+	it('should remove connections with the placement, keeping a run that still joins other ports', () => {
+		const negatives = { a: { placementId: 'b', portId: 'negative' }, b: { placementId: 'c', portId: 'negative' } };
+		const project = edit(
+			projectWithBatteries(),
+			['placement.add', { id: 'c', canvasId: CANVAS, partId: 'battery', x: 2000, y: 0 }],
+			['run.add', { id: 'gone', canvasId: CANVAS, conductors: [POSITIVES] }],
+			['run.add', { id: 'kept', canvasId: CANVAS, conductors: [POSITIVES, negatives] }],
+			['joint.add', { id: 'j', a: { placementId: 'a', portId: 'negative' }, b: { placementId: 'b', portId: 'negative' } }],
+			['scenario.setOn', { placementId: 'a', isOn: true }]
+		);
+		const removed = edit(project, ['placement.remove', { id: 'a' }]);
+		expect(removed.runs['gone']).toBeUndefined();
+		expect(removed.runs['kept']?.conductors).toEqual([negatives]);
+		expect(removed.joints).toEqual({});
+		expect(removed.scenario.on).toEqual([]);
+	});
+});
+
+describe('frames, groups and notes', () => {
+	it('should move a frame with what it holds', () => {
+		const project = edit(
+			projectWithBatteries(),
+			['frame.add', { id: 'f', canvasId: CANVAS, name: 'F', x: 0, y: 0, width: 100, height: 100 }],
+			['placement.update', { id: 'a', frameId: 'f' }],
+			['frame.move', { id: 'f', x: 50, y: 20 }]
+		);
+		expect(project.placements['a']).toMatchObject({ x: 50, y: 20, frameId: 'f' });
+		expect(project.placements['b']).toMatchObject({ x: 1000, y: 0 });
+	});
+
+	it('should clear membership when a frame or group goes', () => {
+		const project = edit(
+			projectWithBatteries(),
+			['group.add', { id: 'g', name: 'G' }],
+			['frame.add', { id: 'f', canvasId: CANVAS, name: 'F', x: 0, y: 0, width: 100, height: 100, groupId: 'g' }],
+			['placement.update', { id: 'a', frameId: 'f', groupId: 'g' }],
+			['group.rename', { id: 'g', name: 'Renamed' }]
+		);
+		expect(project.groups['g']?.name).toBe('Renamed');
+		const removed = edit(project, ['group.remove', { id: 'g' }], ['frame.remove', { id: 'f' }]);
+		expect(removed.placements['a']).toMatchObject({ frameId: null, groupId: null });
+	});
+
+	it('should add, change and remove notes', () => {
+		const project = edit(emptyProject(), ['note.add', { id: 'n', canvasId: CANVAS, x: 1, y: 2, text: 'Hello' }], ['note.update', { id: 'n', text: 'Bye' }]);
+		expect(project.notes['n']).toMatchObject({ x: 1, y: 2, text: 'Bye' });
+		expect(edit(project, ['note.remove', { id: 'n' }]).notes).toEqual({});
+	});
+});
+
+describe('checks', () => {
+	it('should dismiss and restore a finding', () => {
+		const project = edit(emptyProject(), ['finding.dismiss', { instanceKey: 'k' }], ['finding.dismiss', { instanceKey: 'k' }]);
+		expect(project.dismissed).toEqual(['k']);
+		expect(edit(project, ['finding.restore', { instanceKey: 'k' }]).dismissed).toEqual([]);
+	});
+});
+
+describe('the core agrees with the commands', () => {
+	it('should accept every document the commands produce', () => {
+		const project = edit(
+			projectWithBatteries(),
+			['canvas.add', { id: 'second', name: 'Second' }],
+			['group.add', { id: 'g', name: 'G' }],
+			['frame.add', { id: 'f', canvasId: CANVAS, name: 'F', x: 0, y: 0, width: 5000, height: 5000, isRealSize: true, groupId: 'g' }],
+			['placement.update', { id: 'a', frameId: 'f', groupId: 'g', label: 'Left' }],
+			['placement.rotate', { id: 'b', rotation: 3 }],
+			[
+				'run.add',
+				{
+					id: 'r',
+					canvasId: CANVAS,
+					materialId: 'cable',
+					route: [
+						{ x: 0, y: 0 },
+						{ x: 100, y: 0 }
+					],
+					conductors: [POSITIVES],
+					extraMetres: 0.5,
+					conditions: { ambient: { value: 40, unit: 'degC', source: null } }
+				}
+			],
+			['joint.add', { id: 'j', a: { placementId: 'a', portId: 'negative' }, b: { placementId: 'b', portId: 'negative' } }],
+			['note.add', { id: 'n', canvasId: 'second', x: 0, y: 0, text: 'Note' }],
+			['scenario.setOn', { placementId: 'a', isOn: true }],
+			['finding.dismiss', { instanceKey: 'k' }],
+			['part.setPurchaseStatus', { id: 'cable', status: 'ordered' }],
+			['part.setPricePaid', { id: 'cable', pricePaid: { amount: 30, currency: 'EUR' } }]
+		);
+		const [isProjectOk, projectErr] = parseProject(JSON.stringify(project));
+		expect(projectErr).toBeUndefined();
+		expect(isProjectOk).toBe(true);
+	});
+});
+
+describe('a domain the code has never heard of', () => {
+	it('should connect, plan rolls and cost with no code change', () => {
+		const pack = canBusPack();
+		const out = (placementId: string) => ({ placementId, portId: 'bus-out' });
+		const into = (placementId: string) => ({ placementId, portId: 'bus-in' });
+		const project = edit(
+			emptyProject(),
+			['part.add', { id: 'node', definition: partOf(pack, 'can-bus-test/node') }],
+			['part.add', { id: 'cable', definition: partOf(pack, 'can-bus-test/cable') }],
+			['placement.add', { id: 'a', canvasId: CANVAS, partId: 'node', x: 0, y: 0 }],
+			['placement.add', { id: 'b', canvasId: CANVAS, partId: 'node', x: 200, y: 0 }],
+			['run.add', { id: 'r', canvasId: CANVAS, materialId: 'cable', conductors: [{ a: out('a'), b: into('b') }] }],
+			['run.confirmLength', { id: 'r', metres: 6 }],
+			['joint.add', { id: 'wrong', a: { placementId: 'a', portId: 'debug' }, b: { placementId: 'b', portId: 'debug' } }]
+		);
+		const [isAnalysisOk, , analysis] = analyzeProject(project, [pack]);
+		expect(isAnalysisOk).toBe(true);
+		expect(analysis?.materials.rollPlans[0]?.rolls).toHaveLength(1);
+		expect(analysis?.budget.totals[0]).toMatchObject({ currency: 'EUR', known: 2 * 45.5 + 10 * 1.25 });
+		const severityOf = (ruleId: string) => analysis?.findings.find((finding) => finding.ruleId === ruleId)?.severity;
+		expect(severityOf('can-bus-test.compatibility')).toBe('warning');
+		expect(severityOf('core.domain-not-analysed')).toBe('not-verified');
+	});
+});
