@@ -6,7 +6,7 @@ group: Gas and diesel
 related:
   - gas
   - qualified-check
-  - design-current-link
+  - design-current
 sources:
   - title: AIR heaters manual with installation instructions
     publisher: Autoterm
@@ -22,7 +22,7 @@ A diesel heater burns fuel from a tank using a small dosing pump, and blows its 
 
 ## One maker's rules
 
-This is from Autoterm's AIR manual, June 2023, read as extracted text, so its figures weren't checked. Other makers differ.
+This is from Autoterm's AIR manual, June 2023, read as extracted text, so check the figures against the manual's drawings. Other makers differ.
 
 **Fuel.**
 
@@ -52,7 +52,7 @@ This is from Autoterm's AIR manual, June 2023, read as extracted text, so its fi
 
 ## What it doesn't cover
 
-Whether this is legal on your vehicle. Tapping the vehicle's tank can also conflict with a body builder's guide. Have a [qualified person](guide:qualified-check) check it, and ask your inspector.
+Whether this is legal on your vehicle. Have a [qualified person](guide:qualified-check) check it, and ask your inspector.
 
 ## Where to read more
 

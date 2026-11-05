@@ -68,6 +68,18 @@ sources:
     date: "2022-06"
     access: paid
     reading: read-part
+  - title: Note on why the gas test matters, read in a copy on a forum, predates § 60, in German
+    publisher: DVFG
+    link: null
+    date: "2020-01"
+    access: public
+    reading: read
+  - title: Notice on the gas test duty at a municipal site, in German
+    publisher: Stadt Lichtenfels
+    link: https://preview.lichtenfels.de/_Resources/Persistent/2/c/6/f/2c6f008c6bc5a42adc1cd1150bfcfcd99454c7ac/Gaspr%C3%BCfungspflicht.pdf
+    date: null
+    access: public
+    reading: read
 ---
 
 # Gas inspection in Germany
@@ -100,7 +112,7 @@ Only people who passed a course on testing LPG systems for habitation may do the
 
 ## Why it matters beyond the law
 
-Without a valid certificate the system may not be used. Fines of 15 to 60 EUR are reported. The DVFG says a certificate serves as evidence after damage, including for insurers, and a site may refuse you without one. Commercial vehicles follow a different route, under § 60 (2).
+Without a valid certificate the system may not be used. Fines of 15 to 60 EUR are reported. The DVFG said in 2020, before § 60, that a certificate serves as evidence after damage, including for insurers. [Notice on the gas test duty at a municipal site, in German](https://preview.lichtenfels.de/_Resources/Persistent/2/c/6/f/2c6f008c6bc5a42adc1cd1150bfcfcd99454c7ac/Gaspr%C3%BCfungspflicht.pdf) shows a site refusing vehicles without one. Commercial vehicles follow a different route, under § 60 (2).
 
 ## Where to read more
 

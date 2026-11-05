@@ -18,10 +18,11 @@ A part's look comes from what's known about it. A part with a confirmed size is 
 
 | What's known | How it shows | Real scale |
 | --- | --- | --- |
-| Size and drawing | The drawing, at real size | Yes |
-| Size only | A plain box at real size | Yes |
-| Drawing, no size | The drawing in a dashed box, marked "size unknown" | No |
-| Nothing but a name | The name in a dashed box | No |
+| Drawing and size | The drawing, at real size | Yes |
+| Size, no drawing | A plain box at real size with the name, and the image inside if there is one | Yes |
+| Drawing, no size | The drawing in a dashed box of a fixed size, marked "size unknown" | No |
+| Image, no size | The image in a dashed box of a fixed size, marked "size unknown" | No |
+| Neither | The name in a dashed box of a fixed size, marked "size unknown" | No |
 
 ## Why it works this way
 
@@ -29,7 +30,7 @@ A drawing that looks exact suggests the part fits. If the size is unconfirmed, i
 
 ## The drawings
 
-Drawings are simplified, made for this app from a product's photo and dimensions. They help you recognise a part. They aren't technical drawings, so check ports and fixing against the maker's sheet.
+Drawings are simplified, made for this app from a product's photo and dimensions. They help you recognise a part. They aren't technical drawings, so check ports and fixing against the maker's sheet. A part can keep the photo its drawing was made from, shown beside the drawing so you can compare them.
 
 ## Facts on a part
 

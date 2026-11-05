@@ -69,7 +69,7 @@ Shunt ports have a direction in the part data, so reversing one is visible. The 
 
 ## What it doesn't cover
 
-Monitors differ. Some use a Hall sensor, and some batteries have their own measurement. Follow your own device's manual.
+Other monitors may differ, so follow your own device's manual.
 
 ## Where to read more
 

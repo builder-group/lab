@@ -65,7 +65,7 @@ Hot water also matters where it can reach. These SHURflo pumps take liquid up to
 
 ## What it doesn't cover
 
-A scald limit. No source was found to stand behind a number for vans, so the app gives none. Choose a thermostatic mixer if you're unsure.
+A scald limit. No source was found to stand behind a number for vans, so the app gives none.
 
 ## Where to read more
 

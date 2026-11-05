@@ -26,6 +26,12 @@ sources:
     date: null
     access: public
     reading: read
+  - title: Series 187 thermal circuit breaker sheet, third-party copy
+    publisher: Cooper Bussmann
+    link: https://plaisance-pratique.com/IMG/pdf/BUS_Tns_Series_187_MRCB.pdf
+    date: null
+    access: public
+    reading: read
 ---
 
 # Main switch
@@ -42,7 +48,7 @@ It reports a source that feeds an installation with no main switch on the way. T
 
 ## What it doesn't cover
 
-Where it should be, what rating it needs and whether it must break the negative too. Check a switch's current and voltage rating against your system. A breaker can act as a switch, but its rating and fault current still need checking. The common 187 type is rated 48 V DC, which is below a 48 V system's charge voltage.
+Where it should be, what rating it needs and whether it must break the negative too. Check a switch's current and voltage rating against your system. A breaker can act as a switch, but its rating and fault current still need checking. The common 187 type is rated 48 V DC, which is below a 48 V system's 57.6 V charge voltage, so the app doesn't suggest it there unless its maker confirms.
 
 ## Where to read more
 

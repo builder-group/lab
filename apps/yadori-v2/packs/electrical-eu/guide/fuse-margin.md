@@ -58,7 +58,7 @@ sources:
 
 # Fuse margin
 
-A fuse running close to its rating gets warm and ages, and can open when nothing is wrong. So the app picks a fuse at least 25 % above the design current, then rounds up to the next rating the family comes in.
+Some fuses are only guaranteed to carry their full rating for a few hours, and one running close to its rating can open when nothing is wrong. So the app picks a fuse at least 25 % above the design current, then rounds up to the next rating the family comes in.
 
 ```formula
 In ≥ 1.25 × Ib

@@ -42,7 +42,7 @@ sources:
 
 # Frost and draining
 
-Water grows by about 9 % when it freezes. A section that can't drain can burst, even in plastic. So the app looks for low points without a drain.
+Water grows by about 9 % when it freezes. A section that can't drain can burst. So the app looks for low points without a drain.
 
 ## What makers say
 

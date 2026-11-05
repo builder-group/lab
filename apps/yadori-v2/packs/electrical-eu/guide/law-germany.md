@@ -88,11 +88,11 @@ Merkblatt 769 says electrical systems must follow VDE rules, and says it isn't c
 
 ## Why it still matters
 
-An inspector can ask how you meet these rules. After damage, an insurer or a court may ask too. The app can't tell you the result. Ask your inspector before you build, and keep your documents.
+An inspector assesses your build and works from documents that name these standards, so they can still decide the outcome. The app can't tell you the result. Ask your inspector before you build, and keep your documents.
 
 ## If you sell or rent
 
-Duties on businesses differ, and the rules on making changes are stricter for makers, importers and businesses. Accident-prevention rules like DGUV V3 matter if a business builds or tests vans. That wasn't researched for this Guide.
+Duties for businesses weren't researched for this Guide. Accident-prevention rules like DGUV V3 are for employers, and matter if a business builds or tests vans. That comes from search results only, and nothing found ties them to a private self-build.
 
 ## What it doesn't cover
 

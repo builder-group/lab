@@ -50,6 +50,12 @@ sources:
     date: null
     access: public
     reading: read
+  - title: BG-121000NB 12 V 100 Ah AGM battery sheet, distributor copy
+    publisher: SIC Components
+    link: https://datasheet.sic-components.com/bg-121000nb-technical-specification-sheet.pdf
+    date: null
+    access: public
+    reading: read
 ---
 
 # Interrupt rating

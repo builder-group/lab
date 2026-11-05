@@ -112,7 +112,7 @@ A circuit needs {{designCurrent}} and has a {{rating}} fuse of a family with `k2
 
 ## Why it matters
 
-A fuse doesn't open exactly at its rating. It may need 1.35 to 1.6 times that, and it can take minutes. The cable has to survive that overload. The rule still allows some heating during a long overload just below the opening point, and the standards accept that.
+A fuse doesn't open exactly at its rating. It may need 1.35 to 1.6 times that, within a test time that can be long. The cable has to survive that overload. The rule still allows some heating during a long overload just below the opening point, and the standards accept that.
 
 ## Where it comes from
 

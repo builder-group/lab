@@ -64,7 +64,7 @@ Fall = slope × length
 
 ## Worked example
 
-A {{length}} drain at a {{slope}} slope falls {{fall}}. That slope is {{angle}}, and a van often parks at more than that, so a tilted van can cancel it.
+A {{length}} drain at a {{slope}} slope falls {{fall}}. That slope is {{angle}}, so parking on a slope of that size can cancel it.
 
 | Slope | Angle |
 | --- | --- |
@@ -84,7 +84,7 @@ The grey tank's inlet should sit above its full level, or water backs up. The ap
 
 ## What it doesn't cover
 
-Parking tilt isn't checked as a number. No public figure exists, so it's your call. Truma's drain lines also have to fall to their valves.
+Parking tilt isn't checked as a number. No public figure was found, so it's your call. Truma's drain lines also have to fall to their valves.
 
 ## Where to read more
 

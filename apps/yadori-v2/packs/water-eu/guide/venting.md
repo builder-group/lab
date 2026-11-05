@@ -29,7 +29,7 @@ sources:
 
 # Venting and overflow
 
-A tank needs a way for air to get in as it empties and out as it fills. Without one a pump starves, drains gurgle or a tank can distort. The app looks for that air path.
+A tank needs a way for air to get in as it empties and out as it fills. Without one, it can't empty or fill properly. The app looks for that air path.
 
 ## How big
 
@@ -37,7 +37,7 @@ For an air path of 10 mm at 20 l/min, the pressure lost is about {{loss}}, assum
 
 ## Overflow
 
-A vent often doubles as an overflow when filling. No public rule on overflow sizing or routing was found. EN 1646-1 has sections on tanks, and they're paid and unread. Route it where a spill does no harm, and for drinking water, keep dirt and insects out of it.
+No public rule on overflow sizing or routing was found. EN 1646-1 has sections on tanks, and they're paid and unread.
 
 ## What the app checks
 

@@ -57,6 +57,12 @@ sources:
     date: null
     access: public
     reading: read
+  - title: BG-121000NB 12 V 100 Ah AGM battery sheet, distributor copy
+    publisher: SIC Components
+    link: https://datasheet.sic-components.com/bg-121000nb-technical-specification-sheet.pdf
+    date: null
+    access: public
+    reading: read
 ---
 
 # Short-circuit current
@@ -71,7 +77,7 @@ Isc ≈ Voc / (Ri / strings + Rloop)
 
 ## Worked example
 
-A 100 Ah AGM battery at {{voc}} with {{resistance}} internal resistance, ignoring cable, gives {{calculated}}. Its sheet prints {{printed}}. So even a battery with published figures doesn't match the simple sum exactly.
+A 100 Ah AGM battery at {{voc}} with {{resistance}} internal resistance, ignoring cable, gives {{calculated}}. [BG-121000NB 12 V 100 Ah AGM battery sheet, distributor copy](https://datasheet.sic-components.com/bg-121000nb-technical-specification-sheet.pdf) prints {{printed}}. So even a battery with published figures doesn't match the simple sum exactly.
 
 ## Why lithium is often not verified
 

@@ -79,7 +79,7 @@ A 48 V inverter on a {{length}} run. The current and fuse tests ask for {{sumsSi
 
 ## Why it matters
 
-A maker may know things a formula doesn't, such as ripple or how the device behaves at the end of a long run. Following the table keeps your warranty position clear.
+This is the device's own maker speaking about that device, while a formula only knows the cable.
 
 ## When the terminal is too small
 

@@ -78,7 +78,7 @@ At the nominal {{nominal}} the current is {{dropCurrent}}, which is what the vol
 
 ## Watts, not VA
 
-A 3000 VA inverter usually makes less than 3000 W continuously. The app uses the highest watt figure the maker publishes, because a cable can sit somewhere hotter than the inverter. If only VA is known, it uses that and flags it.
+VA and continuous watts aren't the same: this 3000 VA inverter makes {{power}} at 25 °C. The app uses the highest watt figure the maker publishes, because a cable can sit somewhere hotter than the inverter. If only VA is known, it uses that and flags it.
 
 ## Why it matters
 

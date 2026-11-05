@@ -46,7 +46,7 @@ Whether and where to connect the low-voltage negative to the chassis has no sing
 
 ## Why it matters
 
-A chassis connection affects shock protection on the 230 V side, fault paths and sensing in the vehicle. Bad choices can leave current running through thin protective conductors or confuse the vehicle's electronics.
+A chassis connection affects shock protection on the 230 V side, fault paths and sensing in the vehicle. The older EN 1648-2 text keeps low-voltage current off protective conductors, and VW wants vehicle-side negatives at body ground because of battery sensing.
 
 ## What the app does
 

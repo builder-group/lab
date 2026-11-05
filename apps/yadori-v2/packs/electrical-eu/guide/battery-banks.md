@@ -89,7 +89,7 @@ A battery's limits come from its own part data. String current is simply shared 
 
 ## What it doesn't cover
 
-Whether your particular battery allows series or parallel at all. Many don't. Check its manual. Batteries with their own BMS each may behave differently from these rules, which are specific to one product line.
+Whether your particular battery allows series or parallel at all. Check its manual. Batteries with their own BMS each may behave differently from these rules, which are specific to one product line.
 
 ## Where to read more
 

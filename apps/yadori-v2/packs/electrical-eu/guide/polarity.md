@@ -13,6 +13,12 @@ sources:
     date: "2026-08"
     access: public
     reading: read
+  - title: BMV and SmartShunt manual, rev 20
+    publisher: Victron Energy
+    link: https://www.victronenergy.com/upload/documents/BMV-712_Smart/9172-Manual_BMV_and_SmartShunt-pdf-en.pdf
+    date: "2026-10"
+    access: public
+    reading: read
 ---
 
 # Reversed polarity
@@ -21,7 +27,7 @@ DC devices have a positive and a negative. When your drawing connects a source t
 
 ## Why it matters
 
-Many devices are damaged by even a brief reversal. Some breakers and shunts have a direction too, so it's not only about the obvious loads.
+A reversed connection can damage a device. Some breakers and shunts have a direction too, so it's not only about the obvious loads.
 
 ## What the app assumes
 

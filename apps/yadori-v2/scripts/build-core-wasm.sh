@@ -22,4 +22,4 @@ if [ "$(wasm-bindgen --version 2>/dev/null | awk '{ print $2 }')" != "$wanted" ]
 fi
 
 cargo build -p yadori-core-wasm --target wasm32-unknown-unknown --profile wasm --quiet
-"$tool" target/wasm32-unknown-unknown/wasm/yadori_core_wasm.wasm --target web --out-dir "$out" --out-name core
+"$tool" "${CARGO_TARGET_DIR:-target}/wasm32-unknown-unknown/wasm/yadori_core_wasm.wasm" --target web --out-dir "$out" --out-name core

@@ -13,6 +13,12 @@ sources:
     date: "2024-11"
     access: public
     reading: read-part
+  - title: UN Regulation 10, Rev.4 with Supplement 1, an older revision, in a law database copy
+    publisher: UNECE
+    link: https://lexaris.de/book/version/documentflat/head/2048439
+    date: "2012"
+    access: public
+    reading: read
 ---
 
 # Interference and E-marks
@@ -21,7 +27,7 @@ Electronics can disturb a vehicle's systems. UN Regulation 10 sets limits. A par
 
 ## Why it matters
 
-Vehicle control can be affected, and inspectors and body builder guides can ask about it.
+Interference can affect vehicle control. VW says interference with the vehicle electrics can end the warranty or the permit.
 
 ## Where sources differ
 
@@ -33,8 +39,9 @@ A part's data says whether it has an E-mark or declaration. Unknown stays unknow
 
 ## What it doesn't cover
 
-Actual interference. A part can carry a mark and still cause trouble in your build, and on-board spikes need their own care. VW asks to keep them below 150 V and use flyback diodes on relays.
+Actual interference in your build. On-board spikes need their own care: VW asks to keep them below 150 V and use flyback diodes on relays.
 
 ## Where to read more
 
-[Crafter body builder guideline, electrical chapter, in German](https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf) page 124.
+- [Crafter body builder guideline, electrical chapter, in German](https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf) page 124.
+- [UN Regulation 10, Rev.4 with Supplement 1, an older revision, in a law database copy](https://lexaris.de/book/version/documentflat/head/2048439) is the older revision read here.

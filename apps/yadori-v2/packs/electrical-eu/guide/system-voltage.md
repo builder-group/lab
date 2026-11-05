@@ -67,7 +67,7 @@ The system voltage comes from your parts. If it's unknown, the app makes no sugg
 
 ## What it doesn't cover
 
-Two voltages in one van, such as a 12 V cab and a 24 V house system, need a converter or an isolated DC-DC charger. The app checks each side by its own voltage, but not whether the design makes sense as a whole.
+Two voltages in one van, such as a 12 V cab and a 24 V house system. The app checks each side by its own voltage, but not whether the design makes sense as a whole.
 
 ## Where to read more
 
