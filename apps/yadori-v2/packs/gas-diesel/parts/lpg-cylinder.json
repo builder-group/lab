@@ -15,7 +15,7 @@
 			"id": "out",
 			"name": "Valve",
 			"kind": "lpg",
-			"x": 60,
+			"x": 125,
 			"y": 78,
 			"facts": {
 				"role": {

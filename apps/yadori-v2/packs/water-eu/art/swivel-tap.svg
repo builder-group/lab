@@ -24,5 +24,7 @@
 		<rect x="50" y="114.48" width="36" height="0.8" fill="#62625E"/>
 		<rect x="30" y="27" width="1" height="54" fill="#FFFFFF" opacity="0.45"/>
 		<ellipse cx="61" cy="105.3" rx="3" ry="1" fill="#FFFFFF" opacity="0.5"/>
+		<rect x="76" y="109.35" width="6" height="0.8" fill="#7C8084"/>
+		<circle cx="14" cy="6.75" r="0.9" fill="#4A4D50"/>
 	</g>
 </svg>

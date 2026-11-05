@@ -39,7 +39,7 @@
 			"id": "out",
 			"name": "Hose",
 			"kind": "fluid-mixed",
-			"x": 148,
+			"x": 136,
 			"y": 38.5,
 			"facts": {
 				"role": {
