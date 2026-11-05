@@ -261,7 +261,7 @@ const WhereUsed: React.FC<{ partId: string; project: TCore.Project }> = (props) 
 		>
 			{placedOn.map((entry) => (
 				<button
-					className="text-ui hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+8px)] items-center justify-between rounded-sm px-1 text-left"
+					className="text-ui hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-center justify-between rounded-sm px-1 text-left"
 					key={entry.canvas.id}
 					onClick={() => {
 						canvas.focusItems(entry.ids.map((id) => ({ kind: 'placement' as const, id })));
@@ -274,7 +274,7 @@ const WhereUsed: React.FC<{ partId: string; project: TCore.Project }> = (props) 
 			))}
 			{runs.map(([id]) => (
 				<button
-					className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+8px)] items-center rounded-sm px-1 text-left"
+					className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-center rounded-sm px-1 text-left"
 					key={id}
 					onClick={() => {
 						canvas.focusItems([{ kind: 'run', id }]);

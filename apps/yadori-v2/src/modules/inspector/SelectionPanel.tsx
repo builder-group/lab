@@ -105,7 +105,7 @@ const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 		<PanelSection testId="thing-findings">
 			{findings.map((finding) => (
 				<button
-					className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+8px)] items-start gap-2 rounded-sm px-1 text-left [&>[role=img]]:mt-[7px]"
+					className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-start gap-2 rounded-sm px-1 text-left [&>[role=img]]:mt-[7px]"
 					key={finding.instanceKey}
 					onClick={() => {
 						shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
@@ -1050,7 +1050,7 @@ const RollDetails: React.FC<{ materialId: string }> = (props) => {
 					<h4 className="text-ui text-ink mt-2 mb-0.5 font-semibold">Feeding</h4>
 					{runs.map(([id, run]) => (
 						<button
-							className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+8px)] items-center justify-between gap-3 rounded-sm px-1 text-left"
+							className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-center justify-between gap-3 rounded-sm px-1 text-left"
 							key={id}
 							onClick={() => {
 								canvas.focusItems([{ kind: 'run', id }]);

@@ -124,7 +124,7 @@ const FrontPage: React.FC<{ articles: TGuideArticle[]; missingId: string | null 
 						const snippet = query.trim() !== '' ? snippetOf(article, query) : null;
 						return (
 							<button
-								className="hover:bg-hover -mx-1.5 block w-[calc(100%+12px)] rounded-sm px-1.5 py-1.5 text-left"
+								className="hover:bg-hover -mx-1.5 block w-[calc(100%+3*var(--spacing))] rounded-sm px-1.5 py-1.5 text-left"
 								data-testid="guide-article-link"
 								key={article.id}
 								onClick={() => {
@@ -230,7 +230,7 @@ const ArticleView: React.FC<{ article: TGuideArticle }> = (props) => {
 						{related.map((other) => (
 							<li key={other.id}>
 								<button
-									className="text-body text-ink hover:bg-hover -mx-1.5 w-[calc(100%+12px)] rounded-sm px-1.5 py-1 text-left"
+									className="text-body text-ink hover:bg-hover -mx-1.5 w-[calc(100%+3*var(--spacing))] rounded-sm px-1.5 py-1 text-left"
 									onClick={() => {
 										guide.open(other.id);
 									}}

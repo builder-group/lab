@@ -196,7 +196,7 @@ const Switch: React.FC<{ label: string; note: string | null; isOn: boolean; onTo
 	return (
 		<button
 			aria-checked={isOn}
-			className="text-ui text-ink hover:bg-hover -mx-1 flex h-[26px] w-[calc(100%+8px)] items-center justify-between gap-3 rounded-sm px-1 text-left"
+			className="text-ui text-ink hover:bg-hover -mx-1 flex h-[26px] w-[calc(100%+2*var(--spacing))] items-center justify-between gap-3 rounded-sm px-1 text-left"
 			data-testid={testId}
 			onClick={() => {
 				onToggle(!isOn);

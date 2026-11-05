@@ -236,7 +236,7 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 			</button>
 			{isOpen ? (
 				<div
-					className="flex flex-col gap-2 pr-4 pb-3 pl-[34px]"
+					className="flex flex-col gap-2 pr-4 pb-3 pl-[28px]"
 					data-testid="check-detail"
 				>
 					<p className="text-ui text-ink">{finding.summary}</p>

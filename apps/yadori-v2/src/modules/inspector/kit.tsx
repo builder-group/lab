@@ -254,7 +254,8 @@ export const ControlButton: React.FC<React.ComponentProps<'button'> & { isPrimar
 		<button
 			className={cn(
 				'text-ui inline-flex h-[26px] shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 font-medium whitespace-nowrap transition-colors [transition-duration:var(--duration-instant)] disabled:opacity-50',
-				isPrimary ? 'bg-accent text-on-accent hover:opacity-90' : 'bg-control border-line-strong text-ink hover:bg-hover active:bg-press border'
+				isPrimary ? 'bg-accent text-on-accent hover:opacity-90' : 'bg-control border-line-strong text-ink hover:bg-hover active:bg-press border',
+				className
 			)}
 			type={type}
 			{...rest}
