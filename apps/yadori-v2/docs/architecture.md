@@ -10,7 +10,7 @@ Yadori is a local desktop app for designing a van's wiring and plumbing. You dra
 | Core in the browser | `crates/core-wasm` | A thin JSON boundary over the core, compiled to WebAssembly |
 | Host | `src-tauri` | Files, packs on disk, CLI, MCP server, native menus |
 | App | `src` (React) | Canvas, editing, undo, selection, panels |
-| Library | `packs/` plus the user's pack folder | Parts, drawings, port kinds, tables and rules, all as data |
+| Catalog | `packs/` plus the user's pack folder | Parts, drawings, port kinds, tables and rules, all as data |
 
 The app calls the core through WebAssembly, and the CLI links the same crate natively. **Why WebAssembly over Tauri commands:** the calls are synchronous, there is one code path, and the real app can run and be tested in a plain browser. File access goes through a small host interface with a browser implementation for tests.
 

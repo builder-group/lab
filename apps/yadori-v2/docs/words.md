@@ -1,0 +1,31 @@
+# Words
+
+Use these words in the app, docs, code and agent tools. Each thing has one name.
+
+| Word | Meaning | Not |
+| --- | --- | --- |
+| Catalog | Everything available to add, like a store. Comes from packs. Nothing in it belongs to the project yet. | Library, store |
+| Parts list | What this project needs, across all canvases, with status and price. Short form: Parts. | BOM, bill of materials |
+| Part | One product or material on the parts list, or one entry in the catalog. | Component, item, node |
+| Pack | A versioned bundle of catalog parts, drawings, tables and rules. | Plugin, extension |
+| Canvas | A place you arrange parts. A project has one or more. | Board, page, sheet |
+| Placed | A part that sits on a canvas. A part can be on the list and not placed yet. | Instance |
+| Frame | A named rectangle holding placed parts. Can be marked real size. | Zone, section |
+| Group | A named set of things that move together. | |
+| Port | A place on a part you connect to. | Terminal, anchor, pin |
+| Connection | A line between ports on a canvas. Shown by its material when known, as Cable or Hose. A multi-core cable is one connection with several conductors. | Wire, edge, link |
+| Run | The physical length a connection takes from a roll. Used in length and materials, and as `run` in code. | Segment |
+| Joint | Two ports joined with no cable, such as a fuse bolted to a battery. | Direct connection |
+| Roll | What you draw with: a length of cable or hose you pick up. The undecided roll means no material chosen yet. | Spool, marker |
+| Check | One rule applied to the project. A problem it finds is shown as a check on the canvas. | Issue, validation, error |
+| Not verified | The check could not run because something is unknown. Never a pass. | Unknown result, skipped |
+| Suggestion | A proposed wire size or fuse rating, with its working shown. | Recommendation, auto-size |
+| Simulate | Turn loads on and off and see current and flow. | Run, test mode |
+| Budget | What the parts list costs: known total, bought so far, and whether the total is complete. | Costs |
+
+## The main gestures
+
+- Drag from the Catalog onto a canvas: the part joins the parts list and is placed.
+- The add button in the Catalog: the part joins the parts list and is not placed.
+- Drag from the Parts list onto a canvas: the part is placed.
+- Pick up a roll and draw from port to port: a connection, with its length drawn from the roll.
