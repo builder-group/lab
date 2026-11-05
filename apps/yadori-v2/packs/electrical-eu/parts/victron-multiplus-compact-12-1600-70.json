@@ -301,6 +301,11 @@
 					"unit": null,
 					"source": "V-MP-DS"
 				},
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
 				"side": {
 					"value": "starter",
 					"unit": null,

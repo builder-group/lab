@@ -147,7 +147,7 @@
 		{
 			"id": "gas",
 			"name": "Gas",
-			"kind": "lpg",
+			"kind": "gas",
 			"x": 111.6,
 			"y": 256,
 			"facts": {
@@ -158,6 +158,11 @@
 				},
 				"positionBasis": {
 					"value": "gas connection side, shown on the drawing",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "TR-CAT"
 				}

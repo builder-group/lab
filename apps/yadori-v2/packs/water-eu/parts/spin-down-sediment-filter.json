@@ -87,7 +87,7 @@
 					"source": "owner"
 				},
 				"medium": {
-					"value": "grey",
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				},

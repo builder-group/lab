@@ -359,6 +359,11 @@
 					"value": "stud M6",
 					"unit": null,
 					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-MP2-M"
 				}
 			}
 		},
