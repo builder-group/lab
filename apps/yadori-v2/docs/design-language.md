@@ -88,7 +88,7 @@ Numbers and units are always DM Mono, right aligned in columns. Sentence case ev
 
 ### Layout
 
-Title bar 38, tool rail 52, left panel 248. The right slot holds one thing at a time: selection 272, checks list 296, peek 440, Guide 456. When empty it closes and the canvas takes the space. Rulers are 18 px.
+The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with Parts and Catalog, 224 wide and hideable, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38. The right slot holds one thing at a time: selection 272, checks list 296, peek 440, Guide 456. When empty it closes and the canvas takes the space. Rulers are 18 px.
 
 ### Motion
 
