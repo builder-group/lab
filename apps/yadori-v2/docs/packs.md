@@ -141,7 +141,43 @@ A rule is data on top of a fixed set of check types. A pack adds any rule of an 
 
 ## Guide
 
-Markdown articles on formulas and methods. A file's name is the stable formula or rule ID it explains, so `guide/voltage-drop.md` explains the formula ID `voltage-drop`. They work offline.
+Markdown articles on formulas and methods. A file's name is the stable formula or rule ID it explains, so `guide/voltage-drop.md` explains the formula ID `voltage-drop`. An article that explains no formula, such as `not-verified`, still has a stable ID of its own. IDs are unique across packs, because the first pack loaded wins. They work offline.
+
+Each article starts with front matter and a heading that matches its title:
+
+```md
+---
+id: fuse-margin
+title: Fuse margin
+summary: One sentence that says what the article is about.
+group: Fuses
+related:
+  - fuse-coordination
+placeholders:
+  designCurrent:
+    label: Design current
+    value: 30
+    unit: A
+    working: design current
+sources:
+  - title: Crafter body builder guideline
+    publisher: Volkswagen
+    link: https://example.com/guideline.pdf
+    date: 2024-11
+    access: public
+    reading: read-part
+---
+
+# Fuse margin
+```
+
+- `related` and `[text](guide:id)` links name other articles.
+- `{{designCurrent}}` in the body takes this project's number from the check's `Working` value named by `working`. It's all or nothing: if any value in the article is missing, the whole article stays on its example values, so an example never mixes real and made-up figures.
+- `access` is `public`, `registration`, `paid` or `private`. `reading` says how much of the source was read: `read`, `read-part`, `second-hand` or `not-read`. `link` and `date` can be `null`, and an unknown stays unknown.
+- Web links in the body must also be declared under `sources`. Articles in the group `About the app` may have no sources, and every other article needs at least one.
+- The wording never says a system is safe. The size a sizing result offers below the suggestion is the "minimum size".
+
+`guide-packs.test.ts` holds every bundled article to these rules, and checks that each formula and each rule's `guideId` has an article.
 
 ## In a project
 
