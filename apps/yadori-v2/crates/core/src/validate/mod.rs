@@ -9,6 +9,13 @@ mod project;
 pub use pack::{build_pack, settle_pack_loads, validate_catalog, PackLoad, PackLoadOrigin};
 pub use project::{parse_project, validate_project};
 
+/// Checks one definition as it would sit in a project, for a command adding it to the parts list
+pub fn validate_project_part(definition: &crate::part::PartDefinition) -> Result<(), Vec<ValidationIssue>> {
+    let mut issues = Issues::default();
+    part::validate_part(definition, part::PartHome::Project, "definition", &mut issues);
+    return issues.into_result();
+}
+
 use serde::{Deserialize, Serialize};
 use specta::Type;
 

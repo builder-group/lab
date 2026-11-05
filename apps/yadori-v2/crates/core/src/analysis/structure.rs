@@ -198,8 +198,8 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, explanation
 }
 
 /// Fills `{name}` placeholders in a rule's wording
-pub fn render(template: &str, values: &[(&str, String)]) -> String {
-    let mut text = template.to_string();
+pub fn render(wording: &str, values: &[(&str, String)]) -> String {
+    let mut text = wording.to_string();
     for (name, value) in values {
         text = text.replace(&format!("{{{name}}}"), value);
     }

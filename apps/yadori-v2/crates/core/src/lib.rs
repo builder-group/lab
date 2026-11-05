@@ -14,4 +14,4 @@ pub mod validate;
 pub use analysis::{analyze, Analysis, Severity};
 pub use pack::{Catalog, Pack, PackFile, PackFiles};
 pub use project::Project;
-pub use validate::{build_pack, parse_project, settle_pack_loads, validate_catalog, validate_project, PackLoad, PackLoadOrigin, ValidationCode, ValidationIssue};
+pub use validate::{build_pack, parse_project, settle_pack_loads, validate_catalog, validate_project, validate_project_part, PackLoad, PackLoadOrigin, ValidationCode, ValidationIssue};
