@@ -19,7 +19,8 @@ The app calls the core through WebAssembly, and the CLI links the same crate nat
 A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust types in `crates/core` are the source of truth, and TypeScript types are generated from them.
 
 - `parts`: everything in this project, keyed by ID. Each holds a pinned copy of its definition, so a project opens without its pack, plus `origin` (pack and version), `extraQuantity`, and purchase facts: status `needed | ordered | bought`, and price paid. A part with no placement, such as insulation, appears only in the parts list.
-- `placements`: a part on the canvas, in millimetres. `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`.
+- `canvases`: the project's editors, each `{ id, name, kind }`. The first kind is `connections`, for anything wired or piped. The parts list belongs to the project and spans all canvases, so a later kind, such as an extrusion editor, adds a canvas and not a new parts list.
+- `placements`: a part on a canvas, in millimetres. `canvasId`, `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`. A part's quantity counts its placements across all canvases.
 - `frames`: named rectangles that contain placements. `isRealSize` says drawn distances inside it mean real distances.
 - `groups`: named sets of placements and frames.
 - `runs`: one physical cable or hose. `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
@@ -51,6 +52,8 @@ A part is a record with optional sections. This gives a part features by composi
 ## Packs
 
 A pack is a versioned folder: `pack.json` (`id`, `version`, `name`, licence), `port-kinds.json`, `parts/*.json`, `art/*.svg`, `tables/*.json`, `rules/*.json`. Packs load at runtime from the app's bundled `packs/` and from the user's pack folder, and `yadori pack validate` checks one.
+
+**Any kind of connection.** Port kinds and domains are pack data, not core enums. A pack can add communication (VE.Direct, VE.Can), diesel for a heater, gas, exhaust or anything else, and the canvas, ports, compatibility, rolls, parts list and budget all work for it at once. A domain without an analysis module draws and counts normally, and its checks answer "not verified". Nothing in the canvas, the project file or the materials plan names electricity or water.
 
 **How much the core knows.** The core knows generic structure: graphs of ports, stock allocation, findings and units. It also has two analysis modules, `electrical` and `fluid`, because physics is code. Rules are data on top of a fixed set of check types: a rule picks a type and gives it parameters, a table, a severity, a source and its wording. A pack can add any rule of an existing type without an app update; a new type of check needs a new core version. There is no scripting language in packs, because a check people trust has to be inspectable and testable.
 
