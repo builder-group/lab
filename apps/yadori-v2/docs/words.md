@@ -29,4 +29,5 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 - Drag from the Catalog onto a canvas: the part joins the parts list and is placed.
 - The add button in the Catalog: the part joins the parts list and is not placed.
 - Drag from the Parts list onto a canvas: the part is placed.
-- Pick up a roll and draw from port to port: a connection, with its length drawn from the roll.
+- Drag straight from one port to another, with nothing picked up: the fastest way and the default. Only ports that can connect stay lit. The new connection takes the kind from its ports and starts undecided, and the app suggests a material and size as soon as it has what it needs. One click accepts it.
+- Pick up a roll and roll it out from port to port: the same connection, with the material chosen first. Use it when you know what you want.
