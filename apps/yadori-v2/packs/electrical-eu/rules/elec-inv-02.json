@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-inv-02",
+	"type": "device-limit",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.3",
+		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "battery-capacity",
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "The bank is smaller than the inverter's maker gives",
+		"explanation": "{device} has {value} Ah behind it, and its maker gives at least {limit} Ah.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

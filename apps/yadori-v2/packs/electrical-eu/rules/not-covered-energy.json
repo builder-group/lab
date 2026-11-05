@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.not-covered-energy",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, Energy Unlimited",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"what": "Whether the batteries last the day: no use hours are entered",
+		"standard": "Own calculation; the Victron Energy Unlimited book",
+		"domain": "dc-power"
+	},
+	"wording": {
+		"title": "Whether the batteries last the day: no use hours are entered",
+		"explanation": "Whether the batteries last the day: no use hours are entered",
+		"notVerified": "Whether the batteries last the day: no use hours are entered"
+	}
+}

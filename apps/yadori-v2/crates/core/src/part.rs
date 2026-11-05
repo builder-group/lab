@@ -21,6 +21,10 @@ pub struct PartDefinition {
     pub body: Option<Body>,
     /// Path to an SVG in the pack. Its view box is in millimetres and matches the body when the size is known.
     pub art: Option<String>,
+    /// The drawing's SVG text, embedded when the part is pinned to a project, so the project opens without its pack.
+    /// Null in a pack, where `art` points at the file.
+    #[serde(default)]
+    pub art_svg: Option<String>,
     /// A photo of the product. A data URI for a person's own image in a project, a link for a pack's part.
     pub image: Option<String>,
     /// The photo the drawing was made from, to compare beside it. Stored like `image`.
@@ -83,6 +87,13 @@ impl PartDefinition {
             is_true_scale: self.has_size(),
         };
     }
+}
+
+/// The definition to store in a project: a copy with its drawing embedded, so the project opens without its pack
+pub fn pin_definition(definition: &PartDefinition, pack: &crate::pack::Pack) -> PartDefinition {
+    let mut pinned = definition.clone();
+    pinned.art_svg = definition.art.as_ref().and_then(|path| pack.art.get(path)).cloned();
+    return pinned;
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
@@ -174,6 +185,11 @@ pub struct Source {
     pub link: Option<String>,
     pub date: Option<String>,
     pub access: SourceAccess,
+    /// How much of it was read when this was written. Unset for a part's own datasheet that needs no such label.
+    #[serde(default)]
+    pub reading: Option<SourceReading>,
+    #[serde(default)]
+    pub kind: Option<SourceKind>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -183,4 +199,24 @@ pub enum SourceAccess {
     Registration,
     Paid,
     Private,
+}
+
+/// A number read second-hand is labelled as such, so nobody mistakes it for the standard's own text
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "kebab-case")]
+pub enum SourceReading {
+    Read,
+    ReadPart,
+    SecondHand,
+    NotRead,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "kebab-case")]
+pub enum SourceKind {
+    Maker,
+    Standard,
+    Law,
+    Physics,
+    Derived,
 }

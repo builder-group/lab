@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-cbl-01",
+	"type": "cable-insulation",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.3, and Orion-Tr Smart 4.2",
+		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "cable-types"
+	},
+	"wording": {
+		"title": "The cable's temperature class is below what the maker asks",
+		"explanation": "{run} is rated {limit} °C, and {device}'s maker asks for {required} °C.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

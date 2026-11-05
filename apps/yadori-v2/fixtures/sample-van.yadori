@@ -78,9 +78,12 @@
 						"title": "Illustrative sample data, not a real product",
 						"link": null,
 						"date": null,
-						"access": "public"
+						"access": "public",
+						"reading": null,
+						"kind": null
 					}
-				}
+				},
+				"artSvg": null
 			},
 			"origin": {
 				"packId": "core-sample",
@@ -132,9 +135,12 @@
 						"title": "Illustrative sample data, not a real product",
 						"link": null,
 						"date": null,
-						"access": "public"
+						"access": "public",
+						"reading": null,
+						"kind": null
 					}
-				}
+				},
+				"artSvg": null
 			},
 			"origin": {
 				"packId": "core-sample",
@@ -319,7 +325,8 @@
 		}
 	},
 	"scenario": {
-		"on": []
+		"on": [],
+		"open": []
 	},
 	"dismissed": []
 }

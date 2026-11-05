@@ -225,6 +225,9 @@ pub struct Note {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Scenario {
-    /// Placements switched on
+    /// Loads and chargers switched on, and sources available, such as shore power or sun on a panel
     pub on: BTreeSet<PlacementId>,
+    /// Switches and breakers opened. Everything else that conducts stays closed.
+    #[serde(default)]
+    pub open: BTreeSet<PlacementId>,
 }

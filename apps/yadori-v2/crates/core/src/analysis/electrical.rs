@@ -1,51 +1,505 @@
-//! Electrical analysis. Not implemented yet: it reports that its domains are not verified. To fill it in, write flows,
-//! suggestions and findings in `run`, add check types to `check_types`, and add facts to `behaviours`.
+//! Electrical analysis: nets and banks from the wiring (`model`), a DC and AC network solver (`solver`), cable and fuse
+//! sizing (`sizing`, `circuits`) and the check types pack rules pick from (`checks`). `docs/checks.md` lists the facts it reads.
 
-use super::modules::{report_not_analysed, AnalysisModule, BehaviourSpec, CheckType, FactSpec, ModuleOutput};
-use super::AnalysisContext;
-use crate::units::{AmpHours, Amps, Quantity, Volts};
+pub mod checks;
+pub mod circuits;
+pub mod model;
+pub mod sizing;
+pub mod solver;
+
+use super::modules::{built_in_finding, check_params, AnalysisModule, BehaviourSpec, CheckType, FactSpec, ModuleOutput, ModuleResults};
+use super::structure::{domains_in_use, render};
+use super::{AnalysisContext, DeviceState, Finding, Flows, NetworkState, NetworkStatus, PortReading, RunReading, Severity, Suggestion, Working, WorkingValue};
+use crate::fact::{known, Fact, FactValue};
+use crate::pack::Rule;
+use crate::units::{AmpHours, AmpSquaredSeconds, Amps, Celsius, Milliohms, Quantity, SquareMillimetres, Volts, Watts};
+use circuits::{build_circuits, Circuit};
+use model::{DeviceKind, Model};
+use sizing::{SizingData, SizingStatus, SizingTest};
+use solver::{simulate, DesignCurrents, DeviceRun, Element, Simulation, SimulationInput};
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Electrical;
 pub static MODULE: Electrical = Electrical;
+pub const MODULE_ID: &str = "electrical";
 
-const fn no_facts(behaviour_type: &'static str) -> BehaviourSpec {
-    return BehaviourSpec { behaviour_type, facts: &[] };
+const fn fact(name: &'static str, unit: &'static str) -> FactSpec {
+    return FactSpec { name, unit };
 }
 
 static BEHAVIOURS: &[BehaviourSpec] = &[
     BehaviourSpec {
         behaviour_type: "battery",
-        facts: &[FactSpec { name: "nominalVoltage", unit: Volts::UNIT }, FactSpec { name: "capacity", unit: AmpHours::UNIT }],
+        facts: &[
+            fact("nominalVoltage", Volts::UNIT),
+            fact("capacity", AmpHours::UNIT),
+            fact("chargeVoltage", Volts::UNIT),
+            fact("lowVoltage", Volts::UNIT),
+            fact("maxDischargeCurrent", Amps::UNIT),
+            fact("maxChargeCurrent", Amps::UNIT),
+            fact("shortCircuitCurrent", Amps::UNIT),
+            fact("internalResistance", Milliohms::UNIT),
+        ],
     },
-    no_facts("load"),
+    BehaviourSpec {
+        behaviour_type: "load",
+        facts: &[
+            fact("nominalVoltage", Volts::UNIT),
+            fact("ratedCurrent", Amps::UNIT),
+            fact("ratedPower", Watts::UNIT),
+            fact("minVoltage", Volts::UNIT),
+            fact("maxVoltage", Volts::UNIT),
+            fact("cutOutVoltage", Volts::UNIT),
+            fact("cutInVoltage", Volts::UNIT),
+            fact("fuseMin", Amps::UNIT),
+            fact("fuseMax", Amps::UNIT),
+            fact("recommendedFuse", Amps::UNIT),
+            fact("terminalMaxArea", SquareMillimetres::UNIT),
+            fact("requiredCableTemperature", Celsius::UNIT),
+            fact("maxVoltageDrop", Volts::UNIT),
+        ],
+    },
     BehaviourSpec {
         behaviour_type: "fuse",
-        facts: &[FactSpec { name: "rating", unit: Amps::UNIT }],
+        facts: &[fact("rating", Amps::UNIT), fact("maxVoltage", Volts::UNIT), fact("interruptRating", Amps::UNIT), fact("i2t", AmpSquaredSeconds::UNIT), fact("resistance", Milliohms::UNIT)],
     },
-    no_facts("breaker"),
-    no_facts("switch"),
-    no_facts("busbar"),
-    no_facts("converter"),
-    no_facts("inverter-charger"),
-    no_facts("solar-panel"),
-    no_facts("mppt"),
-    no_facts("shunt"),
+    BehaviourSpec {
+        behaviour_type: "breaker",
+        facts: &[fact("rating", Amps::UNIT), fact("maxVoltage", Volts::UNIT), fact("interruptRating", Amps::UNIT), fact("resistance", Milliohms::UNIT)],
+    },
+    BehaviourSpec { behaviour_type: "rcd", facts: &[fact("resistance", Milliohms::UNIT)] },
+    BehaviourSpec { behaviour_type: "switch", facts: &[fact("rating", Amps::UNIT), fact("resistance", Milliohms::UNIT)] },
+    BehaviourSpec { behaviour_type: "busbar", facts: &[fact("rating", Amps::UNIT)] },
+    BehaviourSpec { behaviour_type: "shunt", facts: &[fact("rating", Amps::UNIT), fact("resistance", Milliohms::UNIT)] },
+    BehaviourSpec { behaviour_type: "bms", facts: &[fact("resistance", Milliohms::UNIT)] },
+    BehaviourSpec { behaviour_type: "balancer", facts: &[] },
+    BehaviourSpec { behaviour_type: "monitor", facts: &[] },
+    BehaviourSpec { behaviour_type: "chassis", facts: &[] },
+    BehaviourSpec {
+        behaviour_type: "converter",
+        facts: &[
+            fact("inputNominalVoltage", Volts::UNIT),
+            fact("inputVoltageMin", Volts::UNIT),
+            fact("inputVoltageMax", Volts::UNIT),
+            fact("outputVoltage", Volts::UNIT),
+            fact("outputNominalVoltage", Volts::UNIT),
+            fact("maxPower", Watts::UNIT),
+            fact("maxInputCurrent", Amps::UNIT),
+            fact("outputCurrent", Amps::UNIT),
+            fact("fuseMin", Amps::UNIT),
+            fact("fuseMax", Amps::UNIT),
+            fact("recommendedFuse", Amps::UNIT),
+            fact("terminalMaxArea", SquareMillimetres::UNIT),
+            fact("requiredCableTemperature", Celsius::UNIT),
+        ],
+    },
+    BehaviourSpec {
+        behaviour_type: "inverter-charger",
+        facts: &[
+            fact("nominalVoltage", Volts::UNIT),
+            fact("acVoltage", Volts::UNIT),
+            fact("continuousPower", Watts::UNIT),
+            fact("continuousApparentPower", Watts::UNIT),
+            fact("peakPower", Watts::UNIT),
+            fact("inputVoltageMin", Volts::UNIT),
+            fact("inputVoltageMax", Volts::UNIT),
+            fact("chargeCurrent", Amps::UNIT),
+            fact("recommendedFuse", Amps::UNIT),
+            fact("requiredCableTemperature", Celsius::UNIT),
+            fact("minBatteryCapacity", AmpHours::UNIT),
+            fact("maxAcInputProtection", Amps::UNIT),
+        ],
+    },
+    BehaviourSpec {
+        behaviour_type: "solar-panel",
+        facts: &[fact("ratedPower", Watts::UNIT), fact("openCircuitVoltage", Volts::UNIT), fact("maxPowerVoltage", Volts::UNIT), fact("shortCircuitCurrent", Amps::UNIT), fact("maxPowerCurrent", Amps::UNIT)],
+    },
+    BehaviourSpec {
+        behaviour_type: "mppt",
+        facts: &[
+            fact("nominalVoltage", Volts::UNIT),
+            fact("outputCurrent", Amps::UNIT),
+            fact("maxPvVoltage", Volts::UNIT),
+            fact("maxPvCurrent", Amps::UNIT),
+            fact("maxPvPower", Watts::UNIT),
+            fact("fuseMin", Amps::UNIT),
+            fact("fuseMax", Amps::UNIT),
+            fact("terminalMaxArea", SquareMillimetres::UNIT),
+            fact("designMinTemperature", Celsius::UNIT),
+        ],
+    },
+    BehaviourSpec { behaviour_type: "shore-inlet", facts: &[fact("nominalVoltage", Volts::UNIT), fact("ratedCurrent", Amps::UNIT)] },
+    BehaviourSpec { behaviour_type: "alternator", facts: &[fact("nominalVoltage", Volts::UNIT), fact("ratedCurrent", Amps::UNIT)] },
 ];
+
+/// What the module worked out, for its own check types
+pub struct State<'a> {
+    pub model: Model<'a>,
+    pub data: Result<SizingData, String>,
+    pub design: Option<DesignCurrents>,
+    pub adjacency: Vec<Vec<usize>>,
+    pub circuits: Vec<Circuit>,
+    pub simulation: Simulation,
+}
+
+pub fn state_of<'c, 'a>(cx: &'c AnalysisContext<'a>) -> Option<&'c State<'a>> {
+    return cx.electrical.get();
+}
+
+fn sizing_rule<'a>(cx: &AnalysisContext<'a>) -> Option<&'a Rule> {
+    return cx.catalog.rules().find(|rule| rule.check_type == "cable-sizing");
+}
+
+fn uses_electrical(cx: &AnalysisContext) -> bool {
+    return domains_in_use(cx).iter().any(|domain| domain.analysis.as_deref() == Some(MODULE_ID));
+}
+
+fn adjacency_of(design: &DesignCurrents) -> Vec<Vec<usize>> {
+    let mut adjacency = vec![Vec::new(); design.network.size];
+    for (position, branch) in design.network.branches.iter().enumerate() {
+        adjacency[branch.a].push(position);
+        adjacency[branch.b].push(position);
+    }
+    return adjacency;
+}
 
 impl AnalysisModule for Electrical {
     fn id(&self) -> &'static str {
-        return "electrical";
+        return MODULE_ID;
     }
 
     fn check_types(&self) -> &'static [&'static dyn CheckType] {
-        return &[];
+        return checks::CHECK_TYPES;
     }
 
     fn behaviours(&self) -> &'static [BehaviourSpec] {
         return BEHAVIOURS;
     }
 
-    fn run(&self, cx: &AnalysisContext, output: &mut ModuleOutput) {
-        report_not_analysed(self, "Electrical connections are not analysed yet", cx, output);
+    fn run<'a>(&self, cx: &AnalysisContext<'a>, output: &mut ModuleOutput) {
+        if !uses_electrical(cx) {
+            return;
+        }
+        let model = Model::build(cx);
+        let rule = sizing_rule(cx);
+        let data = match rule {
+            Some(rule) => SizingData::from_rule(rule, cx.catalog),
+            None => Err("no loaded pack has the sizing tables".to_string()),
+        };
+        if let Err(reason) = &data {
+            output.findings.push(built_in_finding(
+                "electrical.not-analysed".to_string(),
+                "electrical.not-analysed",
+                Severity::NotVerified,
+                "Electrical connections are not fully analysed".to_string(),
+                format!("Cable and fuse checks were not run because {reason}. Have a qualified person check the installation."),
+            ));
+        }
+
+        let (design, circuit_list) = match &data {
+            Ok(data) => {
+                let (design, _graph, circuit_list) = build_circuits(&model, data);
+                (design, circuit_list)
+            }
+            Err(_) => (solver::design_currents(&model, None, &BTreeMap::new()), Vec::new()),
+        };
+        let adjacency = adjacency_of(&design);
+
+        let simulation = run_scenario(cx, &model, data.as_ref().ok());
+        write_flows(cx, &model, &simulation, &mut output.results, &mut output.findings);
+        report_unrecognised_banks(&model, &mut output.findings);
+
+        if let (Some(rule), true) = (rule, data.is_ok()) {
+            for circuit in &circuit_list {
+                write_suggestions(rule, circuit, &model, &mut output.suggestions);
+            }
+        }
+
+        let _ = cx.electrical.set(State { model, data, design: Some(design), adjacency, circuits: circuit_list, simulation });
     }
+}
+
+fn report_unrecognised_banks(model: &Model, findings: &mut Vec<Finding>) {
+    for batteries in &model.unrecognised_banks {
+        let names: Vec<&str> = batteries.iter().map(|&index| model.devices[index].name()).collect();
+        let mut finding = built_in_finding(
+            format!("electrical.bank-not-recognised:{}", batteries.iter().map(|&index| model.devices[index].placement_id.as_str()).collect::<Vec<_>>().join("+")),
+            "electrical.bank-not-recognised",
+            Severity::NotVerified,
+            "A battery bank's layout was not recognised".to_string(),
+            format!("{} aren't wired as plain series and parallel strings, or their polarity isn't marked, so the bank's checks are not verified.", names.join(", ")),
+        );
+        finding.placement_ids = batteries.iter().map(|&index| model.devices[index].placement_id.clone()).collect();
+        findings.push(finding);
+    }
+}
+
+fn run_scenario(cx: &AnalysisContext, model: &Model, data: Option<&SizingData>) -> Simulation {
+    let scenario = &cx.project.scenario;
+    let on = |device: usize| scenario.on.contains(model.devices[device].placement_id);
+    let is_open = |device: usize| {
+        let entry = &model.devices[device];
+        return matches!(entry.kind, DeviceKind::Switch | DeviceKind::Breaker | DeviceKind::Rcd) && scenario.open.contains(entry.placement_id);
+    };
+    let opens_at = |device: usize| -> Option<(f64, f64)> {
+        let entry = &model.devices[device];
+        if !entry.kind.is_protective() {
+            return None;
+        }
+        let rating = known::<Amps>(entry.facts, "rating")?;
+        let family_k2 = entry.text("family").and_then(|id| data?.family(id)).and_then(|family| family.k2);
+        let k2 = crate::fact::number_of(entry.facts, "k2").or(family_k2).unwrap_or(1.35);
+        return Some((rating, rating * k2));
+    };
+    return simulate(model, data, &SimulationInput { on: &on, is_open: &is_open, opens_at: &opens_at });
+}
+
+fn known_number(value: f64, unit: &str) -> Fact<FactValue> {
+    return Fact::known(FactValue::Number(value), Some(unit), None);
+}
+
+fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, results: &mut ModuleResults, findings: &mut Vec<Finding>) {
+    let flows: &mut Flows = &mut results.flows;
+    let is_estimate = !simulation.assumptions.is_empty();
+    let has_load_on_no_data = simulation.load_state.values().any(|state| *state == DeviceRun::NoData);
+
+    // Per network: solved, without a supply, or not settled
+    let mut placements_by_network: BTreeMap<usize, BTreeSet<&crate::ids::PlacementId>> = BTreeMap::new();
+    for device in &model.devices {
+        if let Some(&port) = device.ports.first() {
+            placements_by_network.entry(model.network_of_net[model.nets[port]]).or_default().insert(device.placement_id);
+        }
+    }
+    let has_supply: BTreeSet<usize> = simulation.network.sources.iter().map(|source| simulation.network.piece[source.hot]).collect();
+    for (network, placements) in &placements_by_network {
+        let any_port = model.devices.iter().find_map(|device| device.ports.iter().copied().find(|&port| model.network_of_net[model.nets[port]] == *network));
+        let piece_has_supply = any_port.is_some_and(|port| has_supply.contains(&simulation.network.piece[model.hard[port]]));
+        let status = if !simulation.is_converged {
+            NetworkStatus::NotConverged
+        } else if !piece_has_supply {
+            NetworkStatus::NoSupply
+        } else if has_load_on_no_data {
+            NetworkStatus::NotVerified
+        } else {
+            NetworkStatus::Solved
+        };
+        flows.networks.push(NetworkState {
+            id: format!("electrical:{network}"),
+            domain: "electrical".to_string(),
+            status,
+            iterations: simulation.iterations,
+            assumptions: simulation.assumptions.clone(),
+            placement_ids: placements.iter().map(|id| (*id).clone()).collect(),
+        });
+    }
+
+    if !simulation.is_converged {
+        findings.push(built_in_finding(
+            "electrical.not-converged".to_string(),
+            "electrical.not-converged",
+            Severity::NotVerified,
+            "The simulation didn't settle".to_string(),
+            "The loads switched on pull the voltage down further the more they draw, so no steady state was found and no readings are given. Check that the source can supply them.".to_string(),
+        ));
+        return;
+    }
+
+    for (position, branch) in simulation.network.branches.iter().enumerate() {
+        let Element::Wire(wire_index) = branch.element else {
+            continue;
+        };
+        let wire = &model.wires[wire_index];
+        let amps = simulation.currents[position].abs();
+        flows.runs.push(RunReading {
+            run_id: wire.run_id.clone(),
+            name: "current".to_string(),
+            value: known_number(amps, Amps::UNIT),
+            is_estimate: is_estimate || has_load_on_no_data,
+        });
+        let has_resistance = wire.area.is_some() && wire.length.or(wire.estimated_length).is_some();
+        flows.runs.push(RunReading {
+            run_id: wire.run_id.clone(),
+            name: "voltageDrop".to_string(),
+            value: if has_resistance { known_number(amps / branch.conductance, Volts::UNIT) } else { Fact::unknown() },
+            is_estimate: is_estimate || wire.length.is_none(),
+        });
+    }
+    for (index, port) in model.ports.iter().enumerate() {
+        let node = model.hard[index];
+        if !has_supply.contains(&simulation.network.piece[node]) {
+            flows.ports.push(PortReading {
+                port: port.reference.clone(),
+                name: "voltage".to_string(),
+                value: Fact::unknown(),
+                is_estimate: false,
+            });
+            continue;
+        }
+        flows.ports.push(PortReading {
+            port: port.reference.clone(),
+            name: "voltage".to_string(),
+            value: known_number(simulation.voltages[node], Volts::UNIT),
+            is_estimate,
+        });
+    }
+
+    for (index, device) in model.devices.iter().enumerate() {
+        let state = match device.kind {
+            DeviceKind::Fuse | DeviceKind::Breaker | DeviceKind::Rcd | DeviceKind::Switch => {
+                if simulation.blown.contains(&index) {
+                    if device.kind == DeviceKind::Fuse { "blown" } else { "tripped" }
+                } else if simulation.open.contains(&index) {
+                    "open"
+                } else if simulation.overloaded.contains(&index) {
+                    "overloaded"
+                } else {
+                    "closed"
+                }
+            }
+            DeviceKind::ShoreInlet | DeviceKind::SolarPanel => {
+                if cx.project.scenario.on.contains(device.placement_id) {
+                    "available"
+                } else {
+                    "unavailable"
+                }
+            }
+            DeviceKind::Busbar | DeviceKind::Shunt | DeviceKind::Bms | DeviceKind::Chassis | DeviceKind::Battery => "connected",
+            _ => match simulation.load_state.get(&index) {
+                Some(DeviceRun::On) => "on",
+                Some(DeviceRun::Off) | None => "off",
+                Some(DeviceRun::NoSupply) => "no-supply",
+                Some(DeviceRun::Undervoltage) => "undervoltage",
+                Some(DeviceRun::ReversePolarity) => "reverse-polarity",
+                Some(DeviceRun::NoData) => "not-verified",
+            },
+        };
+        flows.devices.push(DeviceState {
+            placement_id: device.placement_id.clone(),
+            behaviour_type: device.kind.id().to_string(),
+            state: state.to_string(),
+        });
+    }
+}
+
+fn write_suggestions(rule: &Rule, circuit: &Circuit, model: &Model, suggestions: &mut Vec<Suggestion>) {
+    let sizing = &circuit.sizing;
+    let is_hand_picked = circuit.area.is_some();
+    let deciding_names: Vec<&str> = sizing.deciding.iter().map(|test| test.plain()).collect();
+    let values = sizing.values.as_ref();
+
+    let mut inputs: Vec<WorkingValue> = Vec::new();
+    if let Some(values) = values {
+        inputs.push(WorkingValue::number("design current", values.ib.0, Amps::UNIT));
+        inputs.push(WorkingValue::number("current for voltage drop", values.ivd.0, Amps::UNIT));
+    }
+    match circuit.input.length {
+        Some(length) => inputs.push(WorkingValue::number("one-way length", length, "m")),
+        None => inputs.push(WorkingValue::unknown("one-way length")),
+    }
+    if let Some(nominal) = circuit.nominal {
+        inputs.push(WorkingValue::number("system voltage", nominal, Volts::UNIT));
+    }
+    inputs.push(WorkingValue::text("circuit type", circuit.class.id()));
+
+    let numbers: Vec<WorkingValue> = sizing.per_test.iter().filter_map(|entry| Some(WorkingValue::number(entry.test.id(), entry.size?.0, SquareMillimetres::UNIT))).collect();
+    let formula = values.and_then(|values| {
+        let drop = values.voltage_drop?;
+        return Some(format!("Iz = {} A at fT {:.3} and fG {:.2}; ΔV = {:.3} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));
+    });
+    let assumptions: Vec<String> = sizing.assumptions.iter().map(|assumption| assumption.text.clone()).collect();
+
+    let summary = match (sizing.status, sizing.suggested) {
+        (SizingStatus::NoSuggestion, _) => format!("No suggestion yet: {}.", plain_reason(sizing.reason.as_deref())),
+        (SizingStatus::Conflict, _) => format!("No size fits: {}.", plain_reason(sizing.reason.as_deref())),
+        (_, Some(size)) => {
+            let parallel = if sizing.parallel > 1 { format!("{} × ", sizing.parallel) } else { String::new() };
+            let fuse = sizing.fuse.as_ref().map_or("no".to_string(), |fuse| format!("{} A", fuse.rating.0));
+            render(&rule.wording.explanation, &[("size", format!("{parallel}{}", size.0)), ("fuse", fuse), ("test", deciding_names.join(" and "))])
+        }
+        _ => rule.wording.not_verified.clone(),
+    };
+
+    let deciding_value = sizing.suggested.map(|size| WorkingValue::number("suggested size", size.0, SquareMillimetres::UNIT));
+    let deciding_test = sizing.deciding.first().map(|test: &SizingTest| test.id().to_string());
+    let value = match sizing.suggested {
+        Some(size) => Fact::known(FactValue::Number(size.0), Some(SquareMillimetres::UNIT), None),
+        None => Fact::unknown(),
+    };
+    let working = Working {
+        inputs,
+        method: "Each test works out the size it needs by itself, and the largest decides. A maker's table counts as a minimum, and a value that isn't known is assumed at its worst and listed.".to_string(),
+        numbers,
+        deciding: deciding_value,
+        formula_id: Some("cable-sizing".to_string()),
+        formula,
+        deciding_test,
+        assumptions,
+    };
+    suggestions.push(Suggestion {
+        rule_id: rule.id.clone(),
+        instance_key: format!("{}:{}", rule.id, circuit.run_id),
+        kind: "cable-size".to_string(),
+        run_id: Some(circuit.run_id.clone()),
+        placement_id: None,
+        value,
+        summary,
+        working: working.clone(),
+        source: Some(rule.source.clone()),
+        guide_id: Some("cable-sizing".to_string()),
+        fix: None,
+        is_hand_picked,
+        sizing: Some(sizing.clone()),
+    });
+
+    // A fuse placed on this path keeps its own rating. The suggestion stands beside it.
+    if let Some(fuse) = sizing.fuse.as_ref() {
+        let placement = circuit.protection.first().map(|&device| model.devices[device].placement_id.clone());
+        let chosen = circuit.protection.first().and_then(|&device| known::<Amps>(model.devices[device].facts, "rating"));
+        suggestions.push(Suggestion {
+            rule_id: rule.id.clone(),
+            instance_key: format!("{}:{}:fuse", rule.id, circuit.run_id),
+            kind: "fuse-rating".to_string(),
+            run_id: Some(circuit.run_id.clone()),
+            placement_id: placement,
+            value: Fact::known(FactValue::Number(fuse.rating.0), Some(Amps::UNIT), None),
+            summary: format!("A {} A {} fuse, decided by {}.", fuse.rating.0, fuse.family_name, deciding_names.join(" and ")),
+            working,
+            source: Some(rule.source.clone()),
+            guide_id: Some("fuse-coordination".to_string()),
+            fix: None,
+            is_hand_picked: chosen.is_some(),
+            sizing: None,
+        });
+    }
+}
+
+fn plain_reason(reason: Option<&str>) -> &'static str {
+    return match reason {
+        Some("voltage-needed") => "the system voltage is needed",
+        Some("current-needed") => "a device's current is needed",
+        Some("vehicle-side") => "this is the vehicle's own wiring, which its body builder guide covers",
+        Some("terminal") => "the safety tests want more than the device's terminal takes",
+        Some("device-fuse-below-ib") => "the device's fuse is below its own current",
+        Some("no-size") => "no size in the list meets every test",
+        Some("no-fuse-family") => "no fuse family takes this voltage and current",
+        Some("fuse-family-too-small") => "this fuse family doesn't reach the rating",
+        Some("ambient-at-or-above-cable-limit") => "the ambient temperature reaches the cable's limit",
+        Some("voltage-class-unsupported") => "there is no voltage drop limit for this voltage",
+        _ => "something it needs is unknown",
+    };
+}
+
+/// A rule that carries the sizing's tables. It gives no findings of its own: suggestions come from the module.
+pub struct CableSizingRule;
+
+impl CheckType for CableSizingRule {
+    fn id(&self) -> &'static str {
+        return "cable-sizing";
+    }
+
+    fn validate_rule(&self, rule: &Rule) -> Vec<String> {
+        return check_params(rule, SizingData::table_params(), &[]);
+    }
+
+    fn run(&self, _rule: &Rule, _cx: &AnalysisContext, _results: &ModuleResults, _findings: &mut Vec<Finding>) {}
 }

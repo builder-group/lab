@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.size-d1",
+	"type": "device-minimum-voltage",
+	"severity": "warning",
+	"source": {
+		"title": "The device maker's stated minimum",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "voltage-drop"
+	},
+	"wording": {
+		"title": "The device may switch off at low battery",
+		"explanation": "{device} gets {voltage} V at the lowest battery voltage, and it needs {minimum} V.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

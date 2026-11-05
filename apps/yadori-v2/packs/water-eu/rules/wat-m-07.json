@@ -1,0 +1,23 @@
+{
+	"id": "water-eu.wat-m-07",
+	"type": "drain-valve-required",
+	"severity": "error",
+	"source": {
+		"title": "Truma Combi (E) installation instructions, CP plus ready edition",
+		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-mo",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"flag": "requiresDrainValve",
+		"guideId": "frost"
+	},
+	"wording": {
+		"title": "This boiler has no safety or drain valve",
+		"explanation": "{device}'s cold feed has no safety or drain valve, which its maker requires.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

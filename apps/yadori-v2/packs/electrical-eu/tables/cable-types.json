@@ -1,0 +1,88 @@
+{
+	"id": "electrical-eu.cable-types",
+	"name": "Cable types when a part names `cableType` and gives no facts of its own",
+	"source": {
+		"title": "Lapp T12 catalogue and H07V-K sheet, Top Cable, Helukabel FLRY sheet. FLRY limit is the strictest printed (24 V nominal), H07V-K 70 degC since a van vibrates.",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"columns": [
+		{
+			"id": "id",
+			"unit": null
+		},
+		{
+			"id": "maxTemperature",
+			"unit": "degC"
+		},
+		{
+			"id": "shortCircuitTemperature",
+			"unit": "degC"
+		},
+		{
+			"id": "ratedVoltage",
+			"unit": "V"
+		},
+		{
+			"id": "nominalLimit",
+			"unit": "V"
+		},
+		{
+			"id": "requiredInstallation",
+			"unit": null
+		}
+	],
+	"rows": [
+		[
+			"h07v-k",
+			70,
+			150,
+			750,
+			null,
+			"enclosed"
+		],
+		[
+			"h07v2-k",
+			90,
+			150,
+			750,
+			null,
+			"enclosed"
+		],
+		[
+			"flry",
+			105,
+			150,
+			null,
+			24,
+			null
+		],
+		[
+			"h01n2-d",
+			85,
+			250,
+			100,
+			null,
+			null
+		],
+		[
+			"h07rn-f",
+			60,
+			200,
+			750,
+			null,
+			null
+		],
+		[
+			"tri-rated",
+			90,
+			null,
+			null,
+			null,
+			null
+		]
+	]
+}

@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.not-covered-bonding",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "IET, Electrical installations in caravans, UK reading of the same HD, BS 7671:2015",
+		"link": "https://electrical.theiet.org/media/1187/electrical-installations-in-caravan-camping-parks-caravans-and-motor-caravans.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "second-hand",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Bonding of accessible structural metal",
+		"standard": "HD 60364-7-721, 721.411.3.1.2 (read second-hand only)",
+		"domain": "ac-power"
+	},
+	"wording": {
+		"title": "Bonding of accessible structural metal",
+		"explanation": "Bonding of accessible structural metal",
+		"notVerified": "Bonding of accessible structural metal"
+	}
+}

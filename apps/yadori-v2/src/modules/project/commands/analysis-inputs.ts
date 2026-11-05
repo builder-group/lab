@@ -10,7 +10,17 @@ export const analysisInputCommands = [
 		(project, { placementId, isOn }) => {
 			requireEntry(project.placements, placementId, 'Placement');
 			const others = project.scenario.on.filter((id) => id !== placementId);
-			return ok({ ...project, scenario: { on: isOn ? [...others, placementId].sort() : others } });
+			return ok({ ...project, scenario: { ...project.scenario, on: isOn ? [...others, placementId].sort() : others } });
+		}
+	),
+	defineCommand(
+		'scenario.setOpen',
+		'Open or close a switch or breaker in the simulation.',
+		z.strictObject({ placementId: SId, isOpen: z.boolean() }),
+		(project, { placementId, isOpen }) => {
+			requireEntry(project.placements, placementId, 'Placement');
+			const others = (project.scenario.open ?? []).filter((id) => id !== placementId);
+			return ok({ ...project, scenario: { ...project.scenario, open: isOpen ? [...others, placementId].sort() : others } });
 		}
 	),
 	defineCommand(

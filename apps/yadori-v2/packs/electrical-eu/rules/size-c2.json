@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.size-c2",
+	"type": "cable-installation",
+	"severity": "warning",
+	"source": {
+		"title": "Lapp H07V-K sheet: fixed, protected laying",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "cable",
+		"guideId": "cable-types"
+	},
+	"wording": {
+		"title": "This cable type is meant for protected laying",
+		"explanation": "{run} runs outside conduit or an enclosure, and its maker lays this type in them.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

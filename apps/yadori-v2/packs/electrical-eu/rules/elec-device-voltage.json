@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-device-voltage",
+	"type": "device-voltage",
+	"severity": "error",
+	"source": {
+		"title": "Physics and the device's own voltage range",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "physics"
+	},
+	"table": null,
+	"params": {
+		"guideId": "system-voltage"
+	},
+	"wording": {
+		"title": "The voltage doesn't match the device",
+		"explanation": "{device} takes {range} and this network is {supply} V.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

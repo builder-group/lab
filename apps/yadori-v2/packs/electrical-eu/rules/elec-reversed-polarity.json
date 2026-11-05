@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-reversed-polarity",
+	"type": "reversed-polarity",
+	"severity": "error",
+	"source": {
+		"title": "Physics: circuit laws",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "physics"
+	},
+	"table": null,
+	"params": {
+		"guideId": "polarity"
+	},
+	"wording": {
+		"title": "Polarity is reversed",
+		"explanation": "{device} sees {voltage} V the wrong way round.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

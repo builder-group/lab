@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-p-05",
+	"type": "tank-vent",
+	"severity": "warning",
+	"source": {
+		"title": "Yadori, derived from gravity and the research on drains",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "drains"
+	},
+	"wording": {
+		"title": "A tank has no air path",
+		"explanation": "{device} has no vent, so it fills and empties against a vacuum or pressure.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-en1717",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "EN 1717 section 5 and annex A (paid, not read)",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Which backflow device type each fluid category needs",
+		"standard": "EN 1717 section 5 and annex A (paid, not read)",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Which backflow device type each fluid category needs",
+		"explanation": "Which backflow device type each fluid category needs",
+		"notVerified": "Which backflow device type each fluid category needs"
+	}
+}

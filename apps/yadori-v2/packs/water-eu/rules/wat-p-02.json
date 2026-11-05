@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-p-02",
+	"type": "drain-fall",
+	"severity": "warning",
+	"source": {
+		"title": "Yadori, derived from gravity and the research on drains",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "drains"
+	},
+	"wording": {
+		"title": "A drain doesn't fall to its tank",
+		"explanation": "This drain falls {fall} mm from its start to its end, so it won't empty by gravity.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

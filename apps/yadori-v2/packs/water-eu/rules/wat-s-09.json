@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-s-09",
+	"type": "fixture-trap",
+	"severity": "warning",
+	"source": {
+		"title": "HEPVO data sheet and reports on traps in motion; German values unread",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "drains"
+	},
+	"wording": {
+		"title": "A drain has no trap",
+		"explanation": "{device} drains to its tank with no trap on the way.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

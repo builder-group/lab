@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-ser-01",
+	"type": "series-limit",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 3.1",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "More batteries in series than the maker's limit",
+		"explanation": "{device} is in a string of {series}, and its maker gives {limit}.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

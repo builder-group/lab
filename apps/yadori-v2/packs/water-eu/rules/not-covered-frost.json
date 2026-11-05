@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-frost",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Each boiler maker's manual",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Frost protection beyond drain valves at low points",
+		"standard": "Each boiler maker's manual",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Frost protection beyond drain valves at low points",
+		"explanation": "Frost protection beyond drain valves at low points",
+		"notVerified": "Frost protection beyond drain valves at low points"
+	}
+}

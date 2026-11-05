@@ -1,0 +1,31 @@
+{
+	"id": "electrical-eu.elec-std-main",
+	"type": "required-in-path",
+	"severity": "error",
+	"source": {
+		"title": "DIN VDE 0100-721:2019 summary",
+		"link": "https://vde-verlag.de/standards/0100540/din-vde-0100-721-vde-0100-721-2019-10.html",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"from": "battery",
+		"to": [
+			"load",
+			"converter",
+			"inverter-charger"
+		],
+		"through": [
+			"switch"
+		],
+		"guideId": "main-switch"
+	},
+	"wording": {
+		"title": "No main switch on the battery",
+		"explanation": "{device} reaches what it feeds with no {required} on the way, and a main isolating switch is required.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

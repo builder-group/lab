@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-par-02",
+	"type": "main-cable-area",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.4",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "The bank's main cable is thin for its strings",
+		"explanation": "{run} is {area} mm², where the strings together ask for {needed} mm².",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

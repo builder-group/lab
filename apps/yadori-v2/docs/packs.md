@@ -46,7 +46,7 @@ Port kinds and domains are data. Nothing in the core or the canvas knows a parti
 ```
 
 - A domain is a family of connections. `analysis` names the analysis module that checks it, currently `electrical` or `fluid`. With `null`, or a module the core doesn't have, its parts and connections draw, connect, plan rolls and cost as usual, and the project gets a `not-verified` finding saying the domain isn't analysed.
-- Two ports connect when either kind lists the other in `connectsTo`. A kind connects to itself only if it lists itself.
+- Two ports connect when either kind lists the other in `connectsTo`. A kind connects to itself only if it lists itself. Compatibility means they physically join: DC power with DC power, never water with a battery. Polarity and voltage problems are found by analysis, as series batteries join positive to negative.
 - IDs are shared across all loaded packs. The same ID in two packs is fine when both say the same thing. A later pack that differs is rejected with `catalog-conflict`.
 
 ## Parts
@@ -66,7 +66,7 @@ A part is a record with optional sections. Insulation has only a `unit` and a `p
 | `material` | For what you draw with: `{ kind, rollLengths, facts }`. `kind` is open, such as `cable` or `hose`. Empty `rollLengths` means cut to any length. |
 | `price` | `{ amount, currency, date, link }`, with a three-letter currency and a `YYYY-MM-DD` date, or null |
 | `priceHistory` | Dated observations: `{ amount, currency, date, seller, link, recordedBy }` |
-| `sources` | By ID: `{ title, link, date, access }`, with `access` being `public`, `registration`, `paid` or `private` |
+| `sources` | By ID: `{ title, link, date, access, reading, kind }`, with `access` being `public`, `registration`, `paid` or `private`, `reading` being `read`, `read-part`, `second-hand` or `not-read`, and `kind` being `maker`, `standard`, `law`, `physics` or `derived` |
 
 A material sold by the roll has `unit: "piece"` and its price per roll. A material sold by the metre has `unit: "m"`. When it has `rollLengths`, you buy whole rolls, so its quantity is the metres in the planned rolls.
 
@@ -135,9 +135,7 @@ A rule is data on top of a fixed set of check types. A pack adds any rule of an 
 - Every rule has an `id`, a `source` and a `severity`: `error`, `warning` or `info`. `not-verified` isn't a severity a rule picks: it's what a check answers when an input is missing, using `notVerified`.
 - The wording never says a system is safe.
 
-| Check type | Parameters | Placeholders |
-| --- | --- | --- |
-| `port-kind-compatibility` | None | `{portA}`, `{portB}` |
+[checks.md](checks.md) lists every check type with its parameters and placeholders, the facts the analysis reads from parts, and how to add a rule. Before a rule becomes `error`, its source must say must.
 
 ## Guide
 
@@ -181,7 +179,7 @@ sources:
 
 ## In a project
 
-Adding a part to a project pins a copy of its definition with its `origin` (pack and version), so the project opens without the pack. If the pack is gone, its port kinds and rules are too, and the affected checks answer `not-verified`.
+Adding a part to a project pins a copy of its definition with its `origin` (pack and version), and its drawing's text in `artSvg`, so the project opens without the pack. If the pack is gone, its port kinds and rules are too, and the affected checks answer `not-verified`.
 
 ## How a kind and a material look
 

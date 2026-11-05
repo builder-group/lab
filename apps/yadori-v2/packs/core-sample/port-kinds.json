@@ -12,7 +12,8 @@
 			"name": "DC positive",
 			"domain": "dc-power",
 			"connectsTo": [
-				"dc-positive"
+				"dc-positive",
+				"dc-negative"
 			],
 			"hue": 28
 		},

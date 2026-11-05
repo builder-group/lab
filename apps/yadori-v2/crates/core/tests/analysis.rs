@@ -174,6 +174,21 @@ fn two_batteries(a_port: &str, b_port: &str) -> serde_json::Value {
     return project;
 }
 
+/// A battery joined to a port of another domain, which can't physically fit
+fn battery_on_can_bus() -> serde_json::Value {
+    let mut project = project_json();
+    project["parts"]["battery"] = listed(pack_part(&sample_pack(), "core-sample/battery"));
+    project["parts"]["node"] = listed(pack_part(&can_bus_pack(), "can-bus-test/node"));
+    project["placements"]["a"] = placed("battery");
+    project["placements"]["b"] = placed("node");
+    project["joints"]["j"] = json!({ "a": port("a", "positive"), "b": port("b", "bus-in") });
+    return project;
+}
+
+fn both_packs() -> Vec<yadori_core::Pack> {
+    return vec![sample_pack(), can_bus_pack()];
+}
+
 #[test]
 fn compatible_ports_give_no_finding() {
     let analysis = analyze(&parse(&two_batteries("positive", "positive")), &[sample_pack()]);
@@ -181,22 +196,28 @@ fn compatible_ports_give_no_finding() {
 }
 
 #[test]
-fn incompatible_ports_give_the_rule_finding_with_its_working_and_source() {
+fn positive_to_negative_is_physically_joinable_because_series_batteries_connect_that_way() {
     let analysis = analyze(&parse(&two_batteries("positive", "negative")), &[sample_pack()]);
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "core-sample.port-kinds"));
+}
+
+#[test]
+fn incompatible_ports_give_the_rule_finding_with_its_working_and_source() {
+    let analysis = analyze(&parse(&battery_on_can_bus()), &both_packs());
     let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "core-sample.port-kinds").unwrap();
     assert_eq!(finding.severity, Severity::Error);
-    assert_eq!(finding.explanation, "Positive and Negative have port kinds that don't fit each other.");
-    assert_eq!(finding.instance_key, "core-sample.port-kinds:a.positive~b.negative");
+    assert_eq!(finding.summary, "Positive and Bus in have port kinds that don't fit each other.");
+    assert_eq!(finding.instance_key, "core-sample.port-kinds:a.positive~b.bus-in");
     assert_eq!(finding.working.inputs.len(), 2);
     assert!(finding.source.is_some());
 }
 
 #[test]
 fn instance_key_does_not_depend_on_which_way_it_was_drawn() {
-    let mut project = two_batteries("positive", "negative");
-    project["joints"]["j"] = json!({ "a": port("b", "negative"), "b": port("a", "positive") });
-    let analysis = analyze(&parse(&project), &[sample_pack()]);
-    assert!(analysis.findings.iter().any(|finding| finding.instance_key == "core-sample.port-kinds:a.positive~b.negative"));
+    let mut project = battery_on_can_bus();
+    project["joints"]["j"] = json!({ "a": port("b", "bus-in"), "b": port("a", "positive") });
+    let analysis = analyze(&parse(&project), &both_packs());
+    assert!(analysis.findings.iter().any(|finding| finding.instance_key == "core-sample.port-kinds:a.positive~b.bus-in"));
 }
 
 #[test]
@@ -216,15 +237,15 @@ fn connections_with_no_compatibility_rule_loaded_answer_not_verified() {
 
 #[test]
 fn a_dismissed_finding_stays_visible_as_dismissed() {
-    let mut project = two_batteries("positive", "negative");
-    project["dismissed"] = json!(["core-sample.port-kinds:a.positive~b.negative"]);
-    let analysis = analyze(&parse(&project), &[sample_pack()]);
+    let mut project = battery_on_can_bus();
+    project["dismissed"] = json!(["core-sample.port-kinds:a.positive~b.bus-in"]);
+    let analysis = analyze(&parse(&project), &both_packs());
     let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "core-sample.port-kinds").unwrap();
     assert!(finding.is_dismissed);
 }
 
 #[test]
-fn stub_modules_say_their_domains_are_not_verified() {
+fn a_pack_with_no_sizing_tables_says_its_domains_are_not_verified() {
     let analysis = analyze(&parse(&two_batteries("positive", "positive")), &[sample_pack()]);
     let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "electrical.not-analysed").unwrap();
     assert_eq!(finding.severity, Severity::NotVerified);
@@ -334,6 +355,7 @@ fn analysis_of_the_sample_project_is_deterministic() {
     let first = analyze(&project, &[sample_pack()]);
     let second = analyze(&project, &[sample_pack()]);
     assert_eq!(first, second);
-    assert!(first.findings.iter().any(|finding| finding.severity == Severity::Error));
+    // The sample has no sizing tables, so its electrical checks answer "not verified"
+    assert!(first.findings.iter().any(|finding| finding.severity == Severity::NotVerified));
     assert_eq!(first.materials.roll_plans[0].rolls.len(), 3);
 }

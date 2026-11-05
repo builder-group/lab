@@ -1,0 +1,24 @@
+{
+	"id": "electrical-eu.elec-std-vac",
+	"type": "device-limit",
+	"severity": "error",
+	"source": {
+		"title": "IEC 60364-7-721 ed.2 preview, 721.313.1.101",
+		"link": "https://www.vde-verlag.de/iec-normen/preview-pdf/info_iec60364-7-721{ed2.0}b.pdf",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"limit": "system-ac-voltage",
+		"thresholdVolts": 230,
+		"guideId": "system-voltage"
+	},
+	"wording": {
+		"title": "The AC voltage is above the standard's scope",
+		"explanation": "{device} is {value} V, and the standard stops at {limit} V single phase.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

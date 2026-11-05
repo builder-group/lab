@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.size-t3-b",
+	"type": "fuse-coordination",
+	"severity": "warning",
+	"source": {
+		"title": "ABB ElektroSpicker on DIN VDE 0100-430, buildings",
+		"link": "https://library.e.abb.com/public/6983e9b09999403e8fc73a64422e87cd/9AKK107991A7511_Rev_C_16_Kabel_und_Leitungsdimensionierung_DE_ElektroSpicker_032021.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "second-hand",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"test": "overload",
+		"guideId": "fuse-coordination"
+	},
+	"wording": {
+		"title": "The fuse may open too late for this cable",
+		"explanation": "{device} only opens reliably well above {rating} A, and {run} would need {needed} A of capacity to survive that, where it has {capacity} A.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

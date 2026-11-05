@@ -99,6 +99,72 @@ pub fn read_fact<Q: Quantity>(facts: &Facts, name: &str) -> Reading<Q> {
     };
 }
 
+/// The value of a named fact in this unit, or nothing when it's unknown or in another unit
+pub fn known<Q: Quantity>(facts: &Facts, name: &str) -> Option<f64> {
+    return match read_fact::<Q>(facts, name) {
+        Reading::Known(value) => Some(value.get()),
+        _ => None,
+    };
+}
+
+/// The raw value of a named fact
+pub fn value_of<'a>(facts: &'a Facts, name: &str) -> Option<&'a FactValue> {
+    return facts.get(name).and_then(Fact::details).map(|known| &known.value);
+}
+
+pub fn text_of<'a>(facts: &'a Facts, name: &str) -> Option<&'a str> {
+    return match value_of(facts, name) {
+        Some(FactValue::Text(text)) => Some(text),
+        _ => None,
+    };
+}
+
+pub fn flag_of(facts: &Facts, name: &str) -> Option<bool> {
+    return match value_of(facts, name) {
+        Some(FactValue::Flag(flag)) => Some(*flag),
+        _ => None,
+    };
+}
+
+/// A plain count or ratio, a number with no unit
+pub fn number_of(facts: &Facts, name: &str) -> Option<f64> {
+    let details = facts.get(name).and_then(Fact::details)?;
+    return match (&details.value, details.unit.as_deref()) {
+        (FactValue::Number(value), None) => Some(*value),
+        _ => None,
+    };
+}
+
+impl FactValue {
+    pub fn as_number(&self) -> Option<f64> {
+        return match self {
+            FactValue::Number(value) => Some(*value),
+            _ => None,
+        };
+    }
+
+    pub fn as_text(&self) -> Option<&str> {
+        return match self {
+            FactValue::Text(text) => Some(text),
+            _ => None,
+        };
+    }
+
+    pub fn as_list(&self) -> Option<&[FactValue]> {
+        return match self {
+            FactValue::List(items) => Some(items),
+            _ => None,
+        };
+    }
+
+    pub fn field(&self, name: &str) -> Option<&FactValue> {
+        return match self {
+            FactValue::Record(fields) => fields.get(name),
+            _ => None,
+        };
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

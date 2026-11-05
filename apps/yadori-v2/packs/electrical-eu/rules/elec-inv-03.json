@@ -1,0 +1,31 @@
+{
+	"id": "electrical-eu.elec-inv-03",
+	"type": "required-in-path",
+	"severity": "error",
+	"source": {
+		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.4",
+		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"from": "inverter-charger",
+		"side": "ac-output",
+		"to": [
+			"load"
+		],
+		"through": [
+			"rcd",
+			"breaker"
+		],
+		"guideId": "shore-power"
+	},
+	"wording": {
+		"title": "An inverter's AC output lacks protection",
+		"explanation": "{device}'s AC output reaches a load with no {required} in series.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

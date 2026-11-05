@@ -49,6 +49,17 @@ pub(crate) fn validate_part(definition: &PartDefinition, home: PartHome, path: &
         }
     }
 
+    if let Some(svg) = &definition.art_svg {
+        match home {
+            PartHome::Pack => issues.add(ValidationCode::ArtPathInvalid, format!("{path}.artSvg"), "a pack's part points at its drawing with `art`, it doesn't embed one"),
+            PartHome::Project => {
+                if let Some(problem) = super::art::unsafe_content(svg) {
+                    issues.add(ValidationCode::ArtUnsafe, format!("{path}.artSvg"), format!("the drawing {problem}"));
+                }
+            }
+        }
+    }
+
     image(definition.image.as_deref(), home, format!("{path}.image"), issues);
     image(definition.reference_image.as_deref(), home, format!("{path}.referenceImage"), issues);
 

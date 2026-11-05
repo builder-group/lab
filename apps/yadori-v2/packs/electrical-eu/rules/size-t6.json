@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.size-t6",
+	"type": "terminal-limit",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, SmartSolar MPPT 100/30 and 100/50 datasheet",
+		"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "device-minimum"
+	},
+	"wording": {
+		"title": "The cable is larger than the terminal's size",
+		"explanation": "{device}'s terminal takes up to {limit} mm², and this cable is {area} mm².",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

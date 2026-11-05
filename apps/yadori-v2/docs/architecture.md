@@ -26,7 +26,7 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 - `runs`: one physical cable or hose on a canvas. `canvasId`, `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
 - `joints`: two ports joined with no cable, such as a fuse bolted to a battery terminal.
 - `notes`: text on a canvas, with its `canvasId`.
-- `scenario`: simulation inputs, such as which placements are on.
+- `scenario`: simulation inputs: `on` for loads, chargers and available sources, and `open` for opened switches and breakers.
 - `dismissed`: finding instance keys the person dismissed. A dismissed finding stays visible as dismissed.
 
 Everything but `canvases` is keyed by ID in a sorted map, so saved files diff cleanly. Coordinates are millimetres everywhere. One canvas unit is one millimetre. A run's or joint's ports must be on its canvas, so a connection doesn't cross canvases.
@@ -52,6 +52,7 @@ A part is a record with optional sections. This gives a part features by composi
 - Identity: `id`, `name`, `brand`, `model`, `category`, `links`.
 - `unit`: `piece | m | m2 | kg`.
 - `body`: width, height and depth in millimetres, or null.
+- `artSvg`: the drawing's text, embedded when a part is pinned to a project. The canvas uses it when the pack isn't loaded.
 - `art`: path to an SVG in the pack, or null. A simplified, flat drawing that makes the product recognisable and doesn't imitate a photo. Its view box is in millimetres and matches the body when the size is known. It holds no port positions and no logos. Agents draw these from a product image, so nearly every part can have one.
 - `ports`: `id`, `name`, `kind` (from the pack's port kinds), `x`, `y` in millimetres from the body's top-left, and optional facts such as a stud size.
 - `behaviours`: a list of `{ type, facts }` such as `battery`, `load`, `fuse`, `breaker`, `switch`, `busbar`, `converter`, `inverter-charger`, `solar-panel`, `mppt`, `shunt`, `pump`, `tank`, `valve`, `filter`, `outlet`, `boiler`, `manifold`, `fitting`. A behaviour type the core does not know survives loading and saving but is not analysed, and is reported as not verified.
@@ -66,7 +67,7 @@ A pack is a versioned folder, described in [packs.md](packs.md): `pack.json` (`i
 
 **Any kind of connection.** Port kinds and domains are pack data, not core enums. A pack can add communication (VE.Direct, VE.Can), diesel for a heater, gas, exhaust or anything else, and the canvas, ports, compatibility, rolls, parts list and budget all work for it at once. A domain without an analysis module draws and counts normally, and its checks answer "not verified". Nothing in the canvas, the project file or the materials plan names electricity or water.
 
-**How much the core knows.** The core knows generic structure: graphs of ports, stock allocation, findings and units. It also has two analysis modules, `electrical` and `fluid`, because physics is code. Rules are data on top of a fixed set of check types: a rule picks a type and gives it parameters, a table, a severity, a source and its wording. A pack can add any rule of an existing type without an app update; a new type of check needs a new core version. There is no scripting language in packs, because a check people trust has to be inspectable and testable.
+**How much the core knows.** The core knows generic structure: graphs of ports, stock allocation, findings and units. It also has two analysis modules, `electrical` and `fluid`, because physics is code. They live in `analysis/electrical.rs` with its folder, and `analysis/fluid.rs`. Rules are data on top of a fixed set of check types: a rule picks a type and gives it parameters, a table, a severity, a source and its wording. A pack can add any rule of an existing type without an app update; a new type of check needs a new core version. There is no scripting language in packs, because a check people trust has to be inspectable and testable.
 
 Every rule has an `id`, a `source` and a `severity`. A rule whose input is missing gives "not verified", not a pass.
 
@@ -75,9 +76,10 @@ Every rule has an `id`, a `source` and a `severity`. A rule whose input is missi
 `analyze(project, packs) -> analysis` is a pure function. It runs after each finished edit, not during a drag. It returns:
 
 - `looks`: each part's look and `isTrueScale`, so the canvas, the panels and agents share one answer. `partLook` gives the same answer for a catalog part.
-- `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `explanation`, the `working` (inputs, method, numbers), `source`, the placements and runs it concerns, and optional `fix` as ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo.
+- `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `summary`, the `working`, `source`, `guideId`, the placements and runs it concerns, and optional `fix` as ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo. See [checks.md](checks.md).
 - `suggestions`: wire sizes and fuse ratings with their working. A value a person picked by hand is never overwritten.
-- `flows`: per run, current or water flow for the current scenario, voltage at each port, and the state of each protective device.
+- `flows`: per run, current or water flow for the current scenario, voltage at each port, the state of each device, and how each network solved.
+- `notCovered`: what the checks don't look at, and which standard does.
 - `materials`: parts-list lines and the roll plan.
 - `budget`: known total, what is bought, and whether the total is complete.
 

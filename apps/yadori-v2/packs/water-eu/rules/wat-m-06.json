@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-m-06",
+	"type": "valve-requirement",
+	"severity": "warning",
+	"source": {
+		"title": "Truma Combi (E) installation instructions, CP plus ready edition",
+		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-mo",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"flag": "recommendsCheckValveWithPressurePump",
+		"pumpType": "pressure",
+		"mode": "require",
+		"guideId": "check-valves"
+	},
+	"wording": {
+		"title": "A check valve is recommended against hot backflow",
+		"explanation": "{device} on {pump} has no check valve, which its maker recommends so hot water doesn't reach the cold tap.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

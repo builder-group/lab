@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-routing",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Truma manuals",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Water lines near a heater and warm-air duct, and bend radius",
+		"standard": "Truma manuals",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Water lines near a heater and warm-air duct, and bend radius",
+		"explanation": "Water lines near a heater and warm-air duct, and bend radius",
+		"notVerified": "Water lines near a heater and warm-air duct, and bend radius"
+	}
+}

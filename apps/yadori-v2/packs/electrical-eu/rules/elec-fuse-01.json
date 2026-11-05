@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-fuse-01",
+	"type": "interrupt-rating",
+	"severity": "error",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.36",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"chemistry": "lfp",
+		"guideId": "interrupt-rating"
+	},
+	"wording": {
+		"title": "A fuse can't stop the fault current",
+		"explanation": "{device} is rated to stop {rating} A, and this lithium bank's short-circuit current is {isc} A, with no fuse on the path rated for it.",
+		"notVerified": "Not verified for {count}: {reason}. Most lithium batteries publish no short-circuit current, so this often stays open."
+	}
+}

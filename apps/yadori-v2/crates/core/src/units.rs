@@ -49,6 +49,11 @@ quantity!(Litres, "L");
 quantity!(LitresPerMinute, "L/min");
 quantity!(Bar, "bar");
 quantity!(Celsius, "degC");
+quantity!(Milliohms, "mohm");
+quantity!(AmpSquaredSeconds, "A2s");
+quantity!(Percent, "%");
+quantity!(Ratio, "ratio");
+quantity!(Kilograms, "kg");
 
 impl Millimetres {
     pub fn to_metres(self) -> Metres {

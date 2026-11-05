@@ -1,0 +1,239 @@
+{
+	"id": "electrical-eu.voltage-drop",
+	"name": "Voltage drop per circuit class. Target sets the suggestion, hard sets the minimum, advisory is 2.5 % shown beside them. 24 and 48 V values of 0.8 V limits are derived by scaling.",
+	"source": {
+		"title": "Victron Wiring Unlimited p.10 (2.5 % advice); EN 1648-2 and IEC 60364-7-721 informative annex figure titles (0.8 V, 0.3 V); IEC table G.52.1 as reported by Schneider (3 %, 5 % AC)",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"columns": [
+		{
+			"id": "circuitClass",
+			"unit": null
+		},
+		{
+			"id": "voltage",
+			"unit": "V"
+		},
+		{
+			"id": "target",
+			"unit": "V"
+		},
+		{
+			"id": "hard",
+			"unit": "V"
+		},
+		{
+			"id": "advisory",
+			"unit": "V"
+		},
+		{
+			"id": "targetPercent",
+			"unit": "%"
+		},
+		{
+			"id": "hardPercent",
+			"unit": "%"
+		},
+		{
+			"id": "advisoryPercent",
+			"unit": "%"
+		},
+		{
+			"id": "isDerived",
+			"unit": null
+		}
+	],
+	"rows": [
+		[
+			"main",
+			12,
+			0.3,
+			0.3,
+			0.3,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"charge",
+			12,
+			0.3,
+			0.3,
+			0.3,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"critical",
+			12,
+			0.3,
+			0.3,
+			0.3,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"dcdc-input",
+			12,
+			0.8,
+			0.8,
+			0.3,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"general",
+			12,
+			0.8,
+			0.8,
+			0.3,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"main",
+			24,
+			0.6,
+			0.6,
+			0.6,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"charge",
+			24,
+			0.6,
+			0.6,
+			0.6,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"critical",
+			24,
+			0.6,
+			0.6,
+			0.6,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"dcdc-input",
+			24,
+			1.6,
+			1.6,
+			0.6,
+			null,
+			null,
+			null,
+			true
+		],
+		[
+			"general",
+			24,
+			1.6,
+			1.6,
+			0.6,
+			null,
+			null,
+			null,
+			true
+		],
+		[
+			"main",
+			48,
+			1.2,
+			1.2,
+			1.2,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"charge",
+			48,
+			1.2,
+			1.2,
+			1.2,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"critical",
+			48,
+			1.2,
+			1.2,
+			1.2,
+			null,
+			null,
+			null,
+			false
+		],
+		[
+			"dcdc-input",
+			48,
+			3.2,
+			3.2,
+			1.2,
+			null,
+			null,
+			null,
+			true
+		],
+		[
+			"general",
+			48,
+			3.2,
+			3.2,
+			1.2,
+			null,
+			null,
+			null,
+			true
+		],
+		[
+			"pv",
+			null,
+			null,
+			null,
+			null,
+			2.5,
+			2.5,
+			2.5,
+			false
+		],
+		[
+			"ac",
+			null,
+			null,
+			null,
+			null,
+			3,
+			5,
+			3,
+			false
+		]
+	]
+}

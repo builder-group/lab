@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.size-t4b",
+	"type": "far-end-fault",
+	"severity": "warning",
+	"source": {
+		"title": "Schneider Electrical Installation Guide, chapter G, reporting IEC 60364-4-43",
+		"link": "https://www.electrical-installation.org/enwiki/Sizing_and_protection_of_conductors",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"guideId": "far-end-fault"
+	},
+	"wording": {
+		"title": "A short at the far end may not open the fuse in time",
+		"explanation": "A short at the far end of {run} drives {fault} A, and the fuse opens within 5 s at {needed} A.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

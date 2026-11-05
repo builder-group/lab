@@ -1,0 +1,30 @@
+{
+	"id": "electrical-eu.elec-std-pv-mb-1",
+	"type": "required-in-path",
+	"severity": "error",
+	"source": {
+		"title": "TÜV Merkblatt 769 preview, section 3.1",
+		"link": "https://tuev-media.de/media/pdf/d8/68/36/Leseprobe_MB-FZMO-769_2025-08-11.pdf",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"from": "mppt",
+		"side": "output",
+		"to": [
+			"battery"
+		],
+		"through": [
+			"fuse"
+		],
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "The solar controller has no fuse to the battery",
+		"explanation": "{device} reaches the battery with no {required} on the way.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}
