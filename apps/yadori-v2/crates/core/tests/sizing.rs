@@ -64,7 +64,7 @@ fn suggested(result: &CircuitSizing) -> f64 {
 }
 
 fn minimum(result: &CircuitSizing) -> f64 {
-    return result.minimum_safe.unwrap().0;
+    return result.minimum_size.unwrap().0;
 }
 
 fn rating(result: &CircuitSizing) -> f64 {
@@ -76,7 +76,7 @@ fn drop(result: &CircuitSizing) -> f64 {
 }
 
 fn drop_at_minimum(result: &CircuitSizing) -> f64 {
-    return result.values.as_ref().unwrap().voltage_drop_at_minimum_safe.unwrap().0;
+    return result.values.as_ref().unwrap().voltage_drop_at_minimum_size.unwrap().0;
 }
 
 #[track_caller]

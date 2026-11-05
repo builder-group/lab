@@ -77,7 +77,7 @@ export type CircuitSizing = {
 	status: SizingStatus,
 	reason: string | null,
 	suggested: SquareMillimetres | null,
-	minimumSafe: SquareMillimetres | null,
+	minimumSize: SquareMillimetres | null,
 	parallel: number,
 	fuse: FuseChoice | null,
 	deciding: SizingTest[],
@@ -641,7 +641,7 @@ export type SizingValues = {
 	voltageDrop: Volts | null,
 	voltageDropPercent: Percent | null,
 	conductorTemperature: Celsius | null,
-	voltageDropAtMinimumSafe: Volts | null,
+	voltageDropAtMinimumSize: Volts | null,
 	iPeak: Amps | null,
 };
 

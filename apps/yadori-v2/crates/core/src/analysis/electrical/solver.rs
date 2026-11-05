@@ -343,6 +343,8 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
                 match entry.charge {
                     // A feed is a draw the other way round
                     Some(amps) => charge.push(Injection { hot, cold, amps: -amps }),
+                    // A plain inverter publishes no charge current, and what it draws still sizes the cable
+                    None if device.kind == DeviceKind::InverterCharger && entry.ib.is_some() => {}
                     None => unknown.push(Injection { hot, cold, amps: 1.0 }),
                 }
             }

@@ -523,7 +523,7 @@ pub struct SizingValues {
     pub voltage_drop: Option<Volts>,
     pub voltage_drop_percent: Option<Percent>,
     pub conductor_temperature: Option<Celsius>,
-    pub voltage_drop_at_minimum_safe: Option<Volts>,
+    pub voltage_drop_at_minimum_size: Option<Volts>,
     pub i_peak: Option<Amps>,
 }
 
@@ -545,7 +545,7 @@ pub struct CircuitSizing {
     pub status: SizingStatus,
     pub reason: Option<String>,
     pub suggested: Option<SquareMillimetres>,
-    pub minimum_safe: Option<SquareMillimetres>,
+    pub minimum_size: Option<SquareMillimetres>,
     pub parallel: u32,
     pub fuse: Option<FuseChoice>,
     pub deciding: Vec<SizingTest>,
@@ -566,7 +566,7 @@ impl CircuitSizing {
             status,
             reason: Some(reason.to_string()),
             suggested: None,
-            minimum_safe: None,
+            minimum_size: None,
             parallel: 1,
             fuse: None,
             deciding: Vec::new(),
@@ -899,12 +899,12 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
         entry(SizingTest::DeviceMinimum, t5_reported, !input.device.cable_table.is_empty(), has_length && row.is_some()),
     ];
 
-    let safe_tests = [(SizingTest::Current, t1), (SizingTest::Coordination, t3), (SizingTest::ShortCircuit, t4), (SizingTest::FarEndFault, t4b), (SizingTest::DeviceMinimum, t5)];
+    let limit_tests = [(SizingTest::Current, t1), (SizingTest::Coordination, t3), (SizingTest::ShortCircuit, t4), (SizingTest::FarEndFault, t4b), (SizingTest::DeviceMinimum, t5)];
     let largest = |tests: &[(SizingTest, Option<f64>)]| tests.iter().filter_map(|(_, size)| *size).fold(None, |best: Option<f64>, size| Some(best.map_or(size, |current| current.max(size))));
-    let mut suggest_tests = safe_tests.to_vec();
+    let mut suggest_tests = limit_tests.to_vec();
     suggest_tests.push((SizingTest::VoltageDropTarget, t2_target));
-    let mut safe_with_drop = safe_tests.to_vec();
-    safe_with_drop.push((SizingTest::VoltageDropHard, t2_hard));
+    let mut limit_with_drop = limit_tests.to_vec();
+    limit_with_drop.push((SizingTest::VoltageDropHard, t2_hard));
 
     // A test that applies but that no size meets
     let no_size = (t1.is_none()) || (fuse.is_some() && t3.is_none()) || (has_length && t2_hard.is_none());
@@ -912,7 +912,7 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
     let max_single = data.setting("maxSingleConductor");
 
     let mut suggested = largest(&suggest_tests);
-    let mut minimum_safe = largest(&safe_with_drop);
+    let mut minimum_size = largest(&limit_with_drop);
     let mut parallel = 1u32;
 
     // Two conductors, offered when one would be very large or can't do it
@@ -930,7 +930,7 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
         match parallel_choice {
             Some(area) => {
                 suggested = Some(area);
-                minimum_safe = Some(area);
+                minimum_size = Some(area);
                 parallel = 2;
                 flags.push("parallel-fault-not-covered".to_string());
             }
@@ -965,12 +965,12 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
 
     // STEP 7: terminal
     let mut is_target_capped = false;
-    if let (Some(terminal), Some(safe), Some(sug)) = (input.device.terminal_max, minimum_safe, suggested) {
-        if safe > terminal + 1e-9 && parallel == 1 {
+    if let (Some(terminal), Some(needed), Some(sug)) = (input.device.terminal_max, minimum_size, suggested) {
+        if needed > terminal + 1e-9 && parallel == 1 {
             if input.device.allows_parallel {
                 if let Some(area) = parallel_choice.filter(|area| *area <= terminal + 1e-9) {
                     suggested = Some(area);
-                    minimum_safe = Some(area);
+                    minimum_size = Some(area);
                     parallel = 2;
                     flags.push("parallel-fault-not-covered".to_string());
                 } else {
@@ -985,7 +985,7 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
             flags.push("target-not-met".to_string());
         }
     }
-    let (Some(suggested_area), Some(minimum_area)) = (suggested, minimum_safe) else {
+    let (Some(suggested_area), Some(minimum_area)) = (suggested, minimum_size) else {
         return CircuitSizing::without_size(SizingStatus::NoSuggestion, "current-needed", assumptions);
     };
 
@@ -1157,7 +1157,7 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
         voltage_drop: final_conditions.voltage_drop(suggested_area, parallel).map(Volts),
         voltage_drop_percent: final_conditions.voltage_drop(suggested_area, parallel).map(|drop| Percent(drop / nominal * 100.0)),
         conductor_temperature: final_conditions.conductor_temperature(suggested_area, parallel).map(Celsius),
-        voltage_drop_at_minimum_safe: final_conditions.voltage_drop(minimum_area, parallel).map(Volts),
+        voltage_drop_at_minimum_size: final_conditions.voltage_drop(minimum_area, parallel).map(Volts),
         i_peak: input.i_peak.map(Amps),
     };
 
@@ -1173,7 +1173,7 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
         status,
         reason: None,
         suggested: Some(SquareMillimetres(suggested_area)),
-        minimum_safe: Some(SquareMillimetres(minimum_area)),
+        minimum_size: Some(SquareMillimetres(minimum_area)),
         parallel,
         fuse: fuse.map(|(family, _)| FuseChoice {
             family: family.id.clone(),
@@ -1194,7 +1194,7 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
     };
 }
 
-/// A safety test wants more than the terminal takes, so no size is suggested. Says which change would clear it.
+/// A protection test wants more than the terminal takes, so no size is suggested. Says which change would clear it.
 #[allow(clippy::too_many_arguments)]
 fn conflict_terminal(conditions: &Conditions, per_test: Vec<TestSize>, flags: Vec<String>, assumptions: Vec<Assumption>, ib: f64, fuse: Option<(&FuseFamily, f64)>, k2: Option<f64>, terminal: f64) -> CircuitSizing {
     let mut result = CircuitSizing::without_size(SizingStatus::Conflict, "terminal", assumptions);

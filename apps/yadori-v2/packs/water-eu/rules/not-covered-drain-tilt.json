@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-drain-tilt",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "Yadori, derived from gravity",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"what": "Whether a drain still falls when the van is parked on a slope",
+		"standard": "Yadori, derived from gravity",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Whether a drain still falls when the van is parked on a slope",
+		"explanation": "Whether a drain still falls when the van is parked on a slope",
+		"notVerified": "Whether a drain still falls when the van is parked on a slope"
+	}
+}

@@ -12,13 +12,13 @@
 	},
 	"table": null,
 	"params": {
-		"what": "The vehicle's own wiring, including tapping into it",
+		"what": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks",
 		"standard": "The vehicle maker's body builder guide, such as VW's Aufbaurichtlinie",
 		"domain": "dc-power"
 	},
 	"wording": {
-		"title": "The vehicle's own wiring, including tapping into it",
-		"explanation": "The vehicle's own wiring, including tapping into it",
-		"notVerified": "The vehicle's own wiring, including tapping into it"
+		"title": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks",
+		"explanation": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks",
+		"notVerified": "The vehicle's own wiring and its maker's rules: tapping in, lithium position and charging, a second battery, E-marks"
 	}
 }

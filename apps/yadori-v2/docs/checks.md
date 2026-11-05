@@ -33,15 +33,15 @@ The same fields reach the app, the CLI and agents.
 `suggestion.sizing` is the whole answer for one cable, from the method's tests:
 
 - `status`: `suggested-verified-tests-only`, `suggested-with-assumptions`, `not-verified`, `conflict` or `no-suggestion`, with `reason`.
-- `suggested`, `minimumSafe`, `parallel`, `fuse: { family, familyName, rating, isShortCircuitOnly }`.
+- `suggested`, `minimumSize`, `parallel`, `fuse: { family, familyName, rating, isShortCircuitOnly }`.
 - `deciding` and `perTest: [{ test, size, answer }]`, with tests `current`, `voltage-drop-target`, `voltage-drop-hard`, `voltage-drop-advisory`, `coordination`, `short-circuit`, `far-end-fault`, `device-minimum`.
-- `values`: `ib`, `ivd`, `iz`, `fT`, `fG`, `voltageDrop`, `voltageDropPercent`, `conductorTemperature`, `voltageDropAtMinimumSafe`, `iPeak`.
+- `values`: `ib`, `ivd`, `iz`, `fT`, `fG`, `voltageDrop`, `voltageDropPercent`, `conductorTemperature`, `voltageDropAtMinimumSize`, `iPeak`.
 - `statuses`: `interrupt`, `voltage`, `temperature`, `surge`, `mainCable`, each `met`, `not-met`, `not-verified` or `not-applicable`.
 - `assumptions`, `alternatives`, `flags`, `options`, `guidance`, `notice`.
 
 `suggest(project, packs)` returns the suggestions alone. `sizing::size_circuit` takes one circuit's inputs directly.
 
-`suggested` meets every test at its target. `minimumSafe` meets the safety tests at the hard voltage drop limit. A 2.5 % advice line stays beside them as `voltage-drop-advisory`. General wiring and DC-DC inputs target 0.8 V, because makers' own tables work at that figure. Current capacity and protection use the stricter of the Yadori table and a maker's rating, and always count.
+`suggested` meets every test at its target. `minimumSize` meets the protection tests at the hard voltage drop limit. A 2.5 % advice line stays beside them as `voltage-drop-advisory`. General wiring and DC-DC inputs target 0.8 V, because makers' own tables work at that figure. Current capacity and protection use the stricter of the Yadori table and a maker's rating, and always count.
 
 ## Check types
 
@@ -145,7 +145,7 @@ Your own value goes in your own pack: you can buy a standard, read it and write 
 
 3. `yadori pack validate <folder>`.
 
-A rule is `error` only when its source says must, in words such as must, shall, mandatory or do not. A source's advice stays `warning`. A second-hand or unread source can't make an `error`. Physics, such as a dead short, is the exception. Never write that something is safe. Keep rule IDs stable, since dismissals and the accuracy suite refer to them.
+A rule is `error` only when its source says must, in words such as must, shall, mandatory or do not. A source's advice stays `warning`, and so does a printed maximum on its own, unless the maker says must or states that going over it means damage or danger. A second-hand or unread source can't make an `error`. Physics, such as a dead short, is the exception. Never write that something is safe. Keep rule IDs stable, since dismissals and the accuracy suite refer to them.
 
 A new check type needs a new core version: implement `CheckType` in the owning module, list it in `CHECK_TYPES`, and add it here.
 
