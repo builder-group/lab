@@ -71,6 +71,8 @@ Every rule has an `id`, a `source` and a `severity`. A rule whose input is missi
 
 The wording never says a system is safe. The app says to have a qualified person check the installation.
 
+**Open, in layers.** Every number can be explained, and nothing explains itself until asked. A value on the canvas or panel is the first layer. Its question mark gives one plain sentence and the deciding number. "Show working" gives the inputs, the formula with this project's numbers, which test decided, and the source. Help is the last layer: articles and links, stored as Markdown in packs under `help/` and referenced by rule ID, so they work offline and a pack can add them. Analysis results carry all of this as data, so the app, the CLI and agents give the same explanation. The checks view also lists what the checks do not cover and which standard does.
+
 **Rolls.** One run cannot be made from leftovers. Runs are assigned to rolls of their material by first-fit decreasing, so three 6 m runs on 10 m rolls take three rolls. A run longer than any roll is a finding.
 
 **Check accuracy.** `crates/core/tests/accuracy` holds known-good and known-bad systems with expected findings, written from the sources by someone other than the rule's author. It reports missed problems, false alarms and "not verified" separately, per rule. The target is at least 95% correct with zero missed `error` rules.
