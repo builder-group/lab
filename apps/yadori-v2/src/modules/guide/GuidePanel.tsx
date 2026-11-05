@@ -2,11 +2,11 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { suggestionView, findingView, type TWorkingView } from '@/modules/inspector/analysis-fields';
 import { formatWorkingValue } from '@/modules/inspector/format';
-import { OutLink, TextField } from '@/modules/inspector/kit';
+import { OutLink, SourceLine, TextField } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
-import { findArticle, guideArticles, searchArticles, snippetOf, type TGuideArticle } from './guide-articles';
+import { articleBlocks, findArticle, guideArticles, searchArticles, snippetOf, type TGuideArticle } from './guide-articles';
 import type { TBlock, TInline } from './markdown';
 
 /** A calm reference beside the canvas: search, and articles from the packs, readable offline */
@@ -106,6 +106,10 @@ const FrontPage: React.FC<{ articles: TGuideArticle[]; missingId: string | null 
 				}}
 				onKeyDown={(event) => {
 					event.stopPropagation();
+					const first = results[0];
+					if (event.key === 'Enter' && first != null) {
+						guide.open(first.id);
+					}
 				}}
 				placeholder="Search the Guide"
 				ref={ref}
@@ -129,7 +133,7 @@ const FrontPage: React.FC<{ articles: TGuideArticle[]; missingId: string | null 
 								type="button"
 							>
 								<span className="text-body text-ink block">{article.title}</span>
-								{snippet != null ? <span className="text-ui text-ink-2 block truncate">{snippet}</span> : null}
+								{snippet != null || article.summary != null ? <span className="text-ui text-ink-2 block truncate">{snippet ?? article.summary}</span> : null}
 							</button>
 						);
 					})}
@@ -171,11 +175,20 @@ function useProjectWorking(article: TGuideArticle): { about: string; working: TW
 
 const ArticleView: React.FC<{ article: TGuideArticle }> = (props) => {
 	const { article } = props;
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const { guide } = usePanels();
 	const working = useProjectWorking(article);
 
+	const values = React.useMemo(() => (working != null ? [...working.working.inputs, ...working.working.numbers, ...(working.working.deciding != null ? [working.working.deciding] : [])] : []), [working]);
+	const { blocks, isProject, hasNumbers } = React.useMemo(() => articleBlocks(article, values), [article, values]);
+
 	// "In your project" follows the first formula, or heads the article if it has none
-	const firstFormula = article.blocks.findIndex((block) => block.type === 'code');
-	const insertAfter = firstFormula >= 0 ? firstFormula : -1;
+	const insertAfter = blocks.findIndex((block) => block.type === 'code');
+	const related = article.related.flatMap((id) => {
+		const other = findArticle(packs, id);
+		return other != null ? [other] : [];
+	});
 
 	return (
 		<article
@@ -183,13 +196,53 @@ const ArticleView: React.FC<{ article: TGuideArticle }> = (props) => {
 			data-testid="guide-article"
 		>
 			<h1 className="text-head text-ink font-semibold tracking-[var(--tracking-head)]">{article.title}</h1>
+			{hasNumbers ? (
+				<p
+					className="text-ui text-ink-2"
+					data-testid="guide-numbers-note"
+				>
+					{isProject ? 'The numbers below are from your project.' : 'The numbers below are an example, not your project.'}
+				</p>
+			) : null}
 			{insertAfter < 0 && working != null ? <InYourProject {...working} /> : null}
-			{article.blocks.map((block, index) => (
-				<React.Fragment key={String(index)}>
+			{blocks.map((block, index) => (
+				<React.Fragment key={blockKey(block, index)}>
 					<BlockView block={block} />
 					{index === insertAfter && working != null ? <InYourProject {...working} /> : null}
 				</React.Fragment>
 			))}
+			{article.sources.length > 0 ? (
+				<section data-testid="guide-sources">
+					<h2 className="text-title text-ink mt-3 mb-2 font-semibold tracking-[var(--tracking-title)]">Sources</h2>
+					<ul className="flex flex-col gap-1.5">
+						{article.sources.map((source) => (
+							<li key={source.title}>
+								<SourceLine source={{ title: `${source.publisher}: ${source.title}`, link: source.link, date: source.date, access: source.access, reading: source.reading, kind: null }} />
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
+			{related.length > 0 ? (
+				<section data-testid="guide-related">
+					<h2 className="text-title text-ink mt-3 mb-1 font-semibold tracking-[var(--tracking-title)]">Related</h2>
+					<ul className="flex flex-col">
+						{related.map((other) => (
+							<li key={other.id}>
+								<button
+									className="text-body text-ink hover:bg-hover -mx-1.5 w-[calc(100%+12px)] rounded-sm px-1.5 py-1 text-left"
+									onClick={() => {
+										guide.open(other.id);
+									}}
+									type="button"
+								>
+									{other.title}
+								</button>
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
 			<footer className="mono-tabular text-micro text-ink-2 mt-3">
 				{article.id} · pack {article.packName} {article.packVersion}
 			</footer>
@@ -229,6 +282,11 @@ const InYourProject: React.FC<{ about: string; working: TWorkingView }> = (props
 		</div>
 	);
 };
+
+/** Articles don't change while read, so a block's place names it */
+function blockKey(block: TBlock, index: number): string {
+	return `${block.type}-${String(index)}`;
+}
 
 const BlockView: React.FC<{ block: TBlock }> = (props) => {
 	const { block } = props;

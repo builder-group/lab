@@ -53,7 +53,10 @@ const EmptyList: React.FC = () => {
 				<AddField
 					className="bg-control border-line-strong focus-within:border-accent-strong h-[34px] flex-1 rounded-md border px-1"
 					hasAutoFocus
-					onAdded={() => undefined}
+					onAdded={() => {
+						// The table replaces this field, and the next name goes in its field
+						partsList.focusAddWhenTableOpens();
+					}}
 					onLeave={() => undefined}
 					partsList={partsList}
 					status="needed"
@@ -102,10 +105,11 @@ const BudgetStrip: React.FC = () => {
 
 	return (
 		<div
-			// A narrow table keeps what matters most: what doesn't fit wraps out of sight
-			className="border-line flex h-[72px] shrink-0 flex-wrap items-end gap-x-8 overflow-hidden border-b px-4 pt-3 pb-3"
+			className="border-line shrink-0 border-b px-4 py-3"
 			data-testid="budget"
 		>
+			{/* A narrow table keeps what matters most: what doesn't fit wraps out of sight */}
+			<div className="flex h-[52px] flex-wrap items-end gap-x-8 overflow-hidden">
 			<div>
 				<div className="flex items-center gap-2">
 					<span
@@ -170,6 +174,7 @@ const BudgetStrip: React.FC = () => {
 					value={String(undecided)}
 				/>
 			) : null}
+			</div>
 		</div>
 	);
 };

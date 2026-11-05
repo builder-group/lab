@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 import { currencySymbol, formatMoney, formatNumber, formatQuantity } from '@/modules/inspector/format';
 import { MenuList, Popover } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
-import { useShellCx } from '@/modules/shell';
+import { IconPlus, useShellCx } from '@/modules/shell';
 import { AddField } from './AddField';
 import { STATUS_LABEL, STATUS_ORDER, viewRowHeight, type TPartColumn, type TPartGroup, type TPartRow, type TViewRow } from './parts-model';
 import { EDITABLE_COLUMNS, type TEditing } from './PartsListCx';
@@ -13,6 +13,8 @@ import { RollPlan } from './RollPlan';
 
 const HEADER_HEIGHT = 28;
 const GROUP_HEIGHT = 36;
+/** Where the add button sits in a group head: past the chevron, then roughly past the label and count */
+const GROUP_ADD_LEFT = 44;
 const OVERSCAN = 8;
 
 const COLUMN_WIDTH: Record<Exclude<TPartColumn, 'name'>, number> = { status: 96, quantity: 64, each: 96, total: 92, placed: 128 };
@@ -136,7 +138,11 @@ export const PartsTable: React.FC = () => {
 		if (element == null || top == null) {
 			return;
 		}
-		element.scrollTop = Math.max(0, top + HEADER_HEIGHT + 34 - element.clientHeight + 40);
+		// Into view only if it's out of view, so a field under a near group doesn't move the table
+		const fieldTop = top + HEADER_HEIGHT;
+		if (fieldTop < element.scrollTop + HEADER_HEIGHT || fieldTop + 34 > element.scrollTop + element.clientHeight) {
+			element.scrollTop = Math.max(0, fieldTop + 34 - element.clientHeight + 40);
+		}
 		requestAnimationFrame(() => {
 			element.querySelector<HTMLInputElement>('[data-add-input]')?.focus();
 		});
@@ -144,8 +150,25 @@ export const PartsTable: React.FC = () => {
 
 	// The grid takes focus when the view opens, so arrows and typing work at once
 	React.useEffect(() => {
-		focusGrid();
-	}, [focusGrid]);
+		if (partsList.takeFocusAddOnOpen()) {
+			scrollerRef.current?.querySelector<HTMLInputElement>('[data-add-input]')?.focus();
+		} else {
+			focusGrid();
+		}
+	}, [focusGrid, partsList]);
+
+	// A hint says its piece, then goes
+	React.useEffect(() => {
+		if (hint == null) {
+			return;
+		}
+		const timer = window.setTimeout(() => {
+			partsList.$hint.set(null);
+		}, 5000);
+		return () => {
+			window.clearTimeout(timer);
+		};
+	}, [hint, partsList]);
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
 		if (event.target !== gridRef.current) {
@@ -382,7 +405,10 @@ const RowView: React.FC<TRowViewProps> = React.memo(function RowView(props) {
 						category={row.category}
 						className="h-full"
 						onAdded={() => undefined}
-						onLeave={focusGrid}
+						onLeave={() => {
+							partsList.$addingIn.set(null);
+							focusGrid();
+						}}
 						partsList={partsList}
 						status={row.status}
 					/>
@@ -428,10 +454,10 @@ const GroupRowView: React.FC<TGroupRowViewProps> = (props) => {
 
 	return (
 		<div
-			className={cn('group/head bg-canvas grid h-[36px] items-end gap-x-3 pr-4 pb-1.5 pl-4', activeColumn != null && isFocused && 'bg-hover')}
+			className={cn('group/head bg-canvas relative grid h-[36px] items-end gap-x-3 pr-4 pb-1.5 pl-4', activeColumn != null && isFocused && 'bg-hover')}
 			data-testid={`group-${group.key}`}
 			role="row"
-			style={{ gridTemplateColumns: template }}
+			style={{ gridTemplateColumns: template, '--group-add': `${String(GROUP_ADD_LEFT + group.label.length * 7 + String(group.count).length * 7)}px` } as React.CSSProperties}
 		>
 			<button
 				aria-expanded={!group.isCollapsed}
@@ -455,6 +481,19 @@ const GroupRowView: React.FC<TGroupRowViewProps> = (props) => {
 				</svg>
 				<span className="text-ui text-ink font-semibold">{group.label}</span>
 				<span className="mono-tabular text-micro text-ink-2">{group.count}</span>
+			</button>
+			<button
+				aria-label={`Add a part to ${group.label}`}
+				className="text-ink-2 hover:text-ink hover:bg-hover absolute top-[10px] left-[calc(var(--group-add)+4px)] grid size-[20px] place-items-center rounded-sm opacity-0 group-hover/head:opacity-100 focus-visible:opacity-100"
+				data-testid="group-add"
+				onClick={() => {
+					partsList.addInGroup(group.key);
+				}}
+				tabIndex={-1}
+				title="Add a part here"
+				type="button"
+			>
+				<IconPlus size={12} />
 			</button>
 			<div
 				className="mono-tabular text-ui text-ink-2 justify-self-end whitespace-nowrap"

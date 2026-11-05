@@ -293,6 +293,21 @@ test.describe('parts list adding and budget', () => {
 		await expect(row(page, 'grommet')).toHaveCount(0);
 	});
 
+	test('should add under a group from its head, taking its category', async ({ page }) => {
+		await seedBench(page);
+		await openList(page);
+		await page.getByTestId('group-insulation').hover();
+		await page.getByTestId('group-insulation').getByTestId('group-add').click();
+		const field = page.getByTestId('add-part');
+		await expect(field).toBeFocused();
+		await field.fill('Foam strip');
+		await field.press('Enter');
+		await expect(row(page, 'foam-strip')).toBeVisible();
+		expect((await partOf(page, 'foam-strip'))?.definition.category).toBe('insulation');
+		await field.press('Escape');
+		await expect(page.getByTestId('parts-table')).toBeFocused();
+	});
+
 	test('should offer matches from the Catalog while typing', async ({ page }) => {
 		await seedBench(page);
 		await openList(page);
@@ -349,6 +364,8 @@ test.describe('parts list adding and budget', () => {
 		await page.getByTestId('add-part').fill('First line');
 		await page.getByTestId('add-part').press('Enter');
 		await expect(row(page, 'first-line')).toBeVisible();
+		// The table replaced the empty state, and the next name can go straight in
+		await expect(page.getByTestId('add-part')).toBeFocused();
 	});
 
 	test('should hand a dragged row to the shell, and treat a short press as a click', async ({ page }) => {

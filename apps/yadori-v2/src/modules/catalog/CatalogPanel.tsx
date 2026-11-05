@@ -106,12 +106,16 @@ export const CatalogPanel: React.FC = () => {
 	}, []);
 
 	// A new search starts at the top with nothing picked yet
-	React.useEffect(() => {
+	const [lastQuery, setLastQuery] = React.useState(query);
+	if (query !== lastQuery) {
+		setLastQuery(query);
 		setActive(-1);
+		setScrollTop(0);
+	}
+	React.useLayoutEffect(() => {
 		if (scrollerRef.current != null) {
 			scrollerRef.current.scrollTop = 0;
 		}
-		setScrollTop(0);
 	}, [query]);
 
 	const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {

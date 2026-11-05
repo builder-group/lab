@@ -214,7 +214,16 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 			<button
 				aria-expanded={isOpen}
 				className={cn('flex w-full items-start gap-2 px-4 py-1.5 text-left', !isOpen && 'hover:bg-hover')}
+				data-check-button
 				onClick={onClick}
+				onKeyDown={(event) => {
+					if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+						return;
+					}
+					event.preventDefault();
+					const buttons = [...window.document.querySelectorAll<HTMLElement>('[data-check-button]')];
+					buttons[buttons.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+				}}
 				type="button"
 			>
 				<span className="mt-[4px] grid w-[10px] shrink-0 place-items-center">
@@ -323,7 +332,7 @@ const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {
 					))}
 				</>
 			) : null}
-			<p className={cn('text-ui text-ink-2', items.length > 0 && 'mt-2')}>Checks find problems. They can't say a system is safe, so have a qualified person check the installation.</p>
+			<p className={cn('text-ui text-ink-2', items.length > 0 && 'mt-2')}>Checks find problems. They can't prove there are none, so have a qualified person check the installation.</p>
 		</footer>
 	);
 };

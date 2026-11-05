@@ -73,6 +73,7 @@ export class PartsListCx {
 	readonly $view;
 
 	private anchorKey: string | null = null;
+	private shouldFocusAddOnOpen = false;
 
 	constructor(
 		private readonly project: ProjectCx,
@@ -88,6 +89,25 @@ export class PartsListCx {
 	}
 
 	// MARK: - View
+
+	focusAddWhenTableOpens(): void {
+		this.shouldFocusAddOnOpen = true;
+	}
+
+	/** For the table as it opens. Clears after the commit, as development runs a mount effect twice in one go. */
+	takeFocusAddOnOpen(): boolean {
+		const should = this.shouldFocusAddOnOpen;
+		queueMicrotask(() => {
+			this.shouldFocusAddOnOpen = false;
+		});
+		return should;
+	}
+
+	/** Puts the name field under a group, and sends the cursor there */
+	addInGroup(key: string): void {
+		this.$addingIn.set(key);
+		this.$wantsAddFocus.set(this.$wantsAddFocus.value + 1);
+	}
 
 	setGroup(group: TGroupBy): void {
 		this.$group.set(group);

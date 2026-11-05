@@ -224,6 +224,63 @@ export function readingView(reading: { name: string; value: TCore.Fact<TCore.Fac
 	return { name: reading.name, value: reading.value, isEstimate: (reading as unknown as TLoose)['isEstimate'] === true };
 }
 
+export interface TDeviceView {
+	placementId: string;
+	state: string;
+	/** How a scenario switches it: `on` with `scenario.setOn`, `open` with `scenario.setOpen`, or null when it can't be */
+	control: 'on' | 'open' | null;
+}
+
+/**
+ * The devices the core solved, and how each is switched. The core's own `control` decides when it sends one. Until it
+ * does, this reads the state's words, and the two behaviour types below are the only ones the panels name.
+ */
+export function deviceViews(analysis: TCore.Analysis | null): TDeviceView[] {
+	return (analysis?.flows.devices ?? []).map((device) => {
+		const control = (device as unknown as TLoose)['control'];
+		return { placementId: device.placementId, state: device.state, control: control === 'on' || control === 'open' || control === null ? control : guessedControl(device) };
+	});
+}
+
+function guessedControl(device: TCore.DeviceState): TDeviceView['control'] {
+	switch (device.state) {
+		case 'connected':
+			return null;
+		case 'open':
+		case 'closed':
+		case 'overloaded':
+		case 'tripped':
+		case 'blown':
+			// A fuse only opens by blowing, and an outlet opens by being turned on
+			return device.behaviourType === 'fuse' ? null : device.behaviourType === 'outlet' ? 'on' : 'open';
+		default:
+			return 'on';
+	}
+}
+
+export interface TNetworkView {
+	id: string;
+	domain: string;
+	/** `solved`, `no-supply`, `not-converged` or `not-verified`. Only a solved network has readings. */
+	status: string;
+	assumptions: string[];
+	placementIds: string[];
+}
+
+export function networkViews(analysis: TCore.Analysis | null): TNetworkView[] {
+	const raw = (analysis?.flows as unknown as TLoose | undefined)?.['networks'];
+	if (!Array.isArray(raw)) {
+		return [];
+	}
+	return (raw as TLoose[]).map((network) => ({
+		id: asText(network['id']) ?? '',
+		domain: asText(network['domain']) ?? '',
+		status: asText(network['status']) ?? 'not-verified',
+		assumptions: asTextList(network['assumptions']),
+		placementIds: Array.isArray(network['placementIds']) ? (network['placementIds'] as string[]) : []
+	}));
+}
+
 /** The severities in the order the checks list and its chips show them */
 export const SEVERITY_ORDER: TCore.Severity[] = ['error', 'warning', 'not-verified', 'info'];
 

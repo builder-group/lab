@@ -17,8 +17,13 @@ export function artUrl(svg: string): string {
 	return url;
 }
 
-/** The drawing of a part, from its own pack first, then any pack that has that path */
+/** The drawing of a part: its own copy, then its pack, then any pack holding this definition */
 export function findArt(packs: TCore.Pack[], definition: TCore.PartDefinition, origin: TCore.PartOrigin | null): string | null {
+	// A part pinned to a project can carry its drawing, so it shows without its pack
+	const embedded = (definition as { artSvg?: string | null }).artSvg;
+	if (embedded != null) {
+		return embedded;
+	}
 	if (definition.art == null) {
 		return null;
 	}

@@ -1,17 +1,23 @@
 import type { TCore } from '@/environment/core';
 import { humanise } from '@/modules/inspector/format';
-import { inlineText, parseMarkdown, splitFrontMatter, type TBlock } from './markdown';
+import { fillPlaceholders, parseGuideArticle, type TGuideFrontMatter, type TGuideWorkingValue } from './guide-front-matter';
+import { inlineText, parseMarkdown, type TBlock } from './markdown';
 
 export interface TGuideArticle {
 	/** The formula or rule ID it explains, from its file name */
 	id: string;
 	title: string;
+	summary: string | null;
 	group: string | null;
+	related: string[];
+	sources: TGuideFrontMatter['sources'];
+	placeholders: TGuideFrontMatter['placeholders'];
+	/** The Markdown after the front matter, with its `{{name}}` placeholders still in */
+	body: string;
 	packId: string;
 	packName: string;
 	packVersion: string;
-	blocks: TBlock[];
-	/** Plain text, for search */
+	/** Plain text with the example values in, for search */
 	text: string;
 }
 
@@ -24,22 +30,36 @@ function articlesOfPack(pack: TCore.Pack): TGuideArticle[] {
 	}
 	const articles = Object.entries(pack.guide ?? {}).map(([path, text]): TGuideArticle => {
 		const id = path.replace(/^guide\//, '').replace(/\.md$/, '');
-		const { meta, body } = splitFrontMatter(text);
-		const blocks = parseMarkdown(body);
-		const heading = blocks.find((block) => block.type === 'heading' && block.level === 1);
+		// A pack's article with no usable front matter still reads, named by its heading or file
+		const [isParsed, , parsed] = parseGuideArticle(text);
+		const body = isParsed ? parsed.body : text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, '');
+		const frontMatter = isParsed ? parsed.frontMatter : null;
+		const placeholders = frontMatter?.placeholders ?? {};
+		const heading = parseMarkdown(body).find((block) => block.type === 'heading' && block.level === 1);
 		return {
 			id,
-			title: heading?.type === 'heading' ? inlineText(heading.children) : humanise(id),
-			group: meta['group'] ?? null,
+			title: frontMatter?.title ?? (heading?.type === 'heading' ? inlineText(heading.children) : humanise(id)),
+			summary: frontMatter?.summary ?? null,
+			group: frontMatter?.group ?? null,
+			related: frontMatter?.related ?? [],
+			sources: frontMatter?.sources ?? [],
+			placeholders,
+			body,
 			packId: pack.manifest.id,
 			packName: pack.manifest.name,
 			packVersion: pack.manifest.version,
-			blocks: blocks.filter((block) => block !== heading),
-			text: body.toLowerCase()
+			text: fillPlaceholders(body, placeholders).text.toLowerCase()
 		};
 	});
 	articleCache.set(pack, articles);
 	return articles;
+}
+
+/** The blocks of an article with numbers in, without the title it already shows. `isProject` says they are this project's. */
+export function articleBlocks(article: TGuideArticle, working: TGuideWorkingValue[]): { blocks: TBlock[]; isProject: boolean; hasNumbers: boolean } {
+	const { text, isProject } = fillPlaceholders(article.body, article.placeholders, working);
+	const blocks = parseMarkdown(text).filter((block) => block.type !== 'heading' || block.level !== 1);
+	return { blocks, isProject, hasNumbers: /\{\{/.test(article.body) };
 }
 
 /** Every article in the loaded packs. An ID in two packs shows the first, as with port kinds. */

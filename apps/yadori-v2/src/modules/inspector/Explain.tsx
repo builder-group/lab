@@ -285,7 +285,7 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 
 			{sizing != null && sizing.minimumSafe != null && sizing.minimumSafe !== sizing.suggested ? (
 				<FactRow
-					label="Passes the hard limits"
+					label="Minimum size"
 					value={sizing.minimumSafe}
 				/>
 			) : null}

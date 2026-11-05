@@ -11,26 +11,6 @@ export type TBlock =
 	| { type: 'table'; head: TInline[][]; rows: TInline[][][] }
 	| { type: 'rule' };
 
-export interface TFrontMatter {
-	[key: string]: string;
-}
-
-/** Splits `---` front matter from the body. An article can say its `group`; everything else is the Markdown. */
-export function splitFrontMatter(text: string): { meta: TFrontMatter; body: string } {
-	const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/.exec(text);
-	if (match == null) {
-		return { meta: {}, body: text };
-	}
-	const meta: TFrontMatter = {};
-	for (const line of (match[1] ?? '').split(/\r?\n/)) {
-		const separator = line.indexOf(':');
-		if (separator > 0) {
-			meta[line.slice(0, separator).trim()] = line.slice(separator + 1).trim();
-		}
-	}
-	return { meta, body: text.slice(match[0].length) };
-}
-
 export function parseMarkdown(text: string): TBlock[] {
 	const lines = text.replace(/\r\n/g, '\n').split('\n');
 	const blocks: TBlock[] = [];

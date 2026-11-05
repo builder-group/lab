@@ -248,7 +248,7 @@ test.describe('layers of explanation', () => {
 		await popover.getByRole('button', { name: 'Show working' }).click();
 		const working = panel.getByTestId('working');
 		await expect(working).toContainText('Voltage drop target decides');
-		await expect(working).toContainText('Current capacity');
+		await expect(working).toContainText('Coordination');
 		await expect(working).toContainText('2 · 5.4 · 10 · 0.0175 / 6 = 0.32 V');
 		await expect(working).toContainText('L, run, confirmed');
 		await expect(working.getByRole('link', { name: 'Bench standard, section 4' })).toBeVisible();
@@ -259,7 +259,9 @@ test.describe('layers of explanation', () => {
 		await expect(guide.getByTestId('guide-breadcrumb')).toContainText('Voltage drop');
 		await expect(guide.getByTestId('guide-formula')).toContainText('ΔV');
 		await expect(guide.getByTestId('in-your-project')).toContainText('2 · 5.4 · 10 · 0.0175 / 6 = 0.32 V');
-		await expect(guide.getByRole('link', { name: /Schneider Electric/ })).toHaveAttribute('href', /^https:/);
+		await expect(guide.getByTestId('guide-numbers-note')).toContainText('from your project');
+		await expect(guide.getByTestId('guide-article')).toContainText('carries 10 A over 5.4 m');
+		await expect(guide.getByTestId('guide-sources').getByRole('link')).toHaveAttribute('href', 'https://example.com/source');
 	});
 
 	test('should accept a suggestion with one click, and undo it', async ({ page }) => {
@@ -300,6 +302,7 @@ test.describe('checks list', () => {
 		await expect(page.getByTestId('checks-button')).toContainText(`11${String(notVerified)}`);
 		await expect(panel.getByTestId('group-error')).toContainText('Fuse above cable rating');
 		await expect(panel).not.toContainText(/\bOK\b/);
+		await expect(panel).not.toContainText(/\bsafe\b/i);
 	});
 
 	test('should go to the problem on the canvas and open in place', async ({ page }) => {
@@ -379,19 +382,34 @@ test.describe('checks list', () => {
 });
 
 test.describe('guide', () => {
-	test('should read a real pack article offline, with search and links between articles', async ({ page }) => {
+	test('should read a real pack article with no project behind it', async ({ page }) => {
 		await page.goto('/');
 		await page.waitForFunction(() => window.__yadori?.catalog().length > 0);
 		await page.getByRole('button', { name: 'Guide', exact: true }).click();
 		const guide = page.getByTestId('guide-panel');
-		await expect(guide.getByTestId('guide-article-link')).toHaveCount(3);
+		await guide.getByTestId('guide-search').fill('leftovers');
+		await guide.getByTestId('guide-article-link').first().click();
+		await expect(guide.getByRole('heading', { name: 'Roll plan', level: 1 })).toBeVisible();
+		await expect(guide.getByTestId('guide-breadcrumb')).toContainText('Materials');
+		await expect(guide.getByTestId('guide-formula')).toBeVisible();
+	});
 
-		await guide.getByTestId('guide-search').fill('resistance');
+	test('should search, show example numbers with no raw placeholder, and link between articles', async ({ page }) => {
+		await seedBench(page);
+		await page.getByRole('button', { name: 'Guide', exact: true }).click();
+		const guide = page.getByTestId('guide-panel');
+
+		await guide.getByTestId('guide-search').fill('carries');
 		await expect(guide.getByTestId('guide-article-link')).toHaveCount(1);
-		await guide.getByTestId('guide-article-link').click();
+		await guide.getByTestId('guide-search').press('Enter');
+
+		const article = guide.getByTestId('guide-article');
 		await expect(guide.getByRole('heading', { name: 'Voltage drop', level: 1 })).toBeVisible();
-		await expect(guide.getByTestId('guide-breadcrumb')).toContainText('Electrical');
-		await expect(guide.getByTestId('guide-formula')).toContainText('ΔV = I');
+		await expect(guide.getByTestId('guide-breadcrumb')).toContainText('Cables');
+		await expect(guide.getByTestId('guide-formula')).toContainText('ΔV');
+		await expect(article).toContainText('carries 3 A over 2 m');
+		await expect(article).not.toContainText('{{');
+		await expect(guide.getByTestId('guide-numbers-note')).toContainText('an example');
 		await expect(guide.getByTestId('in-your-project')).toHaveCount(0);
 
 		await guide.getByRole('button', { name: 'what not verified means' }).click();
@@ -417,6 +435,40 @@ test.describe('simulate and agent panels', () => {
 			window.__yadori.undo();
 		});
 		await expect(panel.getByTestId('simulate-count')).toHaveText('1 of 8 on');
+	});
+
+	test('should say plainly when a network has no readings, and show how each device is switched', async ({ page }) => {
+		await seedBench(page);
+		await page.getByRole('tab').nth(CANVAS_TAB).click();
+		await page.getByRole('button', { name: 'Simulate' }).click();
+		await injectExplainedFindings(page);
+		const panel = page.getByTestId('simulate-panel');
+
+		await expect(panel.getByTestId('network-note')).toHaveCount(1);
+		await expect(panel.getByTestId('network-note')).toContainText("didn't settle, so it has no readings");
+		await expect(panel.getByTestId('network-note')).toContainText('Source resistance unknown');
+
+		// A breaker opens, a fuse can't be switched but its state shows, a battery has nothing to say
+		await expect(panel.getByTestId('simulate-switches').getByTestId('open-switch')).toHaveCount(1);
+		await expect(panel.getByTestId('simulate-switches')).toContainText('Tripped');
+		await expect(panel.getByTestId('simulate-devices')).toContainText('Blown');
+		await expect(panel.getByRole('switch', { name: /Storage block 200 1/ })).toHaveCount(0);
+	});
+
+	test('should open a switch through the scenario', async ({ page }) => {
+		await seedBench(page);
+		const hasCommand = await page.evaluate(() => {
+			const [, error] = window.__yadori.run('scenario.setOpen', { placementId: 'nothing', isOpen: true });
+			return error?.code !== 'unknown-command';
+		});
+		test.skip(!hasCommand, 'Needs the core with scenario.open');
+		await page.getByRole('tab').nth(CANVAS_TAB).click();
+		await page.getByRole('button', { name: 'Simulate' }).click();
+		await injectExplainedFindings(page);
+		const toggle = page.getByTestId('open-switch').first();
+		await expect(toggle).toHaveAttribute('aria-checked', 'true');
+		await toggle.click();
+		expect(await page.evaluate(() => (window.__yadori.document().scenario as { open?: string[] }).open)).toEqual(['f1']);
 	});
 
 	test('should say whether an agent is connected and how to connect one', async ({ page }) => {

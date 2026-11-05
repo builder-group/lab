@@ -84,6 +84,58 @@ const parts: TCore.PartDefinition[] = [
 	benchPart('gland', 'Cable gland', { category: 'power', price: price(2.4) })
 ];
 
+const VOLTAGE_DROP = `---
+id: voltage-drop
+title: Voltage drop
+summary: Every cable loses a little voltage.
+group: Cables
+related:
+  - not-verified
+placeholders:
+  current:
+    label: Current
+    value: 3
+    unit: A
+    working: I, pump datasheet
+  length:
+    label: One-way length
+    value: 2
+    unit: m
+    working: L, run, confirmed
+sources:
+  - title: A bench article on voltage drop
+    publisher: Bench press
+    link: https://example.com/source
+    date: "2026"
+    access: public
+    reading: read-part
+---
+
+# Voltage drop
+
+A circuit carries {{current}} over {{length}}.
+
+\`\`\`formula
+ΔV = I × 2 × L × r
+\`\`\`
+
+See [what not verified means](guide:not-verified).
+`;
+
+const NOT_VERIFIED = `---
+id: not-verified
+title: Not verified
+summary: The check could not run.
+group: How checks work
+related: []
+sources: []
+---
+
+# Not verified
+
+A check marked not verified could not run. It is not a pass.
+`;
+
 export function benchPack(artOverride: Record<string, string> = {}): TCore.Pack {
 	return {
 		manifest: { format: 'yadori.pack/1', id: 'bench', version: '1.0.0', name: 'Bench pack', licence: 'CC-BY-4.0', requires: [] },
@@ -103,6 +155,10 @@ export function benchPack(artOverride: Record<string, string> = {}): TCore.Pack 
 			'art/pump.svg': art(200, 120, '#4a4a47'),
 			'art/valve.svg': art(60, 60, '#d9b45b'),
 			...artOverride
+		},
+		guide: {
+			'guide/voltage-drop.md': VOLTAGE_DROP,
+			'guide/not-verified.md': NOT_VERIFIED
 		}
 	};
 }
@@ -217,6 +273,19 @@ export async function injectExplainedFindings(page: Page): Promise<void> {
 		});
 		const next = {
 			...analysis,
+			flows: {
+				...analysis.flows,
+				devices: [
+					{ placementId: 'p1', behaviourType: 'pump', state: 'off' },
+					{ placementId: 'f1', behaviourType: 'breaker', state: 'tripped' },
+					{ placementId: 'f2', behaviourType: 'fuse', state: 'blown' },
+					{ placementId: 'b1', behaviourType: 'battery', state: 'connected' }
+				],
+				networks: [
+					{ id: 'n1', domain: 'bench', status: 'not-converged', iterations: 200, assumptions: ['Source resistance unknown'], placementIds: ['b1', 'i1'] },
+					{ id: 'n2', domain: 'bench', status: 'solved', iterations: 3, assumptions: [], placementIds: ['p1'] }
+				]
+			},
 			notCovered: [
 				{ id: 'gas', what: 'Gas installation', standard: 'DVGW G 607', domain: 'gas', source: null },
 				{ id: 'mains', what: 'Mains wiring in the van', standard: 'DIN VDE 0100-721', domain: 'mains', source: null }
@@ -246,9 +315,9 @@ export async function injectExplainedFindings(page: Page): Promise<void> {
 						minimumSafe: 4,
 						deciding: ['voltage-drop-target'],
 						perTest: [
-							{ test: 'current-capacity', size: 1.5, answer: 'pass' },
-							{ test: 'fuse-coordination', size: 2.5, answer: 'pass' },
-							{ test: 'voltage-drop-target', size: 6, answer: 'pass' },
+							{ test: 'current', size: 1.5, answer: 'sized' },
+							{ test: 'coordination', size: 2.5, answer: 'sized' },
+							{ test: 'voltage-drop-target', size: 6, answer: 'sized' },
 							{ test: 'short-circuit', size: null, answer: 'not-verified' }
 						],
 						flags: [],

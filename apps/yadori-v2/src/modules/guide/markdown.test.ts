@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseInline, parseMarkdown, splitFrontMatter } from './markdown';
+import { parseInline, parseMarkdown } from './markdown';
 
 describe('parseMarkdown function', () => {
 	it('should read headings, paragraphs, lists and fences', () => {
@@ -18,15 +18,5 @@ describe('parseInline function', () => {
 		expect(parseInline('[x](guide:voltage-drop)')[0]?.type).toBe('link');
 		expect(parseInline('[x](javascript:alert)')[0]).toEqual({ type: 'text', text: 'x' });
 		expect(parseInline('[x](file:///etc/passwd)')[0]).toEqual({ type: 'text', text: 'x' });
-	});
-});
-
-describe('splitFrontMatter function', () => {
-	it('should read the group and leave the body', () => {
-		expect(splitFrontMatter('---\ngroup: Materials\n---\n\n# Title\n')).toEqual({ meta: { group: 'Materials' }, body: '\n# Title\n' });
-	});
-
-	it('should treat text with no front matter as all body', () => {
-		expect(splitFrontMatter('# Title')).toEqual({ meta: {}, body: '# Title' });
 	});
 });
