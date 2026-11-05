@@ -1,0 +1,7 @@
+{
+	"format": "yadori.pack/1",
+	"id": "can-bus-test",
+	"version": "1.0.0",
+	"name": "CAN bus test pack",
+	"licence": "UNLICENSED"
+}

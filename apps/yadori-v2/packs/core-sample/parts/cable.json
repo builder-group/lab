@@ -1,0 +1,42 @@
+{
+	"id": "core-sample/cable",
+	"name": "Sample cable",
+	"brand": null,
+	"model": null,
+	"category": "cable",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "cable",
+		"rollLengths": [
+			10
+		],
+		"facts": {
+			"crossSection": {
+				"value": 6,
+				"unit": "mm2",
+				"source": "sample"
+			}
+		}
+	},
+	"price": {
+		"amount": 30,
+		"currency": "EUR",
+		"date": "2026-01-01",
+		"link": null
+	},
+	"sources": {
+		"sample": {
+			"title": "Illustrative sample data, not a real product",
+			"link": null,
+			"date": null,
+			"access": "public"
+		}
+	}
+}

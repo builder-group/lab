@@ -1,0 +1,195 @@
+//! Packs: versioned bundles of catalog parts, drawings, tables and rules. Port kinds and domains are data here, so a
+//! pack can add any kind of connection without a code change.
+
+use crate::analysis::Severity;
+use crate::fact::FactValue;
+use crate::ids::{DomainId, PackId, PortKindId, RuleId, TableId};
+use crate::part::{PartDefinition, Source};
+use serde::{Deserialize, Serialize};
+use specta::Type;
+use std::collections::{BTreeMap, HashMap};
+
+pub const PACK_FORMAT: &str = "yadori.pack/1";
+
+/// A pack after validation. This is what crosses the boundary into `analyze`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Pack {
+    pub manifest: PackManifest,
+    pub domains: Vec<Domain>,
+    pub port_kinds: Vec<PortKind>,
+    pub parts: Vec<PartDefinition>,
+    pub tables: Vec<Table>,
+    pub rules: Vec<Rule>,
+    /// Drawings by their path in the pack, such as `art/fuse.svg`
+    pub art: BTreeMap<String, String>,
+    /// Markdown articles by their path in the pack, such as `guide/voltage-drop.md`. The file name is the formula or
+    /// rule ID the article explains.
+    #[serde(default)]
+    pub guide: BTreeMap<String, String>,
+}
+
+/// `pack.json`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackManifest {
+    pub format: String,
+    pub id: PackId,
+    pub version: String,
+    pub name: String,
+    pub licence: String,
+    /// Packs whose port kinds this pack refers to
+    #[serde(default)]
+    pub requires: Vec<PackId>,
+}
+
+/// `port-kinds.json`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PortKindsFile {
+    #[serde(default)]
+    pub domains: Vec<Domain>,
+    #[serde(default)]
+    pub kinds: Vec<PortKind>,
+}
+
+/// A family of connections, such as a communication bus or a diesel line
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Domain {
+    pub id: DomainId,
+    pub name: String,
+    /// The analysis module that checks this domain. With none, or one the core doesn't have, its checks answer
+    /// "not verified" and everything else works normally.
+    pub analysis: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PortKind {
+    pub id: PortKindId,
+    pub name: String,
+    pub domain: DomainId,
+    /// Kinds this one can join. One side listing the other is enough. A kind doesn't connect to itself unless it lists itself.
+    #[serde(default)]
+    pub connects_to: Vec<PortKindId>,
+}
+
+/// `tables/*.json`
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Table {
+    pub id: TableId,
+    pub name: String,
+    pub source: Source,
+    pub columns: Vec<TableColumn>,
+    pub rows: Vec<Vec<Option<FactValue>>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct TableColumn {
+    pub id: String,
+    pub unit: Option<String>,
+}
+
+/// `rules/*.json`. A rule picks a check type and gives it parameters, a table, a severity, a source and its wording.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Rule {
+    pub id: RuleId,
+    #[serde(rename = "type")]
+    pub check_type: String,
+    pub severity: Severity,
+    pub source: Source,
+    pub wording: RuleWording,
+    pub table: Option<TableId>,
+    #[serde(default)]
+    pub params: BTreeMap<String, FactValue>,
+}
+
+/// `{name}` placeholders are filled by the check type. See `docs/packs.md`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct RuleWording {
+    pub title: String,
+    pub explanation: String,
+    /// Shown when an input is missing, so the rule answers "not verified" rather than a pass
+    pub not_verified: String,
+}
+
+/// The raw text of a pack's files. The host reads the folder, the core does the rest, so the desktop app, the CLI and
+/// the browser share one path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackFiles {
+    pub pack: String,
+    pub port_kinds: String,
+    #[serde(default)]
+    pub parts: Vec<PackFile>,
+    #[serde(default)]
+    pub art: Vec<PackFile>,
+    #[serde(default)]
+    pub tables: Vec<PackFile>,
+    #[serde(default)]
+    pub rules: Vec<PackFile>,
+    #[serde(default)]
+    pub guide: Vec<PackFile>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PackFile {
+    /// Relative to the pack folder, such as `parts/fuse.json`
+    pub path: String,
+    pub text: String,
+}
+
+/// Everything available to add, over the loaded packs. When two packs define the same kind or domain the first wins;
+/// `validate::validate_catalog` reports a real conflict.
+pub struct Catalog<'a> {
+    packs: &'a [Pack],
+    port_kinds: HashMap<&'a str, &'a PortKind>,
+    domains: HashMap<&'a str, &'a Domain>,
+}
+
+impl<'a> Catalog<'a> {
+    pub fn new(packs: &'a [Pack]) -> Self {
+        let mut port_kinds = HashMap::new();
+        let mut domains = HashMap::new();
+        for pack in packs {
+            for kind in &pack.port_kinds {
+                port_kinds.entry(kind.id.as_str()).or_insert(kind);
+            }
+            for domain in &pack.domains {
+                domains.entry(domain.id.as_str()).or_insert(domain);
+            }
+        }
+        return Self { packs, port_kinds, domains };
+    }
+
+    pub fn packs(&self) -> &'a [Pack] {
+        return self.packs;
+    }
+
+    pub fn port_kind(&self, id: &PortKindId) -> Option<&'a PortKind> {
+        return self.port_kinds.get(id.as_str()).copied();
+    }
+
+    pub fn domain(&self, id: &DomainId) -> Option<&'a Domain> {
+        return self.domains.get(id.as_str()).copied();
+    }
+
+    pub fn rules(&self) -> impl Iterator<Item = &'a Rule> {
+        return self.packs.iter().flat_map(|pack| pack.rules.iter());
+    }
+
+    pub fn table(&self, id: &TableId) -> Option<&'a Table> {
+        return self.packs.iter().flat_map(|pack| pack.tables.iter()).find(|table| &table.id == id);
+    }
+
+    /// One side listing the other is enough
+    pub fn kinds_connect(&self, a: &PortKind, b: &PortKind) -> bool {
+        return a.connects_to.contains(&b.id) || b.connects_to.contains(&a.id);
+    }
+}

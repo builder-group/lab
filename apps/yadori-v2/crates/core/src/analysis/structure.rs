@@ -1,0 +1,207 @@
+//! What holds for any kind of connection: port kind compatibility, and saying what wasn't analysed. Knows nothing about
+//! particular domains.
+
+use super::graph::{Connection, ConnectionVia};
+use super::modules::{self, built_in_finding, AnalysisModule, BehaviourSpec, CheckType, ModuleOutput};
+use super::{AnalysisContext, Finding, Flows, Severity, Working, WorkingValue};
+use crate::ids::{DomainId, PlacementId, RunId};
+use crate::pack::{Domain, PortKind, Rule};
+use crate::project::LengthStatus;
+use std::collections::BTreeMap;
+
+pub struct Structure;
+pub static MODULE: Structure = Structure;
+
+pub struct PortKindCompatibility;
+pub const PORT_KIND_COMPATIBILITY: &str = "port-kind-compatibility";
+
+impl AnalysisModule for Structure {
+    fn id(&self) -> &'static str {
+        return "structure";
+    }
+
+    fn check_types(&self) -> &'static [&'static dyn CheckType] {
+        return &[&PortKindCompatibility];
+    }
+
+    fn behaviours(&self) -> &'static [BehaviourSpec] {
+        return &[];
+    }
+
+    fn run(&self, cx: &AnalysisContext, output: &mut ModuleOutput) {
+        check_rule_loaded(cx, output);
+        domains_without_module(cx, output);
+        behaviours_without_module(cx, output);
+        measurements_on_dashed_boxes(cx, output);
+    }
+}
+
+/// Domains of the ports on placed parts, whichever pack defines them
+pub fn domains_in_use<'a>(cx: &AnalysisContext<'a>) -> Vec<&'a Domain> {
+    let mut domains: BTreeMap<&DomainId, &'a Domain> = BTreeMap::new();
+    for (_, definition) in cx.placed_parts() {
+        for port in &definition.ports {
+            let Some(kind) = cx.catalog.port_kind(&port.kind) else {
+                continue;
+            };
+            if let Some(domain) = cx.catalog.domain(&kind.domain) {
+                domains.insert(&domain.id, domain);
+            }
+        }
+    }
+    return domains.into_values().collect();
+}
+
+fn check_rule_loaded(cx: &AnalysisContext, output: &mut ModuleOutput) {
+    let has_connections = !cx.graph.connections().is_empty();
+    let has_rule = cx.catalog.rules().any(|rule| rule.check_type == PORT_KIND_COMPATIBILITY);
+    if has_connections && !has_rule {
+        output.findings.push(built_in_finding(
+            format!("core.check-not-loaded:{PORT_KIND_COMPATIBILITY}"),
+            "core.check-not-loaded",
+            Severity::NotVerified,
+            "Connections were not checked for port compatibility".to_string(),
+            "No loaded pack has a rule for this check.".to_string(),
+        ));
+    }
+}
+
+fn domains_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
+    for domain in domains_in_use(cx) {
+        let has_module = domain.analysis.as_deref().and_then(modules::module).is_some();
+        if !has_module {
+            output.findings.push(built_in_finding(
+                format!("core.domain-not-analysed:{}", domain.id),
+                "core.domain-not-analysed",
+                Severity::NotVerified,
+                format!("{} is not analysed", domain.name),
+                "Parts and connections in this domain count in the parts list and budget, and ports are checked for compatibility. Nothing else about them is verified.".to_string(),
+            ));
+        }
+    }
+}
+
+fn behaviours_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
+    for (part_id, part) in &cx.project.parts {
+        for behaviour in &part.definition.behaviours {
+            if modules::behaviour_spec(&behaviour.behaviour_type).is_some() {
+                continue;
+            }
+            let mut finding = built_in_finding(
+                format!("core.behaviour-not-analysed:{part_id}:{}", behaviour.behaviour_type),
+                "core.behaviour-not-analysed",
+                Severity::NotVerified,
+                format!("{} has a behaviour that is not analysed", part.definition.name),
+                format!("This version of Yadori doesn't know the behaviour `{}`.", behaviour.behaviour_type),
+            );
+            finding.placement_ids = cx.project.placements.iter().filter(|(_, placement)| &placement.part_id == part_id).map(|(id, _)| id.clone()).collect();
+            output.findings.push(finding);
+        }
+    }
+}
+
+/// A dashed box never passes as real scale, so a length drawn to one measures nothing. A confirmed length is a
+/// person's measurement and stands.
+fn measurements_on_dashed_boxes(cx: &AnalysisContext, output: &mut ModuleOutput) {
+    for (id, run) in &cx.project.runs {
+        if run.length.status != LengthStatus::Drawn || run.length.metres.is_none() {
+            continue;
+        }
+        let mut touched: Vec<PlacementId> = run.conductors.iter().flat_map(|conductor| [&conductor.a.placement_id, &conductor.b.placement_id]).filter(|placement_id| !cx.is_true_scale(placement_id)).cloned().collect();
+        touched.sort();
+        touched.dedup();
+        if touched.is_empty() {
+            continue;
+        }
+        let mut finding = built_in_finding(
+            format!("core.measurement-not-true-scale:{id}"),
+            "core.measurement-not-true-scale",
+            Severity::NotVerified,
+            "A drawn length touches a part of unknown size".to_string(),
+            "The part isn't drawn at real scale, so this length is only an estimate until it is confirmed.".to_string(),
+        );
+        finding.run_ids.push(id.clone());
+        finding.placement_ids = touched;
+        output.findings.push(finding);
+    }
+}
+
+impl CheckType for PortKindCompatibility {
+    fn id(&self) -> &'static str {
+        return PORT_KIND_COMPATIBILITY;
+    }
+
+    fn validate_rule(&self, rule: &Rule) -> Vec<String> {
+        let mut problems = Vec::new();
+        if !rule.params.is_empty() {
+            problems.push("this check type takes no params".to_string());
+        }
+        if rule.table.is_some() {
+            problems.push("this check type takes no table".to_string());
+        }
+        return problems;
+    }
+
+    fn run(&self, rule: &Rule, cx: &AnalysisContext, _flows: &Flows, findings: &mut Vec<Finding>) {
+        for connection in cx.graph.connections() {
+            let a = cx.port(&connection.a);
+            let b = cx.port(&connection.b);
+            let kind_a = a.and_then(|port| cx.catalog.port_kind(&port.kind));
+            let kind_b = b.and_then(|port| cx.catalog.port_kind(&port.kind));
+            let name = |port: Option<&crate::part::Port>| port.map(|port| port.name.clone()).unwrap_or_else(|| "?".to_string());
+            let names = [("portA", name(a)), ("portB", name(b))];
+
+            let (Some(kind_a), Some(kind_b)) = (kind_a, kind_b) else {
+                let inputs = vec![kind_input("kind of port A", a.map(|port| port.kind.as_str()), kind_a), kind_input("kind of port B", b.map(|port| port.kind.as_str()), kind_b)];
+                findings.push(finding(rule, connection, Severity::NotVerified, render(&rule.wording.not_verified, &names), inputs, "A port kind isn't in any loaded pack, so the connection can't be compared."));
+                continue;
+            };
+
+            if !cx.catalog.kinds_connect(kind_a, kind_b) {
+                let inputs = vec![WorkingValue::text("kind of port A", kind_a.name.clone()), WorkingValue::text("kind of port B", kind_b.name.clone())];
+                findings.push(finding(rule, connection, rule.severity, render(&rule.wording.explanation, &names), inputs, "Neither port kind lists the other in `connectsTo`."));
+            }
+        }
+    }
+}
+
+fn kind_input(name: &str, id: Option<&str>, kind: Option<&PortKind>) -> WorkingValue {
+    return match (id, kind) {
+        (_, Some(kind)) => WorkingValue::text(name, kind.name.clone()),
+        (Some(id), None) => WorkingValue::text(name, format!("{id} (not in any loaded pack)")),
+        (None, None) => WorkingValue::unknown(name),
+    };
+}
+
+fn finding(rule: &Rule, connection: &Connection, severity: Severity, explanation: String, inputs: Vec<WorkingValue>, method: &str) -> Finding {
+    let run_ids: Vec<RunId> = match &connection.via {
+        ConnectionVia::Run(id) => vec![id.clone()],
+        ConnectionVia::Joint(_) => Vec::new(),
+    };
+    return Finding {
+        rule_id: rule.id.clone(),
+        instance_key: format!("{}:{}", rule.id, connection.key()),
+        severity,
+        title: rule.wording.title.clone(),
+        explanation,
+        working: Working {
+            inputs,
+            method: method.to_string(),
+            ..Working::default()
+        },
+        source: Some(rule.source.clone()),
+        placement_ids: vec![connection.a.placement_id.clone(), connection.b.placement_id.clone()],
+        run_ids,
+        fix: None,
+        is_dismissed: false,
+    };
+}
+
+/// Fills `{name}` placeholders in a rule's wording
+pub fn render(template: &str, values: &[(&str, String)]) -> String {
+    let mut text = template.to_string();
+    for (name, value) in values {
+        text = text.replace(&format!("{{{name}}}"), value);
+    }
+    return text;
+}

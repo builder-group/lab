@@ -1,0 +1,18 @@
+[workspace]
+members = ["src-tauri", "crates/core", "crates/core-wasm", "crates/macos"]
+resolver = "2"
+
+[workspace.package]
+authors = ["builder.group"]
+license = "UNLICENSED"
+edition = "2021"
+repository = "https://github.com/builder-group/lab"
+publish = false
+
+# The WebAssembly module is built with this profile, so the desktop host keeps the default release settings
+[profile.wasm]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,19 @@
+[package]
+name = "yadori-core"
+version = "0.0.1"
+description = "Project and pack types, validation and analysis. No I/O and no host."
+authors = { workspace = true }
+license = { workspace = true }
+edition = { workspace = true }
+repository = { workspace = true }
+publish = { workspace = true }
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+serde_path_to_error = "0.1"
+specta = { version = "2.0.0-rc.25", features = ["derive"] }
+specta-typescript = "0.0.12"
+
+[dev-dependencies]
+specta-serde = "0.0.12"

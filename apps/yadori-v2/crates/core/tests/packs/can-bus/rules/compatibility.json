@@ -1,0 +1,18 @@
+{
+	"id": "can-bus-test.compatibility",
+	"type": "port-kind-compatibility",
+	"severity": "warning",
+	"source": {
+		"title": "Invented for a test",
+		"link": null,
+		"date": null,
+		"access": "public"
+	},
+	"table": null,
+	"params": {},
+	"wording": {
+		"title": "These bus ports don't connect",
+		"explanation": "{portA} doesn't fit {portB}.",
+		"notVerified": "The kind of {portA} or {portB} is unknown."
+	}
+}

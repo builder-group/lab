@@ -1,0 +1,27 @@
+{
+	"domains": [
+		{
+			"id": "dc-power",
+			"name": "DC power",
+			"analysis": "electrical"
+		}
+	],
+	"kinds": [
+		{
+			"id": "dc-positive",
+			"name": "DC positive",
+			"domain": "dc-power",
+			"connectsTo": [
+				"dc-positive"
+			]
+		},
+		{
+			"id": "dc-negative",
+			"name": "DC negative",
+			"domain": "dc-power",
+			"connectsTo": [
+				"dc-negative"
+			]
+		}
+	]
+}

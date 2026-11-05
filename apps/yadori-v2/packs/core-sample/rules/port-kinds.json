@@ -1,0 +1,18 @@
+{
+	"id": "core-sample.port-kinds",
+	"type": "port-kind-compatibility",
+	"severity": "error",
+	"source": {
+		"title": "Illustrative sample data, not a real product",
+		"link": null,
+		"date": null,
+		"access": "public"
+	},
+	"table": null,
+	"params": {},
+	"wording": {
+		"title": "These ports don't connect",
+		"explanation": "{portA} and {portB} have port kinds that don't fit each other.",
+		"notVerified": "The port kind of {portA} or {portB} isn't in any loaded pack, so this connection can't be compared."
+	}
+}
