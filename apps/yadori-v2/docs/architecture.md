@@ -39,6 +39,7 @@ Every fact can be unknown, and unknown is never a default number. A part's look 
 | --- | --- | --- |
 | Drawing and size | The SVG at true size | True |
 | Size, no drawing | A plain box at true size with the name, plus the image inside if there is one | True |
+| Drawing, no size | The SVG inside a dashed box of a fixed marked size, with "size unknown" | Not real |
 | Image, no size | A dashed box of a fixed marked size with the image inside and "size unknown" | Not real |
 | Neither | A dashed box of a fixed marked size with the name and "size unknown" | Not real |
 
@@ -51,7 +52,7 @@ A part is a record with optional sections. This gives a part features by composi
 - Identity: `id`, `name`, `brand`, `model`, `category`, `links`.
 - `unit`: `piece | m | m2 | kg`.
 - `body`: width, height and depth in millimetres, or null.
-- `art`: path to an SVG in the pack, or null. Its view box is in millimetres and matches the body. It holds no port positions and no logos.
+- `art`: path to an SVG in the pack, or null. A simplified, flat drawing that makes the product recognisable and doesn't imitate a photo. Its view box is in millimetres and matches the body when the size is known. It holds no port positions and no logos. Agents draw these from a product image, so nearly every part can have one.
 - `ports`: `id`, `name`, `kind` (from the pack's port kinds), `x`, `y` in millimetres from the body's top-left, and optional facts such as a stud size.
 - `behaviours`: a list of `{ type, facts }` such as `battery`, `load`, `fuse`, `breaker`, `switch`, `busbar`, `converter`, `inverter-charger`, `solar-panel`, `mppt`, `shunt`, `pump`, `tank`, `valve`, `filter`, `outlet`, `boiler`, `manifold`, `fitting`. A behaviour type the core does not know survives loading and saving but is not analysed, and is reported as not verified.
 - `material`: for what you draw with: `kind` (`cable | hose | ...`), roll lengths, and facts such as cross-section or inner diameter.
