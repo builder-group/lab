@@ -146,3 +146,9 @@ Markdown articles on formulas and methods. A file's name is the stable formula o
 ## In a project
 
 Adding a part to a project pins a copy of its definition with its `origin` (pack and version), so the project opens without the pack. If the pack is gone, its port kinds and rules are too, and the affected checks answer `not-verified`.
+
+## How a kind and a material look
+
+A port kind can say how its connections are drawn, and the app derives every colour, so any pack looks like one family: `hue` in degrees, or `neutral` as `dark` or `mid`, `pattern` as `solid`, `dash`, `hollow` or `multi`, and `icon`. A kind with none of these draws in a mid grey.
+
+A material can name its own look with the facts `hue`, `neutral`, `pattern`, and `hues` for the conductors of a multi-core cable. With none of them it takes the look of the first kind in its `carries` fact, and on the canvas the look of what it joins. `carries` also says which ports light up with the roll in hand. `outerDiameter` in millimetres sets its width close up. A port's `polarity` fact colours it and its connection when the kind has no colour of its own.

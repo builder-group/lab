@@ -34,7 +34,7 @@ export const runCommands = [
 			for (const conductor of run.conductors) {
 				requirePortPair(project, conductor.a, conductor.b, run.canvasId);
 			}
-			const length: TCore.RunLength = { metres: drawnMetres(project, run.canvasId, run.route), status: 'drawn' };
+			const length: TCore.RunLength = { metres: drawnMetres(run.route), status: 'drawn' };
 			return ok(withRun(project, id, { ...run, length }));
 		}
 	),
@@ -44,7 +44,7 @@ export const runCommands = [
 		z.strictObject({ id: SId, route: z.array(SPoint) }),
 		(project, { id, route }) => {
 			const run = requireEntry(project.runs, id, 'Run');
-			const length: TCore.RunLength = run.length.status === 'drawn' ? { metres: drawnMetres(project, run.canvasId, route), status: 'drawn' } : run.length;
+			const length: TCore.RunLength = run.length.status === 'drawn' ? { metres: drawnMetres(route), status: 'drawn' } : run.length;
 			return ok(withRun(project, id, { ...run, route, length }));
 		}
 	),
@@ -85,7 +85,7 @@ export const runCommands = [
 		z.strictObject({ id: SId }),
 		(project, { id }) => {
 			const run = requireEntry(project.runs, id, 'Run');
-			return ok(withRun(project, id, { ...run, length: { metres: drawnMetres(project, run.canvasId, run.route), status: 'drawn' } }));
+			return ok(withRun(project, id, { ...run, length: { metres: drawnMetres(run.route), status: 'drawn' } }));
 		}
 	),
 	defineCommand(

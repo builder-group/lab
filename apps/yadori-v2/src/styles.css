@@ -1,17 +1,289 @@
 @import 'tailwindcss';
+@import '../docs/design-tokens.css';
 
-@theme {
-	--color-surface: #ffffff;
-	--color-canvas: #f4f4f2;
-	--color-ink: #1c1c1a;
-	--color-ink-muted: #6b6b66;
-	--color-line: #d9d9d4;
+/*
+ * Tailwind utilities for the tokens. `reference` makes the utilities without emitting these placeholder values, so the
+ * themes in design-tokens.css stay the one source.
+ */
+@theme reference {
+	--color-*: initial;
+	--color-canvas: #000;
+	--color-bench: #000;
+	--color-sidebar: #000;
+	--color-window: #000;
+	--color-panel: #000;
+	--color-control: #000;
+	--color-track: #000;
+	--color-hover: #000;
+	--color-press: #000;
+	--color-line: #000;
+	--color-line-strong: #000;
+	--color-ink: #000;
+	--color-ink-2: #000;
+	--color-ink-3: #000;
+	--color-on-ink: #000;
+	--color-on-ink-2: #000;
+	--color-accent: #000;
+	--color-accent-strong: #000;
+	--color-accent-tint: #000;
+	--color-on-accent: #000;
+	--color-selection: #000;
+	--color-error: #000;
+	--color-warning: #000;
+	--color-ok: #000;
+	--color-not-verified: #000;
+	--color-transparent: transparent;
+
+	--font-ui: sans-serif;
+	--font-mono: monospace;
+
+	--text-micro: 10px;
+	--text-micro--line-height: 12px;
+	--text-label: 11px;
+	--text-label--line-height: 14px;
+	--text-ui: 12px;
+	--text-ui--line-height: 16px;
+	--text-body: 13px;
+	--text-body--line-height: 18px;
+	--text-read: 14px;
+	--text-read--line-height: 22px;
+	--text-title: 16px;
+	--text-title--line-height: 20px;
+	--text-head: 24px;
+	--text-head--line-height: 30px;
+	--text-value: 32px;
+	--text-value--line-height: 36px;
+	--text-display: 44px;
+	--text-display--line-height: 46px;
+
+	--radius-xs: 3px;
+	--radius-sm: 5px;
+	--radius-md: 7px;
+	--radius-lg: 11px;
+
+	--ease-out: linear;
+	--ease-settle: linear;
+	--ease-standard: linear;
 }
 
+/* Tailwind inlines theme shadows, so these read the tokens directly and follow the theme */
+@utility shadow-control {
+	box-shadow: var(--shadow-control);
+}
+
+@utility shadow-segment {
+	box-shadow: var(--shadow-segment);
+}
+
+@utility shadow-float {
+	box-shadow: var(--shadow-float);
+}
+
+@utility shadow-popover {
+	box-shadow: var(--shadow-popover);
+}
+
+@utility shadow-lifted {
+	box-shadow: var(--shadow-lifted);
+}
+
+/* A Mac app, not a page: the window never scrolls, chrome text never selects, and the arrow stays the arrow. */
 html,
 body,
 #root {
 	height: 100%;
-	background: var(--color-surface);
+	overflow: hidden;
+	overscroll-behavior: none;
+}
+
+html {
+	background: var(--color-window);
 	color: var(--color-ink);
+	font-family: var(--font-ui);
+	font-size: var(--text-ui);
+	line-height: var(--text-ui--line-height);
+	-webkit-font-smoothing: antialiased;
+	font-synthesis: none;
+	cursor: default;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+	user-select: text;
+	-webkit-user-select: text;
+	cursor: text;
+}
+
+button {
+	cursor: default;
+}
+
+/* Keyboard focus is always visible, in the accent, and never shows for a mouse */
+:focus {
+	outline: none;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-accent-strong);
+	outline-offset: 1px;
+}
+
+.mono-tabular {
+	font-family: var(--font-mono);
+	font-variant-numeric: tabular-nums;
+}
+
+/* MARK: - Canvas */
+
+/* The selection is what shows keyboard focus on the canvas */
+.canvas-stage:focus-visible {
+	outline: none;
+}
+
+.canvas-frame {
+	fill: transparent;
+	stroke: var(--color-line-strong);
+	stroke-width: calc(1px / var(--z, 1));
+}
+
+.canvas-plain-box {
+	fill: var(--art-plain-fill);
+	stroke: var(--art-plain-line);
+	stroke-width: calc(1px / var(--z, 1));
+}
+
+.canvas-dashed-box {
+	fill: var(--art-unknown-fill);
+	stroke: var(--color-ink-3);
+	stroke-width: 1.5;
+	stroke-dasharray: 5 4;
+}
+
+.canvas-size-unknown {
+	fill: var(--color-ink-3);
+	font-family: var(--font-mono);
+	font-size: var(--text-micro);
+	text-anchor: middle;
+}
+
+.canvas-run,
+.canvas-run-bore,
+.canvas-run-stripe {
+	fill: none;
+	stroke-linejoin: round;
+}
+
+.canvas-run {
+	stroke: var(--line);
+	/* Thin at normal zoom, growing to the material's real width close up */
+	stroke-width: max(calc(2px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
+}
+
+[data-pattern='undecided'] .canvas-run {
+	stroke-width: calc(1.75px / var(--z, 1));
+	stroke-linecap: round;
+	stroke-dasharray: 0.01px calc(5px / var(--z, 1));
+}
+
+[data-pattern='dash'] .canvas-run {
+	stroke-dasharray: calc(6px / var(--z, 1)) calc(4px / var(--z, 1));
+}
+
+[data-pattern='hollow'] .canvas-run {
+	stroke-width: max(calc(3.5px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
+}
+
+.canvas-run-bore {
+	stroke: var(--color-canvas);
+	stroke-width: calc(max(calc(3.5px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1)))) * 0.5);
+}
+
+.canvas-run-stripe {
+	stroke: var(--stripe);
+	stroke-width: max(calc(2px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
+	stroke-dasharray: calc(6px / var(--z, 1)) calc(6px / var(--z, 1));
+}
+
+.canvas-joint {
+	fill: var(--color-ink);
+	stroke: var(--color-canvas);
+	stroke-width: calc(1px / var(--z, 1));
+	r: calc(3.5px / var(--z, 1));
+}
+
+.canvas-part-land {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: canvas-part-land var(--duration-settle) var(--ease-settle);
+}
+
+@keyframes canvas-part-land {
+	from {
+		transform: scale(1.04);
+	}
+}
+
+.canvas-run-settle .canvas-run {
+	animation: canvas-run-settle var(--duration-settle) var(--ease-settle);
+}
+
+@keyframes canvas-run-settle {
+	from {
+		stroke-width: calc(3px / var(--z, 1));
+	}
+}
+
+.canvas-port {
+	transition: opacity var(--duration-dim) linear;
+}
+
+.canvas-snap-halo {
+	transform-box: fill-box;
+	transform-origin: center;
+	animation: canvas-snap-halo var(--duration-settle) var(--ease-settle);
+}
+
+@keyframes canvas-snap-halo {
+	from {
+		transform: scale(0.6);
+		opacity: 0.4;
+	}
+}
+
+.canvas-flow {
+	fill: none;
+	stroke-linecap: round;
+	stroke-dasharray: 0.01px calc(14px / var(--z, 1));
+	stroke-width: calc(3px / var(--z, 1));
+	animation: canvas-flow var(--flow-duration, 1s) linear infinite;
+}
+
+@keyframes canvas-flow {
+	to {
+		stroke-dashoffset: calc(-14px / var(--z, 1));
+	}
+}
+
+.roll-landing {
+	animation: roll-landing var(--duration-land) var(--ease-settle);
+}
+
+@keyframes roll-landing {
+	from {
+		transform: translateY(-28px) scale(0.9);
+		opacity: 0;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.canvas-part-land,
+	.canvas-run-settle .canvas-run,
+	.canvas-snap-halo,
+	.canvas-flow,
+	.roll-landing {
+		animation: none;
+	}
 }

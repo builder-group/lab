@@ -59,4 +59,25 @@ export interface THostError {
 	message: string;
 }
 
-export type TMenuCommandId = 'project.new' | 'project.open' | 'project.save' | 'project.save-as' | 'edit.undo' | 'edit.redo';
+export type TMenuCommandId =
+	| 'project.new'
+	| 'project.open'
+	| 'project.save'
+	| 'project.save-as'
+	| 'edit.undo'
+	| 'edit.redo'
+	| 'edit.select-all'
+	| 'edit.duplicate'
+	| 'edit.group'
+	| 'edit.ungroup'
+	| 'edit.frame-selection'
+	| 'view.zoom-in'
+	| 'view.zoom-out'
+	| 'view.zoom-100'
+	| 'view.zoom-fit'
+	| 'view.zoom-selection'
+	| 'view.hide-panels'
+	| 'view.checks'
+	| 'view.simulate'
+	| 'help.shortcuts'
+	| 'help.guide';

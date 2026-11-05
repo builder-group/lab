@@ -195,7 +195,8 @@
 			"width": 3000,
 			"height": 1000,
 			"isRealSize": true,
-			"groupId": null
+			"groupId": null,
+			"parentId": null
 		}
 	},
 	"groups": {},

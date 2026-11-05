@@ -13,7 +13,8 @@
 			"domain": "dc-power",
 			"connectsTo": [
 				"dc-positive"
-			]
+			],
+			"hue": 28
 		},
 		{
 			"id": "dc-negative",
@@ -21,7 +22,8 @@
 			"domain": "dc-power",
 			"connectsTo": [
 				"dc-negative"
-			]
+			],
+			"neutral": "dark"
 		}
 	]
 }
