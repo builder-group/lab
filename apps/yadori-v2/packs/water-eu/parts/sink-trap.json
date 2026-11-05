@@ -1,0 +1,90 @@
+{
+	"id": "water-eu/sink-trap",
+	"name": "Sink trap",
+	"brand": null,
+	"model": null,
+	"category": "trap",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/sink-trap.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "In",
+			"kind": "water",
+			"x": 26,
+			"y": 2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "catalog"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "catalog"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "catalog"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "Out",
+			"kind": "water",
+			"x": 98,
+			"y": 55,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "catalog"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "catalog"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "catalog"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "catalog"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "trap",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Catalog example with no product or size confirmed",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

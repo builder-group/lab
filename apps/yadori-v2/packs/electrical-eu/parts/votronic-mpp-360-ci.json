@@ -57,6 +57,11 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "VT-MPP"
 				}
 			}
 		},
@@ -79,6 +84,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "input",
 					"unit": null,
 					"source": "VT-MPP"
 				}
@@ -105,6 +115,11 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "VT-MPP"
 				}
 			}
 		},
@@ -127,6 +142,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "output",
 					"unit": null,
 					"source": "VT-MPP"
 				}
@@ -156,6 +176,11 @@
 				},
 				"connection": {
 					"value": "clamp 0.5 Nm; cable 1.5-2.5 mm2",
+					"unit": null,
+					"source": "VT-MPP"
+				},
+				"side": {
+					"value": "starter",
 					"unit": null,
 					"source": "VT-MPP"
 				}
@@ -238,7 +263,7 @@
 		{
 			"type": "mppt",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V. PV 50-360 Wp, 0-21 A, Voc max 60 V. Charge 0-26 A, starter 0-1.5 A. Battery at least 80 Ah lead, 70 Ah LiFePO4. Charge limit 15.0 V. Temperature sensor mandatory for LiFePO4",
 					"unit": null,
 					"source": "VT-MPP"
@@ -266,6 +291,31 @@
 				"chargeCurrent": {
 					"value": 26,
 					"unit": "A",
+					"source": "VT-MPP"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "VT-MPP"
+				},
+				"outputCurrent": {
+					"value": 26,
+					"unit": "A",
+					"source": "VT-MPP"
+				},
+				"maxPvVoltage": {
+					"value": 60,
+					"unit": "V",
+					"source": "VT-MPP"
+				},
+				"maxPvCurrent": {
+					"value": 21,
+					"unit": "A",
+					"source": "VT-MPP"
+				},
+				"maxPvPower": {
+					"value": 360,
+					"unit": "W",
 					"source": "VT-MPP"
 				}
 			}

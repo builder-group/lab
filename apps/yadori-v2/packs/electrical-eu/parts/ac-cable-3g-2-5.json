@@ -21,6 +21,8 @@
 				"unit": "mm2",
 				"source": "catalog"
 			},
+			"cableType": null,
+			"maxTemperature": null,
 			"cores": {
 				"value": 3,
 				"unit": null,

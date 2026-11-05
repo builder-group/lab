@@ -79,7 +79,7 @@
 		{
 			"type": "battery",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12.8 V, 150 Ah, 1920 Wh. Working range 11.0-14.6 V. Charge max 150 A, recommended max 75 A. Continuous discharge 150 A; peak 200 A per flyer. Charge end 14.2-14.6 V. Charge -5 to +65 C, discharge -25 to +65 C. IP65. Integrated BMS. Parallel allowed, series not allowed",
 					"unit": null,
 					"source": "LT-150"
@@ -118,6 +118,31 @@
 					"value": "351 x 280 x 186 mm",
 					"unit": null,
 					"source": "LT-OV"
+				},
+				"chemistry": {
+					"value": "lfp",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"lowVoltage": {
+					"value": 11,
+					"unit": "V",
+					"source": "LT-150"
+				},
+				"maxDischargeCurrent": {
+					"value": 150,
+					"unit": "A",
+					"source": "LT-150"
+				},
+				"maxChargeCurrent": {
+					"value": 150,
+					"unit": "A",
+					"source": "LT-150"
+				},
+				"maxSeries": {
+					"value": 1,
+					"unit": null,
+					"source": "LT-150"
 				}
 			}
 		}

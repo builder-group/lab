@@ -85,7 +85,7 @@
 		{
 			"type": "battery",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12.8 V, 200 Ah, 2560 Wh. Charge 14.2-14.6 V. Discharge continuous 150 A, peak 200 A. Integrated BMS and Bluetooth",
 					"unit": null,
 					"source": "LT-OV"
@@ -108,6 +108,16 @@
 				"capacity": {
 					"value": 200,
 					"unit": "Ah",
+					"source": "LT-OV"
+				},
+				"chemistry": {
+					"value": "lfp",
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"maxDischargeCurrent": {
+					"value": 150,
+					"unit": "A",
 					"source": "LT-OV"
 				}
 			}

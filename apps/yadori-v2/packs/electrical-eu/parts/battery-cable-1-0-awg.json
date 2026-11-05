@@ -26,6 +26,8 @@
 				"unit": "mm2",
 				"source": "awg"
 			},
+			"cableType": null,
+			"maxTemperature": null,
 			"outerDiameter": null,
 			"carries": {
 				"value": [

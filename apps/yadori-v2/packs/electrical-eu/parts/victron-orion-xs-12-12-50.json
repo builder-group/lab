@@ -161,7 +161,7 @@
 		{
 			"type": "converter",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Input 9-17 V, output 10-17 V, input and output 1-50 A, 700 W up to 40 C. Max efficiency 98.5 %. Standby under 1.5 mA. -20 to +60 C. IP65",
 					"unit": null,
 					"source": "V-ORX-M"
@@ -194,6 +194,72 @@
 				"outputCurrent": {
 					"value": 50,
 					"unit": "A",
+					"source": "V-ORX-M"
+				},
+				"inputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-ORX-M"
+				},
+				"outputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-ORX-M"
+				},
+				"inputVoltageMin": {
+					"value": 9,
+					"unit": "V",
+					"source": "V-ORX-M"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-ORX-M"
+				},
+				"maxPower": {
+					"value": 700,
+					"unit": "W",
+					"source": "V-ORX-M"
+				},
+				"efficiency": {
+					"value": 98.5,
+					"unit": "%",
+					"source": "V-ORX-M"
+				},
+				"maxInputCurrent": {
+					"value": 50,
+					"unit": "A",
+					"source": "V-ORX-M"
+				},
+				"fuseMin": {
+					"value": 60,
+					"unit": "A",
+					"source": "V-ORX-M"
+				},
+				"fuseMax": {
+					"value": 70,
+					"unit": "A",
+					"source": "V-ORX-M"
+				},
+				"terminalMaxArea": {
+					"value": 21.2,
+					"unit": "mm2",
+					"source": "V-ORX-M"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 5,
+							"area": 16,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 21.2,
+							"parallel": 1
+						}
+					],
+					"unit": null,
 					"source": "V-ORX-M"
 				}
 			}

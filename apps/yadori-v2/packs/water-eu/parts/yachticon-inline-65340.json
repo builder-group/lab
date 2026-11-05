@@ -39,15 +39,10 @@
 		{
 			"id": "in",
 			"name": "IN",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 1,
 			"y": 22.0,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "RM-65340"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -63,22 +58,33 @@
 					"unit": null,
 					"source": "RM-65340"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-65340"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-65340"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 8.6
-						}
-					],
+				"maxPressure": {
+					"value": 8.6,
+					"unit": "bar",
+					"source": "RM-65340"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "RM-65340"
 				}
@@ -87,15 +93,10 @@
 		{
 			"id": "out",
 			"name": "OUT",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 194,
 			"y": 22.0,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "RM-65340"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -111,22 +112,33 @@
 					"unit": null,
 					"source": "RM-65340"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-65340"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-65340"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 8.6
-						}
-					],
+				"maxPressure": {
+					"value": 8.6,
+					"unit": "bar",
+					"source": "RM-65340"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-65340"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "RM-65340"
 				}
@@ -137,9 +149,14 @@
 		{
 			"type": "filter",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Active carbon, 5 micron. 9 l/min. Up to 8.6 bar. Life 3000 l or one season",
 					"unit": null,
+					"source": "RM-65340"
+				},
+				"maxPressure": {
+					"value": 8.6,
+					"unit": "bar",
 					"source": "RM-65340"
 				}
 			}

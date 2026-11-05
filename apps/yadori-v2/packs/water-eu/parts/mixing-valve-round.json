@@ -14,15 +14,10 @@
 		{
 			"id": "cold",
 			"name": "Cold",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 8,
 			"y": 55,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +43,10 @@
 		{
 			"id": "hot",
 			"name": "Hot",
-			"kind": "fluid-hot",
+			"kind": "water",
 			"x": 102,
 			"y": 55,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,6 +54,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -62,15 +72,10 @@
 		{
 			"id": "mixed",
 			"name": "Mixed",
-			"kind": "fluid-mixed",
+			"kind": "water",
 			"x": 55,
 			"y": 102,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -78,6 +83,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "owner"
 				}
@@ -87,7 +102,13 @@
 	"behaviours": [
 		{
 			"type": "valve",
-			"facts": {}
+			"facts": {
+				"valveType": {
+					"value": "mixer",
+					"unit": null,
+					"source": "owner"
+				}
+			}
 		}
 	],
 	"material": null,

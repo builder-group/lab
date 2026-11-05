@@ -14,15 +14,10 @@
 		{
 			"id": "in",
 			"name": "Inlet",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 3,
 			"y": 36.0,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -33,18 +28,35 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": {
+					"value": "3/4 in",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": {
-					"value": "3/4 in",
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "inlet",
 					"unit": null,
 					"source": "owner"
 				}
@@ -53,15 +65,10 @@
 		{
 			"id": "out-1",
 			"name": "Outlet 1",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 72.0,
 			"y": 118,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -72,31 +79,38 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": null
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
 			}
 		},
 		{
 			"id": "out-2",
 			"name": "Outlet 2",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 111.6,
 			"y": 118,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -107,31 +121,38 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": null
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
 			}
 		},
 		{
 			"id": "out-3",
 			"name": "Outlet 3",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 151.2,
 			"y": 118,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -142,31 +163,38 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": null
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
 			}
 		},
 		{
 			"id": "out-4",
 			"name": "Outlet 4",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 190.8,
 			"y": 118,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -177,31 +205,38 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": null
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
 			}
 		},
 		{
 			"id": "out-5",
 			"name": "Outlet 5",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 230.4,
 			"y": 118,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -212,31 +247,38 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": null
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
 			}
 		},
 		{
 			"id": "out-6",
 			"name": "Outlet 6",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 270.0,
 			"y": 118,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -247,17 +289,29 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": null
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
 			}
 		}
 	],

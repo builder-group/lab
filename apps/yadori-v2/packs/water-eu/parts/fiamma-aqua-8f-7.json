@@ -35,15 +35,10 @@
 		{
 			"id": "in",
 			"name": "IN",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 51.68,
 			"y": 2,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "FI-TECH"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -61,6 +56,16 @@
 				},
 				"threadSize": {
 					"value": "1/2 in",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "FI-TECH"
 				}
@@ -69,15 +74,10 @@
 		{
 			"id": "out",
 			"name": "OUT",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 51.68,
 			"y": 134,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "FI-TECH"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -95,6 +95,16 @@
 				},
 				"threadSize": {
 					"value": "1/2 in",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "FI-TECH"
 				}
@@ -163,7 +173,7 @@
 		{
 			"type": "pump",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V, 1.4 A, 16.8 W. 7 l/min at 0 bar. Pressure switch starts at 1.8 bar. Head 5 m. Materials KTW-certified . The older Aqua 8 sheet says 1.5 bar, up to 2.7 A, 4-40 C water, IP20",
 					"unit": null,
 					"source": "FI-TECH"
@@ -198,9 +208,34 @@
 					"unit": "L/min",
 					"source": "FI-TECH"
 				},
+				"pumpType": {
+					"value": "pressure",
+					"unit": null,
+					"source": "FI-TECH"
+				},
+				"restartPressure": {
+					"value": 1.8,
+					"unit": "bar",
+					"source": "FI-TECH"
+				},
+				"minFlexibleHose": {
+					"value": 0.5,
+					"unit": "m",
+					"source": "FI-TECH"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
 				"nominalVoltage": {
 					"value": 12,
 					"unit": "V",
+					"source": "FI-TECH"
+				},
+				"ratedCurrent": {
+					"value": 1.4,
+					"unit": "A",
 					"source": "FI-TECH"
 				}
 			}

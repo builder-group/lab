@@ -62,6 +62,11 @@
 					"value": "flying battery cable 1.5 m, 35 mm2; lug unknown",
 					"unit": null,
 					"source": "V-MP-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-MP-DS"
 				}
 			}
 		},
@@ -91,21 +96,21 @@
 					"value": "flying battery cable 1.5 m, 35 mm2; lug unknown",
 					"unit": null,
 					"source": "V-MP-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-MP-DS"
 				}
 			}
 		},
 		{
-			"id": "ac-in",
-			"name": "AC-in",
+			"id": "ac-in-l",
+			"name": "AC-in L",
 			"kind": "ac-power",
-			"x": 143.38,
+			"x": 140.38,
 			"y": 356.82000000000005,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "V-MP-DS"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -120,21 +125,31 @@
 					"value": "G-ST18i connector",
 					"unit": null,
 					"source": "V-MP-DS"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-MP-DS"
 				}
 			}
 		},
 		{
-			"id": "ac-out",
-			"name": "AC-out",
+			"id": "ac-in-n",
+			"name": "AC-in N",
 			"kind": "ac-power",
-			"x": 166.92000000000002,
+			"x": 146.38,
 			"y": 356.82000000000005,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "V-MP-DS"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -147,6 +162,99 @@
 				},
 				"connection": {
 					"value": "G-ST18i connector",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-MP-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out-l",
+			"name": "AC-out L",
+			"kind": "ac-power",
+			"x": 163.92000000000002,
+			"y": 356.82000000000005,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionBasis": {
+					"value": "bottom face",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"connection": {
+					"value": "G-ST18i connector",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out-n",
+			"name": "AC-out N",
+			"kind": "ac-power",
+			"x": 169.92000000000002,
+			"y": 356.82000000000005,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"positionBasis": {
+					"value": "bottom face",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"connection": {
+					"value": "G-ST18i connector",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP-DS"
+				},
+				"side": {
+					"value": "ac-output",
 					"unit": null,
 					"source": "V-MP-DS"
 				}
@@ -192,6 +300,11 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "V-MP-DS"
+				},
+				"side": {
+					"value": "starter",
+					"unit": null,
+					"source": "V-MP-DS"
 				}
 			}
 		}
@@ -200,7 +313,7 @@
 		{
 			"type": "inverter-charger",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V, 9.5-17 V DC. 1600 VA, 1300 W at 25 C, 1200 W at 40 C, 800 W at 65 C, peak 3000 W. Transfer switch 16 A. Charge 70 A, starter output 4 A. Zero load 8 W. 230 V AC. IP20",
 					"unit": null,
 					"source": "V-MP-DS"
@@ -239,6 +352,67 @@
 					"value": 70,
 					"unit": "A",
 					"source": "V-MP-DS"
+				},
+				"acVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "V-MP-DS"
+				},
+				"inputVoltageMin": {
+					"value": 9.5,
+					"unit": "V",
+					"source": "V-MP-DS"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-MP-DS"
+				},
+				"continuousPower": {
+					"value": 1300,
+					"unit": "W",
+					"source": "V-MP-DS"
+				},
+				"continuousApparentPower": {
+					"value": 1600,
+					"unit": "W",
+					"source": "V-MP-DS"
+				},
+				"peakPower": {
+					"value": 3000,
+					"unit": "W",
+					"source": "V-MP-DS"
+				},
+				"minBatteryCapacity": {
+					"value": 200,
+					"unit": "Ah",
+					"source": "V-MPC-M"
+				},
+				"maxAcInputProtection": {
+					"value": 16,
+					"unit": "A",
+					"source": "V-MP-DS"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 1.5,
+							"area": 35,
+							"parallel": 1
+						},
+						{
+							"maxLength": 5,
+							"area": 70,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 140,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-MPC-M"
 				}
 			}
 		}

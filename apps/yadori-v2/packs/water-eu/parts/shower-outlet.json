@@ -14,15 +14,10 @@
 		{
 			"id": "in",
 			"name": "In",
-			"kind": "fluid-mixed",
+			"kind": "water",
 			"x": 2,
 			"y": 38.5,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +43,10 @@
 		{
 			"id": "out",
 			"name": "Hose",
-			"kind": "fluid-mixed",
+			"kind": "water",
 			"x": 136,
 			"y": 38.5,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,6 +54,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "owner"
 				}

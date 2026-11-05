@@ -69,7 +69,7 @@
 		{
 			"type": "fuse",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "32 V rating, second-hand. One listing marks the 257 series obsolete in favour of ATOF, the type Victron names as internal fuses",
 					"unit": null,
 					"source": "ATO-2H"
@@ -90,9 +90,19 @@
 					"source": "ATO-2H"
 				},
 				"rating": null,
-				"fuseFamily": {
+				"family": {
 					"value": "blade",
 					"unit": null,
+					"source": "ATO-LF"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "ATO-LF"
+				},
+				"interruptRating": {
+					"value": 1000,
+					"unit": "A",
 					"source": "ATO-LF"
 				}
 			}

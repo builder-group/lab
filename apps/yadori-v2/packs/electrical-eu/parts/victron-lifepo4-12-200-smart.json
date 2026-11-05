@@ -97,7 +97,7 @@
 		{
 			"id": "bms",
 			"name": "BMS",
-			"kind": "data",
+			"kind": "signal-wire",
 			"x": 3,
 			"y": 42,
 			"facts": {
@@ -144,8 +144,8 @@
 					"source": "V-LFP-DS"
 				},
 				"chargeVoltage": {
-					"value": "14-14.4 V, 14.2 V recommended",
-					"unit": null,
+					"value": 14.2,
+					"unit": "V",
 					"source": "V-LFP-DS"
 				},
 				"floatVoltage": {
@@ -157,6 +157,26 @@
 					"value": 20,
 					"unit": "kg",
 					"source": "V-LFP-DS"
+				},
+				"chemistry": {
+					"value": "lfp",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"maxDischargeCurrent": {
+					"value": 400,
+					"unit": "A",
+					"source": "owner"
+				},
+				"requiresExternalBms": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"lowVoltage": {
+					"value": 11.2,
+					"unit": "V",
+					"source": "owner"
 				}
 			}
 		}

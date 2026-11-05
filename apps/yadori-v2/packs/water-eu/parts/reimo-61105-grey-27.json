@@ -39,7 +39,7 @@
 		{
 			"id": "stub-10",
 			"name": "Stub 10",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 840,
 			"y": 552,
 			"facts": {
@@ -58,14 +58,24 @@
 					"unit": null,
 					"source": "RM-61105"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-61105"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
+					"source": "RM-61105"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
 					"source": "RM-61105"
 				}
 			}
@@ -73,7 +83,7 @@
 		{
 			"id": "stub-25",
 			"name": "Stub 25",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 770,
 			"y": 552,
 			"facts": {
@@ -92,14 +102,24 @@
 					"unit": null,
 					"source": "RM-61105"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-61105"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"size": {
 					"value": 25,
 					"unit": "mm",
+					"source": "RM-61105"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
 					"source": "RM-61105"
 				}
 			}
@@ -109,7 +129,7 @@
 		{
 			"type": "tank",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "27 l grey water",
 					"unit": null,
 					"source": "RM-61105"
@@ -133,7 +153,13 @@
 					"value": 27,
 					"unit": "L",
 					"source": "RM-61105"
-				}
+				},
+				"contents": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"fullLevelHeight": null
 			}
 		}
 	],

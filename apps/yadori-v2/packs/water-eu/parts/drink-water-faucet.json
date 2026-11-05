@@ -14,15 +14,10 @@
 		{
 			"id": "in",
 			"name": "In",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 18,
 			"y": 157,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +43,10 @@
 		{
 			"id": "spout",
 			"name": "Spout",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 78,
 			"y": 86,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,6 +54,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "owner"
 				}

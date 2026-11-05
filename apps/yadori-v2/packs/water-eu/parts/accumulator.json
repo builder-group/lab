@@ -14,7 +14,7 @@
 		{
 			"id": "a",
 			"name": "A",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 10,
 			"y": 119,
 			"facts": {
@@ -27,13 +27,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
 		{
 			"id": "b",
 			"name": "B",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 60,
 			"y": 119,
 			"facts": {
@@ -46,13 +51,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "fitting",
+			"type": "accumulator",
 			"facts": {}
 		}
 	],

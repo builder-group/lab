@@ -25,11 +25,13 @@
 				"unit": "mm2",
 				"source": "pv"
 			},
-			"cableType": {
+			"designation": {
 				"value": "H1Z2Z2-K",
 				"unit": null,
 				"source": "pv"
 			},
+			"cableType": null,
+			"maxTemperature": null,
 			"standard": {
 				"value": "EN 50618",
 				"unit": null,

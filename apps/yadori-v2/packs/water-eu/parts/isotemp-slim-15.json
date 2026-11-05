@@ -35,15 +35,10 @@
 		{
 			"id": "cold-in",
 			"name": "Cold in",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 72.80000000000001,
 			"y": 4,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "IS-2H"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,74 +49,62 @@
 					"unit": null,
 					"source": "IS-2H"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 7
-						}
-					],
-					"unit": null,
+				"maxPressure": {
+					"value": 7,
+					"unit": "bar",
 					"source": "ISO-CAT"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "IS-2H"
 				}
 			}
 		},
 		{
 			"id": "hot-out",
 			"name": "Hot out",
-			"kind": "fluid-hot",
+			"kind": "water",
 			"x": 145.60000000000002,
 			"y": 4,
 			"facts": {
-				"role": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"maxPressure": {
+					"value": 7,
+					"unit": "bar",
+					"source": "ISO-CAT"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"flowDirection": {
 					"value": "out",
 					"unit": null,
 					"source": "IS-2H"
-				},
-				"positionApproximate": {
-					"value": true,
-					"unit": null,
-					"source": "IS-2H"
-				},
-				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
-					"unit": null,
-					"source": "IS-2H"
-				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 7
-						}
-					],
-					"unit": null,
-					"source": "ISO-CAT"
 				}
 			}
 		},
 		{
-			"id": "engine-loop",
-			"name": "Engine loop",
-			"kind": "fluid-coolant",
-			"x": 374.4,
-			"y": 4,
-			"facts": {
-				"positionApproximate": {
-					"value": true,
-					"unit": null,
-					"source": "IS-2H"
-				},
-				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
-					"unit": null,
-					"source": "IS-2H"
-				}
-			}
-		},
-		{
-			"id": "mains",
-			"name": "Mains",
+			"id": "mains-l",
+			"name": "Mains L",
 			"kind": "ac-power",
-			"x": 260.0,
+			"x": 257.0,
 			"y": 236.0,
 			"facts": {
 				"positionApproximate": {
@@ -133,6 +116,45 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "IS-2H"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "IS-2H"
+				}
+			}
+		},
+		{
+			"id": "mains-n",
+			"name": "Mains N",
+			"kind": "ac-power",
+			"x": 263.0,
+			"y": 236.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "IS-2H"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "IS-2H"
 				}
 			}
 		}
@@ -141,7 +163,7 @@
 		{
 			"type": "boiler",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "15 l, 230 V, 750 W, second-hand",
 					"unit": null,
 					"source": "IS-2H"
@@ -156,10 +178,35 @@
 					"unit": null,
 					"source": "IS-2H"
 				},
-				"waterCapacity": {
+				"capacity": {
 					"value": 15,
 					"unit": "L",
 					"source": "ISO-CAT"
+				},
+				"maxPressure": {
+					"value": 7,
+					"unit": "bar",
+					"source": "ISO-CAT"
+				},
+				"engineLoop": {
+					"value": "Has an engine water coil. It has no port until a coolant kind exists.",
+					"unit": null,
+					"source": "IS-2H"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "IS-2H"
+				},
+				"ratedPower": {
+					"value": 750,
+					"unit": "W",
+					"source": "IS-2H"
 				}
 			}
 		}

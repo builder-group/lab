@@ -21,7 +21,9 @@
 		"kind": "hose",
 		"rollLengths": [],
 		"facts": {
-			"nominalSize": null,
+			"innerDiameter": null,
+			"outerDiameter": null,
+			"ratings": null,
 			"wall": {
 				"value": 1.5,
 				"unit": "mm",

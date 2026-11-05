@@ -14,15 +14,10 @@
 		{
 			"id": "in-1",
 			"name": "Inlet 1",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 132,
 			"y": 10,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +43,10 @@
 		{
 			"id": "in-2",
 			"name": "Inlet 2",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 426,
 			"y": 28,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,6 +54,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -62,15 +72,10 @@
 		{
 			"id": "drain",
 			"name": "Drain",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 300,
 			"y": 290,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -78,6 +83,21 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "drain",
 					"unit": null,
 					"source": "owner"
 				}
@@ -88,7 +108,13 @@
 		{
 			"type": "tank",
 			"facts": {
-				"capacity": null
+				"capacity": null,
+				"contents": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"fullLevelHeight": null
 			}
 		}
 	],

@@ -54,8 +54,13 @@
 					"unit": null,
 					"source": "ABB-F202"
 				},
-				"direction": {
-					"value": "in",
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "L",
 					"unit": null,
 					"source": "ABB-F202"
 				}
@@ -83,8 +88,13 @@
 					"unit": null,
 					"source": "ABB-F202"
 				},
-				"direction": {
-					"value": "in",
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "N",
 					"unit": null,
 					"source": "ABB-F202"
 				}
@@ -112,8 +122,13 @@
 					"unit": null,
 					"source": "ABB-F202"
 				},
-				"direction": {
-					"value": "out",
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "L",
 					"unit": null,
 					"source": "ABB-F202"
 				}
@@ -141,8 +156,13 @@
 					"unit": null,
 					"source": "ABB-F202"
 				},
-				"direction": {
-					"value": "out",
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "N",
 					"unit": null,
 					"source": "ABB-F202"
 				}
@@ -151,9 +171,9 @@
 	],
 	"behaviours": [
 		{
-			"type": "breaker",
+			"type": "rcd",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "RCCB, 2 pole, 40 A, 30 mA, type A. 230 V AC operating, 50-60 Hz. Loss 2.4 W per pole. IEC/EN 61008",
 					"unit": null,
 					"source": "ABB-F202"
@@ -171,6 +191,16 @@
 				"note": {
 					"value": "Neutral terminal on the right",
 					"unit": null,
+					"source": "ABB-F202"
+				},
+				"rating": {
+					"value": 40,
+					"unit": "A",
+					"source": "ABB-F202"
+				},
+				"residualCurrent": {
+					"value": 30,
+					"unit": "mA",
 					"source": "ABB-F202"
 				}
 			}

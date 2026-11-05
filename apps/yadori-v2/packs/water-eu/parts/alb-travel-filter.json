@@ -35,15 +35,10 @@
 		{
 			"id": "in",
 			"name": "IN",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 34.5,
 			"y": 2,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "ALB"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -68,21 +63,26 @@
 					"value": "female",
 					"unit": null,
 					"source": "ALB"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "ALB"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "ALB"
 				}
 			}
 		},
 		{
 			"id": "out",
 			"name": "OUT",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 34.5,
 			"y": 120,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "ALB"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -107,6 +107,16 @@
 					"value": "male",
 					"unit": null,
 					"source": "ALB"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "ALB"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "ALB"
 				}
 			}
 		}
@@ -115,7 +125,7 @@
 		{
 			"type": "filter",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "About 5-11 l/min at 2-3 bar, by cartridge. Food-safe anodised alloy. Element 69 x 125 mm",
 					"unit": null,
 					"source": "ALB"
@@ -130,7 +140,7 @@
 					"unit": null,
 					"source": "ALB"
 				},
-				"sizeBasis": {
+				"sizeNote": {
 					"value": "Housing without connections. Plan the length with the couplings added.",
 					"unit": null,
 					"source": "ALB-TR"

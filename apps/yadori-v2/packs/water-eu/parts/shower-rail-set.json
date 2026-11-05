@@ -14,15 +14,10 @@
 		{
 			"id": "in",
 			"name": "Hose",
-			"kind": "fluid-mixed",
+			"kind": "water",
 			"x": 28,
 			"y": 218,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +43,10 @@
 		{
 			"id": "spray",
 			"name": "Spray",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 53,
 			"y": 46,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,6 +54,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "owner"
 				}
@@ -66,6 +76,11 @@
 			"facts": {
 				"note": {
 					"value": "Plastic hose because it is more flexible and does not scratch; with on/off to save water",
+					"unit": null,
+					"source": "owner"
+				},
+				"hasSwitch": {
+					"value": true,
 					"unit": null,
 					"source": "owner"
 				}

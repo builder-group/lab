@@ -43,11 +43,6 @@
 			"x": 3,
 			"y": 34.75,
 			"facts": {
-				"polarity": {
-					"value": "positive",
-					"unit": null,
-					"source": "V-SW-DS"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -72,11 +67,6 @@
 			"x": 66.5,
 			"y": 34.75,
 			"facts": {
-				"polarity": {
-					"value": "positive",
-					"unit": null,
-					"source": "V-SW-DS"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -99,7 +89,7 @@
 		{
 			"type": "switch",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "275 A continuous. Up to 60 V. Ignition protected to ISO 8846 and SAE J1171",
 					"unit": null,
 					"source": "V-SW-DS"

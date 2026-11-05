@@ -1,0 +1,58 @@
+{
+	"domains": [
+		{
+			"id": "gas",
+			"name": "Gas",
+			"analysis": null
+		},
+		{
+			"id": "diesel",
+			"name": "Diesel",
+			"analysis": null
+		},
+		{
+			"id": "air",
+			"name": "Air",
+			"analysis": null
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"analysis": null
+		}
+	],
+	"kinds": [
+		{
+			"id": "gas",
+			"name": "Gas",
+			"domain": "gas",
+			"connectsTo": [
+				"gas"
+			]
+		},
+		{
+			"id": "diesel",
+			"name": "Diesel",
+			"domain": "diesel",
+			"connectsTo": [
+				"diesel"
+			]
+		},
+		{
+			"id": "air",
+			"name": "Air",
+			"domain": "air",
+			"connectsTo": [
+				"air"
+			]
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"domain": "exhaust",
+			"connectsTo": [
+				"exhaust"
+			]
+		}
+	]
+}

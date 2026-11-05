@@ -14,15 +14,10 @@
 		{
 			"id": "hot",
 			"name": "Hot in",
-			"kind": "fluid-hot",
+			"kind": "water",
 			"x": 2,
 			"y": 66,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +43,10 @@
 		{
 			"id": "cold",
 			"name": "Cold in",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 118,
 			"y": 66,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,6 +54,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -62,15 +72,10 @@
 		{
 			"id": "out",
 			"name": "Mixed out",
-			"kind": "fluid-hot",
+			"kind": "water",
 			"x": 60,
 			"y": 108,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -78,6 +83,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "owner"
 				}
@@ -90,6 +105,11 @@
 			"facts": {
 				"use": {
 					"value": "Owner's \"Heat Control\", so outlets don't get boiling water",
+					"unit": null,
+					"source": "owner"
+				},
+				"valveType": {
+					"value": "mixer",
 					"unit": null,
 					"source": "owner"
 				}

@@ -1,6 +1,11 @@
 {
 	"domains": [
 		{
+			"id": "dc-power",
+			"name": "DC power",
+			"analysis": "electrical"
+		},
+		{
 			"id": "ac-power",
 			"name": "AC power",
 			"analysis": "electrical"
@@ -9,14 +14,18 @@
 			"id": "communication",
 			"name": "Communication",
 			"analysis": null
-		},
-		{
-			"id": "dc-power",
-			"name": "DC power",
-			"analysis": "electrical"
 		}
 	],
 	"kinds": [
+		{
+			"id": "dc-power",
+			"name": "DC power",
+			"domain": "dc-power",
+			"connectsTo": [
+				"dc-power",
+				"chassis-earth"
+			]
+		},
 		{
 			"id": "ac-power",
 			"name": "AC power",
@@ -35,52 +44,35 @@
 			]
 		},
 		{
-			"id": "data",
-			"name": "Data",
+			"id": "ve-direct",
+			"name": "VE.Direct",
 			"domain": "communication",
 			"connectsTo": [
-				"data"
+				"ve-direct"
 			]
 		},
 		{
-			"id": "dc-power",
-			"name": "DC power",
-			"domain": "dc-power",
+			"id": "ve-can",
+			"name": "VE.Can",
+			"domain": "communication",
 			"connectsTo": [
-				"dc-power",
-				"chassis-earth"
+				"ve-can"
 			]
 		},
 		{
-			"id": "ethernet",
-			"name": "Ethernet",
+			"id": "ve-bus",
+			"name": "VE.Bus",
 			"domain": "communication",
 			"connectsTo": [
-				"ethernet"
+				"ve-bus"
 			]
 		},
 		{
-			"id": "hdmi-display",
-			"name": "Display link",
+			"id": "can-bus",
+			"name": "CAN bus",
 			"domain": "communication",
 			"connectsTo": [
-				"hdmi-display"
-			]
-		},
-		{
-			"id": "rj10-link",
-			"name": "RJ10 link",
-			"domain": "communication",
-			"connectsTo": [
-				"rj10-link"
-			]
-		},
-		{
-			"id": "rj12-link",
-			"name": "RJ12 link",
-			"domain": "communication",
-			"connectsTo": [
-				"rj12-link"
+				"can-bus"
 			]
 		},
 		{
@@ -100,27 +92,11 @@
 			]
 		},
 		{
-			"id": "ve-bus",
-			"name": "VE.Bus",
+			"id": "ethernet",
+			"name": "Ethernet",
 			"domain": "communication",
 			"connectsTo": [
-				"ve-bus"
-			]
-		},
-		{
-			"id": "ve-can",
-			"name": "VE.Can",
-			"domain": "communication",
-			"connectsTo": [
-				"ve-can"
-			]
-		},
-		{
-			"id": "ve-direct",
-			"name": "VE.Direct",
-			"domain": "communication",
-			"connectsTo": [
-				"ve-direct"
+				"ethernet"
 			]
 		}
 	]

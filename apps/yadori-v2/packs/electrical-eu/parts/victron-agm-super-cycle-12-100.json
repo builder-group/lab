@@ -89,7 +89,7 @@
 		{
 			"type": "battery",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V. 82 Ah C5, 90 Ah C10, 100 Ah C20, all to 10.8 V. CCA 500 A at 0 F. Reserve capacity 170 at 80 F",
 					"unit": null,
 					"source": "V-AGMS-DS"
@@ -112,6 +112,11 @@
 				"capacity": {
 					"value": 100,
 					"unit": "Ah",
+					"source": "V-AGMS-DS"
+				},
+				"chemistry": {
+					"value": "agm",
+					"unit": null,
 					"source": "V-AGMS-DS"
 				}
 			}

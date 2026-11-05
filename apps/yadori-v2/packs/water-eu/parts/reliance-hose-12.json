@@ -21,10 +21,16 @@
 		"kind": "hose",
 		"rollLengths": [],
 		"facts": {
-			"sizeBasis": null,
+			"innerDiameter": null,
+			"outerDiameter": null,
 			"nominalSize": {
 				"value": 12,
 				"unit": "mm",
+				"source": "RM-65360"
+			},
+			"isFlexible": {
+				"value": true,
+				"unit": null,
 				"source": "RM-65360"
 			},
 			"carries": {

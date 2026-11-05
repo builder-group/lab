@@ -71,8 +71,18 @@
 					"unit": "V",
 					"source": "owner"
 				},
+				"nominalVoltageNote": {
+					"value": "12 V",
+					"unit": null,
+					"source": "owner"
+				},
+				"ratedCurrent": {
+					"value": 2.3,
+					"unit": "A",
+					"source": "owner"
+				},
 				"current": {
-					"value": "0.2-2.3 A",
+					"value": "0.2-2.3 A by speed, the upper value used",
 					"unit": null,
 					"source": "owner"
 				}

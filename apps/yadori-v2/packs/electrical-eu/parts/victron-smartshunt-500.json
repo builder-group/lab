@@ -142,7 +142,7 @@
 		{
 			"type": "shunt",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Shunt 500 A, 50 mV. Supply 6.5-70 V DC. Draw under 1 mA. Current accuracy 0.4 %, voltage 0.3 %. IP21. -40 to +50 C",
 					"unit": null,
 					"source": "V-SHU-DS"
@@ -170,6 +170,16 @@
 				"rating": {
 					"value": 500,
 					"unit": "A",
+					"source": "V-SHU-DS"
+				},
+				"resistance": {
+					"value": 0.1,
+					"unit": "mohm",
+					"source": "V-SHU-DS"
+				},
+				"resistanceBasis": {
+					"value": "Worked out from the published 500 A / 50 mV",
+					"unit": null,
 					"source": "V-SHU-DS"
 				}
 			}

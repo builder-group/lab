@@ -31,15 +31,10 @@
 		{
 			"id": "cold-in",
 			"name": "Cold in",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 68,
 			"y": 133,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "RM-NOVO"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -47,6 +42,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "RM-NOVO"
 				}
@@ -81,7 +86,7 @@
 		{
 			"type": "outlet",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Includes an automatic switch, 3 A. Spout turns and swivels",
 					"unit": null,
 					"source": "RM-NOVO"
@@ -93,6 +98,11 @@
 				},
 				"note": {
 					"value": "The microswitch makes it an electrical part too, for pump switching",
+					"unit": null,
+					"source": "RM-NOVO"
+				},
+				"hasSwitch": {
+					"value": true,
 					"unit": null,
 					"source": "RM-NOVO"
 				}

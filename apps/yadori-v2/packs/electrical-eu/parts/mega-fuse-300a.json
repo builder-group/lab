@@ -69,7 +69,7 @@
 					"unit": "A",
 					"source": "owner"
 				},
-				"fuseFamily": {
+				"family": {
 					"value": "mega-32",
 					"unit": null,
 					"source": "owner"

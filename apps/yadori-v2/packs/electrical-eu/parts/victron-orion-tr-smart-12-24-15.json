@@ -58,6 +58,11 @@
 					"value": "screw terminal up to 16 mm2",
 					"unit": null,
 					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-ORT-M"
 				}
 			}
 		},
@@ -85,6 +90,11 @@
 				},
 				"connection": {
 					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "input",
 					"unit": null,
 					"source": "V-ORT-M"
 				}
@@ -116,6 +126,11 @@
 					"value": "screw terminal up to 16 mm2",
 					"unit": null,
 					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-ORT-M"
 				}
 			}
 		},
@@ -143,6 +158,11 @@
 				},
 				"connection": {
 					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"side": {
+					"value": "output",
 					"unit": null,
 					"source": "V-ORT-M"
 				}
@@ -177,16 +197,6 @@
 		{
 			"type": "converter",
 			"facts": {
-				"inputVoltage": {
-					"value": 12,
-					"unit": "V",
-					"source": "V-ORT-M"
-				},
-				"outputVoltage": {
-					"value": 24,
-					"unit": "V",
-					"source": "V-ORT-M"
-				},
 				"outputCurrent": {
 					"value": 15,
 					"unit": "A",
@@ -200,6 +210,26 @@
 				"wireless": {
 					"value": "built in; no VE.Direct port",
 					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"inputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"outputNominalVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"maxInputCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "owner"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
 					"source": "V-ORT-M"
 				}
 			}

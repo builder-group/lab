@@ -58,6 +58,11 @@
 					"value": "M10 busbar tab",
 					"unit": null,
 					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-SH"
 				}
 			}
 		},
@@ -85,6 +90,11 @@
 				},
 				"connection": {
 					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-SH"
 				}
@@ -116,6 +126,11 @@
 					"value": "M10 busbar tab",
 					"unit": null,
 					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-SH"
 				}
 			}
 		},
@@ -143,6 +158,11 @@
 				},
 				"connection": {
 					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-SH"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-SH"
 				}

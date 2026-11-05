@@ -39,15 +39,10 @@
 		{
 			"id": "drain",
 			"name": "Drain",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 92.0,
 			"y": 322.5,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "RM-61199"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -63,6 +58,11 @@
 					"unit": null,
 					"source": "RM-61199"
 				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "RM-61199"
+				},
 				"threadSize": {
 					"value": "3/4 in",
 					"unit": null,
@@ -73,21 +73,31 @@
 					"value": "male",
 					"unit": null,
 					"source": "RM-61199"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "RM-61199"
 				}
 			}
 		},
 		{
 			"id": "fill",
 			"name": "Fill",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 989.0,
 			"y": 322.5,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "RM-61199"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -102,13 +112,33 @@
 					"value": "hose Ø 40 mm",
 					"unit": null,
 					"source": "RM-61199"
+				},
+				"nominalSize": {
+					"value": 40,
+					"unit": "mm",
+					"source": "RM-61199"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"purpose": {
+					"value": "inlet",
+					"unit": null,
+					"source": "RM-61199"
 				}
 			}
 		},
 		{
 			"id": "vent",
 			"name": "Vent",
-			"kind": "vent",
+			"kind": "water",
 			"x": 713.0,
 			"y": 77.39999999999999,
 			"facts": {
@@ -126,13 +156,18 @@
 					"value": "about Ø 40 mm",
 					"unit": null,
 					"source": "RM-61199"
+				},
+				"purpose": {
+					"value": "vent",
+					"unit": null,
+					"source": "RM-61199"
 				}
 			}
 		},
 		{
 			"id": "clean-out",
 			"name": "Clean-out",
-			"kind": "access",
+			"kind": "water",
 			"x": 437.0,
 			"y": 322.5,
 			"facts": {
@@ -150,6 +185,11 @@
 					"value": "Ø 130 mm opening",
 					"unit": null,
 					"source": "RM-61199"
+				},
+				"purpose": {
+					"value": "capped",
+					"unit": null,
+					"source": "RM-61199"
 				}
 			}
 		}
@@ -158,7 +198,7 @@
 		{
 			"type": "tank",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "80 l fresh water. Plastic",
 					"unit": null,
 					"source": "RM-61199"
@@ -182,7 +222,18 @@
 					"value": 80,
 					"unit": "L",
 					"source": "RM-61199"
-				}
+				},
+				"contents": {
+					"value": "fresh",
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"hasVent": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61199"
+				},
+				"fullLevelHeight": null
 			}
 		}
 	],

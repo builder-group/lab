@@ -39,11 +39,6 @@
 			"x": 192.2,
 			"y": 143,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "manual"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -51,6 +46,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "manual"
 				}
@@ -63,11 +63,6 @@
 			"x": 136.4,
 			"y": 143,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "manual"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -83,6 +78,11 @@
 					"value": 25,
 					"unit": "mm",
 					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "manual"
 				}
 			}
 		},
@@ -93,11 +93,6 @@
 			"x": 164.3,
 			"y": 143,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "manual"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -117,6 +112,11 @@
 					"value": 24,
 					"unit": "mm",
 					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "manual"
 				}
 			}
 		},
@@ -127,11 +127,6 @@
 			"x": 3,
 			"y": 60,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "manual"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -145,6 +140,11 @@
 				"bore": {
 					"value": 68,
 					"unit": "mm",
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
 					"source": "manual"
 				}
 			}
@@ -156,11 +156,6 @@
 			"x": 307,
 			"y": 60,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "manual"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -174,6 +169,11 @@
 				"bore": {
 					"value": 68,
 					"unit": "mm",
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
 					"source": "manual"
 				}
 			}

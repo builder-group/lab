@@ -37,6 +37,16 @@
 					"value": "solar plug",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -64,6 +74,16 @@
 				},
 				"connection": {
 					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "input",
 					"unit": null,
 					"source": "owner"
 				}
@@ -95,6 +115,16 @@
 					"value": "solar plug",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -122,6 +152,16 @@
 				},
 				"connection": {
 					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"side": {
+					"value": "output",
 					"unit": null,
 					"source": "owner"
 				}

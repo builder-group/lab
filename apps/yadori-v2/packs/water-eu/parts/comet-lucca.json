@@ -35,15 +35,10 @@
 		{
 			"id": "cold-in",
 			"name": "Cold in",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 40,
 			"y": 301,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "RM-LUCCA"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -59,22 +54,33 @@
 					"unit": null,
 					"source": "RM-LUCCA"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-LUCCA"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-LUCCA"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 3
-						}
-					],
+				"maxPressure": {
+					"value": 3,
+					"unit": "bar",
+					"source": "RM-LUCCA"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "RM-LUCCA"
 				}
@@ -83,15 +89,10 @@
 		{
 			"id": "hot-in",
 			"name": "Hot in",
-			"kind": "fluid-hot",
+			"kind": "water",
 			"x": 62,
 			"y": 301,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "RM-LUCCA"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -107,22 +108,33 @@
 					"unit": null,
 					"source": "RM-LUCCA"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-LUCCA"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-LUCCA"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 3
-						}
-					],
+				"maxPressure": {
+					"value": 3,
+					"unit": "bar",
+					"source": "RM-LUCCA"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "RM-LUCCA"
 				}
@@ -157,7 +169,7 @@
 		{
 			"type": "outlet",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Mixer with ceramic cartridge. Up to 3 bar. Switch up to 6 A. Spout 360 degrees",
 					"unit": null,
 					"source": "RM-LUCCA"
@@ -170,6 +182,16 @@
 				"note": {
 					"value": "A 3 bar limit sits below the 3.8 bar shut-off of the pressure pumps above",
 					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"hasSwitch": {
+					"value": true,
+					"unit": null,
+					"source": "RM-LUCCA"
+				},
+				"maxPressure": {
+					"value": 3,
+					"unit": "bar",
 					"source": "RM-LUCCA"
 				}
 			}

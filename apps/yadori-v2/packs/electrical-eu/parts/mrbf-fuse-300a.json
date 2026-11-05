@@ -61,7 +61,7 @@
 					"unit": "A",
 					"source": "owner"
 				},
-				"fuseFamily": {
+				"family": {
 					"value": "mrbf",
 					"unit": null,
 					"source": "owner"

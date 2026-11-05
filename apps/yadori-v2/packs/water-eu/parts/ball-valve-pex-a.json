@@ -14,7 +14,7 @@
 		{
 			"id": "a",
 			"name": "A",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 15.8,
 			"y": 1,
 			"facts": {
@@ -28,23 +28,30 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
-				},
-				"nominalSize": null
+				}
 			}
 		},
 		{
 			"id": "b",
 			"name": "B",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 15.8,
 			"y": 95,
 			"facts": {
@@ -58,24 +65,37 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": null,
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
-				},
-				"nominalSize": null
+				}
 			}
 		}
 	],
 	"behaviours": [
 		{
 			"type": "valve",
-			"facts": {}
+			"facts": {
+				"valveType": {
+					"value": "shutoff",
+					"unit": null,
+					"source": "owner"
+				}
+			}
 		}
 	],
 	"material": null,

@@ -18,11 +18,6 @@
 			"x": 132,
 			"y": 10,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -42,11 +42,6 @@
 			"x": 426,
 			"y": 28,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -56,13 +51,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
 		{
 			"id": "vent",
 			"name": "Vent",
-			"kind": "vent",
+			"kind": "air",
 			"x": 496,
 			"y": 28,
 			"facts": {
@@ -75,13 +75,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"purpose": {
+					"value": "vent",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "tank",
+			"type": "diesel-tank",
 			"facts": {
 				"capacity": null
 			}

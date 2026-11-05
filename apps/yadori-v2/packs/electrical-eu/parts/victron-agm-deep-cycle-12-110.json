@@ -89,7 +89,7 @@
 		{
 			"type": "battery",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V, 110 Ah. CCA 500, reserve capacity 170, read as the table's last two columns",
 					"unit": null,
 					"source": "V-GEL-DS"
@@ -112,6 +112,11 @@
 				"capacity": {
 					"value": 110,
 					"unit": "Ah",
+					"source": "V-GEL-DS"
+				},
+				"chemistry": {
+					"value": "agm",
+					"unit": null,
 					"source": "V-GEL-DS"
 				}
 			}

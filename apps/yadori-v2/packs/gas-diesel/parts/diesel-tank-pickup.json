@@ -18,11 +18,6 @@
 			"x": 35,
 			"y": 2,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "catalog"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -32,13 +27,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "catalog"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "catalog"
 				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "fitting",
+			"type": "diesel-pickup",
 			"facts": {}
 		}
 	],

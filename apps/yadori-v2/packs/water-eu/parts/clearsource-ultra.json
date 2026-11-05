@@ -35,15 +35,10 @@
 		{
 			"id": "in",
 			"name": "IN",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 3,
 			"y": 25.177750000000003,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "cs"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -56,6 +51,16 @@
 				},
 				"connection": {
 					"value": "fits a standard RV water hose",
+					"unit": null,
+					"source": "cs"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "cs"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "cs"
 				}
@@ -64,15 +69,10 @@
 		{
 			"id": "out",
 			"name": "OUT",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 473.25,
 			"y": 25.177750000000003,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "cs"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -85,6 +85,16 @@
 				},
 				"connection": {
 					"value": "fits a standard RV water hose",
+					"unit": null,
+					"source": "cs"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "cs"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "cs"
 				}

@@ -66,16 +66,22 @@
 		{
 			"type": "load",
 			"facts": {
+				"nominalVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "owner"
+				},
+				"ratedCurrent": {
+					"value": 1.67,
+					"unit": "A",
+					"source": "owner"
+				},
 				"current12V": {
 					"value": 3.33,
 					"unit": "A",
 					"source": "owner"
 				},
-				"current24V": {
-					"value": 1.67,
-					"unit": "A",
-					"source": "owner"
-				}
+				"current24V": null
 			}
 		}
 	],

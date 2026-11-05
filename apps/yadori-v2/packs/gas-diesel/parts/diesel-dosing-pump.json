@@ -18,11 +18,6 @@
 			"x": 1,
 			"y": 19.4,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "manual"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "manual"
 				}
@@ -42,11 +42,6 @@
 			"x": 119,
 			"y": 19.4,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "manual"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -54,6 +49,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "manual"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "manual"
 				}
@@ -81,7 +81,7 @@
 	],
 	"behaviours": [
 		{
-			"type": "load",
+			"type": "diesel-pump",
 			"facts": {
 				"note": {
 					"value": "Never connect the fuel pump to continuous DC power",

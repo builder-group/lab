@@ -14,15 +14,10 @@
 		{
 			"id": "out",
 			"name": "Valve",
-			"kind": "lpg",
+			"kind": "gas",
 			"x": 125,
 			"y": 78,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "catalog"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -32,13 +27,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "catalog"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "catalog"
 				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "tank",
+			"type": "gas-cylinder",
 			"facts": {
 				"capacity": null
 			}

@@ -62,6 +62,11 @@
 					"value": "6 screw terminals, 6 mm2; order not on the drawing",
 					"unit": null,
 					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-M75-DD"
 				}
 			}
 		},
@@ -89,6 +94,11 @@
 				},
 				"connection": {
 					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "input",
 					"unit": null,
 					"source": "V-M75-DD"
 				}
@@ -120,6 +130,11 @@
 					"value": "6 screw terminals, 6 mm2; order not on the drawing",
 					"unit": null,
 					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-M75-DD"
 				}
 			}
 		},
@@ -147,6 +162,11 @@
 				},
 				"connection": {
 					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "output",
 					"unit": null,
 					"source": "V-M75-DD"
 				}
@@ -178,6 +198,11 @@
 					"value": "6 screw terminals, 6 mm2; order not on the drawing",
 					"unit": null,
 					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "load",
+					"unit": null,
+					"source": "V-M75-DD"
 				}
 			}
 		},
@@ -205,6 +230,11 @@
 				},
 				"connection": {
 					"value": "6 screw terminals, 6 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M75-DD"
+				},
+				"side": {
+					"value": "load",
 					"unit": null,
 					"source": "V-M75-DD"
 				}
@@ -239,7 +269,7 @@
 		{
 			"type": "mppt",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12/24 V auto. Charge 15 A. PV max 75 V Voc, 15 A Isc, 220 W at 12 V. Load output 15 A. Peak efficiency 98 %. Self-use 10 mA at 12 V with load off. IP43 electronics, IP22 connections. -30 to +60 C",
 					"unit": null,
 					"source": "V-M75-DS"
@@ -277,6 +307,36 @@
 				"maxPvVoltage": {
 					"value": 75,
 					"unit": "V",
+					"source": "V-M75-DS"
+				},
+				"outputCurrent": {
+					"value": 15,
+					"unit": "A",
+					"source": "V-M75-DS"
+				},
+				"maxPvCurrent": {
+					"value": 15,
+					"unit": "A",
+					"source": "V-M75-DS"
+				},
+				"fuseMin": {
+					"value": 20,
+					"unit": "A",
+					"source": "V-M75-M"
+				},
+				"fuseMax": {
+					"value": 25,
+					"unit": "A",
+					"source": "V-M75-M"
+				},
+				"terminalMaxArea": {
+					"value": 6,
+					"unit": "mm2",
+					"source": "V-M75-DS"
+				},
+				"powerByVoltage": {
+					"value": "220 W at 12 V",
+					"unit": null,
 					"source": "V-M75-DS"
 				}
 			}

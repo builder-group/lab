@@ -4,5 +4,7 @@
 	"version": "0.1.0",
 	"name": "Water (Europe)",
 	"licence": "UNLICENSED",
-	"requires": []
+	"requires": [
+		"electrical-eu"
+	]
 }

@@ -71,7 +71,7 @@
 		{
 			"type": "fuse",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "32 V AC or less, 80 V DC or less. Interrupting 6000 A at 32 V AC, 2700 A at 80 V DC, per the data sheet and Eaton's ANL-60 sheet. 35-750 A",
 					"unit": null,
 					"source": "EA-ANL"
@@ -92,9 +92,14 @@
 					"source": "V-FUSE-DS"
 				},
 				"rating": null,
-				"fuseFamily": {
+				"family": {
 					"value": "anl",
 					"unit": null,
+					"source": "EA-ANL"
+				},
+				"maxVoltage": {
+					"value": 80,
+					"unit": "V",
 					"source": "EA-ANL"
 				}
 			}

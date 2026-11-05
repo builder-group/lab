@@ -27,11 +27,6 @@
 			"x": 15.6,
 			"y": 8,
 			"facts": {
-				"polarity": {
-					"value": "positive",
-					"unit": null,
-					"source": "BS-7144"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -56,11 +51,6 @@
 			"x": 44.4,
 			"y": 8,
 			"facts": {
-				"polarity": {
-					"value": "positive",
-					"unit": null,
-					"source": "BS-7144"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -83,7 +73,7 @@
 		{
 			"type": "breaker",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "100 A. Max 48 V DC. Interrupting 5000 A at 14 V, 3000 A at 28 V, 1500 A at 48 V. -40 to +85 C, all second-hand",
 					"unit": null,
 					"source": "BS-7144"
@@ -110,6 +100,16 @@
 				},
 				"rating": {
 					"value": 100,
+					"unit": "A",
+					"source": "BS-7144"
+				},
+				"maxVoltage": {
+					"value": 48,
+					"unit": "V",
+					"source": "BS-7144"
+				},
+				"interruptRating": {
+					"value": 1500,
 					"unit": "A",
 					"source": "BS-7144"
 				}

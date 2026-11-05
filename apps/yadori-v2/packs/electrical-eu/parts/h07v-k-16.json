@@ -36,14 +36,15 @@
 				"unit": null,
 				"source": "LAPP"
 			},
+			"maxTemperature": null,
 			"copperWeight": {
 				"value": 153.6,
 				"unit": "kg/km",
 				"source": "LAPP"
 			},
 			"ratedVoltage": {
-				"value": "450/750 V",
-				"unit": null,
+				"value": 750,
+				"unit": "V",
 				"source": "LAPP"
 			},
 			"stranding": {

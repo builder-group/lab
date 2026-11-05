@@ -14,7 +14,7 @@
 		{
 			"id": "small",
 			"name": "PEX-A 1/2\"",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 0.5,
 			"y": 13,
 			"facts": {
@@ -28,18 +28,25 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": {
+					"value": "1/2 in",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": {
-					"value": "1/2 in",
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				}
@@ -48,7 +55,7 @@
 		{
 			"id": "large",
 			"name": "PEX-A 3/4\"",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 65.5,
 			"y": 13,
 			"facts": {
@@ -62,18 +69,25 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": {
+					"value": "3/4 in",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": {
-					"value": "3/4 in",
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				}

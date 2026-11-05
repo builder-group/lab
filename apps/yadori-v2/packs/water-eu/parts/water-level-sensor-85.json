@@ -52,7 +52,7 @@
 	],
 	"behaviours": [
 		{
-			"type": "load",
+			"type": "monitor",
 			"facts": {
 				"rodLength": {
 					"value": "8.5 in",

@@ -265,7 +265,7 @@
 		{
 			"id": "touch",
 			"name": "GX Touch",
-			"kind": "hdmi-display",
+			"kind": "signal-wire",
 			"x": 95,
 			"y": 6,
 			"facts": {
@@ -289,7 +289,7 @@
 	],
 	"behaviours": [
 		{
-			"type": "load",
+			"type": "monitor",
 			"facts": {
 				"supplyVoltage": {
 					"value": "8-70 V DC",

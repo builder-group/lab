@@ -39,15 +39,10 @@
 		{
 			"id": "inlet",
 			"name": "Inlet",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 475.0,
 			"y": 256.20000000000005,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "RM-61054"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -55,6 +50,21 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"purpose": {
+					"value": "inlet",
 					"unit": null,
 					"source": "RM-61054"
 				}
@@ -63,15 +73,10 @@
 		{
 			"id": "outlet",
 			"name": "Outlet",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 475.0,
 			"y": 658.8,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "RM-61054"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -81,13 +86,23 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "RM-61054"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-61054"
 				}
 			}
 		},
 		{
 			"id": "clean-out-1",
 			"name": "Clean-out 1",
-			"kind": "access",
+			"kind": "water",
 			"x": 285.0,
 			"y": 457.5,
 			"facts": {
@@ -100,13 +115,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "RM-61054"
+				},
+				"purpose": {
+					"value": "capped",
+					"unit": null,
+					"source": "RM-61054"
 				}
 			}
 		},
 		{
 			"id": "clean-out-2",
 			"name": "Clean-out 2",
-			"kind": "access",
+			"kind": "water",
 			"x": 665.0,
 			"y": 457.5,
 			"facts": {
@@ -119,6 +139,11 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "RM-61054"
+				},
+				"purpose": {
+					"value": "capped",
+					"unit": null,
+					"source": "RM-61054"
 				}
 			}
 		}
@@ -127,7 +152,7 @@
 		{
 			"type": "tank",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "93 l grey water",
 					"unit": null,
 					"source": "RM-61054"
@@ -141,7 +166,13 @@
 					"value": 93,
 					"unit": "L",
 					"source": "RM-61054"
-				}
+				},
+				"contents": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61054"
+				},
+				"fullLevelHeight": null
 			}
 		}
 	],

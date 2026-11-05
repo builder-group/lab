@@ -62,6 +62,11 @@
 					"value": "large clamp, 1.2 Nm",
 					"unit": null,
 					"source": "VT-VCC"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "VT-VCC"
 				}
 			}
 		},
@@ -89,6 +94,11 @@
 				},
 				"connection": {
 					"value": "large clamp, 1.2 Nm",
+					"unit": null,
+					"source": "VT-VCC"
+				},
+				"side": {
+					"value": "input",
 					"unit": null,
 					"source": "VT-VCC"
 				}
@@ -120,6 +130,11 @@
 					"value": "large clamp, 1.2 Nm",
 					"unit": null,
 					"source": "VT-VCC"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "VT-VCC"
 				}
 			}
 		},
@@ -147,6 +162,11 @@
 				},
 				"connection": {
 					"value": "large clamp, 1.2 Nm",
+					"unit": null,
+					"source": "VT-VCC"
+				},
+				"side": {
+					"value": "output",
 					"unit": null,
 					"source": "VT-VCC"
 				}
@@ -227,7 +247,7 @@
 		{
 			"id": "display",
 			"name": "Display",
-			"kind": "data",
+			"kind": "signal-wire",
 			"x": 127.83999999999999,
 			"y": 12.0,
 			"facts": {
@@ -248,7 +268,7 @@
 		{
 			"type": "converter",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Input 12 V, 10.5-16.5 V, up to 39 A, 490 W. Output 0-30 A, or 0-20 A with limit. Battery 60-200 Ah recommended, up to 260 Ah. Lead or LiFePO4 programmes. Standby 3-7 mA. -20 to +45 C. Fan",
 					"unit": null,
 					"source": "VT-VCC"
@@ -275,6 +295,36 @@
 				},
 				"outputCurrent": {
 					"value": 30,
+					"unit": "A",
+					"source": "VT-VCC"
+				},
+				"inputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "VT-VCC"
+				},
+				"outputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "VT-VCC"
+				},
+				"inputVoltageMin": {
+					"value": 10.5,
+					"unit": "V",
+					"source": "VT-VCC"
+				},
+				"inputVoltageMax": {
+					"value": 16.5,
+					"unit": "V",
+					"source": "VT-VCC"
+				},
+				"maxPower": {
+					"value": 490,
+					"unit": "W",
+					"source": "VT-VCC"
+				},
+				"maxInputCurrent": {
+					"value": 39,
 					"unit": "A",
 					"source": "VT-VCC"
 				}

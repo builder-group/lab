@@ -16,14 +16,20 @@
 		"kind": "hose",
 		"rollLengths": [],
 		"facts": {
-			"sizeBasis": {
-				"value": "inner-diameter",
-				"unit": null,
+			"innerDiameter": {
+				"value": 10,
+				"unit": "mm",
 				"source": "catalog"
 			},
+			"outerDiameter": null,
 			"bore": {
 				"value": 10,
 				"unit": "mm",
+				"source": "catalog"
+			},
+			"isFlexible": {
+				"value": true,
+				"unit": null,
 				"source": "catalog"
 			},
 			"carries": {

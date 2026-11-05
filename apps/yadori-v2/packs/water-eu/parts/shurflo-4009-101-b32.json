@@ -35,15 +35,10 @@
 		{
 			"id": "in",
 			"name": "IN",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 47.4886,
 			"y": 2,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "PEN-4009"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -59,6 +54,11 @@
 					"unit": null,
 					"source": "PEN-4009"
 				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "PEN-4009"
+				},
 				"threadSize": {
 					"value": "1/2 in-14",
 					"unit": null,
@@ -73,21 +73,26 @@
 					"value": "male",
 					"unit": null,
 					"source": "PEN-4009"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "PEN-4009"
 				}
 			}
 		},
 		{
 			"id": "out",
 			"name": "OUT",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 47.4886,
 			"y": 122.97,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "PEN-4009"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -103,6 +108,11 @@
 					"unit": null,
 					"source": "PEN-4009"
 				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "PEN-4009"
+				},
 				"threadSize": {
 					"value": "1/2 in-14",
 					"unit": null,
@@ -115,6 +125,16 @@
 				},
 				"gender": {
 					"value": "male",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "PEN-4009"
 				}
@@ -183,7 +203,7 @@
 		{
 			"type": "pump",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V DC, intermittent duty. 11.3 l/min open, 1.85 A; 3.89 l/min at 1.1 bar, 3.44 A; max 4.14 A. Shut-off 1.37 bar, restart 0.82 bar, bypass 1.86 bar. Inlet up to 2.0 bar. Liquid max 54 C",
 					"unit": null,
 					"source": "PEN-4009"
@@ -228,9 +248,39 @@
 					"unit": "bar",
 					"source": "PEN-4009"
 				},
+				"pumpType": {
+					"value": "pressure",
+					"unit": null,
+					"source": "PEN-4009"
+				},
+				"inletMaxPressure": {
+					"value": 2,
+					"unit": "bar",
+					"source": "PEN-4009"
+				},
+				"maxLiquidTemperature": {
+					"value": 54,
+					"unit": "degC",
+					"source": "PEN-4009"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
 				"nominalVoltage": {
 					"value": 12,
 					"unit": "V",
+					"source": "PEN-4009"
+				},
+				"ratedCurrent": {
+					"value": 4.14,
+					"unit": "A",
+					"source": "PEN-4009"
+				},
+				"recommendedFuse": {
+					"value": 5,
+					"unit": "A",
 					"source": "PEN-4009"
 				}
 			}

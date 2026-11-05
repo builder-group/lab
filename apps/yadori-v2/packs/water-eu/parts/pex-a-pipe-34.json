@@ -21,11 +21,8 @@
 				"unit": null,
 				"source": "owner"
 			},
-			"sizeBasis": {
-				"value": "nominal pipe size",
-				"unit": null,
-				"source": "owner"
-			},
+			"innerDiameter": null,
+			"outerDiameter": null,
 			"nominalSize": {
 				"value": "3/4 in",
 				"unit": null,

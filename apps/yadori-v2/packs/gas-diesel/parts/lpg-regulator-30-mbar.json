@@ -14,15 +14,10 @@
 		{
 			"id": "in",
 			"name": "Inlet",
-			"kind": "lpg",
+			"kind": "gas",
 			"x": 2,
 			"y": 41,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "pressure"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "pressure"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "pressure"
 				}
@@ -38,15 +38,10 @@
 		{
 			"id": "out",
 			"name": "Outlet",
-			"kind": "lpg",
+			"kind": "gas",
 			"x": 47,
 			"y": 88,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "pressure"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -56,22 +51,27 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "pressure"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "pressure"
 				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "valve",
+			"type": "gas-regulator",
 			"facts": {
-				"outletPressure": {
-					"value": 30,
-					"unit": "mbar",
-					"source": "pressure"
-				},
 				"note": {
 					"value": "Fixed 30 mbar, to DIN EN 16129 in Germany. Have gas work inspected.",
 					"unit": null,
+					"source": "pressure"
+				},
+				"outletPressure": {
+					"value": 0.03,
+					"unit": "bar",
 					"source": "pressure"
 				}
 			}

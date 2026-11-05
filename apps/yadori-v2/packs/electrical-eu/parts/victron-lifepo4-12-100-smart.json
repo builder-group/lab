@@ -87,7 +87,7 @@
 		{
 			"id": "bms",
 			"name": "BMS",
-			"kind": "data",
+			"kind": "signal-wire",
 			"x": 3,
 			"y": 36,
 			"facts": {
@@ -113,7 +113,7 @@
 		{
 			"type": "battery",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12.8 V, 100 Ah, 1280 Wh. Discharge max 200 A, recommended up to 100 A. Charge max 200 A, recommended up to 50 A. Charge 14-14.4 V, float 13.5 V. Charge +5 to +50 C, discharge -20 to +50 C. IP22. Needs an external BMS through the M8 circular connector cables",
 					"unit": null,
 					"source": "V-LFP-DS"
@@ -141,6 +141,31 @@
 				"capacity": {
 					"value": 100,
 					"unit": "Ah",
+					"source": "V-LFP-DS"
+				},
+				"chemistry": {
+					"value": "lfp",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"chargeVoltage": {
+					"value": 14.2,
+					"unit": "V",
+					"source": "V-LFP-DS"
+				},
+				"maxDischargeCurrent": {
+					"value": 200,
+					"unit": "A",
+					"source": "V-LFP-DS"
+				},
+				"maxChargeCurrent": {
+					"value": 200,
+					"unit": "A",
+					"source": "V-LFP-DS"
+				},
+				"requiresExternalBms": {
+					"value": true,
+					"unit": null,
 					"source": "V-LFP-DS"
 				}
 			}

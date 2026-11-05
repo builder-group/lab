@@ -23,7 +23,7 @@
 			},
 			"carries": {
 				"value": [
-					"rj12-link"
+					"signal-wire"
 				],
 				"unit": null,
 				"source": "catalog"

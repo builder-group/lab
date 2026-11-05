@@ -80,6 +80,11 @@
 					"value": "800 A EN, as printed on the owner's photo",
 					"unit": null,
 					"source": "owner"
+				},
+				"chemistry": {
+					"value": "lead-acid",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		}

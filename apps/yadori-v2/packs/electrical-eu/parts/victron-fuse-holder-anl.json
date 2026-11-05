@@ -77,9 +77,9 @@
 	],
 	"behaviours": [
 		{
-			"type": "fitting",
+			"type": "busbar",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Holds ANL fuses",
 					"unit": null,
 					"source": "V-FUSE-DS"

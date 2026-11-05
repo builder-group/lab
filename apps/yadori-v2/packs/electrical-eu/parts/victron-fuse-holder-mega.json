@@ -77,9 +77,9 @@
 	],
 	"behaviours": [
 		{
-			"type": "fitting",
+			"type": "busbar",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Ratings not given in the datasheet read",
 					"unit": null,
 					"source": "V-FUSE-DS"

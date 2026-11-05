@@ -3,7 +3,7 @@
 mod common;
 
 use common::app_root;
-use serde_json::{json, Value};
+use serde_json::Value;
 use std::collections::{BTreeSet, HashSet};
 use std::path::Path;
 use yadori_core::{build_pack, validate_catalog, Pack, PackFile, PackFiles};
@@ -29,31 +29,10 @@ fn read_folder(folder: &Path, name: &str) -> Vec<PackFile> {
     return files;
 }
 
-/// `port-kinds.parts.json` holds the kinds the parts need. It joins `port-kinds.json` when that file is there.
-fn port_kinds(folder: &Path) -> String {
-    let mut merged = json!({ "domains": [], "kinds": [] });
-    for file in ["port-kinds.json", "port-kinds.parts.json"] {
-        let Ok(text) = std::fs::read_to_string(folder.join(file)) else {
-            continue;
-        };
-        let value: Value = serde_json::from_str(&text).unwrap();
-        for section in ["domains", "kinds"] {
-            let target = merged[section].as_array_mut().unwrap();
-            for item in value[section].as_array().unwrap_or(&Vec::new()) {
-                let is_known = target.iter().any(|existing| existing["id"] == item["id"]);
-                if !is_known {
-                    target.push(item.clone());
-                }
-            }
-        }
-    }
-    return merged.to_string();
-}
-
 fn pack_files(folder: &Path) -> PackFiles {
     return PackFiles {
         pack: std::fs::read_to_string(folder.join("pack.json")).unwrap(),
-        port_kinds: port_kinds(folder),
+        port_kinds: std::fs::read_to_string(folder.join("port-kinds.json")).unwrap(),
         parts: read_folder(folder, "parts"),
         art: read_folder(folder, "art"),
         tables: read_folder(folder, "tables"),

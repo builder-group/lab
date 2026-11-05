@@ -62,6 +62,11 @@
 					"value": "busbar tab, hole Ø 8.8 on the M8 version",
 					"unit": null,
 					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
 				}
 			}
 		},
@@ -89,6 +94,11 @@
 				},
 				"connection": {
 					"value": "busbar tab, hole Ø 8.8 on the M8 version",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "V-LYN-DD"
 				}
@@ -120,6 +130,11 @@
 					"value": "busbar tab, hole Ø 8.8 on the M8 version",
 					"unit": null,
 					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
 				}
 			}
 		},
@@ -147,6 +162,11 @@
 				},
 				"connection": {
 					"value": "busbar tab, hole Ø 8.8 on the M8 version",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYN-DD"
 				}
@@ -178,6 +198,11 @@
 					"value": "M8 fuse stud, fused",
 					"unit": null,
 					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
 				}
 			}
 		},
@@ -205,6 +230,11 @@
 				},
 				"connection": {
 					"value": "M8 fuse stud, fused",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "V-LYN-DD"
 				}
@@ -236,6 +266,11 @@
 					"value": "M8 fuse stud, fused",
 					"unit": null,
 					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYN-DD"
 				}
 			}
 		},
@@ -263,6 +298,11 @@
 				},
 				"connection": {
 					"value": "M8 fuse stud, fused",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "V-LYN-DD"
 				}
@@ -294,6 +334,11 @@
 					"value": "M8 stud",
 					"unit": null,
 					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
 				}
 			}
 		},
@@ -321,6 +366,11 @@
 				},
 				"connection": {
 					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYN-DD"
 				}
@@ -352,6 +402,11 @@
 					"value": "M8 stud",
 					"unit": null,
 					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
 				}
 			}
 		},
@@ -381,6 +436,11 @@
 					"value": "M8 stud",
 					"unit": null,
 					"source": "V-LYN-DD"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LYN-DD"
 				}
 			}
 		},
@@ -406,7 +466,7 @@
 		{
 			"id": "rj10",
 			"name": "RJ10",
-			"kind": "rj10-link",
+			"kind": "signal-wire",
 			"x": 251.56799999999998,
 			"y": 16.880000000000003,
 			"facts": {
@@ -432,7 +492,7 @@
 		{
 			"type": "busbar",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "9-60 V DC; 12, 24 or 48 V systems. 1000 A DC continuous. Draw up to 100 mA, with LEDs lit. Tinned copper bar 8 x 30 mm",
 					"unit": null,
 					"source": "V-LYN-M"

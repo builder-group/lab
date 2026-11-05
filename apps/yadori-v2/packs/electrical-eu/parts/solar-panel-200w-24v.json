@@ -74,16 +74,20 @@
 		{
 			"type": "solar-panel",
 			"facts": {
-				"power": {
+				"nominalVoltageNote": {
+					"value": "24 V panel",
+					"unit": null,
+					"source": "owner"
+				},
+				"ratedPower": {
 					"value": 200,
 					"unit": "W",
 					"source": "owner"
 				},
-				"nominalVoltage": {
-					"value": 24,
-					"unit": "V",
-					"source": "owner"
-				}
+				"openCircuitVoltage": null,
+				"maxPowerVoltage": null,
+				"shortCircuitCurrent": null,
+				"maxPowerCurrent": null
 			}
 		}
 	],

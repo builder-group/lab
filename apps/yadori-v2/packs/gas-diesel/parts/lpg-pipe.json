@@ -19,7 +19,7 @@
 			"bore": null,
 			"carries": {
 				"value": [
-					"lpg"
+					"gas"
 				],
 				"unit": null,
 				"source": "catalog"

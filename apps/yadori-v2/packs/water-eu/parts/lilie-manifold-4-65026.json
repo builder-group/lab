@@ -23,15 +23,10 @@
 		{
 			"id": "in",
 			"name": "In",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 2,
 			"y": 21,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "RM-65026"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -47,22 +42,33 @@
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-65026"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 8
-						}
-					],
+				"maxPressure": {
+					"value": 8,
+					"unit": "bar",
+					"source": "RM-65026"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "RM-65026"
 				}
@@ -71,15 +77,10 @@
 		{
 			"id": "out-1",
 			"name": "Out 1",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 29.900000000000002,
 			"y": 58,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "RM-65026"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -95,22 +96,33 @@
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-65026"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 8
-						}
-					],
+				"maxPressure": {
+					"value": 8,
+					"unit": "bar",
+					"source": "RM-65026"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "RM-65026"
 				}
@@ -119,15 +131,10 @@
 		{
 			"id": "out-2",
 			"name": "Out 2",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 49.4,
 			"y": 58,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "RM-65026"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -143,22 +150,33 @@
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-65026"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 8
-						}
-					],
+				"maxPressure": {
+					"value": 8,
+					"unit": "bar",
+					"source": "RM-65026"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "RM-65026"
 				}
@@ -167,15 +185,10 @@
 		{
 			"id": "out-3",
 			"name": "Out 3",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 68.9,
 			"y": 58,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "RM-65026"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -191,22 +204,33 @@
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-65026"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 8
-						}
-					],
+				"maxPressure": {
+					"value": 8,
+					"unit": "bar",
+					"source": "RM-65026"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "RM-65026"
 				}
@@ -215,15 +239,10 @@
 		{
 			"id": "out-4",
 			"name": "Out 4",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 88.39999999999999,
 			"y": 58,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "RM-65026"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -239,22 +258,33 @@
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"sizeBasis": {
-					"value": "inner-diameter",
+				"family": {
+					"value": "barb",
 					"unit": null,
 					"source": "RM-65026"
 				},
-				"bore": {
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"size": {
 					"value": 10,
 					"unit": "mm",
 					"source": "RM-65026"
 				},
-				"ratings": {
-					"value": [
-						{
-							"pressureBar": 8
-						}
-					],
+				"maxPressure": {
+					"value": 8,
+					"unit": "bar",
+					"source": "RM-65026"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-65026"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "RM-65026"
 				}
@@ -265,7 +295,7 @@
 		{
 			"type": "manifold",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Listed at 8 bar. Tested and certified, per shop text; certificate not seen",
 					"unit": null,
 					"source": "RM-65026"
@@ -283,6 +313,11 @@
 				"note": {
 					"value": "Supplied with 1 plug and 5 straight screw-in barbs, so the barb is a separate piece on a 3/8 thread",
 					"unit": null,
+					"source": "RM-65026"
+				},
+				"maxPressure": {
+					"value": 8,
+					"unit": "bar",
 					"source": "RM-65026"
 				}
 			}

@@ -39,7 +39,7 @@
 		{
 			"id": "shunt-link",
 			"name": "Shunt link",
-			"kind": "data",
+			"kind": "signal-wire",
 			"x": 6,
 			"y": 42,
 			"facts": {
@@ -87,9 +87,9 @@
 	],
 	"behaviours": [
 		{
-			"type": "shunt",
+			"type": "monitor",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 and 24 V lead; 12.8-13.2 and 25.6-26.4 V LiFePO4. Shunt 400 A continuous, 600 A for 15 min, 1800 A short term. Draw 8-60 mA. Battery 100-2000 Ah",
 					"unit": null,
 					"source": "VT-MESS"

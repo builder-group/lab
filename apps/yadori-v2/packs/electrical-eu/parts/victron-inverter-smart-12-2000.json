@@ -62,6 +62,11 @@
 					"value": "stud M8",
 					"unit": null,
 					"source": "V-SMT-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-SMT-DS"
 				}
 			}
 		},
@@ -91,21 +96,21 @@
 					"value": "stud M8",
 					"unit": null,
 					"source": "V-SMT-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-SMT-DS"
 				}
 			}
 		},
 		{
-			"id": "ac-out",
-			"name": "AC-out",
+			"id": "ac-out-l",
+			"name": "AC-out L",
 			"kind": "ac-power",
-			"x": 152.18,
+			"x": 149.18,
 			"y": 455.9788,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "V-SMT-DS"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -120,6 +125,60 @@
 					"value": "screw terminals",
 					"unit": null,
 					"source": "V-SMT-DS"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-SMT-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-out-n",
+			"name": "AC-out N",
+			"kind": "ac-power",
+			"x": 155.18,
+			"y": 455.9788,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"positionBasis": {
+					"value": "bottom face",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"connection": {
+					"value": "screw terminals",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-SMT-DS"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-SMT-DS"
 				}
 			}
 		}
@@ -128,7 +187,7 @@
 		{
 			"type": "inverter-charger",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V, 9.3-17 V. 1600 W at 25 C, 1450 W at 40 C, 1000 W at 65 C, peak 4000 W. No internal safety fuse. IP21",
 					"unit": null,
 					"source": "V-SMT-DS"
@@ -168,10 +227,51 @@
 					"unit": "V",
 					"source": "V-SMT-DS"
 				},
-				"continuousPower25C": {
+				"continuousPower": {
 					"value": 1600,
 					"unit": "W",
 					"source": "V-SMT-DS"
+				},
+				"acVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "V-SMT-DS"
+				},
+				"inputVoltageMin": {
+					"value": 9.3,
+					"unit": "V",
+					"source": "V-SMT-DS"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-SMT-DS"
+				},
+				"peakPower": {
+					"value": 4000,
+					"unit": "W",
+					"source": "V-SMT-DS"
+				},
+				"minBatteryCapacity": {
+					"value": 350,
+					"unit": "Ah",
+					"source": "V-SMT-M"
+				},
+				"recommendedFuse": {
+					"value": 300,
+					"unit": "A",
+					"source": "V-SMT-M"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 5,
+							"area": 70,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-SMT-M"
 				}
 			}
 		}

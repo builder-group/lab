@@ -58,6 +58,11 @@
 					"value": "M10 busbar tab",
 					"unit": null,
 					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
 				}
 			}
 		},
@@ -85,6 +90,11 @@
 				},
 				"connection": {
 					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-PI"
 				}
@@ -116,6 +126,11 @@
 					"value": "M10 busbar tab",
 					"unit": null,
 					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
 				}
 			}
 		},
@@ -143,6 +158,11 @@
 				},
 				"connection": {
 					"value": "M10 busbar tab",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-PI"
 				}
@@ -174,6 +194,11 @@
 					"value": "M8 stud",
 					"unit": null,
 					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
 				}
 			}
 		},
@@ -201,6 +226,11 @@
 				},
 				"connection": {
 					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-PI"
 				}
@@ -232,6 +262,11 @@
 					"value": "M8 stud",
 					"unit": null,
 					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
 				}
 			}
 		},
@@ -259,6 +294,11 @@
 				},
 				"connection": {
 					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-PI"
 				}
@@ -290,6 +330,11 @@
 					"value": "M8 stud",
 					"unit": null,
 					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
 				}
 			}
 		},
@@ -317,6 +362,11 @@
 				},
 				"connection": {
 					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-PI"
 				}
@@ -348,6 +398,11 @@
 					"value": "M8 stud",
 					"unit": null,
 					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LYNX-PI"
 				}
 			}
 		},
@@ -375,6 +430,11 @@
 				},
 				"connection": {
 					"value": "M8 stud",
+					"unit": null,
+					"source": "V-LYNX-PI"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "V-LYNX-PI"
 				}

@@ -57,6 +57,11 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "VT-LADE"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "VT-LADE"
 				}
 			}
 		},
@@ -79,6 +84,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"side": {
+					"value": "starter",
 					"unit": null,
 					"source": "VT-LADE"
 				}
@@ -105,21 +115,21 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "VT-LADE"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "VT-LADE"
 				}
 			}
 		},
 		{
-			"id": "ac-in",
-			"name": "AC-in",
+			"id": "ac-in-l",
+			"name": "AC-in L",
 			"kind": "ac-power",
-			"x": 6.84,
+			"x": 3.84,
 			"y": 22.2,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "VT-LADE"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -134,6 +144,60 @@
 					"value": "mains cable, in the scope of delivery",
 					"unit": null,
 					"source": "VT-LADE"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "VT-LADE"
+				}
+			}
+		},
+		{
+			"id": "ac-in-n",
+			"name": "AC-in N",
+			"kind": "ac-power",
+			"x": 9.84,
+			"y": 22.2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"connection": {
+					"value": "mains cable, in the scope of delivery",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "VT-LADE"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "VT-LADE"
 				}
 			}
 		}
@@ -142,7 +206,7 @@
 		{
 			"type": "inverter-charger",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V, 30 A main, secondary output S 12 V 3 A. Battery 75-350 Ah. Mains 110 or 230 V AC, max 490 W",
 					"unit": null,
 					"source": "VT-LADE"
@@ -170,6 +234,11 @@
 				"chargeCurrent": {
 					"value": 30,
 					"unit": "A",
+					"source": "VT-LADE"
+				},
+				"minBatteryCapacity": {
+					"value": 75,
+					"unit": "Ah",
 					"source": "VT-LADE"
 				}
 			}

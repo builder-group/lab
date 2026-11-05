@@ -14,15 +14,10 @@
 		{
 			"id": "out",
 			"name": "Top",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 20,
 			"y": 2,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"family": {
+					"value": "thread",
 					"unit": null,
 					"source": "owner"
 				},
@@ -43,21 +43,26 @@
 					"unit": null,
 					"source": "owner"
 				},
-				"gender": null
+				"gender": null,
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
 			}
 		},
 		{
 			"id": "in",
 			"name": "Strainer",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 20,
 			"y": 82,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -67,6 +72,16 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		}
@@ -74,7 +89,13 @@
 	"behaviours": [
 		{
 			"type": "valve",
-			"facts": {}
+			"facts": {
+				"valveType": {
+					"value": "check",
+					"unit": null,
+					"source": "owner"
+				}
+			}
 		}
 	],
 	"material": null,

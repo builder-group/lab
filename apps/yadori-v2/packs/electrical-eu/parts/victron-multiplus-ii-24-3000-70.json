@@ -62,6 +62,11 @@
 					"value": "stud M8",
 					"unit": null,
 					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-MP2-M"
 				}
 			}
 		},
@@ -91,21 +96,21 @@
 					"value": "stud M8",
 					"unit": null,
 					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-MP2-M"
 				}
 			}
 		},
 		{
-			"id": "ac-in",
-			"name": "AC-in",
+			"id": "ac-in-l",
+			"name": "AC-in L",
 			"kind": "ac-power",
-			"x": 206.13666666666666,
+			"x": 203.13666666666666,
 			"y": 458.802556,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "V-MP2-M"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -120,21 +125,70 @@
 					"value": "screw terminals N, PE, L, up to 13 mm2",
 					"unit": null,
 					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-MP2-M"
 				}
 			}
 		},
 		{
-			"id": "ac-out-1",
-			"name": "AC-out-1",
+			"id": "ac-in-n",
+			"name": "AC-in N",
 			"kind": "ac-power",
-			"x": 140.92333333333335,
+			"x": 209.13666666666666,
 			"y": 458.802556,
 			"facts": {
-				"role": {
-					"value": "out",
+				"positionApproximate": {
+					"value": true,
 					"unit": null,
 					"source": "V-MP2-M"
 				},
+				"positionBasis": {
+					"value": "C in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-1-l",
+			"name": "AC-out-1 L",
+			"kind": "ac-power",
+			"x": 137.92333333333335,
+			"y": 458.802556,
+			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -149,21 +203,70 @@
 					"value": "screw terminals N, PE, L, up to 13 mm2",
 					"unit": null,
 					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP2-M"
 				}
 			}
 		},
 		{
-			"id": "ac-out-2",
-			"name": "AC-out-2",
+			"id": "ac-out-1-n",
+			"name": "AC-out-1 N",
 			"kind": "ac-power",
-			"x": 173.53,
+			"x": 143.92333333333335,
 			"y": 458.802556,
 			"facts": {
-				"role": {
-					"value": "out",
+				"positionApproximate": {
+					"value": true,
 					"unit": null,
 					"source": "V-MP2-M"
 				},
+				"positionBasis": {
+					"value": "A in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-2-l",
+			"name": "AC-out-2 L",
+			"kind": "ac-power",
+			"x": 170.53,
+			"y": 458.802556,
+			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -176,6 +279,60 @@
 				},
 				"connection": {
 					"value": "screw terminals N, PE, L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-2-n",
+			"name": "AC-out-2 N",
+			"kind": "ac-power",
+			"x": 176.53,
+			"y": 458.802556,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "B in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
 					"unit": null,
 					"source": "V-MP2-M"
 				}
@@ -229,6 +386,11 @@
 				},
 				"connection": {
 					"value": "trickle-charge terminal",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "starter",
 					"unit": null,
 					"source": "V-MP2-M"
 				}
@@ -340,12 +502,7 @@
 					"unit": "V",
 					"source": "V-MP2-DS"
 				},
-				"dcInputRange": {
-					"value": "19-33 V",
-					"unit": null,
-					"source": "V-MP2-DS"
-				},
-				"continuousPower25C": {
+				"continuousPower": {
 					"value": 2400,
 					"unit": "W",
 					"source": "V-MP2-DS"
@@ -383,6 +540,31 @@
 				"weight": {
 					"value": 19,
 					"unit": "kg",
+					"source": "V-MP2-DS"
+				},
+				"acVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"inputVoltageMin": {
+					"value": 19,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"inputVoltageMax": {
+					"value": 33,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"continuousApparentPower": {
+					"value": 3000,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"maxAcInputProtection": {
+					"value": 32,
+					"unit": "A",
 					"source": "V-MP2-DS"
 				}
 			}

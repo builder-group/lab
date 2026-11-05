@@ -21,7 +21,8 @@
 		"kind": "hose",
 		"rollLengths": [],
 		"facts": {
-			"sizeBasis": null,
+			"innerDiameter": null,
+			"outerDiameter": null,
 			"nominalSize": {
 				"value": 12,
 				"unit": "mm",
@@ -29,6 +30,11 @@
 			},
 			"system": {
 				"value": "UniQuick",
+				"unit": null,
+				"source": "RM-650509"
+			},
+			"isFlexible": {
+				"value": false,
 				"unit": null,
 				"source": "RM-650509"
 			},

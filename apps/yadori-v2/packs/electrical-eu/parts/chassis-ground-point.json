@@ -38,7 +38,7 @@
 	],
 	"behaviours": [
 		{
-			"type": "load",
+			"type": "chassis",
 			"facts": {}
 		}
 	],

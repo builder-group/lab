@@ -18,11 +18,6 @@
 			"x": 3,
 			"y": 34.75,
 			"facts": {
-				"polarity": {
-					"value": "positive",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -43,11 +38,6 @@
 			"x": 66.5,
 			"y": 34.75,
 			"facts": {
-				"polarity": {
-					"value": "positive",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,

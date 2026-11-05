@@ -54,7 +54,12 @@
 					"unit": null,
 					"source": "V-ORION-DS"
 				},
-				"connection": null
+				"connection": null,
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-ORION-DS"
+				}
 			}
 		},
 		{
@@ -104,7 +109,12 @@
 					"unit": null,
 					"source": "V-ORION-DS"
 				},
-				"connection": null
+				"connection": null,
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-ORION-DS"
+				}
 			}
 		}
 	],
@@ -112,16 +122,6 @@
 		{
 			"type": "converter",
 			"facts": {
-				"inputVoltage": {
-					"value": "18-35 V",
-					"unit": null,
-					"source": "V-ORION-DS"
-				},
-				"outputVoltage": {
-					"value": 12,
-					"unit": "V",
-					"source": "owner"
-				},
 				"outputCurrent": {
 					"value": 70,
 					"unit": "A",
@@ -130,6 +130,26 @@
 				"weight": {
 					"value": 0.9,
 					"unit": "kg",
+					"source": "V-ORION-DS"
+				},
+				"inputNominalVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "owner"
+				},
+				"outputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"inputVoltageMin": {
+					"value": 18,
+					"unit": "V",
+					"source": "V-ORION-DS"
+				},
+				"inputVoltageMax": {
+					"value": 35,
+					"unit": "V",
 					"source": "V-ORION-DS"
 				}
 			}

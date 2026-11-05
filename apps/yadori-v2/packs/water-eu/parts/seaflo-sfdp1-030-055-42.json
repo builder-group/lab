@@ -23,15 +23,10 @@
 		{
 			"id": "in",
 			"name": "IN",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 47.5,
 			"y": 2,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "SF-42"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -47,6 +42,11 @@
 					"unit": null,
 					"source": "SF-42"
 				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "SF-42"
+				},
 				"threadSize": {
 					"value": "1/2 in-14",
 					"unit": null,
@@ -59,6 +59,16 @@
 				},
 				"gender": {
 					"value": "male",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "SF-42"
 				}
@@ -67,15 +77,10 @@
 		{
 			"id": "out",
 			"name": "OUT",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 47.5,
 			"y": 123,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "SF-42"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -91,6 +96,11 @@
 					"unit": null,
 					"source": "SF-42"
 				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "SF-42"
+				},
 				"threadSize": {
 					"value": "1/2 in-14",
 					"unit": null,
@@ -103,6 +113,16 @@
 				},
 				"gender": {
 					"value": "male",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "SF-42"
 				}
@@ -171,7 +191,7 @@
 		{
 			"type": "pump",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V. 11.3 l/min nominal open, 10.8 l/min in the performance table. 3.9 A open, 7.0 A max. Shut-off 3.8 bar. Internal bypass. Suction lift 1.8 m. Max 60 C",
 					"unit": null,
 					"source": "SF-42"
@@ -200,6 +220,36 @@
 					"value": "125 x 111 x 202 mm",
 					"unit": null,
 					"source": "SF-2H"
+				},
+				"pumpType": {
+					"value": "pressure",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"maxLiquidTemperature": {
+					"value": 60,
+					"unit": "degC",
+					"source": "SF-42"
+				},
+				"primeHeight": {
+					"value": 1.8,
+					"unit": "m",
+					"source": "SF-42"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "SF-42"
+				},
+				"ratedCurrent": {
+					"value": 7,
+					"unit": "A",
+					"source": "SF-42"
 				}
 			}
 		}

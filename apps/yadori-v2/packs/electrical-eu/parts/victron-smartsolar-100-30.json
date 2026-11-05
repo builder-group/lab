@@ -62,6 +62,11 @@
 					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
 					"unit": null,
 					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-M100-DD"
 				}
 			}
 		},
@@ -89,6 +94,11 @@
 				},
 				"connection": {
 					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "input",
 					"unit": null,
 					"source": "V-M100-DD"
 				}
@@ -120,6 +130,11 @@
 					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
 					"unit": null,
 					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-M100-DD"
 				}
 			}
 		},
@@ -147,6 +162,11 @@
 				},
 				"connection": {
 					"value": "4 screw terminals up to 16 mm2; order not on the drawing",
+					"unit": null,
+					"source": "V-M100-DD"
+				},
+				"side": {
+					"value": "output",
 					"unit": null,
 					"source": "V-M100-DD"
 				}
@@ -181,7 +201,7 @@
 		{
 			"type": "mppt",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12/24 V auto. Charge 30 A. PV max 100 V Voc, 35 A Isc, 440 W at 12 V. Max efficiency 98 %. Self-use 30 mA at 12 V. IP43 electronics, IP22 connections. -30 to +60 C",
 					"unit": null,
 					"source": "V-M100-DS"
@@ -224,6 +244,36 @@
 				"maxPvVoltage": {
 					"value": 100,
 					"unit": "V",
+					"source": "V-M100-DS"
+				},
+				"outputCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "V-M100-DS"
+				},
+				"maxPvCurrent": {
+					"value": 35,
+					"unit": "A",
+					"source": "V-M100-DS"
+				},
+				"fuseMin": {
+					"value": 35,
+					"unit": "A",
+					"source": "V-M100-M"
+				},
+				"fuseMax": {
+					"value": 40,
+					"unit": "A",
+					"source": "V-M100-M"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-M100-DS"
+				},
+				"powerByVoltage": {
+					"value": "440 W at 12 V; owner notes 720 W at 24 V",
+					"unit": null,
 					"source": "V-M100-DS"
 				}
 			}

@@ -14,15 +14,10 @@
 		{
 			"id": "fill",
 			"name": "Fill",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 500,
 			"y": 110,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,21 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "inlet",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +48,10 @@
 		{
 			"id": "pickup",
 			"name": "Pickup",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 180,
 			"y": 190,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -56,13 +61,23 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
 		{
 			"id": "vent",
 			"name": "Vent and overflow",
-			"kind": "vent",
+			"kind": "water",
 			"x": 740,
 			"y": 90,
 			"facts": {
@@ -75,13 +90,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"purpose": {
+					"value": "vent",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
 		{
 			"id": "sensor",
 			"name": "Level sensor",
-			"kind": "access",
+			"kind": "water",
 			"x": 260,
 			"y": 190,
 			"facts": {
@@ -92,6 +112,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "capped",
 					"unit": null,
 					"source": "owner"
 				}
@@ -111,7 +136,18 @@
 					"value": "Owner installs every fitting from the top, with no bottom fittings",
 					"unit": null,
 					"source": "owner"
-				}
+				},
+				"contents": {
+					"value": "fresh",
+					"unit": null,
+					"source": "owner"
+				},
+				"hasVent": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"fullLevelHeight": null
 			}
 		}
 	],

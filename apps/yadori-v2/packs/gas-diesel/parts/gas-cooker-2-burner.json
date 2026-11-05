@@ -14,15 +14,10 @@
 		{
 			"id": "in",
 			"name": "Gas",
-			"kind": "lpg",
+			"kind": "gas",
 			"x": 250,
 			"y": 310,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "catalog"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -32,13 +27,18 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "catalog"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "catalog"
 				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "load",
+			"type": "gas-appliance",
 			"facts": {}
 		}
 	],

@@ -14,15 +14,10 @@
 		{
 			"id": "spray",
 			"name": "Spray in",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 90,
 			"y": 60,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -30,6 +25,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "owner"
 				}
@@ -38,15 +43,10 @@
 		{
 			"id": "waste",
 			"name": "Waste",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 90,
 			"y": 139,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "owner"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -56,13 +56,28 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "outlet",
+			"type": "fitting",
 			"facts": {}
 		}
 	],

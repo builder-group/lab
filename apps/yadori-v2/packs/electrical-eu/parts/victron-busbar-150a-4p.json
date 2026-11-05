@@ -117,7 +117,7 @@
 		{
 			"type": "busbar",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "150 A. Max 70 V DC. Tin-plated copper strip 1.4 x 18 mm",
 					"unit": null,
 					"source": "V-BB150-DS"

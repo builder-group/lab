@@ -62,6 +62,11 @@
 					"value": "screw terminal up to 16 mm2, 2.4 Nm",
 					"unit": null,
 					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-IP22-DS"
 				}
 			}
 		},
@@ -91,21 +96,21 @@
 					"value": "screw terminal up to 16 mm2, 2.4 Nm",
 					"unit": null,
 					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-IP22-DS"
 				}
 			}
 		},
 		{
-			"id": "ac-in",
-			"name": "AC-in",
+			"id": "ac-in-l",
+			"name": "AC-in L",
 			"kind": "ac-power",
-			"x": 55.2,
+			"x": 52.2,
 			"y": 233.9,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "V-IP22-DS"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -120,6 +125,60 @@
 					"value": "flying cable 1.5 m with CEE 7/7 plug",
 					"unit": null,
 					"source": "V-IP22-DS"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-IP22-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-in-n",
+			"name": "AC-in N",
+			"kind": "ac-power",
+			"x": 58.2,
+			"y": 233.9,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"positionBasis": {
+					"value": "end face",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"connection": {
+					"value": "flying cable 1.5 m with CEE 7/7 plug",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-IP22-DS"
 				}
 			}
 		}
@@ -128,7 +187,7 @@
 		{
 			"type": "inverter-charger",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "12 V, 30 A; 15 A in night or low mode. 180-265 V AC, 45-65 Hz. Absorption 14.4 V, Li-ion 14.2 V; float 13.8 V, Li-ion 13.5 V. Efficiency 93 %. No load 0.5 W. IP22. -40 to +60 C, full output up to 40 C",
 					"unit": null,
 					"source": "V-IP22-DS"
@@ -167,6 +226,37 @@
 					"value": 30,
 					"unit": "A",
 					"source": "V-IP22-DS"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-IP22-DS"
+				},
+				"efficiency": {
+					"value": 93,
+					"unit": "%",
+					"source": "V-IP22-DS"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 1.5,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 3,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 4.5,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-IP22-M"
 				}
 			}
 		}

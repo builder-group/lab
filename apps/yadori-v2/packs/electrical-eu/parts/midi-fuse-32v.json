@@ -79,7 +79,7 @@
 		{
 			"type": "fuse",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "32 V DC. Interrupting 1000 A at 32 V DC. -40 to +125 C. 150-200 A are short-circuit protectors only. Time-current data in the source. ISO 8820-5",
 					"unit": null,
 					"source": "LF-MIDI"
@@ -100,9 +100,19 @@
 					"source": "LF-MIDI"
 				},
 				"rating": null,
-				"fuseFamily": {
+				"family": {
 					"value": "midi-32",
 					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "LF-MIDI"
+				},
+				"interruptRating": {
+					"value": 1000,
+					"unit": "A",
 					"source": "LF-MIDI"
 				}
 			}

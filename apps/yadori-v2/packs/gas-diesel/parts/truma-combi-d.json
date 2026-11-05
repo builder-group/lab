@@ -1,5 +1,5 @@
 {
-	"id": "water-eu/truma-combi-d",
+	"id": "gas-diesel/truma-combi-d",
 	"name": "Truma Combi D",
 	"brand": "Truma",
 	"model": "Combi D 4",
@@ -35,15 +35,10 @@
 		{
 			"id": "cold-in",
 			"name": "Cold in",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 153.0,
 			"y": 271.875,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -51,6 +46,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -59,15 +64,10 @@
 		{
 			"id": "hot-out",
 			"name": "Hot out",
-			"kind": "fluid-hot",
+			"kind": "water",
 			"x": 214.20000000000002,
 			"y": 271.875,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -75,6 +75,16 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -83,15 +93,10 @@
 		{
 			"id": "drain",
 			"name": "Frost drain",
-			"kind": "fluid-grey",
+			"kind": "water",
 			"x": 275.4,
 			"y": 271.875,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -99,6 +104,21 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"purpose": {
+					"value": "drain",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -111,11 +131,6 @@
 			"x": 469.2,
 			"y": 262.5,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -123,6 +138,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -135,11 +155,6 @@
 			"x": 489.6,
 			"y": 140.625,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -147,6 +162,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -159,11 +179,6 @@
 			"x": 489.6,
 			"y": 178.125,
 			"facts": {
-				"role": {
-					"value": "in",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -171,6 +186,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -183,11 +203,6 @@
 			"x": 5.1,
 			"y": 105.0,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -195,6 +210,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -207,11 +227,6 @@
 			"x": 5.1,
 			"y": 195.0,
 			"facts": {
-				"role": {
-					"value": "out",
-					"unit": null,
-					"source": "TR-COMBI-D"
-				},
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
@@ -219,6 +234,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
@@ -277,7 +297,7 @@
 		{
 			"type": "boiler",
 			"facts": {
-				"waterCapacity": {
+				"capacity": {
 					"value": 10,
 					"unit": "L",
 					"source": "TR-COMBI-D"
@@ -292,6 +312,17 @@
 					"unit": null,
 					"source": "TR-COMBI-D"
 				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"ratedCurrent": null
 			}
 		}
 	],

@@ -14,7 +14,7 @@
 		{
 			"id": "pex",
 			"name": "PEX-A 1/2\"",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 0.5,
 			"y": 15,
 			"facts": {
@@ -28,18 +28,25 @@
 					"unit": null,
 					"source": "owner"
 				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "owner"
+				},
 				"system": {
 					"value": "PEX-A expansion",
 					"unit": null,
 					"source": "owner"
 				},
-				"sizeBasis": {
-					"value": "nominal pipe size",
+				"sizeBasis": null,
+				"size": null,
+				"nominalSize": {
+					"value": "1/2 in",
 					"unit": null,
 					"source": "owner"
 				},
-				"nominalSize": {
-					"value": "1/2 in",
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				}
@@ -48,7 +55,7 @@
 		{
 			"id": "npt",
 			"name": "3/4\" NPT male",
-			"kind": "fluid-fresh",
+			"kind": "water",
 			"x": 51.5,
 			"y": 15,
 			"facts": {
@@ -59,6 +66,11 @@
 				},
 				"positionBasis": {
 					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"family": {
+					"value": "thread",
 					"unit": null,
 					"source": "owner"
 				},
@@ -74,6 +86,11 @@
 				},
 				"gender": {
 					"value": "male",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
 					"unit": null,
 					"source": "owner"
 				}

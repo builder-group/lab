@@ -39,7 +39,7 @@
 		{
 			"id": "shunt-link",
 			"name": "Shunt link",
-			"kind": "rj12-link",
+			"kind": "signal-wire",
 			"x": 6,
 			"y": 34.5,
 			"facts": {
@@ -159,9 +159,9 @@
 	],
 	"behaviours": [
 		{
-			"type": "shunt",
+			"type": "monitor",
 			"facts": {
-				"ratings": {
+				"specs": {
 					"value": "Supply 6.5-70 V DC. Draw under 1 mA with backlight off. Auxiliary input 6.5-70 V. Relay 60 V 1 A. Supplied shunt 500 A. IP55, not for outdoor use",
 					"unit": null,
 					"source": "V-BMV-DS"

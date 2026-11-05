@@ -39,7 +39,7 @@
 		{
 			"id": "link",
 			"name": "GX link",
-			"kind": "hdmi-display",
+			"kind": "signal-wire",
 			"x": 88.1,
 			"y": 110.2,
 			"facts": {
@@ -63,7 +63,7 @@
 	],
 	"behaviours": [
 		{
-			"type": "load",
+			"type": "monitor",
 			"facts": {}
 		}
 	],

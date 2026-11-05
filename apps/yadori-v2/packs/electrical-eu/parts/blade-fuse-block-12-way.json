@@ -37,6 +37,11 @@
 					"value": "stud",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -64,6 +69,11 @@
 				},
 				"connection": {
 					"value": "stud",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "owner"
 				}
@@ -95,6 +105,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -122,6 +137,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "owner"
 				}
@@ -153,6 +173,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -180,6 +205,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "owner"
 				}
@@ -211,6 +241,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -238,6 +273,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "owner"
 				}
@@ -269,6 +309,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -296,6 +341,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "owner"
 				}
@@ -327,6 +377,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -354,6 +409,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "owner"
 				}
@@ -385,6 +445,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -412,6 +477,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "positive",
 					"unit": null,
 					"source": "owner"
 				}
@@ -443,6 +513,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -470,6 +545,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "owner"
 				}
@@ -501,6 +581,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -528,6 +613,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "owner"
 				}
@@ -559,6 +649,11 @@
 					"value": "screw terminal",
 					"unit": null,
 					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -586,6 +681,11 @@
 				},
 				"connection": {
 					"value": "screw terminal",
+					"unit": null,
+					"source": "owner"
+				},
+				"pole": {
+					"value": "negative",
 					"unit": null,
 					"source": "owner"
 				}
