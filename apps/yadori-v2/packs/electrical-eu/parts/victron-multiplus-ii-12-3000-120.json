@@ -39,11 +39,11 @@
 		{
 			"id": "dc-pos",
 			"name": "DC+",
-			"kind": "dc-positive",
+			"kind": "dc-power",
 			"x": 59.21099999999999,
 			"y": 507.599656,
 			"facts": {
-				"role": {
+				"polarity": {
 					"value": "positive",
 					"unit": null,
 					"source": "V-MP2-M"
@@ -68,11 +68,11 @@
 		{
 			"id": "dc-neg",
 			"name": "DC-",
-			"kind": "dc-negative",
+			"kind": "dc-power",
 			"x": 95.01299999999999,
 			"y": 507.599656,
 			"facts": {
-				"role": {
+				"polarity": {
 					"value": "negative",
 					"unit": null,
 					"source": "V-MP2-M"
@@ -208,7 +208,7 @@
 		{
 			"id": "starter",
 			"name": "Starter",
-			"kind": "dc-positive",
+			"kind": "dc-power",
 			"x": 182.50987500000002,
 			"y": 521.159812,
 			"facts": {

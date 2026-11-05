@@ -202,37 +202,17 @@
 		<rect x="84.71" y="301.87" width="25.78" height="1.6" rx="0.8" fill="#E2E2DE"/>
 	</g>
 	<g id="detail">
-		<rect x="211.72" y="202.1" width="15.5" height="15.5" rx="0.8" fill="#F7F7F5"/>
-		<rect x="213.32" y="203.7" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<rect x="213.32" y="209.9" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<rect x="219.52" y="203.7" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<rect x="216.42" y="206.8" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<rect x="219.52" y="209.9" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<rect x="216.42" y="213" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<rect x="222.62" y="206.8" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<rect x="222.62" y="213" width="2.4" height="2.4" fill="#2A3A4A"/>
-		<path d="M184.92 223.05l3 -6 3 6Z" fill="none" stroke="#E6F0F8" stroke-width="0.7" stroke-linejoin="round"/>
-		<path d="M193.92 223.05l3 -6 3 6Z" fill="none" stroke="#E6F0F8" stroke-width="0.7" stroke-linejoin="round"/>
-		<rect x="160.8" y="237.02" width="64.32" height="40.92" fill="none" stroke="#CFE3F3" stroke-width="0.6"/>
-		<path d="M165.8 257.48H220.12M183.96 241.02V273.94M201.96 241.02V273.94" fill="none" stroke="#CFE3F3" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"/>
-		<rect x="180.1" y="250.94" width="7.72" height="12.28" fill="#2A80C2" stroke="#CFE3F3" stroke-width="0.6"/>
-		<rect x="198.11" y="250.94" width="7.72" height="12.28" fill="#2A80C2" stroke="#CFE3F3" stroke-width="0.6"/>
-		<rect x="143.38" y="286.92" width="107.2" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="290.02" width="96.48" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="293.12" width="112.56" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="296.22" width="80.4" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="299.32" width="109.88" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="305.52" width="107.2" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="308.62" width="96.48" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="311.72" width="112.56" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="314.82" width="80.4" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="317.92" width="109.88" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="324.12" width="107.2" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="327.22" width="96.48" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="330.32" width="112.56" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="333.42" width="80.4" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="336.52" width="109.88" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
-		<rect x="143.38" y="339.62" width="101.84" height="1" rx="0.5" fill="#CFE3F3" opacity="0.75"/>
+		<rect x="143.38" y="299.4" width="107.2" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="302.5" width="96.48" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="305.6" width="112.56" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="308.7" width="80.4" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="311.8" width="109.88" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="318" width="107.2" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="321.1" width="96.48" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="324.2" width="112.56" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="327.3" width="80.4" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="330.4" width="109.88" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
+		<rect x="143.38" y="333.5" width="101.84" height="1" rx="0.5" fill="#CFE3F3" opacity="0.7"/>
 		<rect x="22.78" y="325.35" width="88.44" height="1" rx="0.5" fill="#CFE3F3" opacity="0.65"/>
 		<rect x="22.78" y="328.45" width="96.48" height="1" rx="0.5" fill="#CFE3F3" opacity="0.65"/>
 		<rect x="22.78" y="331.55" width="75.04" height="1" rx="0.5" fill="#CFE3F3" opacity="0.65"/>

@@ -39,11 +39,11 @@
 		{
 			"id": "b-pos",
 			"name": "B+",
-			"kind": "dc-positive",
+			"kind": "dc-power",
 			"x": 51,
 			"y": 4,
 			"facts": {
-				"role": {
+				"polarity": {
 					"value": "positive",
 					"unit": null,
 					"source": "V-LFP-DD"
@@ -63,11 +63,11 @@
 		{
 			"id": "b-neg",
 			"name": "B-",
-			"kind": "dc-negative",
+			"kind": "dc-power",
 			"x": 271,
 			"y": 4,
 			"facts": {
-				"role": {
+				"polarity": {
 					"value": "negative",
 					"unit": null,
 					"source": "V-LFP-DD"

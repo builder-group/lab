@@ -39,19 +39,11 @@
 			]
 		},
 		{
-			"id": "dc-negative",
-			"name": "DC negative",
+			"id": "dc-power",
+			"name": "DC power",
 			"domain": "dc-power",
 			"connectsTo": [
-				"dc-negative"
-			]
-		},
-		{
-			"id": "dc-positive",
-			"name": "DC positive",
-			"domain": "dc-power",
-			"connectsTo": [
-				"dc-positive"
+				"dc-power"
 			]
 		},
 		{
@@ -60,7 +52,7 @@
 			"domain": "dc-power",
 			"connectsTo": [
 				"earth",
-				"dc-negative"
+				"dc-power"
 			]
 		},
 		{
