@@ -3,8 +3,9 @@ import React from 'react';
 import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
 import { useShellCx } from '@/modules/shell';
-import { useCanvasCx } from './CanvasProvider';
 import { DETAIL_MIN_PIXELS } from './art';
+import { boxesTouch } from './camera';
+import { useCanvasCx } from './CanvasProvider';
 import { formatMetres } from './rolls';
 import { nearestOnRoute, routeLength } from './routes';
 import { portOf, type TScene, type TScenePlacement, type TSceneRun } from './scene';
@@ -40,6 +41,7 @@ export const LabelsLayer: React.FC = () => {
 			))}
 			<NewNote />
 			{!isSimulating ? <Pins /> : null}
+			{!isSimulating ? <RunTags /> : null}
 			<HoverTip />
 		</div>
 	);
@@ -339,6 +341,43 @@ export const SeverityMark: React.FC<{ severity: TCore.Severity }> = (props) => {
 		return <span className="bg-warning size-2 shrink-0 rounded-[2px]" />;
 	}
 	return <span className="border-not-verified size-2 shrink-0 rounded-full border border-dashed" />;
+};
+
+// MARK: - Connection tags
+
+/** What a connection is, only when it's selected or up close. Never on every connection at a normal zoom. */
+const RunTags: React.FC = () => {
+	const cx = useCanvasCx();
+	const selection = useFeatureState(cx.$selection);
+	const zoom = useFeatureState(cx.$zoom);
+	const scene = useFeatureState(cx.$scene);
+	const gesture = useFeatureState(cx.$gesture);
+	if (scene == null || gesture != null) {
+		return null;
+	}
+	const selected = new Set(selection.filter((ref) => ref.kind === 'run').map((ref) => ref.id));
+	const isClose = zoom >= 1.5;
+	const view = cx.visibleWorldBox();
+	const runs = scene.runs.filter((run) => selected.has(run.id) || (isClose && boxesTouch(run.box, view)));
+
+	return (
+		<>
+			{runs.map((run) => {
+				const middle = pointAlong(run.route, routeLength(run.route) / 2);
+				return (
+					<div
+						className="bg-control shadow-control text-micro text-ink absolute top-0 left-0 rounded-xs px-1 py-px whitespace-pre"
+						data-testid="run-tag"
+						key={run.id}
+						style={{ transform: `translate(${middle.x * zoom}px, ${middle.y * zoom}px) translate(-50%, -50%)` }}
+					>
+						{run.run.materialId != null ? `${scene.project.parts[run.run.materialId]?.definition.name ?? ''}  ` : ''}
+						<span className="mono-tabular text-ink-2">{runLengthText(run)}</span>
+					</div>
+				);
+			})}
+		</>
+	);
 };
 
 // MARK: - Hover tip

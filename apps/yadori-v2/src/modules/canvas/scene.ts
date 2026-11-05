@@ -146,7 +146,7 @@ function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 	const route = fitRoute(run.route, a, b);
 	const material = run.materialId != null ? (scene.project.parts[run.materialId]?.definition ?? null) : null;
 	const port = portOf(scene, conductor.a);
-	const look = materialLook(material, kindLook(port?.port, scene.kinds.get(port?.port.kind ?? '')));
+	const look = materialLook(material, kindLook(port?.port, scene.kinds.get(port?.port.kind ?? '')), scene.kinds);
 	return {
 		id,
 		run,

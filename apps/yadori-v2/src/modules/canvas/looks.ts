@@ -64,21 +64,27 @@ function factText(material: TCore.Material, name: string): string | null {
 	return typeof value === 'string' ? value : null;
 }
 
-/** A material names its own colour with the facts `hue` or `neutral`. With neither, it takes the colour of what it joins. */
-export function materialLook(definition: TCore.PartDefinition | null, fallback: TLineLook | null): TLineLook {
+/**
+ * A material names its own colour with the facts `hue` or `neutral`. With neither, it takes the look of the first port kind
+ * it carries that has one, and otherwise the look of what it joins.
+ */
+export function materialLook(definition: TCore.PartDefinition | null, fallback: TLineLook | null, kinds: Map<string, TCore.PortKind>): TLineLook {
 	const material = definition?.material;
+	const plain: TLineLook = fallback ?? { ...look(null, 'mid'), pattern: 'solid', stripes: [] };
 	if (material == null) {
-		return fallback ?? { ...look(null, 'mid'), pattern: 'solid', stripes: [] };
+		return plain;
 	}
 	const hue = factNumber(material, 'hue');
 	const neutral = factText(material, 'neutral');
 	const hues = material.facts?.['hues']?.value;
 	const stripes = Array.isArray(hues) ? hues.filter((one): one is number => typeof one === 'number').map((one) => hueLook(one).color) : [];
-	const pattern = patternOf(factText(material, 'pattern'));
-	if (hue == null && neutral == null) {
-		return { ...(fallback ?? { ...look(null, 'mid'), pattern: 'solid', stripes: [] }), pattern: pattern === 'solid' ? (fallback?.pattern ?? 'solid') : pattern, stripes };
+	const pattern = factText(material, 'pattern');
+	if (hue != null || neutral != null) {
+		return { ...look(hue, neutral), pattern: patternOf(pattern), stripes };
 	}
-	return { ...look(hue, neutral), pattern, stripes };
+	const carried = (materialPortKinds(definition) ?? []).map((id) => kinds.get(id)).find((kind) => kind?.hue != null || kind?.neutral != null);
+	const base = fallback ?? (carried != null ? kindLook(null, carried) : plain);
+	return { ...base, pattern: pattern != null ? patternOf(pattern) : carried != null ? patternOf(carried.pattern) : base.pattern, stripes };
 }
 
 /** The real outer width of a material in millimetres, when the pack gives it */
@@ -86,8 +92,8 @@ export function materialWidth(definition: TCore.PartDefinition | null): number |
 	return definition?.material != null ? factNumber(definition.material, 'outerDiameter') : null;
 }
 
-/** Which port kinds a material can draw between, when the pack says. Any kind otherwise. */
+/** Which port kinds a material can draw between, from its `carries` fact. Any kind when the pack doesn't say. */
 export function materialPortKinds(definition: TCore.PartDefinition | null): string[] | null {
-	const value = definition?.material?.facts?.['portKinds']?.value;
+	const value = definition?.material?.facts?.['carries']?.value;
 	return Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : null;
 }

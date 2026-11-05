@@ -1,6 +1,7 @@
 import { createState } from 'feature-state';
 import type { TCore } from '@/environment/core';
-import { portKindsOf, type ProjectCx } from '@/modules/project';
+import { host, type TMenuCommandId } from '@/environment/host';
+import { originOf, pinnedDefinition, portKindsOf, type ProjectCx } from '@/modules/project';
 import type { ShellCx, TPartDrag, TPartDropTarget } from '@/modules/shell';
 import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
 import { boxesTouch, clampZoom, fitted, screenToWorld, unionBox, zoomedAt, type TBox, type TCamera, type TPoint } from './camera';
@@ -103,6 +104,7 @@ export class CanvasCx {
 	/** A joint about to form, where two ports touch */
 	readonly $jointSnap = createState<TPoint | null>(null);
 	readonly $isSoundOn = createState(false);
+	readonly $isHelpOpen = createState(false);
 	readonly $isSpaceHeld = createState(false);
 	/** How far the selection has moved in the drag in progress, so its outline follows */
 	readonly $moveOffset = createState<{ dx: number; dy: number } | null>(null);
@@ -157,13 +159,73 @@ export class CanvasCx {
 					}
 				}
 			}),
-			this.shell.drag.setTarget(this.dropTarget)
+			this.shell.drag.setTarget(this.dropTarget),
+			host.onMenuCommand((id) => {
+				this.runMenuCommand(id);
+			})
 		];
 		return () => {
 			for (const stop of stops) {
 				stop();
 			}
 		};
+	}
+
+	/** Native menu items that act on the canvas. Those for files and Undo belong to the project. */
+	private runMenuCommand(id: TMenuCommandId): void {
+		const actions: Partial<Record<TMenuCommandId, () => void>> = {
+			'edit.select-all': () => {
+				const active = document.activeElement;
+				if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+					active.select();
+				} else {
+					this.selectAll();
+				}
+			},
+			'edit.duplicate': () => {
+				this.duplicateSelection();
+			},
+			'edit.group': () => {
+				this.groupSelection();
+			},
+			'edit.ungroup': () => {
+				this.ungroupSelection();
+			},
+			'edit.frame-selection': () => {
+				this.frameSelection();
+			},
+			'view.zoom-in': () => {
+				this.zoomBy(1.5);
+			},
+			'view.zoom-out': () => {
+				this.zoomBy(1 / 1.5);
+			},
+			'view.zoom-100': () => {
+				this.zoomTo100();
+			},
+			'view.zoom-fit': () => {
+				this.zoomToFit();
+			},
+			'view.zoom-selection': () => {
+				this.zoomToSelection();
+			},
+			'view.hide-panels': () => {
+				this.shell.togglePanels();
+			},
+			'view.checks': () => {
+				this.shell.toggleRight({ kind: 'checks', instanceKey: null });
+			},
+			'view.simulate': () => {
+				this.shell.toggleSimulate();
+			},
+			'help.shortcuts': () => {
+				this.$isHelpOpen.set(!this.$isHelpOpen.value);
+			},
+			'help.guide': () => {
+				this.shell.openRight({ kind: 'guide', articleId: null });
+			}
+		};
+		actions[id]?.();
 	}
 
 	// MARK: - Scene
@@ -252,7 +314,7 @@ export class CanvasCx {
 	}
 
 	private updateRolls(): void {
-		this.$rolls.set(rollsOf(this.project.$document.value, this.project.$analysis.value));
+		this.$rolls.set(rollsOf(this.project.$document.value, this.project.$analysis.value, portKindsOf(this.project.$catalog.value)));
 	}
 
 	private pruneSelection(scene: TScene): void {
@@ -783,6 +845,48 @@ export class CanvasCx {
 		}
 	}
 
+	/** Into a frame or group, as Enter does in Figma */
+	selectIn(): void {
+		const scene = this.scene;
+		const selection = this.$selection.value;
+		const first = selection[0];
+		if (scene == null || first == null) {
+			return;
+		}
+		if (selection.length === 1 && first.kind === 'frame') {
+			const children: TItemRef[] = [
+				...scene.placements.filter((item) => item.placement.frameId === first.id).map((item): TItemRef => ({ kind: 'placement', id: item.id })),
+				...scene.frames.filter(({ frame }) => frame.parentId === first.id).map(({ id }): TItemRef => ({ kind: 'frame', id }))
+			];
+			if (children.length > 0) {
+				this.select(children);
+			}
+			return;
+		}
+		if (selection.length > 1 && groupOfItem(scene, first) != null) {
+			this.select([first]);
+		}
+	}
+
+	/** Out to the group or frame that holds the selection */
+	selectOut(): void {
+		const scene = this.scene;
+		const first = this.$selection.value[0];
+		if (scene == null || first == null) {
+			return;
+		}
+		const groupId = groupOfItem(scene, first);
+		const top = topGroup(scene.project, groupId);
+		if (top != null && this.$selection.value.length === 1) {
+			this.select(groupMembers(scene, top));
+			return;
+		}
+		const frameId = first.kind === 'placement' ? scene.placementById.get(first.id)?.placement.frameId : first.kind === 'frame' ? scene.project.frames[first.id]?.parentId : null;
+		if (frameId != null) {
+			this.select([{ kind: 'frame', id: frameId }]);
+		}
+	}
+
 	// MARK: - Notes and frames
 
 	commitEditing(text: string | null): void {
@@ -855,6 +959,15 @@ export class CanvasCx {
 		if (scene == null || spot == null) {
 			return;
 		}
+		if (drag.payload.type === 'catalog-part' && this.$dropGhost.value == null) {
+			const part = { definition: drag.definition, origin: { packId: drag.payload.pack.manifest.id, version: drag.payload.pack.manifest.version } };
+			const key = artKey({ ...part, extraQuantity: 0, purchase: { status: 'needed', pricePaid: null } });
+			const source = findArtSource(part, this.project.$catalog.value);
+			if (key != null && source != null) {
+				this.art.ensure(key, source);
+				this.art.update(this.$zoom.value, new Set([key]));
+			}
+		}
 		const splice = findSplice(scene, drag.definition, spot.box, new Set());
 		this.previewSplice(splice, spot.box);
 		this.$dropGhost.set({ definition: drag.definition, x: splice?.x ?? spot.x, y: splice?.y ?? spot.y, splice });
@@ -900,7 +1013,7 @@ export class CanvasCx {
 		const frameId = frameAt(scene, { x: spot.box.x + spot.box.width / 2, y: spot.box.y + spot.box.height / 2 });
 		const commands: { name: string; input: unknown }[] = [];
 		if (payload.type === 'catalog-part' && scene.project.parts[partId] == null) {
-			commands.push({ name: 'part.add', input: { id: partId, definition, origin: { packId: payload.pack.manifest.id, version: payload.pack.manifest.version } } });
+			commands.push({ name: 'part.add', input: { id: partId, definition: pinnedDefinition(payload.pack, definition), origin: originOf(payload.pack) } });
 		}
 		commands.push({ name: 'placement.add', input: { id, canvasId: scene.canvasId, partId, x, y, frameId } });
 		if (splice != null) {

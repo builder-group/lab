@@ -540,6 +540,9 @@ class MoveGesture implements TGesture {
 	private dx = 0;
 	private dy = 0;
 	private splice: TSplice | null = null;
+	private originalScene: TScene | null = null;
+	private originalSelection: TItemRef[] = [];
+	private originalSet: TMoveSet | null = null;
 	private jointPorts: { a: TCore.PortRef; b: TCore.PortRef } | null = null;
 
 	constructor(
@@ -601,20 +604,38 @@ class MoveGesture implements TGesture {
 		}
 	}
 
-	private begin(pointer: TPointerInfo): void {
+	private begin(): void {
 		this.isDragging = true;
-		const scene = this.scene;
-		if (pointer.isAlt) {
-			const clip = clipOf(scene, this.set, this.base);
+		this.originalScene = this.scene;
+		this.originalSelection = this.cx.$selection.value;
+		this.originalSet = this.set;
+		this.collectOthers();
+	}
+
+	/** Alt while dragging leaves the original and moves a copy, and letting go of Alt takes the copy back */
+	private setDuplicating(isDuplicating: boolean): void {
+		if (isDuplicating === this.isDuplicate) {
+			return;
+		}
+		this.apply(0, 0);
+		this.cx.previewSplice(null);
+		this.isDuplicate = isDuplicating;
+		if (isDuplicating) {
+			const scene = this.originalScene as TScene;
+			const clip = clipOf(scene, this.originalSet as TMoveSet, this.base);
 			const { commands, refs } = pasteCommands(scene.project, clip, scene.canvasId, 0, 0);
 			this.cx.project.beginGesture();
 			this.cx.project.runAll(commands);
-			this.isDuplicate = true;
 			this.cx.select(refs);
 			this.scene = this.cx.scene as TScene;
 			this.set = moveSetOf(this.scene, refs);
-			this.base = this.boxOfSet();
+		} else {
+			this.cx.project.cancelGesture();
+			this.cx.select(this.originalSelection);
+			this.scene = this.cx.scene as TScene;
+			this.set = this.originalSet as TMoveSet;
 		}
+		this.base = this.boxOfSet();
 		this.collectOthers();
 	}
 
@@ -626,8 +647,9 @@ class MoveGesture implements TGesture {
 			if (Math.hypot(pointer.screen.x - this.startScreen.x, pointer.screen.y - this.startScreen.y) < DRAG_PIXELS) {
 				return;
 			}
-			this.begin(pointer);
+			this.begin();
 		}
+		this.setDuplicating(pointer.isAlt);
 		const scene = this.scene;
 		let dx = pointer.world.x - this.startWorld.x;
 		let dy = pointer.world.y - this.startWorld.y;

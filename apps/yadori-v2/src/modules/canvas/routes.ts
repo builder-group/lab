@@ -162,14 +162,17 @@ export function withMovableSegment(route: TPoint[], segment: number): { route: T
 	const stub = Math.sign(length) * Math.min(STUB, Math.abs(length) / 3);
 	const stubPoint = (origin: TPoint, sign: number): TPoint => (isSideways ? { x: origin.x + stub * sign, y: origin.y } : { x: origin.x, y: origin.y + stub * sign });
 
+	// Each stub point goes in twice: one stays on the line, and the other leaves with the moved segment
 	let next = route;
 	let index = segment;
 	if (segment === route.length - 2) {
-		next = [...next.slice(0, index + 1), stubPoint(to, -1), to];
+		const stubbed = stubPoint(to, -1);
+		next = [...next.slice(0, index + 1), stubbed, stubbed, to];
 	}
 	if (segment === 0) {
-		next = [from, stubPoint(from, 1), ...next.slice(1)];
-		index += 1;
+		const stubbed = stubPoint(from, 1);
+		next = [from, stubbed, stubbed, ...next.slice(1)];
+		index += 2;
 	}
 	return { route: next, segment: index };
 }

@@ -11,14 +11,17 @@ export interface TRoll {
 	freshLength: number | null;
 	/** What's left on the roll the next connection would come from */
 	left: number | null;
+	/** Metres drawn so far, for a material cut to any length */
+	used: number;
 	rollCount: number;
 	isEstimate: boolean;
 }
 
+/** The undecided roll has no colour of its own */
 const UNDECIDED_LOOK: TLineLook = { color: 'var(--kind-neutral-mid)', tint: 'var(--color-hover)', pattern: 'solid', stripes: [] };
 
-export function rollsOf(project: TCore.Project, analysis: TCore.Analysis | null): TRoll[] {
-	const rolls: TRoll[] = [{ materialId: null, name: 'Undecided', definition: null, look: UNDECIDED_LOOK, freshLength: null, left: null, rollCount: 0, isEstimate: false }];
+export function rollsOf(project: TCore.Project, analysis: TCore.Analysis | null, kinds: Map<string, TCore.PortKind>): TRoll[] {
+	const rolls: TRoll[] = [{ materialId: null, name: 'Undecided', definition: null, look: UNDECIDED_LOOK, freshLength: null, left: null, used: 0, rollCount: 0, isEstimate: false }];
 	for (const [materialId, part] of Object.entries(project.parts)) {
 		if (part.definition.material == null) {
 			continue;
@@ -32,9 +35,10 @@ export function rollsOf(project: TCore.Project, analysis: TCore.Analysis | null)
 			materialId,
 			name: part.definition.name,
 			definition: part.definition,
-			look: materialLook(part.definition, null),
+			look: materialLook(part.definition, null, kinds),
 			freshLength,
 			left: freshLength != null ? bestLeftover : null,
+			used: analysis?.materials.lines.find((line) => line.partId === materialId)?.quantity ?? 0,
 			rollCount: Math.max(planned.length, 1),
 			isEstimate: plan?.isEstimate ?? false
 		});
@@ -66,5 +70,5 @@ export function rollOut(roll: TRoll, drawn: number): TRollOut {
 }
 
 export function formatMetres(metres: number): string {
-	return `${metres.toFixed(metres >= 100 ? 0 : 1)} m`;
+	return `${metres.toFixed(metres >= 10 ? 0 : 1)} m`;
 }

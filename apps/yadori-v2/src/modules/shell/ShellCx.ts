@@ -61,6 +61,9 @@ export class ShellCx {
 		}
 	);
 
+	/** Goes up each time Cmd+K asks for the Catalog's search. The Catalog focuses its field when it changes. */
+	readonly $catalogSearchRequest = createState(0);
+
 	readonly $isSimulating = createState(false);
 	/** Set by whatever knows the agent connection. Nothing connected shows a hollow dot. */
 	readonly $isAgentConnected = createState(false);
@@ -102,6 +105,11 @@ export class ShellCx {
 
 	toggleSidebar(): void {
 		this.$isSidebarOpen.set(!this.$isSidebarOpen.value);
+	}
+
+	requestCatalogSearch(): void {
+		this.showSidebarTab('catalog');
+		this.$catalogSearchRequest.set(this.$catalogSearchRequest.value + 1);
 	}
 
 	togglePanels(): void {

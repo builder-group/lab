@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
-import { boxesTouch, type TBox, type TPoint } from './camera';
+import { boxesTouch, unionBox, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
 import { partShape, placementPoint } from './geometry';
 import { frameHandles } from './gestures';
@@ -45,28 +45,19 @@ function scaled(box: TBox, zoom: number): TBox {
 	return { x: box.x * zoom, y: box.y * zoom, width: box.width * zoom, height: box.height * zoom };
 }
 
-const Ring: React.FC<{ box: TBox; isDashed?: boolean; radius?: number }> = (props) => {
-	const { box, isDashed = false, radius = 0 } = props;
+/** A part's selection: a ring with a soft halo, so it holds against any colour in a drawing */
+const Ring: React.FC<{ box: TBox; isDashed?: boolean; isQuiet?: boolean }> = (props) => {
+	const { box, isDashed = false, isQuiet = false } = props;
 
 	return (
 		<>
-			<rect
-				fill="none"
-				height={box.height + 5}
-				rx={radius + 2.5}
-				stroke="var(--color-selection-halo)"
-				strokeWidth={3}
-				width={box.width + 5}
-				x={box.x - 2.5}
-				y={box.y - 2.5}
-			/>
+			{isQuiet ? null : <rect fill="none" height={box.height + 4} rx={2} stroke="var(--color-selection-halo)" strokeWidth={3} width={box.width + 4} x={box.x - 2} y={box.y - 2} />}
 			<rect
 				fill="none"
 				height={box.height}
-				rx={radius}
 				stroke="var(--color-selection)"
 				strokeDasharray={isDashed ? '4 3' : undefined}
-				strokeWidth={1.5}
+				strokeWidth={isQuiet ? 1 : 1.5}
 				width={box.width}
 				x={box.x}
 				y={box.y}
@@ -145,8 +136,9 @@ const SelectionMarks: React.FC = () => {
 		const box = ref.kind === 'frame' && frameResize?.id === ref.id ? frameResize.box : boxOfItem(scene, ref);
 		return box != null ? [{ ref, box: scaled(box, zoom) }] : [];
 	});
-	const isManyParts = items.length > 200;
+	const isMany = items.length > 1;
 	const single = selection.length === 1 ? selection[0] : null;
+	const union = isMany ? unionBox(selection.flatMap((ref) => (ref.kind === 'run' ? [] : (boxOfItem(scene, ref) ?? [])))) : null;
 	const group = selectedGroupBox(scene, selection);
 
 	return (
@@ -159,13 +151,10 @@ const SelectionMarks: React.FC = () => {
 				if (ref.kind === 'joint') {
 					return <circle cx={box.x} cy={box.y} fill="none" key={`joint-${ref.id}`} r={6} stroke="var(--color-selection)" strokeWidth={1.5} />;
 				}
-				return isManyParts ? (
-					<rect fill="none" height={box.height} key={`${ref.kind}-${ref.id}`} stroke="var(--color-selection)" strokeWidth={1} width={box.width} x={box.x} y={box.y} />
-				) : (
-					<Ring box={box} key={`${ref.kind}-${ref.id}`} />
-				);
+				return <Ring box={box} isQuiet={isMany || ref.kind === 'frame'} key={`${ref.kind}-${ref.id}`} />;
 			})}
-			{group != null ? <Ring box={scaled(group, zoom)} isDashed /> : null}
+			{group != null ? <Ring box={scaled(group, zoom)} isDashed isQuiet /> : null}
+			{isMany && group == null && union != null ? <Ring box={scaled(union, zoom)} isQuiet /> : null}
 			{single?.kind === 'frame' && gesture == null
 				? frameHandles((items[0] as { box: TBox }).box).map((handle) => (
 						<rect
@@ -194,23 +183,12 @@ function selectedGroupBox(scene: TScene, selection: TItemRef[]): TBox | null {
 	if (tops.size !== 1) {
 		return null;
 	}
-	const boxes = members.flatMap((ref) => boxOfItem(scene, ref) ?? []);
-	const first = boxes[0];
-	if (first == null) {
+	const box = unionBox(members.flatMap((ref) => boxOfItem(scene, ref) ?? []));
+	if (box == null) {
 		return null;
 	}
-	let left = first.x;
-	let top = first.y;
-	let right = first.x + first.width;
-	let bottom = first.y + first.height;
-	for (const box of boxes) {
-		left = Math.min(left, box.x);
-		top = Math.min(top, box.y);
-		right = Math.max(right, box.x + box.width);
-		bottom = Math.max(bottom, box.y + box.height);
-	}
 	const pad = 6 / scene.zoom;
-	return { x: left - pad, y: top - pad, width: right - left + pad * 2, height: bottom - top + pad * 2 };
+	return { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
 }
 
 const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandled: boolean }> = (props) => {
@@ -279,12 +257,18 @@ const Guides: React.FC = () => {
 								<line x1={from} x2={to} y1={at} y2={at} />
 								<line x1={from} x2={from} y1={at - 3} y2={at + 3} />
 								<line x1={to} x2={to} y1={at - 3} y2={at + 3} />
+								<text fill="var(--color-guide)" fontFamily="var(--font-mono)" fontSize={10} stroke="none" textAnchor="middle" x={(from + to) / 2} y={at - 5}>
+									{Math.round(gap.size)}
+								</text>
 							</>
 						) : (
 							<>
 								<line x1={at} x2={at} y1={from} y2={to} />
 								<line x1={at - 3} x2={at + 3} y1={from} y2={from} />
 								<line x1={at - 3} x2={at + 3} y1={to} y2={to} />
+								<text fill="var(--color-guide)" fontFamily="var(--font-mono)" fontSize={10} stroke="none" x={at + 5} y={(from + to) / 2 + 3}>
+									{Math.round(gap.size)}
+								</text>
 							</>
 						)}
 					</g>

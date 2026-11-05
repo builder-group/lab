@@ -40,7 +40,9 @@ export function findArtSource(part: TCore.ProjectPart | { definition: TCore.Part
 		return null;
 	}
 	const preferred = packs.find((pack) => pack.manifest.id === part.origin?.packId);
-	return preferred?.art[path] ?? packs.find((pack) => pack.art[path] != null)?.art[path] ?? null;
+	// A part pinned to the project carries its drawing, for when the pack isn't loaded
+	const pinned = (part.definition as { artSvg?: string | null }).artSvg ?? null;
+	return preferred?.art[path] ?? pinned ?? packs.find((pack) => pack.art[path] != null)?.art[path] ?? null;
 }
 
 export class ArtCache {

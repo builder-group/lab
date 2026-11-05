@@ -341,6 +341,18 @@ test.describe('selection and moving', () => {
 		await page.keyboard.press('Meta+z');
 		expect(Object.keys((await documentOf(page)).placements)).toHaveLength(SYSTEM.length);
 
+		// Alt can come and go during the drag
+		await page.mouse.move(lamp.x, lamp.y);
+		await page.mouse.down();
+		await page.mouse.move(lamp.x, lamp.y + 200, { steps: 5 });
+		await page.keyboard.down('Alt');
+		await expect.poll(async () => Object.keys((await documentOf(page)).placements).length).toBe(SYSTEM.length + 1);
+		await page.keyboard.up('Alt');
+		await expect.poll(async () => Object.keys((await documentOf(page)).placements).length).toBe(SYSTEM.length);
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+		expect((await documentOf(page)).placements['lamp']).toMatchObject({ x: 900, y: 120 });
+
 		await page.mouse.click(lamp.x, lamp.y);
 		await page.evaluate(() => {
 			document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: new DataTransfer(), bubbles: true }));
@@ -476,6 +488,46 @@ test.describe('frames', () => {
 	});
 });
 
+test.describe('notes and checks', () => {
+	test('should write a note with T, edit it and take it away', async ({ page }) => {
+		const canvas = await open(page);
+		await page.keyboard.press('t');
+		const spot = await canvas.screen(100, 100);
+		await page.mouse.click(spot.x, spot.y);
+		await page.getByTestId('note-input').fill('Battery bay');
+		await page.keyboard.press('Enter');
+		const project = await documentOf(page);
+		const [id] = Object.keys(project.notes);
+		expect(project.notes[id as string]?.text).toBe('Battery bay');
+		await expect(page.getByTestId('labels').getByText('Battery bay')).toBeVisible();
+		await page.mouse.click(spot.x + 5, spot.y + 5);
+		await page.mouse.dblclick(spot.x + 5, spot.y + 5);
+		await page.getByTestId('note-input').fill('Bay');
+		await page.keyboard.press('Enter');
+		expect((await documentOf(page)).notes[id as string]?.text).toBe('Bay');
+		await page.keyboard.press('Meta+z');
+		await page.keyboard.press('Meta+z');
+		expect(Object.keys((await documentOf(page)).notes)).toHaveLength(0);
+	});
+
+	test('should pin a check to what it concerns, and open it from the pin', async ({ page }) => {
+		const canvas = await open(page);
+		await canvas.screen(0, 0);
+		// Nothing stops an agent joining ports that don't fit, and that's a problem a check finds
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			hook.run('run.add', { id: 'wrong', canvasId: hook.document().canvases[0]?.id, conductors: [{ a: { placementId: 'bat', portId: 'positive' }, b: { placementId: 'pump', portId: 'in' } }] });
+		});
+		const pin = page.getByTestId('check-pin').first();
+		await expect(pin).toBeVisible();
+		await pin.click();
+		await page.waitForTimeout(100);
+		await expect(page.getByTestId('right-slot')).toContainText('Checks');
+		await page.screenshot({ path: `${SHOTS}/pin-open.png` });
+		expect((await canvasState(page)).selection.length).toBeGreaterThan(0);
+	});
+});
+
 test.describe('camera', () => {
 	test('should pan with a two-finger scroll and Space-drag, and zoom with pinch and Cmd-scroll', async ({ page }) => {
 		const canvas = await open(page);
@@ -511,6 +563,15 @@ test.describe('camera', () => {
 		await page.keyboard.press('Shift+Digit0');
 		await expect.poll(async () => (await canvasState(page)).camera.zoom).toBeCloseTo(1, 2);
 		await expect(page.getByTestId('zoom-level')).toHaveText('100%');
+
+		// Reduce Motion makes every camera move immediate
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await page.keyboard.press('Shift+Digit1');
+		const fitted = (await canvasState(page)).camera.zoom;
+		expect(fitted).not.toBeCloseTo(1, 2);
+		await page.keyboard.press('Shift+Digit0');
+		expect((await canvasState(page)).camera.zoom).toBeCloseTo(1, 2);
+		await page.emulateMedia({ reducedMotion: 'no-preference' });
 
 		await page.keyboard.press('Shift+Digit1');
 		await expect.poll(async () => (await canvasState(page)).camera.zoom, { timeout: 2000 }).not.toBeCloseTo(1, 2);
@@ -548,6 +609,42 @@ test.describe('camera', () => {
 	});
 });
 
+test.describe('simulate', () => {
+	// The readings here are handed in, so this tests how the canvas shows flows and not how the core works them out
+	test('should show current on wires, blown fuses and switches from the analysis flows', async ({ page }) => {
+		const canvas = await open(page);
+		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(600, 220));
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('s');
+		await expect(page.getByTestId('simulate-button')).toContainText('Stop');
+		const runId = Object.keys((await documentOf(page)).runs)[0] as string;
+		await page.evaluate((id) => {
+			const cx = (window as unknown as { __yadoriCanvas: { project: { $analysis: { value: Record<string, unknown>; set: (value: unknown) => void } } } }).__yadoriCanvas;
+			const analysis = cx.project.$analysis.value;
+			cx.project.$analysis.set({
+				...analysis,
+				flows: {
+					runs: [{ runId: id, name: 'current', value: { value: 10, unit: 'A', source: null } }],
+					ports: [],
+					devices: [
+						{ placementId: 'fuse', behaviourType: 'fuse', state: 'blown' },
+						{ placementId: 'lamp', behaviourType: 'load', state: 'off' }
+					]
+				}
+			});
+		}, runId);
+		await expect(page.getByTestId('simulate-values')).toContainText('10 A');
+		await expect(page.getByTestId('device-state').first()).toContainText('blown');
+		await expect(page.locator('.canvas-flow')).toHaveCount(1);
+		await page.screenshot({ path: `${SHOTS}/simulate.png` });
+		await page.getByTestId('load-switch-lamp').click();
+		expect((await documentOf(page)).scenario.on).toEqual(['lamp']);
+		await page.keyboard.press('Meta+z');
+		await page.keyboard.press('s');
+		await expect(page.locator('.canvas-flow')).toHaveCount(0);
+	});
+});
+
 test.describe('canvases and drops', () => {
 	test('should add and switch canvases, each with its own view, with Undo correct', async ({ page }) => {
 		const canvas = await open(page);
@@ -568,8 +665,8 @@ test.describe('canvases and drops', () => {
 		await page.mouse.move(100, 200);
 		await page.evaluate((definition) => {
 			const cx = (window as unknown as { __yadoriCanvas: { shell: { drag: { begin: (e: unknown, p: unknown, d: unknown) => void } } } }).__yadoriCanvas;
-			cx.shell.drag.begin({ clientX: 100, clientY: 200, button: 0, pointerId: 1 }, { type: 'list-part', partId: definition.id }, definition);
-		}, TEST_PARTS.lamp as never);
+			cx.shell.drag.begin({ clientX: 100, clientY: 200, button: 0, pointerId: 1 }, { type: 'list-part', partId: (definition as { id: string }).id }, definition);
+		}, JSON.parse(JSON.stringify(TEST_PARTS.lamp)) as unknown);
 		await page.mouse.move(150, 300, { steps: 4 });
 		await expect(page.getByTestId('drag-ghost')).toBeVisible();
 		await page.mouse.move(target.x, target.y, { steps: 6 });

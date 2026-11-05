@@ -20,7 +20,6 @@ export const Canvas: React.FC = () => {
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const stageRef = React.useRef<HTMLDivElement>(null);
-	const [isHelpOpen, setIsHelpOpen] = React.useState(false);
 	const appearance = useFeatureState(shell.$appearance);
 	const scene = useFeatureState(cx.$scene);
 
@@ -83,11 +82,7 @@ export const Canvas: React.FC = () => {
 		};
 	}, [cx]);
 
-	React.useEffect(() => {
-		return listenForShortcuts(cx, () => {
-			setIsHelpOpen((isOpen) => !isOpen);
-		});
-	}, [cx]);
+	React.useEffect(() => listenForShortcuts(cx), [cx]);
 
 	// Parts that came in, or a new zoom, may need the live drawings set
 	React.useEffect(() => {
@@ -164,12 +159,7 @@ export const Canvas: React.FC = () => {
 			<div onPointerDown={stopPress} onPointerMove={stopPress} onPointerUp={stopPress}>
 				{appearance.rolls === 'tray' ? <RollTray /> : null}
 				<ZoomFloat />
-				<HelpFloat
-					isOpen={isHelpOpen}
-					onToggle={() => {
-						setIsHelpOpen((isOpen) => !isOpen);
-					}}
-				/>
+				<HelpFloat />
 				<NoticePopover />
 			</div>
 			<RollCursor />
@@ -248,9 +238,9 @@ const ZoomFloat: React.FC = () => {
 	);
 };
 
-const HelpFloat: React.FC<{ isOpen: boolean; onToggle: () => void }> = (props) => {
-	const { isOpen, onToggle } = props;
+const HelpFloat: React.FC = () => {
 	const cx = useCanvasCx();
+	const isOpen = useFeatureState(cx.$isHelpOpen);
 	const isSoundOn = useFeatureState(cx.$isSoundOn);
 
 	return (
@@ -260,7 +250,9 @@ const HelpFloat: React.FC<{ isOpen: boolean; onToggle: () => void }> = (props) =
 				aria-label="Shortcuts"
 				className="bg-control shadow-float text-ink-2 hover:text-ink text-ui absolute right-3 bottom-3 grid size-7 place-items-center rounded-md"
 				data-testid="help-button"
-				onClick={onToggle}
+				onClick={() => {
+					cx.$isHelpOpen.set(!isOpen);
+				}}
 				title="Shortcuts (?)"
 				type="button"
 			>

@@ -54,6 +54,52 @@ test('should pan and zoom a large project smoothly', async ({ page }) => {
 	const zooming = await measure('zoom around 0.25', 0.25, 'zoom');
 	await page.screenshot({ path: '.local/e2e/performance.png' });
 
+	// Real pointer events while the rest of the project stays put
+	const dragStats = async (mode: string, selectAll: boolean, zoom: number): Promise<TFrameStats> => {
+		await page.evaluate((wanted) => {
+			const cx = (window as unknown as { __yadoriCanvas: { setCamera: (camera: unknown) => void; select: (refs: unknown[]) => void; selectAll: () => void } }).__yadoriCanvas;
+			cx.select([]);
+			cx.setCamera({ x: 40, y: 40, zoom: wanted });
+		}, zoom);
+		await page.waitForTimeout(500);
+		const box = await page.getByTestId('canvas').boundingBox();
+		const start = { x: (box?.x ?? 0) + 40 + 40 * zoom, y: (box?.y ?? 0) + 40 + 40 * zoom };
+		if (selectAll) {
+			await page.keyboard.press('Meta+a');
+		}
+		await page.mouse.move(start.x, start.y);
+		await page.mouse.down();
+		const recording = page.evaluate(`(${measureFrames.toString()})(2000, () => {})`) as Promise<TFrameStats>;
+		for (let step = 0; step < 90; step++) {
+			const offset = step * 2;
+			await page.mouse.move(start.x + offset, start.y + offset / 2);
+			await page.waitForTimeout(8);
+		}
+		const stats = await recording;
+		const commitMs = await page.evaluate(async () => {
+			const startedAt = performance.now();
+			await new Promise((resolve) => setTimeout(resolve, 0));
+			return performance.now() - startedAt;
+		});
+		const before = Date.now();
+		await page.mouse.up();
+		await page.waitForTimeout(50);
+		console.log(`${mode}: ${JSON.stringify(stats)} commit about ${Date.now() - before - 50} ms (idle ${Math.round(commitMs)})`);
+		await page.keyboard.press('Meta+z');
+		await page.keyboard.press('Escape');
+		return stats;
+	};
+	await dragStats('drag one part at 0.06', false, 0.06);
+	await dragStats('drag one part at 0.25', false, 0.25);
+	await dragStats('drag all at 0.06', true, 0.06);
+
+	const editMs = await page.evaluate(() => {
+		const startedAt = performance.now();
+		window.__yadori.run('placement.move', { id: 'p0000', x: 5, y: 5 });
+		return Math.round(performance.now() - startedAt);
+	});
+	console.log(`one edit with analysis: ${editMs} ms`);
+
 	// Headless and test machines vary, so this guards against collapse. The numbers above are what to read.
 	for (const stats of [fit, mid, close, zooming]) {
 		expect(stats.fps).toBeGreaterThan(30);

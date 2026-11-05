@@ -53,7 +53,7 @@ export function rollLabel(roll: TRoll, left: number | null): string {
 		return 'any';
 	}
 	if (roll.freshLength == null || left == null) {
-		return 'cut';
+		return roll.used > 0 ? `~${formatMetres(roll.used)}` : 'by metre';
 	}
 	return formatMetres(left);
 }

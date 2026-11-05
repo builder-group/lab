@@ -44,7 +44,8 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 		items: [
 			{ keys: '⌘G ⇧⌘G', action: 'Group, ungroup' },
 			{ keys: '⌥⌘G', action: 'Frame the selection' },
-			{ keys: '⌘ click', action: 'Select through a group' }
+			{ keys: '⌘ click', action: 'Select through a group' },
+			{ keys: '↩ ⇧↩', action: 'Into a group or frame, out of it' }
 		]
 	},
 	{
@@ -54,10 +55,21 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 			{ keys: 'S', action: 'Simulate' },
 			{ keys: 'Tab', action: 'Next part' },
 			{ keys: '⌘1 ⌘2', action: 'Parts list, first canvas' },
+			{ keys: '⌘K', action: 'Search the Catalog' },
 			{ keys: '?', action: 'These shortcuts' }
 		]
 	}
 ];
+
+function updateGestureModifiers(cx: CanvasCx, event: KeyboardEvent): boolean {
+	const isModifier = event.key === 'Shift' || event.key === 'Alt' || event.key === 'Meta' || event.key === 'Control';
+	if (!isModifier || cx.gesture == null || cx.lastPointer == null) {
+		return false;
+	}
+	cx.lastPointer = { ...cx.lastPointer, isShift: event.shiftKey, isAlt: event.altKey, isMeta: event.metaKey || event.ctrlKey };
+	cx.gesture.move(cx.lastPointer);
+	return true;
+}
 
 function isTyping(target: EventTarget | null): boolean {
 	const element = target as HTMLElement | null;
@@ -65,7 +77,7 @@ function isTyping(target: EventTarget | null): boolean {
 }
 
 /** Keys for the whole window while a canvas shows. Returns how to stop listening. */
-export function listenForShortcuts(cx: CanvasCx, onToggleHelp: () => void): () => void {
+export function listenForShortcuts(cx: CanvasCx): () => void {
 	const { shell, project } = cx;
 
 	const onKeyDown = (event: KeyboardEvent): void => {
@@ -77,6 +89,11 @@ export function listenForShortcuts(cx: CanvasCx, onToggleHelp: () => void): () =
 		const lower = key.toLowerCase();
 		let isHandled = true;
 
+		// A modifier changes the gesture in progress at once: axis lock, free of the grid, duplicate
+		if (updateGestureModifiers(cx, event)) {
+			return;
+		}
+
 		// Window-wide, also over the parts list
 		if (isMeta && key === '1') {
 			shell.showPartsList();
@@ -87,6 +104,8 @@ export function listenForShortcuts(cx: CanvasCx, onToggleHelp: () => void): () =
 			}
 		} else if (isMeta && key === '\\') {
 			shell.togglePanels();
+		} else if (isMeta && lower === 'k') {
+			shell.requestCatalogSearch();
 		} else if (isMeta && lower === 'z') {
 			if (isShift) {
 				cx.redo();
@@ -144,8 +163,14 @@ export function listenForShortcuts(cx: CanvasCx, onToggleHelp: () => void): () =
 			cx.nudge(key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0, key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0);
 		} else if (key === 'Tab') {
 			cx.selectNext(isShift ? -1 : 1);
+		} else if (key === 'Enter') {
+			if (isShift) {
+				cx.selectOut();
+			} else {
+				cx.selectIn();
+			}
 		} else if (key === '?') {
-			onToggleHelp();
+			cx.$isHelpOpen.set(!cx.$isHelpOpen.value);
 		} else if (lower === 'v') {
 			cx.setTool('select');
 		} else if (lower === 'h') {
@@ -169,6 +194,7 @@ export function listenForShortcuts(cx: CanvasCx, onToggleHelp: () => void): () =
 	};
 
 	const onKeyUp = (event: KeyboardEvent): void => {
+		updateGestureModifiers(cx, event);
 		if (event.key === ' ') {
 			cx.$isSpaceHeld.set(false);
 			if (cx.$gesture.value !== 'pan') {

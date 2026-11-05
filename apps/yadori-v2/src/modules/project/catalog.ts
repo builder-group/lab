@@ -26,3 +26,15 @@ export function catalogParts(packs: TCore.Pack[]): { pack: TCore.Pack; part: TCo
 export function originOf(pack: TCore.Pack): TCore.PartOrigin {
 	return { packId: pack.manifest.id, version: pack.manifest.version };
 }
+
+/**
+ * The copy of a catalog part that goes onto the parts list, with its drawing's text inside it, so the project opens
+ * without its pack. Everything that runs `part.add` for a catalog part goes through this. The field is set only where the
+ * core's definition has it.
+ */
+export function pinnedDefinition(pack: TCore.Pack, definition: TCore.PartDefinition): TCore.PartDefinition {
+	if (!('artSvg' in definition)) {
+		return definition;
+	}
+	return { ...definition, artSvg: definition.art != null ? (pack.art[definition.art] ?? null) : null } as TCore.PartDefinition;
+}
