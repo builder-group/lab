@@ -1,0 +1,61 @@
+{
+	"name": "@lab/yadori-v2",
+	"version": "0.0.1",
+	"private": true,
+	"description": "Local desktop app for designing a van's wiring and plumbing",
+	"keywords": [],
+	"bugs": {
+		"url": "https://github.com/builder-group/lab/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/builder-group/lab.git"
+	},
+	"license": "UNLICENSED",
+	"author": "@bennobuilder",
+	"type": "module",
+	"scripts": {
+		"bindings:check": "out=$(mktemp) && YADORI_CORE_BINDINGS_OUT=$out cargo test -p yadori-core --lib exports_typescript_bindings --quiet && diff $out src/environment/core/core.gen.ts && out=$(mktemp) && YADORI_HOST_BINDINGS_OUT=$out cargo test -p yadori-v2 --lib exports_host_bindings --quiet && diff $out src/environment/specta/bindings.gen.ts",
+		"bindings:write": "YADORI_CORE_BINDINGS_OUT=$PWD/src/environment/core/core.gen.ts cargo test -p yadori-core --lib exports_typescript_bindings --quiet && YADORI_HOST_BINDINGS_OUT=$PWD/src/environment/specta/bindings.gen.ts cargo test -p yadori-v2 --lib exports_host_bindings --quiet",
+		"build": "tauri build",
+		"build:prod": "tauri build --config src-tauri/tauri.prod.conf.json",
+		"clean": "shx rm -rf target && shx rm -rf dist && shx rm -rf .tanstack && shx rm -rf .turbo && shx rm -rf node_modules && shx rm -rf src/environment/core/wasm",
+		"core:build": "sh scripts/build-core-wasm.sh",
+		"install:clean": "pnpm run clean && pnpm install",
+		"lint": "pnpm core:build && eslint .",
+		"start:dev": "tauri dev",
+		"test": "pnpm core:build && vitest run",
+		"test:e2e": "pnpm core:build && playwright test",
+		"test:rust": "cargo test --workspace",
+		"typecheck": "pnpm core:build && tsc --noEmit",
+		"ui:build": "pnpm typecheck && vite build",
+		"ui:start:dev": "pnpm core:build && vite dev",
+		"update:latest": "pnpm update --latest"
+	},
+	"dependencies": {
+		"@tanstack/react-router": "^1.170.46",
+		"@tauri-apps/api": "^2.12.4",
+		"clsx": "^2.1.1",
+		"feature-react": "^0.1.1",
+		"feature-state": "^0.1.1",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"tailwind-merge": "^3.7.0",
+		"tuple-result": "^0.1.0",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@blgc/config": "^0.1.2",
+		"@playwright/test": "^1.60.0",
+		"@tailwindcss/vite": "^4.3.3",
+		"@tanstack/router-plugin": "^1.168.48",
+		"@tauri-apps/cli": "^2.12.4",
+		"@types/node": "^26.6.5",
+		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.1.2",
+		"shx": "^0.4.0",
+		"tailwindcss": "^4.3.3",
+		"vitest": "^5.0.5"
+	}
+}

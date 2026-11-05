@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+@theme {
+	--color-surface: #ffffff;
+	--color-canvas: #f4f4f2;
+	--color-ink: #1c1c1a;
+	--color-ink-muted: #6b6b66;
+	--color-line: #d9d9d4;
+}
+
+html,
+body,
+#root {
+	height: 100%;
+	background: var(--color-surface);
+	color: var(--color-ink);
+}
