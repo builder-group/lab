@@ -21,7 +21,7 @@ test('should open the real app, edit through a command and undo', async ({ page 
 	});
 	expect(result.placed).toEqual(['first']);
 	expect(result.look?.isTrueScale).toBe(true);
-	await expect(page.getByTestId('project-status')).toContainText('1 placed');
+	await expect(page.locator('[data-placement=first]')).toHaveCount(1);
 
 	const canvas = page.getByTestId('canvas');
 	const world = page.getByTestId('canvas-world');
@@ -37,6 +37,6 @@ test('should open the real app, edit through a command and undo', async ({ page 
 		return Object.keys(window.__yadori.document().placements);
 	});
 	expect(undone).toEqual([]);
-	await expect(page.getByTestId('project-status')).toContainText('0 placed');
+	await expect(page.locator('[data-placement=first]')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });

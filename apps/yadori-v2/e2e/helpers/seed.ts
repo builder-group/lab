@@ -106,3 +106,23 @@ export function canvasOn(page: Page): TCanvasPage {
 		}
 	};
 }
+
+/** The document as the app holds it */
+export function documentOf(page: Page): Promise<TCore.Project> {
+	return page.evaluate(() => window.__yadori.document());
+}
+
+export interface TCanvasState {
+	selection: { kind: string; id: string }[];
+	camera: { x: number; y: number; zoom: number };
+	tool: string;
+	gesture: string | null;
+	held: string | null | undefined;
+}
+
+export function canvasState(page: Page): Promise<TCanvasState> {
+	return page.evaluate(() => {
+		const cx = (window as unknown as { __yadoriCanvas: { $selection: { value: unknown }; $camera: { value: unknown }; $tool: { value: unknown }; $gesture: { value: unknown }; $heldMaterial: { value: unknown } } }).__yadoriCanvas;
+		return { selection: cx.$selection.value, camera: cx.$camera.value, tool: cx.$tool.value, gesture: cx.$gesture.value, held: cx.$heldMaterial.value } as TCanvasState;
+	});
+}

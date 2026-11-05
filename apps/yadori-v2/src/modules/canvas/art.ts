@@ -46,7 +46,8 @@ export function findArtSource(part: TCore.ProjectPart | { definition: TCore.Part
 export class ArtCache {
 	private readonly arts = new Map<string, TArt>();
 	private readonly listeners = new Set<(art: TArt) => void>();
-	private readonly pending = new Map<string, Promise<string | null>>();
+	private queue: { art: TArt; size: number; isCoarse: boolean; bucket: string }[] = [];
+	private isWorking = false;
 
 	/** Called when a drawing's raster changes, so images in the document follow */
 	onChange(listener: (art: TArt) => void): () => void {
@@ -76,26 +77,51 @@ export class ArtCache {
 		return art;
 	}
 
-	/** Gives each drawing a raster suiting this zoom. Swaps only once the new raster has decoded, so nothing flashes. */
-	update(zoom: number): void {
+	/**
+	 * Gives each drawing in view a raster suiting this zoom, a drawing at a time and only when the app is idle, so it never
+	 * interrupts a pan. Until then a drawing keeps the raster it has. A swap happens only once the new one has decoded.
+	 */
+	update(zoom: number, visibleKeys: Set<string> | null = null): void {
 		const pixelRatio = window.devicePixelRatio || 1;
+		this.queue = [];
 		for (const art of this.arts.values()) {
+			if (art.url != null && visibleKeys != null && !visibleKeys.has(art.key)) {
+				continue;
+			}
 			const isCoarse = art.width * zoom < DETAIL_MIN_PIXELS;
 			const target = Math.max(art.width, art.height) * zoom * pixelRatio;
 			const size = RASTER_SIZES.find((candidate) => candidate >= target) ?? (RASTER_SIZES.at(-1) as number);
 			const bucket = `${size}${isCoarse ? 'c' : ''}`;
 			if (art.bucket !== bucket) {
-				art.bucket = bucket;
-				void this.raster(art, size, isCoarse, bucket).then((url) => {
-					if (url != null && art.bucket === bucket && art.url !== url) {
-						art.url = url;
-						for (const listener of this.listeners) {
-							listener(art);
-						}
-					}
-				});
+				this.queue.push({ art, size, isCoarse, bucket });
 			}
 		}
+		this.pump();
+	}
+
+	private pump(): void {
+		if (this.isWorking || this.queue.length === 0) {
+			return;
+		}
+		this.isWorking = true;
+		whenIdle(() => {
+			const job = this.queue.shift();
+			if (job == null) {
+				this.isWorking = false;
+				return;
+			}
+			void this.raster(job.art, job.size, job.isCoarse, job.bucket).then((url) => {
+				if (url != null && job.art.url !== url) {
+					job.art.url = url;
+					job.art.bucket = job.bucket;
+					for (const listener of this.listeners) {
+						listener(job.art);
+					}
+				}
+				this.isWorking = false;
+				this.pump();
+			});
+		});
 	}
 
 	private raster(art: TArt, size: number, isCoarse: boolean, bucket: string): Promise<string | null> {
@@ -103,20 +129,20 @@ export class ArtCache {
 		if (known != null) {
 			return Promise.resolve(known);
 		}
-		const pendingKey = `${art.key}@${bucket}`;
-		const running = this.pending.get(pendingKey);
-		if (running != null) {
-			return running;
-		}
-		const started = rasterise(isCoarse ? art.coarseSvg : art.fullSvg, art.width, art.height, size).then((url) => {
-			this.pending.delete(pendingKey);
+		return rasterise(isCoarse ? art.coarseSvg : art.fullSvg, art.width, art.height, size).then((url) => {
 			if (url != null) {
 				art.rasters.set(bucket, url);
 			}
 			return url;
 		});
-		this.pending.set(pendingKey, started);
-		return started;
+	}
+}
+
+function whenIdle(work: () => void): void {
+	if ('requestIdleCallback' in window) {
+		window.requestIdleCallback(work, { timeout: 200 });
+	} else {
+		setTimeout(work, 16);
 	}
 }
 

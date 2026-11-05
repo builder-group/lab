@@ -136,6 +136,7 @@ export function createPointerRouter(cx: CanvasCx) {
 	let pointerId: number | null = null;
 	let lastDownAt = 0;
 	let lastDownScreen: TPoint = { x: 0, y: 0 };
+	let pressCount = 0;
 
 	const infoFrom = (event: { clientX: number; clientY: number; shiftKey: boolean; altKey: boolean; metaKey: boolean; ctrlKey: boolean }): TPointerInfo => {
 		const box = cx.dom.stage?.getBoundingClientRect();
@@ -159,7 +160,17 @@ export function createPointerRouter(cx: CanvasCx) {
 		cx.$jointSnap.set(null);
 	};
 
-	const pressOn = (pointer: TPointerInfo, event: { detail: number }): void => {
+	/** Pointer events don't count clicks, so a quick second press close by is a double-click */
+	const countPress = (pointer: TPointerInfo): number => {
+		const now = performance.now();
+		const isDouble = now - lastDownAt < 350 && Math.hypot(pointer.screen.x - lastDownScreen.x, pointer.screen.y - lastDownScreen.y) < 5;
+		pressCount = isDouble ? pressCount + 1 : 1;
+		lastDownAt = now;
+		lastDownScreen = pointer.screen;
+		return pressCount;
+	};
+
+	const pressOn = (pointer: TPointerInfo, presses: number): void => {
 		const scene = cx.scene;
 		if (scene == null) {
 			return;
@@ -218,15 +229,12 @@ export function createPointerRouter(cx: CanvasCx) {
 		}
 		if (hit?.kind === 'placement' || hit?.kind === 'note') {
 			const ref: TItemRef = { kind: hit.kind, id: hit.id };
-			if (event.detail >= 2 && hit.kind === 'note') {
+			if (presses >= 2 && hit.kind === 'note') {
 				cx.$editing.set({ kind: 'note', id: hit.id });
 				return;
 			}
-			if (event.detail >= 2 && hit.kind === 'placement') {
-				cx.select([ref]);
-				return;
-			}
-			const wasSelected = pressSelect(cx, ref, pointer);
+			// A second press reaches into a group
+			const wasSelected = pressSelect(cx, ref, presses >= 2 ? { ...pointer, isMeta: true } : pointer);
 			start(new MoveGesture(cx, pointer, wasSelected ? ref : null), 'move');
 			return;
 		}
@@ -253,8 +261,7 @@ export function createPointerRouter(cx: CanvasCx) {
 			cx.lastPointer = pointer;
 			pointerId = event.pointerId;
 			target.setPointerCapture(event.pointerId);
-			lastDownAt = performance.now();
-			lastDownScreen = pointer.screen;
+			const presses = countPress(pointer);
 			if (event.button === 1) {
 				start(new PanGesture(cx, pointer), 'pan');
 				return;
@@ -264,7 +271,7 @@ export function createPointerRouter(cx: CanvasCx) {
 			}
 			const frameLabel = (event.target as Element).closest?.('[data-frame-label]')?.getAttribute('data-frame-label');
 			if (frameLabel != null && cx.$tool.value === 'select' && cx.$heldMaterial.value === undefined) {
-				if (event.detail >= 2) {
+				if (presses >= 2) {
 					cx.$editing.set({ kind: 'frame', id: frameLabel });
 					return;
 				}
@@ -273,7 +280,7 @@ export function createPointerRouter(cx: CanvasCx) {
 				start(new MoveGesture(cx, pointer, wasSelected ? ref : null), 'move');
 				return;
 			}
-			pressOn(pointer, event);
+			pressOn(pointer, presses);
 		},
 
 		pointerMove(event: PointerEvent): void {
@@ -321,10 +328,6 @@ export function createPointerRouter(cx: CanvasCx) {
 			finish();
 			pointerId = null;
 			return true;
-		},
-
-		wasRecentPress(): boolean {
-			return performance.now() - lastDownAt < 500 && lastDownScreen.x >= 0;
 		}
 	};
 }

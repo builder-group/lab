@@ -107,6 +107,12 @@ export const Canvas: React.FC = () => {
 			onDragStart={(event) => {
 				event.preventDefault();
 			}}
+			onMouseDown={(event) => {
+				// The stage takes focus itself. Left alone, a press would pull focus from a field that has just opened.
+				if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) {
+					event.preventDefault();
+				}
+			}}
 			onPointerCancel={(event) => {
 				cx.router.pointerUp(event.nativeEvent, event.currentTarget);
 			}}

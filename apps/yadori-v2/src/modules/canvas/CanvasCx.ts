@@ -229,7 +229,26 @@ export class CanvasCx {
 				}
 			}
 		}
-		this.art.update(this.$zoom.value);
+		this.art.update(this.$zoom.value, this.visibleArtKeys());
+	}
+
+	private visibleArtKeys(): Set<string> {
+		const keys = new Set<string>();
+		const scene = this.scene;
+		if (scene == null) {
+			return keys;
+		}
+		const view = this.visibleWorldBox();
+		for (const item of scene.placements) {
+			if (boxesTouch(boxOfPlacement(scene, item), view)) {
+				const part = scene.project.parts[item.placement.partId];
+				const key = part != null ? artKey(part) : null;
+				if (key != null) {
+					keys.add(key);
+				}
+			}
+		}
+		return keys;
 	}
 
 	private updateRolls(): void {
@@ -306,7 +325,7 @@ export class CanvasCx {
 	private settle(): void {
 		this.updateHeaviness();
 		this.drawAt(this.dom.applyCamera(this.$camera.value, true));
-		this.art.update(this.$zoom.value);
+		this.art.update(this.$zoom.value, this.visibleArtKeys());
 		this.updateLiveDrawings();
 	}
 
@@ -918,7 +937,7 @@ export class CanvasCx {
 			}
 			const { width, height } = this.$viewport.value;
 			const zone = 28;
-			const speed = (distance: number): number => (distance < zone ? ((zone - distance) / zone) * 14 : 0);
+			const speed = (distance: number): number => (distance < zone ? (Math.min(zone - distance, zone) / zone) * 14 : 0);
 			const dx = speed(pointer.screen.x - 18) - speed(width - pointer.screen.x);
 			const dy = speed(pointer.screen.y - 18) - speed(height - pointer.screen.y);
 			if ((dx !== 0 || dy !== 0) && this.$gesture.value !== 'pan') {
