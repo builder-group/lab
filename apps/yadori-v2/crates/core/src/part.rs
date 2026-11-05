@@ -32,6 +32,9 @@ pub struct PartDefinition {
     pub material: Option<Material>,
     /// Per `unit`
     pub price: Option<Price>,
+    /// Dated observations, holding only what was recorded. The app itself never fetches prices.
+    #[serde(default)]
+    pub price_history: Vec<PriceObservation>,
     #[serde(default)]
     pub sources: BTreeMap<SourceId, Source>,
 }
@@ -149,6 +152,19 @@ pub struct Price {
     pub currency: CurrencyCode,
     pub date: Option<String>,
     pub link: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct PriceObservation {
+    #[specta(type = specta_typescript::Number)]
+    pub amount: f64,
+    pub currency: CurrencyCode,
+    pub date: String,
+    pub seller: Option<String>,
+    pub link: Option<String>,
+    /// Who recorded it, a person or an agent
+    pub recorded_by: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]

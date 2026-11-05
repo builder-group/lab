@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { validatePart, type TCore } from '@/environment/core';
 import { CommandFailure, defineCommand, ok, omit, requireEntry, requireFree } from './command';
-import { SId, SMoney, SNonNegative, SPartDefinition, SPartOrigin, SPurchaseStatus } from './schemas';
+import { SId, SMoney, SNonNegative, SPartDefinition, SPartOrigin, SPriceObservation, SPurchaseStatus } from './schemas';
 
 function requireWholeForPieces(part: TCore.PartDefinition, extraQuantity: number): void {
 	if (part.unit === 'piece' && !Number.isInteger(extraQuantity)) {
@@ -37,6 +37,16 @@ export const partCommands = [
 				throw new CommandFailure('conflict', `Part \`${id}\` is still in use`);
 			}
 			return ok({ ...project, parts: omit(project.parts, id) });
+		}
+	),
+	defineCommand(
+		'part.addPriceObservation',
+		'Record a dated price seen for a part. Observations keep what was recorded and never overwrite each other.',
+		z.strictObject({ id: SId, observation: SPriceObservation }),
+		(project, { id, observation }) => {
+			const part = requireEntry(project.parts, id, 'Part');
+			const priceHistory = [...(part.definition.priceHistory ?? []), observation];
+			return ok({ ...project, parts: { ...project.parts, [id]: { ...part, definition: { ...part.definition, priceHistory } } } });
 		}
 	),
 	defineCommand(

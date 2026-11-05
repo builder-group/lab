@@ -103,6 +103,16 @@ describe('the parts list and placing', () => {
 		expect(project.parts['battery']?.definition.referenceImage).toContain('data:image/png');
 	});
 
+	it('should add dated price observations without touching the catalog price', () => {
+		const observation = { amount: 19.5, currency: 'EUR', date: '2026-11-01', seller: 'A shop' };
+		const project = edit(projectWithBatteries(), ['part.addPriceObservation', { id: 'battery', observation }], ['part.addPriceObservation', { id: 'battery', observation }]);
+		const definition = project.parts['battery']?.definition;
+		expect(definition?.priceHistory).toHaveLength(2);
+		expect(definition?.priceHistory?.[0]).toMatchObject({ link: null, recordedBy: null });
+		expect(definition?.price?.amount).toBe(250);
+		expect(failure(project, 'part.addPriceObservation', { id: 'battery', observation: { ...observation, date: 'soon' } }).code).toBe('invalid-input');
+	});
+
 	it('should place a part only when it is on the list', () => {
 		const error = failure(emptyProject(), 'placement.add', { id: 'p', canvasId: CANVAS, partId: 'cable', x: 0, y: 0 });
 		expect(error.code).toBe('not-found');

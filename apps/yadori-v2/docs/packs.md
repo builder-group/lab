@@ -65,6 +65,7 @@ A part is a record with optional sections. Insulation has only a `unit` and a `p
 | `behaviours` | `{ type, facts }`, such as `battery` or `tank`. A type the core doesn't know is kept and reported as `not-verified`. |
 | `material` | For what you draw with: `{ kind, rollLengths, facts }`. `kind` is open, such as `cable` or `hose`. Empty `rollLengths` means cut to any length. |
 | `price` | `{ amount, currency, date, link }`, with a three-letter currency and a `YYYY-MM-DD` date, or null |
+| `priceHistory` | Dated observations: `{ amount, currency, date, seller, link, recordedBy }` |
 | `sources` | By ID: `{ title, link, date, access }`, with `access` being `public`, `registration`, `paid` or `private` |
 
 A material sold by the roll has `unit: "piece"` and its price per roll. A material sold by the metre has `unit: "m"`. When it has `rollLengths`, you buy whole rolls, so its quantity is the metres in the planned rolls.

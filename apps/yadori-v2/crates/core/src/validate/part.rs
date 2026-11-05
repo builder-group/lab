@@ -102,6 +102,13 @@ pub(crate) fn validate_part(definition: &PartDefinition, home: PartHome, path: &
         issues.date(price.date.as_deref(), format!("{path}.price.date"));
     }
 
+    for (index, observation) in definition.price_history.iter().enumerate() {
+        let observation_path = format!("{path}.priceHistory.{index}");
+        issues.non_negative(observation.amount, format!("{observation_path}.amount"));
+        issues.currency(observation.currency.as_str(), format!("{observation_path}.currency"));
+        issues.date(Some(&observation.date), format!("{observation_path}.date"));
+    }
+
     for (id, source) in &definition.sources {
         issues.text(&source.title, format!("{path}.sources.{id}.title"));
         issues.date(source.date.as_deref(), format!("{path}.sources.{id}.date"));

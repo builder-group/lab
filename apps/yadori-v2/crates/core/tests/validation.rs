@@ -136,6 +136,15 @@ fn a_frame_must_be_on_the_placements_canvas() {
 }
 
 #[test]
+fn a_price_observation_needs_a_date_and_a_real_amount() {
+    let mut project = with_battery();
+    project["parts"]["battery"]["definition"]["priceHistory"] = json!([{ "amount": -1, "currency": "EUR", "date": "soon", "seller": null, "link": null, "recordedBy": "agent" }]);
+    let found = codes(&project);
+    assert!(found.contains(&ValidationCode::NegativeValue));
+    assert!(found.contains(&ValidationCode::InvalidDate));
+}
+
+#[test]
 fn a_part_counted_in_pieces_needs_a_whole_extra_quantity() {
     let mut project = with_battery();
     project["parts"]["battery"]["extraQuantity"] = json!(1.5);

@@ -47,6 +47,15 @@ const SSource: z.ZodType<TCore.Source> = z.strictObject({
 	access: z.enum(['public', 'registration', 'paid', 'private'])
 });
 
+export const SPriceObservation: z.ZodType<TCore.PriceObservation> = z.strictObject({
+	amount: SNonNegative,
+	currency: SCurrency,
+	date: SDate,
+	seller: z.string().nullable().default(null),
+	link: z.string().nullable().default(null),
+	recordedBy: z.string().nullable().default(null)
+});
+
 export const SPartDefinition: z.ZodType<TCore.PartDefinition> = z.strictObject({
 	id: SId,
 	name: z.string().min(1),
@@ -63,6 +72,7 @@ export const SPartDefinition: z.ZodType<TCore.PartDefinition> = z.strictObject({
 	behaviours: z.array(z.strictObject({ type: z.string().min(1), facts: SFacts.optional() })).optional(),
 	material: z.strictObject({ kind: z.string().min(1), rollLengths: z.array(SPositive).optional(), facts: SFacts.optional() }).nullable(),
 	price: z.strictObject({ amount: SNonNegative, currency: SCurrency, date: SDate.nullable(), link: z.string().nullable() }).nullable(),
+	priceHistory: z.array(SPriceObservation).optional(),
 	sources: z.record(z.string(), SSource).optional()
 });
 

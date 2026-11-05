@@ -318,6 +318,8 @@ export type PartDefinition = {
 	material: Material | null,
 	/**  Per `unit` */
 	price: Price | null,
+	/**  Dated observations, holding only what was recorded. The app itself never fetches prices. */
+	priceHistory?: PriceObservation[],
 	sources?: { [key in SourceId]: Source },
 };
 
@@ -413,6 +415,16 @@ export type Price = {
 	currency: CurrencyCode,
 	date: string | null,
 	link: string | null,
+};
+
+export type PriceObservation = {
+	amount: number,
+	currency: CurrencyCode,
+	date: string,
+	seller: string | null,
+	link: string | null,
+	/**  Who recorded it, a person or an agent */
+	recordedBy: string | null,
 };
 
 export type Project = {
