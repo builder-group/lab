@@ -63,12 +63,34 @@ test('should pan and zoom a large project smoothly', async ({ page }) => {
 		}, zoom);
 		await page.waitForTimeout(500);
 		const box = await page.getByTestId('canvas').boundingBox();
-		const start = { x: (box?.x ?? 0) + 40 + 40 * zoom, y: (box?.y ?? 0) + 40 + 40 * zoom };
+		// The biggest parts first, pressed away from the top-right corner where a check pin sits, until a press takes a part and not a wire
+		const parts = await page.evaluate(() => {
+			const cx = (window as unknown as { __yadoriCanvas: { scene: { placements: { id: string; placement: { x: number; y: number }; shape: { width: number; height: number } }[] } } }).__yadoriCanvas;
+			return [...cx.scene.placements]
+				.sort((a, c) => c.shape.width * c.shape.height - a.shape.width * a.shape.height)
+				.slice(0, 40)
+				.map((item) => ({ id: item.id, x: item.placement.x + item.shape.width * 0.25, y: item.placement.y + item.shape.height * 0.75, startX: item.placement.x }));
+		});
 		if (selectAll) {
 			await page.keyboard.press('Meta+a');
 		}
-		await page.mouse.move(start.x, start.y);
-		await page.mouse.down();
+		let part = parts[0] as (typeof parts)[number];
+		let start = { x: 0, y: 0 };
+		for (const candidate of parts) {
+			part = candidate;
+			start = { x: (box?.x ?? 0) + 40 + part.x * zoom, y: (box?.y ?? 0) + 40 + part.y * zoom };
+			await page.mouse.move(start.x, start.y);
+			await page.mouse.down();
+			const gesture = await page.evaluate(() => (window as unknown as { __yadoriCanvas: { $gesture: { value: string } } }).__yadoriCanvas.$gesture.value);
+			if (gesture === 'move') {
+				break;
+			}
+			await page.mouse.up();
+			if (selectAll) {
+				await page.keyboard.press('Meta+a');
+			}
+			await page.waitForTimeout(400);
+		}
 		const recording = page.evaluate(`(${measureFrames.toString()})(2000, () => {})`) as Promise<TFrameStats>;
 		for (let step = 0; step < 90; step++) {
 			const offset = step * 2;
@@ -84,6 +106,8 @@ test('should pan and zoom a large project smoothly', async ({ page }) => {
 		const before = Date.now();
 		await page.mouse.up();
 		await page.waitForTimeout(50);
+		const moved = await page.evaluate((id) => window.__yadori.document().placements[id]?.x, part.id);
+		expect(moved).not.toBe(part.startX);
 		console.log(`${mode}: ${JSON.stringify(stats)} commit about ${Date.now() - before - 50} ms (idle ${Math.round(commitMs)})`);
 		await page.keyboard.press('Meta+z');
 		await page.keyboard.press('Escape');

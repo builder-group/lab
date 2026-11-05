@@ -49,13 +49,13 @@ export const LabelsLayer: React.FC = () => {
 
 function useLabel(key: string, x: number, y: number, worldWidth: number | null, minPixels: number): (element: HTMLElement | null) => void {
 	const cx = useCanvasCx();
-	const entry = React.useRef<TLabelEntry | null>(null);
+	const entryRef = React.useRef<TLabelEntry | null>(null);
 	const elementRef = React.useRef<HTMLElement | null>(null);
 
 	React.useLayoutEffect(() => {
 		if (elementRef.current != null) {
-			entry.current = { element: elementRef.current, x, y, worldWidth, minPixels };
-			cx.dom.registerLabel(key, entry.current);
+			entryRef.current = { element: elementRef.current, x, y, worldWidth, minPixels };
+			cx.dom.registerLabel(key, entryRef.current);
 		}
 		return () => {
 			cx.dom.registerLabel(key, null);
@@ -163,11 +163,11 @@ const NewNote: React.FC = () => {
 const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; className?: string; testId: string }> = (props) => {
 	const { initial, isMultiline = false, className, testId } = props;
 	const cx = useCanvasCx();
-	const isDone = React.useRef(false);
+	const isDoneRef = React.useRef(false);
 
 	const finish = (text: string | null): void => {
-		if (!isDone.current) {
-			isDone.current = true;
+		if (!isDoneRef.current) {
+			isDoneRef.current = true;
 			cx.commitEditing(text);
 			cx.dom.stage?.focus({ preventScroll: true });
 		}

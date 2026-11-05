@@ -30,6 +30,7 @@ export class SceneDom {
 	grid: HTMLElement | null = null;
 
 	private readonly labelEntries = new Map<string, TLabelEntry>();
+	private readonly elements = new Map<string, Element>();
 	private lastZoom = -1;
 	/** The camera the drawing is drawn at. The layer's transform makes up the rest. */
 	private anchor: TCamera | null = null;
@@ -174,15 +175,35 @@ export class SceneDom {
 	// MARK: - Items
 
 	placementElement(id: string): SVGGElement | null {
-		return this.world?.querySelector<SVGGElement>(`[data-placement="${CSS.escape(id)}"]`) ?? null;
+		return this.lookUp('placement', id) as SVGGElement | null;
 	}
 
 	runElement(id: string): SVGGElement | null {
-		return this.world?.querySelector<SVGGElement>(`[data-run="${CSS.escape(id)}"]`) ?? null;
+		return this.lookUp('run', id) as SVGGElement | null;
 	}
 
 	frameElement(id: string): SVGRectElement | null {
-		return this.world?.querySelector<SVGRectElement>(`[data-frame="${CSS.escape(id)}"]`) ?? null;
+		return this.lookUp('frame', id) as SVGRectElement | null;
+	}
+
+	/** A drag touches many elements every frame, so they come from an index. React may add or swap them, so a miss rebuilds it. */
+	private lookUp(kind: string, id: string): Element | null {
+		const key = `${kind}:${id}`;
+		const known = this.elements.get(key);
+		if (known?.isConnected === true) {
+			return known;
+		}
+		const world = this.world;
+		if (world == null) {
+			return null;
+		}
+		this.elements.clear();
+		for (const element of world.querySelectorAll('[data-placement],[data-run],[data-frame]')) {
+			const { placement, run, frame } = (element as SVGElement).dataset;
+			const name = placement != null ? `placement:${placement}` : run != null ? `run:${run}` : `frame:${frame ?? ''}`;
+			this.elements.set(name, element);
+		}
+		return this.elements.get(key) ?? null;
 	}
 
 	setPlacement(id: string, placement: TCore.Placement, scene: TScene): void {

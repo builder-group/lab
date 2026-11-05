@@ -303,7 +303,9 @@ export function hitTest(scene: TScene, world: TPoint): THit | null {
 			return { kind: 'joint', id };
 		}
 	}
-	const run = hitRun(scene, world);
+	// Over a part, only a direct hit on a connection counts, so nearby wires don't take the press from the part
+	const placementUnder = hitPlacement(scene, world);
+	const run = hitRun(scene, world, placementUnder != null ? 2 : RUN_HIT_PIXELS);
 	if (run != null) {
 		return run;
 	}
@@ -313,9 +315,8 @@ export function hitTest(scene: TScene, world: TPoint): THit | null {
 			return { kind: 'note', id };
 		}
 	}
-	const placementId = hitPlacement(scene, world);
-	if (placementId != null) {
-		return { kind: 'placement', id: placementId };
+	if (placementUnder != null) {
+		return { kind: 'placement', id: placementUnder };
 	}
 	return hitFrame(scene, world);
 }

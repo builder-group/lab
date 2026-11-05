@@ -426,15 +426,22 @@ export class CanvasCx {
 			if (art == null) {
 				continue;
 			}
-			const element = this.dom.placementElement(item.id);
-			const holder = element?.querySelector<SVGGElement>('[data-live]');
-			if (holder == null) {
-				continue;
-			}
 			const box = boxOfPlacement(scene, item);
 			const isLarge = item.shape.isTrueScale && item.shape.width * scene.zoom >= VECTOR_MIN_PIXELS;
 			const shouldBeLive = isLarge && boxesTouch(box, view);
+			if (!shouldBeLive && !this.livePlacements.has(item.id)) {
+				continue;
+			}
+			const holder = this.dom.placementElement(item.id)?.querySelector<SVGGElement>('[data-live]');
+			if (holder == null) {
+				continue;
+			}
 			const isLive = holder.childElementCount > 0;
+			if (shouldBeLive) {
+				this.livePlacements.add(item.id);
+			} else {
+				this.livePlacements.delete(item.id);
+			}
 			if (shouldBeLive && !isLive) {
 				const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
 				use.setAttribute('href', `#${art.symbolId}`);
@@ -446,10 +453,13 @@ export class CanvasCx {
 				holder.replaceChildren();
 			}
 		}
-		this.$liveSymbols.set([...this.liveArts]);
+		if (this.liveArts.size !== this.$liveSymbols.value.length) {
+			this.$liveSymbols.set([...this.liveArts]);
+		}
 	}
 
 	private readonly liveArts = new Set<string>();
+	private readonly livePlacements = new Set<string>();
 	/** Drawings with a live symbol in the document */
 	readonly $liveSymbols = createState<string[]>([]);
 

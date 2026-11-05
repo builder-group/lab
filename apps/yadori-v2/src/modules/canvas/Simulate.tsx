@@ -96,7 +96,7 @@ export const SimulateValues: React.FC = () => {
 				}
 				return [
 					<div
-						className="bg-error text-micro absolute top-0 left-0 rounded-xs px-1 font-medium text-white"
+						className="bg-error text-micro absolute top-0 left-0 rounded-xs px-1 font-medium [color:white]"
 						data-testid="device-state"
 						key={`${device.placementId}-${device.behaviourType}`}
 						style={{
