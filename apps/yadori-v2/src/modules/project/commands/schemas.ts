@@ -31,6 +31,10 @@ export const SFacts: z.ZodType<Record<string, TCore.Fact<TCore.FactValue>>> = z.
 
 const SLengthFact = sFact(SPositive);
 
+export const SBody = z.strictObject({ width: SLengthFact, height: SLengthFact, depth: SLengthFact });
+export const SPrice = z.strictObject({ amount: SNonNegative, currency: SCurrency, date: SDate.nullable(), link: z.string().nullable() });
+export const SLink = z.strictObject({ title: z.string(), url: z.string() });
+
 const SPort: z.ZodType<TCore.Port> = z.strictObject({
 	id: SId,
 	name: z.string().min(1),
@@ -62,16 +66,16 @@ export const SPartDefinition: z.ZodType<TCore.PartDefinition> = z.strictObject({
 	brand: z.string().nullable(),
 	model: z.string().nullable(),
 	category: z.string().nullable(),
-	links: z.array(z.strictObject({ title: z.string(), url: z.string() })).optional(),
+	links: z.array(SLink).optional(),
 	unit: z.enum(['piece', 'm', 'm2', 'kg']),
-	body: z.strictObject({ width: SLengthFact, height: SLengthFact, depth: SLengthFact }).nullable(),
+	body: SBody.nullable(),
 	art: z.string().nullable(),
 	image: z.string().nullable(),
 	referenceImage: z.string().nullable(),
 	ports: z.array(SPort).optional(),
 	behaviours: z.array(z.strictObject({ type: z.string().min(1), facts: SFacts.optional() })).optional(),
 	material: z.strictObject({ kind: z.string().min(1), rollLengths: z.array(SPositive).optional(), facts: SFacts.optional() }).nullable(),
-	price: z.strictObject({ amount: SNonNegative, currency: SCurrency, date: SDate.nullable(), link: z.string().nullable() }).nullable(),
+	price: SPrice.nullable(),
 	priceHistory: z.array(SPriceObservation).optional(),
 	sources: z.record(z.string(), SSource).optional()
 });

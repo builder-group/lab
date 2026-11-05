@@ -316,4 +316,34 @@ describe('a domain the code has never heard of', () => {
 		expect(severityOf('can-bus-test.compatibility')).toBe('warning');
 		expect(severityOf('core.domain-not-analysed')).toBe('not-verified');
 	});
+
+	describe('part.edit command', () => {
+		it('should change only the fields given, keeping an unset one', () => {
+			const project = edit(projectWithBatteries(), ['part.edit', { id: 'battery', name: 'House battery', category: 'power' }]);
+			const { definition } = project.parts['battery'] as TCore.ProjectPart;
+			expect(definition.name).toBe('House battery');
+			expect(definition.category).toBe('power');
+			expect(definition.brand).toBeNull();
+		});
+
+		it('should clear a price with null and refuse a bad one', () => {
+			const project = edit(projectWithBatteries(), ['part.edit', { id: 'battery', price: null }]);
+			expect(project.parts['battery']?.definition.price).toBeNull();
+			expect(failure(project, 'part.edit', { id: 'battery', price: { amount: -1, currency: 'EUR', date: null, link: null } }).code).toBe('invalid-input');
+		});
+
+		it('should refuse a size that leaves a port outside the body', () => {
+			const fact = (value: number) => ({ value, unit: 'mm', source: null });
+			expect(failure(projectWithBatteries(), 'part.edit', { id: 'battery', body: { width: fact(1), height: fact(1), depth: null } }).code).toBe('invalid-input');
+		});
+	});
+
+	describe('placement.add command', () => {
+		it('should take from what the list still wants, so quantity does not grow', () => {
+			const project = edit(projectWithBatteries(), ['part.setExtraQuantity', { id: 'battery', extraQuantity: 2 }], ['placement.add', { id: 'c', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 }]);
+			expect(project.parts['battery']?.extraQuantity).toBe(1);
+			const next = edit(project, ['placement.add', { id: 'd', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 }], ['placement.add', { id: 'e', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 }]);
+			expect(next.parts['battery']?.extraQuantity).toBe(0);
+		});
+	});
 });
