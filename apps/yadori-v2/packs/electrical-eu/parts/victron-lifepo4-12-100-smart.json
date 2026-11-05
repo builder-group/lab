@@ -1,0 +1,180 @@
+{
+	"id": "electrical-eu/victron-lifepo4-12-100-smart",
+	"name": "Victron LiFePO4 12.8V/100Ah Smart",
+	"brand": "Victron Energy",
+	"model": "LiFePO4 12.8V/100Ah Smart, BAT512110610",
+	"category": "battery",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/batteries/lithium-battery-12-8v"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 321,
+			"unit": "mm",
+			"source": "V-LFP-DD"
+		},
+		"height": {
+			"value": 197,
+			"unit": "mm",
+			"source": "V-LFP-DD"
+		},
+		"depth": {
+			"value": 152,
+			"unit": "mm",
+			"source": "V-LFP-DD"
+		}
+	},
+	"art": "art/lifepo4-smart-100.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/Lithium%20battery%2012%2C8V%20Smart.png",
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-positive",
+			"x": 51,
+			"y": 4,
+			"facts": {
+				"role": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-LFP-DD"
+				},
+				"positionBasis": {
+					"value": "top face, 51 mm from the left end, 27 mm from the front edge; polarity side not stated on the drawing",
+					"unit": null,
+					"source": "V-LFP-DD"
+				},
+				"connection": {
+					"value": "stud M8 threaded insert, 10 Nm",
+					"unit": null,
+					"source": "V-LFP-DD"
+				}
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-negative",
+			"x": 271,
+			"y": 4,
+			"facts": {
+				"role": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-LFP-DD"
+				},
+				"positionBasis": {
+					"value": "top face, 220 mm from the first terminal, 27 mm from the front edge",
+					"unit": null,
+					"source": "V-LFP-DD"
+				},
+				"connection": {
+					"value": "stud M8 threaded insert, 10 Nm",
+					"unit": null,
+					"source": "V-LFP-DD"
+				}
+			}
+		},
+		{
+			"id": "bms",
+			"name": "BMS",
+			"kind": "data",
+			"x": 3,
+			"y": 36,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"connection": {
+					"value": "M8 circular 3-pole cable pair, 50 cm",
+					"unit": null,
+					"source": "V-LFP-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"ratings": {
+					"value": "12.8 V, 100 Ah, 1280 Wh. Discharge max 200 A, recommended up to 100 A. Charge max 200 A, recommended up to 50 A. Charge 14-14.4 V, float 13.5 V. Charge +5 to +50 C, discharge -20 to +50 C. IP22. Needs an external BMS through the M8 circular connector cables",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"mounting": {
+					"value": "Free-standing; may be placed on its side, subject to a datasheet footnote . Tie-down points unknown",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"weight": {
+					"value": "14 kg",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"note": {
+					"value": "The image is the series image, not this capacity",
+					"unit": null,
+					"source": "V-LFP-DS"
+				},
+				"nominalVoltage": {
+					"value": 12.8,
+					"unit": "V",
+					"source": "V-LFP-DS"
+				},
+				"capacity": {
+					"value": 100,
+					"unit": "Ah",
+					"source": "V-LFP-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 662.53,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 662.53,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-LFP-DD": {
+			"title": "Dimension drawing LiFePO4 12.8V/100Ah Smart, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/DimensionDrawing_LiFePO4_12.8V100Ah_Smart.PDF",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-LFP-DS": {
+			"title": "12,8 and 25,6 Volt LiFePO4 batteries Smart datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

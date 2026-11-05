@@ -1,0 +1,19 @@
+{
+	"domains": [
+		{
+			"id": "water",
+			"name": "Water",
+			"analysis": "fluid"
+		}
+	],
+	"kinds": [
+		{
+			"id": "fluid-fresh",
+			"name": "Fresh water",
+			"domain": "water",
+			"connectsTo": [
+				"fluid-fresh"
+			]
+		}
+	]
+}

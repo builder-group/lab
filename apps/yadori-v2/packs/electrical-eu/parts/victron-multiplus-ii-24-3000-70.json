@@ -1,0 +1,419 @@
+{
+	"id": "electrical-eu/victron-multiplus-ii-24-3000-70",
+	"name": "Victron MultiPlus-II 24/3000/70-32",
+	"brand": "Victron Energy",
+	"model": "MultiPlus-II 24/3000/70-32 230V",
+	"category": "inverter-charger",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-II-inverter-charger-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/inverters-chargers/multiplus-ii"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 268,
+			"unit": "mm",
+			"source": "V-MP2-DS"
+		},
+		"height": {
+			"value": 499,
+			"unit": "mm",
+			"source": "V-MP2-DS"
+		},
+		"depth": {
+			"value": 141,
+			"unit": "mm",
+			"source": "V-MP2-DS"
+		}
+	},
+	"art": "art/multiplus-ii-24-3000-70.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/MultiPlus-II_nw.png",
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-positive",
+			"x": 57.62,
+			"y": 463.99016,
+			"facts": {
+				"role": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "H in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-negative",
+			"x": 92.46,
+			"y": 463.99016,
+			"facts": {
+				"role": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "I in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-in",
+			"name": "AC-in",
+			"kind": "ac-power",
+			"x": 206.13666666666666,
+			"y": 458.802556,
+			"facts": {
+				"role": {
+					"value": "in",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "C in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-1",
+			"name": "AC-out-1",
+			"kind": "ac-power",
+			"x": 140.92333333333335,
+			"y": 458.802556,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "A in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-2",
+			"name": "AC-out-2",
+			"kind": "ac-power",
+			"x": 173.53,
+			"y": 458.802556,
+			"facts": {
+				"role": {
+					"value": "out",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "B in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "earth",
+			"x": 39.5,
+			"y": 448.118,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "F in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "stud M6",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "starter",
+			"name": "Starter",
+			"kind": "dc-positive",
+			"x": 177.60583333333332,
+			"y": 476.38532,
+			"facts": {
+				"role": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "G in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "trickle-charge terminal",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ve-bus",
+			"name": "VE.Bus",
+			"kind": "ve-bus",
+			"x": 130.12,
+			"y": 476.38532,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "L in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "2 x RJ45",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal",
+			"x": 193.90916666666666,
+			"y": 476.38532,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "K in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "terminal; short to switch on",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "current-sensor",
+			"name": "Current sensor",
+			"kind": "signal",
+			"x": 206.13666666666666,
+			"y": 476.38532,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "M in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "INT, COM, EXT terminals",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "alarm",
+			"name": "Alarm",
+			"kind": "signal",
+			"x": 218.36416666666668,
+			"y": 476.38532,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "D in the connection overview of the 12 V manual; not dimensioned for this model",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "NO, NC, COM terminals",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"nominalVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"dcInputRange": {
+					"value": "19-33 V",
+					"unit": null,
+					"source": "V-MP2-DS"
+				},
+				"continuousPower25C": {
+					"value": 2400,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"continuousPower40C": {
+					"value": 2200,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"continuousPower65C": {
+					"value": 1700,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"peakPower": {
+					"value": 5500,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"chargeCurrent": {
+					"value": 70,
+					"unit": "A",
+					"source": "V-MP2-DS"
+				},
+				"transferSwitch": {
+					"value": 32,
+					"unit": "A",
+					"source": "V-MP2-DS"
+				},
+				"protection": {
+					"value": "IP22",
+					"unit": null,
+					"source": "V-MP2-DS"
+				},
+				"weight": {
+					"value": 19,
+					"unit": "kg",
+					"source": "V-MP2-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 830,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"V-MP2-DS": {
+			"title": "MultiPlus-II inverter/charger datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-II-inverter-charger-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-MP2-M": {
+			"title": "MultiPlus-II 230V manual, Victron Energy, Rev 14, 07/2026",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

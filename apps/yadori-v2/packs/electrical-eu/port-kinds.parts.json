@@ -1,0 +1,83 @@
+{
+	"domains": [
+		{
+			"id": "ac-power",
+			"name": "AC power",
+			"analysis": "electrical"
+		},
+		{
+			"id": "data",
+			"name": "Communication",
+			"analysis": null
+		},
+		{
+			"id": "dc-power",
+			"name": "DC power",
+			"analysis": "electrical"
+		},
+		{
+			"id": "signal",
+			"name": "Signal wires",
+			"analysis": null
+		}
+	],
+	"kinds": [
+		{
+			"id": "ac-power",
+			"name": "AC power",
+			"domain": "ac-power",
+			"connectsTo": [
+				"ac-power"
+			]
+		},
+		{
+			"id": "data",
+			"name": "Data",
+			"domain": "data",
+			"connectsTo": [
+				"data"
+			]
+		},
+		{
+			"id": "dc-negative",
+			"name": "DC negative",
+			"domain": "dc-power",
+			"connectsTo": [
+				"dc-negative"
+			]
+		},
+		{
+			"id": "dc-positive",
+			"name": "DC positive",
+			"domain": "dc-power",
+			"connectsTo": [
+				"dc-positive"
+			]
+		},
+		{
+			"id": "earth",
+			"name": "Earth",
+			"domain": "dc-power",
+			"connectsTo": [
+				"earth",
+				"dc-negative"
+			]
+		},
+		{
+			"id": "signal",
+			"name": "Signal",
+			"domain": "signal",
+			"connectsTo": [
+				"signal"
+			]
+		},
+		{
+			"id": "ve-bus",
+			"name": "VE.Bus RJ45",
+			"domain": "data",
+			"connectsTo": [
+				"ve-bus"
+			]
+		}
+	]
+}

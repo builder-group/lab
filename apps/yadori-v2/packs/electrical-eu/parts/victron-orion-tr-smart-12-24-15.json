@@ -1,0 +1,230 @@
+{
+	"id": "electrical-eu/victron-orion-tr-smart-12-24-15",
+	"name": "Victron Orion-Tr Smart 12/24-15",
+	"brand": "Victron Energy",
+	"model": "Orion-Tr Smart 12/24-15 isolated",
+	"category": "dc-dc-charger",
+	"links": [
+		{
+			"title": "Manual",
+			"url": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 186,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		},
+		"height": {
+			"value": 130,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		},
+		"depth": {
+			"value": 80,
+			"unit": "mm",
+			"source": "V-ORT-M"
+		}
+	},
+	"art": "art/orion-tr-smart.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-pos",
+			"name": "IN+",
+			"kind": "dc-positive",
+			"x": 75.33,
+			"y": 117.0,
+			"facts": {
+				"role": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		},
+		{
+			"id": "in-neg",
+			"name": "IN-",
+			"kind": "dc-negative",
+			"x": 86.86200000000001,
+			"y": 117.0,
+			"facts": {
+				"role": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		},
+		{
+			"id": "out-neg",
+			"name": "OUT-",
+			"kind": "dc-negative",
+			"x": 99.138,
+			"y": 117.0,
+			"facts": {
+				"role": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		},
+		{
+			"id": "out-pos",
+			"name": "OUT+",
+			"kind": "dc-positive",
+			"x": 110.67,
+			"y": 117.0,
+			"facts": {
+				"role": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, centre block of 4. The drawing does not assign terminals.",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal",
+			"x": 53.94,
+			"y": 117.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"positionBasis": {
+					"value": "Bottom face, left of the block",
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"connection": {
+					"value": "2-pin plug-in terminal",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "converter",
+			"facts": {
+				"inputVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"outputVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "V-ORT-M"
+				},
+				"outputCurrent": {
+					"value": 15,
+					"unit": "A",
+					"source": "V-ORT-M"
+				},
+				"galvanicIsolation": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORT-M"
+				},
+				"wireless": {
+					"value": "built in; no VE.Direct port",
+					"unit": null,
+					"source": "V-ORT-M"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 250,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"V-ORT-M": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual, Victron Energy, Rev 14, 02/2026",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}
