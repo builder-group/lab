@@ -1,0 +1,25 @@
+{
+	"id": "gas-diesel.gas-notice",
+	"type": "domain-notice",
+	"severity": "info",
+	"source": {
+		"title": "StVZO § 60 and DVGW G 607",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"domains": [
+			"gas"
+		],
+		"guideId": "gas"
+	},
+	"wording": {
+		"title": "Gas work needs inspecting",
+		"explanation": "{domains} connections are not checked. Have gas work tested and signed off by a qualified person: a registered vehicle's LPG system needs its G 607 test.",
+		"notVerified": "Not verified."
+	}
+}

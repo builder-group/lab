@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-p-07",
+	"type": "heated-volume-relief",
+	"severity": "warning",
+	"source": {
+		"title": "Truma Combi relief figure 4.5 bar; the relief rule itself is derived",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "check-valves"
+	},
+	"wording": {
+		"title": "Heated water has nowhere to expand",
+		"explanation": "{device} is closed in by a check valve with no relief or safety valve.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

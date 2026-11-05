@@ -1,0 +1,25 @@
+{
+	"id": "water-eu.wat-m-02",
+	"type": "mains-needs",
+	"severity": "error",
+	"source": {
+		"title": "Truma Combi (E) installation instructions, CP plus ready edition",
+		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-mo",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"valveTypes": [
+			"reducer"
+		],
+		"guideId": "worst-pressure"
+	},
+	"wording": {
+		"title": "A mains inlet reaches a boiler with no reducer",
+		"explanation": "{device} reaches {target} with no pressure reducer on the way.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

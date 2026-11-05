@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-m-18",
+	"type": "accumulator-precharge",
+	"severity": "warning",
+	"source": {
+		"title": "SHURflo accumulator 182 sheet",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "pumps"
+	},
+	"wording": {
+		"title": "An accumulator's pre-charge differs from the pump's restart",
+		"explanation": "{device} is charged to {charge} bar, and the pump restarts at {restart} bar.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

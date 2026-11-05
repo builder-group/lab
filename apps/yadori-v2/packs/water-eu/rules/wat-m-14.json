@@ -1,0 +1,23 @@
+{
+	"id": "water-eu.wat-m-14",
+	"type": "pump-installation",
+	"severity": "warning",
+	"source": {
+		"title": "SHURflo Trail King II manual 911-1038",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "flexible",
+		"guideId": "pumps"
+	},
+	"wording": {
+		"title": "A pump asks for flexible hose at its ports",
+		"explanation": "{device}'s maker asks for at least {minimum} m of flexible hose here, for noise.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

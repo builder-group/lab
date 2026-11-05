@@ -1,0 +1,23 @@
+{
+	"id": "water-eu.wat-m-20",
+	"type": "fluid-port-match",
+	"severity": "warning",
+	"source": {
+		"title": "Search-level reports. No maker statement found on mating across brands",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "second-hand",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "system",
+		"guideId": "fittings"
+	},
+	"wording": {
+		"title": "A push-fit crosses brands",
+		"explanation": "{port} is {a} and the hose is {b}, and no maker says these mate.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

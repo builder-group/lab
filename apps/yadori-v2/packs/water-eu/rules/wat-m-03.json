@@ -1,0 +1,23 @@
+{
+	"id": "water-eu.wat-m-03",
+	"type": "pressure-limit",
+	"severity": "warning",
+	"source": {
+		"title": "John Guest system data and Truma line requirements",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"scope": "all",
+		"guideId": "worst-pressure"
+	},
+	"wording": {
+		"title": "The pressure can exceed a part's rating",
+		"explanation": "{source} can reach {pressure} bar at {device}, above its {limit} bar rating at this temperature.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

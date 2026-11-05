@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-materials",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "KTW-BWGL and the maker",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Whether wetted parts are approved for drinking water, when the document names nothing",
+		"standard": "KTW-BWGL and the maker",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Whether wetted parts are approved for drinking water, when the document names nothing",
+		"explanation": "Whether wetted parts are approved for drinking water, when the document names nothing",
+		"notVerified": "Whether wetted parts are approved for drinking water, when the document names nothing"
+	}
+}

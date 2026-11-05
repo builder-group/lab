@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-hygiene",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "TrinkwV and DVGW W 291 guidance",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Flushing, stagnation and disinfection",
+		"standard": "TrinkwV and DVGW W 291 guidance",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Flushing, stagnation and disinfection",
+		"explanation": "Flushing, stagnation and disinfection",
+		"notVerified": "Flushing, stagnation and disinfection"
+	}
+}

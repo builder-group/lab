@@ -1,0 +1,23 @@
+{
+	"id": "water-eu.wat-s-03",
+	"type": "potable-hose",
+	"severity": "warning",
+	"source": {
+		"title": "TrinkwV § 13 and KTW-BWGL status",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"test": "certificate",
+		"guideId": "potable"
+	},
+	"wording": {
+		"title": "A hose on drinking water names no certificate",
+		"explanation": "{device} names no drinking water certificate on its document.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

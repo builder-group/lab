@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-din2001",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "DIN 2001-2 section 7.4 (paid, not read)",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Vehicle installation details and marking",
+		"standard": "DIN 2001-2 section 7.4 (paid, not read)",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Vehicle installation details and marking",
+		"explanation": "Vehicle installation details and marking",
+		"notVerified": "Vehicle installation details and marking"
+	}
+}

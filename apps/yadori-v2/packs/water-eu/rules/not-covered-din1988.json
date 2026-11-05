@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.not-covered-din1988",
+	"type": "not-covered",
+	"severity": "info",
+	"source": {
+		"title": "DIN 1988-300 table 2 (paid, not read)",
+		"link": null,
+		"date": null,
+		"access": "paid",
+		"reading": "not-read",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"what": "Tap flow and flow pressure, so flow at each tap",
+		"standard": "DIN 1988-300 table 2 (paid, not read)",
+		"domain": "water"
+	},
+	"wording": {
+		"title": "Tap flow and flow pressure, so flow at each tap",
+		"explanation": "Tap flow and flow pressure, so flow at each tap",
+		"notVerified": "Tap flow and flow pressure, so flow at each tap"
+	}
+}

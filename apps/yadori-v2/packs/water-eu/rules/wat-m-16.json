@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-m-16",
+	"type": "pump-liquid-temperature",
+	"severity": "warning",
+	"source": {
+		"title": "SHURflo Trail King 7 product sheet 2095-204-112, August 2001",
+		"link": "https://shurflo.eu/wp-content/uploads/2023/03/shurflo2095_204_412.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "pumps"
+	},
+	"wording": {
+		"title": "Hot water can reach a pump",
+		"explanation": "{device} can see {temperature} °C water, above its {limit} °C limit.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

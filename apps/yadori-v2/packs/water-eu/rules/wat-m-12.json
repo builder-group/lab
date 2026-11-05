@@ -1,0 +1,23 @@
+{
+	"id": "water-eu.wat-m-12",
+	"type": "pump-installation",
+	"severity": "warning",
+	"source": {
+		"title": "SHURflo Trail King II manual 911-1038",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"test": "strainer",
+		"guideId": "pumps"
+	},
+	"wording": {
+		"title": "A pump asks for a strainer before it",
+		"explanation": "{device} has no filter between it and the tank, and its maker asks for one.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

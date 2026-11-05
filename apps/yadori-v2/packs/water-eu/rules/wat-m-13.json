@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-m-13",
+	"type": "pump-min-bore",
+	"severity": "warning",
+	"source": {
+		"title": "SHURflo Trail King II manual 911-1038",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "pumps"
+	},
+	"wording": {
+		"title": "The hose at a pump is narrower than its maker asks",
+		"explanation": "{device} asks for {minimum} mm inner bore, and this hose has {bore} mm.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

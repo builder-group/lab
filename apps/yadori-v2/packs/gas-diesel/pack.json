@@ -1,0 +1,11 @@
+{
+	"format": "yadori.pack/1",
+	"id": "gas-diesel",
+	"version": "0.1.0",
+	"name": "Gas, diesel, air and exhaust",
+	"licence": "UNLICENSED",
+	"requires": [
+		"electrical-eu",
+		"water-eu"
+	]
+}

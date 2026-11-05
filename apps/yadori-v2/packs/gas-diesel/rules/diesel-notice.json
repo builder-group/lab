@@ -1,0 +1,27 @@
+{
+	"id": "gas-diesel.diesel-notice",
+	"type": "domain-notice",
+	"severity": "info",
+	"source": {
+		"title": "StVZO and the heater maker's installation manual",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read-part",
+		"kind": "law"
+	},
+	"table": null,
+	"params": {
+		"domains": [
+			"diesel",
+			"exhaust",
+			"air"
+		],
+		"guideId": "gas"
+	},
+	"wording": {
+		"title": "Fuel and exhaust connections are not checked",
+		"explanation": "{domains} connections are not checked. Follow the heater maker's manual and have a qualified person check the installation.",
+		"notVerified": "Not verified."
+	}
+}

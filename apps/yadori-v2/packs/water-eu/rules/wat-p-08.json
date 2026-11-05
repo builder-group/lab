@@ -1,0 +1,22 @@
+{
+	"id": "water-eu.wat-p-08",
+	"type": "tank-mass",
+	"severity": "info",
+	"source": {
+		"title": "Yadori, derived from gravity and the research on drains",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "tanks"
+	},
+	"wording": {
+		"title": "Mass of a full tank",
+		"explanation": "{device} holds about {mass} kg of water when full.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}
