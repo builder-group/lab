@@ -57,6 +57,7 @@ A part is a record with optional sections. This gives a part features by composi
 - `behaviours`: a list of `{ type, facts }` such as `battery`, `load`, `fuse`, `breaker`, `switch`, `busbar`, `converter`, `inverter-charger`, `solar-panel`, `mppt`, `shunt`, `pump`, `tank`, `valve`, `filter`, `outlet`, `boiler`, `manifold`, `fitting`. A behaviour type the core does not know survives loading and saving but is not analysed, and is reported as not verified.
 - `material`: for what you draw with: `kind` (`cable | hose | ...`), roll lengths, and facts such as cross-section or inner diameter.
 - `price`: amount, currency, date, link.
+- `priceHistory`: dated observations of `{ amount, currency, date, seller, link, recordedBy }`. It holds only what was recorded. Agents and people add to it through a normal command, and the app itself never fetches prices, so it stays offline.
 - `facts` hold `{ value, unit, source }`, or `null` when unknown. `sources` holds each source's title, link, date and access level.
 
 ## Packs
