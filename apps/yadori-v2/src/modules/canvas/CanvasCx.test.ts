@@ -1,32 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { cameraTransform, CanvasCx } from './CanvasCx';
+import { fitted, niceStep, screenToWorld, worldToScreen, zoomedAt } from './camera';
 
-describe('CanvasCx class', () => {
-	it('should pan by screen pixels', () => {
-		const cx = new CanvasCx();
-		const { x, y } = cx.$camera.value;
-		cx.panBy(10, -5);
-		expect(cx.$camera.value.x).toBe(x + 10);
-		expect(cx.$camera.value.y).toBe(y - 5);
+describe('the camera', () => {
+	it('should keep the point under the cursor where it is when zooming', () => {
+		const camera = { x: 40, y: 40, zoom: 0.25 };
+		const before = screenToWorld(camera, { x: 200, y: 120 });
+		const after = zoomedAt(camera, { x: 200, y: 120 }, 2);
+		expect(worldToScreen(after, before).x).toBeCloseTo(200);
+		expect(worldToScreen(after, before).y).toBeCloseTo(120);
 	});
 
-	it('should keep the point under the cursor when zooming', () => {
-		const cx = new CanvasCx();
-		const worldUnderCursor = () => (300 - cx.$camera.value.x) / cx.$camera.value.zoom;
-		const before = worldUnderCursor();
-		cx.zoomAt(300, 200, 2);
-		expect(worldUnderCursor()).toBeCloseTo(before);
+	it('should frame a box in the middle of a viewport', () => {
+		const camera = fitted({ x: 100, y: 100, width: 1000, height: 500 }, { x: 0, y: 0, width: 500, height: 500 });
+		expect(camera.zoom).toBeCloseTo(0.5);
+		expect(worldToScreen(camera, { x: 600, y: 350 })).toEqual({ x: 250, y: 250 });
 	});
 
-	it('should limit how far it zooms', () => {
-		const cx = new CanvasCx();
-		cx.zoomAt(0, 0, 1e9);
-		expect(cx.$camera.value.zoom).toBe(20);
-		cx.zoomAt(0, 0, 1e-9);
-		expect(cx.$camera.value.zoom).toBe(0.02);
-	});
-
-	it('should describe the camera as an SVG transform', () => {
-		expect(cameraTransform({ x: 1, y: 2, zoom: 3 })).toBe('translate(1 2) scale(3)');
+	it('should pick a round step of at least the wanted width', () => {
+		expect(niceStep(0.5, 56)).toBe(200);
+		expect(niceStep(1, 14)).toBe(20);
 	});
 });

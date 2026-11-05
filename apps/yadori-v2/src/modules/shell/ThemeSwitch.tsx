@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { storeAppearance, THEME_LABELS, type TAppearance, type TScheme, type TTheme } from './appearance';
+import { storeAppearance, THEME_LABELS, type TAppearance, type TRollPlace, type TScheme, type TTheme } from './appearance';
 import { useShellCx } from './ShellProvider';
 
 /** Development only: the three themes in trial, for the owner to judge in the real app */
@@ -43,6 +43,18 @@ export const ThemeSwitch: React.FC = () => {
 				<option value="system">System</option>
 				<option value="light">Light</option>
 				<option value="dark">Dark</option>
+			</select>
+			<select
+				aria-label="Where the rolls live"
+				className="bg-transparent outline-none"
+				data-testid="roll-place-switch"
+				onChange={(event) => {
+					change({ ...appearance, rolls: event.currentTarget.value as TRollPlace });
+				}}
+				value={appearance.rolls}
+			>
+				<option value="tray">Tray</option>
+				<option value="rail">Rail</option>
 			</select>
 		</div>
 	);

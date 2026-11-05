@@ -12,6 +12,7 @@ export interface TYadoriTestHook {
 	document: () => TCore.Project;
 	analysis: () => TCore.Analysis | null;
 	catalog: () => TCore.Pack[];
+	load: (text: string) => boolean;
 }
 
 declare global {
@@ -32,6 +33,10 @@ export function installTestHook(cx: ProjectCx): void {
 		},
 		document: () => cx.$document.value,
 		analysis: () => cx.$analysis.value,
-		catalog: () => cx.$catalog.value
+		catalog: () => cx.$catalog.value,
+		load: (text) => {
+			const [isLoadOk] = cx.load(text, null);
+			return isLoadOk;
+		}
 	};
 }

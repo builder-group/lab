@@ -66,13 +66,15 @@ export const frameCommands = [
 		z.strictObject({
 			id: SId,
 			name: SName.optional(),
+			x: z.number().optional(),
+			y: z.number().optional(),
 			width: SPositive.optional(),
 			height: SPositive.optional(),
 			isRealSize: z.boolean().optional(),
 			groupId: SId.nullable().optional(),
 			parentId: SId.nullable().optional()
 		}),
-		(project, { id, name, width, height, isRealSize, groupId, parentId }) => {
+		(project, { id, name, x, y, width, height, isRealSize, groupId, parentId }) => {
 			const frame = requireEntry(project.frames, id, 'Frame');
 			if (groupId != null) {
 				requireEntry(project.groups, groupId, 'Group');
@@ -80,6 +82,8 @@ export const frameCommands = [
 			const next: TCore.Frame = {
 				...frame,
 				name: name ?? frame.name,
+				x: x ?? frame.x,
+				y: y ?? frame.y,
 				width: width ?? frame.width,
 				height: height ?? frame.height,
 				isRealSize: isRealSize ?? frame.isRealSize,

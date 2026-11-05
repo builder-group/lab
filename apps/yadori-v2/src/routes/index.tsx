@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import type React from 'react';
-import { Canvas, ToolRail } from '@/modules/canvas';
+import { Canvas, CanvasProvider, ToolRail } from '@/modules/canvas';
 import { EmptySlot, Shell, type TShellSlots } from '@/modules/shell';
 
 export const Route = createFileRoute('/')({
@@ -8,7 +8,11 @@ export const Route = createFileRoute('/')({
 });
 
 function RouteComponent() {
-	return <Shell slots={SLOTS} />;
+	return (
+		<CanvasProvider>
+			<Shell slots={SLOTS} />
+		</CanvasProvider>
+	);
 }
 
 const emptySlot = (label: string): React.FC => {

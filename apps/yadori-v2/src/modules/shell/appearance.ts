@@ -2,9 +2,13 @@
 export type TTheme = 'native' | 'grounded' | 'neutral';
 export type TScheme = 'system' | 'light' | 'dark';
 
+/** Where the rolls live: a trial between a floating tray and the tool rail */
+export type TRollPlace = 'tray' | 'rail';
+
 export interface TAppearance {
 	theme: TTheme;
 	scheme: TScheme;
+	rolls: TRollPlace;
 }
 
 export const THEME_LABELS: Record<TTheme, string> = {
@@ -18,9 +22,9 @@ const STORAGE_KEY = 'yadori.appearance';
 export function readAppearance(): TAppearance {
 	try {
 		const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as Partial<TAppearance> | null;
-		return { theme: stored?.theme ?? 'native', scheme: stored?.scheme ?? 'system' };
+		return { theme: stored?.theme ?? 'native', scheme: stored?.scheme ?? 'system', rolls: stored?.rolls ?? 'tray' };
 	} catch {
-		return { theme: 'native', scheme: 'system' };
+		return { theme: 'native', scheme: 'system', rolls: 'tray' };
 	}
 }
 

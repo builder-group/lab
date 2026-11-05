@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { defineCommand, ok, omit, requireEntry, requireFree } from './command';
+import { CommandFailure, defineCommand, ok, omit, requireEntry, requireFree } from './command';
 import { SId, SName } from './schemas';
 
 export const groupCommands = [
@@ -22,6 +22,22 @@ export const groupCommands = [
 		(project, { id, name }) => {
 			const group = requireEntry(project.groups, id, 'Group');
 			return ok({ ...project, groups: { ...project.groups, [id]: { ...group, name } } });
+		}
+	),
+	defineCommand(
+		'group.setParent',
+		'Put a group inside another group, or take it out with null.',
+		z.strictObject({ id: SId, parentId: SId.nullable() }),
+		(project, { id, parentId }) => {
+			const group = requireEntry(project.groups, id, 'Group');
+			let ancestorId = parentId;
+			while (ancestorId != null) {
+				if (ancestorId === id) {
+					throw new CommandFailure('conflict', "A group can't sit inside itself");
+				}
+				ancestorId = requireEntry(project.groups, ancestorId, 'Group').parentId ?? null;
+			}
+			return ok({ ...project, groups: { ...project.groups, [id]: { ...group, parentId } } });
 		}
 	),
 	defineCommand(

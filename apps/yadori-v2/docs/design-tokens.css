@@ -148,6 +148,10 @@
 	--color-ok: #248a3d;
 	--color-not-verified: #5e5e62;
 
+	/* Connections with no hue */
+	--kind-neutral-dark: #292929;
+	--kind-neutral-mid: #747474;
+
 	/* Parts with no drawing */
 	--art-unknown-fill: #fafaf8;
 	--art-plain-fill: #f4f4f2;
@@ -197,6 +201,9 @@
 	--color-warning: #ff9f0a;
 	--color-ok: #32d74b;
 	--color-not-verified: #a8a8ad;
+
+	--kind-neutral-dark: #e4e4e6;
+	--kind-neutral-mid: #9a9a9e;
 
 	--art-unknown-fill: #252527;
 	--art-plain-fill: #2c2c2e;

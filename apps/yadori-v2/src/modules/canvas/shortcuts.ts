@@ -1,0 +1,224 @@
+import type { CanvasCx } from './CanvasCx';
+import { parseClip } from './clipboard';
+
+/** Every shortcut, for the keys and for the list a person can read. Follows Figma and Paper, so nothing needs learning. */
+export const SHORTCUTS: { group: string; items: { keys: string; action: string }[] }[] = [
+	{
+		group: 'Tools',
+		items: [
+			{ keys: 'V', action: 'Select' },
+			{ keys: 'H, or hold Space', action: 'Pan' },
+			{ keys: 'F', action: 'Frame' },
+			{ keys: 'T', action: 'Note' },
+			{ keys: 'R', action: 'Pick up the last roll' },
+			{ keys: 'Esc', action: 'Put the roll down, cancel, deselect' }
+		]
+	},
+	{
+		group: 'View',
+		items: [
+			{ keys: '⇧1', action: 'Zoom to fit' },
+			{ keys: '⇧2', action: 'Zoom to selection' },
+			{ keys: '⇧0 or ⌘0', action: '100%' },
+			{ keys: '⌘+ ⌘−', action: 'Zoom in, out' },
+			{ keys: 'Pinch, ⌘ scroll', action: 'Zoom' },
+			{ keys: '⌘\\', action: 'Hide panels' }
+		]
+	},
+	{
+		group: 'Edit',
+		items: [
+			{ keys: '⌘A', action: 'Select all' },
+			{ keys: '⌘D, ⌥ drag', action: 'Duplicate' },
+			{ keys: '⌘C ⌘X ⌘V', action: 'Copy, cut, paste' },
+			{ keys: '⌘Z ⇧⌘Z', action: 'Undo, redo' },
+			{ keys: 'Arrows, ⇧ arrows', action: 'Nudge 1 mm, 10 mm' },
+			{ keys: '⇧R ⇧⌘R', action: 'Rotate a quarter turn' },
+			{ keys: '⌘ while dragging', action: 'Free of the grid, to 1 mm' },
+			{ keys: '⇧ while dragging', action: 'Keep to one axis' },
+			{ keys: '⌫', action: 'Delete' }
+		]
+	},
+	{
+		group: 'Group and frame',
+		items: [
+			{ keys: '⌘G ⇧⌘G', action: 'Group, ungroup' },
+			{ keys: '⌥⌘G', action: 'Frame the selection' },
+			{ keys: '⌘ click', action: 'Select through a group' }
+		]
+	},
+	{
+		group: 'Yadori',
+		items: [
+			{ keys: 'C', action: 'Checks list' },
+			{ keys: 'S', action: 'Simulate' },
+			{ keys: 'Tab', action: 'Next part' },
+			{ keys: '⌘1 ⌘2', action: 'Parts list, first canvas' },
+			{ keys: '?', action: 'These shortcuts' }
+		]
+	}
+];
+
+function isTyping(target: EventTarget | null): boolean {
+	const element = target as HTMLElement | null;
+	return element != null && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT' || element.isContentEditable);
+}
+
+/** Keys for the whole window while a canvas shows. Returns how to stop listening. */
+export function listenForShortcuts(cx: CanvasCx, onToggleHelp: () => void): () => void {
+	const { shell, project } = cx;
+
+	const onKeyDown = (event: KeyboardEvent): void => {
+		if (isTyping(event.target)) {
+			return;
+		}
+		const isMeta = event.metaKey || event.ctrlKey;
+		const { key, code, shiftKey: isShift, altKey: isAlt } = event;
+		const lower = key.toLowerCase();
+		let isHandled = true;
+
+		// Window-wide, also over the parts list
+		if (isMeta && key === '1') {
+			shell.showPartsList();
+		} else if (isMeta && /^[2-9]$/.test(key)) {
+			const canvas = project.$document.value.canvases[Number(key) - 2];
+			if (canvas != null) {
+				shell.showCanvas(canvas.id);
+			}
+		} else if (isMeta && key === '\\') {
+			shell.togglePanels();
+		} else if (isMeta && lower === 'z') {
+			if (isShift) {
+				cx.redo();
+			} else {
+				cx.undo();
+			}
+		} else if (cx.scene == null) {
+			isHandled = false;
+		} else if (key === ' ') {
+			if (!cx.$isSpaceHeld.value) {
+				cx.$isSpaceHeld.set(true);
+				cx.dom.setCursor('grab');
+			}
+		} else if (key === 'Escape') {
+			if (!cx.router.cancelGesture()) {
+				if (cx.$heldMaterial.value !== undefined) {
+					cx.putRollDown();
+				} else if (cx.$tool.value !== 'select') {
+					cx.setTool('select');
+				} else {
+					cx.select([]);
+				}
+			}
+		} else if (isMeta && lower === 'a') {
+			cx.selectAll();
+		} else if (isMeta && lower === 'd') {
+			cx.duplicateSelection();
+		} else if (isMeta && isAlt && lower === 'g') {
+			cx.frameSelection();
+		} else if (isMeta && lower === 'g') {
+			if (isShift) {
+				cx.ungroupSelection();
+			} else {
+				cx.groupSelection();
+			}
+		} else if (isMeta && (key === '=' || key === '+')) {
+			cx.zoomBy(1.5);
+		} else if (isMeta && key === '-') {
+			cx.zoomBy(1 / 1.5);
+		} else if ((isMeta && key === '0') || (isShift && code === 'Digit0')) {
+			cx.zoomTo100();
+		} else if (isShift && code === 'Digit1') {
+			cx.zoomToFit();
+		} else if (isShift && code === 'Digit2') {
+			cx.zoomToSelection();
+		} else if (isShift && lower === 'r') {
+			cx.rotateSelection(isMeta ? 3 : 1);
+		} else if (isMeta) {
+			// Copy, cut and paste arrive as their own events, also from the native menu
+			isHandled = false;
+		} else if (key === 'Backspace' || key === 'Delete') {
+			cx.deleteSelection();
+		} else if (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown') {
+			const step = isShift ? 10 : 1;
+			cx.nudge(key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0, key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0);
+		} else if (key === 'Tab') {
+			cx.selectNext(isShift ? -1 : 1);
+		} else if (key === '?') {
+			onToggleHelp();
+		} else if (lower === 'v') {
+			cx.setTool('select');
+		} else if (lower === 'h') {
+			cx.setTool('hand');
+		} else if (lower === 'f') {
+			cx.setTool('frame');
+		} else if (lower === 't') {
+			cx.setTool('note');
+		} else if (lower === 'r') {
+			cx.pickUpLastRoll();
+		} else if (lower === 'c') {
+			shell.toggleRight({ kind: 'checks', instanceKey: null });
+		} else if (lower === 's') {
+			shell.toggleSimulate();
+		} else {
+			isHandled = false;
+		}
+		if (isHandled) {
+			event.preventDefault();
+		}
+	};
+
+	const onKeyUp = (event: KeyboardEvent): void => {
+		if (event.key === ' ') {
+			cx.$isSpaceHeld.set(false);
+			if (cx.$gesture.value !== 'pan') {
+				cx.dom.setCursor(cx.$tool.value === 'hand' ? 'grab' : 'default');
+			}
+		}
+	};
+
+	const onCopy = (event: ClipboardEvent): void => {
+		if (isTyping(event.target) || cx.scene == null) {
+			return;
+		}
+		const clip = cx.copySelection();
+		if (clip != null) {
+			event.clipboardData?.setData('text/plain', JSON.stringify(clip));
+			event.preventDefault();
+		}
+	};
+	const onCut = (event: ClipboardEvent): void => {
+		if (isTyping(event.target) || cx.scene == null) {
+			return;
+		}
+		const clip = cx.copySelection();
+		if (clip != null) {
+			event.clipboardData?.setData('text/plain', JSON.stringify(clip));
+			event.preventDefault();
+			cx.deleteSelection();
+		}
+	};
+	const onPaste = (event: ClipboardEvent): void => {
+		if (isTyping(event.target) || cx.scene == null) {
+			return;
+		}
+		const clip = parseClip(event.clipboardData?.getData('text/plain') ?? '');
+		if (clip != null) {
+			cx.paste(clip);
+			event.preventDefault();
+		}
+	};
+
+	window.addEventListener('keydown', onKeyDown);
+	window.addEventListener('keyup', onKeyUp);
+	window.addEventListener('copy', onCopy);
+	window.addEventListener('cut', onCut);
+	window.addEventListener('paste', onPaste);
+	return () => {
+		window.removeEventListener('keydown', onKeyDown);
+		window.removeEventListener('keyup', onKeyUp);
+		window.removeEventListener('copy', onCopy);
+		window.removeEventListener('cut', onCut);
+		window.removeEventListener('paste', onPaste);
+	};
+}
