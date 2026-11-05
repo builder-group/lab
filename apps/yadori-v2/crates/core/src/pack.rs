@@ -73,6 +73,18 @@ pub struct PortKind {
     /// Kinds this one can join. One side listing the other is enough. A kind doesn't connect to itself unless it lists itself.
     #[serde(default)]
     pub connects_to: Vec<PortKindId>,
+    /// Hue in degrees. The app derives every colour from it, so any pack keeps its contrast and looks like one family.
+    #[serde(default)]
+    pub hue: Option<u16>,
+    /// `dark` or `mid`, for a kind drawn with no hue, such as a negative
+    #[serde(default)]
+    pub neutral: Option<String>,
+    /// `solid`, `dash`, `hollow` or `multi`. Solid when left out.
+    #[serde(default)]
+    pub pattern: Option<String>,
+    /// The name of a small glyph for this kind
+    #[serde(default)]
+    pub icon: Option<String>,
 }
 
 /// `tables/*.json`

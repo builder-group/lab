@@ -137,6 +137,9 @@ pub struct Frame {
     /// Drawn distances inside this frame mean real distances
     pub is_real_size: bool,
     pub group_id: Option<GroupId>,
+    /// The frame this one sits in. Frames nest.
+    #[serde(default)]
+    pub parent_id: Option<FrameId>,
 }
 
 /// Membership lives on the placements and frames, so it has one source of truth
@@ -144,6 +147,9 @@ pub struct Frame {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Group {
     pub name: String,
+    /// The group this one sits in. Groups nest.
+    #[serde(default)]
+    pub parent_id: Option<GroupId>,
 }
 
 /// One physical cable or hose
@@ -168,7 +174,8 @@ pub struct Point {
     pub y: Millimetres,
 }
 
-/// `metres` is null when nothing says how long the run really is, such as a route outside a real-size frame
+/// `metres` is null when nothing says how long the run is, such as a connection with no route yet. A `drawn` length is
+/// measured on the canvas and always an estimate: length-based checks use only a `confirmed` one.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RunLength {

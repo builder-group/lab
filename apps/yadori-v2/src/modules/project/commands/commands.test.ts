@@ -164,32 +164,28 @@ describe('canvases', () => {
 });
 
 describe('runs and lengths', () => {
-	const realFrame = { id: 'bay', canvasId: CANVAS, name: 'Bay', x: -10, y: -10, width: 5000, height: 1000, isRealSize: true };
 	const route = [
 		{ x: 0, y: 0 },
 		{ x: 3000, y: 0 }
 	];
 
-	it('should start undecided, with the length drawn inside a real-size frame', () => {
-		const project = edit(projectWithBatteries(), ['frame.add', realFrame], ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+	it('should start undecided, with the length drawn as an estimate at once', () => {
+		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
 		expect(project.runs['r']?.materialId).toBeNull();
 		expect(project.runs['r']?.length).toEqual({ metres: 3, status: 'drawn' });
 	});
 
-	it('should leave the length unknown outside a real-size frame', () => {
-		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
-		expect(project.runs['r']?.length.metres).toBeNull();
+	it('should leave the length unknown with no route to measure', () => {
+		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, conductors: [POSITIVES] }]);
+		expect(project.runs['r']?.length).toEqual({ metres: null, status: 'drawn' });
 	});
 
-	it('should follow the frame while drawn and keep a confirmed length', () => {
-		const drawn = edit(projectWithBatteries(), ['frame.add', realFrame], ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
-		const notReal = edit(drawn, ['frame.update', { id: 'bay', isRealSize: false }]);
-		expect(notReal.runs['r']?.length.metres).toBeNull();
-
-		const confirmed = edit(drawn, ['run.confirmLength', { id: 'r', metres: 4.2 }], ['frame.remove', { id: 'bay' }]);
+	it('should keep a confirmed length when the route changes, and go back to the drawn one', () => {
+		const drawn = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		const confirmed = edit(drawn, ['run.confirmLength', { id: 'r', metres: 4.2 }], ['run.setRoute', { id: 'r', route: [{ x: 0, y: 0 }, { x: 1000, y: 0 }] }]);
 		expect(confirmed.runs['r']?.length).toEqual({ metres: 4.2, status: 'confirmed' });
 		const back = edit(confirmed, ['run.unconfirmLength', { id: 'r' }]);
-		expect(back.runs['r']?.length).toEqual({ metres: null, status: 'drawn' });
+		expect(back.runs['r']?.length).toEqual({ metres: 1, status: 'drawn' });
 	});
 
 	it('should accept only a material as a run material', () => {

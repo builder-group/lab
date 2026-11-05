@@ -152,6 +152,8 @@ export type Frame = {
 	/**  Drawn distances inside this frame mean real distances */
 	isRealSize: boolean,
 	groupId: GroupId | null,
+	/**  The frame this one sits in. Frames nest. */
+	parentId?: FrameId | null,
 };
 
 export type FrameId = string;
@@ -159,6 +161,8 @@ export type FrameId = string;
 /**  Membership lives on the placements and frames, so it has one source of truth */
 export type Group = {
 	name: string,
+	/**  The group this one sits in. Groups nest. */
+	parentId?: GroupId | null,
 };
 
 export type GroupId = string;
@@ -395,6 +399,14 @@ export type PortKind = {
 	domain: DomainId,
 	/**  Kinds this one can join. One side listing the other is enough. A kind doesn't connect to itself unless it lists itself. */
 	connectsTo?: PortKindId[],
+	/**  Hue in degrees. The app derives every colour from it, so any pack keeps its contrast and looks like one family. */
+	hue?: number | null,
+	/**  `dark` or `mid`, for a kind drawn with no hue, such as a negative */
+	neutral?: string | null,
+	/**  `solid`, `dash`, `hollow` or `multi`. Solid when left out. */
+	pattern?: string | null,
+	/**  The name of a small glyph for this kind */
+	icon?: string | null,
 };
 
 export type PortKindId = string;
@@ -509,7 +521,10 @@ export type Run = {
 
 export type RunId = string;
 
-/**  `metres` is null when nothing says how long the run really is, such as a route outside a real-size frame */
+/**
+ *  `metres` is null when nothing says how long the run is, such as a connection with no route yet. A `drawn` length is
+ *  measured on the canvas and always an estimate: length-based checks use only a `confirmed` one.
+ */
 export type RunLength = {
 	metres: Metres | null,
 	status: LengthStatus,
