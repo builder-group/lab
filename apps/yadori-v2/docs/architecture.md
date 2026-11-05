@@ -33,7 +33,16 @@ Coordinates are millimetres everywhere. One canvas unit is one millimetre.
 
 ### Unknowns
 
-Every fact can be unknown, and unknown is never a default number. A part with unknown size is drawn in a clearly different placeholder style and never passes as real scale. Totals say when they are incomplete. Length-based checks answer "not verified" until a length is confirmed, even though the drawn length is used for the materials estimate.
+Every fact can be unknown, and unknown is never a default number. A part's look says how much is known, derived from its data:
+
+| Known | Canvas shows | Scale |
+| --- | --- | --- |
+| Drawing and size | The SVG at true size | True |
+| Size, no drawing | A plain box at true size with the name, plus the image inside if there is one | True |
+| Image, no size | A dashed box of a fixed marked size with the image inside and "size unknown" | Not real |
+| Neither | A dashed box of a fixed marked size with the name and "size unknown" | Not real |
+
+A dashed box never passes as real scale, and any measurement touching it is not verified. A part can keep a `referenceImage`, the photo its drawing was made from, shown beside the drawing in the right panel so it can be compared. Images are stored with the part: a person's own images are embedded in the project file, and a pack's parts store a link. Totals say when they are incomplete. Length-based checks answer "not verified" until a length is confirmed, even though the drawn length is used for the materials estimate.
 
 ## Part definitions
 
