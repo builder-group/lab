@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { openManyFindings } from './helpers/many-findings';
 
@@ -202,6 +203,41 @@ test.describe('Esc', () => {
 		await page.keyboard.press('Escape');
 		await expect(panel).toBeVisible();
 		await expect(panel.locator(`[data-instance-key="${String(key)}"] [data-testid="check-detail"]`)).toBeVisible();
+	});
+});
+
+test.describe('opening a project', () => {
+	test.use({ viewport: WIDTH });
+
+	test('should frame all of it, whatever the empty one showed before', async ({ page }) => {
+		await page.goto('/');
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+		await page.evaluate((text) => {
+			localStorage.setItem('yadori.project', text);
+		}, readFileSync('fixtures/example-van.yadori', 'utf8'));
+		await page.keyboard.press('ControlOrMeta+o');
+		await expect.poll(() => page.evaluate(() => Object.keys(window.__yadori.document().placements).length)).toBeGreaterThan(0);
+		// Once the panels that come with it have their room
+		await page.waitForTimeout(300);
+		const opened = await page.evaluate(() => window.__yadoriCanvas.$camera.value);
+		await page.keyboard.press('Shift+Digit1');
+		await page.waitForTimeout(500);
+		expect(await page.evaluate(() => window.__yadoriCanvas.$camera.value)).toEqual(opened);
+	});
+
+	test('should leave alone where someone goes straight after', async ({ page }) => {
+		await page.goto('/');
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+		const camera = { x: 10, y: 20, zoom: 1 };
+		await page.evaluate(
+			([text, there]) => {
+				window.__yadori.load(text as string, null);
+				window.__yadoriCanvas.setCamera(there as typeof camera);
+			},
+			[readFileSync('fixtures/example-van.yadori', 'utf8'), camera] as const
+		);
+		await page.waitForTimeout(200);
+		expect(await page.evaluate(() => window.__yadoriCanvas.$camera.value)).toEqual(camera);
 	});
 });
 

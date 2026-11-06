@@ -261,6 +261,7 @@ export class CanvasCx {
 			}),
 			this.project.$openings.listen(() => {
 				this.shell.restartUnfolding(unfoldOnOpening(this.project.$document.value));
+				this.frameOpened();
 			}),
 			this.project.$catalog.listen(() => {
 				this.rebuild();
@@ -472,6 +473,24 @@ export class CanvasCx {
 		const isPending = this.hasPendingFit;
 		this.hasPendingFit = false;
 		return isPending;
+	}
+
+	/** Everything in a project just opened is seen for the first time, whatever canvas had that ID before. The panels that come with it take their room by the next frame. */
+	private frameOpened(): void {
+		this.cameras.clear();
+		if (this.$viewport.value.width === 0) {
+			this.hasPendingFit = true;
+			return;
+		}
+		this.zoomToFit(false);
+		const framed = this.$camera.value;
+		requestAnimationFrame(() => {
+			requestAnimationFrame(() => {
+				if (this.$camera.value === framed) {
+					this.zoomToFit(false);
+				}
+			});
+		});
 	}
 
 	private ensureArt(scene: TScene): void {

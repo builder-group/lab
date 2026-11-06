@@ -198,13 +198,6 @@ const EmptyHint: React.FC = () => {
 	}
 	const startFromExample = (): void => {
 		cx.project.load(exampleProject, null);
-		cx.zoomToFit(false);
-		// The panels that come with it have taken their room by the next frame
-		requestAnimationFrame(() => {
-			requestAnimationFrame(() => {
-				cx.zoomToFit(false);
-			});
-		});
 	};
 
 	return (
