@@ -7,7 +7,7 @@
  },
  "alternator-capacity": {
   "what": "A DC-DC charger's draw against the alternator's spare current",
-  "ruleIds": [],
+  "ruleIds": ["electrical-eu.elec-alt-01"],
   "note": "No rule reads as this"
  },
  "alternator-lfp-direct": {
@@ -88,7 +88,7 @@
  },
  "flow-direction": {
   "what": "A one-way part fitted against the flow",
-  "ruleIds": [],
+  "ruleIds": ["water-eu.wat-m-21"],
   "note": "No rule reads as this"
  },
  "fuse-above-cable": {
@@ -113,17 +113,17 @@
  },
  "gas-regulator": {
   "what": "A gas appliance with no regulator",
-  "ruleIds": [],
+  "ruleIds": ["gas-diesel.gas-regulator"],
   "note": "No rule. Only a gas notice and a not-covered line"
  },
  "ground-cable": {
   "what": "A DC ground cable too thin for the fault current",
-  "ruleIds": [],
+  "ruleIds": ["electrical-eu.elec-earth-02"],
   "note": "No rule reads as this"
  },
  "heater-fuel-pump": {
   "what": "A diesel heater fed with no fuel pump",
-  "ruleIds": [],
+  "ruleIds": ["gas-diesel.diesel-pump"],
   "note": "No rule. Only a diesel notice and a not-covered line"
  },
  "hose-rating": {
@@ -163,7 +163,8 @@
   "what": "No main fuse at the battery",
   "ruleIds": [
    "electrical-eu.elec-fuse-04",
-   "electrical-eu.size-f5"
+   "electrical-eu.size-f5",
+   "electrical-eu.elec-fuse-06"
   ],
   "note": "'A device has no fuse from the battery', and 'the first fuse sits far from the battery' for a branch fuse left as the first one"
  },
@@ -183,7 +184,8 @@
   "what": "A fuse different from what the maker's diagram says",
   "ruleIds": [
    "electrical-eu.size-f4",
-   "electrical-eu.size-f4-value"
+   "electrical-eu.size-f4-value",
+   "electrical-eu.size-f4-required"
   ]
  },
  "midpoint-tap": {
@@ -201,7 +203,7 @@
  },
  "neutral-earth-link": {
   "what": "A floating inverter with an RCD and no neutral to earth link",
-  "ruleIds": [],
+  "ruleIds": ["electrical-eu.elec-inv-07"],
   "note": "No rule. not-covered-n-e-link is a disclosure, not a finding"
  },
  "parallel-battery-fuse": {
@@ -251,7 +253,7 @@
  },
  "pv-grounded": {
   "what": "A PV pole connected to earth",
-  "ruleIds": [],
+  "ruleIds": ["electrical-eu.elec-pv-05"],
   "note": "No rule reads as this"
  },
  "pv-voltage": {
@@ -270,7 +272,8 @@
  "rcd-residual": {
   "what": "An RCD's residual current",
   "ruleIds": [
-   "electrical-eu.elec-inv-03"
+   "electrical-eu.elec-inv-03",
+   "electrical-eu.elec-std-rcd-residual"
   ],
   "note": "'An inverter's AC output lacks protection' looks through an RCD, the nearest place a missing figure would show"
  },
@@ -294,7 +297,7 @@
  },
  "shunt-bypass": {
   "what": "A load or charger on the battery side of a shunt",
-  "ruleIds": [],
+  "ruleIds": ["electrical-eu.elec-mon-01"],
   "note": "No rule reads as this"
  },
  "tank-vent": {

@@ -848,3 +848,94 @@ fn write_corrected_run() {
     render_failures(&mut out, &corrected);
     fs::write(blind_dir().join("corrected-run.md"), out).unwrap();
 }
+
+fn corrected_inputs(cases: &[Case], topics: &Topics) -> (Vec<Case>, Topics) {
+    let corrections: Vec<Correction> = read_json(&blind_dir().join("corrections.json"));
+    let mut fixed_topics = topics.clone();
+    for c in corrections.iter().filter(|c| c.op == "map") {
+        let topic = fixed_topics
+            .entry(c.topic.clone())
+            .or_insert_with(|| Topic {
+                what: c.quote.clone(),
+                rule_ids: Vec::new(),
+                sizing_answers: false,
+                note: None,
+            });
+        topic.rule_ids.push(c.rule_id.clone().expect("a rule"));
+    }
+    let mut fixed_cases = cases.to_vec();
+    for case in &mut fixed_cases {
+        apply(case, &corrections);
+    }
+    return (fixed_cases, fixed_topics);
+}
+
+/// The questions a not-verified finding waits on. One with nothing to answer is one line of its own.
+fn questions_of(analysis: &Value) -> BTreeSet<String> {
+    let mut questions = BTreeSet::new();
+    for finding in analysis["findings"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|finding| text(finding, "severity") == "not-verified")
+    {
+        let missing = finding["missing"].as_array().cloned().unwrap_or_default();
+        if missing.is_empty() {
+            questions.insert(text(finding, "ruleId"));
+        }
+        for entry in &missing {
+            questions.insert(text(entry, "question"));
+        }
+    }
+    return questions;
+}
+
+/// The same scoring on the fixed checks. It isn't blind: the fixes were made reading `first-run.md`.
+#[test]
+#[ignore = "runs the checks and writes after-fixes.md"]
+fn write_after_fixes() {
+    let (packs, catalog, cases, topics) = load_all();
+    let (fixed_cases, fixed_topics) = corrected_inputs(&cases, &topics);
+    let analyses = run_checks(&packs, &catalog, &cases);
+    if let Ok(path) = std::env::var("YADORI_BLIND_DUMP") {
+        fs::write(path, serde_json::to_string(&analyses).unwrap()).unwrap();
+    }
+    let first = score(&cases, &topics, &analyses);
+    let corrected = score(&fixed_cases, &fixed_topics, &analyses);
+
+    let mut out = String::new();
+    let _ = writeln!(out, "# After the fixes\n\nNot blind: the checks were fixed after reading `first-run.md`, so this measures the fixes, not the checks' standing. Written by the runner. `As committed` judges with the expected answers as first committed. `Corrected` takes out the entries in `corrections.json`. No expected answer was edited.");
+    let mut columns = vec![
+        ("As committed, all".to_string(), tally(&first, &analyses, None)),
+        ("Corrected, all".to_string(), tally(&corrected, &analyses, None)),
+    ];
+    for group in GROUPS {
+        columns.push((format!("As committed, {group}"), tally(&first, &analyses, Some(group))));
+        columns.push((format!("Corrected, {group}"), tally(&corrected, &analyses, Some(group))));
+    }
+    tally_table(&mut out, "Both columns", &columns);
+
+    let per_system: Vec<usize> = analyses.values().map(|analysis| questions_of(analysis).len()).collect();
+    let _ = writeln!(out, "\n## What a person is asked\n");
+    let _ = writeln!(out, "Questions across the {} systems: {}. Per system: {:.1} on average, {} at most. A question is what one answer settles, and the not-verified findings above gather under them.", per_system.len(), per_system.iter().sum::<usize>(), per_system.iter().sum::<usize>() as f64 / per_system.len() as f64, per_system.iter().max().copied().unwrap_or(0));
+    let mut by_question: BTreeMap<String, usize> = BTreeMap::new();
+    for analysis in analyses.values() {
+        for question in questions_of(analysis) {
+            *by_question.entry(question).or_default() += 1;
+        }
+    }
+    let mut ranked: Vec<(String, usize)> = by_question.into_iter().collect();
+    ranked.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    let _ = writeln!(out, "\n| Question | Systems asking |\n| --- | --- |");
+    for (question, count) in ranked {
+        let _ = writeln!(out, "| {question} | {count} |");
+    }
+
+    let _ = writeln!(out, "\n## Differential, as committed");
+    render_differential(&mut out, &differential(&cases, &topics, &analyses));
+    let _ = writeln!(out, "\n## Differential, corrected");
+    render_differential(&mut out, &differential(&fixed_cases, &fixed_topics, &analyses));
+    let _ = writeln!(out, "\n## What still fails, corrected");
+    render_failures(&mut out, &corrected);
+    fs::write(blind_dir().join("after-fixes.md"), out).unwrap();
+}
