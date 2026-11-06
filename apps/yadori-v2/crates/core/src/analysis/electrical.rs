@@ -475,17 +475,24 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
             state: state.to_string(),
             control,
             has_acted: simulation.blown.contains(&index),
-            stopped_by: if state == "no-supply" { stopped_by(model, simulation, index) } else { Vec::new() },
+            stopped_by: if matches!(state, "no-supply" | "not-verified") && cx.project.scenario.on.contains(device.placement_id) { stopped_by(model, simulation, index) } else { Vec::new() },
         });
     }
 }
 
-/// The open switches and blown fuses at the edge of what a device with no supply can still reach
+/// The open switches and blown fuses standing between a device and every source. Empty when a source can still be reached, or
+/// when nothing stands open on the way, as then something else is why. It crosses what passes power on, such as a converter.
 fn stopped_by(model: &Model, simulation: &solver::Simulation, device: usize) -> Vec<crate::ids::PlacementId> {
     let Some(start) = model::terminals(model, device, None).0 else {
         return Vec::new();
     };
     let is_stopped = |index: usize| simulation.open.contains(&index) || simulation.blown.contains(&index);
+    let passes_on: Vec<(usize, usize)> = model
+        .devices
+        .iter()
+        .filter(|one| matches!(one.kind, DeviceKind::Converter | DeviceKind::InverterCharger | DeviceKind::Mppt))
+        .flat_map(|one| one.ports.windows(2).map(|pair| (pair[0], pair[1])).collect::<Vec<_>>())
+        .collect();
     let mut reached = vec![false; model.hard_count];
     reached[model.hard[start]] = true;
     let mut queue = vec![model.hard[start]];
@@ -493,10 +500,11 @@ fn stopped_by(model: &Model, simulation: &solver::Simulation, device: usize) -> 
     while let Some(node) = queue.pop() {
         let wires = model.wires.iter().map(|wire| (wire.a, wire.b, None));
         let bridges = model.bridges.iter().map(|bridge| (bridge.a, bridge.b, Some(bridge.device)));
-        for (a, b, through) in wires.chain(bridges) {
+        let across = passes_on.iter().map(|&(a, b)| (a, b, None));
+        for (a, b, through) in wires.chain(bridges).chain(across) {
             let next = if model.hard[a] == node { model.hard[b] } else if model.hard[b] == node { model.hard[a] } else { continue };
-            if through.is_some_and(is_stopped) {
-                let placement_id = model.devices[through.unwrap_or_default()].placement_id;
+            if let Some(index) = through.filter(|&index| is_stopped(index)) {
+                let placement_id = model.devices[index].placement_id;
                 if !found.contains(placement_id) {
                     found.push(placement_id.clone());
                 }
@@ -506,7 +514,8 @@ fn stopped_by(model: &Model, simulation: &solver::Simulation, device: usize) -> 
             }
         }
     }
-    return found;
+    let reaches_source = model.devices.iter().filter(|one| matches!(one.kind, DeviceKind::Battery | DeviceKind::SolarPanel | DeviceKind::ShoreInlet | DeviceKind::Alternator)).any(|one| one.ports.iter().any(|&port| reached[model.hard[port]]));
+    return if reaches_source { Vec::new() } else { found };
 }
 
 /// What a design current came from, when a device's power set it: the figures in `Ib = P / (efficiency × lowest voltage)`

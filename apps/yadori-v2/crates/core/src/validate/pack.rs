@@ -98,6 +98,7 @@ fn build_pack_in(files: &PackFiles, home: PartHome) -> Result<Pack, Vec<Validati
         facts: port_kinds.facts,
         tests: port_kinds.tests,
         search_words: port_kinds.search_words,
+        passive_behaviours: port_kinds.passive_behaviours,
         parts: parts.into_iter().map(|(_, part)| part).collect(),
         tables: tables.into_iter().map(|(_, table)| table).collect(),
         rules: rules.into_iter().map(|(_, rule)| rule).collect(),

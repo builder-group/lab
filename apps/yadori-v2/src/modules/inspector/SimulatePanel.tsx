@@ -16,14 +16,17 @@ export const SimulatePanel: React.FC = () => {
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const analysis = useFeatureState(project.$analysis);
+	const packs = useFeatureState(project.$catalog);
 
 	const devices = React.useMemo(() => deviceViews(analysis), [analysis]);
 	const switches = React.useMemo(() => {
 		const reported = new Map(devices.map((device) => [device.placementId, device]));
+		const passive = new Set(packs.flatMap((pack) => pack.passiveBehaviours ?? []));
 		const named = Object.entries(document.placements).flatMap(([id, placement]) => {
 			const definition = document.parts[placement.partId]?.definition;
 			const device = reported.get(id);
-			const isModelled = (definition?.behaviours?.length ?? 0) > 0 && (definition?.ports?.length ?? 0) > 0;
+			const behaviours = definition?.behaviours ?? [];
+			const isModelled = behaviours.length > 0 && !behaviours.every((behaviour) => passive.has(behaviour.type)) && (definition?.ports?.length ?? 0) > 0;
 			if (device == null && !isModelled) {
 				return [];
 			}
@@ -41,7 +44,7 @@ export const SimulatePanel: React.FC = () => {
 			seen.set(entry.name, index);
 			return { ...entry, name: (totals.get(entry.name) ?? 0) > 1 ? `${entry.name} ${String(index)}` : entry.name };
 		});
-	}, [document, devices]);
+	}, [document, devices, packs]);
 
 	const loads = switches.filter((entry) => entry.control === 'on');
 	const breakers = switches.filter((entry) => entry.control === 'open');

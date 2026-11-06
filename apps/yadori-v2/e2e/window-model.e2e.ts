@@ -286,6 +286,47 @@ test.describe('what the checks offer', () => {
 	});
 });
 
+test.describe('simulate', () => {
+	test('should say what stands open when something switched on has no power, and offer no switch for a tank', async ({ page }) => {
+		await page.goto('/');
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			const canvasId = hook.document().canvases[0]?.id as string;
+			const definitions = new Map(hook.catalog().flatMap((pack) => pack.parts.map((part) => [part.id, { part, pack }] as const)));
+			const parts = ['electrical-eu/liontron-lx-150', 'electrical-eu/master-switch-300a', 'electrical-eu/maxxair-maxxfan', 'electrical-eu/h07v-k-6', 'gas-diesel/diesel-tank'];
+			const place = (id: string, partId: string, x: number) => ({ name: 'placement.add', input: { id, canvasId, partId, x, y: 200 } });
+			const run = (id: string, a: [string, string], b: [string, string]) => ({ name: 'run.add', input: { id, canvasId, materialId: 'electrical-eu/h07v-k-6', conductors: [{ a: { placementId: a[0], portId: a[1] }, b: { placementId: b[0], portId: b[1] } }] } });
+			const [isOk, error] = hook.runAll([
+				...parts.map((id) => {
+					const found = definitions.get(id);
+					if (found == null) {
+						throw new Error(`No part ${id}`);
+					}
+					return { name: 'part.add', input: { id, definition: found.part, origin: { packId: found.pack.manifest.id, version: found.pack.manifest.version } } };
+				}),
+				place('battery', 'electrical-eu/liontron-lx-150', 100),
+				place('main', 'electrical-eu/master-switch-300a', 500),
+				place('fan', 'electrical-eu/maxxair-maxxfan', 900),
+				place('tank', 'gas-diesel/diesel-tank', 1300),
+				run('one', ['battery', 'b-pos'], ['main', 'a']),
+				run('two', ['main', 'b'], ['fan', 'pos']),
+				run('back', ['fan', 'neg'], ['battery', 'b-neg']),
+				{ name: 'scenario.setOn', input: { placementId: 'fan', isOn: true } },
+				{ name: 'scenario.setOpen', input: { placementId: 'main', isOpen: true } }
+			]);
+			if (!isOk) {
+				throw new Error(JSON.stringify(error));
+			}
+		});
+		await page.keyboard.press('s');
+		const panel = page.getByTestId('simulate-panel');
+		await expect(panel.getByTestId('switch-why')).toContainText('No power');
+		await expect(panel.getByTestId('switch-why')).toContainText('is open');
+		await expect(panel.getByTestId('load-switch')).toHaveCount(1);
+	});
+});
+
 test.describe('typing in the parts table', () => {
 	test('should never replace a name, and send a number to the quantity', async ({ page }) => {
 		await openManyFindings(page);

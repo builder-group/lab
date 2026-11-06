@@ -662,7 +662,7 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 							className="text-ui text-ink-2 block"
 							data-testid="question-asks"
 						>
-							{asks.join('; ')}
+							{isExpanded || asks.length <= 3 ? asks.join('; ') : `${asks.slice(0, 3).join('; ')}, and ${String(asks.length - 3)} more`}
 						</span>
 					) : null}
 					<span className="text-ui text-ink-3 block">{`Holds up ${String(count)} ${count === 1 ? 'check' : 'checks'}${places !== '' ? ` on ${places}` : ''}`}</span>

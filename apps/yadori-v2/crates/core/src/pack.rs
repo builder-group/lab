@@ -36,6 +36,9 @@ pub struct Pack {
     /// Everyday words a person might search for, by category or part ID
     #[serde(default)]
     pub search_words: BTreeMap<String, Vec<String>>,
+    /// Behaviours that something only passes through, which have nothing to switch
+    #[serde(default)]
+    pub passive_behaviours: Vec<String>,
 }
 
 /// How one fact reads. A fact with none reads as its own name in words.
@@ -87,6 +90,9 @@ pub struct PortKindsFile {
     /// Everyday words a person might search for, by category or part ID
     #[serde(default)]
     pub search_words: BTreeMap<String, Vec<String>>,
+    /// Behaviours that something only passes through, which have nothing to switch
+    #[serde(default)]
+    pub passive_behaviours: Vec<String>,
 }
 
 /// A family of connections, such as a communication bus or a diesel line

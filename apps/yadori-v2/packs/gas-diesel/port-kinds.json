@@ -197,5 +197,11 @@
 			"regulator",
 			"gas bottle"
 		]
-	}
+	},
+	"passiveBehaviours": [
+		"diesel-tank",
+		"diesel-pickup",
+		"gas-cylinder",
+		"gas-regulator"
+	]
 }

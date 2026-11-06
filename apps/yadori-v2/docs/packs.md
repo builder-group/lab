@@ -50,6 +50,7 @@ Port kinds and domains are data. Nothing in the core or the canvas knows a parti
 - `facts` says how a part's facts read to a person, by their name in its data: `{ "name": "Rated current", "asks": "whether it needs a filter before it", "values": { "lfp": "LiFePO₄" }, "isHidden": false }`. All optional. With none a fact reads as its name in words. `isHidden` keeps it for the checks and agents only, such as a note on where a number came from. `asks` is how a check names it when it isn't known.
 - `tests` names what decides a result, by its ID: `{ "short": "A short circuit" }`.
 - `searchWords` gives everyday words a person might search for, by category or part ID: `{ "switch": ["main switch", "disconnect"] }`.
+- `passiveBehaviours` lists behaviours that something only passes through, which get no switch in Simulate: `["diesel-tank"]`.
 - IDs are shared across all loaded packs. The same ID in two packs is fine when both say the same thing. A later pack that differs is rejected with `catalog-conflict`.
 
 ## Parts

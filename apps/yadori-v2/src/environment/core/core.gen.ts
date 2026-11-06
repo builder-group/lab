@@ -410,6 +410,8 @@ export type Pack = {
 	tests?: { [key in string]: string },
 	/**  Everyday words a person might search for, by category or part ID */
 	searchWords?: { [key in string]: string[] },
+	/**  Behaviours that something only passes through, which have nothing to switch */
+	passiveBehaviours?: string[],
 };
 
 export type PackFile = {
