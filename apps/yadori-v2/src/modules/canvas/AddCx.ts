@@ -17,7 +17,7 @@ import { anchorOf, boxOfPlacement, portOf, routeBetweenPorts, type TScene } from
 
 /** What opened the add panel, which says where a part chosen from it goes */
 export type TAddOrigin =
-	/** Beside the rail. The part follows the pointer until a click places it. */
+	/** Beside the rail. The part lands on the canvas at once, or wherever it's dragged to. */
 	| { kind: 'rail' }
 	/** Over the parts list, which has no canvas to place on. The part joins the list. */
 	| { kind: 'list'; client: TPoint }
@@ -44,8 +44,8 @@ function snapped(value: number): number {
 }
 
 /**
- * One way to add: a panel that searches and shows real drawings. A part picked from it is on the canvas at once, in a free spot in
- * view, and selected, so what's there is plainly there. Dragging a tile out chooses the spot first, with the part at true size
+ * One way to add: a panel that searches and shows real drawings. A part picked from it is on the canvas at once, where a careful
+ * person would put it, and selected, so what's there is plainly there. Dragging a tile out chooses the spot first, with the part at true size
  * under the pointer. It opens at the top with an empty search, so nothing from last time is in the way. Only going on with Shift
  * keeps the search and where it was, as the next part is likely close by.
  */

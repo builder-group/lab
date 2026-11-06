@@ -130,6 +130,54 @@ test.describe('a part given a spot', () => {
 	});
 });
 
+test.describe('from an empty project', () => {
+	test('should get to a connected system with cables chosen, with only keys, words and drags', async ({ page }) => {
+		await start(page);
+		await pick(page, 'lifepo4 12.8v/100ah');
+		await pick(page, 'mega fuse 150');
+		await pick(page, 'master switch');
+		await page.waitForTimeout(200);
+		const parts = [
+			['victron-lifepo4-12-100-smart', 'b-pos'],
+			['mega-fuse-150a', 'a'],
+			['mega-fuse-150a', 'b'],
+			['master-switch-300a', 'a']
+		] as const;
+		const portAt = (part: string, port: string): Promise<{ x: number; y: number }> =>
+			page.evaluate(
+				({ id, portId }) => {
+					const project = window.__yadori.document();
+					const partId = `electrical-eu/${id}`;
+					const placement = Object.values(project.placements).find((one) => one.partId === partId);
+					const spot = project.parts[partId]?.definition.ports?.find((one) => one.id === portId);
+					const camera = window.__yadoriCanvas.$camera.value;
+					const box = (document.querySelector('[data-testid=canvas]') as HTMLElement).getBoundingClientRect();
+					return { x: box.x + camera.x + ((placement?.x ?? 0) + (spot?.x ?? 0)) * camera.zoom, y: box.y + camera.y + ((placement?.y ?? 0) + (spot?.y ?? 0)) * camera.zoom };
+				},
+				{ id: part, portId: port }
+			);
+		for (const [from, to] of [[parts[0], parts[1]], [parts[2], parts[3]]] as const) {
+			const a = await portAt(from[0], from[1]);
+			const b = await portAt(to[0], to[1]);
+			await page.mouse.move(a.x, a.y);
+			await page.mouse.down();
+			await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+			await page.mouse.move(b.x, b.y, { steps: 4 });
+			await page.mouse.up();
+			await expect(page.getByTestId('material-chip')).toBeVisible();
+			await page.keyboard.press('m');
+			await expect(page.getByTestId('material-menu')).toBeVisible();
+			await page.keyboard.type('10 awg');
+			await page.keyboard.press('Enter');
+			await expect(page.getByTestId('material-menu')).toHaveCount(0);
+			await page.keyboard.press('Escape');
+		}
+		const runs = await page.evaluate(() => Object.values(window.__yadori.document().runs).map((run) => run.materialId));
+		expect(runs).toEqual(['electrical-eu/battery-cable-10-awg', 'electrical-eu/battery-cable-10-awg']);
+		expect(await names(page)).toHaveLength(3);
+	});
+});
+
 test.describe('Enter in the add panel', () => {
 	test('should take what the search names, first', async ({ page }) => {
 		await start(page);

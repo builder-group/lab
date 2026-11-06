@@ -495,9 +495,9 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 					) : null}
 				</div>
 			)}
-			{origin.kind === 'rail' && !showsEmpty ? (
+			{origin.kind === 'rail' && grid.some((row) => row.tiles.some((tile) => tile.type !== 'shelf')) ? (
 				<p className="border-line text-micro text-ink-2 shrink-0 border-t px-3 py-1" data-testid="add-foot">
-					{grid.length > 0 && grid.every((row) => row.isList) ? 'Press one to draw with it.' : 'Press to place. Hold ⇧ to add another.'}
+					{grid.every((row) => row.isList) ? 'Press one to draw with it.' : 'Press to place. Hold ⇧ to add another.'}
 				</p>
 			) : null}
 		</div>

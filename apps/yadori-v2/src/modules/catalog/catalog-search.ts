@@ -17,8 +17,6 @@ interface TSearchText {
 	isWords: ReadonlySet<string>;
 	/** The kind of thing it joins, so a search can bring the most common kind up first */
 	family: string | null;
-	/** Every whole word it goes by: its name, brand, model and what it is */
-	allWords: ReadonlySet<string>;
 }
 
 /** What a name is cut at into the words it goes by. `12.8V/100Ah` is two words, and a decimal point stays in its number. */
@@ -75,8 +73,10 @@ function searchTextOf(entry: TCatalogEntry): TSearchText {
 	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part), ...searchWordsOf(pack, part)].filter((item) => item != null).join(' ').toLowerCase();
 	const isWords = new Set([part.category != null ? categoryLabel(part.category).toLowerCase() : '', ...searchWordsOf(pack, part).map((word) => word.toLowerCase())].flatMap((phrase) => [phrase, ...phrase.split(/\s+/)]).filter((word) => word !== ''));
 	const family = part.material != null ? null : (part.ports?.[0]?.kind ?? null);
-	const allWords = new Set([...`${name} ${part.brand ?? ''} ${part.model ?? ''}`.toLowerCase().split(WORD_BREAK), ...isWords].filter((word) => word !== ''));
-	const found = { text, name, nameWords: new Set(name.split(/\s+/)), isWords, family, allWords };
+	// `Water pump, compact` is called a pump as much as `Diesel dosing pump` is, and a typed `12.8v/100ah` is still whole
+	const spaced = name.split(/\s+/);
+	const nameWords = new Set(/[^\p{L}\p{N}.\s]/u.test(name) ? [...spaced, ...name.split(WORD_BREAK)] : spaced);
+	const found = { text, name, nameWords, isWords, family };
 	searchTexts.set(part, found);
 	return found;
 }
@@ -127,7 +127,8 @@ export function isStrongMatch(entry: TCatalogEntry, query: string): boolean {
 	if (words.length === 0) {
 		return false;
 	}
-	const { allWords } = searchTextOf(entry);
+	const { name, isWords } = searchTextOf(entry);
+	const allWords = new Set([...`${name} ${entry.part.brand ?? ''} ${entry.part.model ?? ''}`.toLowerCase().split(WORD_BREAK), ...isWords].filter((one) => one !== ''));
 	return words.every((word, index) => allWords.has(word) || (index === words.length - 1 && word.length >= LEAST_TYPED && [...allWords].some((one) => one.startsWith(word))));
 }
 

@@ -42,6 +42,13 @@ describe('searching by what a thing is and what it is called', () => {
 		expect(searchCatalog([switches], 'master switch').map((entry) => entry.part.id)).toEqual(['master', 'iso']);
 	});
 
+	it('should count a name as saying a word whatever stands against it, and then go by what is most common', () => {
+		const port = (kind: string): TCore.Port => ({ id: 'a', name: 'a', kind, x: 0, y: 0 });
+		const one = pack('c', [part('dose', 'Dosing pump', { category: 'pump', ports: [port('diesel')] }), part('water', 'Water pump, compact', { category: 'pump', ports: [port('water')] }), part('other', 'Aqua 8F', { category: 'pump', ports: [port('water')] })]);
+		one.searchWords = { pump: ['water pump'] };
+		expect(searchCatalog([one], 'pump').map((entry) => entry.part.id)).toEqual(['water', 'dose', 'other']);
+	});
+
 	it('should take a chemistry from what a part says of itself, not from its category', () => {
 		const one = pack('b', [part('efb', 'EFB starter battery 90 Ah', { category: 'battery' }), part('lfp-cell', 'Liontron LX 150 Ah', { category: 'battery' })]);
 		one.searchWords = { battery: ['house battery'], 'lfp-cell': ['lifepo4'] };

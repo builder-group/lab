@@ -45,13 +45,15 @@ test.describe('a project being started', () => {
 		await expect(page.getByTestId('empty-add')).toBeVisible();
 		await expect(page.getByTestId('start-from-example')).toBeVisible();
 		await expect(page.getByTestId('add-button')).toBeVisible();
-		await expect(page.getByTestId('sidebar')).toHaveAttribute('aria-hidden', 'true');
+		await expect(page.getByTestId('section-placed')).toHaveCount(0);
 		await expect(page.getByTestId('ruler-top')).toHaveCount(0);
 		for (const hidden of ['checks-button', 'simulate-button', 'parts-list-tab']) {
 			const isShown = await page.getByTestId(hidden).evaluate((element) => element.checkVisibility({ opacityProperty: true }) && element.closest('[inert]') == null);
 			expect(isShown).toBe(false);
 		}
-		expect(await page.getByTestId('right-slot').evaluate((element) => element.getBoundingClientRect().width)).toBe(0);
+		// The right column holds its place with nothing in it, so the first part moves nothing
+		await expect(page.getByTestId('right-slot')).toHaveAttribute('aria-hidden', 'true');
+		await expect(page.getByTestId('right-slot')).toHaveText('');
 		await page.screenshot({ path: '.local/e2e/adding-first-open.png' });
 	});
 
@@ -86,7 +88,7 @@ test.describe('a project being started', () => {
 		await expect.poll(() => page.getByTestId('checks-button').evaluate((element) => element.closest('[inert]') == null)).toBe(true);
 	});
 
-	test('should keep the first part where it was placed as the sidebar opens', async ({ page }) => {
+	test('should keep the first part where it was placed as everything else comes', async ({ page }) => {
 		await start(page);
 		await searchToAdd(page, 'lifepo4 12.8v/100ah');
 		await page.keyboard.press('Enter');
