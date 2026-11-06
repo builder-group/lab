@@ -149,8 +149,11 @@ test('should serve the open desktop app over its own socket', async () => {
 
 		// MARK: - Files by path
 		const file = join(temporary, 'van.yadori');
+		await client.json('run_command', { name: 'finding.dismiss', input: { instanceKey: 'a-check', reason: 'Why' } });
 		expect((await client.json('run_command', { name: 'project.saveAs', input: { path: file } })).file).toBe(file);
 		expect(existsSync(file)).toBe(true);
+		// Through the real bridge and the real save, what comes from an agent is recorded as an agent's
+		expect((JSON.parse(readFileSync(file, 'utf8')) as { dismissed: unknown }).dismissed).toEqual({ 'a-check': { by: 'agent', reason: 'Why' } });
 		const fromFile = await client.json('get_state', { file });
 		expect(fromFile.project.counts.placements).toBe(2);
 		await client.json('run_command', { name: 'project.new' });

@@ -52,7 +52,8 @@ export function foldFamilies(findings: TFindingView[], families: TRuleFamilies):
 	const instances: TCheckInstance[] = [];
 	for (const finding of findings) {
 		const member = families.get(finding.ruleId);
-		if (member == null) {
+		// A proposal waits on the person, so it never folds out of sight
+		if (member == null || finding.isProposed) {
 			instances.push({ finding, also: [] });
 			continue;
 		}
@@ -79,7 +80,7 @@ export function foldConsequences(instances: TCheckInstance[]): TCheckInstance[] 
 	const follows = new Map<string, TFindingView[]>();
 	for (const instance of instances) {
 		const { consequenceOf } = instance.finding;
-		if (consequenceOf != null && consequenceOf !== instance.finding.instanceKey && origins.has(consequenceOf)) {
+		if (consequenceOf != null && consequenceOf !== instance.finding.instanceKey && origins.has(consequenceOf) && !instance.finding.isProposed) {
 			follows.set(consequenceOf, [...(follows.get(consequenceOf) ?? []), instance.finding, ...instance.also]);
 		} else {
 			standing.push(instance);
@@ -100,8 +101,8 @@ export function groupInstances(instances: TCheckInstance[]): TCheckGroup[] {
 	const groups = new Map<string, TCheckGroup>();
 	for (const instance of instances) {
 		const { finding } = instance;
-		// Where to start has a row of its own, as it's a different thing to do from others of its rule
-		const key = `${finding.severity}|${finding.ruleId}|${finding.title}${isOrigin(instance) ? `|${finding.instanceKey}` : ''}`;
+		// Where to start has a row of its own, as it's a different thing to do from others of its rule, and so does a proposal
+		const key = `${finding.severity}|${finding.ruleId}|${finding.title}${isOrigin(instance) || finding.isProposed ? `|${finding.instanceKey}` : ''}`;
 		const group = groups.get(key);
 		if (group != null) {
 			group.instances.push(instance);

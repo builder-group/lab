@@ -18,6 +18,8 @@ function finding(ruleId: string, severity: TFindingView['severity'], extra: Part
 		placementIds: [],
 		runIds: [],
 		isDismissed: false,
+		dismissal: null,
+		isProposed: false,
 		missing: [],
 		consequenceOf: null,
 		...extra
@@ -29,6 +31,23 @@ const FAMILIES: TRuleFamilies = new Map([
 	['drop-target', { family: 'drop', rank: 2 }],
 	['drop-advice', { family: 'drop', rank: 1 }]
 ]);
+
+describe('a proposal to dismiss', () => {
+	const proposed = { isProposed: true, dismissal: { by: 'agent' as const, reason: 'Why' } };
+
+	it('should never fold out of sight', () => {
+		const inFamily = foldFamilies([finding('drop-limit', 'error'), finding('drop-target', 'error', proposed)], FAMILIES);
+		expect(inFamily.map((instance) => instance.finding.ruleId).sort()).toEqual(['drop-limit', 'drop-target']);
+
+		const origin = finding('reversed', 'error', { instanceKey: 'origin' });
+		const following = finding('reversed', 'error', { ...proposed, instanceKey: 'a', consequenceOf: 'origin' });
+		const folded = foldConsequences([origin, following].map((one) => ({ finding: one, also: [] })));
+		expect(folded.map((instance) => instance.finding.instanceKey)).toEqual(['origin', 'a']);
+
+		const groups = groupInstances([finding('rule', 'error', { instanceKey: 'one' }), finding('rule', 'error', { instanceKey: 'two' }), finding('rule', 'error', { ...proposed, instanceKey: 'three' })].map((one) => ({ finding: one, also: [] })));
+		expect(groups.map((group) => group.instances.length).sort()).toEqual([1, 2]);
+	});
+});
 
 describe('foldConsequences', () => {
 	const origin = finding('reversed', 'error', { instanceKey: 'origin' });

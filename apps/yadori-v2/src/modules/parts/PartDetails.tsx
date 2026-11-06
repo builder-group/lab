@@ -300,6 +300,7 @@ export interface TFactLine {
 	behaviour: string | null;
 	/** Stated by hand, so it can be changed by hand */
 	isByHand: boolean;
+	isByAgent: boolean;
 }
 
 function factLine(key: string, fact: TCore.Fact<TCore.FactValue>, sources: TCore.PartDefinition['sources'], wordings: TFactWordings, behaviour: string | null = null): TFactLine {
@@ -310,7 +311,8 @@ function factLine(key: string, fact: TCore.Fact<TCore.FactValue>, sources: TCore
 		isUnknown: isFactUnknown(fact),
 		source: fact?.source != null ? (sources?.[fact.source] ?? null) : null,
 		behaviour,
-		isByHand: fact != null && fact.source == null
+		isByHand: fact != null && fact.source == null,
+		isByAgent: fact?.by === 'agent'
 	};
 }
 
@@ -458,7 +460,18 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 				const unit = statedUnit(fact);
 				return (
 					<FactRow
-						below={sourceBelow(fact.source)}
+						below={
+							fact.isByAgent ? (
+								<span
+									className="text-micro text-ink-2 block text-right"
+									data-testid="fact-by-agent"
+								>
+									Stated by agent
+								</span>
+							) : (
+								sourceBelow(fact.source)
+							)
+						}
 						key={fact.key}
 						label={fact.label}
 						title={fact.source?.title}
