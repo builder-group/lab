@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { validatePart, type TCore } from '@/environment/core';
 import { CommandFailure, defineCommand, ok, omit, requireEntry, requireFree } from './command';
-import { SBody, SId, SLink, SMoney, SName, SNonNegative, SPartDefinition, SPartOrigin, SPrice, SPriceObservation, SPurchaseStatus } from './schemas';
+import { SBody, SFactValue, SId, SLink, SMoney, SName, SNonNegative, SPartDefinition, SPartOrigin, SPrice, SPriceObservation, SPurchaseStatus } from './schemas';
 
 function requireWholeForPieces(part: TCore.PartDefinition, extraQuantity: number): void {
 	if (part.unit === 'piece' && !Number.isInteger(extraQuantity)) {
@@ -60,6 +60,27 @@ export const partCommands = [
 				throw new CommandFailure('invalid-input', 'The part definition is invalid', definitionErr);
 			}
 			return ok({ ...project, parts: { ...project.parts, [id]: { ...part, definition } } });
+		}
+	),
+	defineCommand(
+		'part.setFact',
+		'State what is known about a part in this project, such as the rating of the fuse actually fitted. A null value makes it unknown again. It changes this part on the list everywhere it is placed.',
+		z.strictObject({ id: SId, behaviour: SId, name: SId, value: SFactValue.nullable(), unit: z.string().nullable().default(null) }),
+		(project, { id, behaviour, name, value, unit }) => {
+			const part = requireEntry(project.parts, id, 'Part');
+			const behaviours = part.definition.behaviours ?? [];
+			if (!behaviours.some((candidate) => candidate.type === behaviour)) {
+				throw new CommandFailure('not-found', `The part has no behaviour ${behaviour}`);
+			}
+			let isSet = false;
+			const next = behaviours.map((candidate) => {
+				if (candidate.type !== behaviour || isSet) {
+					return candidate;
+				}
+				isSet = true;
+				return { ...candidate, facts: { ...candidate.facts, [name]: value != null ? { value, unit, source: null } : null } };
+			});
+			return ok({ ...project, parts: { ...project.parts, [id]: { ...part, definition: { ...part.definition, behaviours: next } } } });
 		}
 	),
 	defineCommand(

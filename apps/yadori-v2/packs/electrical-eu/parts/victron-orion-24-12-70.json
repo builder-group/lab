@@ -3,7 +3,7 @@
 	"name": "Victron Orion 24/12-70",
 	"brand": "Victron Energy",
 	"model": "Orion 24/12-70",
-	"category": "dc-dc-converter",
+	"category": "DC-DC converter",
 	"links": [
 		{
 			"title": "Datasheet",

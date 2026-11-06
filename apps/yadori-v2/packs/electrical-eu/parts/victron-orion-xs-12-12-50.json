@@ -3,7 +3,7 @@
 	"name": "Victron Orion XS 12/12-50",
 	"brand": "Victron Energy",
 	"model": "Orion XS 12/12-50A, ORI121217040",
-	"category": "dc-dc-charger",
+	"category": "DC-DC charger",
 	"links": [
 		{
 			"title": "Datasheet",

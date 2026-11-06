@@ -3,7 +3,7 @@
 	"name": "Victron Orion-Tr Smart 12/24-15",
 	"brand": "Victron Energy",
 	"model": "Orion-Tr Smart 12/24-15 isolated",
-	"category": "dc-dc-charger",
+	"category": "DC-DC charger",
 	"links": [
 		{
 			"title": "Manual",

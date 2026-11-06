@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { humanise } from '@/modules/inspector/format';
+import { categoryLabel } from '@/modules/inspector/format';
 
 export type TPartColumn = 'name' | 'status' | 'quantity' | 'each' | 'total' | 'placed';
 export type TGroupBy = 'none' | 'category' | 'status' | 'canvas';
@@ -337,7 +337,7 @@ function orderGroupKeys(keys: string[], group: TGroupBy, project: TCore.Project)
 		case 'category':
 		case 'none':
 			// No category goes last, as the least informative
-			return [...keys].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : compareText(humanise(a), humanise(b))));
+			return [...keys].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : compareText(categoryLabel(a), categoryLabel(b))));
 	}
 }
 
@@ -349,7 +349,7 @@ function groupLabel(key: string, group: TGroupBy, project: TCore.Project): strin
 			return key === '' ? NOT_ON_A_CANVAS : (project.canvases.find((canvas) => canvas.id === key)?.name ?? key);
 		case 'category':
 		case 'none':
-			return key === '' ? NO_CATEGORY : humanise(key);
+			return key === '' ? NO_CATEGORY : categoryLabel(key);
 	}
 }
 

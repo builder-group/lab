@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TCore } from '@/environment/core';
-import { samplePack } from '@/test-packs';
+import { loadPackFolder, samplePack } from '@/test-packs';
 import { articleBlocks, findArticle, guideArticles, searchArticles, snippetOf } from './guide-articles';
 
 const DROP = `---
@@ -45,9 +45,9 @@ function packWith(guide: Record<string, string>): TCore.Pack {
 
 describe('guide articles', () => {
 	it('should read the front matter of a real pack article', () => {
-		const article = findArticle([samplePack()], 'roll-plan');
+		const article = findArticle([loadPackFolder('packs/electrical-eu')], 'roll-plan');
 		expect(article?.title).toBe('Roll plan');
-		expect(article?.group).toBe('Materials');
+		expect(article?.group).toBe('About the app');
 		expect(article?.summary).toContain('longest first');
 	});
 

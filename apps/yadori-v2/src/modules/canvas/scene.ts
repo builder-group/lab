@@ -45,6 +45,7 @@ export interface TScene {
 	zoom: number;
 	project: TCore.Project;
 	kinds: Map<string, TCore.PortKind>;
+	runFacts: TRunFacts;
 	placements: TScenePlacement[];
 	placementById: Map<string, TScenePlacement>;
 	/** Outer frames first, so nested frames draw and hit on top */
@@ -62,7 +63,20 @@ export function portKey(ref: TCore.PortRef): string {
 }
 
 /** What's on one canvas, with everything worked out that drawing and hit testing need */
-export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<string, TCore.PortKind>, zoom: number): TScene {
+/** The text readings the analysis gives a connection, as `run:name`. One of them can decide its colour. */
+export type TRunFacts = Map<string, string>;
+
+export function runFactsOf(analysis: TCore.Analysis | null): TRunFacts {
+	const facts: TRunFacts = new Map();
+	for (const reading of analysis?.flows.runs ?? []) {
+		if (typeof reading.value?.value === 'string') {
+			facts.set(`${reading.runId}:${reading.name}`, reading.value.value);
+		}
+	}
+	return facts;
+}
+
+export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<string, TCore.PortKind>, zoom: number, runFacts: TRunFacts = new Map()): TScene {
 	const placements: TScenePlacement[] = [];
 	const placementById = new Map<string, TScenePlacement>();
 	for (const [id, placement] of Object.entries(project.placements)) {
@@ -81,6 +95,7 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 		zoom,
 		project,
 		kinds,
+		runFacts,
 		placements,
 		placementById,
 		frames: [],
@@ -146,7 +161,9 @@ function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 	const route = fitRoute(run.route, a, b);
 	const material = run.materialId != null ? (scene.project.parts[run.materialId]?.definition ?? null) : null;
 	const port = portOf(scene, conductor.a);
-	const look = materialLook(material, kindLook(port?.port, scene.kinds.get(port?.port.kind ?? '')), scene.kinds);
+	const kind = scene.kinds.get(port?.port.kind ?? '');
+	const inherited = kind?.looksByFact != null ? (scene.runFacts.get(`${id}:${kind.looksByFact.fact}`) ?? null) : null;
+	const look = materialLook(material, kindLook(port?.port, kind, inherited), scene.kinds);
 	return {
 		id,
 		run,

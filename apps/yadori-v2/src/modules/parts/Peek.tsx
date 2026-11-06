@@ -55,6 +55,7 @@ export const Peek: React.FC<{ panel: { kind: 'peek'; partId: string } }> = (prop
 				<PanelSection title="Facts and sources">
 					<FactsTable
 						definition={definition}
+						partId={panel.partId}
 						showsSources
 					/>
 				</PanelSection>
@@ -89,7 +90,7 @@ const SizeSection: React.FC<{ partId: string; definition: TCore.PartDefinition }
 		<PanelSection title="Size">
 			<SizeUnknown
 				definition={definition}
-				partId={partId}
+				partId={panel.partId}
 			/>
 		</PanelSection>
 	);

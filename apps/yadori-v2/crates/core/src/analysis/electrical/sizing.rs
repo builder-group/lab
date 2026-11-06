@@ -813,7 +813,10 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
         };
         if let Some(cap) = cap {
             if rating > cap {
-                if cap >= ib {
+                if family.steps.iter().all(|step| *step > cap) {
+                    // The family comes no smaller. The device's own fuse has to be nearer to it.
+                    flags.push("device-fuse-not-in-family".to_string());
+                } else if cap >= ib {
                     rating = cap;
                     flags.push("margin-not-met".to_string());
                 } else {

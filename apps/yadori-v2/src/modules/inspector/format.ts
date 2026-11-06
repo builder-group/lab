@@ -50,6 +50,11 @@ export function humanise(id: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** A pack writes a category with capitals when it should read that way, such as `MPPT`. Otherwise it reads like an ID. */
+export function categoryLabel(category: string): string {
+	return /[A-Z]/.test(category) ? category : humanise(category);
+}
+
 export function formatFactValue(value: TCore.FactValue | null | undefined, unit?: string | null): string {
 	if (value == null) {
 		return 'unknown';

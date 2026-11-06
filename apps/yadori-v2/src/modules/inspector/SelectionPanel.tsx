@@ -135,7 +135,10 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 		return null;
 	}
 	const { definition } = part;
-	const suggestions = (analysis?.suggestions ?? []).filter((suggestion) => suggestion.placementId === placementId && suggestion.runId == null).map(suggestionView);
+	// A part can be asked of by several connections, and they usually agree
+	const suggestions = (analysis?.suggestions ?? [])
+		.filter((suggestion, index, all) => suggestion.placementId === placementId && all.findIndex((other) => other.placementId === placementId && other.kind === suggestion.kind && other.value?.value === suggestion.value?.value) === index)
+		.map(suggestionView);
 
 	return (
 		<>
@@ -174,6 +177,7 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 					<FactsTable
 						definition={definition}
 						limit={6}
+						partId={placement.partId}
 						showsSources={false}
 					/>
 				</PanelSection>

@@ -57,6 +57,16 @@ describe('applyCommand function', () => {
 		expect(error.issues?.map((issue) => issue.path)).toContain('x');
 	});
 
+	it('should state a fact on a part in this project and take it back', () => {
+		const pack = samplePack();
+		const definition = { ...partOf(pack, 'core-sample/cable'), behaviours: [{ type: 'fuse', facts: { rating: null } }] };
+		const stated = edit(emptyProject(), ['part.add', { id: 'fuse', definition }], ['part.setFact', { id: 'fuse', behaviour: 'fuse', name: 'rating', value: 15, unit: 'A' }]);
+		expect(stated.parts['fuse']?.definition.behaviours?.[0]?.facts?.['rating']).toEqual({ value: 15, unit: 'A', source: null });
+		const cleared = edit(stated, ['part.setFact', { id: 'fuse', behaviour: 'fuse', name: 'rating', value: null }]);
+		expect(cleared.parts['fuse']?.definition.behaviours?.[0]?.facts?.['rating']).toBeNull();
+		expect(failure(stated, 'part.setFact', { id: 'fuse', behaviour: 'pump', name: 'rating', value: 1 }).code).toBe('not-found');
+	});
+
 	it('should give broken references a named error and change nothing', () => {
 		const project = emptyProject();
 		expect(failure(project, 'placement.add', { id: 'p', canvasId: CANVAS, partId: 'ghost', x: 0, y: 0 }).code).toBe('not-found');

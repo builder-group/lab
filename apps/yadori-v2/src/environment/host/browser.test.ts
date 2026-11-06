@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createBrowserHost } from './browser';
 
-/** Serves the real packs folder, as the Vite plugin does */
+/** Serves a pack folder, as the Vite plugin does */
 const fetchPacks: typeof globalThis.fetch = async (input) => {
 	const url = String(input);
 	if (url === '/packs/index.json') {
 		const files = ['pack.json', 'port-kinds.json', 'parts/battery.json', 'parts/cable.json', 'art/battery.svg', 'rules/port-kinds.json'];
 		return new Response(JSON.stringify({ packs: [{ folder: 'core-sample', files }] }));
 	}
-	return new Response(readFileSync(`.${url}`, 'utf8'));
+	return new Response(readFileSync(`crates/core/tests${url}`, 'utf8'));
 };
 
 describe('createBrowserHost function', () => {

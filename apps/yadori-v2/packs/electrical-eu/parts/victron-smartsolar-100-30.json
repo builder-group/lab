@@ -3,7 +3,7 @@
 	"name": "Victron SmartSolar MPPT 100/30",
 	"brand": "Victron Energy",
 	"model": "SmartSolar MPPT 100/30, SCC110030210",
-	"category": "mppt",
+	"category": "MPPT",
 	"links": [
 		{
 			"title": "Datasheet",

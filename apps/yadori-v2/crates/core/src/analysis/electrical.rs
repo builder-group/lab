@@ -9,7 +9,7 @@ pub mod solver;
 
 use super::modules::{built_in_finding, check_params, AnalysisModule, BehaviourSpec, CheckType, FactSpec, ModuleOutput, ModuleResults};
 use super::structure::{domains_in_use, render};
-use super::{AnalysisContext, DeviceControl, DeviceState, Finding, Flows, NetworkState, NetworkStatus, PortReading, RunReading, Severity, Suggestion, Working, WorkingValue};
+use super::{AnalysisContext, CommandValue, DeviceControl, DeviceState, Finding, Fix, FixCommand, Flows, NetworkState, NetworkStatus, PortReading, RunReading, Severity, Suggestion, Working, WorkingValue};
 use crate::fact::{known, Fact, FactValue};
 use crate::pack::Rule;
 use crate::units::{AmpHours, AmpSquaredSeconds, Amps, Celsius, Milliohms, Quantity, SquareMillimetres, Volts, Watts};
@@ -211,7 +211,7 @@ impl AnalysisModule for Electrical {
 
         if let (Some(rule), true) = (rule, data.is_ok()) {
             for circuit in &circuit_list {
-                write_suggestions(rule, circuit, &model, &mut output.suggestions);
+                write_suggestions(rule, cx, circuit, &model, &mut output.suggestions);
             }
         }
 
@@ -258,8 +258,42 @@ fn known_number(value: f64, unit: &str) -> Fact<FactValue> {
     return Fact::known(FactValue::Number(value), Some(unit), None);
 }
 
+/// The polarity each connection is on, from the ports its net reaches through fuses and busbars. A cable has none of its
+/// own, so this is how it comes to be drawn red or black. A net that reaches both sides of a supply says nothing.
+fn write_run_polarities(model: &Model, flows: &mut Flows) {
+    let mut by_net: BTreeMap<usize, BTreeSet<&'static str>> = BTreeMap::new();
+    for (index, port) in model.ports.iter().enumerate() {
+        if let Some(polarity) = port.polarity {
+            by_net.entry(model.nets[index]).or_default().insert(polarity.id());
+        }
+    }
+    let mut seen: BTreeSet<&crate::ids::RunId> = BTreeSet::new();
+    for wire in &model.wires {
+        if !seen.insert(wire.run_id) {
+            continue;
+        }
+        let Some(polarities) = by_net.get(&model.nets[wire.a]) else {
+            continue;
+        };
+        let live: Vec<&&str> = polarities.iter().filter(|polarity| **polarity != "earth").collect();
+        let polarity = match live.as_slice() {
+            [] => "earth",
+            [only] => **only,
+            _ => continue,
+        };
+        flows.runs.push(RunReading {
+            run_id: wire.run_id.clone(),
+            name: "polarity".to_string(),
+            value: Fact::known(FactValue::Text(polarity.to_string()), None, None),
+            is_moving: false,
+            is_estimate: false,
+        });
+    }
+}
+
 fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, results: &mut ModuleResults, findings: &mut Vec<Finding>) {
     let flows: &mut Flows = &mut results.flows;
+    write_run_polarities(model, flows);
     let is_estimate = !simulation.assumptions.is_empty();
     let has_load_on_no_data = simulation.load_state.values().any(|state| *state == DeviceRun::NoData);
 
@@ -407,7 +441,25 @@ fn design_current_inputs(circuit: &Circuit, model: &Model) -> Vec<WorkingValue> 
     return vec![WorkingValue::number("power", power, Watts::UNIT), WorkingValue::number("efficiency", efficiency, "x"), WorkingValue::number("lowest voltage", power / (ib * efficiency), Volts::UNIT)];
 }
 
-fn write_suggestions(rule: &Rule, circuit: &Circuit, model: &Model, suggestions: &mut Vec<Suggestion>) {
+/// States the suggested rating on a fuse whose rating nobody has given, when the part is on the project once
+fn fuse_rating_fix(cx: &AnalysisContext, device: &model::Device, rating: f64) -> Option<Fix> {
+    let placement = cx.project.placements.get(device.placement_id)?;
+    let count = cx.project.placements.values().filter(|other| other.part_id == placement.part_id).count();
+    if count != 1 || !rating.is_finite() {
+        return None;
+    }
+    let text = |value: &str| Some(CommandValue::Text(value.to_string()));
+    let input = BTreeMap::from([
+        ("id".to_string(), text(placement.part_id.as_str())),
+        ("behaviour".to_string(), text(device.kind.id())),
+        ("name".to_string(), text("rating")),
+        ("value".to_string(), Some(CommandValue::Number(rating))),
+        ("unit".to_string(), text(Amps::UNIT)),
+    ]);
+    return Some(Fix { label: format!("Use a {rating} A fuse"), commands: vec![FixCommand { name: "part.setFact".to_string(), input }] });
+}
+
+fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model: &Model, suggestions: &mut Vec<Suggestion>) {
     let sizing = &circuit.sizing;
     let is_hand_picked = circuit.area.is_some();
     let deciding_names: Vec<&str> = sizing.deciding.iter().map(|test| test.plain()).collect();
@@ -485,6 +537,7 @@ fn write_suggestions(rule: &Rule, circuit: &Circuit, model: &Model, suggestions:
     if let Some(fuse) = sizing.fuse.as_ref() {
         let placement = circuit.protection.first().map(|&device| model.devices[device].placement_id.clone());
         let chosen = circuit.protection.first().and_then(|&device| known::<Amps>(model.devices[device].facts, "rating"));
+        let fix = if chosen.is_none() { circuit.protection.first().and_then(|&device| fuse_rating_fix(cx, &model.devices[device], fuse.rating.0)) } else { None };
         suggestions.push(Suggestion {
             rule_id: rule.id.clone(),
             instance_key: format!("{}:{}:fuse", rule.id, circuit.run_id),
@@ -496,7 +549,7 @@ fn write_suggestions(rule: &Rule, circuit: &Circuit, model: &Model, suggestions:
             working,
             source: Some(rule.source.clone()),
             guide_id: Some("fuse-coordination".to_string()),
-            fix: None,
+            fix,
             is_hand_picked: chosen.is_some(),
             sizing: None,
         });

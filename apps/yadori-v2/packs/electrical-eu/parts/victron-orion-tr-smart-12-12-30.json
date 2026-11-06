@@ -3,7 +3,7 @@
 	"name": "Victron Orion-Tr Smart 12/12-30",
 	"brand": "Victron Energy",
 	"model": "Orion-Tr Smart 12/12-30A (360W) isolated, ORI121236120",
-	"category": "dc-dc-charger",
+	"category": "DC-DC charger",
 	"links": [
 		{
 			"title": "Datasheet",

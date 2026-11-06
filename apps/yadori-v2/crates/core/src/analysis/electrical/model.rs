@@ -30,6 +30,16 @@ impl Polarity {
         };
     }
 
+    pub fn id(self) -> &'static str {
+        return match self {
+            Self::Positive => "positive",
+            Self::Negative => "negative",
+            Self::Line => "line",
+            Self::Neutral => "neutral",
+            Self::Earth => "earth",
+        };
+    }
+
     pub fn is_hot(self) -> bool {
         return matches!(self, Self::Positive | Self::Line);
     }
@@ -755,7 +765,8 @@ impl<'a> Model<'a> {
                             members.push(other);
                         }
                         Some(existing) => {
-                            if (existing - there).abs() > 0.25 * existing.abs().max(there.abs()).max(1.0) {
+                            // Sources of one system differ a little, such as 12.8 V and 12 V, and the net at the bottom sits near zero
+                            if (existing - there).abs() > 0.25 * existing.abs().max(there.abs()).max(rise.voltage).max(1.0) {
                                 let mut devices = vec![rise.device];
                                 if let Some(previous) = reached_by[other] {
                                     if previous != rise.device {

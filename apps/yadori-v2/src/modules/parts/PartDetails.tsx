@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { partLook, type TCore } from '@/environment/core';
 import { cn } from '@/lib';
-import { formatFactValue, formatMoney, formatNumber, formatSize, humanise, parseSizeInput } from '@/modules/inspector/format';
+import { formatFactValue, formatMoney, formatNumber, formatSize, formatUnit, humanise, parseSizeInput } from '@/modules/inspector/format';
 import { CopyButton, FactRow, MenuList, OutLink, PanelSection, Popover, TextButton, TextField } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { useProjectCx } from '@/modules/project';
@@ -295,15 +295,21 @@ export interface TFactLine {
 	value: string;
 	isUnknown: boolean;
 	source: TCore.Source | null;
+	/** The behaviour it belongs to, when a person can state it in this project */
+	behaviour: string | null;
+	/** Stated by hand, so it can be changed by hand */
+	isByHand: boolean;
 }
 
-function factLine(key: string, fact: TCore.Fact<TCore.FactValue>, sources: TCore.PartDefinition['sources']): TFactLine {
+function factLine(key: string, fact: TCore.Fact<TCore.FactValue>, sources: TCore.PartDefinition['sources'], behaviour: string | null = null): TFactLine {
 	return {
 		key,
 		label: humanise(key),
 		value: fact != null ? formatFactValue(fact.value, fact.unit) : 'unknown',
 		isUnknown: fact == null,
-		source: fact?.source != null ? (sources?.[fact.source] ?? null) : null
+		source: fact?.source != null ? (sources?.[fact.source] ?? null) : null,
+		behaviour,
+		isByHand: fact != null && fact.source == null
 	};
 }
 
@@ -314,7 +320,7 @@ export function partFacts(definition: TCore.PartDefinition): TFactLine[] {
 	for (const behaviour of definition.behaviours ?? []) {
 		for (const [key, fact] of Object.entries(behaviour.facts ?? {})) {
 			if (!lines.has(key)) {
-				lines.set(key, factLine(key, fact, sources));
+				lines.set(key, factLine(key, fact, sources, behaviour.type));
 			}
 		}
 	}
@@ -326,13 +332,81 @@ export function partFacts(definition: TCore.PartDefinition): TFactLine[] {
 	return [...lines.values()];
 }
 
-export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSources: boolean; limit?: number }> = (props) => {
-	const { definition, showsSources, limit } = props;
+/** The unit the catalog's parts state a fact in, when one does. Facts a part leaves open that others give in a unit are the ones to ask for. */
+function unitInCatalog(packs: TCore.Pack[], behaviour: string, name: string): string | null {
+	for (const pack of packs) {
+		for (const part of pack.parts) {
+			for (const candidate of part.behaviours ?? []) {
+				const fact = candidate.type === behaviour ? candidate.facts?.[name] : null;
+				if (fact?.unit != null && typeof fact.value === 'number') {
+					return fact.unit;
+				}
+			}
+		}
+	}
+	return null;
+}
+
+/** A fact a person can state here: an unknown one the catalog gives in a unit, or one they stated before */
+const StatedFact: React.FC<{ partId: string; fact: TFactLine; unit: string; value: unknown }> = (props) => {
+	const { partId, fact, unit, value } = props;
+	const project = useProjectCx();
+	const shown = typeof value === 'number' ? String(value) : '';
+	const [text, setText] = React.useState(shown);
+	const [seen, setSeen] = React.useState(shown);
+	if (shown !== seen) {
+		setSeen(shown);
+		setText(shown);
+	}
+
+	const commit = (): void => {
+		const number = Number(text.trim().replace(',', '.'));
+		if (text.trim() === '') {
+			if (shown !== '') {
+				project.run('part.setFact', { id: partId, behaviour: fact.behaviour, name: fact.key, value: null, unit: null });
+			}
+		} else if (Number.isFinite(number) && String(number) !== shown) {
+			project.run('part.setFact', { id: partId, behaviour: fact.behaviour, name: fact.key, value: number, unit });
+		} else if (!Number.isFinite(number)) {
+			setText(shown);
+		}
+	};
+
+	return (
+		<span className="flex items-baseline justify-end gap-1">
+			<input
+				aria-label={fact.label}
+				className="mono-tabular text-ink placeholder:text-ink-3 hover:bg-hover focus:bg-control w-16 rounded-xs bg-transparent px-1 text-right outline-none"
+				data-testid={`fact-input-${fact.key}`}
+				onBlur={commit}
+				onChange={(event) => {
+					setText(event.target.value);
+				}}
+				onKeyDown={(event) => {
+					if (event.key === 'Enter') {
+						event.currentTarget.blur();
+					}
+				}}
+				placeholder="unknown"
+				value={text}
+			/>
+			<span className="text-ink-2">{formatUnit(unit)}</span>
+		</span>
+	);
+};
+
+export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSources: boolean; limit?: number; partId?: string }> = (props) => {
+	const { definition, showsSources, limit, partId } = props;
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const facts = partFacts(definition);
+	const statedUnit = (fact: TFactLine): string | null => (partId != null && fact.behaviour != null && (fact.isUnknown || fact.isByHand) ? unitInCatalog(packs, fact.behaviour, fact.key) : null);
+	const factValue = (fact: TFactLine): unknown => (definition.behaviours ?? []).find((behaviour) => behaviour.type === fact.behaviour)?.facts?.[fact.key]?.value;
 	const sizeSource = definition.body?.width?.source != null ? (definition.sources?.[definition.body.width.source] ?? null) : null;
 	const known = facts.filter((fact) => !fact.isUnknown);
-	const shown = limit != null && !isExpanded ? [...known, ...facts.filter((fact) => fact.isUnknown)].slice(0, limit) : facts;
+	const askedFor = facts.filter((fact) => statedUnit(fact) != null);
+	const shown = limit != null && !isExpanded ? [...askedFor, ...known.filter((fact) => !askedFor.includes(fact)), ...facts.filter((fact) => fact.isUnknown && !askedFor.includes(fact))].slice(0, Math.max(limit, askedFor.length)) : facts;
 	const size = formatSize(definition.body);
 
 	const sourceAside = (source: TCore.Source | null): React.ReactNode => {
@@ -368,15 +442,31 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 					value={size}
 				/>
 			) : null}
-			{shown.map((fact) => (
-				<FactRow
-					aside={sourceAside(fact.source)}
-					key={fact.key}
-					label={fact.label}
-					title={fact.source?.title}
-					value={fact.isUnknown ? <span className="text-ink-3">unknown</span> : fact.value}
-				/>
-			))}
+			{shown.map((fact) => {
+				const unit = statedUnit(fact);
+				return (
+					<FactRow
+						aside={sourceAside(fact.source)}
+						key={fact.key}
+						label={fact.label}
+						title={fact.source?.title}
+						value={
+							unit != null && partId != null ? (
+								<StatedFact
+									fact={fact}
+									partId={partId}
+									unit={unit}
+									value={factValue(fact)}
+								/>
+							) : fact.isUnknown ? (
+								<span className="text-ink-3">unknown</span>
+							) : (
+								fact.value
+							)
+						}
+					/>
+				);
+			})}
 			{limit != null && facts.length > limit && !isExpanded ? (
 				<TextButton
 					className="mt-1"

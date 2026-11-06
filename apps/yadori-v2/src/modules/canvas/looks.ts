@@ -38,8 +38,9 @@ export function portLook(port: TCore.Port, kind: TCore.PortKind | undefined): Pi
 	return colour != null ? look(colour.hue, colour.neutral) : look(kind?.hue, kind?.neutral);
 }
 
-export function kindLook(port: TCore.Port | null | undefined, kind: TCore.PortKind | undefined): TLineLook {
-	const colour = factColour(port, kind);
+/** `inherited` is the value of the kind's fact that the core worked out for the connection, for a port that doesn't state one */
+export function kindLook(port: TCore.Port | null | undefined, kind: TCore.PortKind | undefined, inherited: string | null = null): TLineLook {
+	const colour = factColour(port, kind) ?? (inherited != null ? (kind?.looksByFact?.looks[inherited] ?? null) : null);
 	const base = colour != null ? look(colour.hue, colour.neutral) : look(kind?.hue, kind?.neutral);
 	return { ...base, pattern: patternOf(kind?.pattern), stripes: [] };
 }

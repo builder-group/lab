@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { formatFactValue, formatSize, formatUnit, humanise } from '@/modules/inspector/format';
+import { categoryLabel, formatFactValue, formatSize, formatUnit, humanise } from '@/modules/inspector/format';
 import { catalogParts } from '@/modules/project';
 
 export interface TCatalogEntry {
@@ -14,7 +14,7 @@ function searchTextOf(part: TCore.PartDefinition): string {
 	if (cached != null) {
 		return cached;
 	}
-	const text = [part.name, part.brand, part.model, part.category != null ? humanise(part.category) : null, keySpec(part)].filter((item) => item != null).join(' ').toLowerCase();
+	const text = [part.name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part)].filter((item) => item != null).join(' ').toLowerCase();
 	searchTexts.set(part, text);
 	return text;
 }
@@ -33,8 +33,8 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 			continue;
 		}
 		const name = entry.part.name.toLowerCase();
-		const first = words[0] ?? '';
-		scored.push({ entry, score: name.startsWith(first) ? 0 : words.every((word) => name.includes(word)) ? 1 : 2 });
+		const isInName = words.every((word) => name.includes(word));
+		scored.push({ entry, score: isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2 });
 	}
 	return scored.sort((a, b) => a.score - b.score || a.entry.part.name.localeCompare(b.entry.part.name)).map(({ entry }) => entry);
 }
@@ -72,11 +72,11 @@ export function catalogSections(packs: TCore.Pack[]): TCatalogSection[] {
 			const key = part.category ?? '';
 			byCategory.set(key, [...(byCategory.get(key) ?? []), { pack, part }]);
 		}
-		const keys = [...byCategory.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : humanise(a).localeCompare(humanise(b))));
+		const keys = [...byCategory.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : categoryLabel(a).localeCompare(categoryLabel(b))));
 		keys.forEach((key, index) => {
 			sections.push({
 				key: `${pack.manifest.id}/${key}`,
-				label: key === '' ? 'Other' : humanise(key),
+				label: key === '' ? 'Other' : categoryLabel(key),
 				entries: (byCategory.get(key) ?? []).sort((a, b) => a.part.name.localeCompare(b.part.name)),
 				packLabel: index === 0 && packs.length > 1 ? `${pack.manifest.name} ${pack.manifest.version}` : null
 			});

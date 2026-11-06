@@ -26,7 +26,7 @@ import { partShape } from './geometry';
 import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
 import { rollsOf, type TRoll } from './rolls';
 import { fitRoute, routeBox, routePath } from './routes';
-import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, topGroup, type THit, type TItemRef, type TScene } from './scene';
+import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
 import { SceneDom } from './scene-dom';
 import type { TGapMark, TGuide } from './snap';
 
@@ -140,6 +140,7 @@ export class CanvasCx {
 	private lastRollId: string | null | undefined = undefined;
 	private cameras = new Map<string, TCamera>();
 	private canvasId: string | null = null;
+	private runFactsKey = '';
 	private settleTimer: number | null = null;
 	private cameraFrame: number | null = null;
 	private clip: TClip | null = null;
@@ -164,8 +165,13 @@ export class CanvasCx {
 			this.project.$catalog.listen(() => {
 				this.rebuild();
 			}),
-			this.project.$analysis.listen(() => {
-				this.updateRolls();
+			this.project.$analysis.listen(({ value }) => {
+				// A connection's colour can rest on the analysis
+				if (JSON.stringify([...runFactsOf(value)]) !== this.runFactsKey) {
+					this.rebuild();
+				} else {
+					this.updateRolls();
+				}
 			}),
 			this.shell.$view.listen(() => {
 				this.rebuild();
@@ -267,7 +273,9 @@ export class CanvasCx {
 			return;
 		}
 		const project = this.project.$document.value;
-		const scene = buildScene(project, canvasId, portKindsOf(this.project.$catalog.value), this.$zoom.value);
+		const runFacts = runFactsOf(this.project.$analysis.value);
+		this.runFactsKey = JSON.stringify([...runFacts]);
+		const scene = buildScene(project, canvasId, portKindsOf(this.project.$catalog.value), this.$zoom.value, runFacts);
 		this.$scene.set(scene);
 		this.updateHeaviness();
 		this.prepareArt(scene);

@@ -3,7 +3,7 @@
 	"name": "Victron SmartSolar MPPT 75/15",
 	"brand": "Victron Energy",
 	"model": "SmartSolar MPPT 75/15, SCC075015060R",
-	"category": "mppt",
+	"category": "MPPT",
 	"links": [
 		{
 			"title": "Datasheet",
