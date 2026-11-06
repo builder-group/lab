@@ -151,6 +151,44 @@ test.describe('the real app with the real packs', () => {
 		await shot(page, '01-catalog');
 	});
 
+	test('should fold the ratings a fuse is sold in into one row, and each drags in like any part', async ({ page }) => {
+		await start(page);
+		await page.getByRole('tab', { name: 'Catalog' }).click();
+		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
+		await expect(fuses).toHaveText(/5$/);
+		await fuses.click();
+		const families = page.getByTestId('catalog-family');
+		await expect(families.first()).toBeVisible();
+		await expect(page.getByTestId('catalog-family').filter({ hasText: 'MEGA fuse 32 V' })).toContainText('16 options');
+		await page.getByTestId('catalog-family').filter({ hasText: 'MEGA fuse 32 V' }).click();
+		const row = page.locator('[data-testid="catalog-part"][data-part-id="electrical-eu/mega-fuse-150a"]');
+		await expect(row).toContainText('150 A');
+		await row.scrollIntoViewIfNeeded();
+		await shot(page, '01b-catalog-fuse-ratings');
+		const from = await row.boundingBox();
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		if (from == null || canvas == null) {
+			throw new Error('Nothing to drag');
+		}
+		await page.mouse.move(from.x + 60, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x + 100, from.y + from.height / 2 + 20, { steps: 4 });
+		await page.mouse.move(canvas.x + 300, canvas.y + 200, { steps: 10 });
+		await page.mouse.up();
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const document = window.__yadori.document();
+					const part = Object.values(document.parts).find((one) => one.definition.id === 'electrical-eu/mega-fuse-150a');
+					return { rating: part?.definition.behaviours?.[0]?.facts?.['rating']?.value, placed: Object.keys(document.placements).length };
+				})
+			)
+			.toEqual({ rating: 150, placed: 1 });
+		// A search finds one rating without unfolding anything
+		await page.getByTestId('catalog-search').fill('mega fuse 225');
+		await expect(page.getByTestId('catalog-part')).toHaveCount(1);
+	});
+
 	test('should land dragged parts at true size with their drawings, pinned into the project', async ({ page }) => {
 		await start(page);
 		await dragIn(page, 'lifepo4 12.8v/100ah', [130, 300]);

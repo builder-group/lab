@@ -1,0 +1,164 @@
+{
+	"id": "electrical-eu/abb-s201-c10",
+	"name": "ABB S201-C10",
+	"brand": "ABB",
+	"model": "S201-C10, 2CDS251001R0104",
+	"category": "MCB",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://cdn.gescan.com/PIM_Docs/Docs/STEP_ASSETS_PDF/15973164.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 17.5,
+			"unit": "mm",
+			"source": "ABB-S201"
+		},
+		"height": {
+			"value": 88,
+			"unit": "mm",
+			"source": "ABB-S201"
+		},
+		"depth": {
+			"value": 69,
+			"unit": "mm",
+			"source": "ABB-S201"
+		}
+	},
+	"art": "art/din-mcb-1p.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-l",
+			"name": "Line in",
+			"kind": "ac-power",
+			"x": 5.75,
+			"y": 7.9,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"connection": {
+					"value": "screw terminal, 2.8 Nm",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "ABB-S201"
+				}
+			}
+		},
+		{
+			"id": "out-l",
+			"name": "Line out",
+			"kind": "ac-power",
+			"x": 5.75,
+			"y": 80,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"connection": {
+					"value": "screw terminal, 2.8 Nm",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "ABB-S201"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "ABB-S201"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"rating": {
+					"value": 10,
+					"unit": "A",
+					"source": "ABB-S201-R"
+				},
+				"family": {
+					"value": "mcb-ac",
+					"unit": null,
+					"source": "ABB-S201-R"
+				},
+				"interruptRating": {
+					"value": 6000,
+					"unit": "A",
+					"source": "ABB-S201-R"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "ABB S201 C breaker",
+						"option": "10 A",
+						"order": 10
+					},
+					"unit": null,
+					"source": "ABB-S201-R"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"ABB-S201": {
+			"title": "S201-C16 technical data sheet, third-party copy, ABB, hosted by Distrelec",
+			"link": "https://media.distrelec.com/Web/Downloads/_t/ds/2CDS251001R0164_eng_tds.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"ABB-S201-R": {
+			"title": "S201-C10 technical data sheet, third-party copy, ABB, hosted by Gescan: \"Rated Current (I n ) 10 A\"; \"breaking capacities (up to 6 kA at 230/400 V AC)\"",
+			"link": "https://cdn.gescan.com/PIM_Docs/Docs/STEP_ASSETS_PDF/15973164.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}

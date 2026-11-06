@@ -1,8 +1,8 @@
 {
 	"id": "electrical-eu/mrbf-fuse-300a",
 	"name": "MRBF fuse 300 A",
-	"brand": null,
-	"model": null,
+	"brand": "Blue Sea Systems",
+	"model": "MRBF Terminal Fuse 300 A, 5190",
 	"category": "fuse",
 	"links": [],
 	"unit": "piece",
@@ -59,12 +59,21 @@
 				"rating": {
 					"value": 300,
 					"unit": "A",
-					"source": "owner"
+					"source": "BS-MRBF"
 				},
 				"family": {
 					"value": "mrbf",
 					"unit": null,
-					"source": "owner"
+					"source": "BS-MRBF"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "MRBF fuse",
+						"option": "300 A",
+						"order": 300
+					},
+					"unit": null,
+					"source": "BS-MRBF"
 				}
 			}
 		}
@@ -78,6 +87,14 @@
 	},
 	"priceHistory": [],
 	"sources": {
+		"BS-MRBF": {
+			"title": "Blue Sea Systems MRBF Terminal Fuse listing. bluesea.com returned 403; read through a search tool: \"5190 MRBF Terminal Fuse - 300A\"; \"30 - 300A\"; rated up to 58 V DC",
+			"link": "https://www.bluesea.com/products/category/Fuse_Blocks/Terminal_Fuse_Blocks",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
+		},
 		"owner": {
 			"title": "Owner's van diagram (FigJam board)",
 			"link": null,

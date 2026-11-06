@@ -36,7 +36,12 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 		const isInName = words.every((word) => name.includes(word));
 		scored.push({ entry, score: isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2 });
 	}
-	return scored.sort((a, b) => a.score - b.score || a.entry.part.name.localeCompare(b.entry.part.name)).map(({ entry }) => entry);
+	return scored.sort((a, b) => a.score - b.score || compareNames(a.entry.part.name, b.entry.part.name)).map(({ entry }) => entry);
+}
+
+/** Numbers in order, so a 40 A fuse comes before a 150 A one */
+function compareNames(a: string, b: string): number {
+	return a.localeCompare(b, undefined, { numeric: true });
 }
 
 /** The one thing to know at a glance: its size, or for what you draw with its first fact and roll length, or its unit */
@@ -55,10 +60,59 @@ export function keySpec(part: TCore.PartDefinition): string | null {
 	return part.unit !== 'piece' ? `by the ${formatUnit(part.unit)}` : part.brand;
 }
 
+/** Where a part sits among the versions it's sold in, from the fact `catalogGroup` on a behaviour. Packs choose the words. */
+export interface TCatalogGroupFact {
+	name: string;
+	option: string;
+	order: number;
+}
+
+export function catalogGroupOf(part: TCore.PartDefinition): TCatalogGroupFact | null {
+	for (const behaviour of part.behaviours ?? []) {
+		const value = behaviour.facts?.['catalogGroup']?.value;
+		if (value != null && typeof value === 'object' && !Array.isArray(value)) {
+			const { name, option, order } = value as Record<string, unknown>;
+			if (typeof name === 'string' && typeof option === 'string' && typeof order === 'number') {
+				return { name, option, order };
+			}
+		}
+	}
+	return null;
+}
+
+/** One row of a section: a single part, or a family of the versions one thing is sold in, which unfolds */
+export type TCatalogItem = { type: 'part'; entry: TCatalogEntry } | { type: 'family'; key: string; name: string; entries: TCatalogEntry[] };
+
+/** Folds parts that share a group into one row at the name's place. A group of one stays a plain part. */
+export function catalogItems(entries: TCatalogEntry[]): TCatalogItem[] {
+	const families = new Map<string, TCatalogEntry[]>();
+	for (const entry of entries) {
+		const group = catalogGroupOf(entry.part);
+		if (group != null) {
+			const key = `${entry.pack.manifest.id}/${group.name}`;
+			families.set(key, [...(families.get(key) ?? []), entry]);
+		}
+	}
+	const named: { name: string; item: TCatalogItem }[] = [];
+	for (const entry of entries) {
+		const group = catalogGroupOf(entry.part);
+		const key = group != null ? `${entry.pack.manifest.id}/${group.name}` : '';
+		const members = families.get(key);
+		if (group == null || members == null || members.length < 2) {
+			named.push({ name: entry.part.name, item: { type: 'part', entry } });
+		} else if (members[0] === entry) {
+			const inOrder = [...members].sort((a, b) => (catalogGroupOf(a.part)?.order ?? 0) - (catalogGroupOf(b.part)?.order ?? 0));
+			named.push({ name: group.name, item: { type: 'family', key: `family:${key}`, name: group.name, entries: inOrder } });
+		}
+	}
+	return named.sort((a, b) => compareNames(a.name, b.name)).map(({ item }) => item);
+}
+
 export interface TCatalogSection {
 	key: string;
 	label: string;
 	entries: TCatalogEntry[];
+	items: TCatalogItem[];
 	/** Set above the first section of a pack when more than one pack is loaded */
 	packLabel: string | null;
 }
@@ -74,10 +128,12 @@ export function catalogSections(packs: TCore.Pack[]): TCatalogSection[] {
 		}
 		const keys = [...byCategory.keys()].sort((a, b) => (a === '' ? 1 : b === '' ? -1 : categoryLabel(a).localeCompare(categoryLabel(b))));
 		keys.forEach((key, index) => {
+			const entries = (byCategory.get(key) ?? []).sort((a, b) => compareNames(a.part.name, b.part.name));
 			sections.push({
 				key: `${pack.manifest.id}/${key}`,
 				label: key === '' ? 'Other' : categoryLabel(key),
-				entries: (byCategory.get(key) ?? []).sort((a, b) => a.part.name.localeCompare(b.part.name)),
+				entries,
+				items: catalogItems(entries),
 				packLabel: index === 0 && packs.length > 1 ? `${pack.manifest.name} ${pack.manifest.version}` : null
 			});
 		});

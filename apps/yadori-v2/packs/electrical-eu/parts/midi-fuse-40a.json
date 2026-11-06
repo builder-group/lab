@@ -1,0 +1,139 @@
+{
+	"id": "electrical-eu/midi-fuse-40a",
+	"name": "MIDI fuse 40 A",
+	"brand": "Littelfuse",
+	"model": "Clear MIDI 32 V, 0498040",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 41,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"height": {
+			"value": 10,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"depth": {
+			"value": 12,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		}
+	},
+	"art": "art/midi-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 5.5,
+			"y": 5,
+			"facts": {
+				"positionBasis": {
+					"value": "end tab",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"connection": {
+					"value": "M5 bolt hole Ø 5.50",
+					"unit": null,
+					"source": "LF-MIDI"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 35.5,
+			"y": 5,
+			"facts": {
+				"positionBasis": {
+					"value": "opposite end tab",
+					"unit": null,
+					"source": "LF-MIDI"
+				},
+				"connection": {
+					"value": "M5 bolt hole Ø 5.50",
+					"unit": null,
+					"source": "LF-MIDI"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 40,
+					"unit": "A",
+					"source": "LF-MIDI-R"
+				},
+				"family": {
+					"value": "midi-32",
+					"unit": null,
+					"source": "LF-MIDI-R"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "LF-MIDI-R"
+				},
+				"interruptRating": {
+					"value": 1000,
+					"unit": "A",
+					"source": "LF-MIDI-R"
+				},
+				"i2t": {
+					"value": 10000,
+					"unit": "A2s",
+					"source": "LF-MIDI-R"
+				},
+				"resistance": {
+					"value": 1.398,
+					"unit": "mohm",
+					"source": "LF-MIDI-R"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "MIDI fuse 32 V",
+						"option": "40 A",
+						"order": 40
+					},
+					"unit": null,
+					"source": "LF-MIDI-R"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"LF-MIDI": {
+			"title": "Clear MIDI style bolt-down fuse 32V, Transportation Products Catalog page, third-party copy, Littelfuse, hosted by theelectricaldepot.com, (c) 2012",
+			"link": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"LF-MIDI-R": {
+			"title": "Clear MIDI style bolt-down fuse 32V, Littelfuse Transportation Products Catalog, (c) 2012, third-party copy hosted by theelectricaldepot.com: \"0498040._ 40 A 65 mV 1.398 mΩ 10000\"; \"Interrupting Rating: 1000A @ 32 VDC\"",
+			"link": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		}
+	}
+}
