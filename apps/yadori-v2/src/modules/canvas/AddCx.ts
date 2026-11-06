@@ -4,18 +4,20 @@ import type { TCatalogEntry } from '@/modules/catalog/catalog-search';
 import { freeKey } from '@/modules/parts/parts-model';
 import { addFromCatalogCommands, catalogPartKey, listedPartOf, originOf, pinnedDefinition, type TOwnPartStart } from '@/modules/project';
 import type { TPartDrag } from '@/modules/shell';
-import { noteRecent, portToTake } from './add-parts';
-import { screenToWorld, type TPoint } from './camera';
+import { flowPlaceOf, noteRecent, portToTake } from './add-parts';
+import { screenToWorld, type TBox, type TPoint } from './camera';
 import type { CanvasCx } from './CanvasCx';
 import { newId } from './edits';
 import { partShape, placementPoint, shapeScale } from './geometry';
+import { measureText } from './LabelsLayer';
 import type { TRoll } from './rolls';
+import { findSpot, type TPlacedThing } from './placement';
 import { simplifyRoute } from './routes';
-import { anchorOf, boxOfPlacement, portOf, routeBetweenPorts } from './scene';
+import { anchorOf, boxOfNote, boxOfPlacement, portOf, routeBetweenPorts, type TScene } from './scene';
 
 /** What opened the add panel, which says where a part chosen from it goes */
 export type TAddOrigin =
-	/** Beside the rail. The part follows the pointer until a click places it. */
+	/** Beside the rail. The part lands on the canvas at once, or wherever it's dragged to. */
 	| { kind: 'rail' }
 	/** Over the parts list, which has no canvas to place on. The part joins the list. */
 	| { kind: 'list'; client: TPoint }
@@ -25,18 +27,25 @@ export type TAddOrigin =
 	| { kind: 'wire'; client: TPoint; from: TCore.PortRef; roll: TRoll | null };
 
 const GRID = 10;
-/** Millimetres kept clear around a part given a spot of its own */
-const SPOT_GAP = 60;
-const SPOT_ROWS = [0, 1, -1, 2, -2, 3, -3];
-const SPOT_COLUMNS = [0, 1, 2, 3, 4, -1, -2, -3, -4];
+/** Room kept between parts, on screen: across for its rings and a line, between rows for a name as well */
+const GAP_X_PIXELS = 36;
+const GAP_Y_PIXELS = 52;
+const LEAST_GAP = 30;
+/** What's kept clear on screen: from the edge and what floats at the foot, and for a name above and below a part */
+const VIEW_MARGIN = 12;
+const NAME_MARGIN = 22;
+const FOOT_FLOAT = 40;
+const RULER = 18;
+/** What the panel covers beside the rail */
+const PANEL_REACH = 356;
 
 function snapped(value: number): number {
 	return Math.round(value / GRID) * GRID;
 }
 
 /**
- * One way to add: a panel that searches and shows real drawings. A part picked from it is on the canvas at once, in a free spot in
- * view, and selected, so what's there is plainly there. Dragging a tile out chooses the spot first, with the part at true size
+ * One way to add: a panel that searches and shows real drawings. A part picked from it is on the canvas at once, where a careful
+ * person would put it, and selected, so what's there is plainly there. Dragging a tile out chooses the spot first, with the part at true size
  * under the pointer. It opens at the top with an empty search, so nothing from last time is in the way. Only going on with Shift
  * keeps the search and where it was, as the next part is likely close by.
  */
@@ -49,6 +58,8 @@ export class AddCx {
 	readonly $openings = createState(0);
 	/** Where the list was, for going on with Shift */
 	private scrollTop = 0;
+	/** What was placed last, for the next part to go beside */
+	private lastPlaced: string | null = null;
 
 	constructor(private readonly cx: CanvasCx) {}
 
@@ -126,7 +137,7 @@ export class AddCx {
 			this.cx.placeFromDrag({ ...drag, x: origin.client.x, y: origin.client.y });
 			return;
 		}
-		this.landInView(drag);
+		this.landInView(drag, isGoingOn);
 		if (isGoingOn) {
 			this.open({ kind: 'rail' }, true);
 		}
@@ -146,62 +157,73 @@ export class AddCx {
 
 	// MARK: - A spot of its own
 
-	private landInView(drag: TPartDrag): void {
+	private landInView(drag: TPartDrag, isGoingOn: boolean): void {
 		const stage = this.cx.dom.stage?.getBoundingClientRect();
-		if (stage != null) {
-			const spot = this.freeSpot(drag.definition, stage);
-			this.cx.placeFromDrag({ ...drag, x: spot.x, y: spot.y }, false);
-			// With no room left in view it lands beside the rest, and the view takes them all in
-			if (!spot.isInView) {
-				this.cx.zoomToFit(true);
-			}
+		const scene = this.cx.scene;
+		if (stage == null || scene == null) {
+			return;
+		}
+		const pack = drag.payload.type === 'catalog-part' ? drag.payload.pack : null;
+		const spot = this.freeSpot(scene, drag.definition, pack?.manifest.id ?? null, stage, isGoingOn);
+		const camera = this.cx.$camera.value;
+		this.cx.placeFromDrag({ ...drag, x: stage.left + spot.x * camera.zoom + camera.x, y: stage.top + spot.y * camera.zoom + camera.y }, false);
+		const placed = this.cx.$selection.value.find((ref) => ref.kind === 'placement');
+		this.lastPlaced = placed?.id ?? this.lastPlaced;
+		// With no room left in view it lands beside the rest, and the view takes them all in
+		if (!spot.isInView) {
+			this.cx.zoomToFit(true);
 		}
 	}
 
-	/** The nearest spot clear of what's there and whole in view: along the row from the middle, then the rows beside it. With none, the nearest clear one outside the view. */
-	private freeSpot(definition: TCore.PartDefinition, stage: DOMRect): TPoint & { isInView: boolean } {
-		const scene = this.cx.scene;
-		const { x: cameraX, y: cameraY, zoom } = this.cx.$camera.value;
-		const middle = { x: stage.left + stage.width / 2, y: stage.top + stage.height / 2, isInView: true };
-		if (scene == null) {
-			return middle;
-		}
+	/** Where a careful person would put it, beside what's selected or was placed last, along the way the system runs */
+	private freeSpot(scene: TScene, definition: TCore.PartDefinition, packId: string | null, stage: DOMRect, isGoingOn: boolean): TPoint & { isInView: boolean } {
+		const { cx } = this;
+		const { x: cameraX, y: cameraY, zoom } = cx.$camera.value;
+		const packs = cx.project.$catalog.value;
+		const rulers = cx.$isRulersShown.value ? RULER : 0;
+		const left = rulers + VIEW_MARGIN;
+		const right = stage.width - VIEW_MARGIN;
+		const top = rulers + VIEW_MARGIN + NAME_MARGIN;
+		const bottom = stage.height - FOOT_FLOAT - VIEW_MARGIN - NAME_MARGIN;
+		const worldView = (fromLeft: number): TBox => ({ x: (fromLeft - cameraX) / zoom, y: (top - cameraY) / zoom, width: Math.max(0, right - fromLeft) / zoom, height: Math.max(0, bottom - top) / zoom });
 		const shape = partShape(definition);
 		const scale = shapeScale(shape, scene.zoom);
-		const width = shape.width * scale;
-		const height = shape.height * scale;
-		const world = screenToWorld({ x: cameraX, y: cameraY, zoom }, { x: stage.width / 2, y: stage.height / 2 });
-		const halfWide = stage.width / zoom / 2;
-		const halfHigh = stage.height / zoom / 2;
-		const isClear = (x: number, y: number): boolean => {
-			const left = x - width / 2 - SPOT_GAP / 2;
-			const top = y - height / 2 - SPOT_GAP / 2;
-			const right = x + width / 2 + SPOT_GAP / 2;
-			const bottom = y + height / 2 + SPOT_GAP / 2;
-			const isOff = (box: { x: number; y: number; width: number; height: number }): boolean => right < box.x || left > box.x + box.width || bottom < box.y || top > box.y + box.height;
-			// A connection through the spot would look joined when it isn't
-			const crosses = [...scene.runById.values()].some((run) =>
-				run.route.some((point, index) => {
-					const next = run.route[index + 1];
-					return next != null && !isOff({ x: Math.min(point.x, next.x), y: Math.min(point.y, next.y), width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) });
-				})
-			);
-			return !crosses && scene.placements.every((item) => isOff(boxOfPlacement(scene, item)));
+		const flowOf = (item: TScene['placements'][number]): TPlacedThing['flow'] => flowPlaceOf(packs, scene.project.parts[item.placement.partId]?.origin?.packId ?? null, item.definition.category);
+		// What's there takes the room its name stands in as well
+		const thingOf = (item: TScene['placements'][number]): TPlacedThing => {
+			const box = boxOfPlacement(scene, item);
+			const width = Math.max(box.width, measureText(item.placement.label ?? item.definition.name, 'name') / zoom);
+			return { box: { ...box, x: box.x + box.width / 2 - width / 2, width }, flow: flowOf(item) };
 		};
-		const pointAt = (x: number, y: number, isInView: boolean): TPoint & { isInView: boolean } => ({ x: stage.left + x * zoom + cameraX, y: stage.top + y * zoom + cameraY, isInView });
-		for (const isInView of [true, false]) {
-			for (const row of SPOT_ROWS) {
-				const y = world.y + row * (height + SPOT_GAP);
-				for (const column of SPOT_COLUMNS) {
-					const x = world.x + column * (width + SPOT_GAP);
-					const isWhole = Math.abs(y - world.y) + height / 2 <= halfHigh && Math.abs(x - world.x) + width / 2 <= halfWide;
-					if ((isWhole || !isInView) && isClear(x, y)) {
-						return pointAt(x, y, isInView && isWhole);
-					}
-				}
-			}
-		}
-		return { ...middle, isInView: false };
+		const anchor = this.anchorItem(scene);
+
+		return findSpot({
+			width: shape.width * scale,
+			height: shape.height * scale,
+			nameWidth: measureText(definition.name, 'name') / zoom,
+			flow: flowPlaceOf(packs, packId, definition.category),
+			parts: scene.placements.map(thingOf),
+			lines: [...scene.runById.values()].flatMap((run) =>
+				run.route.flatMap((point, index): TBox[] => {
+					const next = run.route[index + 1];
+					return next != null ? [{ x: Math.min(point.x, next.x), y: Math.min(point.y, next.y), width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) }] : [];
+				})
+			).concat(scene.notes.map(({ note }) => boxOfNote(scene, note))),
+			anchor: anchor != null ? thingOf(anchor) : null,
+			// Going on, the panel is still there. On its own it closes as the part lands.
+			views: isGoingOn ? [worldView(PANEL_REACH), worldView(left)] : [worldView(left)],
+			gapX: Math.max(LEAST_GAP, GAP_X_PIXELS / zoom),
+			gapY: Math.max(LEAST_GAP, GAP_Y_PIXELS / zoom)
+		});
+	}
+
+	/** What the next part goes beside: what's selected, or where a selected connection ends, or what was placed last */
+	private anchorItem(scene: TScene): TScene['placements'][number] | null {
+		const selection = this.cx.$selection.value;
+		const part = selection.filter((ref) => ref.kind === 'placement').at(-1);
+		const run = selection.filter((ref) => ref.kind === 'run').at(-1);
+		const end = run != null ? scene.runById.get(run.id)?.run.conductors[0]?.b.placementId : null;
+		return scene.placementById.get(part?.id ?? end ?? this.lastPlaced ?? '') ?? null;
 	}
 
 	// MARK: - A connection let go of on empty canvas
@@ -261,6 +283,7 @@ export class AddCx {
 		cx.$connect.set(null);
 		cx.$landingRoll.set(null);
 		this.$origin.set(null);
+		this.lastPlaced = placementId;
 		cx.$landed.set(placementId);
 		cx.$settledRun.set(runId);
 		cx.$wireDrop.set({ runId, point: b });

@@ -1,7 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
-import { useCatalogFocus } from '@/modules/catalog/catalog-focus';
 import { formatMoney } from '@/modules/inspector/format';
 import { QuestionMark } from '@/modules/inspector/Explain';
 import { ControlButton, MenuList, Popover, TextField, type TMenuItem } from '@/modules/inspector/kit';
@@ -42,14 +41,25 @@ export const PartsList: React.FC = () => {
 	);
 };
 
+/** Opens the add panel beside what was pressed, and what's picked joins the list */
+function useAddToList(): (event: React.MouseEvent<HTMLElement>) => void {
+	const { canvas } = usePanels();
+	return React.useCallback(
+		(event) => {
+			const box = event.currentTarget.getBoundingClientRect();
+			canvas.addToList({ x: box.left - 14, y: box.bottom + 32 });
+		},
+		[canvas]
+	);
+}
+
 /** What's honest to say about an empty list, with the name field ready */
 const EmptyList: React.FC = () => {
 	const { partsList } = usePanels();
 	const shell = useShellCx();
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
-	const focusCatalog = useCatalogFocus();
-	const addLabel = useFeatureState(useShellCx().$appearance).adding === 'panel' ? 'Add a part' : 'Add from Catalog';
+	const addToList = useAddToList();
 	const canvasId = document.canvases[0]?.id;
 
 	return (
@@ -71,7 +81,7 @@ const EmptyList: React.FC = () => {
 					status="needed"
 					category={null}
 				/>
-				<ControlButton onClick={focusCatalog}>{addLabel}</ControlButton>
+				<ControlButton onClick={addToList}>Add a part</ControlButton>
 			</div>
 			<p className="text-body text-ink-2 mt-4">
 				Or{' '}
@@ -223,8 +233,7 @@ const Toolbar: React.FC = () => {
 	const sort = useFeatureState(partsList.$sort);
 	const filter = useFeatureState(partsList.$filter);
 	const wantsFilterFocus = useFeatureState(partsList.$wantsFilterFocus);
-	const focusCatalog = useCatalogFocus();
-	const addLabel = useFeatureState(useShellCx().$appearance).adding === 'panel' ? 'Add a part' : 'Add from Catalog';
+	const addToList = useAddToList();
 
 	const [openMenu, setOpenMenu] = React.useState<'group' | 'filter' | 'sort' | null>(null);
 	const groupRef = React.useRef<HTMLButtonElement>(null);
@@ -286,7 +295,7 @@ const Toolbar: React.FC = () => {
 			/>
 			<FilterChips filter={filter} />
 			<div className="flex-1" />
-			<ControlButton onClick={focusCatalog}>{addLabel}</ControlButton>
+			<ControlButton onClick={addToList}>Add a part</ControlButton>
 
 			{openMenu === 'group' ? (
 				<Popover

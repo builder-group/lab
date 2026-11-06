@@ -7,7 +7,7 @@ import { useCanvasCx } from './CanvasProvider';
 import { LabelsLayer } from './LabelsLayer';
 import { NextStep } from './NextStep';
 import { Overlay } from './Overlay';
-import { RollCursor, RollTray } from './RollTray';
+import { RollCursor } from './Roll';
 import { useClearOfPointer } from './use-clear-of-pointer';
 import { Rulers } from './Rulers';
 import { SHORTCUTS } from './shortcuts';
@@ -25,10 +25,8 @@ export const Canvas: React.FC = () => {
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const stageRef = React.useRef<HTMLDivElement>(null);
-	const appearance = useFeatureState(shell.$appearance);
 	const scene = useFeatureState(cx.$scene);
-	const stage = useFeatureState(shell.$stage);
-	const hasTray = appearance.adding === 'tray' && appearance.rolls === 'tray';
+	const unfolded = useFeatureState(shell.$unfolded);
 
 	// MARK: - Effects
 
@@ -173,15 +171,9 @@ export const Canvas: React.FC = () => {
 				onPointerMove={stopPress}
 				onPointerUp={stopPress}
 			>
-				{/* One row, so the tray stays in the middle while there's room and otherwise stops short of its neighbours */}
-				<div className={cn('pointer-events-none absolute right-3 bottom-3 left-[30px] grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-end gap-2 transition-opacity [transition-duration:var(--duration-base)]', stage === UNFOLD.empty && 'opacity-50 hover:opacity-100')}>
-					<div className="justify-self-start">
-						<ZoomFloat />
-					</div>
-					<div className="min-w-0">{hasTray ? <RollTray /> : null}</div>
-					<div className="justify-self-end">
-						<HelpButton />
-					</div>
+				<div className={cn('pointer-events-none absolute right-3 bottom-3 left-[30px] flex items-end justify-between gap-2 transition-opacity [transition-duration:var(--duration-base)]', unfolded === UNFOLD.empty && 'opacity-50 hover:opacity-100')}>
+					<ZoomFloat />
+					<HelpButton />
 				</div>
 				<HelpList />
 				<NoticePopover />
@@ -200,7 +192,6 @@ const EmptyHint: React.FC = () => {
 	const cx = useCanvasCx();
 	const scene = useFeatureState(cx.$scene);
 	const drop = useFeatureState(cx.$dropGhost);
-	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 	const isAdding = useFeatureState(cx.add.$origin) != null;
 	if (scene == null || scene.placements.length > 0 || scene.frames.length > 0 || scene.notes.length > 0 || drop != null) {
 		return null;
@@ -215,46 +206,26 @@ const EmptyHint: React.FC = () => {
 			});
 		});
 	};
-	if (hasAddPanel) {
-		return (
-			<div className={cn('pointer-events-none absolute inset-0 grid place-items-center transition-opacity [transition-duration:var(--duration-fast)]', isAdding && 'opacity-0')} data-testid="empty-hint">
-				<div className="flex flex-col items-center gap-2.5">
-					<button
-						className="bg-accent text-on-accent shadow-control text-body pointer-events-auto flex h-9 items-center gap-2 rounded-lg pr-3.5 pl-3 font-medium"
-						data-testid="empty-add"
-						onClick={() => {
-							cx.add.open({ kind: 'rail' });
-						}}
-						onPointerDown={(event) => {
-							event.stopPropagation();
-						}}
-						type="button"
-					>
-						<IconPlus size={14} />
-						Add a part
-					</button>
-					<button
-						className="text-ink-2 hover:text-ink text-ui pointer-events-auto underline decoration-[0.5px] underline-offset-2"
-						data-testid="start-from-example"
-						onClick={startFromExample}
-						onPointerDown={(event) => {
-							event.stopPropagation();
-						}}
-						type="button"
-					>
-						Start from an example
-					</button>
-				</div>
-			</div>
-		);
-	}
 
 	return (
-		<div className="text-ink-3 text-body pointer-events-none absolute inset-0 grid place-items-center" data-testid="empty-hint">
-			<p>
-				Drag a part in from the Catalog to start, or{' '}
+		<div className={cn('pointer-events-none absolute inset-0 grid place-items-center transition-opacity [transition-duration:var(--duration-fast)]', isAdding && 'opacity-0')} data-testid="empty-hint">
+			<div className="flex flex-col items-center gap-2.5">
 				<button
-					className="text-ink-2 hover:text-ink pointer-events-auto underline decoration-[0.5px] underline-offset-2"
+					className="bg-accent text-on-accent shadow-control text-body pointer-events-auto flex h-9 items-center gap-2 rounded-lg pr-3.5 pl-3 font-medium"
+					data-testid="empty-add"
+					onClick={() => {
+						cx.add.open({ kind: 'rail' });
+					}}
+					onPointerDown={(event) => {
+						event.stopPropagation();
+					}}
+					type="button"
+				>
+					<IconPlus size={14} />
+					Add a part
+				</button>
+				<button
+					className="text-ink-2 hover:text-ink text-ui pointer-events-auto underline decoration-[0.5px] underline-offset-2"
 					data-testid="start-from-example"
 					onClick={startFromExample}
 					onPointerDown={(event) => {
@@ -262,10 +233,9 @@ const EmptyHint: React.FC = () => {
 					}}
 					type="button"
 				>
-					start from an example
+					Start from an example
 				</button>
-				.
-			</p>
+			</div>
 		</div>
 	);
 };
@@ -362,7 +332,6 @@ const HelpList: React.FC = () => {
 	const isOpen = useFeatureState(cx.$isHelpOpen);
 	const isSoundOn = useFeatureState(cx.$isSoundOn);
 	const popoverRef = React.useRef<HTMLDivElement>(null);
-	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 
 	// A press anywhere else closes it, as any popover does. Esc is the shortcuts' to handle.
 	React.useEffect(() => {
@@ -391,7 +360,7 @@ const HelpList: React.FC = () => {
 				{SHORTCUTS.map(({ group, items }) => (
 					<section className="mb-3 break-inside-avoid last:mb-0" key={group}>
 						<h3 className="text-label text-ink-2 mb-1 font-medium">{group}</h3>
-						{items.filter(({ keys }) => hasAddPanel || (keys !== 'A' && keys !== 'M')).map(({ keys, action }) => (
+						{items.map(({ keys, action }) => (
 							<div className="text-ui flex items-baseline justify-between gap-3 py-0.5" key={action}>
 								<span className="text-ink">{action}</span>
 								<kbd className="mono-tabular text-micro text-ink-2 shrink-0">{keys}</kbd>
@@ -410,32 +379,30 @@ const HelpList: React.FC = () => {
 				/>
 				A soft tick on a snap
 			</label>
-			{hasAddPanel ? (
-				<div className="text-ui mt-1.5 flex gap-3">
-					<button
-						className="text-ink-2 hover:text-ink underline decoration-[0.5px] underline-offset-2"
-						data-testid="help-guide"
-						onClick={() => {
-							cx.$isHelpOpen.set(false);
-							cx.shell.openRight({ kind: 'guide', articleId: null });
-						}}
-						type="button"
-					>
-						Open the Guide
-					</button>
-					<button
-						className="text-ink-2 hover:text-ink underline decoration-[0.5px] underline-offset-2"
-						data-testid="help-agent"
-						onClick={() => {
-							cx.$isHelpOpen.set(false);
-							cx.shell.openRight({ kind: 'agent' });
-						}}
-						type="button"
-					>
-						Connect an agent
-					</button>
-				</div>
-			) : null}
+			<div className="text-ui mt-1.5 flex gap-3">
+				<button
+					className="text-ink-2 hover:text-ink underline decoration-[0.5px] underline-offset-2"
+					data-testid="help-guide"
+					onClick={() => {
+						cx.$isHelpOpen.set(false);
+						cx.shell.openRight({ kind: 'guide', articleId: null });
+					}}
+					type="button"
+				>
+					Open the Guide
+				</button>
+				<button
+					className="text-ink-2 hover:text-ink underline decoration-[0.5px] underline-offset-2"
+					data-testid="help-agent"
+					onClick={() => {
+						cx.$isHelpOpen.set(false);
+						cx.shell.openRight({ kind: 'agent' });
+					}}
+					type="button"
+				>
+					Connect an agent
+				</button>
+			</div>
 		</div>
 	);
 };

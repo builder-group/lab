@@ -883,12 +883,30 @@
 			"terminal block",
 			"distribution"
 		],
+		"liontron-lx-150": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
+		"liontron-lx-200": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
+		"victron-lifepo4-12-100-smart": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
+		"victron-lifepo4-12-200-smart": [
+			"lithium",
+			"lifepo4",
+			"lfp"
+		],
 		"battery": [
 			"house battery",
 			"leisure battery",
 			"accu",
-			"lithium",
-			"lifepo4",
 			"storage"
 		],
 		"inverter": [
@@ -1080,6 +1098,34 @@
 				"consumable"
 			]
 		}
+	],
+	"flowOrder": [
+		"solar",
+		"alternator",
+		"inlet",
+		"MPPT",
+		"DC-DC charger",
+		"charger",
+		"battery",
+		"BMS",
+		"balancer",
+		"monitor",
+		"fuse-holder",
+		"fuse",
+		"breaker",
+		"switch",
+		"busbar",
+		"distribution",
+		"inverter-charger",
+		"inverter",
+		"DC-DC converter",
+		"RCD",
+		"MCB",
+		"socket",
+		"light",
+		"load",
+		"fridge",
+		"fan"
 	],
 	"catalogNotes": {
 		"fuse": "Go by the cable it protects: no more than it carries, more than the device draws.",

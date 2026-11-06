@@ -2,7 +2,6 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
 import { RollShelf } from '@/modules/canvas/RollShelf';
-import { useCatalogFocus } from '@/modules/catalog/catalog-focus';
 import { formatNumber, formatQuantity } from '@/modules/inspector/format';
 import { TextField } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
@@ -14,15 +13,13 @@ import { PlacedGlyph } from './PartThumb';
 /** A long list earns a filter field. A short one needs none. */
 const FIND_FIELD_AT = 12;
 
-/** The sidebar's Parts tab: Not placed, Placed and List only. Drag a row to place it. A click selects it on the canvas. */
+/** The sidebar: cables and hoses, then Not placed, Placed and List only. Drag a row to place it. A click selects it on the canvas. */
 export const PartsPanel: React.FC = () => {
 	const { partsList, canvas } = usePanels();
-	const shell = useShellCx();
 	const rows = useFeatureState(partsList.$rows);
 	const selection = useFeatureState(canvas.$selection);
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
-	const focusCatalog = useCatalogFocus();
 	const [query, setQuery] = React.useState('');
 
 	const shown = React.useMemo(() => {
@@ -31,9 +28,8 @@ export const PartsPanel: React.FC = () => {
 		const needed = rows.filter((row) => row.quantity > 0);
 		return words.length > 0 ? needed.filter((row) => words.every((word) => row.searchText.includes(word))) : needed;
 	}, [rows, query]);
-	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
-	// Beside the add panel, what's drawn with has its own shelf
-	const sections = React.useMemo(() => sidebarSections(hasAddPanel ? shown.filter((row) => row.definition.material == null) : shown), [hasAddPanel, shown]);
+	// What's drawn with has its own shelf
+	const sections = React.useMemo(() => sidebarSections(shown.filter((row) => row.definition.material == null)), [shown]);
 
 	const selectedParts = React.useMemo(() => {
 		const parts = new Set<string>();
@@ -47,25 +43,6 @@ export const PartsPanel: React.FC = () => {
 		}
 		return parts;
 	}, [selection, document]);
-
-	if (!rows.length && !hasAddPanel) {
-		return (
-			<div
-				className="text-body text-ink-2 px-3 py-2"
-				data-testid="parts-panel-empty"
-			>
-				Nothing here yet.{' '}
-				<button
-					className="text-ink underline underline-offset-2"
-					onClick={focusCatalog}
-					type="button"
-				>
-					Open the Catalog
-				</button>{' '}
-				to add parts.
-			</div>
-		);
-	}
 
 	return (
 		<div
@@ -91,7 +68,7 @@ export const PartsPanel: React.FC = () => {
 				</div>
 			) : null}
 			<div className="min-h-0 flex-1 overflow-y-auto pb-2">
-				{hasAddPanel ? <RollShelf /> : null}
+				<RollShelf />
 				<Section
 					rows={sections.notPlaced}
 					selectedParts={selectedParts}

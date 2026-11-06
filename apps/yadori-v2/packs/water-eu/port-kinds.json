@@ -320,6 +320,22 @@
 			]
 		}
 	],
+	"flowOrder": [
+		"inlet",
+		"tank",
+		"filter",
+		"pump",
+		"accumulator",
+		"manifold",
+		"valve",
+		"boiler",
+		"tap",
+		"outlet",
+		"sink",
+		"trap",
+		"drain",
+		"sensor"
+	],
 	"ownPartStarts": [
 		{
 			"part": "water-eu/generic-water-part",

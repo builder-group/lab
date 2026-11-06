@@ -2,18 +2,14 @@
  * Yadori design tokens, the one source of every value. `src/styles.css` imports this file and maps the names to Tailwind
  * utilities such as `bg-panel`, `text-ink-2` and `shadow-float`. Rules for using them are in design-language.md.
  *
- * Colours come in three themes, each light and dark, set on the root as `data-theme` and `data-scheme`. Native is the
- * default. Grounded and Neutral are a trial for the owner to judge, behind a development-only switch.
- *
- * What is the same in every theme lives on `:root` and `:root[data-scheme='dark']`: part drawings, severity, guides and
- * connection kinds. Each theme states every other colour itself, for light and for dark. `theme-contrast.test.ts` holds all
- * six to the contrast limits.
+ * Colours are grey materials and the system colours of macOS, in light and dark, with dark set on the root as `data-scheme`.
+ * `contrast.test.ts` holds both to the contrast limits.
  */
 
 :root {
 	color-scheme: light;
 
-	/* Part drawings: one base tone and one shade per material, the same in every theme */
+	/* Part drawings: one base tone and one shade per material, the same throughout */
 	--art-steel: #d6d6d2;
 	--art-steel-shade: #b4b4ae;
 	--art-brass: #d9b45b;
@@ -35,7 +31,7 @@
 	--kind-neutral-dark: #292929;
 	--kind-neutral-mid: #747474;
 
-	/* Severity means the same in every theme. Not verified has no colour of its own: it is a dashed ink ring. */
+	/* Severity means the same throughout. Not verified has no colour of its own: it is a dashed ink ring. */
 	--color-error: #d70015;
 	--color-on-error: #ffffff;
 	--color-warning: #b25000;
@@ -122,37 +118,8 @@
 	--duration-pan: 320ms;
 	--duration-land: 420ms;
 	--duration-spring-tab: 450ms;
-}
 
-/* MARK: - The same in every theme, in dark */
-
-:root[data-scheme='dark'] {
-	color-scheme: dark;
-
-	--kind-line-l: 0.68;
-	--kind-line-c: 0.15;
-	--kind-tint-l: 0.32;
-	--kind-tint-c: 0.05;
-	--kind-neutral-dark: #e4e4e6;
-	--kind-neutral-mid: #a0a0a4;
-
-	--color-error: #ff5a50;
-	--color-on-error: #1d1d1f;
-	--color-warning: #ff9f0a;
-	--color-ok: #32d74b;
-	--color-guide: #ff7ac6;
-
-	--shadow-control: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 1px 1.5px rgb(0 0 0 / 40%);
-	--shadow-segment: 0 0 0 0.5px rgb(255 255 255 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
-	--shadow-float: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 2px 8px rgb(0 0 0 / 40%);
-	--shadow-popover: 0 0 0 0.5px rgb(255 255 255 / 14%), 0 12px 28px rgb(0 0 0 / 50%);
-	--shadow-lifted: 0 0 0 0.5px rgb(255 255 255 / 16%), 0 8px 18px rgb(0 0 0 / 55%);
-}
-
-/* MARK: - Native Mac, yellow accent. The default. */
-
-:root,
-:root[data-theme='native'] {
+	/* Surfaces, text and controls */
 	--color-canvas: #ffffff;
 	--color-bench: #f3f3f2;
 	--color-sidebar: rgb(232 232 231 / 80%);
@@ -192,7 +159,31 @@
 	--art-plain-line: rgb(0 0 0 / 18%);
 }
 
-:root[data-theme='native'][data-scheme='dark'] {
+/* MARK: - In dark */
+
+:root[data-scheme='dark'] {
+	color-scheme: dark;
+
+	--kind-line-l: 0.68;
+	--kind-line-c: 0.15;
+	--kind-tint-l: 0.32;
+	--kind-tint-c: 0.05;
+	--kind-neutral-dark: #e4e4e6;
+	--kind-neutral-mid: #a0a0a4;
+
+	--color-error: #ff5a50;
+	--color-on-error: #1d1d1f;
+	--color-warning: #ff9f0a;
+	--color-ok: #32d74b;
+	--color-guide: #ff7ac6;
+
+	--shadow-control: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 1px 1.5px rgb(0 0 0 / 40%);
+	--shadow-segment: 0 0 0 0.5px rgb(255 255 255 / 10%), 0 1px 2px rgb(0 0 0 / 40%);
+	--shadow-float: 0 0 0 0.5px rgb(255 255 255 / 12%), 0 2px 8px rgb(0 0 0 / 40%);
+	--shadow-popover: 0 0 0 0.5px rgb(255 255 255 / 14%), 0 12px 28px rgb(0 0 0 / 50%);
+	--shadow-lifted: 0 0 0 0.5px rgb(255 255 255 / 16%), 0 8px 18px rgb(0 0 0 / 55%);
+
+	/* Surfaces, text and controls */
 	--color-canvas: #1c1c1e;
 	--color-bench: #2a2a2c;
 	--color-sidebar: rgb(46 46 48 / 78%);
@@ -229,170 +220,6 @@
 	--color-frame-tag: #47443a;
 	--art-unknown-fill: #363639;
 	--art-plain-fill: #2c2c2e;
-	--art-plain-line: rgb(255 255 255 / 20%);
-}
-
-/* MARK: - Grounded natural: stone and moss */
-
-:root[data-theme='grounded'] {
-	--color-canvas: #f7f7f1;
-	--color-bench: #e6e7dc;
-	--color-sidebar: rgb(209 213 194 / 88%);
-	--color-window: #c2c6b2;
-	--color-panel: #f0f1e8;
-	--color-control: #fdfdf8;
-	--color-track: rgb(45 45 30 / 8%);
-	--color-hover: rgb(45 45 30 / 6%);
-	--color-press: rgb(45 45 30 / 11%);
-
-	--color-line: rgb(45 45 30 / 14%);
-	--color-line-strong: rgb(45 45 30 / 26%);
-	--color-grid-dot: rgb(45 45 30 / 17%);
-
-	--color-ink: #25261d;
-	--color-ink-2: #4e4f40;
-	--color-ink-3: #595a49;
-	--color-on-ink: #fdfdf8;
-	--color-on-ink-2: #d2d1c3;
-
-	--color-accent: #56702f;
-	--color-accent-strong: #44591f;
-	--color-accent-tint: #e3ebcf;
-	--color-on-accent: #fdfcf8;
-
-	--color-selection: #b9d180;
-	--color-selection-casing: #1c2812;
-	--color-selection-halo: rgb(120 150 70 / 30%);
-
-	--color-not-verified: #4e4f40;
-
-	--color-frame-fill: rgb(90 100 50 / 7%);
-	--color-frame-line: rgb(70 80 40 / 26%);
-	--color-frame-tag: #e6e7d6;
-	--art-unknown-fill: #f1f1e8;
-	--art-plain-fill: #ebece2;
-	--art-plain-line: rgb(45 45 30 / 22%);
-}
-
-:root[data-theme='grounded'][data-scheme='dark'] {
-	--color-canvas: #181c17;
-	--color-bench: #232822;
-	--color-sidebar: rgb(36 42 33 / 84%);
-	--color-window: #10130e;
-	--color-panel: #1f231d;
-	--color-control: #30362d;
-	--color-track: rgb(240 239 228 / 8%);
-	--color-hover: rgb(240 239 228 / 7%);
-	--color-press: rgb(240 239 228 / 12%);
-
-	--color-line: rgb(240 239 228 / 11%);
-	--color-line-strong: rgb(240 239 228 / 22%);
-	--color-grid-dot: rgb(240 239 228 / 13%);
-
-	--color-ink: #f0efe4;
-	--color-ink-2: #c3c2b1;
-	--color-ink-3: #adac99;
-	--color-on-ink: #181c17;
-	--color-on-ink-2: #4d4c42;
-
-	--color-accent: #a9c46c;
-	--color-accent-strong: #b9d180;
-	--color-accent-tint: rgb(169 196 108 / 16%);
-	--color-on-accent: #181c17;
-
-	--color-selection: #c2da88;
-	--color-selection-casing: #0e120b;
-	--color-selection-halo: rgb(169 196 108 / 28%);
-
-	--color-not-verified: #c3c2b1;
-
-	--color-frame-fill: rgb(220 230 190 / 5%);
-	--color-frame-line: rgb(220 230 190 / 20%);
-	--color-frame-tag: #3b4135;
-	--art-unknown-fill: #30352c;
-	--art-plain-fill: #282d25;
-	--art-plain-line: rgb(240 239 228 / 20%);
-}
-
-/* MARK: - Neutral quiet: greys, and an outline for selection */
-
-:root[data-theme='neutral'] {
-	--color-canvas: #ffffff;
-	--color-bench: #f4f4f4;
-	--color-sidebar: rgb(238 238 238 / 86%);
-	--color-window: #e0e0e0;
-	--color-panel: #fafafa;
-	--color-control: #ffffff;
-	--color-track: rgb(0 0 0 / 6%);
-	--color-hover: rgb(0 0 0 / 5%);
-	--color-press: rgb(0 0 0 / 9%);
-
-	--color-line: rgb(0 0 0 / 10%);
-	--color-line-strong: rgb(0 0 0 / 20%);
-	--color-grid-dot: rgb(0 0 0 / 14%);
-
-	--color-ink: #171717;
-	--color-ink-2: #4d4d4d;
-	--color-ink-3: #666666;
-	--color-on-ink: #ffffff;
-	--color-on-ink-2: #c9c9c9;
-
-	--color-accent: #171717;
-	--color-accent-strong: #171717;
-	--color-accent-tint: #ebebeb;
-	--color-on-accent: #ffffff;
-
-	--color-selection: #ffffff;
-	--color-selection-casing: #171717;
-	--color-selection-halo: rgb(0 0 0 / 16%);
-
-	--color-not-verified: #4d4d4d;
-
-	--color-frame-fill: rgb(0 0 0 / 4%);
-	--color-frame-line: rgb(0 0 0 / 22%);
-	--color-frame-tag: #ececec;
-	--art-unknown-fill: #fafafa;
-	--art-plain-fill: #f4f4f4;
-	--art-plain-line: rgb(0 0 0 / 18%);
-}
-
-:root[data-theme='neutral'][data-scheme='dark'] {
-	--color-canvas: #171717;
-	--color-bench: #222222;
-	--color-sidebar: rgb(38 38 38 / 86%);
-	--color-window: #0f0f0f;
-	--color-panel: #1e1e1e;
-	--color-control: #2e2e2e;
-	--color-track: rgb(255 255 255 / 8%);
-	--color-hover: rgb(255 255 255 / 7%);
-	--color-press: rgb(255 255 255 / 12%);
-
-	--color-line: rgb(255 255 255 / 10%);
-	--color-line-strong: rgb(255 255 255 / 22%);
-	--color-grid-dot: rgb(255 255 255 / 13%);
-
-	--color-ink: #f5f5f5;
-	--color-ink-2: #bdbdbd;
-	--color-ink-3: #a8a8a8;
-	--color-on-ink: #171717;
-	--color-on-ink-2: #4a4a4a;
-
-	--color-accent: #e8e8e8;
-	--color-accent-strong: #f5f5f5;
-	--color-accent-tint: rgb(255 255 255 / 11%);
-	--color-on-accent: #171717;
-
-	--color-selection: #0a0a0a;
-	--color-selection-casing: #f5f5f5;
-	--color-selection-halo: rgb(255 255 255 / 22%);
-
-	--color-not-verified: #bdbdbd;
-
-	--color-frame-fill: rgb(255 255 255 / 5%);
-	--color-frame-line: rgb(255 255 255 / 20%);
-	--color-frame-tag: #404040;
-	--art-unknown-fill: #333333;
-	--art-plain-fill: #262626;
 	--art-plain-line: rgb(255 255 255 / 20%);
 }
 

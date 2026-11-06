@@ -166,13 +166,12 @@ function keepWithin(start: number, size: number, screen: number, margin: number)
 
 const RULERS_KEY = 'yadori.rulers';
 
-/** A person's own choice stands. Left to itself it's off beside the add panel, where the scale bar keeps real size in view. */
-function readRulersShown(isOnByDefault: boolean): boolean {
+/** A person's own choice stands. Left to itself they're on: they say what size things are, and what the tool measures in. */
+function readRulersShown(): boolean {
 	try {
-		const stored = window.localStorage.getItem(RULERS_KEY);
-		return stored != null ? stored !== '0' : isOnByDefault;
+		return window.localStorage.getItem(RULERS_KEY) !== '0';
 	} catch {
-		return isOnByDefault;
+		return true;
 	}
 }
 
@@ -205,13 +204,13 @@ export class CanvasCx {
 	readonly $pointer = createState<TPoint | null>(null);
 	/** One hint at a time, only during a gesture */
 	readonly $hint = createState<string | null>(null);
-	/** A material whose fresh roll is landing in the tray */
+	/** A material whose fresh roll is landing in the sidebar */
 	readonly $landingRoll = createState<string | null>(null);
 	/** A joint about to form, where two ports touch */
 	readonly $jointSnap = createState<TPoint | null>(null);
 	readonly $isSoundOn = createState(false);
 	readonly $isHelpOpen = createState(false);
-	readonly $isRulersShown: ReturnType<typeof createState<boolean>>;
+	readonly $isRulersShown = createState(readRulersShown());
 	readonly $isSpaceHeld = createState(false);
 	/** How far the selection has moved in the drag in progress, so its outline follows */
 	readonly $moveOffset = createState<{ dx: number; dy: number } | null>(null);
@@ -251,9 +250,7 @@ export class CanvasCx {
 	constructor(
 		readonly project: ProjectCx,
 		readonly shell: ShellCx
-	) {
-		this.$isRulersShown = createState(readRulersShown(shell.$appearance.value.adding === 'tray'));
-	}
+	) {}
 
 	mount(): () => void {
 		this.rebuild();
@@ -264,12 +261,6 @@ export class CanvasCx {
 			}),
 			this.project.$openings.listen(() => {
 				this.shell.restartUnfolding(unfoldOnOpening(this.project.$document.value));
-			}),
-			this.shell.$appearance.listen(({ value }) => {
-				this.$isRulersShown.set(readRulersShown(value.adding === 'tray'));
-				if (value.adding === 'tray') {
-					this.add.close();
-				}
 			}),
 			this.project.$catalog.listen(() => {
 				this.rebuild();
@@ -452,21 +443,10 @@ export class CanvasCx {
 		this.pruneSelection(scene);
 	}
 
-	/** A project being started unfolds as it reaches each thing. The first part opens the sidebar, and what's drawn stays where it is on screen. */
+	/** A project being started unfolds as it reaches each thing */
 	private followUnfolding(): void {
 		this.shell.unfoldTo(unfoldOf(this.project.$document.value, this.project.$analysis.value));
 	}
-
-	/** The first part is about to arrive under the pointer, and the sidebar with it. It stays where it is on screen. */
-	holdPlaceForFirstPart(): void {
-		if (this.shell.$stage.value === UNFOLD.empty) {
-			this.holdPlaceUntil = performance.now() + 400;
-			this.heldLeft = this.dom.stage?.getBoundingClientRect().left ?? 0;
-		}
-	}
-
-	private holdPlaceUntil = 0;
-	private heldLeft = 0;
 
 	private switchCanvas(canvasId: string | null): void {
 		if (this.canvasId != null) {
@@ -741,8 +721,8 @@ export class CanvasCx {
 	private fitViewport(): TBox {
 		const { width, height } = this.$viewport.value;
 		const inset = 48;
-		const rulers = this.$isRulersShown.value ? 18 : 0;
-		const foot = this.shell.$appearance.value.adding === 'tray' ? 66 : 18;
+		const rulers = this.$isRulersShown.value && this.shell.$unfolded.value > UNFOLD.empty ? 18 : 0;
+		const foot = 18;
 		return { x: inset + rulers, y: inset + rulers, width: Math.max(width - inset * 2 - rulers, 40), height: Math.max(height - inset * 2 - foot, 40) };
 	}
 
@@ -816,14 +796,6 @@ export class CanvasCx {
 	}
 
 	setViewport(width: number, height: number): void {
-		if (performance.now() < this.holdPlaceUntil) {
-			const left = this.dom.stage?.getBoundingClientRect().left ?? this.heldLeft;
-			if (left !== this.heldLeft) {
-				const camera = this.$camera.value;
-				this.setCamera({ ...camera, x: camera.x - (left - this.heldLeft) });
-				this.heldLeft = left;
-			}
-		}
 		const shrunk = width < this.$viewport.value.width || height < this.$viewport.value.height;
 		this.$viewport.set({ width, height });
 		this.dom.setViewport(width, height);
@@ -890,8 +862,11 @@ export class CanvasCx {
 		return unionBox(selection.flatMap((ref) => boxOfItem(scene, ref) ?? []));
 	}
 
-	/** Pans to things and selects them, closer if they'd be a speck where the view is now */
-	focusItems(refs: TItemRef[]): void {
+	/**
+	 * Pans to things and selects them, closer if they'd be a speck where the view is now. From a check the view stays at the zoom a
+	 * person is working at, only going out if it has to, unless the thing would be too small to see.
+	 */
+	focusItems(refs: TItemRef[], isKeepingZoom = false): void {
 		this.showCanvasOf(refs);
 		this.select(refs);
 		const box = this.selectionBox(refs);
@@ -900,11 +875,12 @@ export class CanvasCx {
 		}
 		const camera = this.$camera.value;
 		const { width, height } = this.$viewport.value;
-		// All of it comes into the part of the view clear of the rulers and the tray, further out if it has to
+		// All of it comes into the part of the view clear of the rulers and what floats at its foot, further out if it has to
 		const clear = this.fitViewport();
 		const longest = Math.max(box.width, box.height);
 		const fits = longest > 0 ? Math.min(clear.width / Math.max(box.width, 1), clear.height / Math.max(box.height, 1)) : Infinity;
-		const zoom = Math.min(findingZoom(box, camera.zoom, width, height), fits);
+		const canSee = longest * camera.zoom >= SEEN_PIXELS;
+		const zoom = Math.min(isKeepingZoom && canSee ? camera.zoom : findingZoom(box, camera.zoom, width, height), fits);
 		const left = (box.x * camera.zoom + camera.x);
 		const top = (box.y * camera.zoom + camera.y);
 		const isInView = left >= clear.x && top >= clear.y && left + box.width * camera.zoom <= clear.x + clear.width && top + box.height * camera.zoom <= clear.y + clear.height;
@@ -919,13 +895,13 @@ export class CanvasCx {
 			...finding.placementIds.map((id): TItemRef => ({ kind: 'placement', id })),
 			...finding.runIds.map((id): TItemRef => ({ kind: 'run', id }))
 		];
-		this.focusItems(refs);
+		this.focusItems(refs, true);
 		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
 	}
 
 	/** From a mark on one thing: that thing, and the check open in the list, even when the check gathers many things */
 	focusFindingOn(finding: Pick<TCore.Finding, 'instanceKey'>, ref: TItemRef): void {
-		this.focusItems([ref]);
+		this.focusItems([ref], true);
 		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
 	}
 
@@ -965,13 +941,9 @@ export class CanvasCx {
 		this.$hint.set('Press on a port and drag. Esc puts the roll down.');
 	}
 
-	/** A key, unlike a press on the tray, isn't reason enough to leave a simulation */
+	/** A key, unlike a press on a roll, isn't reason enough to leave a simulation */
 	pickUpLastRoll(): void {
 		if (this.shell.$isSimulating.value) {
-			return;
-		}
-		if (this.shell.$appearance.value.adding === 'tray') {
-			this.pickUpRoll(this.lastRollId ?? null);
 			return;
 		}
 		// Drawing with nothing in hand is already undecided, so there's only something to hold once there's a material
@@ -1111,10 +1083,19 @@ export class CanvasCx {
 			return;
 		}
 		this.flushNudge();
-		const commands = deleteCommands(scene, this.$selection.value);
+		const selection = this.$selection.value;
+		const commands = deleteCommands(scene, selection);
 		if (commands.length > 0) {
+			const parts = selection.filter((ref) => ref.kind === 'placement');
+			const lost = scene.runs.filter((run) => !selection.some((ref) => ref.kind === 'run' && ref.id === run.id) && run.run.conductors.some((one) => parts.some((part) => part.id === one.a.placementId || part.id === one.b.placementId)));
 			this.project.runAll(commands);
 			this.select([]);
+			// Connections go with a part. That's a lot for one key to take, so it says so.
+			if (lost.length > 0) {
+				const [first] = parts;
+				const name = parts.length === 1 && first != null ? (scene.placementById.get(first.id)?.definition.name ?? 'A part') : `${String(parts.length)} parts`;
+				this.showNotice({ title: `Removed ${name}`, body: lost.length === 1 ? 'And the connection on it.' : `And the ${String(lost.length)} connections on ${parts.length === 1 ? 'it' : 'them'}.`, canUndo: true });
+			}
 		}
 	}
 
@@ -1605,7 +1586,6 @@ export class CanvasCx {
 			const placement: TCore.Placement = { canvasId: scene.canvasId, partId, x, y, rotation: 0, frameId, groupId: null, label: null };
 			commands.push(...spliceCommands(scene, splice, id, placement, this.ghostDefinition(drag)));
 		}
-		this.holdPlaceForFirstPart();
 		const [isDropOk] = this.project.runAll(commands);
 		if (isDropOk) {
 			this.select([{ kind: 'placement', id }]);
@@ -1659,6 +1639,8 @@ export class CanvasCx {
 
 /** How far Shift+2 goes for something small */
 const ZOOM_TO_SMALL = 2;
+/** Under this on screen a thing can't be told from a speck, whoever asks */
+const SEEN_PIXELS = 12;
 /** What's found stands at least this big on screen, in pixels */
 const FOUND_PIXELS = 72;
 /** And the view doesn't need to go closer than this for it, nor stay further out than this for anything small */

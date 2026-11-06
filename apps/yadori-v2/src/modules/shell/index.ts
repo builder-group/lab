@@ -1,4 +1,3 @@
-export * from './appearance';
 export * from './icons';
 export * from './PartDragCx';
 export * from './Shell';

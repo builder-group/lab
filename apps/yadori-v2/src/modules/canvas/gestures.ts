@@ -1137,7 +1137,7 @@ class ConnectGesture implements TGesture {
 	up(pointer: TPointerInfo): void {
 		const connect = this.cx.$connect.value;
 		// Let go of on empty canvas, it asks what it goes to, and the line stays where it is in the meantime
-		if (this.isDragging && this.target == null && this.refused == null && connect != null && this.cx.shell.$appearance.value.adding === 'panel') {
+		if (this.isDragging && this.target == null && this.refused == null && connect != null) {
 			const box = this.cx.dom.stage?.getBoundingClientRect();
 			this.cx.add.open({ kind: 'wire', client: { x: pointer.screen.x + (box?.left ?? 0), y: pointer.screen.y + (box?.top ?? 0) }, from: this.from, roll: this.roll });
 			return;

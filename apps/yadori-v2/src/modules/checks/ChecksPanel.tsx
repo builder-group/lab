@@ -6,6 +6,7 @@ import { ConditionChip, conditionsOf, ProjectConditions, projectWideConditionIds
 import { WorkingBlock } from '@/modules/inspector/Explain';
 import { formatMetres, formatWorkingValue, parseNumberInput, sentenceCase } from '@/modules/inspector/format';
 import { ControlButton, SeverityGlyph, SourceLine, TextButton } from '@/modules/inspector/kit';
+import { MaterialMenu } from '@/modules/inspector/MaterialMenu';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
@@ -372,7 +373,7 @@ const GroupRow: React.FC<TGroupRowProps> = (props) => {
 				data-testid="check-group-row"
 				onClick={() => {
 					if (!isExpanded) {
-						canvas.focusItems(group.instances.flatMap(({ finding }) => [...finding.placementIds.map((id) => ({ kind: 'placement' as const, id })), ...finding.runIds.map((id) => ({ kind: 'run' as const, id }))]));
+						canvas.focusItems(group.instances.flatMap(({ finding }) => [...finding.placementIds.map((id) => ({ kind: 'placement' as const, id })), ...finding.runIds.map((id) => ({ kind: 'run' as const, id }))]), true);
 					}
 					onToggle();
 				}}
@@ -854,6 +855,11 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 	const project = useProjectCx();
 	const count = question.findings.length;
 	const asks = questionAsks(question, projectWide);
+	// Where it comes down to answering per connection, that's what's counted: one chosen, one fewer to go
+	const isPerPlace = question.ask === 'material' || question.ask === 'length' || (question.ask?.startsWith('condition:') === true);
+	const places = question.runIds.length;
+	const shownCount = isPerPlace && places > 0 ? places : count;
+	const answers = count === 1 ? 'Answers 1 check' : `Answers ${String(count)} checks`;
 
 	return (
 		<div
@@ -883,7 +889,7 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 						</span>
 					) : null}
 				</span>
-				<span className={COUNT_CLASS} title={count === 1 ? 'Answers 1 check' : `Answers ${String(count)} checks`}>{count}</span>
+				<span className={COUNT_CLASS} data-testid="question-count" title={isPerPlace && places > 0 ? `${String(places)} to answer. ${answers}.` : answers}>{shownCount}</span>
 				<Chevron isOpen={isExpanded} />
 			</button>
 			{question.ask === 'conditions' ? (
@@ -962,8 +968,8 @@ interface TQuestionRowProps extends TRowContext {
 const PLACE_ROW = 'text-ui hover:bg-hover flex min-h-[28px] items-center gap-2 pr-4 pl-[34px]';
 
 /** Goes to the thing on the canvas */
-const PlaceName: React.FC<{ kind: 'run' | 'placement'; id: string }> = (props) => {
-	const { kind, id } = props;
+const PlaceName: React.FC<{ kind: 'run' | 'placement'; id: string; onPress?: () => void }> = (props) => {
+	const { kind, id, onPress } = props;
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const { canvas } = usePanels();
@@ -975,7 +981,8 @@ const PlaceName: React.FC<{ kind: 'run' | 'placement'; id: string }> = (props) =
 			data-testid="question-place"
 			title={name}
 			onClick={() => {
-				canvas.focusItems([{ kind, id }]);
+				canvas.focusItems([{ kind, id }], true);
+				onPress?.();
 			}}
 			type="button"
 		>
@@ -1083,25 +1090,62 @@ const MaterialPlaces: React.FC<{ runIds: string[] }> = (props) => {
 					</ControlButton>
 				</div>
 			) : null}
-			{runIds.map((id) => {
-				const suggestion = suggestions.find((one) => one.runId === id);
-				return (
-					<div className={PLACE_ROW} data-testid="material-place" key={id}>
-						<PlaceName id={id} kind="run" />
-						{suggestion?.fix != null ? (
-							<ControlButton
-								data-testid="material-place-accept"
-								onClick={() => {
-									project.runAll(suggestion.fix?.commands ?? []);
-								}}
-							>
-								{suggestion.fix.label}
-							</ControlButton>
-						) : null}
-					</div>
-				);
-			})}
+			{runIds.map((id) => (
+				<MaterialPlace id={id} key={id} suggestion={suggestions.find((one) => one.runId === id) ?? null} />
+			))}
 		</>
+	);
+};
+
+/** One connection with no material: pressing it goes to it and opens what's needed to choose one, right there */
+const MaterialPlace: React.FC<{ id: string; suggestion: ReturnType<typeof suggestionView> | null }> = (props) => {
+	const { id, suggestion } = props;
+	const project = useProjectCx();
+	const { canvas } = usePanels();
+	const [isChoosing, setIsChoosing] = React.useState(false);
+	const chooseRef = React.useRef<HTMLButtonElement>(null);
+
+	return (
+		<div className={PLACE_ROW} data-testid="material-place">
+			<PlaceName
+				id={id}
+				kind="run"
+				onPress={() => {
+					setIsChoosing(true);
+				}}
+			/>
+			{suggestion?.fix != null ? (
+				<ControlButton
+					data-testid="material-place-accept"
+					onClick={() => {
+						project.runAll(suggestion.fix?.commands ?? []);
+					}}
+				>
+					{suggestion.fix.label}
+				</ControlButton>
+			) : null}
+			<button
+				className="text-ui text-ink-2 hover:bg-hover hover:text-ink shrink-0 rounded-sm px-1"
+				data-testid="material-place-choose"
+				onClick={() => {
+					canvas.focusItems([{ kind: 'run', id }], true);
+					setIsChoosing(!isChoosing);
+				}}
+				ref={chooseRef}
+				type="button"
+			>
+				Choose
+			</button>
+			{isChoosing ? (
+				<MaterialMenu
+					anchorRef={chooseRef}
+					onClose={() => {
+						setIsChoosing(false);
+					}}
+					runIds={[id]}
+				/>
+			) : null}
+		</div>
 	);
 };
 

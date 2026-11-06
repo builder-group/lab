@@ -10,7 +10,7 @@ async function select(page: Page, refs: { kind: string; id: string }[]): Promise
 	}, refs);
 }
 
-test.describe('sidebar parts tab', () => {
+test.describe('sidebar', () => {
 	test('should sort parts into Not placed, Placed and List only with counts, and a click selects on the canvas', async ({ page }) => {
 		await seedBench(page);
 		await expect(page.getByTestId('section-not-placed')).toContainText('Monitor unit');

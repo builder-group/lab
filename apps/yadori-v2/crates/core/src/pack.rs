@@ -42,6 +42,9 @@ pub struct Pack {
     /// How the add panel gathers categories, in an order that follows how a person thinks of the system
     #[serde(default)]
     pub catalog_groups: Vec<CatalogGroup>,
+    /// Categories in the order things lie along the way a system runs, so a part given a spot lands where a person would put it
+    #[serde(default)]
+    pub flow_order: Vec<String>,
     /// One quiet line of what's typical, by the name of a family of versions or a category
     #[serde(default)]
     pub catalog_notes: BTreeMap<String, String>,
@@ -133,6 +136,9 @@ pub struct PortKindsFile {
     /// How the add panel gathers categories, in an order that follows how a person thinks of the system
     #[serde(default)]
     pub catalog_groups: Vec<CatalogGroup>,
+    /// Categories in the order things lie along the way a system runs, so a part given a spot lands where a person would put it
+    #[serde(default)]
+    pub flow_order: Vec<String>,
     /// One quiet line of what's typical, by the name of a family of versions or a category
     #[serde(default)]
     pub catalog_notes: BTreeMap<String, String>,

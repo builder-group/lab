@@ -1,7 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import React from 'react';
 import { AddPanel, Canvas, CanvasProvider, CommandPalette, ToolRail, type TItemRef, useCanvasCx } from '@/modules/canvas';
-import { CatalogCx, CatalogPanel } from '@/modules/catalog';
 import { ChecksPanel } from '@/modules/checks';
 import { GuideCx, GuidePanel } from '@/modules/guide';
 import { AgentPanel, PanelsProvider, SelectionDock, SelectionPanel, SimulatePanel, type TPanels } from '@/modules/inspector';
@@ -29,7 +28,7 @@ const Window: React.FC = () => {
 	const mcp = useMcpCx();
 
 	const panels = React.useMemo((): TPanels => {
-		return { canvas, catalog: new CatalogCx(shell), guide: new GuideCx(shell), partsList: new PartsListCx(project, shell) };
+		return { canvas, guide: new GuideCx(shell), partsList: new PartsListCx(project, shell) };
 	}, [canvas, project, shell]);
 
 	// Agents see and set what a person sees and sets. A part they name means its placements.
@@ -66,7 +65,6 @@ const Window: React.FC = () => {
 /** What fills the window */
 const SLOTS: TShellSlots = {
 	partsPanel: PartsPanel,
-	catalogPanel: CatalogPanel,
 	partsList: PartsList,
 	canvas: Canvas,
 	toolRail: ToolRail,

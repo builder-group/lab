@@ -16,15 +16,8 @@ function block(selector: string): TTokens {
 	return Object.fromEntries([...body.matchAll(/(--[\w-]+):\s*([^;]+);/g)].map((match) => [match[1] as string, (match[2] as string).trim()]));
 }
 
-const THEME_SELECTORS: Record<string, [string, string]> = {
-	native: [":root,\n:root[data-theme='native']", ":root[data-theme='native'][data-scheme='dark']"],
-	grounded: [":root[data-theme='grounded']", ":root[data-theme='grounded'][data-scheme='dark']"],
-	neutral: [":root[data-theme='neutral']", ":root[data-theme='neutral'][data-scheme='dark']"]
-};
-
-function tokens(theme: string, isDark: boolean): TTokens {
-	const selectors = THEME_SELECTORS[theme] as [string, string];
-	return { ...block(':root'), ...(isDark ? block(":root[data-scheme='dark']") : {}), ...block(selectors[isDark ? 1 : 0]) };
+function tokens(isDark: boolean): TTokens {
+	return { ...block(':root'), ...(isDark ? block(":root[data-scheme='dark']") : {}) };
 }
 
 function parse(value: string): TRgba {
@@ -80,22 +73,19 @@ function oklch(l: number, c: number, hue: number): TRgba {
 
 const BASE_PACK_HUES = [28, 55, 85, 125, 190, 235, 300];
 
-const ALL = Object.keys(THEME_SELECTORS).flatMap((theme) => [
-	{ theme, isDark: false, name: `${theme} light` },
-	{ theme, isDark: true, name: `${theme} dark` }
-]);
+const ALL = [
+	{ isDark: false, name: 'light' },
+	{ isDark: true, name: 'dark' }
+];
 
-describe('the themes', () => {
-	it('should all state the same colours', () => {
+describe('the colours', () => {
+	it('should state the same colours in light and dark', () => {
 		const names = (tokenSet: TTokens): string[] => Object.keys(tokenSet).sort();
-		const expected = names(tokens('native', false));
-		for (const { theme, isDark } of ALL) {
-			expect(names(tokens(theme, isDark))).toEqual(expected);
-		}
+		expect(names(tokens(true))).toEqual(names(tokens(false)));
 	});
 
-	it.each(ALL)('$name should meet the contrast limits', ({ theme, isDark }) => {
-		const t = tokens(theme, isDark);
+	it.each(ALL)('$name should meet the contrast limits', ({ isDark }) => {
+		const t = tokens(isDark);
 		const color = (name: string): TRgba => parse(t[`--${name}`] as string);
 		const window = color('color-window');
 		const panel = color('color-panel');

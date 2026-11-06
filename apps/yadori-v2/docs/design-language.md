@@ -16,7 +16,7 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 | --- | --- | --- |
 | A Proof | Quiet tool grey, white canvas, rulers, flat parts | Chosen |
 | B Toybox | Stickers, hard shadows, fat lines, big rolls | Fun, but loud over hundreds of parts and far from the Paper look. Its rolls and motion carry over into A. |
-| C Night bench | Dark, mono, thin lines, numbers on every part | Reads as an expert instrument and hides the drawings. Dark now comes from the same token names, in every theme. |
+| C Night bench | Dark, mono, thin lines, numbers on every part | Reads as an expert instrument and hides the drawings. Dark now comes from the same token names. |
 
 ## Principles
 
@@ -31,7 +31,7 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 
 ### Colour
 
-Values for the default theme, Native Mac, in light. See [Themes](#themes) for the other two and for dark.
+Values in light. See [Light and dark](#light-and-dark) for dark.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -50,25 +50,19 @@ Values for the default theme, Native Mac, in light. See [Themes](#themes) for th
 | `--color-warning` | `#B25000` | Warning square |
 | `--color-ok` | `#248A3D` | Only the agent-connected dot. Never a safety verdict. |
 
-Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. Part drawings, severity, guides and connection kinds are the same in every theme, and change only between light and dark. In dark a drawing's colours below mid grey lift, the darkest most, so a black housing stays at least 2:1 off the canvas and keeps its edge. In light a drawing shows its true colours.
+Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. In dark a drawing's colours below mid grey lift, the darkest most, so a black housing stays at least 2:1 off the canvas and keeps its edge. In light a drawing shows its true colours.
 
-**Selection on any colour.** Selecting never hides what's being looked at. A selected part has a thin ring standing 2 px off it, a core stroke on a casing. Yellow alone can't work: on the brass of a stud or fitting it is about 1.3:1. The core and casing differ by at least 9:1 in every theme, so whatever lies under them, one of the two stands at least 3:1 off it. A square or round handle on a selection uses the same two colours.
+**Selection on any colour.** Selecting never hides what's being looked at. A selected part has a thin ring standing 2 px off it, a core stroke on a casing. Yellow alone can't work: on the brass of a stud or fitting it is about 1.3:1. The core and casing differ by at least 9:1 in light and in dark, so whatever lies under them, one of the two stands at least 3:1 off it. A square or round handle on a selection uses the same two colours.
 
 A selected connection stays its own colour. A hairline in the strong accent runs along each side of it, a pixel off, with the canvas colour between, so it can be told from what's around it on any colour.
 
 Several things selected are one thing with a hairline for each of them: a one pixel line in the strong accent around a part, a soft tint under a connection, and one outline around them all. A group has that one outline alone, not a mark on every member.
 
-### Themes
+### Light and dark
 
-Three themes, each in light and dark, set on the root as `data-theme` and `data-scheme`. Native Mac is the default. A development-only switch at the foot of the sidebar, marked `Dev`, offers them for the owner to judge, and a release build shows none of it. The same switch holds [how parts are added](#adding-parts-a-trial), which is also in Cmd+K in development and in the address as `?adding=tray`.
+Grey materials and the system colours of macOS, like Photos and Finder, in light and dark. It follows the system, set on the root as `data-scheme`. The accent is yellow, `#FFCC00` and `#FFD60A` in dark, and a selected row in dark is neutral grey, as yellow over dark grey turns olive. Selection is yellow on near-black.
 
-| Theme | Character | Accent | Selection, light / dark |
-| --- | --- | --- | --- |
-| Native Mac | Grey materials and the system colours of macOS, like Photos and Finder | Yellow `#FFCC00`, `#FFD60A` in dark. A selected row in dark is neutral grey, as yellow over dark grey turns olive. | Yellow on near-black |
-| Grounded natural | Limestone canvas, lichen sidebar, forest black in dark | Moss `#56702F`, `#A9C46C` in dark | Pale moss on dark moss |
-| Neutral quiet | True greys, with colour only for what means something | Ink | An outline: white between two ink lines, and the reverse in dark |
-
-Text meets AA on every surface it sits on, and wires, ports, check marks, the dashed box and focus rings meet 3:1, in all six. `theme-contrast.test.ts` holds them to it and fails on a colour written anywhere but the tokens. Two things stay under 3:1 on purpose: hairlines and frame outlines, which are structure and carry a label where they mean something, and a mark on something that only follows from a fault, which is quiet at 40% so the fault's own mark stands out.
+Text meets AA on every surface it sits on, and wires, ports, check marks, the dashed box and focus rings meet 3:1, in both. `contrast.test.ts` holds them to it and fails on a colour written anywhere but the tokens. Two things stay under 3:1 on purpose: hairlines and frame outlines, which are structure and carry a label where they mean something, and a mark on something that only follows from a fault, which is quiet at 40% so the fault's own mark stands out.
 
 ### Connection kinds come from packs
 
@@ -118,7 +112,7 @@ Numbers and units are always the system mono, right aligned in columns. Sentence
 
 ### Layout
 
-The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with what's in the project, 224 wide, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited. Rulers are 18 px.
+The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with what's in the project, 224 wide, there from the first second, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited. Rulers are 18 px.
 
 **One steady right column.** Beside a canvas the right column is always there, at one width, 296 by default and resized by its edge: what's selected, Checks, Guide, Simulate, Agent. With nothing selected it shows the project in brief. While Checks, Guide, Simulate or Agent holds it, what's selected stands at its foot as one quiet line with its name, with the mark of its worst problem if it has one, and a press opens its whole detail there, up to half the column, leaving the list above in place. It stays open or closed as a person leaves it. A floating panel would keep the canvas wide, but it would have to cover what's selected or pan the view on each click. So selecting something, opening Checks or the Guide never moves what floats on the canvas or the view. Only the person's own Cmd+\\, sidebar toggle or drag of an edge changes the canvas's size, and then the view moves just far enough to keep what's selected in view. Beside the parts list the column opens only when asked for, so the table has the room.
 
@@ -143,9 +137,9 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 
 - **Canvas switch.** Tabs in the title bar: `Parts list`, then one tab per canvas. No menu and no sidebar. A `+` appears only once more than one canvas kind exists. Cmd+1 is the Parts list, Cmd+2 onward are canvases.
 - **Tool rail.** `+`, then a hairline, then Select, Hand, Frame, Note. A selected tool is a raised control.
-- **Add panel.** The one way to add, 340 wide, floating beside the rail with search focused. See [Adding a part](#adding-a-part).
+- **Add panel.** The one way to add, 340 wide, floating beside the rail with search focused. A line at its foot says what a press does. See [Adding a part](#adding-a-part).
 - **Material picker.** Search has focus on opening, Enter takes the best match, Down then Enter does too, and the list comes best fit first: the smallest that meets the suggestion, then larger, then what can only carry it. What doesn't carry what's at the connection's ends isn't a choice: one line says so, and a search for it by name lists it under `Doesn't carry DC power`. The same guard is in the command, so an agent gets the same answer.
-- **Cables and hoses.** The top section of the sidebar, which folds. Each row is a 20 px spool, its short name and its metres left. Press one to hold it, the cursor carries it and every connection takes it, Esc or a second press lets go. Dragging one to the canvas also comes to hand. `Add a cable or hose` opens the add panel on that shelf.
+- **Cables and hoses.** The top section of the sidebar, which folds. Each row is a 20 px spool, its short name and how much to buy, or with nothing drawn or while held, its metres left. Press a row to select all the connections drawn in it, which is where one material can be changed for all of them. Press its spool to hold it, the cursor carries it and every connection takes it, Esc or a second press lets go. A row with nothing drawn has nothing to select, so a press anywhere on it holds it. Dragging one to the canvas also comes to hand. `Add a cable or hose` opens the add panel on that shelf.
 - **Roll.** A 32 px flanged spool. The wound part thins as it empties, in the material's colour, and a mark on the hub turns as it unspools. Under it, what it is in a few characters, its name from the first word starting with a digit, such as `2/0 AWG`, then the metres left. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
 - **What a roll has left.** One number everywhere, from the roll plan: the most left on any roll the plan holds, on the size of roll that's on. With nothing drawn it's the shortest size sold, since that's where the plan starts. While drawing, it's what the plan will say once the connection is added: a roll grows to a longer size before another is opened. The sidebar, the panel and the card when a new roll opens all read it, marked `~` while lengths come from the drawing.
 - **Left panel.** Cables and hoses, then Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
@@ -157,7 +151,7 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 
 One calm scrolling column. No tabs, no accordions, no coloured status cards. The top is what you most need. Facts read in their pack's words and through one formatter, and what a pack marks as for the checks stays out of it. Nothing shows a raw key, unit or note from data.
 
-- **Part:** name, brand, status, price, shop. Then drawing beside reference photo when there is one. Then where it sits, X, Y and rotation. Then its problems, one line each. Then size and facts with a source, then ports, closed with their count.
+- **Part:** name, brand. Then drawing beside reference photo when there is one. Then its problems, one line each, and a pack's one line of what's typical for this sort of thing, such as what to go by for a fuse's rating. Then where it sits, X, Y and rotation. Then what buying it stands at, `Buying`, which is about the shop and says nothing of the canvas, with quantity and price. Then size and facts with a source, then ports, closed with their count.
 - **Several:** a count, then align, and distribute from three, with X and Y for the selection as one box. A group counts as one thing to line up. A frame takes X and Y too.
 - **Connection:** where it runs, then the value alone, such as `6 mm²`. Below it length, roll and fuse. Nothing else until asked.
 
@@ -176,7 +170,7 @@ A calm reference, never a support desk. The article opens beside the canvas at 4
 
 ### Checks
 
-The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row's own line says what's wrong. Opening it says what to do: one press when there's a fix, the choices when a person has to judge, and otherwise a sentence. `Why` then opens the rest: the explanation, the deciding number, the sum, the source and what other rules say about the same problem. Dismiss is beside it. A press says what it did with Undo beside it, until the next edit. A dismissed check stays visible as dismissed.
+The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row's own line says what's wrong. Opening it says what to do: one press when there's a fix, the choices when a person has to judge, and otherwise a sentence. `Why` then opens the rest: the explanation, the deciding number, the sum, the source and what other rules say about the same problem. Dismiss is beside it. A press says what it did with Undo beside it, until the next edit. A dismissed check stays visible as dismissed. Once a part's check is open, its words on the canvas are for reading and a press goes through them to what's under them.
 
 **What an agent did.** Only where it applies, in one quiet line, with the details a press away. An error an agent wants closed stays in its place, never folded, with "Agent proposes dismissing" under it and Accept and Reject beside that. The row holds the reason, and Dismiss steps aside as Accept is the same press. What an agent closed says "Dismissed by agent" under its row in Dismissed. A wire's length says "stated by agent" where it would say "confirmed". A part or wire says "Stated by agent: Temperature 25 °C" in one line, and "1 check dismissed by agent", which goes to it. Checks says "4 values stated by agent" once, closed, above what the checks don't cover. Each one opens to what was said and where. A person's own dismissal shows none of this and takes the same press as ever.
 
@@ -186,7 +180,7 @@ What a check found gathers per rule, under one row with a count that opens to th
 
 A fault that makes a network's readings unreliable, such as a crossed feed, is where to start. It comes first in its severity, and what follows from it folds under it as "9 more follow from this", each keeping its own severity, working and Dismiss. With that fault dismissed or filtered away, they stand on their own.
 
-Not verified reads as "tell me more". It counts by questions, on the chip and in the title bar, as one answer can settle many checks, and each row is one line with how many it answers beside it, and says what it comes down to when opened. The section says once that nothing wrong was found and what can be answered here, with no total to alarm anyone on a half-drawn system. It asks for what it needs as one row per thing that stops the checks, however many checks wait on it, with what a person can answer here first and what comes from a data sheet folded after it. Above the list, one quiet closed line says what isn't connected yet, so a system being drawn reads as being drawn. The foot says once to have a qualified person check the installation, and what the checks don't cover is one closed line above that. A row that gathers several names each thing it comes down to. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
+Not verified reads as "tell me more". It counts by questions, on the chip and in the title bar, as one answer can settle many checks. Each row is one line with a count beside it: how many connections are left to answer where it's answered per connection, so one chosen is one fewer, and otherwise how many checks it answers. It says what it comes down to when opened. The section says once that nothing wrong was found and what can be answered here, with no total to alarm anyone on a half-drawn system. It asks for what it needs as one row per thing that stops the checks, however many checks wait on it, with what a person can answer here first and what comes from a data sheet folded after it. Above the list, one quiet closed line says what isn't connected yet, so a system being drawn reads as being drawn. The foot says once to have a qualified person check the installation, and what the checks don't cover is one closed line above that. A row that gathers several names each thing it comes down to. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. A connection with no material goes to it and opens the chooser in one press. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
 
 **Conditions.** A pack's domain describes what can be stated about its connections, with options and with what's assumed meanwhile. One marked project-wide is stated once for the project and read as if stated on every connection, unless that connection says otherwise. They appear in three places, one at a time per screen: a row in Not verified while checks wait on them, otherwise at the foot of the list; right under a connection's value while it rests on an assumption, with the assumed value dashed; and in full in the connection's panel. 
 
@@ -272,7 +266,7 @@ These follow Figma and Paper, so nothing needs learning.
 | Enter, Shift+Enter | Into a group or frame, out of it |
 | Cmd+click | Select through a group |
 | Cmd+\ | Hide panels |
-| Backspace | Delete |
+| Backspace, Delete | Delete. A part takes the connections on it along, and says so with Undo beside it. |
 | Esc | Close or cancel what's on top, then deselect: see [Esc](#esc) |
 
 **Letters and typing.** A bare letter only acts on the canvas, with nothing being typed, and never on a key repeat. It waits 140 ms, and a letter within 250 ms of the one before is someone typing, so typing a word on the canvas does nothing at all: "Solar" neither starts Simulate nor picks up a roll. Anything else that follows, a press or another key, makes a waiting letter act at once, so working fast never feels the wait.
@@ -313,7 +307,7 @@ One rule everywhere: Esc closes or cancels the topmost thing, one press at a tim
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
 - Real size is the design, so a tiny part stays tiny, and stays easy to find and press. Under 16 px on screen it takes a press as if it were 16 px, ahead of the wires that end on it, and gets a quiet hairline ring of one size around its drawing, down to 20% zoom. Selection and hover mark that same box. The tip names it on hover.
 - A note is the exception, as it should read at the zoom a person works at. Its text shrinks with the canvas down to 10 px, the smallest text anywhere, and stays that size. Where all its words would cover parts or another note at this zoom, it's a small mark with its first words, or the mark alone if it's short or there's no room for them. Below 20 % zoom a longer note is only the mark and a short one shows nothing, so many notes never bury a project, and a mark gives way to a frame's title. Pointing at a mark or selecting it opens the note, and a double-click edits it.
-- Finding something, from the Parts panel, Cmd+K or a check, pans to it and selects it, and zooms in if it would be under 72 px on screen: far enough for about 160 px, between 40 % and 125 %, so it's in its surroundings and close enough to work on. All of what's found comes into the part of the view clear of the rulers and what floats at its foot, further out if it has to. Shift+2 on something under 200 mm stops at 200 %.
+- Finding something, from the Parts panel or Cmd+K, pans to it and selects it, and zooms in if it would be under 72 px on screen: far enough for about 160 px, between 40 % and 125 %, so it's in its surroundings and close enough to work on. A check pans and selects at the zoom a person is working at, as they're going down a list and not looking for one thing, unless the thing would be under 12 px. All of what's found comes into the part of the view clear of the rulers and what floats at its foot, further out if it has to. Shift+2 on something under 200 mm stops at 200 %.
 - Dragging at the canvas's edge slides the canvas. It waits 120 ms, so passing near the edge moves nothing, picks up over 300 ms, and goes at up to 420 px a second at the edge, more only past it.
 - A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level, which opens a menu of presets.
 
@@ -340,7 +334,7 @@ A connection ending on a part doesn't take a press from that part's body either.
 - the roll spins and unspools, one turn for every 200 mm of drawn length,
 - the line grows from the roll in the material's real width,
 - the chip beside the cursor shows drawn length and what is left, and its numbers tick,
-- the ring on the rail empties in step.
+- the spool in the sidebar empties in step.
 
 On reaching a port the line snaps within 12 px and settles with a small overshoot of 1.5 px over 220 ms. Roll-out stays active for the next connection until Esc.
 
@@ -350,11 +344,12 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 `+` at the top of the rail, or `A`, opens the add panel. Search has focus and everything can be reached from there: arrows walk the results, Enter takes one, Backspace in an empty field goes back up, Esc closes. It always opens at the top with an empty search, on what's recent, then shelves with a real drawing on each, gathered under the heads packs give them, in the order a system is thought of: power and storage, charging, protection and switching, cables and hoses, loads, water, heating. One shelf per category in a group, however many packs bring it. Fuses and the like fold by family, so a tile unfolds into its ratings. Inside a shelf, a line at the top says where you are, `All parts / Fuse / MEGA fuse 32 V`, and each step back is a press. Below it one quiet line from the pack says what's typical, and a version the checks already suggest for this project says `Suggested here`, with why on hover. The app never picks one without a suggestion behind it. A search finds everyday words too and ranks what a thing is first. Parts are tiles with their drawing at about 138 by 64, so a person who knows the product can name it, with their name and key measure beneath.
 
-- A press or Enter on a part: the panel closes and the part is on the canvas at once, selected, in the nearest free spot whole in view: along the row from the middle, then the rows beside it, clear of parts and connections. With no room left it lands beside the rest and the view takes them all in. There's no moment when it looks placed and isn't. Undo takes it back, a drag moves it and the arrows nudge it.
-- Holding Shift on the press or the Enter goes straight on to the next part, with the search selected and the list where it was. On its own the panel stays closed, as the next thing is usually to connect.
+- A press or Enter on a part: the panel closes and the part is on the canvas at once, selected, where a careful person would put it. That's beside what's selected or was placed last, along the way the system runs, as its pack's `flowOrder` says: what comes after goes to the right along the row, what comes before to the left, and the same sort of thing stacks underneath. Another system starts its own row. With no room left along a row it goes under the row's end, then to a new row from where the row starts. It's whole in view with its name, clear of parts, names, notes and connections, and what's there never moves. With no room left at all it lands past the rest and the view takes them all in. There's no moment when it looks placed and isn't. Undo takes it back, a drag moves it and the arrows nudge it.
+- Enter only takes what it can't be wrong about unseen: a part that goes by every word searched for, whole, or by the start of the word still being typed. Anything else that holds those letters is listed, and Enter points at it, for a second Enter to take. Arrows always choose.
+- Holding Shift on the press or the Enter goes straight on to the next part, with the search selected and the list where it was, and the part lands clear of the panel. On its own the panel stays closed, as the next thing is usually to connect.
 - Dragging a tile out chooses the spot first: the part rides the pointer at true size, pale with a dashed edge, its ports, its size chip and a label `Let go to place`, and can land on a connection to splice into it.
-- A cable or hose comes to hand, and joins the parts list if it's new.
-- The small `+` on a tile, or Cmd+Enter: the part joins the parts list and is not placed.
+- A cable or hose comes to hand, and joins the parts list if it's new. They read as a list of rows 30 px high, about 15 to a screen, with a small spool, a name and a size, as what tells them apart is words and not an outline.
+- `List only` on a tile as the pointer rests on it, or Cmd+Enter: the part joins the parts list and is not placed.
 - Right click on the canvas: `Add part…` opens it there, and the part lands where the click was.
 - Over the parts list, `Add a part` opens it beside the button, and what's picked joins the list.
 - Cmd+K stays a launcher. A part found there lands the same way.
@@ -367,11 +362,13 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 | Action | Feedback |
 | --- | --- |
 | At rest | A port whose name ends in `+` or `-` draws that sign on its ring until something is on it, so which is which reads without a hover. |
-| Hover a port | Grows from 8 to 9 px, name and kind in a tip on the ring's outward side, past the part, so it covers no other port and not the part's name. A port keeps a keyline in the canvas colour, so it reads on any drawing. |
+| Hover a port | Grows from 8 to 9 px, name and kind in a tip on the ring's outward side, past the part, so it covers no other port and not the part's name, and how many connections are on it, which it says takes more. A port keeps a keyline in the canvas colour, so it reads on any drawing. |
+| Select a part | Its ports say their names beside their rings, down to 20 % zoom, and in a second row where they'd run into each other. A port that's only a sign has it on its ring. |
+| Land on a port in use | The length chip says it joins what's there. A port takes as many connections as a person draws to it. |
 | Drag starts on a port | Others dim in 90 ms, compatible stay lit |
 | Snap to a port | Halo of the kind's tint, settle, optional tick, off by default and set in the shortcuts list |
 | Roll draws | Roll spins, length ticks, ring empties |
-| Roll runs out | The ring empties fully, a fresh roll drops into the rail with a 420 ms landing, the Parts panel row highlights, and a popover explains why. Undo is one step. |
+| Roll runs out | The ring empties fully, the row in the sidebar lands afresh over 420 ms and highlights, and a popover explains why. Undo is one step. |
 | Part lands | 220 ms settle, row moves from Not placed to Placed |
 | Fuse splices | The gap closes around the fuse |
 | Suggestion accepted | The line changes to the material's width and colour in 180 ms |
@@ -390,18 +387,14 @@ No wizard, no tour, no checklist. **A control shows when it can do something now
 
 | When | What shows |
 | --- | --- |
-| A new project | The canvas, `+`, `Add a part` in the middle, `Start from an example`, and the name. Tools, zoom and `?` stay quiet. |
-| First part | The sidebar slides in and what's drawn stays where it is on screen. The right column, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. After the first connection, ports stay out on what's selected and on any part with nothing on it yet, which is what's waiting to be wired. |
+| A new project | The canvas, the sidebar with nothing but `Add a cable or hose`, `+`, `Add a part` in the middle, `Start from an example`, and the name. Tools, zoom and `?` stay quiet. The right column keeps its place and shows nothing. |
+| First part | The right column's content, the rulers, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. After the first connection, ports stay out on what's selected and on any part with nothing on it yet, which is what's waiting to be wired. |
 | First connection | The material chip and Checks. |
 | A network with a supply | Simulate. |
 
-Controls fade in over `--duration-base` in places held for them, so nothing shifts, and they stay for that project. A project that opens with something in it shows everything at once. Rulers are off by default, on `Option+R` and in Cmd+K, as the scale bar keeps real size in view.
+Everything has its place from the first second: the sidebar and the rail stand where they will stay, the right column's width is held, and controls fade in over `--duration-base` in places kept for them. So nothing shifts when a part lands, and they stay for that project. A project that opens with something in it shows everything at once. Rulers come with the first part, and `Option+R` or Cmd+K hides them.
 
 Information follows the same rule. On the canvas a part says its name, and a price only on hover or selection. A part's panel says what it is and what's wrong with it first, with facts one press away.
-
-### Adding parts: a trial
-
-A development switch keeps the other way of adding until they've been compared. With it on `Tray`, the sidebar has a Catalog tab and the rolls float in a tray at the foot of the canvas. Nothing unfolds there, as everything shows from the start, an undecided connection is dotted, and letting go on empty canvas cancels. A release build has only the add panel.
 
 ### Catalog
 

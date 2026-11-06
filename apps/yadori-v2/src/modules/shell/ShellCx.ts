@@ -1,13 +1,10 @@
 import { createComputed, createState } from 'feature-state';
 import { PartDragCx } from './PartDragCx';
-import { applyAppearance, readAppearance, type TAppearance } from './appearance';
 import { clampRightWidth, clampSidebarWidth, readPanelWidths, RIGHT_WIDTH, SIDEBAR_WIDTH, storePanelWidths } from './panel-widths';
 import { UNFOLD, type TUnfold } from './unfolding';
 
 /** What fills the space right of the sidebar: the parts list table, or one canvas */
 export type TShellView = { type: 'parts-list' } | { type: 'canvas'; canvasId: string };
-
-export type TSidebarTab = 'parts' | 'catalog';
 
 /**
  * What the right column holds, one thing at a time. Beside a canvas it is always there, at one width, so nothing on the
@@ -51,16 +48,11 @@ export function isTextField(element: Element | null): boolean {
 
 export class ShellCx {
 	readonly $view = createState<TShellView | null>(null);
-	readonly $sidebarTab = createState<TSidebarTab>('parts');
-	readonly $appearance = createState<TAppearance>(readAppearance());
-	/** A project being started has an empty window, so the sidebar comes with its first part */
-	readonly $isSidebarOpen = createState(this.$appearance.value.adding !== 'panel');
+	readonly $isSidebarOpen = createState(true);
 	/** Cmd+\ hides every panel at once, and brings back the ones that were open */
 	readonly $arePanelsHidden = createState(false);
 	/** How far this project has unfolded */
 	readonly $unfolded = createState<TUnfold>(UNFOLD.empty);
-	/** What's showing, as far as it unfolds. With a tray and a Catalog tab there's nothing to unfold. */
-	readonly $stage = createComputed([this.$unfolded, this.$appearance], ([unfolded, appearance]): TUnfold => (appearance.adding === 'panel' ? unfolded : UNFOLD.powered));
 
 	readonly $sidebarWidth = createState(readPanelWidths().sidebar);
 	readonly $rightWidth = createState(readPanelWidths().right);
@@ -71,22 +63,17 @@ export class ShellCx {
 	readonly $openCheck = createState<string | null>(null);
 	/** Where the Guide was opened from, to go back to */
 	readonly $guideReturn = createState<TRightPanel | null>(null);
-	readonly $rightPanel = createComputed([this.$openedPanel, this.$view, this.$arePanelsHidden, this.$stage], ([opened, view, arePanelsHidden, stage]): TRightPanel | null => {
+	readonly $rightPanel = createComputed([this.$openedPanel, this.$view, this.$arePanelsHidden, this.$unfolded], ([opened, view, arePanelsHidden, unfolded]): TRightPanel | null => {
 		if (arePanelsHidden) {
 			return null;
 		}
-		return opened ?? (view?.type === 'canvas' && stage > UNFOLD.empty ? SELECTION_PANEL : null);
+		return opened ?? (view?.type === 'canvas' && unfolded > UNFOLD.empty ? SELECTION_PANEL : null);
 	});
 
 	/** The menu open at the pointer, whatever opened it */
 	readonly $contextMenu = createState<TContextMenu | null>(null);
 	/** The search-everything field */
 	readonly $isPaletteOpen = createState(false);
-
-	/** Goes up each time Cmd+K asks for the Catalog's search. The Catalog focuses its field when it changes. */
-	readonly $catalogSearchRequest = createState(0);
-	/** Goes up each time the Catalog should show what's drawn with, from the tray's `+` */
-	readonly $catalogMaterialsRequest = createState(0);
 
 	readonly $isSimulating = createState(false);
 	/** Set by whatever knows the agent connection. Nothing connected shows a hollow dot. */
@@ -95,13 +82,13 @@ export class ShellCx {
 	readonly drag = new PartDragCx();
 
 	mount(): () => void {
+		// Light or dark follows the system, as a Mac app's does
 		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 		const apply = (): void => {
-			applyAppearance(this.$appearance.value, scheme.matches);
+			document.documentElement.dataset['scheme'] = scheme.matches ? 'dark' : 'light';
 		};
 		apply();
 		scheme.addEventListener('change', apply);
-		const stopAppearance = this.$appearance.listen(apply);
 		// Esc in a field leaves the field. Whatever the field does with it first, such as clearing a search, is its own.
 		const onEscape = (event: KeyboardEvent): void => {
 			const field = event.target;
@@ -118,7 +105,6 @@ export class ShellCx {
 		window.addEventListener('keydown', onEscape, true);
 		return () => {
 			scheme.removeEventListener('change', apply);
-			stopAppearance();
 			window.removeEventListener('keydown', onEscape, true);
 		};
 	}
@@ -143,24 +129,13 @@ export class ShellCx {
 
 	// MARK: - Sidebar
 
-	showSidebarTab(tab: TSidebarTab): void {
-		this.$sidebarTab.set(tab);
+	showSidebar(): void {
 		this.$isSidebarOpen.set(true);
 		this.$arePanelsHidden.set(false);
 	}
 
 	toggleSidebar(): void {
 		this.$isSidebarOpen.set(!this.$isSidebarOpen.value);
-	}
-
-	requestCatalogSearch(): void {
-		this.showSidebarTab('catalog');
-		this.$catalogSearchRequest.set(this.$catalogSearchRequest.value + 1);
-	}
-
-	showCatalogMaterials(): void {
-		this.showSidebarTab('catalog');
-		this.$catalogMaterialsRequest.set(this.$catalogMaterialsRequest.value + 1);
 	}
 
 	togglePanels(): void {
@@ -173,16 +148,13 @@ export class ShellCx {
 		if (reached === this.$unfolded.value) {
 			return;
 		}
-		if (this.$unfolded.value === UNFOLD.empty) {
-			this.$isSidebarOpen.set(true);
-		}
 		this.$unfolded.set(reached);
 	}
 
 	/** Another project is in hand. One with something in it arrives whole, at once, with nothing sliding in. */
 	restartUnfolding(unfolded: TUnfold): void {
 		this.$unfolded.set(unfolded);
-		this.$isSidebarOpen.set(unfolded !== UNFOLD.empty || this.$appearance.value.adding !== 'panel');
+		this.$isSidebarOpen.set(true);
 		this.withoutSliding();
 	}
 

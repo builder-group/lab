@@ -30,9 +30,10 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 
 ## The main gestures
 
-- `+` or `A`, then a part: it joins the parts list and is on the canvas at once, in a free spot in view. Dragging it out of the panel chooses the spot first.
-- The small `+` on a part in the add panel: the part joins the parts list and is not placed.
+- `+` or `A`, then a part: it joins the parts list and is on the canvas at once, beside what's selected or was placed last, along the way the system runs. Dragging it out of the panel chooses the spot first.
+- `List only` on a part in the add panel: the part joins the parts list and is not placed.
 - Drag from the Parts list onto a canvas: the part is placed.
 - Drag straight from one port to another, with nothing picked up: the fastest way and the default. Only ports that can connect stay lit. The new connection takes the kind from its ports and starts undecided, and a chip beside it offers what fits best. Ignoring it is fine.
 - Let go of a connection on empty canvas: the add panel opens there, and what's picked lands connected.
-- Pick up a roll from the sidebar and roll it out from port to port: the same connection, with the material chosen first. Use it when you know what you want.
+- Press a cable or hose in the sidebar to select all the connections drawn in it.
+- Pick up a roll by its spool in the sidebar and roll it out from port to port: the same connection, with the material chosen first. Use it when you know what you want.

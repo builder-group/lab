@@ -725,15 +725,10 @@ test.describe('native feel', () => {
 		expect(await page.evaluate(() => getSelection()?.toString() ?? '')).toBe('');
 	});
 
-	test('should look right in dark and in each theme', async ({ page }) => {
+	test('should look right in dark', async ({ page }) => {
 		await open(page);
-		for (const [theme, scheme] of [['native', 'dark'], ['grounded', 'light'], ['grounded', 'dark'], ['neutral', 'light'], ['neutral', 'dark']] as const) {
-			await page.evaluate(([one, two]) => {
-				document.documentElement.dataset['theme'] = one;
-				document.documentElement.dataset['scheme'] = two;
-			}, [theme, scheme]);
-			await page.waitForTimeout(80);
-			await page.screenshot({ path: `${SHOTS}/theme-${theme}-${scheme}.png` });
-		}
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.waitForTimeout(80);
+		await page.screenshot({ path: `${SHOTS}/dark.png` });
 	});
 });
