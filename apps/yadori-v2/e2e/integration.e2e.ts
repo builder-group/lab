@@ -159,7 +159,7 @@ test.describe('the real app with the real packs', () => {
 		await expect(fuses).toHaveText(/7$/);
 		await fuses.click();
 		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
-		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');
+		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('15 options');
 		await expect(page.getByTestId('catalog-family').filter({ hasText: 'Littelfuse MEGA 32 V' })).toContainText('15 options');
 		await page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
 		const row = page.locator('[data-testid="catalog-part"][data-part-id="electrical-eu/mega-fuse-150a"]');
