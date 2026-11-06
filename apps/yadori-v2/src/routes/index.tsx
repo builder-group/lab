@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import React from 'react';
-import { Canvas, CanvasProvider, CommandPalette, ToolRail, type TItemRef, useCanvasCx } from '@/modules/canvas';
+import { AddPanel, Canvas, CanvasProvider, CommandPalette, ToolRail, type TItemRef, useCanvasCx } from '@/modules/canvas';
 import { CatalogCx, CatalogPanel } from '@/modules/catalog';
 import { ChecksPanel } from '@/modules/checks';
 import { GuideCx, GuidePanel } from '@/modules/guide';
@@ -70,7 +70,12 @@ const SLOTS: TShellSlots = {
 	partsList: PartsList,
 	canvas: Canvas,
 	toolRail: ToolRail,
-	overlay: CommandPalette,
+	overlay: () => (
+		<>
+			<CommandPalette />
+			<AddPanel />
+		</>
+	),
 	selectionDock: SelectionDock,
 	rightPanel: {
 		selection: SelectionPanel,

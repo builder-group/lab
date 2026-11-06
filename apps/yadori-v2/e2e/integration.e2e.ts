@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { addPart, addToList, openShelf } from './helpers/adding';
 import { APP_ROOT, YADORI_BIN } from './mcp-client';
 
 /**
@@ -32,6 +33,7 @@ async function start(page: Page): Promise<void> {
 	await page.goto('/');
 	await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
 	await page.evaluate(() => {
+		window.__yadoriCanvas.shell.unfoldAll();
 		window.__yadoriCanvas.setCamera({ x: 40, y: 40, zoom: 0.5 });
 	});
 }
@@ -40,32 +42,7 @@ async function shot(page: Page, name: string): Promise<void> {
 	await page.screenshot({ path: `${SHOTS}/${name}.png` });
 }
 
-/** Drags the first Catalog result to a spot on the canvas, then lets go of the selection */
-async function dragIn(page: Page, query: string, at: [number, number]): Promise<void> {
-	await page.getByRole('tab', { name: 'Catalog' }).click();
-	await page.getByTestId('catalog-search').fill(query);
-	const row = page.getByTestId('catalog-part').first();
-	await expect(row).toBeVisible();
-	const from = await row.boundingBox();
-	const canvas = await page.getByTestId('canvas').boundingBox();
-	if (from == null || canvas == null) {
-		throw new Error('Nothing to drag');
-	}
-	await page.mouse.move(from.x + 40, from.y + from.height / 2);
-	await page.mouse.down();
-	await page.mouse.move(from.x + 80, from.y + from.height / 2 + 20, { steps: 4 });
-	await page.mouse.move(canvas.x + at[0], canvas.y + at[1], { steps: 10 });
-	await page.mouse.up();
-	await page.keyboard.press('Escape');
-}
-
-async function addToList(page: Page, query: string): Promise<void> {
-	await page.getByRole('tab', { name: 'Catalog' }).click();
-	await page.getByTestId('catalog-search').fill(query);
-	const row = page.getByTestId('catalog-part').first();
-	await row.hover();
-	await row.getByTestId('catalog-add').click();
-}
+const dragIn = addPart;
 
 async function portOn(page: Page, partId: string, portId: string): Promise<TPoint> {
 	return page.evaluate(
@@ -138,6 +115,10 @@ async function selectPart(page: Page, partId: string): Promise<void> {
 		const placement = Object.entries(window.__yadori.document().placements).find(([, one]) => one.partId === part);
 		window.__yadoriCanvas.focusItems([{ kind: 'placement', id: placement?.[0] as string }]);
 	}, partId);
+	const facts = page.getByTestId('part-facts-toggle');
+	if ((await facts.getAttribute('aria-expanded')) === 'false') {
+		await facts.click();
+	}
 }
 
 test.describe('the real app with the real packs', () => {
@@ -145,24 +126,22 @@ test.describe('the real app with the real packs', () => {
 		await start(page);
 		const counts = await page.evaluate(() => window.__yadori.catalog().map((pack) => pack.parts.length));
 		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(365);
-		await page.getByRole('tab', { name: 'Catalog' }).click();
-		await expect(page.getByTestId('catalog-section').filter({ hasText: 'MPPT' })).toBeVisible();
-		await expect(page.getByTestId('catalog-section').filter({ hasText: 'DC-DC charger' })).toBeVisible();
+		await page.keyboard.press('a');
+		await expect(page.getByTestId('add-shelf').filter({ hasText: 'Cables and hoses' })).toBeVisible();
+		await page.getByTestId('add-search').fill('MPPT');
+		await expect(page.getByTestId('add-result').first()).toBeVisible();
 		await shot(page, '01-catalog');
 	});
 
 	test('should fold the ratings a fuse is sold in into one row, and each drags in like any part', async ({ page }) => {
 		await start(page);
-		await page.getByRole('tab', { name: 'Catalog' }).click();
-		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
-		// The maker's rows and the no-brand rows, all of known size, so none gives way to a twin
-		await expect(fuses).toHaveText(/10$/);
-		await fuses.click();
-		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
-		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');
-		await expect(page.getByTestId('catalog-family').filter({ hasText: 'Littelfuse MEGA 32 V' })).toContainText('15 options');
-		await page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
-		const row = page.locator('[data-testid="catalog-part"][data-part-id="electrical-eu/mega-fuse-150a"]');
+		await page.getByTestId('add-button').click();
+		await openShelf(page, /^Fuse\s*\d/);
+		// A fuse of unknown brand is its own tile, apart from the maker's, whose name says the brand
+		await expect(page.getByTestId('add-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');
+		await expect(page.getByTestId('add-family').filter({ hasText: 'Littelfuse MEGA 32 V' })).toContainText('15 options');
+		await page.getByTestId('add-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
+		const row = page.locator('[data-testid="add-result"][data-part-id="electrical-eu/mega-fuse-150a"]');
 		await expect(row).toContainText('150 A');
 		await row.scrollIntoViewIfNeeded();
 		await shot(page, '01b-catalog-fuse-ratings');
@@ -187,13 +166,14 @@ test.describe('the real app with the real packs', () => {
 			)
 			.toEqual({ brand: null, rating: 150, i2t: null, placed: 1 });
 		// A search finds one rating without unfolding anything
-		await page.getByTestId('catalog-search').fill('littelfuse mega 225');
-		await expect(page.getByTestId('catalog-part')).toHaveCount(1);
+		await page.keyboard.press('a');
+		await page.getByTestId('add-search').fill('littelfuse mega 225');
+		await expect(page.getByTestId('add-result')).toHaveCount(1);
 		// A person types a rating and a kind, and gets the part of no named brand first
-		await page.getByTestId('catalog-search').fill('ATO 5');
-		await expect(page.getByTestId('catalog-part').first()).toContainText('ATO blade fuse 5 A');
-		await page.getByTestId('catalog-search').fill('40 A MEGA');
-		await expect(page.getByTestId('catalog-part').first()).toContainText('MEGA fuse 40 A');
+		await page.getByTestId('add-search').fill('ATO 5');
+		await expect(page.getByTestId('add-result').first()).toContainText('ATO blade fuse 5 A');
+		await page.getByTestId('add-search').fill('40 A MEGA');
+		await expect(page.getByTestId('add-result').first()).toContainText('MEGA fuse 40 A');
 	});
 
 	test('should land dragged parts at true size with their drawings, pinned into the project', async ({ page }) => {

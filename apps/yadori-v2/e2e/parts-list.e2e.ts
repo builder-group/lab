@@ -266,7 +266,7 @@ test.describe('parts list group, filter and sort', () => {
 	test('should remember the group across view changes', async ({ page }) => {
 		await page.getByTestId('group-button').click();
 		await page.getByRole('option', { name: 'Status' }).click();
-		await page.getByRole('tab').nth(3).click();
+		await page.getByRole('tab').nth(1).click();
 		await page.getByTestId('parts-list-tab').click();
 		await expect(page.getByTestId('group-needed')).toBeVisible();
 	});
@@ -360,7 +360,8 @@ test.describe('parts list adding and budget', () => {
 	test('should be honest when the list is empty, with the name field ready', async ({ page }) => {
 		await page.goto('/');
 		await page.waitForFunction(() => window.__yadori != null);
-		await page.getByTestId('parts-list-tab').click();
+		// A project being started has no tabs yet, and the key is there from the first second
+		await page.keyboard.press('Meta+1');
 		await expect(page.getByText('Nothing on the list yet.')).toBeVisible();
 		await expect(page.getByTestId('add-part')).toBeFocused();
 		await page.getByTestId('add-part').fill('First line');

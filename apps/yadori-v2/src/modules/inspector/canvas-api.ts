@@ -15,6 +15,8 @@ export interface TCanvasApi {
 	readonly $selection: ReturnType<typeof createState<TCanvasRef[]>>;
 	/** The roll in hand, by its material. Undefined when nothing is picked up, null for the undecided roll. */
 	readonly $heldMaterial: ReturnType<typeof createState<string | null | undefined>>;
+	/** Someone asked to choose a material for what's selected, by key */
+	readonly $isMaterialAsked: ReturnType<typeof createState<boolean>>;
 	select(refs: TCanvasRef[]): void;
 	/** Pans to a check and opens its pin */
 	focusFinding(finding: TFindingTarget): void;
@@ -28,4 +30,6 @@ export interface TCanvasApi {
 	distributeSelection(axis: 'x' | 'y'): void;
 	moveSelectionTo(target: { x?: number; y?: number }): void;
 	rotateSelectionTo(rotation: number): void;
+	/** The add panel, for a list with no canvas to place on */
+	addToList(client: { x: number; y: number }): void;
 }

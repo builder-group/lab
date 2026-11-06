@@ -44,6 +44,7 @@ export async function openCrossedFeed(page: Page): Promise<void> {
 		if (!isOk) {
 			throw new Error(JSON.stringify(error));
 		}
+		window.__yadoriCanvas.shell.unfoldAll();
 		window.__yadoriCanvas.zoomToFit(false);
 	});
 	await page.waitForFunction(() => (window.__yadori.analysis()?.findings.length ?? 0) > 0);

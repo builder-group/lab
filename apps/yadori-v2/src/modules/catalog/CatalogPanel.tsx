@@ -449,7 +449,7 @@ interface TFamilyRowProps {
 }
 
 /** An empty result says how to get the part: the exact words to give an agent, or a plain box for now */
-const AskAgent: React.FC<{ query: string }> = (props) => {
+export const AskAgent: React.FC<{ query: string }> = (props) => {
 	const { query } = props;
 	const { partsList, catalog } = usePanels();
 	const shell = useShellCx();

@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { storeAppearance, THEME_LABELS, type TAppearance, type TRollPlace, type TScheme, type TTheme } from './appearance';
+import { storeAppearance, THEME_LABELS, type TAdding, type TAppearance, type TRollPlace, type TScheme, type TTheme } from './appearance';
 import { useShellCx } from './ShellProvider';
 
 /** Development only: the three themes in trial, for the owner to judge in the real app */
@@ -46,17 +46,31 @@ export const ThemeSwitch: React.FC = () => {
 				<option value="dark">Dark</option>
 			</select>
 			<select
-				aria-label="Where the rolls live"
+				aria-label="How parts are added"
 				className="bg-transparent outline-none"
-				data-testid="roll-place-switch"
+				data-testid="adding-switch"
 				onChange={(event) => {
-					change({ ...appearance, rolls: event.currentTarget.value as TRollPlace });
+					change({ ...appearance, adding: event.currentTarget.value as TAdding });
 				}}
-				value={appearance.rolls}
+				value={appearance.adding}
 			>
+				<option value="panel">Add panel</option>
 				<option value="tray">Tray</option>
-				<option value="rail">Rail</option>
 			</select>
+			{appearance.adding === 'tray' ? (
+				<select
+					aria-label="Where the rolls live"
+					className="bg-transparent outline-none"
+					data-testid="roll-place-switch"
+					onChange={(event) => {
+						change({ ...appearance, rolls: event.currentTarget.value as TRollPlace });
+					}}
+					value={appearance.rolls}
+				>
+					<option value="tray">Tray</option>
+					<option value="rail">Rail</option>
+				</select>
+			) : null}
 		</div>
 	);
 };

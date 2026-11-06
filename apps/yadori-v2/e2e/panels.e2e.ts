@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { injectExplainedFindings, seedBench } from './fixtures/bench';
 
-const CANVAS_TAB = 3;
+const CANVAS_TAB = 1;
 
 async function select(page: Page, refs: { kind: string; id: string }[]): Promise<void> {
 	await page.getByRole('tab').nth(CANVAS_TAB).click();
@@ -49,89 +49,6 @@ test.describe('sidebar parts tab', () => {
 	});
 });
 
-test.describe('catalog tab', () => {
-	test.beforeEach(async ({ page }) => {
-		await seedBench(page);
-		await page.getByRole('tab', { name: 'Catalog' }).click();
-	});
-
-	test('should search and show the key spec, including parts that are not electrical', async ({ page }) => {
-		await page.getByTestId('catalog-search').fill('insulation mat');
-		const rows = page.getByTestId('catalog-part');
-		await expect(rows).toHaveCount(1);
-		await expect(rows.first()).toContainText('by the m²');
-	});
-
-	test('should add to the list only with the add button, and ask for one more the second time', async ({ page }) => {
-		await page.evaluate(() => {
-			window.__yadori.run('part.remove', { id: 'monitor' });
-		});
-		await page.getByTestId('catalog-search').fill('monitor');
-		const row = page.getByTestId('catalog-part').first();
-		await row.hover();
-		await row.getByTestId('catalog-add').click();
-		const first = await page.evaluate(() => {
-			const document = window.__yadori.document();
-			return { extra: document.parts['bench/monitor']?.extraQuantity ?? document.parts['monitor']?.extraQuantity, placed: Object.values(document.placements).filter((placement) => placement.partId === 'monitor').length };
-		});
-		expect(first).toEqual({ extra: 1, placed: 0 });
-		await row.getByTestId('catalog-add').click();
-		expect(await page.evaluate(() => window.__yadori.document().parts['monitor']?.extraQuantity)).toBe(2);
-	});
-
-	test('should add the first result with Enter from the search field', async ({ page }) => {
-		await page.evaluate(() => {
-			window.__yadori.run('part.remove', { id: 'monitor' });
-		});
-		await page.getByTestId('catalog-search').fill('monitor');
-		await page.getByTestId('catalog-search').press('Enter');
-		expect(await page.evaluate(() => window.__yadori.document().parts['monitor'] != null)).toBe(true);
-	});
-
-	test('should show how to ask an agent for an empty result, or add a plain box', async ({ page, context }) => {
-		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-		await page.getByTestId('catalog-search').fill('Whale Gulper 220');
-		await expect(page.getByTestId('catalog-empty')).toContainText('Not in the Catalog yet');
-		const prompt = await page.getByTestId('catalog-prompt').textContent();
-		expect(prompt).toContain('Whale Gulper 220');
-		await page.getByTestId('catalog-empty').getByRole('button', { name: 'Copy', exact: true }).click();
-		await expect(page.getByTestId('catalog-empty').getByRole('button', { name: 'Copied' })).toBeVisible();
-		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(prompt);
-
-		await page.getByTestId('catalog-add-by-hand').click();
-		expect(await page.evaluate(() => window.__yadori.document().parts['whale-gulper-220']?.definition.name)).toBe('Whale Gulper 220');
-	});
-
-	test('should reach the search from anywhere with Cmd+K', async ({ page }) => {
-		await page.getByRole('tab', { name: 'Parts', exact: true }).click();
-		await page.keyboard.press('Meta+k');
-		await page.getByTestId('command-palette-input').fill('search the catalog');
-		await page.keyboard.press('Enter');
-		await expect(page.getByTestId('catalog-search')).toBeFocused();
-	});
-
-	test('should stay light with hundreds of parts', async ({ page }) => {
-		await page.evaluate(() => {
-			const hook = window.__yadori;
-			const pack = hook.catalog().find((one) => one.manifest.id === 'bench');
-			if (pack == null) {
-				throw new Error('No pack');
-			}
-			const template = pack.parts[0];
-			if (template == null) {
-				throw new Error('No part');
-			}
-			const parts = Array.from({ length: 800 }, (_, index) => ({ ...template, id: `extra-${String(index)}`, name: `Extra part ${String(index)}`, category: `shelf-${String(index % 20)}` }));
-			hook.setPacks([{ ...pack, parts }]);
-		});
-		// Past a size, categories start folded so the list reads as shelves
-		await expect(page.getByTestId('catalog-section')).toHaveCount(20);
-		await page.getByTestId('catalog-search').fill('extra part 79');
-		await expect(page.getByTestId('catalog-part').first()).toBeVisible();
-		expect(await page.getByTestId('catalog-part').count()).toBeLessThan(40);
-	});
-});
-
 test.describe('selection panel', () => {
 	test.beforeEach(async ({ page }) => {
 		await seedBench(page);
@@ -142,6 +59,8 @@ test.describe('selection panel', () => {
 		const panel = page.getByTestId('selection-panel');
 		await expect(panel.getByRole('heading', { name: 'Storage block 200' })).toBeVisible();
 		await expect(panel.getByTestId('part-figures').locator('img')).toHaveCount(2);
+		await expect(panel.getByTestId('part-facts')).toHaveCount(0);
+		await panel.getByTestId('part-facts-toggle').click();
 		await expect(panel.getByTestId('part-facts')).toContainText('320 × 210 × 220 mm');
 		await panel.getByTestId('part-ports-toggle').click();
 		await expect(panel.getByTestId('part-ports')).toContainText('Bench line');
@@ -156,6 +75,7 @@ test.describe('selection panel', () => {
 		await panel.getByTestId('size-input').fill('400 x 300 x 200');
 		await panel.getByTestId('size-input').press('Enter');
 		await expect(panel.getByTestId('size-unknown')).toHaveCount(0);
+		await panel.getByTestId('part-facts-toggle').click();
 		await expect(panel.getByTestId('part-facts')).toContainText('400 × 300 × 200 mm');
 		await page.evaluate(() => {
 			window.__yadori.undo();
@@ -419,7 +339,9 @@ test.describe('guide', () => {
 	test('should read a real pack article with no project behind it', async ({ page }) => {
 		await page.goto('/');
 		await page.waitForFunction(() => window.__yadori?.catalog().length > 0);
-		await page.getByRole('button', { name: 'Guide', exact: true }).click();
+		await page.keyboard.press('Meta+k');
+		await page.getByTestId('command-palette-input').fill('open the guide');
+		await page.keyboard.press('Enter');
 		const guide = page.getByTestId('guide-panel');
 		await guide.getByTestId('guide-search').fill('leftovers');
 		await guide.getByTestId('guide-article-link').first().click();

@@ -49,6 +49,7 @@ const EmptyList: React.FC = () => {
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const focusCatalog = useCatalogFocus();
+	const addLabel = useFeatureState(useShellCx().$appearance).adding === 'panel' ? 'Add a part' : 'Add from Catalog';
 	const canvasId = document.canvases[0]?.id;
 
 	return (
@@ -70,7 +71,7 @@ const EmptyList: React.FC = () => {
 					status="needed"
 					category={null}
 				/>
-				<ControlButton onClick={focusCatalog}>Add from Catalog</ControlButton>
+				<ControlButton onClick={focusCatalog}>{addLabel}</ControlButton>
 			</div>
 			<p className="text-body text-ink-2 mt-4">
 				Or{' '}
@@ -223,6 +224,7 @@ const Toolbar: React.FC = () => {
 	const filter = useFeatureState(partsList.$filter);
 	const wantsFilterFocus = useFeatureState(partsList.$wantsFilterFocus);
 	const focusCatalog = useCatalogFocus();
+	const addLabel = useFeatureState(useShellCx().$appearance).adding === 'panel' ? 'Add a part' : 'Add from Catalog';
 
 	const [openMenu, setOpenMenu] = React.useState<'group' | 'filter' | 'sort' | null>(null);
 	const groupRef = React.useRef<HTMLButtonElement>(null);
@@ -284,7 +286,7 @@ const Toolbar: React.FC = () => {
 			/>
 			<FilterChips filter={filter} />
 			<div className="flex-1" />
-			<ControlButton onClick={focusCatalog}>Add from Catalog</ControlButton>
+			<ControlButton onClick={focusCatalog}>{addLabel}</ControlButton>
 
 			{openMenu === 'group' ? (
 				<Popover

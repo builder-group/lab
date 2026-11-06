@@ -231,6 +231,7 @@ export async function seedBench(page: Page, artOverride: Record<string, string> 
 		if (!isOk) {
 			throw new Error(JSON.stringify(error));
 		}
+		window.__yadoriCanvas?.shell.unfoldAll();
 	}, JSON.stringify(benchPack(artOverride)));
 }
 

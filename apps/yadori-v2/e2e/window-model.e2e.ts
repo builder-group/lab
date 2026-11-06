@@ -6,8 +6,8 @@ const LETTER_PAUSE = 300;
 
 const WIDTH = { width: 1440, height: 900 };
 
-async function trayLeft(page: Page): Promise<number> {
-	return (await page.getByTestId('roll-tray').boundingBox())?.x ?? -1;
+async function floatLeft(page: Page): Promise<number> {
+	return (await page.getByTestId('zoom-float').boundingBox())?.x ?? -1;
 }
 
 async function slotWidth(page: Page): Promise<number> {
@@ -24,26 +24,26 @@ function selectFirstPart(page: Page): Promise<void> {
 test.describe('the right column', () => {
 	test.use({ viewport: WIDTH });
 
-	test('should stay at one width and never move the tray', async ({ page }) => {
+	test('should stay at one width and never move what floats on the canvas', async ({ page }) => {
 		await openManyFindings(page);
-		const left = await trayLeft(page);
+		const left = await floatLeft(page);
 		const width = await slotWidth(page);
 		expect(width).toBeGreaterThan(200);
 		await expect(page.getByTestId('project-overview')).toBeVisible();
 
 		await selectFirstPart(page);
 		await expect(page.getByTestId('selection-panel')).toBeVisible();
-		expect(await trayLeft(page)).toBe(left);
+		expect(await floatLeft(page)).toBe(left);
 		expect(await slotWidth(page)).toBe(width);
 
 		await page.keyboard.press('c');
 		await expect(page.getByTestId('checks-panel')).toBeVisible();
-		expect(await trayLeft(page)).toBe(left);
+		expect(await floatLeft(page)).toBe(left);
 		expect(await slotWidth(page)).toBe(width);
 
 		await page.getByRole('button', { name: 'Guide' }).click();
 		await expect(page.getByTestId('guide-panel')).toBeVisible();
-		expect(await trayLeft(page)).toBe(left);
+		expect(await floatLeft(page)).toBe(left);
 		expect(await slotWidth(page)).toBe(width);
 	});
 
@@ -91,7 +91,11 @@ test.describe('the right column', () => {
 		expect(width).toBeGreaterThan(290);
 
 		await page.reload();
-		await page.waitForFunction(() => window.__yadori?.catalog().length > 0);
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+		// A new project has it closed until its first part, and it comes back at the width it was left
+		await page.evaluate(() => {
+			window.__yadoriCanvas.shell.unfoldAll();
+		});
 		await expect.poll(async () => (await page.getByTestId('sidebar').boundingBox())?.width).toBe(width);
 	});
 });
@@ -173,17 +177,15 @@ test.describe('Esc', () => {
 
 	test('should come out of the Find a part field with the shortcuts back on the canvas', async ({ page }) => {
 		await openManyFindings(page);
-		const field = page.getByTestId('catalog-search');
-		await page.getByRole('tab', { name: 'Catalog' }).click();
-		await field.click();
+		const field = page.getByTestId('add-search');
+		await page.keyboard.press('a');
 		await field.fill('fuse');
 		await page.keyboard.press('Escape');
-		await expect(field).toHaveValue('');
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
 		await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute('data-testid'))).toBe('canvas');
 		const before = await page.evaluate(() => window.__yadoriCanvas.$camera.value.zoom);
 		await page.keyboard.press('Meta+=');
 		await page.keyboard.press('Shift+1');
-		await expect(field).toHaveValue('');
 		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$camera.value.zoom)).toBeCloseTo(before, 2);
 	});
 
@@ -206,22 +208,23 @@ test.describe('Esc', () => {
 test.describe('words in the panels', () => {
 	test.use({ viewport: WIDTH });
 
-	test('should find everyday words in the Catalog, from pack data', async ({ page }) => {
+	test('should find everyday words in the add panel, from pack data', async ({ page }) => {
 		await openManyFindings(page);
-		await page.getByRole('tab', { name: 'Catalog' }).click();
+		await page.keyboard.press('a');
 		for (const words of ['main switch', 'disconnect', 'fuse box']) {
-			await page.getByTestId('catalog-search').fill(words);
-			await expect(page.getByTestId('catalog-part').first()).toBeVisible();
+			await page.getByTestId('add-search').fill(words);
+			await expect(page.getByTestId('add-result').first()).toBeVisible();
 		}
 	});
 
-	test('should open the Catalog on what is drawn with from the tray, whatever the last search', async ({ page }) => {
+	test('should open the add panel on what is drawn with from the sidebar, whatever the last search', async ({ page }) => {
 		await openManyFindings(page);
-		await page.getByRole('tab', { name: 'Catalog' }).click();
-		await page.getByTestId('catalog-search').fill('shunt');
-		await page.getByRole('button', { name: 'Add a roll from the Catalog' }).click();
-		await expect(page.getByTestId('catalog-search')).toHaveValue('');
-		await expect(page.getByTestId('catalog-part').first()).toContainText(/AWG|mm²|hose/i);
+		await page.keyboard.press('a');
+		await page.getByTestId('add-search').fill('shunt');
+		await page.keyboard.press('Escape');
+		await page.getByTestId('add-roll').click();
+		await expect(page.getByTestId('add-search')).toHaveValue('');
+		await expect(page.getByTestId('add-result').first()).toContainText(/AWG|mm²|hose/i);
 	});
 
 	test('should name the document, and say when it is edited', async ({ page }) => {

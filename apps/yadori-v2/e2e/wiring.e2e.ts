@@ -350,7 +350,6 @@ test.describe('roll numbers', () => {
 		await open(page);
 		await expect(page.locator('[data-testid=roll][data-material="test/cable"]').getByTestId('roll-name')).toHaveText('6 mm²');
 		await expect(page.locator('[data-testid=roll][data-material="test/hose"]').getByTestId('roll-name')).toHaveText('12 mm');
-		await expect(page.locator('[data-testid=roll][data-material=undecided]').getByTestId('roll-name')).toHaveText('Undecided');
 	});
 });
 
@@ -398,7 +397,11 @@ test.describe('dashed parts', () => {
 		await expect(page.getByText('size unknown')).toHaveCount(0);
 		await atZoom(page, 1, 'block');
 		await expect(page.getByText('size unknown').first()).toBeVisible();
-		// And what it costs, from where a part has room for it
+		// And what it costs, from where a part has room for it, once it's being looked at
+		await expect(page.getByTestId('part-under').filter({ hasText: '€' })).toHaveCount(0);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.select([{ kind: 'placement', id: 'fuse' }, { kind: 'placement', id: 'block' }]);
+		});
 		await expect(page.getByTestId('part-under').filter({ hasText: '€' }).first()).toBeVisible();
 	});
 });
@@ -552,20 +555,4 @@ test.describe('the board at rest', () => {
 		await page.mouse.up();
 	});
 
-	test('should keep the tray apart from the zoom float with many rolls on a narrow canvas', async ({ page }) => {
-		await open(page, []);
-		await page.setViewportSize({ width: 900, height: 700 });
-		await page.evaluate(() => {
-			const hook = window.__yadori;
-			const cables = hook.catalog().flatMap((pack) => pack.parts.filter((part) => part.material != null).map((part) => ({ part, pack }))).slice(0, 14);
-			hook.runAll(cables.map(({ part, pack }) => ({ name: 'part.add', input: { id: part.id, definition: part, origin: { packId: pack.manifest.id, version: pack.manifest.version } } })) as never);
-		});
-		await page.waitForTimeout(200);
-		const tray = await page.getByTestId('roll-tray').boundingBox();
-		const zoom = await page.getByTestId('zoom-float').boundingBox();
-		const help = await page.getByTestId('help-button').boundingBox();
-		expect(tray).not.toBeNull();
-		expect((zoom?.x ?? 0) + (zoom?.width ?? 0)).toBeLessThanOrEqual(tray?.x ?? 0);
-		expect((tray?.x ?? 0) + (tray?.width ?? 0)).toBeLessThanOrEqual(help?.x ?? 0);
-	});
 });

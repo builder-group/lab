@@ -8,11 +8,15 @@ import { projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { useProjectCx } from '@/modules/project';
 import { IconPlay, IconPlus, IconSidebar, IconStop } from './icons';
 import { useShellCx } from './ShellProvider';
+import { UNFOLD, type TUnfold } from './unfolding';
 
 /** Compact, like Finder: the canvas switch on the left, then Checks, Simulate, Guide and Agent on the right */
 export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 	const { isSidebarOpen } = props;
 	const shell = useShellCx();
+	const stage = useFeatureState(shell.$stage);
+	const panel = useFeatureState(shell.$rightPanel);
+	const isOnPartsList = useFeatureState(shell.$view)?.type === 'parts-list';
 
 	return (
 		<header
@@ -21,7 +25,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 			data-testid="title-bar"
 			style={{ height: 'var(--size-title-bar)', paddingLeft: isSidebarOpen ? 8 : host.kind === 'tauri' ? 80 : 8 }}
 		>
-			{!isSidebarOpen ? (
+			{!isSidebarOpen && stage > UNFOLD.empty ? (
 				<button
 					aria-label="Show sidebar"
 					className="text-ink-2 hover:bg-hover active:bg-press mr-1 grid size-6 place-items-center rounded-sm"
@@ -35,24 +39,58 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 					<IconSidebar />
 				</button>
 			) : null}
-			<CanvasTabs />
+			<Unfolds from={UNFOLD.part} isOpen={isOnPartsList}>
+				<CanvasTabs />
+			</Unfolds>
 			<DocumentName />
-			<ChecksButton />
-			<SimulateButton />
-			<TitleButton
-				isActive={useFeatureState(shell.$rightPanel)?.kind === 'guide'}
-				label="Guide"
-				onClick={() => {
-					shell.toggleRight({ kind: 'guide', articleId: null });
-				}}
-			/>
-			<AgentButton />
+			<Unfolds from={UNFOLD.connection} isOpen={panel?.kind === 'checks'}>
+				<ChecksButton />
+			</Unfolds>
+			<Unfolds from={UNFOLD.powered} isOpen={panel?.kind === 'simulate'}>
+				<SimulateButton />
+			</Unfolds>
+			<Unfolds from={UNFOLD.part} isOpen={panel?.kind === 'guide'}>
+				<TitleButton
+					isActive={panel?.kind === 'guide'}
+					label="Guide"
+					onClick={() => {
+						shell.toggleRight({ kind: 'guide', articleId: null });
+					}}
+				/>
+			</Unfolds>
+			<Unfolds from={UNFOLD.part} isOpen={panel?.kind === 'agent'}>
+				<AgentButton />
+			</Unfolds>
 		</header>
 	);
 };
 
 interface TTitleBarProps {
 	isSidebarOpen: boolean;
+}
+
+/** Holds a control's place before it can do anything, so it fades in where it will stay and moves nothing else */
+const Unfolds: React.FC<TUnfoldsProps> = (props) => {
+	const { from, isOpen = false, children } = props;
+	const shell = useShellCx();
+	const isShown = useFeatureState(shell.$stage) >= from || isOpen;
+
+	return (
+		<div
+			className="flex items-center transition-opacity [transition-duration:var(--duration-base)]"
+			inert={!isShown}
+			style={{ opacity: isShown ? 1 : 0 }}
+		>
+			{children}
+		</div>
+	);
+};
+
+interface TUnfoldsProps {
+	from: TUnfold;
+	/** Asked for by a key or Cmd+K before it unfolded, it shows while open */
+	isOpen?: boolean;
+	children: React.ReactNode;
 }
 
 /** The file and whether it's edited, as a Mac document's title says. A window's own title is hidden behind the toolbar. */

@@ -1,0 +1,136 @@
+import { useFeatureState } from 'feature-react/state';
+import React from 'react';
+import { cn } from '@/lib';
+import { IconPlus, useShellCx } from '@/modules/shell';
+import { useCanvasCx } from './CanvasProvider';
+import { RollDisc, rollLabel } from './RollTray';
+import { rollOut, type TRoll } from './rolls';
+
+const FOLDED_KEY = 'yadori.rolls-folded';
+
+function readFolded(): boolean {
+	try {
+		return localStorage.getItem(FOLDED_KEY) === '1';
+	} catch {
+		return false;
+	}
+}
+
+/** What's drawn with, as things on a shelf: press one to hold it and every connection takes it, Esc to let go */
+export const RollShelf: React.FC = () => {
+	const cx = useCanvasCx();
+	const rolls = useFeatureState(cx.$rolls);
+	const [isFolded, setIsFolded] = React.useState(readFolded);
+	const materials = rolls.filter((roll) => roll.materialId != null);
+
+	return (
+		<section
+			className="pb-1"
+			data-testid="cables-and-hoses"
+		>
+			<button
+				aria-expanded={!isFolded}
+				className="text-label text-ink-2 hover:text-ink flex h-[22px] w-full items-center gap-1 px-3 font-semibold"
+				data-testid="cables-toggle"
+				onClick={() => {
+					const next = !isFolded;
+					setIsFolded(next);
+					try {
+						localStorage.setItem(FOLDED_KEY, next ? '1' : '0');
+					} catch {
+						// Storage is a convenience here. Without it, the section starts open next time.
+					}
+				}}
+				type="button"
+			>
+				<svg aria-hidden className={cn('shrink-0 transition-transform [transition-duration:var(--duration-fast)]', isFolded && '-rotate-90')} fill="currentColor" height={8} viewBox="0 0 8 8" width={8}>
+					<path d="M1 2.25h6L4 6Z" />
+				</svg>
+				<span className="min-w-0 flex-1 truncate text-left">Cables and hoses</span>
+				{materials.length > 0 ? <span className="mono-tabular font-normal">{materials.length}</span> : null}
+			</button>
+			{!isFolded ? (
+				<ul className="px-1.5">
+					{materials.map((roll) => (
+						<ShelfRoll key={roll.materialId} roll={roll} />
+					))}
+					<li>
+						<button
+							className="text-ui text-ink-2 hover:bg-hover hover:text-ink active:bg-press flex h-[26px] w-full items-center gap-2 rounded-sm px-1.5 text-left"
+							data-testid="add-roll"
+							onClick={() => {
+								cx.add.openOn('cables-and-hoses');
+							}}
+							type="button"
+						>
+							<span className="grid size-5 shrink-0 place-items-center">
+								<IconPlus size={12} />
+							</span>
+							<span className="min-w-0 truncate">Add a cable or hose</span>
+						</button>
+					</li>
+				</ul>
+			) : null}
+		</section>
+	);
+};
+
+const ShelfRoll: React.FC<{ roll: TRoll }> = (props) => {
+	const { roll } = props;
+	const cx = useCanvasCx();
+	const shell = useShellCx();
+	const heldMaterial = useFeatureState(cx.$heldMaterial);
+	const connect = useFeatureState(cx.$connect);
+	const landing = useFeatureState(cx.$landingRoll);
+	const isHeld = heldMaterial === roll.materialId;
+	const out = rollOut(roll, isHeld && connect?.roll === roll ? connect.drawn / 1000 : 0);
+	const isLanding = isHeld && landing === roll.materialId;
+	const pressRef = React.useRef<{ x: number; y: number } | null>(null);
+
+	return (
+		<li>
+			<button
+				aria-label={`Pick up ${roll.name}`}
+				aria-pressed={isHeld}
+				className={cn('text-ui text-ink flex h-[28px] w-full items-center gap-2 rounded-sm px-1.5 text-left', isHeld ? 'bg-accent-tint' : 'hover:bg-hover active:bg-press', isLanding ? 'roll-landing' : null)}
+				data-landing={isLanding}
+				data-material={roll.materialId}
+				data-testid="roll"
+				onClick={(event) => {
+					const press = pressRef.current;
+					if (press != null && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= 4) {
+						return;
+					}
+					if (isHeld) {
+						cx.putRollDown();
+						return;
+					}
+					// A roll only draws on a canvas, so holding one from the parts list goes to it
+					if (shell.$view.value?.type !== 'canvas') {
+						const canvasId = cx.project.$document.value.canvases[0]?.id;
+						if (canvasId != null) {
+							shell.showCanvas(canvasId);
+						}
+					}
+					cx.pickUpRoll(roll.materialId);
+				}}
+				onPointerDown={(event) => {
+					pressRef.current = { x: event.clientX, y: event.clientY };
+					if (roll.definition != null && roll.materialId != null) {
+						shell.drag.begin(event, { type: 'list-part', partId: roll.materialId }, roll.definition);
+					}
+				}}
+				title={roll.name}
+				type="button"
+			>
+				<span className="shrink-0" data-testid={isLanding ? 'roll-emptied' : undefined}>
+					<RollDisc left={out.left} roll={roll} rollLength={out.rollLength} size={20} />
+				</span>
+				<span className="min-w-0 flex-1 truncate" data-testid="roll-name">{roll.shortName}</span>
+				<span className="mono-tabular text-micro text-ink-2 shrink-0" data-testid="roll-left">
+					{rollLabel(roll, out.left)}
+				</span>
+			</button>
+		</li>
+	);
+};

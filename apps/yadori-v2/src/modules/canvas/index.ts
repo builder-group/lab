@@ -1,3 +1,4 @@
+export * from './AddPanel';
 export * from './Canvas';
 export * from './CommandPalette';
 export * from './CanvasCx';

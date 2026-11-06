@@ -236,7 +236,8 @@ export const RollCursor: React.FC = () => {
 	const connect = useFeatureState(cx.$connect);
 	const camera = useFeatureState(cx.$camera);
 	const refusal = useFeatureState(cx.$refusal);
-	useFeatureState(cx.$rolls);
+	const rolls = useFeatureState(cx.$rolls);
+	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 	const roll = cx.heldRoll();
 
 	if (connect != null) {
@@ -244,10 +245,12 @@ export const RollCursor: React.FC = () => {
 		const drawnMetres = connect.drawn / 1000;
 		const out = connect.roll != null ? rollOut(connect.roll, drawnMetres) : null;
 		const spin = REDUCED_MOTION.matches ? 0 : (connect.drawn / 200) * 360;
+		// Drawn with nothing in hand, what comes along is the undecided spool, smaller, as nothing is being used up
+		const spool = connect.roll ?? (hasAddPanel ? rolls.find((one) => one.materialId == null) : null);
 		return (
 			<div className="pointer-events-none absolute top-0 left-0" style={{ transform: `translate(${cursor.x + 16}px, ${cursor.y + 14}px)` }}>
 				<div className="flex items-center gap-1.5">
-					{connect.roll != null ? <RollDisc left={out?.left ?? null} roll={connect.roll} rollLength={out?.rollLength} spin={spin} /> : null}
+					{spool != null ? <RollDisc left={out?.left ?? null} roll={spool} rollLength={out?.rollLength} size={connect.roll != null ? 34 : 22} spin={spin} /> : null}
 					{refusal == null ? (
 						<div className="bg-control shadow-float mono-tabular text-micro text-ink flex h-5 items-center gap-1.5 rounded-sm px-1.5 whitespace-pre" data-testid="length-chip">
 							<span className="font-semibold">~{formatMetres(drawnMetres)}</span>

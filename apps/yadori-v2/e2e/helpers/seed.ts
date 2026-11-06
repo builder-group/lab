@@ -77,6 +77,8 @@ export async function openWith(page: Page, placements: TSeedPlacement[], camera 
 			if (!isOk) {
 				throw new Error(JSON.stringify(error));
 			}
+			// These tests are about what's on the canvas, not about a project being started
+			(window as unknown as { __yadoriCanvas: { shell: { unfoldAll: () => void }; setCamera: (camera: unknown) => void } }).__yadoriCanvas.shell.unfoldAll();
 			(window as unknown as { __yadoriCanvas: { setCamera: (camera: unknown) => void } }).__yadoriCanvas.setCamera(view);
 		},
 		{ parts: JSON.parse(JSON.stringify(TEST_PARTS)) as Record<string, { id: string }>, placements, camera }

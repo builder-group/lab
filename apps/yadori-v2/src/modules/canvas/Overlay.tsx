@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
+import { UNFOLD } from '@/modules/shell';
 import { boxesTouch, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
 import { partShape, placementPoint, shapeScale } from './geometry';
@@ -33,6 +34,7 @@ export const Overlay: React.FC = () => {
 			<FrameTarget />
 			<TinyLocators />
 			<FlowMarks />
+			<UndecidedMarks />
 			<HoverOutline />
 			<SelectionMarks />
 			<SpliceMark />
@@ -183,6 +185,47 @@ const FlowMarks: React.FC = () => {
 						<path d="M-3.5 -4 3.5 0 -3.5 4Z" fill={run.look.color} stroke="var(--color-canvas)" strokeLinejoin="round" strokeWidth={0.75} />
 					</g>
 				];
+			})}
+		</g>
+	);
+};
+
+/** How long a stretch has to be, on screen, to take the mark that a connection isn't finished */
+const UNDECIDED_STRETCH_PIXELS = 40;
+
+/**
+ * An undecided connection is a thin plain line with no size on it. So that it can't pass for a finished thin one, the longest
+ * stretch carries a small open ring, where a finished connection has its size.
+ */
+const UndecidedMarks: React.FC = () => {
+	const cx = useCanvasCx();
+	const zoom = useFeatureState(cx.$zoom);
+	const scene = useFeatureState(cx.$scene);
+	const gesture = useFeatureState(cx.$gesture);
+	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
+	if (!hasAddPanel || scene == null || zoom < FLOW_MARK_ZOOM || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
+		return null;
+	}
+
+	return (
+		<g data-testid="undecided-marks" pointerEvents="none">
+			{scene.runs.flatMap((run) => {
+				if (!run.isUndecided) {
+					return [];
+				}
+				let best: { a: TPoint; b: TPoint; length: number } | null = null;
+				for (let index = 0; index < run.drawn.length - 1; index++) {
+					const a = run.drawn[index] as TPoint;
+					const b = run.drawn[index + 1] as TPoint;
+					const length = Math.hypot(a.x - b.x, a.y - b.y);
+					if (best == null || length > best.length) {
+						best = { a, b, length };
+					}
+				}
+				if (best == null || best.length * zoom < UNDECIDED_STRETCH_PIXELS) {
+					return [];
+				}
+				return [<circle cx={((best.a.x + best.b.x) / 2) * zoom} cy={((best.a.y + best.b.y) / 2) * zoom} data-undecided={run.id} fill="var(--color-canvas)" key={run.id} r={3} stroke={run.look.color} strokeWidth={1.25} />];
 			})}
 		</g>
 	);
@@ -481,6 +524,7 @@ const ConnectLine: React.FC = () => {
 	const cx = useCanvasCx();
 	const connect = useFeatureState(cx.$connect);
 	const zoom = useFeatureState(cx.$zoom);
+	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 	const scene = cx.scene;
 	if (connect == null || scene == null) {
 		return null;
@@ -489,6 +533,7 @@ const ConnectLine: React.FC = () => {
 	const look = port != null ? portLook(port.port, scene.kinds.get(port.port.kind)) : null;
 	const color = connect.roll?.materialId != null ? connect.roll.look.color : (look?.color ?? 'var(--kind-neutral-mid)');
 	const isUndecided = connect.roll?.materialId == null;
+	const isDotted = isUndecided && !hasAddPanel;
 
 	return (
 		<path
@@ -496,10 +541,10 @@ const ConnectLine: React.FC = () => {
 			data-testid="connect-line"
 			fill="none"
 			stroke={color}
-			strokeDasharray={isUndecided ? '0.01 5' : undefined}
-			strokeLinecap={isUndecided ? 'round' : undefined}
+			strokeDasharray={isDotted ? '0.01 5' : undefined}
+			strokeLinecap={isDotted ? 'round' : undefined}
 			strokeLinejoin="round"
-			strokeWidth={isUndecided ? 1.75 : 2}
+			strokeWidth={isDotted ? 1.75 : isUndecided ? 1.5 : 2}
 		/>
 	);
 };
@@ -544,6 +589,7 @@ const Ports: React.FC = () => {
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
 	const pointer = useFeatureState(cx.$pointer);
+	const stage = useFeatureState(cx.shell.$stage);
 	useFeatureState(cx.$viewport);
 	if (scene == null) {
 		return null;
@@ -552,10 +598,12 @@ const Ports: React.FC = () => {
 	const isHolding = heldMaterial !== undefined;
 	const showsAll = connect != null || isHolding;
 	const hoveredId = hover?.kind === 'port' ? hover.placementId : hover?.kind === 'placement' ? hover.id : null;
-	if (!showsAll && (hoveredId == null || gesture != null)) {
+	// Until a project's first connection, ports are out where they can be found
+	const showsFirstPorts = stage === UNFOLD.part && gesture == null;
+	if (!showsAll && !showsFirstPorts && (hoveredId == null || gesture != null)) {
 		return null;
 	}
-	const items = showsAll ? scene.placements : scene.placements.filter((item) => item.id === hoveredId);
+	const items = showsAll || showsFirstPorts ? scene.placements : scene.placements.filter((item) => item.id === hoveredId);
 	const view = cx.visibleWorldBox();
 	const margin = 40 / zoom;
 	const padded = { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 };

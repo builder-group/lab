@@ -5,10 +5,19 @@ import { findingView } from '@/modules/inspector/analysis-fields';
 import { projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { useShellCx } from '@/modules/shell';
 import { useCanvasCx } from './CanvasProvider';
-import { NEXT_STEP_WORDS, nextStep } from './next-step';
+import { firstConnectionHint, NEXT_STEP_WORDS, nextStep } from './next-step';
 import { useClearOfPointer } from './use-clear-of-pointer';
 
 const SEEN_CHECKS_KEY = 'yadori.seen-checks';
+const CONNECTED_KEY = 'yadori.has-connected';
+
+function readHasConnected(): boolean {
+	try {
+		return localStorage.getItem(CONNECTED_KEY) === 'true';
+	} catch {
+		return false;
+	}
+}
 
 function readSeenChecks(): boolean {
 	try {
@@ -47,15 +56,30 @@ export const NextStep: React.FC = () => {
 		}
 	}, [isChecksOpen, hasSeenChecks]);
 
+	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
+	const [hasConnected, setHasConnected] = React.useState(readHasConnected);
+	const connections = Object.keys(document.runs).length + Object.keys(document.joints).length;
+	React.useEffect(() => {
+		if (connections > 0 && !hasConnected) {
+			setHasConnected(true);
+			try {
+				localStorage.setItem(CONNECTED_KEY, 'true');
+			} catch {
+				// A private window can refuse storage, and the line comes back in the next one
+			}
+		}
+	}, [connections, hasConnected]);
+
 	const { questions } = React.useMemo(() => checkCounts((analysis?.findings ?? []).map(findingView), projectWideConditionIds(packs)), [analysis, packs]);
-	const step = nextStep(document, questions, hasSeenChecks);
+	const step = hasAddPanel ? (firstConnectionHint(document, hasConnected) ? 'first-connection' : null) : nextStep(document, questions, hasSeenChecks);
 	if (step == null || hint != null || connect != null || gesture != null) {
 		return null;
 	}
 
 	return (
 		<div
-			className="text-ui text-ink-2 bg-canvas/85 canvas-pop pointer-events-none absolute bottom-[76px] left-1/2 max-w-[calc(100%-48px)] -translate-x-1/2 rounded-sm px-2 py-0.5 text-center transition-opacity [transition-duration:var(--duration-fast)]"
+			className="text-ui text-ink-2 bg-canvas/85 canvas-pop pointer-events-none absolute left-1/2 max-w-[calc(100%-48px)] -translate-x-1/2 rounded-sm px-2 py-0.5 text-center transition-opacity [transition-duration:var(--duration-fast)]"
+			style={{ bottom: hasAddPanel ? 48 : 76 }}
 			data-step={step}
 			data-testid="next-step"
 			ref={clearRef}
