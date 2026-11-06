@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, sep } from 'node:path';
+import { isAbsolute, join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 
 const PACKS_FOLDER = 'packs';
@@ -19,8 +19,7 @@ export function packsPlugin(): Plugin {
 					response.end(JSON.stringify(packIndex()));
 					return;
 				}
-				const isKnownFile = allFiles().includes(path.replace(/^\//, ''));
-				if (!isKnownFile) {
+				if (!isPackFile(path)) {
 					next();
 					return;
 				}
@@ -34,6 +33,15 @@ export function packsPlugin(): Plugin {
 			}
 		}
 	};
+}
+
+/** A page asks for hundreds of these, so each looks at its own file and not the whole folder */
+function isPackFile(path: string): boolean {
+	const inFolder = relative(PACKS_FOLDER, join(PACKS_FOLDER, path));
+	if (inFolder.startsWith('..') || isAbsolute(inFolder)) {
+		return false;
+	}
+	return statSync(join(PACKS_FOLDER, inFolder), { throwIfNoEntry: false })?.isFile() ?? false;
 }
 
 function packIndex(): { packs: { folder: string; files: string[] }[] } {
