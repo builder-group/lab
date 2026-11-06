@@ -25,7 +25,9 @@ export const PartsPanel: React.FC = () => {
 
 	const shown = React.useMemo(() => {
 		const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
-		return words.length > 0 ? rows.filter((row) => words.every((word) => row.searchText.includes(word))) : rows;
+		// A part with nothing left of it has no row until it's needed again, and stays in the table
+		const needed = rows.filter((row) => row.quantity > 0);
+		return words.length > 0 ? needed.filter((row) => words.every((word) => row.searchText.includes(word))) : needed;
 	}, [rows, query]);
 	const sections = React.useMemo(() => sidebarSections(shown), [shown]);
 

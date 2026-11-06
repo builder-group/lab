@@ -13,7 +13,6 @@ function runInField(command: 'undo' | 'redo'): boolean {
 	}
 	const active = document.activeElement;
 	if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
-		// eslint-disable-next-line @typescript-eslint/no-deprecated -- The only way to reach a field's own undo
 		document.execCommand(command);
 		return true;
 	}

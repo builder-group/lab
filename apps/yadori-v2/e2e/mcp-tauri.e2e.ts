@@ -1,5 +1,5 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
@@ -51,6 +51,30 @@ async function untilAnswered(client: McpClient): Promise<void> {
 		}, { timeout: 30_000, intervals: [500] })
 		.toBe('answered');
 }
+
+test('should open a project handed over as macOS hands one from Finder', async () => {
+	const folder = shortTemporaryFolder();
+	const file = join(folder, 'handed over.yadori');
+	writeFileSync(file, readFileSync(join(APP_ROOT, 'fixtures/example-van.yadori')));
+	const binary = resolve(APP_ROOT, appBinary ?? '');
+	const bundle = binary.replace(/\/Contents\/MacOS\/.*$/, '');
+	const client = new McpClient(binary, {});
+
+	spawnSync('open', ['-a', bundle, file]);
+	try {
+		await client.initialize('finder-test');
+		// The launch asks first, and a double click while it runs arrives the same way
+		await expect.poll(async () => (await client.json('get_state', { include: ['project'] }).catch(() => null))?.project.file, { timeout: 60_000, intervals: [1000] }).toBe(file);
+		const second = join(folder, 'second.yadori');
+		writeFileSync(second, readFileSync(file));
+		spawnSync('open', ['-a', bundle, second]);
+		await expect.poll(async () => (await client.json('get_state', { include: ['project'] })).project.file, { timeout: 30_000, intervals: [500] }).toBe(second);
+	} finally {
+		client.close();
+		spawnSync('pkill', ['-f', binary]);
+		rmSync(folder, { recursive: true, force: true });
+	}
+});
 
 test('should serve the open desktop app over its own socket', async () => {
 	const temporary = shortTemporaryFolder();

@@ -164,7 +164,7 @@ const NewNote: React.FC = () => {
 	);
 };
 
-/** Enter or a click elsewhere keeps the text. Esc drops it, except on a note, where it keeps what was written as Figma does. */
+/** Enter or a click elsewhere keeps the text. Esc drops it, except on a note, where it keeps what was written. */
 const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; keepsOnEscape?: boolean; className?: string; testId: string }> = (props) => {
 	const { initial, isMultiline = false, keepsOnEscape = false, className, testId } = props;
 	const cx = useCanvasCx();

@@ -26,7 +26,7 @@ export const Shell: React.FC<TShellProps> = (props) => {
 	const document = useFeatureState(project.$document);
 	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 
-	// With a material behind the window, the sidebar shows it, as Photos' does
+	// With a material behind the window, the sidebar shows it
 	React.useEffect(() => {
 		void host.window?.hasMaterial().then((hasMaterial) => {
 			if (hasMaterial) {
@@ -89,6 +89,7 @@ const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { isOpen, partsPanel: PartsPanel, catalogPanel: CatalogPanel } = props;
 	const shell = useShellCx();
 	const tab = useFeatureState(shell.$sidebarTab);
+	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 
 	return (
 		<aside
@@ -141,6 +142,20 @@ const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{tab === 'parts' ? <PartsPanel /> : <CatalogPanel />}
 			</div>
 			{import.meta.env.DEV ? <ThemeSwitch /> : null}
+			{isOpen ? (
+				<ResizeHandle
+					edge="right"
+					label="Resize the sidebar"
+					onReset={() => {
+						shell.resetSidebarWidth();
+					}}
+					onResize={(width) => {
+						shell.setSidebarWidth(width);
+					}}
+					side="sidebar"
+					width={sidebarWidth}
+				/>
+			) : null}
 		</aside>
 	);
 };
@@ -180,7 +195,7 @@ interface TSidebarTabProps {
 }
 
 /**
- * A pointer drag on a column's edge sets its width. Double-clicking goes back to the usual one, as in Finder.
+ * A pointer drag on a column's edge sets its width. Double-clicking goes back to the usual one.
  * The canvas follows live, and only this gesture and the person's own toggles ever change its size.
  */
 const ResizeHandle: React.FC<TResizeHandleProps> = (props) => {
@@ -192,7 +207,7 @@ const ResizeHandle: React.FC<TResizeHandleProps> = (props) => {
 			aria-label={label}
 			aria-orientation="vertical"
 			aria-valuenow={width}
-			className={cn('absolute top-0 bottom-0 z-20 w-[7px] cursor-col-resize touch-none', edge === 'right' ? '-right-[1px]' : '-left-[1px]')}
+			className={cn('absolute top-0 bottom-0 z-20 w-[7px] cursor-col-resize touch-none', edge === 'right' ? 'right-0' : 'left-0')}
 			data-testid={`resize-${side}`}
 			onDoubleClick={onReset}
 			onPointerDown={(event) => {

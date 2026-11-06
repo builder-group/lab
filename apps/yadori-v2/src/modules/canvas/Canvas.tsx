@@ -227,6 +227,7 @@ const Hint: React.FC = () => {
 /** A scale bar in real millimetres beside the zoom level */
 const ZoomFloat: React.FC = () => {
 	const cx = useCanvasCx();
+	const shell = useShellCx();
 	const zoom = useFeatureState(cx.$zoom);
 	const step = niceStep(zoom, 44);
 	const width = step * zoom;
@@ -245,10 +246,22 @@ const ZoomFloat: React.FC = () => {
 			<button
 				className="hover:bg-hover active:bg-press mono-tabular h-5 min-w-9 rounded-xs px-0.5 text-center"
 				data-testid="zoom-level"
-				onClick={() => {
-					cx.zoomTo100();
+				onClick={(event) => {
+					const box = event.currentTarget.getBoundingClientRect();
+					shell.openContextMenu({
+						x: box.left,
+						y: box.top - 8 * 26,
+						items: [
+							{ label: '50%', onPick: () => { cx.zoomAt({ x: cx.$viewport.value.width / 2, y: cx.$viewport.value.height / 2 }, 0.5 / zoom); } },
+							{ label: '100%', keys: '⇧0', onPick: () => { cx.zoomTo100(); } },
+							{ label: '200%', onPick: () => { cx.zoomAt({ x: cx.$viewport.value.width / 2, y: cx.$viewport.value.height / 2 }, 2 / zoom); } },
+							'separator',
+							{ label: 'Zoom to fit', keys: '⇧1', onPick: () => { cx.zoomToFit(); } },
+							{ label: 'Zoom to selection', keys: '⇧2', isDisabled: cx.$selection.value.length === 0, onPick: () => { cx.zoomToSelection(); } }
+						]
+					});
 				}}
-				title="100%"
+				title="Zoom"
 				type="button"
 			>
 				{Math.round(zoom * 100)}%

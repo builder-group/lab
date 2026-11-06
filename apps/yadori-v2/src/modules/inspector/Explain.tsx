@@ -209,7 +209,7 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 							<FactRow
 								isMono={false}
 								key={test.id}
-								label={decides ? <span className="text-ink font-semibold">{label}, which decides</span> : label}
+								label={decides ? <span className="text-ink font-semibold">{label} decides</span> : label}
 								value={<span className={cn('mono-tabular', decides && 'font-semibold')}>{test.value}</span>}
 							/>
 						);

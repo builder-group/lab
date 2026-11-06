@@ -673,6 +673,13 @@ fn write_flows(cx: &AnalysisContext, model: &Model, worst: &[Option<Worst>], out
             stopped_by: Vec::new(),
         });
     }
+    // The same for a tank or a valve in a domain this module doesn't model, such as a diesel line
+    for (placement_id, placement) in &cx.project.placements {
+        let is_passive = cx.project.parts.get(&placement.part_id).is_some_and(|part| part.definition.behaviours.iter().any(|behaviour| Kind::parse(behaviour.behaviour_type.as_str()).is_some_and(|kind| !matches!(kind, Kind::Pump | Kind::Outlet | Kind::Boiler))));
+        if is_passive && !model.devices.iter().any(|device| device.placement_id == placement_id) {
+            output.results.flows.devices.push(DeviceState { placement_id: placement_id.clone(), behaviour_type: "passive".to_string(), state: "connected".to_string(), control: None, has_acted: false, stopped_by: Vec::new() });
+        }
+    }
     for device in model.devices.iter().filter(|device| device.kind == Kind::Outlet) {
         output.results.flows.devices.push(DeviceState {
             placement_id: device.placement_id.clone(),

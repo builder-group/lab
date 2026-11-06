@@ -50,7 +50,7 @@ export const SelectionPanel: React.FC = () => {
 	);
 };
 
-/** What the column holds with nothing selected, as Figma's page and Paper's page do: this project, in brief */
+/** What the column holds with nothing selected: this project, in brief */
 const ProjectOverview: React.FC = () => {
 	const project = useProjectCx();
 	const name = useFeatureState(project.$documentName);

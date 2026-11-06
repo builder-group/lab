@@ -182,7 +182,7 @@ test.describe('parts list peek', () => {
 		await peek.getByRole('button', { name: 'Record' }).click();
 		// Beside the peek the table has no room for the Each column, so it shows in the peek and in the row's total
 		await expect(peek.getByTestId('peek-each')).toContainText('80');
-		await expect(row(page, 'tank').getByTestId('cell-total')).toHaveText('€ 80');
+		await expect(row(page, 'tank').getByTestId('cell-total')).toHaveText('€ 80.00');
 	});
 
 	test('should edit from the peek, the same as from the table', async ({ page }) => {
@@ -205,11 +205,11 @@ test.describe('parts list group, filter and sort', () => {
 	});
 
 	test('should group by status and category with subtotals, each currency apart', async ({ page }) => {
-		await expect(page.getByTestId('group-water').getByTestId('group-subtotal')).toHaveText('€ 182 + $ 47.80, 1 with no price');
+		await expect(page.getByTestId('group-water').getByTestId('group-subtotal')).toHaveText('€ 182.00 + $ 47.80, 1 with no price');
 
 		await page.getByTestId('group-button').click();
 		await page.getByRole('option', { name: 'Status' }).click();
-		await expect(page.getByTestId('group-ordered').getByTestId('group-subtotal')).toHaveText('€ 1,289');
+		await expect(page.getByTestId('group-ordered').getByTestId('group-subtotal')).toHaveText('€ 1,289.00');
 		await expect(page.getByTestId('group-ordered')).toContainText('1');
 		await expect(row(page, 'inverter')).toBeVisible();
 

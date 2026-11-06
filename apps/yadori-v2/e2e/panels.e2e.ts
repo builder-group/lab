@@ -229,7 +229,7 @@ test.describe('selection panel', () => {
 			{ kind: 'run', id: 'r1' }
 		]);
 		await expect(panel.getByTestId('selection-counts')).toHaveText('2 parts, 1 connection');
-		await expect(panel).toContainText('€ 767');
+		await expect(panel).toContainText('€ 767.00');
 	});
 });
 
@@ -303,7 +303,8 @@ test.describe('checks list', () => {
 		const panel = page.getByTestId('checks-panel');
 		await expect(panel.getByTestId('chip-error')).toContainText('1');
 		await expect(panel.getByTestId('chip-warning')).toContainText('1');
-		const notVerified = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified' && !finding.isDismissed).length);
+		// What's waiting counts by the questions that would settle it, as one answer can settle many checks
+		const notVerified = await panel.getByTestId('question').count();
 		await expect(panel.getByTestId('chip-not-verified')).toContainText(String(notVerified));
 		await expect(page.getByTestId('checks-button')).toContainText(`11${String(notVerified)}`);
 		await expect(panel.getByTestId('group-error')).toContainText('Fuse above cable rating');
@@ -459,6 +460,7 @@ test.describe('simulate and agent panels', () => {
 
 		await expect(panel.getByTestId('network-note')).toHaveCount(1);
 		await expect(panel.getByTestId('network-note')).toContainText("didn't settle, so it has no readings");
+		await panel.getByTestId('network-note-toggle').click();
 		await expect(panel.getByTestId('network-note')).toContainText('Source resistance unknown');
 
 		// A breaker opens, a fuse can't be switched but its state shows, a battery has nothing to say

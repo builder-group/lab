@@ -105,7 +105,9 @@ Numbers and units are always the system mono, right aligned in columns. Sentence
 
 ### Layout
 
-The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with Parts and Catalog, 224 wide and hideable, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38. The right slot holds one thing at a time: selection 272, checks list 296, peek 440, Guide 456. When empty it closes and the canvas takes the space. Rulers are 18 px.
+The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with Parts and Catalog, 224 wide, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited. Rulers are 18 px.
+
+**One steady right column.** Beside a canvas the right column is always there, at one width, 296 by default and resized by its edge: what's selected, Checks, Guide, Simulate, Agent. With nothing selected it shows the project in brief. A floating panel would keep the canvas wide, but it would have to cover what's selected or pan the view on each click. So selecting something, opening Checks or the Guide never moves the tray or the view. Only the person's own Cmd+\\, sidebar toggle or drag of an edge changes the canvas's size, and then the view moves just far enough to keep what's selected in view. Beside the parts list the column opens only when asked for, so the table has the room.
 
 ### Motion
 
@@ -126,6 +128,7 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 
 - **Canvas switch.** Tabs in the title bar: `Parts list`, then one tab per canvas. No menu and no sidebar. A `+` appears only once more than one canvas kind exists. Cmd+1 is the Parts list, Cmd+2 onward are canvases.
 - **Tool rail.** Select, Hand, Frame, Note. A selected tool is a raised control.
+- **Material picker.** Search has focus on opening, Enter takes the best match, and the list comes best fit first: the smallest that meets the suggestion, then larger, then what can only carry it, and last what can't.
 - **Roll tray.** Floats at the bottom middle of the canvas, FigJam style, with the undecided roll, then the project's rolls, then `+` to the Catalog. Rolls are physical things sitting directly above the work.
 - **Roll.** A 34 px flanged spool. The wound part thins as it empties, in the material's colour, with the remaining metres below, and a mark on the hub turns as it unspools. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
 - **Left panel.** A segmented control, Parts and Catalog. Parts is grouped as Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
@@ -135,7 +138,7 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 
 ### Right panel
 
-One calm scrolling column. No tabs, no accordions, no coloured status cards. The top is what you most need.
+One calm scrolling column. No tabs, no accordions, no coloured status cards. The top is what you most need. Facts read in their pack's words and through one formatter, and what a pack marks as for the checks stays out of it. Nothing shows a raw key, unit or note from data.
 
 - **Part:** name, brand, status, price, shop. Then drawing beside reference photo when there is one. Then size and facts with a source, then ports with kind samples.
 - **Connection:** where it runs, then the value alone, such as `6 mm²`. Below it length, roll and fuse. Nothing else until asked.
@@ -161,7 +164,7 @@ What a check found gathers per rule, under one row with a count that opens to th
 
 A fault that makes a network's readings unreliable, such as a crossed feed, is where to start. It comes first in its severity, and what follows from it folds under it as "9 more follow from this", each keeping its own severity, working and Dismiss. With that fault dismissed or filtered away, they stand on their own.
 
-Not verified reads as "tell me more". The section says once that nothing was found and asks for what it needs, as one row per thing that stops the checks, however many checks wait on it, with the most useful first. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
+Not verified reads as "tell me more". It counts by questions, on the chip and in the title bar, as one answer can settle many checks, and says how many checks wait on them. The section says once that nothing wrong was found and asks for what it needs, as one row per thing that stops the checks, however many checks wait on it, with what a person can answer here first and what comes from a data sheet after it. A row that gathers several names each thing it comes down to. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
 
 **Conditions.** A pack's domain describes what can be stated about its connections, with options and with what's assumed meanwhile. One marked project-wide is stated once for the project and read as if stated on every connection, unless that connection says otherwise. They appear in three places, one at a time per screen: a row in Not verified while checks wait on them, otherwise at the foot of the list; right under a connection's value while it rests on an assumption, with the assumed value dashed; and in full in the connection's panel. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
 
@@ -181,7 +184,7 @@ The project's overview, a table in the spirit of Notion and Linear. Rows are qui
 - **Fast entry:** the last row of each group is `Type a part name to add`. Enter adds the line, with the group's status and category. `Add from Catalog` sits at the right of the toolbar.
 - **Peek panel:** Enter or a click opens it beside the table at 440 px, and the table stays usable. Drawing and reference photo, status, quantity and price, datasheet and shop, facts with sources, price history only when history exists, and where it is used.
 - **Empty:** "Nothing on the list yet." with the name field already focused, Add from Catalog, and a pointer to the canvas.
-- **Keyboard:** the grid holds focus and the cursor is state, so nothing waits on focus moving between cells. Arrows move, Tab goes to the next value and wraps to the next row, and typing replaces the value under the cursor. Enter keeps the value and goes down, as in a spreadsheet, and Esc cancels. Outside an edit, Enter opens the peek, which then follows the cursor, and Esc steps back through selection, peek and cursor. On the status cell, 1, 2, 3 or the first letter set it and Space opens the menu. Option+1, 2, 3 set the status from any cell, for the whole selection as one Undo step. Shift+arrows and Cmd+click select, Backspace removes what isn't placed, `/` filters and `+` goes to the name field. The ring around a cell shows only for someone using the keyboard.
+- **Keyboard:** the grid holds focus and the cursor is state, so nothing waits on focus moving between cells. Arrows move, Tab goes to the next value and wraps to the next row. On a number, typing replaces the value under the cursor. A name is never replaced by a stray key: letters jump to the part that starts with them, a digit goes to the quantity, and F2 or a double click renames. Enter keeps the value and goes down, as in a spreadsheet, and Esc cancels. Outside an edit, Enter opens the peek, which then follows the cursor, and Esc steps back through selection, peek and cursor. On the status cell, 1, 2, 3 or the first letter set it and Space opens the menu. Option+1, 2, 3 set the status from any cell, for the whole selection as one Undo step. Shift+arrows and Cmd+click select, Backspace removes what isn't placed, `/` filters and `+` goes to the name field. The ring around a cell shows only for someone using the keyboard.
 - **What was paid:** the total is quantity times price until a line is bought. Then the total cell takes what was paid in all, and until it does the total stays dotted and the budget counts it as not entered.
 
 ## Part looks
@@ -232,7 +235,7 @@ These follow Figma and Paper, so nothing needs learning.
 | Cmd+click | Select through a group |
 | Cmd+\ | Hide panels |
 | Backspace | Delete |
-| Esc | Put the roll down, cancel, deselect |
+| Esc | Close or cancel what's on top, then deselect: see [Esc](#esc) |
 
 A right click, or Ctrl+click, takes what's under the pointer and offers what can be done with it: on the canvas, on a part or connection, and on a row of the parts list.
 
@@ -241,11 +244,23 @@ Yadori's own keys:
 | Keys | Action |
 | --- | --- |
 | R | Pick up the last roll |
-| C | Checks list |
-| S | Simulate |
+| C | Checks list, open and close |
+| S | Simulate, start and stop |
 | ? | Shortcuts and the Guide |
 | Cmd+1, Cmd+2 | Parts list, first canvas |
 | Cmd+K | Find a part or an action: anything the app can do, what's on this project, and what's in the Catalog, from one field |
+
+### Esc
+
+One rule everywhere: Esc closes or cancels the topmost thing, one press at a time, and leaves focus on the work, so every shortcut works next.
+
+1. In a field: a popover's search closes with its popover. A note keeps what's written, and so does a label. A table cell and a frame's name go back to what they were. A search clears. Either way focus leaves the field.
+2. A menu, a popover or the search-everything field closes.
+3. A gesture in progress cancels.
+4. The shortcuts list closes. A press anywhere else closes it too.
+5. A roll in hand goes down, and a tool goes back to Select.
+6. The right column's panel closes: the Guide back to the check it came from, or to what it covered; Checks over a simulation back to its switches; Simulate stops.
+7. The selection clears.
 
 ### Selection, frames and zoom
 
@@ -255,7 +270,7 @@ Yadori's own keys:
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
 - Real size is the design, so a tiny part stays tiny, and stays easy to find and press. Under 16 px on screen it takes a press as if it were 16 px, ahead of the wires that end on it, and gets a hairline ring of one size around its drawing, down to 12% zoom. Selection and hover mark that same box. Its name shows above it when there's room, as on a map: not over a part or another name, and not repeating within 260 px, from 30% zoom. The tip names it on hover.
 - A note is the exception. It's 13 px text at true size and shrinks with the canvas below it, hiding below 15 %, so many notes never bury a zoomed-out project.
-- A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
+- A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level, which opens a menu of presets.
 
 ### Connections
 
@@ -300,15 +315,15 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Simulate
 
-A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches, and switches that can be opened. A network that has no readings says so plainly at the top, with why. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`, only where something is moving, and on a connection under the pointer or selected even when nothing is. A value keeps off the drawings. A part's switch sits beside its top corner, or the next side that's clear of the values.
+A mode in the title bar, with Stop in its place while running. Other tools still work. The right column lists loads with switches, and switches that can be opened. What water only passes through, such as a tank or a valve, has no switch. A load switched on with no supply says what stands open on the way. Networks with no readings say so in one line per reason at the top, gathered, and open to where and what, so the controls stay on top. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`, only where something is moving, and on a connection under the pointer or selected even when nothing is. A value keeps off the drawings. A part's switch sits beside its top corner, or the next side that's clear of the values.
 
 ### Opening a project
 
-No wizard. A new project opens on a blank canvas with the Catalog open, one line saying to drag a part in, and two example projects. The first part dropped removes them.
+No wizard and no tour. A new project opens on a blank canvas with the Catalog open, one line saying to drag a part in, and two example projects. The first part dropped removes them. Then one quiet line above the tray says what the project is ready for: add another part, connect them, choose what a connection is made of, see what the checks ask. It reads the project, so each goes as soon as it's done, it's gone after that, and a project past 12 parts never shows it.
 
 ### Catalog
 
-Like a store. Search field first, then categories. Each result has a small drawing, name, size and `+`. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
+Like a store. Search field first, then categories. A search also finds the everyday words packs give, such as "main switch". A part with no size isn't listed beside the same part of known size. The tray's `+` opens it on what's drawn with, whatever the last search was. Each result has a small drawing, name, size and `+`. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
 
 ## Art guide
 

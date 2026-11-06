@@ -85,6 +85,23 @@ describe('PartsListCx class', () => {
 		});
 	});
 
+	describe('typing on a name', () => {
+		it('should never open the name, and find the part that starts with the letters', () => {
+			const { cx, project } = setUp();
+			cx.setCursor({ key: 'part:a', column: 'name' });
+			cx.key(press('z'), COLUMNS);
+			expect(cx.$editing.value).toBeNull();
+			expect(Object.values(project.$document.value.parts).map((part) => part.definition.name)).not.toContain('z');
+		});
+
+		it('should send a digit to the quantity', () => {
+			const { cx } = setUp();
+			cx.setCursor({ key: 'part:a', column: 'name' });
+			cx.key(press('3'), COLUMNS);
+			expect(cx.$editing.value).toMatchObject({ column: 'quantity', seed: '3' });
+		});
+	});
+
 	describe('editing', () => {
 		it('should start with the typed character, commit on Tab and go to the next cell', () => {
 			const { cx, project } = setUp();
@@ -159,8 +176,8 @@ describe('PartsListCx class', () => {
 		it('should rename from the name cell and refuse an empty name', () => {
 			const { cx, project } = setUp();
 			cx.setCursor({ key: 'part:a', column: 'name' });
-			cx.key(press('Z'), COLUMNS);
-			expect(cx.$editing.value?.seed).toBe('Z');
+			cx.key(press('F2'), COLUMNS);
+			expect(cx.$editing.value?.column).toBe('name');
 			expect(cx.commitEdit('  ', 'none', COLUMNS)).toBe(false);
 			expect(cx.commitEdit('Zeta', 'none', COLUMNS)).toBe(true);
 			expect(part(project, 'a').definition.name).toBe('Zeta');

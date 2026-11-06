@@ -17,6 +17,38 @@ interface TSearchText {
 
 const searchTexts = new WeakMap<TCore.PartDefinition, TSearchText>();
 
+function factOf(part: TCore.PartDefinition, name: string): unknown {
+	for (const behaviour of part.behaviours ?? []) {
+		const value = behaviour.facts?.[name]?.value;
+		if (value != null) {
+			return value;
+		}
+	}
+	return undefined;
+}
+
+const twinsOfPacks = new WeakMap<TCore.Pack, ReadonlySet<TCore.PartDefinition>>();
+
+/**
+ * Parts with no size that a part of the same family and rating, of known size, says all about: the same fuse twice in a list, once
+ * as a dashed box. They stay in the pack and in projects that use them, and a search for the exact name still finds them.
+ */
+function sizelessTwins(pack: TCore.Pack): ReadonlySet<TCore.PartDefinition> {
+	const cached = twinsOfPacks.get(pack);
+	if (cached != null) {
+		return cached;
+	}
+	const key = (part: TCore.PartDefinition): string | null => {
+		const family = factOf(part, 'family');
+		const rating = factOf(part, 'rating');
+		return family != null && rating != null ? `${String(family)}|${String(rating)}` : null;
+	};
+	const sized = new Set(pack.parts.filter((part) => formatSize(part.body) != null).map(key));
+	const twins = new Set(pack.parts.filter((part) => formatSize(part.body) == null && key(part) != null && sized.has(key(part))));
+	twinsOfPacks.set(pack, twins);
+	return twins;
+}
+
 /** Everyday words a pack gives for a part or for its category */
 function searchWordsOf(pack: TCore.Pack, part: TCore.PartDefinition): string[] {
 	const words = pack.searchWords ?? {};
@@ -48,6 +80,9 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 	for (const entry of entries) {
 		const { text, name, nameWords } = searchTextOf(entry);
 		if (!words.every((word) => text.includes(word))) {
+			continue;
+		}
+		if (sizelessTwins(entry.pack).has(entry.part) && entry.part.name.toLowerCase() !== words.join(' ')) {
 			continue;
 		}
 		const isInName = words.every((word) => name.includes(word));
@@ -149,6 +184,9 @@ export function catalogSections(packs: TCore.Pack[]): TCatalogSection[] {
 	for (const pack of packs) {
 		const byCategory = new Map<string, TCatalogEntry[]>();
 		for (const part of pack.parts) {
+			if (sizelessTwins(pack).has(part)) {
+				continue;
+			}
 			const key = part.category ?? '';
 			byCategory.set(key, [...(byCategory.get(key) ?? []), { pack, part }]);
 		}

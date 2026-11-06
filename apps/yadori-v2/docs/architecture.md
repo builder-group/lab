@@ -108,6 +108,16 @@ SVG in the DOM, with one transformed world group in millimetres. **Why SVG:** th
 
 Connections are drawn directly from port to port, or with a roll from the tray. The undecided roll covers choosing material later. Routes are square with draggable bends, and only the segment at a moved port stretches. A new route goes around the parts when its plain shape would cross one, searching the lines along the edges of what's near its ends (`route-around.ts`). It only runs when a route is made or Reroute is asked for, so a route never shifts by itself and a person's bends stay. Everything is in `src/modules/canvas`, and `src/modules/shell` owns the window and the part drag contract.
 
+## The Mac window
+
+The front end owns the project, and says what's true through the host's window bridge. `src-tauri/src/app/document.rs` and `menu.rs` turn that into what the system expects of a document app.
+
+- **Files from Finder.** `fileAssociations` declares `.yadori`. A double click reaches `RunEvent::Opened`, at launch or while running. A file asked for before the front end listens waits for it. `yadori van.yadori` opens the same way.
+- **Title and edited state.** The system's title and the dot in the close button follow the document, and the title bar shows the name, as the window's own title is hidden behind it.
+- **Menu.** Keys are real accelerators. The web view hears a key first and takes it when it acts on it, and a field keeps what's typed, so a key runs one thing. Enabled states and the names on Undo and Redo follow the front end. Open Recent lives in the app's data folder.
+- **Unsaved work.** Closing, Quit, New, Open, a file from Finder and Revert ask first. Quit from the Dock or a system shutdown goes through AppKit, which gives no chance to ask.
+- **Material.** The window has a glass material on macOS 26 and later, and the sidebar shows it through its translucency. Without it, the sidebar is its plain colour.
+
 ## Agents
 
 `yadori` is one binary. With no arguments it opens the app. `yadori check <file> --json`, `suggest`, `simulate`, `materials`, `yadori pack validate <dir>`, `yadori part validate <file>` and `yadori part import <dir>` run headless, and exit with 0 when fine, 1 when the file has problems (an open `error` finding, or an invalid pack or part) and 2 when they couldn't run. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so edits appear live and undo. It has a small fixed set of tools; a new command needs no new tool. `get_guide` serves built-in guides, including how to add a part from a pasted link: read the page and datasheet, draw the SVG to the art guide, set dimensions and ports, mark anything unconfirmed as unknown, and submit it to the user's pack. Validation rejects a part whose drawing does not match its body. [agents.md](agents.md) has the details.

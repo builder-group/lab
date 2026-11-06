@@ -62,14 +62,16 @@ export const CatalogPanel: React.FC = () => {
 	const shell = useShellCx();
 	const materialsRequest = useFeatureState(shell.$catalogMaterialsRequest);
 	const pendingScrollRef = React.useRef(false);
-	const [seenMaterials, setSeenMaterials] = React.useState(materialsRequest);
-	if (materialsRequest !== seenMaterials) {
-		setSeenMaterials(materialsRequest);
-		const defaultsOpen = packs.reduce((sum, pack) => sum + pack.parts.length, 0) <= OPEN_ALL_UP_TO;
-		const materials = catalogSections(packs).filter((section) => section.entries.some(({ part }) => part.material != null));
-		catalog.showSections(materials.map((section) => section.key), defaultsOpen);
-		pendingScrollRef.current = true;
-	}
+	React.useEffect(() => {
+		if (materialsRequest > 0) {
+			const defaultsOpen = packs.reduce((sum, pack) => sum + pack.parts.length, 0) <= OPEN_ALL_UP_TO;
+			const materials = catalogSections(packs).filter((section) => section.entries.some(({ part }) => part.material != null));
+			pendingScrollRef.current = true;
+			catalog.showSections(materials.map((section) => section.key), defaultsOpen);
+		}
+		// Only a new request: the packs changing is no reason to jump
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- The request is what asks
+	}, [materialsRequest]);
 
 	const isSearching = query.trim() !== '';
 	const results = React.useMemo(() => (isSearching ? searchCatalog(packs, query) : []), [isSearching, packs, query]);

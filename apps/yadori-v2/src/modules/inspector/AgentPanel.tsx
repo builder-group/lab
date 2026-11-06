@@ -33,7 +33,7 @@ export const AgentPanel: React.FC = () => {
 			{!isConnected ? (
 				<PanelSection title="Connect one">
 					<p className="text-ui text-ink-2 mb-2">Add Yadori to your agent's MCP settings, with this project open here.</p>
-					<pre className="bg-control border-line mono-tabular text-micro text-ink mb-2 overflow-x-auto rounded-md border p-2">{CONFIG}</pre>
+					<pre className="bg-control border-line mono-tabular text-micro text-ink mb-2 rounded-md border p-2 break-all whitespace-pre-wrap">{CONFIG}</pre>
 					<CopyButton text={CONFIG} />
 				</PanelSection>
 			) : null}

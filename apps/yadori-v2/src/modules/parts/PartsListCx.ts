@@ -505,18 +505,11 @@ export class PartsListCx {
 		if (cursor.column === 'name') {
 			return this.typeOnName(character, cursor.key);
 		}
-		if (cursor.column === 'quantity' || cursor.column === 'each' || cursor.column === 'total') {
-			if (!/[\d.,]/.test(character)) {
-				this.$hint.set('This cell takes a number.');
-				return true;
-			}
-			return this.startEdit(character);
-		}
-		return false;
+		return this.startEdit(character);
 	}
 
 	/**
-	 * A part's name is never replaced by a key landing on it. Letters jump to the part that starts with them, as in a Finder list, and
+	 * A part's name is never replaced by a key landing on it. Letters jump to the part that starts with them, and
 	 * a digit is most likely a quantity, so it goes there. F2 or a double click renames.
 	 */
 	private typeOnName(character: string, rowKey: string): boolean {

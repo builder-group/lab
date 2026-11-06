@@ -18,7 +18,7 @@ function readSeenChecks(): boolean {
 }
 
 /**
- * One quiet line above the tray while a new project is being started, as FigJam's hints sit in place. It reads what's on the
+ * One quiet line above the tray while a new project is being started. It reads what's on the
  * canvas, so it moves on as soon as the thing is done, and with the job done it's gone. No tour, nothing to dismiss.
  */
 export const NextStep: React.FC = () => {
