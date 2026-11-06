@@ -106,7 +106,7 @@ SVG in the DOM, with one transformed world group in millimetres. **Why SVG:** th
 - **A heavy view moves as one composited layer.** Above 240 things to redraw, panning and zooming move the layer, which extends past the viewport, and it is redrawn when the camera rests or runs past what it covers. Fewer than that, it redraws every frame and stays crisp.
 - **A drag updates only what moved** directly in the DOM, and commits as one Undo step at the end.
 
-Connections are drawn directly from port to port, or with a roll from the tray. The undecided roll covers choosing material later. Routes are square with draggable bends, and only the segment at a moved port stretches. Everything is in `src/modules/canvas`, and `src/modules/shell` owns the window and the part drag contract.
+Connections are drawn directly from port to port, or with a roll from the tray. The undecided roll covers choosing material later. Routes are square with draggable bends, and only the segment at a moved port stretches. A new route goes around the parts when its plain shape would cross one, searching the lines along the edges of what's near its ends (`route-around.ts`). It only runs when a route is made or Reroute is asked for, so a route never shifts by itself and a person's bends stay. Everything is in `src/modules/canvas`, and `src/modules/shell` owns the window and the part drag contract.
 
 ## Agents
 

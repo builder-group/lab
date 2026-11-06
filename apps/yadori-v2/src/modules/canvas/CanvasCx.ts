@@ -26,7 +26,7 @@ import { partShape } from './geometry';
 import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
 import { rollsOf, type TRoll } from './rolls';
 import { fitRoute, routeBox, routePath } from './routes';
-import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
+import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, routeBetweenPorts, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
 import { SceneDom } from './scene-dom';
 import type { TGapMark, TGuide } from './snap';
 
@@ -395,7 +395,7 @@ export class CanvasCx {
 				const a = anchorOf(scene, conductor.a);
 				const b = anchorOf(scene, conductor.b);
 				if (a != null && b != null) {
-					run.route = fitRoute(run.run.route, a, b);
+					run.route = run.run.route.length >= 2 ? fitRoute(run.run.route, a, b) : routeBetweenPorts(scene, conductor.a, a, conductor.b, b);
 					run.box = routeBox(run.route);
 					this.dom.setRoutePath(run.id, routePath(run.route));
 				}
@@ -812,6 +812,28 @@ export class CanvasCx {
 			if (commands.length > 0) {
 				this.project.runAll(commands);
 			}
+		}
+	}
+
+	/** New routes around the parts, for the connections selected or those of the parts selected. A person's bends go too, so it's only ever asked for. */
+	rerouteSelection(): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		this.flushNudge();
+		const selection = this.$selection.value;
+		const parts = new Set(selection.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])));
+		const runs = new Set(selection.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : [])));
+		const commands = scene.runs.flatMap((run) => {
+			const conductor = run.run.conductors[0];
+			const isAsked = runs.has(run.id) || (conductor != null && (parts.has(conductor.a.placementId) || parts.has(conductor.b.placementId)));
+			const a = isAsked && conductor != null ? anchorOf(scene, conductor.a) : null;
+			const b = isAsked && conductor != null ? anchorOf(scene, conductor.b) : null;
+			return a != null && b != null && conductor != null ? [{ name: 'run.setRoute', input: { id: run.id, route: routeBetweenPorts(scene, conductor.a, a, conductor.b, b) } }] : [];
+		});
+		if (commands.length > 0) {
+			this.project.runAll(commands);
 		}
 	}
 

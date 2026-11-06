@@ -3,6 +3,7 @@ import { portKindsConnect } from '@/modules/project';
 import { boxContains, boxInside, boxesTouch, type TBox, type TPoint } from './camera';
 import { partShape, placementBox, placementPoint, shapeScale, sideOfPort, type TPartShape, type TShapePort } from './geometry';
 import { kindLook, materialLook, materialWidth, type TLineLook } from './looks';
+import { routeBetween, type TRouteEnd } from './route-around';
 import { fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
 
 /** A thing on a canvas that can be selected */
@@ -148,6 +149,47 @@ function frameDepth(project: TCore.Project, frame: TCore.Frame): number {
 	return depth;
 }
 
+const partBoxes = new WeakMap<TScene, { zoom: number; boxes: TBox[] }>();
+
+/** The boxes of the parts on a canvas, once per scene and zoom, as many routes ask. A dashed box's size follows the zoom. */
+export function boxesOfParts(scene: TScene): TBox[] {
+	const known = partBoxes.get(scene);
+	if (known != null && known.zoom === scene.zoom) {
+		return known.boxes;
+	}
+	const boxes = scene.placements.map((item) => boxOfPlacement(scene, item));
+	partBoxes.set(scene, { zoom: scene.zoom, boxes });
+	return boxes;
+}
+
+/** A route end with the part it's on, in the same box a route around that part sees */
+export function routeEndOf(scene: TScene, ref: TCore.PortRef, anchor: TAnchor): TRouteEnd {
+	const index = scene.placements.findIndex((item) => item.id === ref.placementId);
+	return { ...anchor, own: boxesOfParts(scene)[index] ?? null };
+}
+
+/** A route around the parts between two ports */
+export function routeBetweenPorts(scene: TScene, refA: TCore.PortRef, a: TAnchor, refB: TCore.PortRef, b: TAnchor): TPoint[] {
+	return routeBetween(routeEndOf(scene, refA, a), routeEndOf(scene, refB, b), boxesOfParts(scene));
+}
+
+const freshRoutes = new WeakMap<TCore.Run, { key: string; route: TPoint[] }>();
+
+/**
+ * A connection with no route of its own, as an agent or a file can make one. It stays as first worked out for as long as its
+ * ends don't move, so nothing shifts when other things do. Parts added later don't move it: Reroute does.
+ */
+function freshRoute(scene: TScene, run: TCore.Run, conductor: TCore.Conductor, a: TAnchor, b: TAnchor): TPoint[] {
+	const key = `${String(a.x)},${String(a.y)},${String(a.side)},${String(b.x)},${String(b.y)},${String(b.side)}`;
+	const known = freshRoutes.get(run);
+	if (known?.key === key) {
+		return known.route;
+	}
+	const route = routeBetweenPorts(scene, conductor.a, a, conductor.b, b);
+	freshRoutes.set(run, { key, route });
+	return route;
+}
+
 function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 	const conductor = run.conductors[0];
 	if (conductor == null) {
@@ -158,7 +200,7 @@ function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 	if (a == null || b == null) {
 		return null;
 	}
-	const route = fitRoute(run.route, a, b);
+	const route = run.route.length >= 2 ? fitRoute(run.route, a, b) : freshRoute(scene, run, conductor, a, b);
 	const material = run.materialId != null ? (scene.project.parts[run.materialId]?.definition ?? null) : null;
 	const port = portOf(scene, conductor.a);
 	const kind = scene.kinds.get(port?.port.kind ?? '');

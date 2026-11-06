@@ -20,6 +20,7 @@ import {
 	kindsConnect,
 	portKey,
 	portOf,
+	routeBetweenPorts,
 	type THit,
 	type TItemRef,
 	type TScene,
@@ -954,9 +955,6 @@ class ConnectGesture implements TGesture {
 		this.lit = litPorts(this.scene, from, roll);
 		this.startScreen = pointer.screen;
 		this.publish(pointer.world);
-		if (roll == null) {
-			cx.select(cx.expandToGroup({ kind: 'placement', id: from.placementId }, false));
-		}
 	}
 
 	private publish(cursor: TPoint): void {
@@ -966,7 +964,8 @@ class ConnectGesture implements TGesture {
 			return;
 		}
 		const b: TAnchor | null = this.target != null ? anchorOf(scene, this.target) : { x: cursor.x, y: cursor.y, side: null };
-		const route = b != null ? autoRoute(a, b) : [];
+		// On its way to a port it goes around what's in the way. Following the cursor it stays plain, so it doesn't jump about.
+		const route = b == null ? [] : this.target != null ? routeBetweenPorts(scene, this.from, a, this.target, b) : autoRoute(a, b);
 		this.drawn = routeLength(route);
 		this.cx.$connect.set({ from: this.from, route, target: this.target, lit: this.lit, roll: this.roll, drawn: this.drawn, cursor });
 		if (this.roll != null) {
@@ -1002,6 +1001,10 @@ class ConnectGesture implements TGesture {
 		this.cx.$connect.set(null);
 		this.cx.$landingRoll.set(null);
 		const scene = this.scene;
+		// A press that didn't become a drag is a click on the part. Selecting at the press would open its panel over where the wire is going.
+		if (!this.isDragging && this.roll == null) {
+			this.cx.select(this.cx.expandToGroup({ kind: 'placement', id: this.from.placementId }, false));
+		}
 		if (!this.isDragging || this.target == null || connect == null) {
 			return;
 		}
@@ -1108,7 +1111,7 @@ class ReconnectGesture implements TGesture {
 		if (fixedAnchor == null || moving == null) {
 			return;
 		}
-		const route = this.isStart ? autoRoute(moving, fixedAnchor) : autoRoute(fixedAnchor, moving);
+		const route = port == null ? (this.isStart ? autoRoute(moving, fixedAnchor) : autoRoute(fixedAnchor, moving)) : this.isStart ? routeBetweenPorts(scene, port, moving, this.fixed, fixedAnchor) : routeBetweenPorts(scene, this.fixed, fixedAnchor, port, moving);
 		this.cx.dom.setRoute(this.run, route);
 		this.cx.$connect.set({ from: this.fixed, route, target: port, lit: this.lit, roll: null, drawn: routeLength(route), cursor: pointer.world });
 	}

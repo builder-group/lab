@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { openManyFindings } from './helpers/many-findings';
+import { canvasOn, openWith } from './helpers/seed';
 
 /** What keeps a drawing with a lot wrong readable, and the small things someone used to Figma expects. */
 
@@ -250,5 +252,77 @@ test.describe('simulate on the canvas', () => {
 			return switches.filter((one) => values.some((value) => one.left < value.right && one.right > value.left && one.top < value.bottom && one.bottom > value.top)).length;
 		});
 		expect(overlaps).toBe(0);
+	});
+});
+
+test.describe('routes around parts', () => {
+	test('should draw a new connection around a part in its way, and keep the person\'s bends when another part moves', async ({ page }) => {
+		await openWith(
+			page,
+			[
+				{ id: 'bat', part: 'battery', x: 0, y: 400 },
+				{ id: 'wall', part: 'pump', x: 500, y: 380 },
+				{ id: 'lamp', part: 'lamp', x: 900, y: 400 }
+			],
+			{ x: 60, y: 60, zoom: 0.8 }
+		);
+		await page.waitForTimeout(250);
+		const canvas = canvasOn(page);
+		// Into the lamp's left port from the far side of the part between them
+		await page.evaluate(() => {
+			window.__yadori.runAll([
+				{ name: 'placement.move', input: { id: 'bat', x: 0, y: 408 } },
+				{ name: 'placement.move', input: { id: 'lamp', x: 900, y: 408 } }
+			]);
+		});
+		await canvas.drag(await canvas.screen(250, 408), await canvas.screen(900, 438), { steps: 16 });
+		await expect.poll(() => page.evaluate(() => Object.keys(window.__yadori.document().runs).length)).toBe(1);
+
+		const route = await page.evaluate(() => Object.values(window.__yadori.document().runs)[0]?.route ?? []);
+		const crossesWall = route.some((point, index) => {
+			const next = route[index + 1];
+			return next != null && Math.max(point.x, next.x) > 500 && Math.min(point.x, next.x) < 660 && Math.max(point.y, next.y) > 380 && Math.min(point.y, next.y) < 480;
+		});
+		expect(crossesWall).toBe(false);
+
+		// Moving something else leaves it as it is
+		await page.evaluate(() => {
+			window.__yadori.run('placement.move', { id: 'wall', x: 500, y: 700 });
+		});
+		expect(await page.evaluate(() => Object.values(window.__yadori.document().runs)[0]?.route ?? [])).toEqual(route);
+	});
+
+	test('should route a connection that has no route of its own around the drawings', async ({ page }) => {
+		await page.goto('/');
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+		await page.evaluate((text) => {
+			window.__yadori.load(text);
+		}, readFileSync('fixtures/example-van.yadori', 'utf8'));
+		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$scene.value?.runs.length ?? 0)).toBeGreaterThan(5);
+		const crossings = await page.evaluate(() => {
+			const scene = window.__yadoriCanvas.$scene.value;
+			if (scene == null) {
+				return -1;
+			}
+			let count = 0;
+			for (const run of scene.runs) {
+				const conductor = run.run.conductors[0];
+				for (const item of scene.placements) {
+					if (conductor?.a.placementId === item.id || conductor?.b.placementId === item.id || !item.shape.isTrueScale) {
+						continue;
+					}
+					const { x, y } = item.placement;
+					const { width, height } = item.shape;
+					count += run.route.some((point, index) => {
+						const next = run.route[index + 1];
+						return next != null && Math.max(point.x, next.x) > x && Math.min(point.x, next.x) < x + width && Math.max(point.y, next.y) > y && Math.min(point.y, next.y) < y + height;
+					})
+						? 1
+						: 0;
+				}
+			}
+			return count;
+		});
+		expect(crossings).toBe(0);
 	});
 });

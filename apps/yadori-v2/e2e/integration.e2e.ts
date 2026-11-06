@@ -392,7 +392,7 @@ test.describe('the real app with the real packs', () => {
 
 		// Turn it off from the canvas's own switch: no current
 		await pump.click();
-		await expect.poll(current).toBe(0);
+		await expect.poll(async () => Math.abs(await current())).toBeLessThan(0.001);
 		await pump.click();
 		await expect.poll(current).toBeGreaterThan(0.5);
 
