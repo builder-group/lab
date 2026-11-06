@@ -146,6 +146,59 @@ pub fn state_of<'c, 'a>(cx: &'c AnalysisContext<'a>) -> Option<&'c State<'a>> {
     return cx.electrical.get();
 }
 
+/// Check types that read a network's voltages, so one fault that makes those readings meaningless takes them with it
+const READS_NETWORK_VOLTAGE: [&str; 6] = ["reversed-polarity", "device-voltage", "bank-voltage-mismatch", "device-minimum-voltage", "cable-voltage", "fuse-voltage"];
+
+/// Check types whose finding says a whole network's readings can't be relied on, the most telling first. A reversal counts
+/// only where it says where the polarity turned over, which marks it as more than one device wired backwards.
+const INVALIDATES_NETWORK: [&str; 3] = ["source-short", "reversed-polarity", "bank-voltage-mismatch"];
+
+/// Marks what follows from a fault that makes a network's voltages unreliable. Nothing is removed or lowered: each finding
+/// says which one to start with.
+pub fn mark_consequences(cx: &AnalysisContext, findings: &mut [crate::analysis::Finding]) {
+    let Some(state) = state_of(cx) else {
+        return;
+    };
+    let model = &state.model;
+    let type_of = |rule_id: &crate::ids::RuleId| cx.catalog.rules().find(|rule| &rule.id == rule_id).map(|rule| rule.check_type.as_str());
+    let networks_of = |finding: &crate::analysis::Finding| -> std::collections::BTreeSet<usize> {
+        let mut networks = std::collections::BTreeSet::new();
+        for device in model.devices.iter().filter(|device| finding.placement_ids.contains(device.placement_id)) {
+            networks.extend(device.ports.iter().map(|&port| model.network_of_net[model.nets[port]]));
+        }
+        for wire in model.wires.iter().filter(|wire| finding.run_ids.contains(wire.run_id)) {
+            networks.insert(model.network_of_net[model.nets[wire.a]]);
+        }
+        return networks;
+    };
+    let mut root_of_network: std::collections::BTreeMap<usize, (usize, String)> = std::collections::BTreeMap::new();
+    for finding in findings.iter().filter(|finding| finding.severity != crate::analysis::Severity::NotVerified) {
+        let Some(rank) = type_of(&finding.rule_id).and_then(|check_type| INVALIDATES_NETWORK.iter().position(|root| *root == check_type)) else {
+            continue;
+        };
+        if INVALIDATES_NETWORK[rank] == "reversed-polarity" && !finding.instance_key.contains(checks::ORIGIN_KEY) {
+            continue;
+        }
+        for network in networks_of(finding) {
+            let entry = root_of_network.entry(network).or_insert((rank, finding.instance_key.clone()));
+            if rank < entry.0 {
+                *entry = (rank, finding.instance_key.clone());
+            }
+        }
+    }
+    if root_of_network.is_empty() {
+        return;
+    }
+    let roots: std::collections::BTreeSet<String> = root_of_network.values().map(|(_, key)| key.clone()).collect();
+    for finding in findings.iter_mut() {
+        if roots.contains(&finding.instance_key) || !type_of(&finding.rule_id).is_some_and(|check_type| READS_NETWORK_VOLTAGE.contains(&check_type)) {
+            continue;
+        }
+        let root = networks_of(finding).into_iter().find_map(|network| root_of_network.get(&network).map(|(_, key)| key.clone()));
+        finding.consequence_of = root;
+    }
+}
+
 fn sizing_rule<'a>(cx: &AnalysisContext<'a>) -> Option<&'a Rule> {
     return cx.catalog.rules().find(|rule| rule.check_type == "cable-sizing");
 }

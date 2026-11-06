@@ -109,19 +109,21 @@ pub fn plan(project: &Project) -> (Materials, Vec<Finding>) {
         is_complete: true,
     };
 
+    // One sentence for all of them: it's one thing to do, and the connections are listed on it
+    let without_length: Vec<RunId> = project.runs.iter().filter(|(_, run)| run.length.metres.is_none()).map(|(id, _)| id.clone()).collect();
+    if !without_length.is_empty() {
+        let mut finding = built_in_finding(
+            "core.run-length-unknown".to_string(),
+            "core.run-length-unknown",
+            Severity::NotVerified,
+            "A connection has no known length".to_string(),
+            "These routes aren't inside a real-size frame and no length was confirmed, so they aren't in the materials plan.".to_string(),
+        );
+        finding.missing.push(Missing { reason: "a length isn't confirmed".to_string(), ask: Some("length".to_string()), run_ids: without_length.clone(), placement_ids: Vec::new() });
+        finding.run_ids = without_length;
+        findings.push(finding);
+    }
     for (id, run) in &project.runs {
-        if run.length.metres.is_none() {
-            let mut finding = built_in_finding(
-                format!("core.run-length-unknown:{id}"),
-                "core.run-length-unknown",
-                Severity::NotVerified,
-                "A connection has no known length".to_string(),
-                "Its route isn't inside a real-size frame and no length was confirmed, so it isn't in the materials plan.".to_string(),
-            );
-            finding.run_ids.push(id.clone());
-            finding.missing.push(Missing { reason: "a length isn't confirmed".to_string(), ask: Some("length".to_string()), run_ids: vec![id.clone()], placement_ids: Vec::new() });
-            findings.push(finding);
-        }
         match &run.material_id {
             Some(material_id) => runs_by_material.entry(material_id).or_default().push((id, run)),
             None => {

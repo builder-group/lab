@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { openCrossedFeed } from './helpers/crossed-feed';
 import { openManyFindings } from './helpers/many-findings';
 import { canvasOn, openWith } from './helpers/seed';
 
@@ -166,6 +167,48 @@ test.describe('the checks list', () => {
 		await place.getByTestId('length-place-input').fill('3');
 		await place.getByTestId('length-place-confirm').click();
 		await expect.poll(() => page.evaluate(() => Object.values(window.__yadori.document().runs).filter((run) => run.length.status === 'confirmed').length)).toBe(1);
+	});
+});
+
+test.describe('a fault that others follow from', () => {
+	test('should come first with the rest folded under it and reachable, and its mark should stand out', async ({ page }) => {
+		await openCrossedFeed(page);
+		await page.getByTestId('checks-button').click();
+		const errors = page.getByTestId('group-error');
+
+		// Where to start is the first row of its severity, with the parts past it folded under it
+		await expect(errors.locator('[data-testid=check-row], [data-testid=check-group-row]').first()).toHaveAttribute('data-instance-key', /origin:crossed-/);
+		const follows = errors.getByTestId('check-follows-row');
+		await expect(follows).toHaveText('3 more follow from this');
+		await expect(errors.getByTestId('check-follows')).toHaveCount(0);
+
+		// Marks on the canvas: same severity, and quieter than the fault's own
+		const opacities = await page.evaluate(() => {
+			const opacityOf = (pin: Element): number => Number(getComputedStyle(pin.querySelector('span > span') as Element).opacity);
+			const pins = [...document.querySelectorAll('[data-testid=check-pin][data-severity=error]')];
+			return { quiet: pins.filter((pin) => pin.hasAttribute('data-consequence')).map(opacityOf), full: pins.filter((pin) => !pin.hasAttribute('data-consequence')).map(opacityOf) };
+		});
+		expect(opacities.quiet.length).toBeGreaterThan(0);
+		expect(opacities.full.length).toBeGreaterThan(0);
+		expect(Math.max(...opacities.quiet)).toBeLessThan(Math.min(...opacities.full));
+
+		// They stay checks of their own, at their own severity
+		await follows.click();
+		const rows = errors.getByTestId('check-follows').getByTestId('check-row');
+		await expect(rows).toHaveCount(3);
+		await rows.first().locator('button').first().click();
+		await expect(errors.getByTestId('check-follows').getByTestId('check-detail')).toContainText('the wrong way round');
+		const errorCount = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'error' && !finding.isDismissed).length);
+		await expect(page.getByTestId('chip-error')).toContainText(String(errorCount));
+
+		// Filtered to one severity, or with the fault dismissed, each stands on its own
+		await page.getByTestId('chip-error').click();
+		await expect(errors.getByTestId('check-follows-row')).toHaveCount(0);
+		await page.getByTestId('chip-error').click();
+		await errors.getByTestId('check-origin').getByTestId('check-row').first().locator('button').first().click();
+		await errors.getByTestId('check-origin').getByTestId('check-detail').getByTestId('dismiss').click();
+		await expect(errors.getByTestId('check-origin')).toHaveCount(0);
+		await expect(page.locator('[data-testid=check-pin][data-consequence]')).toHaveCount(0);
 	});
 });
 

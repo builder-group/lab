@@ -75,36 +75,43 @@ fn check_rule_loaded(cx: &AnalysisContext, output: &mut ModuleOutput) {
 }
 
 fn domains_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
-    for domain in domains_in_use(cx) {
-        let has_module = domain.analysis.as_deref().and_then(modules::module).is_some();
-        if !has_module {
-            output.findings.push(built_in_finding(
-                format!("core.domain-not-analysed:{}", domain.id),
-                "core.domain-not-analysed",
-                Severity::NotVerified,
-                format!("{} is not analysed", domain.name),
-                "Parts and connections in this domain count in the parts list and budget, and ports are checked for compatibility. Nothing else about them is verified.".to_string(),
-            ));
-        }
+    let domains: Vec<_> = domains_in_use(cx).into_iter().filter(|domain| domain.analysis.as_deref().and_then(modules::module).is_none()).collect();
+    if domains.is_empty() {
+        return;
     }
+    // The same sentence for each would say one thing several times, so it names them together
+    let ids: Vec<String> = domains.iter().map(|domain| domain.id.to_string()).collect();
+    let names: Vec<&str> = domains.iter().map(|domain| domain.name.as_str()).collect();
+    let verb = if names.len() == 1 { "is" } else { "are" };
+    output.findings.push(built_in_finding(
+        format!("core.domain-not-analysed:{}", ids.join("+")),
+        "core.domain-not-analysed",
+        Severity::NotVerified,
+        format!("{} {verb} not analysed", names.join(", ")),
+        "Parts and connections in these domains count in the parts list and budget, and ports are checked for compatibility. Nothing else about them is verified.".to_string(),
+    ));
 }
 
 fn behaviours_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
+    let mut by_behaviour: std::collections::BTreeMap<&str, Vec<&crate::ids::PartId>> = std::collections::BTreeMap::new();
     for (part_id, part) in &cx.project.parts {
         for behaviour in &part.definition.behaviours {
-            if modules::behaviour_spec(&behaviour.behaviour_type).is_some() {
-                continue;
+            if modules::behaviour_spec(&behaviour.behaviour_type).is_none() {
+                by_behaviour.entry(&behaviour.behaviour_type).or_default().push(part_id);
             }
-            let mut finding = built_in_finding(
-                format!("core.behaviour-not-analysed:{part_id}:{}", behaviour.behaviour_type),
-                "core.behaviour-not-analysed",
-                Severity::NotVerified,
-                format!("{} has a behaviour that is not analysed", part.definition.name),
-                format!("This version of Yadori doesn't know the behaviour `{}`.", behaviour.behaviour_type),
-            );
-            finding.placement_ids = cx.project.placements.iter().filter(|(_, placement)| &placement.part_id == part_id).map(|(id, _)| id.clone()).collect();
-            output.findings.push(finding);
         }
+    }
+    for (behaviour_type, part_ids) in by_behaviour {
+        let names: Vec<&str> = part_ids.iter().filter_map(|id| cx.project.parts.get(*id)).map(|part| part.definition.name.as_str()).collect();
+        let mut finding = built_in_finding(
+            format!("core.behaviour-not-analysed:{behaviour_type}"),
+            "core.behaviour-not-analysed",
+            Severity::NotVerified,
+            format!("{} has a behaviour that is not analysed", names.join(", ")),
+            format!("This version of Yadori doesn't know the behaviour `{behaviour_type}`."),
+        );
+        finding.placement_ids = cx.project.placements.iter().filter(|(_, placement)| part_ids.contains(&&placement.part_id)).map(|(id, _)| id.clone()).collect();
+        output.findings.push(finding);
     }
 }
 
@@ -281,6 +288,7 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: St
         run_ids,
         fix: None,
         is_dismissed: false,
+        consequence_of: None,
         missing: Vec::new(),
     };
 }

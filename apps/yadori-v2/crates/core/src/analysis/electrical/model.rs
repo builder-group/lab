@@ -300,6 +300,10 @@ pub struct Model<'a> {
     pub net_count: usize,
     /// Net to its potential above the lowest net of its network, from the sources' nominal voltages
     pub potentials: Vec<Option<f64>>,
+    /// Net to the walk that gave it a potential. Two nets of different walks have no known voltage between them.
+    pub potential_piece: Vec<Option<usize>>,
+    /// Walks that gave one net two voltages, so nothing inside them is known
+    pub conflicted_pieces: BTreeSet<usize>,
     pub conflicts: Vec<PotentialConflict>,
     pub banks: Vec<Bank>,
     pub shorts: Vec<Short>,
@@ -315,10 +319,41 @@ pub struct Model<'a> {
     pub network_count: usize,
     pub net_is_ac: Vec<bool>,
     pub port_index: HashMap<PortRef, usize>,
+    /// Ports with a cable or joint on them
+    pub wired_ports: Vec<bool>,
+    /// A placement to the others it reaches over signal links: ports in a domain nothing analyses, such as a BMS cable
+    pub signal_peers: BTreeMap<&'a PlacementId, BTreeSet<&'a PlacementId>>,
 }
 
-/// The ports of a two-terminal device on one side: hot and return
+/// The ports of a two-terminal device on one side: hot and return. They come from one system, since a part can have a DC
+/// pair and a mains pair with no side between them: the complete pair, the wired one when both are, and DC when both are.
 pub fn terminals(model: &Model, device: usize, side: Option<&str>) -> (Option<usize>, Option<usize>) {
+    let dc = terminals_of_system(model, device, side, false);
+    let ac = terminals_of_system(model, device, side, true);
+    let is_complete = |pair: (Option<usize>, Option<usize>)| pair.0.is_some() && pair.1.is_some();
+    let is_wired = |pair: (Option<usize>, Option<usize>)| pair.0.is_some_and(|port| model.wired_ports[port]) || pair.1.is_some_and(|port| model.wired_ports[port]);
+    return match (is_complete(dc), is_complete(ac)) {
+        (true, true) => {
+            if is_wired(ac) && !is_wired(dc) {
+                ac
+            } else {
+                dc
+            }
+        }
+        (true, false) => dc,
+        (false, true) => ac,
+        (false, false) => {
+            if dc.0.is_some() || (ac.0.is_none() && dc.1.is_some()) {
+                dc
+            } else {
+                ac
+            }
+        }
+    };
+}
+
+/// The hot and return ports of one system on one side. Ports that state no side count on every side.
+pub fn terminals_of_system(model: &Model, device: usize, side: Option<&str>, is_ac: bool) -> (Option<usize>, Option<usize>) {
     let mut hot = None;
     let mut cold = None;
     for &port in &model.devices[device].ports {
@@ -327,12 +362,18 @@ pub fn terminals(model: &Model, device: usize, side: Option<&str>) -> (Option<us
             continue;
         }
         match entry.polarity {
+            Some(polarity) if polarity.is_ac() != is_ac => {}
             Some(polarity) if polarity.is_hot() && hot.is_none() => hot = Some(port),
             Some(polarity) if polarity.is_return() && cold.is_none() => cold = Some(port),
             _ => {}
         }
     }
     return (hot, cold);
+}
+
+/// True when a part has a port on this side at all: a charger has no mains output to ask about
+pub fn has_side(model: &Model, device: usize, side: &str) -> bool {
+    return model.devices[device].ports.iter().any(|&port| model.ports[port].side.is_none_or(|port_side| port_side == side));
 }
 
 impl<'a> Model<'a> {
@@ -478,6 +519,19 @@ impl<'a> Model<'a> {
         }
         let (nets, net_count) = net_union.compact();
 
+        let mut wired_ports = vec![false; ports.len()];
+        for wire in &wires {
+            wired_ports[wire.a] = true;
+            wired_ports[wire.b] = true;
+        }
+        for joint in cx.project.joints.values() {
+            for end in [&joint.a, &joint.b] {
+                if let Some(&port) = port_index.get(end) {
+                    wired_ports[port] = true;
+                }
+            }
+        }
+
         let mut model = Self {
             ports,
             devices,
@@ -488,6 +542,8 @@ impl<'a> Model<'a> {
             nets,
             net_count,
             potentials: vec![None; net_count],
+            potential_piece: vec![None; net_count],
+            conflicted_pieces: BTreeSet::new(),
             conflicts: Vec::new(),
             banks: Vec::new(),
             shorts: Vec::new(),
@@ -500,12 +556,21 @@ impl<'a> Model<'a> {
             network_count: 0,
             net_is_ac: vec![false; net_count],
             port_index,
+            wired_ports,
+            signal_peers: signal_peers(cx, &is_electrical),
         };
+        // A neutral bonded to the chassis shares a net with the DC return, and that net stays DC
+        let mut has_dc_polarity = vec![false; net_count];
         for port in 0..model.ports.len() {
-            if model.ports[port].polarity.is_some_and(Polarity::is_ac) {
-                let net = model.nets[port];
-                model.net_is_ac[net] = true;
+            let net = model.nets[port];
+            match model.ports[port].polarity {
+                Some(polarity) if polarity.is_ac() => model.net_is_ac[net] = true,
+                Some(Polarity::Positive | Polarity::Negative) => has_dc_polarity[net] = true,
+                _ => {}
             }
+        }
+        for net in 0..net_count {
+            model.net_is_ac[net] = model.net_is_ac[net] && !has_dc_polarity[net];
         }
         for (index, device) in model.devices.iter().enumerate() {
             if device.kind.is_pass_through() {
@@ -691,8 +756,10 @@ impl<'a> Model<'a> {
             touches.entry(edge.neg).or_default().push(index);
         }
         let mut in_unrecognised: BTreeSet<usize> = BTreeSet::new();
-        for members in touches.values() {
-            if members.len() > 1 {
+        for (net, members) in &touches {
+            // Sharing only a negative is a common ground, as a starter and a house battery have on the chassis, and each stays a bank
+            let is_common_ground = members.iter().all(|&index| edges[index].neg == *net);
+            if members.len() > 1 && !is_common_ground {
                 in_unrecognised.extend(members.iter().copied());
             }
         }
@@ -735,14 +802,13 @@ impl<'a> Model<'a> {
     }
 
     /// Each source's nominal voltage between its terminals, walked outwards. A contradiction is a voltage mismatch.
+    ///
+    /// Batteries, panels and a shore inlet set what a net is. A charger, a converter's output, an alternator or an inverter's
+    /// DC side takes its network's voltage where one of those has set it, so a wrong one is that device's voltage fault, and
+    /// not two sources disagreeing. Only where nothing else sets the voltage do they, as a charger with no battery does.
     fn work_out_potentials(&mut self) {
-        struct Rise {
-            high: usize,
-            low: usize,
-            voltage: f64,
-            device: usize,
-        }
-        let mut rises: Vec<Rise> = Vec::new();
+        let mut sets: Vec<Rise> = Vec::new();
+        let mut follows: Vec<Rise> = Vec::new();
         for (index, device) in self.devices.iter().enumerate() {
             let side = match device.kind {
                 DeviceKind::Battery | DeviceKind::Alternator | DeviceKind::SolarPanel | DeviceKind::ShoreInlet => None,
@@ -762,29 +828,64 @@ impl<'a> Model<'a> {
             if let (Some(hot), Some(cold), Some(voltage)) = (hot, cold, voltage) {
                 let (high, low) = (self.nets[hot], self.nets[cold]);
                 if high != low {
-                    rises.push(Rise { high, low, voltage, device: index });
+                    let rise = Rise { high, low, voltage, device: index };
+                    if matches!(device.kind, DeviceKind::Battery | DeviceKind::SolarPanel | DeviceKind::ShoreInlet) {
+                        sets.push(rise);
+                    } else {
+                        follows.push(rise);
+                    }
                 }
             }
             if device.kind == DeviceKind::InverterCharger {
                 let (hot, cold) = terminals(self, index, Some("ac-output"));
                 if let (Some(hot), Some(cold), Some(voltage)) = (hot, cold, device.volts("acVoltage")) {
-                    rises.push(Rise { high: self.nets[hot], low: self.nets[cold], voltage, device: index });
+                    if self.nets[hot] != self.nets[cold] {
+                        follows.push(Rise { high: self.nets[hot], low: self.nets[cold], voltage, device: index });
+                    }
                 }
             }
         }
+        self.walk_rises(&sets);
+        // A device on a net that's already set and one that isn't takes that voltage across, as it's what it's wired to
+        let mut changed = true;
+        while changed {
+            changed = false;
+            for rise in &follows {
+                match (self.potentials[rise.high], self.potentials[rise.low]) {
+                    (Some(high), None) => {
+                        self.potentials[rise.low] = Some(high - rise.voltage);
+                        self.potential_piece[rise.low] = self.potential_piece[rise.high];
+                        changed = true;
+                    }
+                    (None, Some(low)) => {
+                        self.potentials[rise.high] = Some(low + rise.voltage);
+                        self.potential_piece[rise.high] = self.potential_piece[rise.low];
+                        changed = true;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let unset: Vec<Rise> = follows.into_iter().filter(|rise| self.potentials[rise.high].is_none() && self.potentials[rise.low].is_none()).collect();
+        self.walk_rises(&unset);
+    }
+
+    /// Walks a set of rises out from each net none has reached, setting each piece's lowest net to zero
+    fn walk_rises(&mut self, rises: &[Rise]) {
         let mut touching: Vec<Vec<usize>> = vec![Vec::new(); self.net_count];
         for (index, rise) in rises.iter().enumerate() {
             touching[rise.high].push(index);
             touching[rise.low].push(index);
         }
-        let mut reached_by: Vec<Option<usize>> = vec![None; self.net_count];
         for start in 0..self.net_count {
             if self.potentials[start].is_some() || touching[start].is_empty() {
                 continue;
             }
             self.potentials[start] = Some(0.0);
+            self.potential_piece[start] = Some(start);
             let mut pending = vec![start];
             let mut members = vec![start];
+            let mut conflict = None;
             while let Some(net) = pending.pop() {
                 let here = self.potentials[net].unwrap_or(0.0);
                 for &index in &touching[net] {
@@ -793,22 +894,14 @@ impl<'a> Model<'a> {
                     match self.potentials[other] {
                         None => {
                             self.potentials[other] = Some(there);
-                            reached_by[other] = Some(rise.device);
+                            self.potential_piece[other] = Some(start);
                             pending.push(other);
                             members.push(other);
                         }
                         Some(existing) => {
                             // Sources of one system differ a little, such as 12.8 V and 12 V, and the net at the bottom sits near zero
-                            if (existing - there).abs() > 0.25 * existing.abs().max(there.abs()).max(rise.voltage).max(1.0) {
-                                let mut devices = vec![rise.device];
-                                if let Some(previous) = reached_by[other] {
-                                    if previous != rise.device {
-                                        devices.push(previous);
-                                    }
-                                }
-                                if !self.conflicts.iter().any(|conflict| conflict.net == other) {
-                                    self.conflicts.push(PotentialConflict { net: other, devices, voltages: (existing, there) });
-                                }
+                            if conflict.is_none() && (existing - there).abs() > 0.25 * existing.abs().max(there.abs()).max(rise.voltage).max(1.0) {
+                                conflict = Some((other, existing, there));
                             }
                         }
                     }
@@ -818,17 +911,89 @@ impl<'a> Model<'a> {
             for &net in &members {
                 self.potentials[net] = self.potentials[net].map(|value| value - lowest);
             }
+            // Which net the walk reaches first depends on how things are numbered, so the whole piece answers for it, and no
+            // voltage inside it can be read
+            if let Some((net, existing, there)) = conflict {
+                let devices: BTreeSet<usize> = rises.iter().filter(|rise| members.contains(&rise.high) || members.contains(&rise.low)).map(|rise| rise.device).collect();
+                let (a, b) = ((existing - lowest).abs(), (there - lowest).abs());
+                self.conflicts.push(PotentialConflict { net, devices: devices.into_iter().collect(), voltages: (a.min(b), a.max(b)) });
+                self.conflicted_pieces.insert(start);
+            }
         }
+    }
+
+    /// The banks a net can belong to: the one whose positive it is, or else every one on its network, as a common ground has
+    pub fn banks_of_net(&self, net: usize) -> Vec<&Bank> {
+        let own: Vec<&Bank> = self.banks.iter().filter(|bank| bank.pos_net == net).collect();
+        return if own.is_empty() { self.banks.iter().filter(|bank| self.network_of_net[bank.pos_net] == self.network_of_net[net]).collect() } else { own };
+    }
+
+    /// True when a port is on a network whose voltages contradict each other
+    pub fn is_in_conflict(&self, port: usize) -> bool {
+        return self.potential_piece[self.nets[port]].is_some_and(|piece| self.conflicted_pieces.contains(&piece));
     }
 
     /// The voltage a two-terminal device sees from the sources' nominal voltages. Negative means it's wired backwards.
     pub fn voltage_across(&self, hot: usize, cold: usize) -> Option<f64> {
-        if self.network_of_net[self.nets[hot]] != self.network_of_net[self.nets[cold]] {
+        let (hot, cold) = (self.nets[hot], self.nets[cold]);
+        if self.network_of_net[hot] != self.network_of_net[cold] || self.potential_piece[hot] != self.potential_piece[cold] || self.potential_piece[hot].is_some_and(|piece| self.conflicted_pieces.contains(&piece)) {
             return None;
         }
-        return Some(self.potentials[self.nets[hot]]? - self.potentials[self.nets[cold]]?);
+        return Some(self.potentials[hot]? - self.potentials[cold]?);
     }
 
+}
+
+/// What a source's terminals say about the two nets they sit on
+struct Rise {
+    high: usize,
+    low: usize,
+    voltage: f64,
+    device: usize,
+}
+
+/// Which placements reach each other over links in a domain with no analysis of its own, including a chain through a part
+fn signal_peers<'a>(cx: &AnalysisContext<'a>, is_electrical: &impl Fn(&crate::ids::PortKindId) -> bool) -> BTreeMap<&'a PlacementId, BTreeSet<&'a PlacementId>> {
+    let is_signal = |port: &PortRef| -> bool {
+        let Some(part) = cx.project.placements.get(&port.placement_id).and_then(|placement| cx.project.parts.get(&placement.part_id)) else {
+            return false;
+        };
+        return part.definition.ports.iter().find(|candidate| candidate.id == port.port_id).is_some_and(|candidate| !is_electrical(&candidate.kind) && cx.catalog.port_kind(&candidate.kind).and_then(|kind| cx.catalog.domain(&kind.domain)).is_some_and(|domain| domain.analysis.is_none()));
+    };
+    let mut links: Vec<(&'a PortRef, &'a PortRef)> = Vec::new();
+    for joint in cx.project.joints.values() {
+        links.push((&joint.a, &joint.b));
+    }
+    for run in cx.project.runs.values() {
+        for conductor in &run.conductors {
+            links.push((&conductor.a, &conductor.b));
+        }
+    }
+    let links: Vec<(&'a PortRef, &'a PortRef)> = links.into_iter().filter(|(a, b)| is_signal(a) && is_signal(b)).collect();
+    let mut ids: HashMap<&PortRef, usize> = HashMap::new();
+    for (a, b) in &links {
+        for end in [*a, *b] {
+            let next = ids.len();
+            ids.entry(end).or_insert(next);
+        }
+    }
+    let mut union = UnionFind::new(ids.len());
+    for (a, b) in &links {
+        union.union(ids[a], ids[b]);
+    }
+    let mut groups: BTreeMap<usize, BTreeSet<&'a PlacementId>> = BTreeMap::new();
+    for (a, b) in &links {
+        for end in [*a, *b] {
+            groups.entry(union.find(ids[end])).or_default().insert(&end.placement_id);
+        }
+    }
+    let mut peers: BTreeMap<&'a PlacementId, BTreeSet<&'a PlacementId>> = BTreeMap::new();
+    for group in groups.values() {
+        for &placement in group {
+            peers.entry(placement).or_default().extend(group.iter().copied());
+        }
+    }
+    return peers;
 }
 
 fn device_of<'a>(kind: DeviceKind, placement_id: &'a PlacementId, definition: &'a PartDefinition, behaviour: &'a Behaviour, ports: Vec<usize>) -> Device<'a> {

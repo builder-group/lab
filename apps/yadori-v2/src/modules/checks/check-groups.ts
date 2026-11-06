@@ -22,6 +22,8 @@ export function ruleFamilies(packs: TCore.Pack[]): TRuleFamilies {
 export interface TCheckInstance {
 	finding: TFindingView;
 	also: TFindingView[];
+	/** What this one makes unreliable, when it's where to start */
+	follows?: TFindingView[];
 }
 
 /** One rule's findings, under one row with a count */
@@ -67,12 +69,39 @@ export function foldFamilies(findings: TFindingView[], families: TRuleFamilies):
 	return instances;
 }
 
-/** One row per rule, most places first within a severity, and otherwise in the order the checks gave */
+/**
+ * A fault that makes its network's readings unreliable is where to start, so what follows from it folds under it and stays
+ * reachable. Only while that one is in the list: with it dismissed or filtered away, each stands on its own.
+ */
+export function foldConsequences(instances: TCheckInstance[]): TCheckInstance[] {
+	const origins = new Map(instances.map((instance) => [instance.finding.instanceKey, instance]));
+	const standing: TCheckInstance[] = [];
+	const follows = new Map<string, TFindingView[]>();
+	for (const instance of instances) {
+		const { consequenceOf } = instance.finding;
+		if (consequenceOf != null && consequenceOf !== instance.finding.instanceKey && origins.has(consequenceOf)) {
+			follows.set(consequenceOf, [...(follows.get(consequenceOf) ?? []), instance.finding, ...instance.also]);
+		} else {
+			standing.push(instance);
+		}
+	}
+	return standing.map((instance) => {
+		const under = follows.get(instance.finding.instanceKey);
+		return under != null ? { ...instance, follows: under } : instance;
+	});
+}
+
+function isOrigin(instance: TCheckInstance): boolean {
+	return (instance.follows?.length ?? 0) > 0;
+}
+
+/** One row per rule, where to start first, then most places first within a severity, and otherwise in the order the checks gave */
 export function groupInstances(instances: TCheckInstance[]): TCheckGroup[] {
 	const groups = new Map<string, TCheckGroup>();
 	for (const instance of instances) {
 		const { finding } = instance;
-		const key = `${finding.severity}|${finding.ruleId}|${finding.title}`;
+		// Where to start has a row of its own, as it's a different thing to do from others of its rule
+		const key = `${finding.severity}|${finding.ruleId}|${finding.title}${isOrigin(instance) ? `|${finding.instanceKey}` : ''}`;
 		const group = groups.get(key);
 		if (group != null) {
 			group.instances.push(instance);
@@ -80,7 +109,7 @@ export function groupInstances(instances: TCheckInstance[]): TCheckGroup[] {
 			groups.set(key, { key, severity: finding.severity, title: finding.title, instances: [instance] });
 		}
 	}
-	return [...groups.values()].sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || b.instances.length - a.instances.length);
+	return [...groups.values()].sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || Number(b.instances.some(isOrigin)) - Number(a.instances.some(isOrigin)) || b.instances.length - a.instances.length);
 }
 
 /** What a check that couldn't run waits for. One answer can settle many checks, so they gather under it. */

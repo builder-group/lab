@@ -1,0 +1,394 @@
+{
+ "no-fuse": {
+  "what": "A live branch from a battery has no fuse in its positive",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-04",
+   "electrical-eu.elec-fuse-04-neg",
+   "electrical-eu.elec-std-pv-mb-1"
+  ]
+ },
+ "battery-string-fuse": {
+  "what": "Batteries in parallel each need their own fuse",
+  "ruleIds": [
+   "electrical-eu.elec-par-01"
+  ]
+ },
+ "too-many-in-series": {
+  "what": "More batteries in series than the maker allows",
+  "ruleIds": [
+   "electrical-eu.elec-ser-01"
+  ]
+ },
+ "series-mismatch": {
+  "what": "Unequal batteries in one series string",
+  "ruleIds": [
+   "electrical-eu.elec-ser-03"
+  ]
+ },
+ "bank-voltage-mismatch": {
+  "what": "Batteries of different voltage or type joined in parallel",
+  "ruleIds": [
+   "electrical-eu.elec-bank-mismatch"
+  ]
+ },
+ "midpoint-tap": {
+  "what": "A load tapped from the midpoint of a series string",
+  "ruleIds": [
+   "electrical-eu.elec-ser-02",
+   "electrical-eu.elec-ser-02-forbidden"
+  ]
+ },
+ "reversed-polarity": {
+  "what": "Positive joined to negative on a device",
+  "ruleIds": [
+   "electrical-eu.elec-reversed-polarity",
+   "electrical-eu.elec-reversed-polarity-pv"
+  ]
+ },
+ "dead-short": {
+  "what": "A battery short-circuited by the wiring",
+  "ruleIds": [
+   "electrical-eu.elec-short"
+  ]
+ },
+ "device-voltage": {
+  "what": "A device on a supply outside its range",
+  "ruleIds": [
+   "electrical-eu.elec-device-voltage"
+  ]
+ },
+ "dc-above-48v": {
+  "what": "The system voltage is above the 48 V limit",
+  "ruleIds": [
+   "electrical-eu.elec-std-vdc"
+  ]
+ },
+ "interrupt": {
+  "what": "A fuse must interrupt the prospective fault current",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-01",
+   "electrical-eu.elec-fuse-01-other"
+  ],
+  "notCoveredIds": [
+   "electrical-eu.not-covered-isc"
+  ]
+ },
+ "fuse-voltage": {
+  "what": "A fuse is rated below the system voltage",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-02"
+  ]
+ },
+ "short-circuit-only": {
+  "what": "A short-circuit-only fuse is the only overload protection",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-03"
+  ]
+ },
+ "fuse-range": {
+  "what": "A fuse is outside what the device maker gives",
+  "ruleIds": [
+   "electrical-eu.size-f4",
+   "electrical-eu.size-f4-value"
+  ]
+ },
+ "fuse-distance": {
+  "what": "A fuse is too far from the battery",
+  "ruleIds": [
+   "electrical-eu.size-f5"
+  ]
+ },
+ "cable-overload": {
+  "what": "A cable carries more than its capacity",
+  "ruleIds": [
+   "electrical-eu.size-t1"
+  ]
+ },
+ "voltage-drop": {
+  "what": "Voltage drop over the limit",
+  "ruleIds": [
+   "electrical-eu.size-t2-h",
+   "electrical-eu.size-t2-t",
+   "electrical-eu.elec-vdrop-02"
+  ]
+ },
+ "fuse-coordination": {
+  "what": "A fuse doesn't protect its cable",
+  "ruleIds": [
+   "electrical-eu.size-t3-a",
+   "electrical-eu.size-t3-b"
+  ]
+ },
+ "device-cable-table": {
+  "what": "A cable is smaller than the device maker's table",
+  "ruleIds": [
+   "electrical-eu.size-t5"
+  ]
+ },
+ "terminal-limit": {
+  "what": "A cable is larger than the device's terminal takes",
+  "ruleIds": [
+   "electrical-eu.size-t6"
+  ]
+ },
+ "cable-insulation": {
+  "what": "A cable's insulation temperature is below what the device asks",
+  "ruleIds": [
+   "electrical-eu.elec-cbl-01"
+  ]
+ },
+ "discharge-limit": {
+  "what": "Loads draw more than the battery may discharge",
+  "ruleIds": [
+   "electrical-eu.elec-dis-01"
+  ]
+ },
+ "charge-limit": {
+  "what": "Chargers push more than the battery may take",
+  "ruleIds": [
+   "electrical-eu.elec-chg-01"
+  ]
+ },
+ "battery-capacity": {
+  "what": "The bank is smaller than the device asks",
+  "ruleIds": [
+   "electrical-eu.elec-inv-02"
+  ]
+ },
+ "main-cable-area": {
+  "what": "A system cable is smaller than the strings feeding it",
+  "ruleIds": [
+   "electrical-eu.elec-par-02"
+  ]
+ },
+ "pv-voc": {
+  "what": "Array open-circuit voltage against the controller",
+  "ruleIds": [
+   "electrical-eu.elec-pv-01"
+  ]
+ },
+ "pv-isc": {
+  "what": "Array short-circuit current against the controller",
+  "ruleIds": [
+   "electrical-eu.elec-pv-02"
+  ]
+ },
+ "pv-cable-standard": {
+  "what": "An exterior PV cable is not to EN 50618",
+  "ruleIds": [
+   "electrical-eu.elec-std-pv-mb-3"
+  ]
+ },
+ "rcd": {
+  "what": "An RCD is missing from an AC path",
+  "ruleIds": [
+   "electrical-eu.elec-inv-03",
+   "electrical-eu.elec-std-rcd"
+  ]
+ },
+ "ac-breaker": {
+  "what": "A breaker is missing from an AC path",
+  "ruleIds": [
+   "electrical-eu.elec-inv-03"
+  ]
+ },
+ "earth-bond": {
+  "what": "A device case or inlet is not bonded to chassis",
+  "ruleIds": [
+   "electrical-eu.elec-inv-04",
+   "electrical-eu.elec-std-pe"
+  ]
+ },
+ "ac-input": {
+  "what": "An inverter-charger's AC input protection",
+  "ruleIds": [
+   "electrical-eu.elec-inv-05"
+  ]
+ },
+ "bms": {
+  "what": "A battery that needs a BMS has none",
+  "ruleIds": [
+   "electrical-eu.elec-lfp-03"
+  ]
+ },
+ "alternator-lfp": {
+  "what": "A lithium battery directly on an alternator",
+  "ruleIds": [
+   "electrical-eu.elec-alt-02"
+  ]
+ },
+ "shared-inverter-fuse": {
+  "what": "Two inverters on one fuse",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-05"
+  ]
+ },
+ "parallel-conductors": {
+  "what": "Parallel conductors differ in size or length",
+  "ruleIds": [
+   "electrical-eu.elec-par-03"
+  ]
+ },
+ "mixed-voltage-run": {
+  "what": "One cable carries two voltages",
+  "ruleIds": [
+   "electrical-eu.elec-std-sep"
+  ]
+ },
+ "port-kind": {
+  "what": "Two ports that physically can't join",
+  "ruleIds": [
+   "electrical-eu.port-kinds"
+  ]
+ },
+ "pressure-limit": {
+  "what": "Pressure over a part's limit",
+  "ruleIds": [
+   "water-eu.wat-m-01",
+   "water-eu.wat-m-03"
+  ]
+ },
+ "hose-temperature": {
+  "what": "A hose rated below the water that reaches it",
+  "ruleIds": [
+   "water-eu.wat-m-03-t"
+  ]
+ },
+ "check-valve-forbidden": {
+  "what": "A check valve where the heater maker forbids one",
+  "ruleIds": [
+   "water-eu.wat-m-05"
+  ]
+ },
+ "mains-reducer": {
+  "what": "A mains inlet feeds a heater or outlet without a reducer",
+  "ruleIds": [
+   "water-eu.wat-m-02"
+  ]
+ },
+ "mains-backflow": {
+  "what": "A mains inlet has no backflow device",
+  "ruleIds": [
+   "water-eu.wat-s-02"
+  ]
+ },
+ "pump-inlet": {
+  "what": "Pressure at a pump's inlet",
+  "ruleIds": [
+   "water-eu.wat-m-17"
+  ]
+ },
+ "pump-liquid": {
+  "what": "Water hotter than a pump takes",
+  "ruleIds": [
+   "water-eu.wat-m-16"
+  ]
+ },
+ "pump-flexible": {
+  "what": "A pump needs flexible hose at its ports",
+  "ruleIds": [
+   "water-eu.wat-m-14"
+  ]
+ },
+ "potable-separation": {
+  "what": "Drinking water joined to grey water",
+  "ruleIds": [
+   "water-eu.wat-s-01"
+  ]
+ },
+ "potable-hose": {
+  "what": "A hose on drinking water has no certificate",
+  "ruleIds": [
+   "water-eu.wat-s-03"
+  ]
+ },
+ "drain-fall": {
+  "what": "A drain line must fall to the tank",
+  "ruleIds": [
+   "water-eu.wat-p-02"
+  ]
+ },
+ "grey-inlet-height": {
+  "what": "A grey tank inlet above its full level",
+  "ruleIds": [
+   "water-eu.wat-p-04"
+  ]
+ },
+ "tank-vent": {
+  "what": "A tank has an air path",
+  "ruleIds": [
+   "water-eu.wat-p-05"
+  ]
+ },
+ "heated-relief": {
+  "what": "A heated volume closed in with no relief path",
+  "ruleIds": [
+   "water-eu.wat-p-07"
+  ]
+ },
+ "fixture-trap": {
+  "what": "A fixture draining to a tank has a trap",
+  "ruleIds": [
+   "water-eu.wat-s-09"
+  ]
+ },
+ "low-point": {
+  "what": "A section of water has a low point with no drain",
+  "ruleIds": [
+   "water-eu.wat-p-06"
+  ]
+ },
+ "switched-taps": {
+  "what": "A heater that asks for switched taps",
+  "ruleIds": [
+   "water-eu.wat-m-10"
+  ]
+ },
+ "dead-end": {
+  "what": "A capped branch with no outlet",
+  "ruleIds": [
+   "water-eu.wat-s-06"
+  ]
+ },
+ "port-size-mismatch": {
+  "what": "A port and what joins it differ in size or system",
+  "ruleIds": [
+   "water-eu.wat-m-19",
+   "water-eu.wat-m-20"
+  ]
+ },
+ "gas-not-checked": {
+  "what": "Gas work is outside the checks and says so",
+  "ruleIds": [
+   "gas-diesel.gas-notice"
+  ],
+  "notCoveredIds": [
+   "gas-diesel.not-covered-g607"
+  ]
+ },
+ "fuel-not-analysed": {
+  "what": "A diesel or gas line that the checks do not analyse",
+  "ruleIds": [
+   "core.domain-not-analysed",
+   "gas-diesel.diesel-notice"
+  ]
+ },
+ "main-switch": {
+  "what": "No main isolating switch on the battery",
+  "ruleIds": [
+   "electrical-eu.elec-std-main"
+  ]
+ },
+ "protected-laying": {
+  "what": "A cable type its maker lays in conduit runs outside one",
+  "ruleIds": [
+   "electrical-eu.size-c2"
+  ]
+ },
+ "fuse-margin": {
+  "what": "A fuse has little margin above its design current",
+  "ruleIds": [
+   "electrical-eu.size-t3-c"
+  ]
+ }
+}

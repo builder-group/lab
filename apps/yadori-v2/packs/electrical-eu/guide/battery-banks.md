@@ -86,7 +86,7 @@ Victron's book advises at most 3 or 4 strings for lead-acid, and no loads taken 
 
 ## What the app assumes
 
-A battery's limits come from its own part data. String current is simply shared equally. No public figure for imbalance was found, so the 25 % fuse margin is the only allowance. Mixed voltages in a bank are reported as a problem.
+A battery's limits come from its own part data. A bank whose strings have different lengths of cable to where it's taken off is reported, which diagonal connection or equal cables to busbars avoid. A bank mixing chemistries is reported as a warning: Victron's Lithium Smart manual asks for one capacity, age and model where it can be, and for a charge profile matching the chemistry, though it doesn't name mixed chemistries and no other source read does. A battery that needs a BMS and has none is reported. One wired to a BMS by its cable answers not verified on whether the BMS controls the loads and chargers, as a drawing can't show that. String current is simply shared equally. No public figure for imbalance was found, so the 25 % fuse margin is the only allowance. Mixed voltages in a bank are reported as a problem.
 
 ## What it doesn't cover
 

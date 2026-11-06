@@ -400,7 +400,7 @@ fn a_cable_that_fails_only_under_assumed_conditions_answers_not_verified() {
     let mut system = simple(load(20.0), 4.0, 2.0);
     system.project["runs"]["feed"]["conditions"] = json!(null);
     let analysis = system.analyze();
-    let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "electrical-eu.size-t1" && finding.instance_key.ends_with(":feed")).unwrap();
+    let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "electrical-eu.size-t1" && finding.run_ids.iter().any(|id| id.as_str() == "feed")).unwrap();
     assert_eq!(finding.severity, Severity::NotVerified);
     assert!(finding.working.assumptions.iter().any(|text| text.contains("assumed")));
 }
@@ -648,6 +648,15 @@ fn a_weak_fuse_in_series_with_a_strong_one_passes_only_with_a_known_fault_curren
     known.project["parts"]["part-f1"]["definition"]["behaviours"][0]["facts"]["family"] = text("blade");
     known.project["parts"]["part-f2"]["definition"]["behaviours"][0]["facts"]["family"] = text("blade");
     known.project["parts"]["part-main-fuse"]["definition"]["behaviours"][0]["facts"]["family"] = text("blade");
+    // With only their family's typical figure, that alone can't say they fall short
+    let analysis = known.analyze();
+    assert!(!has(&analysis, "elec-fuse-01", Severity::Error));
+    assert!(has(&analysis, "elec-fuse-01", Severity::NotVerified));
+
+    // Stated on the parts, it can
+    for part in ["part-f1", "part-f2", "part-main-fuse"] {
+        known.project["parts"][part]["definition"]["behaviours"][0]["facts"]["interruptRating"] = fact(1000.0, "A");
+    }
     assert!(has(&known.analyze(), "elec-fuse-01", Severity::Error));
 }
 

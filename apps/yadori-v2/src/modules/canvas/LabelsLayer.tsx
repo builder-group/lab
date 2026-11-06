@@ -378,6 +378,7 @@ const Pin = React.memo<TPinProps>((props) => {
 					'absolute top-[-10px] left-[-10px] flex h-5 min-w-5 items-center justify-start whitespace-nowrap',
 					isHolding || isTooSmallToPress ? 'pointer-events-none' : 'pointer-events-auto'
 				)}
+				data-consequence={thing.isConsequence === true ? true : undefined}
 				data-severity={thing.worst}
 				data-testid="check-pin"
 				onClick={() => {
@@ -408,7 +409,10 @@ const Pin = React.memo<TPinProps>((props) => {
 					</span>
 				) : (
 					<span className="grid size-5 place-items-center">
-						<RestingMark severity={thing.worst} />
+						<RestingMark
+							isQuiet={thing.isConsequence === true}
+							severity={thing.worst}
+						/>
 					</span>
 				)}
 			</button>
@@ -460,13 +464,13 @@ const PinCluster = React.memo<{ mark: TPinMark }>((props) => {
 });
 
 /** A mark at rest. A hairline of canvas around it keeps it apart from the line it sits on. */
-const RestingMark: React.FC<{ severity: TCore.Severity }> = (props) => {
-	const { severity } = props;
+const RestingMark: React.FC<{ severity: TCore.Severity; isQuiet?: boolean }> = (props) => {
+	const { severity, isQuiet = false } = props;
 	if (severity === 'error') {
-		return <span className="bg-error ring-canvas size-[9px] rounded-full ring-[1.5px]" />;
+		return <span className={cn('bg-error ring-canvas size-[9px] rounded-full ring-[1.5px]', isQuiet && 'opacity-40')} />;
 	}
 	if (severity === 'warning') {
-		return <span className="bg-warning ring-canvas size-[9px] rounded-[2px] ring-[1.5px]" />;
+		return <span className={cn('bg-warning ring-canvas size-[9px] rounded-[2px] ring-[1.5px]', isQuiet && 'opacity-40')} />;
 	}
 	return <span className="bg-canvas border-not-verified size-[9px] rounded-full border border-dashed" />;
 };

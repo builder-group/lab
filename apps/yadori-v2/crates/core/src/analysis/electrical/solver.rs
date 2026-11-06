@@ -2,7 +2,7 @@
 //! loads iterates only on the right-hand side. The iteration is bounded. A network that doesn't settle answers "not
 //! verified", never a number.
 
-use super::model::{terminals, wire_resistance, DeviceKind, Model, Polarity};
+use super::model::{has_side, terminals, wire_resistance, DeviceKind, Model, Polarity};
 use super::sizing::SizingData;
 use crate::fact::known;
 use crate::units::{Amps, Milliohms, Watts};
@@ -253,6 +253,10 @@ pub struct DesignCurrents {
     /// By branch: the discharge case
     pub discharge: Vec<f64>,
     pub discharge_vd: Vec<f64>,
+    /// By branch: the same two with what's assumed about each device at its kindest, for telling a failure that rests on
+    /// an assumption from a real one
+    pub discharge_kindest: Vec<f64>,
+    pub discharge_vd_kindest: Vec<f64>,
     /// By branch: every charger on, loads off
     pub charge: Vec<f64>,
     /// By branch: how much current a device with unknown data would add. Non-zero means the design current is a floor.
@@ -267,7 +271,17 @@ pub struct DeviceCurrents {
     pub ivd: Option<f64>,
     pub i_peak: Option<f64>,
     pub charge: Option<f64>,
+    /// `ib` and `ivd` with what's assumed about this device at its kindest. Null when nothing is assumed.
+    pub ib_kindest: Option<f64>,
+    pub ivd_kindest: Option<f64>,
     pub assumptions: Vec<String>,
+}
+
+impl DeviceCurrents {
+    /// This device's currents with what's assumed about it at its kindest
+    pub fn kindest(&self) -> Self {
+        return Self { ib: self.ib_kindest.or(self.ib), ivd: self.ivd_kindest.or(self.ivd), ..self.clone() };
+    }
 }
 
 fn sources_for_design(model: &Model) -> Vec<NortonSource> {
@@ -307,13 +321,21 @@ pub fn output_has_battery(model: &Model, device: usize) -> bool {
     return model.banks.iter().any(|bank| model.network_of_net[bank.pos_net] == network) || model.devices.iter().any(|candidate| candidate.kind == DeviceKind::Battery && candidate.ports.iter().any(|&port| model.network_of_net[model.nets[port]] == network));
 }
 
+/// A mains charger: it states what it feeds and has no AC output for its DC side to supply, so it never draws from the battery
+fn draws_nothing(model: &Model, device: usize, entry: &DeviceCurrents) -> bool {
+    return model.devices[device].kind == DeviceKind::InverterCharger && entry.charge.is_some() && !has_side(model, device, "ac-output");
+}
+
 pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTreeMap<usize, DeviceCurrents>) -> DesignCurrents {
     let (branch_list, _) = branches(model, data, |_| false);
     let network = build_network(model, branch_list, sources_for_design(model));
     let mut discharge = Vec::new();
     let mut discharge_vd = Vec::new();
+    let mut discharge_kindest = Vec::new();
+    let mut discharge_vd_kindest = Vec::new();
     let mut charge = Vec::new();
     let mut unknown = Vec::new();
+    let mut has_kindest = false;
     for (index, device) in model.devices.iter().enumerate() {
         let Some(entry) = currents.get(&index) else {
             continue;
@@ -330,9 +352,15 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
                 let (hot, cold) = (model.hard[hot], model.hard[cold]);
                 match entry.ib {
                     Some(amps) => {
+                        let vd = entry.ivd.unwrap_or(amps);
                         discharge.push(Injection { hot, cold, amps });
-                        discharge_vd.push(Injection { hot, cold, amps: entry.ivd.unwrap_or(amps) });
+                        discharge_vd.push(Injection { hot, cold, amps: vd });
+                        discharge_kindest.push(Injection { hot, cold, amps: entry.ib_kindest.unwrap_or(amps) });
+                        discharge_vd_kindest.push(Injection { hot, cold, amps: entry.ivd_kindest.unwrap_or(vd) });
+                        has_kindest = has_kindest || entry.ib_kindest.is_some() || entry.ivd_kindest.is_some();
                     }
+                    // A part with no way of drawing from this side, such as a mains charger's DC side, draws nothing
+                    None if draws_nothing(model, index, entry) => {}
                     None => unknown.push(Injection { hot, cold, amps: 1.0 }),
                 }
             }
@@ -365,6 +393,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
                     (Some(amps), Some(vd)) => {
                         charge.push(Injection { hot, cold, amps: -amps });
                         discharge_vd.push(Injection { hot, cold, amps: -vd });
+                        discharge_vd_kindest.push(Injection { hot, cold, amps: -vd });
                     }
                     _ => unknown.push(Injection { hot, cold, amps: 1.0 }),
                 }
@@ -374,6 +403,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
     let to_branches = |set: &[Injection]| branch_currents(&network, &solve_injections(&network, set, false));
     let discharge_currents = to_branches(&discharge);
     let discharge_vd_currents = to_branches(&discharge_vd);
+    let (discharge_kindest_currents, discharge_vd_kindest_currents) = if has_kindest { (to_branches(&discharge_kindest), to_branches(&discharge_vd_kindest)) } else { (discharge_currents.clone(), discharge_vd_currents.clone()) };
     let charge_currents = to_branches(&charge);
     let unknown_currents = to_branches(&unknown);
     let assumptions_by_device = currents.iter().map(|(index, entry)| (*index, entry.assumptions.clone())).collect();
@@ -381,6 +411,8 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
         network,
         discharge: discharge_currents,
         discharge_vd: discharge_vd_currents,
+        discharge_kindest: discharge_kindest_currents,
+        discharge_vd_kindest: discharge_vd_kindest_currents,
         charge: charge_currents,
         unknown: unknown_currents,
         assumptions_by_device,

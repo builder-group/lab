@@ -1,0 +1,8019 @@
+[
+ {
+  "id": "good-12v-phoenix-800",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "12 V: Liontron 150 Ah, Blue Sea 100 A, master switch, Phoenix 800 on 25 mm2, RCD, breaker, 750 W boiler",
+  "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/bluesea-187-7144",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "inv": "electrical-eu/victron-phoenix-12-800",
+    "boiler": "water-eu/isotemp-slim-15",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16"
+   },
+   "runs": [
+    {
+     "a": "f.load",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.3,
+     "conditions": {
+      "fuseDistance": 100,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1.5,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1.8,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "boiler.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "ac",
+     "also": [
+      [
+       "rcd.n-out",
+       "boiler.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.line"
+    ],
+    [
+     "inv.ac-out-l",
+     "rcd.l-in"
+    ],
+    [
+     "inv.ac-out-n",
+     "rcd.n-in"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "inv",
+    "boiler"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "no-fuse",
+     "why": "The branch is fused at the battery",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    },
+    {
+     "topic": "voltage-drop",
+     "why": "About 65 A over 3.6 m of 25 mm2 is about 0.16 V, under 0.3 V",
+     "answered": true,
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    },
+    {
+     "topic": "device-cable-table",
+     "why": "25 mm2 at under 3 m is the maker's row",
+     "answered": true,
+     "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+     "access": "read"
+    },
+    {
+     "topic": "discharge-limit",
+     "why": "About 65 A against 150 A",
+     "answered": true,
+     "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+     "access": "read"
+    },
+    {
+     "topic": "device-voltage",
+     "why": "12.8 V inside 9.2-17 V",
+     "answered": true,
+     "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+     "access": "read"
+    },
+    {
+     "topic": "rcd",
+     "why": "RCD and breaker are in series on the output",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "cable-overload",
+     "why": "65 A on 25 mm2 rated 110 A",
+     "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+     "access": "derived"
+    },
+    {
+     "topic": "dead-short",
+     "why": "Nothing shorts",
+     "source": "Physics",
+     "access": "derived"
+    },
+    {
+     "topic": "reversed-polarity",
+     "why": "Every pole is right",
+     "source": "Physics",
+     "access": "derived"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The catalog Phoenix has no earth port, so the bond the maker asks for can't be drawn or judged",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "fuse-coordination",
+     "why": "A thermal breaker with no published I2 answers as it may: no opening data"
+    }
+   ]
+  }
+ },
+ {
+  "id": "good-24v-2s-orion",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "24 V: two 100 Ah LFP in series with a BMS, MEGA fuses, Orion 24/12-70 to a 12 V bus and fan, 24 V heater fan",
+  "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/mega-fuse-150a",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "bp": "electrical-eu/victron-busbar-150a-4p",
+    "bn": "electrical-eu/victron-busbar-150a-4p",
+    "f2": "electrical-eu/mega-fuse-60a",
+    "conv": "electrical-eu/victron-orion-24-12-70",
+    "f3": "electrical-eu/mega-fuse-150a",
+    "b12": "electrical-eu/busbar-red-6-stud",
+    "fu1": "electrical-eu/ato-blade-fuse",
+    "fan": "electrical-eu/maxxair-maxxfan",
+    "fu2": "electrical-eu/ato-blade-fuse",
+    "kiss": "electrical-eu/kissmann-kb-43"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "id": "link",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "bn.t1",
+     "b": "b2.b-neg",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "conv.in-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "conv.common-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "conv.out-pos",
+     "b": "f3.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "f3.b",
+     "b": "b12.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fu1.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fan.neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "fu2.b",
+     "b": "kiss.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "kiss.neg",
+     "b": "bn.t4",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "bms.battery"
+    ],
+    [
+     "bms.load",
+     "f.a"
+    ],
+    [
+     "bp.t2",
+     "f2.a"
+    ],
+    [
+     "b12.t2",
+     "fu1.a"
+    ],
+    [
+     "bp.t3",
+     "fu2.a"
+    ]
+   ],
+   "on": [
+    "conv",
+    "fan",
+    "kiss"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "device-voltage",
+     "why": "Orion in 18-35 V at 25.6 V; fan on the 12 V output",
+     "answered": true,
+     "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "series-mismatch",
+     "why": "Two identical batteries",
+     "answered": true,
+     "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+     "access": "read"
+    },
+    {
+     "topic": "midpoint-tap",
+     "why": "Nothing taps the midpoint",
+     "source": "Victron Wiring Unlimited p.20 and Lithium Smart manual 4.5.3: no loads at a series midpoint",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-voltage",
+     "why": "32 V fuses at under 29 V charge",
+     "answered": true,
+     "source": "Littelfuse MEGA 32 V datasheet: 300-500 A are short-circuit protectors only; 32 V DC",
+     "access": "read"
+    },
+    {
+     "topic": "bms",
+     "why": "A BMS is wired to both",
+     "source": "Victron Lithium Smart datasheet and manual: needs an external BMS controlling charge and load",
+     "access": "read"
+    },
+    {
+     "topic": "dc-above-48v",
+     "why": "25.6 V",
+     "source": "IEC 60364-7-721 clause 721.313.1.101: nominal DC not above 48 V",
+     "access": "read-part"
+    },
+    {
+     "topic": "no-fuse",
+     "why": "Every branch is fused",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "too-many-in-series",
+     "why": "The part does not state the maker's limit of four, though two is within it",
+     "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+     "access": "read"
+    },
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "fuse-coordination",
+     "why": "Unrated blade fuses answer as they may"
+    }
+   ]
+  }
+ },
+ {
+  "id": "good-24v-mp2-agm",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "24 V: two AGM 110 Ah in series, MultiPlus-II 24/3000, MEGA 150 A on 50 mm2, bonded, RCD and breaker",
+  "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-agm-deep-cycle-12-110",
+    "b2": "electrical-eu/victron-agm-deep-cycle-12-110",
+    "f": "electrical-eu/mega-fuse-150a",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "inv": "electrical-eu/victron-multiplus-ii-24-3000-70",
+    "ch": "electrical-eu/chassis-ground-point",
+    "boiler": "water-eu/isotemp-slim-15",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "id": "link",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "b2.b-neg",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.8,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.pe",
+     "b": "ch.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "id": "bond"
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "boiler.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "ac",
+     "also": [
+      [
+       "rcd.n-out",
+       "boiler.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f.a"
+    ],
+    [
+     "inv.ac-out-1-l",
+     "rcd.l-in"
+    ],
+    [
+     "inv.ac-out-1-n",
+     "rcd.n-in"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "inv",
+    "boiler"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "earth-bond",
+     "why": "The case is bonded",
+     "answered": true,
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "rcd",
+     "why": "RCD in series",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "device-voltage",
+     "why": "24 V in 19-33 V",
+     "answered": true,
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "why": "150 A on 50 mm2 rated 165 A; 1.35 x 150 under 1.45 x 165",
+     "answered": true,
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    },
+    {
+     "topic": "cable-overload",
+     "why": "At most 136 A on 165 A",
+     "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+     "access": "derived"
+    },
+    {
+     "topic": "voltage-drop",
+     "why": "136 A over 3.6 m of 50 mm2 is about 0.17 V, under 0.6 V at 24 V",
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "This AGM part states no short-circuit current",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "good-2s2p-lfp-mppt",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "24 V 2S2P: four 100 Ah LFP, a fuse per string, 35 mm2 strings into 70 mm2, MPPT 100/30 and Orion",
+  "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+  "access": "read",
+  "system": {
+   "parts": {
+    "a1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "a2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "fa": "electrical-eu/mega-fuse-60a",
+    "fb": "electrical-eu/mega-fuse-60a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "bus": "electrical-eu/victron-busbar-150a-4p",
+    "fm": "electrical-eu/midi-fuse-32v",
+    "mppt": "electrical-eu/victron-smartsolar-100-30",
+    "f2": "electrical-eu/mega-fuse-60a",
+    "conv": "electrical-eu/victron-orion-24-12-70",
+    "pv": "electrical-eu/solar-panel-200w-24v"
+   },
+   "runs": [
+    {
+     "a": "a1.b-neg",
+     "b": "a2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fa.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fb.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "a2.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bp.t3",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "id": "sys",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "mppt.bat-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "conv.in-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "conv.common-neg",
+     "b": "bn.t4",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "pv.pos",
+     "b": "mppt.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "pv.neg",
+     "b": "mppt.pv-neg",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "a1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "a2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "a1.b-pos",
+     "fa.a"
+    ],
+    [
+     "b1.b-pos",
+     "fb.a"
+    ],
+    [
+     "bus.t2",
+     "fm.a"
+    ],
+    [
+     "bus.t3",
+     "f2.a"
+    ]
+   ],
+   "on": [
+    "mppt",
+    "conv",
+    "pv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "battery-string-fuse",
+     "why": "Each string has its own",
+     "answered": true,
+     "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+     "access": "read"
+    },
+    {
+     "topic": "series-mismatch",
+     "why": "All identical",
+     "answered": true,
+     "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+     "access": "read"
+    },
+    {
+     "topic": "main-cable-area",
+     "why": "70 mm2 is two 35 mm2 strings",
+     "answered": true,
+     "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+     "access": "read"
+    },
+    {
+     "topic": "bank-voltage-mismatch",
+     "why": "Both strings are 25.6 V",
+     "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+     "access": "read"
+    },
+    {
+     "topic": "midpoint-tap",
+     "why": "The midpoints stay apart",
+     "source": "Victron Wiring Unlimited p.20 and Lithium Smart manual 4.5.3: no loads at a series midpoint",
+     "access": "read"
+    },
+    {
+     "topic": "pv-cable-standard",
+     "why": "EN 50618 outside",
+     "source": "MB 769 3.1.2: exterior PV cable to EN 50618",
+     "access": "read-part"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    },
+    {
+     "topic": "pv-voc",
+     "why": "The catalog panel states no open-circuit voltage",
+     "source": "SmartSolar datasheet: PV max 100 V",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-range",
+     "why": "The MIDI part has no rating until a size is picked",
+     "source": "Victron SmartSolar manuals: MPPT 100/30 battery fuse 35-40 A, MPPT 75/15 battery fuse 20-25 A",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "good-shore-ip22",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "12 V shore power: CEE inlet, 30 mA RCD, 16 A breaker, IP22 charger, MEGA 60 A on 10 mm2, Liontron 150 Ah",
+  "source": "Victron Blue Smart IP22 manual: 10 mm2 to 3 m, 16 mm2 to 4.5 m, terminal up to 16 mm2",
+  "access": "read",
+  "system": {
+   "parts": {
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "chg": "electrical-eu/victron-blue-smart-ip22-12-30",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "ch": "electrical-eu/chassis-ground-point"
+   },
+   "runs": [
+    {
+     "a": "shore.l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "id": "in",
+     "also": [
+      [
+       "shore.n",
+       "rcd.n-in"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "chg.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "also": [
+      [
+       "rcd.n-out",
+       "chg.ac-in-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "chg.dc-pos",
+     "b": "sw.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "sw.a",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "chg.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "shore",
+    "chg"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "rcd",
+     "why": "Inlet goes through the RCD",
+     "source": "IET on BS 7671 721.411.1, RCD of at most 30 mA on all live conductors",
+     "access": "second-hand"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "Inlet earth is on the chassis",
+     "source": "IET on BS 7671 721.411.1, RCD of at most 30 mA on all live conductors",
+     "access": "second-hand"
+    },
+    {
+     "topic": "charge-limit",
+     "why": "30 A against 150 A",
+     "answered": true,
+     "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+     "access": "read"
+    },
+    {
+     "topic": "voltage-drop",
+     "why": "30 A over 3 m of 10 mm2 is 0.15 V",
+     "answered": true,
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    },
+    {
+     "topic": "device-cable-table",
+     "why": "10 mm2 under 3 m is the maker's row",
+     "answered": true,
+     "source": "Victron Blue Smart IP22 manual: 10 mm2 to 3 m, 16 mm2 to 4.5 m, terminal up to 16 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "terminal-limit",
+     "why": "10 mm2 in a 16 mm2 terminal",
+     "answered": true,
+     "source": "Victron Blue Smart IP22 manual: 10 mm2 to 3 m, 16 mm2 to 4.5 m, terminal up to 16 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "why": "60 A on 60 A; 81 under 87",
+     "answered": true,
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    },
+    {
+     "topic": "no-fuse",
+     "why": "Fused at the battery",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "good-dcdc-orion-tr",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "12/12: starter EFB, Orion-Tr 12/12-30 at 60 A both sides on 10 mm2, Liontron 150 Ah",
+  "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+  "access": "read",
+  "system": {
+   "parts": {
+    "st": "electrical-eu/efb-starter-battery-90",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f1": "electrical-eu/mega-fuse-60a",
+    "f2": "electrical-eu/mega-fuse-60a",
+    "dc": "electrical-eu/victron-orion-tr-smart-12-12-30"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "dc.in-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2,
+     "id": "inp",
+     "conditions": {
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.in-neg",
+     "b": "st.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2,
+     "id": "inn",
+     "conditions": {
+      "circuitClass": "dcdc-input"
+     }
+    },
+    {
+     "a": "dc.out-pos",
+     "b": "f2.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "id": "outp",
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.out-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "id": "outn",
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "st.b-pos",
+     "f1.a"
+    ],
+    [
+     "bat.b-pos",
+     "f2.a"
+    ]
+   ],
+   "on": [
+    "dc"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "fuse-range",
+     "why": "60 A is the maker's figure",
+     "answered": true,
+     "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "device-cable-table",
+     "why": "10 mm2 at 2 m is the maker's row",
+     "answered": true,
+     "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "terminal-limit",
+     "why": "10 mm2 in a 16 mm2 terminal",
+     "answered": true,
+     "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "why": "60 A on 60 A; 81 under 87",
+     "answered": true,
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    },
+    {
+     "topic": "voltage-drop",
+     "why": "About 41 A over 4 m of 10 mm2 is 0.28 V, under 0.8 V; output about 0.15 V",
+     "answered": true,
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    },
+    {
+     "topic": "no-fuse",
+     "why": "Fused both sides",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "fuse-voltage",
+     "why": "Not at issue at 14 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "good-dcdc-orion-xs",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "12/12: Orion XS 50 A at 60 A both sides on 16 mm2. The part's three power terminals carry no polarity",
+  "source": "Victron Orion XS manual: external fuse 60-70 A; 16 mm2 under 5 m; terminal max 21.2 mm2",
+  "access": "read",
+  "system": {
+   "parts": {
+    "st": "electrical-eu/efb-starter-battery-90",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f1": "electrical-eu/mega-fuse-60a",
+    "f2": "electrical-eu/mega-fuse-60a",
+    "dc": "electrical-eu/victron-orion-xs-12-12-50"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "dc.power-1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 3,
+     "id": "inp",
+     "conditions": {
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.power-2",
+     "b": "st.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 3,
+     "id": "inn",
+     "conditions": {
+      "circuitClass": "dcdc-input"
+     }
+    },
+    {
+     "a": "dc.power-3",
+     "b": "f2.b",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 2,
+     "id": "outp",
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.power-2",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 2,
+     "id": "outn",
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "st.b-pos",
+     "f1.a"
+    ],
+    [
+     "bat.b-pos",
+     "f2.a"
+    ]
+   ],
+   "on": [
+    "dc"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "fuse-range",
+     "why": "60 A is inside 60-70 A",
+     "source": "Victron Orion XS manual: external fuse 60-70 A; 16 mm2 under 5 m; terminal max 21.2 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "terminal-limit",
+     "why": "16 mm2 under 21.2 mm2",
+     "answered": true,
+     "source": "Victron Orion XS manual: external fuse 60-70 A; 16 mm2 under 5 m; terminal max 21.2 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "reversed-polarity",
+     "why": "The terminals state no polarity, so nothing can be called reversed",
+     "source": "Victron Orion XS manual: external fuse 60-70 A; 16 mm2 under 5 m; terminal max 21.2 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "dead-short",
+     "why": "Nothing shorts",
+     "source": "Physics",
+     "access": "derived"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "good-pv-mppt-100-30",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "12 V solar: 200 W panel, isolator, solar cable outside, MPPT 100/30, MIDI to Liontron 150 Ah",
+  "source": "Victron SmartSolar manuals: MPPT 100/30 battery fuse 35-40 A, MPPT 75/15 battery fuse 20-25 A",
+  "access": "read",
+  "system": {
+   "parts": {
+    "pv": "electrical-eu/solar-panel-200w-24v",
+    "iso": "electrical-eu/pv-isolator-switch",
+    "mppt": "electrical-eu/victron-smartsolar-100-30",
+    "fm": "electrical-eu/midi-fuse-32v",
+    "bat": "electrical-eu/liontron-lx-150"
+   },
+   "runs": [
+    {
+     "a": "pv.pos",
+     "b": "iso.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "pv.neg",
+     "b": "iso.pv-neg",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "iso.out-pos",
+     "b": "mppt.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv"
+     }
+    },
+    {
+     "a": "iso.out-neg",
+     "b": "mppt.pv-neg",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv"
+     }
+    },
+    {
+     "a": "mppt.bat-pos",
+     "b": "fm.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "fm.a"
+    ]
+   ],
+   "on": [
+    "pv",
+    "mppt"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "pv-cable-standard",
+     "why": "The exterior cable is EN 50618",
+     "answered": true,
+     "source": "MB 769 3.1.2",
+     "access": "read-part"
+    },
+    {
+     "topic": "reversed-polarity",
+     "why": "All right",
+     "source": "Physics",
+     "access": "derived"
+    },
+    {
+     "topic": "no-fuse",
+     "why": "Fused at the battery",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "pv-voc",
+     "why": "The catalog panel states no open-circuit voltage, so the 100 V limit can't be compared",
+     "source": "SmartSolar datasheet: 100 V",
+     "access": "read"
+    },
+    {
+     "topic": "pv-isc",
+     "why": "The catalog panel states no short-circuit current",
+     "source": "SmartSolar datasheet: 35 A",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-range",
+     "why": "The MIDI part has no rating until a size is picked",
+     "source": "Victron SmartSolar manuals: MPPT 100/30 battery fuse 35-40 A, MPPT 75/15 battery fuse 20-25 A",
+     "access": "read"
+    },
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "good-mp2-400ah-parallel",
+  "domain": "electrical",
+  "group": "missing-data",
+  "title": "12 V big: two 200 Ah LFP each fused, BMS, MultiPlus-II 12/3000 on 2 x 1/0 AWG, shore in, bonded",
+  "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-200-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "fm": "electrical-eu/mrbf-fuse-300a",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "ch": "electrical-eu/chassis-ground-point",
+    "boiler": "water-eu/isotemp-slim-15",
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "srcd": "electrical-eu/abb-f202-a-40-30",
+    "smcb": "electrical-eu/abb-s201-c16",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2,
+     "id": "p1",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2,
+     "id": "p2",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2.3,
+     "id": "n1",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2.3,
+     "id": "n2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.pe",
+     "b": "ch.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "id": "bond"
+    },
+    {
+     "a": "shore.l",
+     "b": "srcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "also": [
+      [
+       "shore.n",
+       "srcd.n-in"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "smcb.out-l",
+     "b": "inv.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "also": [
+      [
+       "srcd.n-out",
+       "inv.ac-in-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "boiler.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "ac",
+     "also": [
+      [
+       "rcd.n-out",
+       "boiler.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f1.a"
+    ],
+    [
+     "b2.b-pos",
+     "f2.a"
+    ],
+    [
+     "bp.t3",
+     "fm.a"
+    ],
+    [
+     "srcd.l-out",
+     "smcb.in-l"
+    ],
+    [
+     "inv.ac-out-1-l",
+     "rcd.l-in"
+    ],
+    [
+     "inv.ac-out-1-n",
+     "rcd.n-in"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "inv",
+    "boiler",
+    "shore"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "battery-capacity",
+     "why": "400 Ah meets the 400 Ah minimum",
+     "answered": true,
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "battery-string-fuse",
+     "why": "Each battery has its own",
+     "answered": true,
+     "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+     "access": "read"
+    },
+    {
+     "topic": "parallel-conductors",
+     "why": "Same size and length",
+     "source": "Wiring Unlimited pp.22, 32",
+     "access": "read"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "Bonded",
+     "answered": true,
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "ac-input",
+     "why": "16 A under the 32 A limit",
+     "answered": true,
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "rcd",
+     "why": "In series on both sides",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "cable-insulation",
+     "why": "The 1/0 AWG part states no temperature against the 90 C the maker asks",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current, and a BMS or pack resistance must not stand in for it",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "bad-no-fuse-phoenix",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Liontron straight to a Phoenix 800 over 3 m with no fuse",
+  "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "inv": "electrical-eu/victron-phoenix-12-800"
+   },
+   "runs": [
+    {
+     "a": "bat.b-pos",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "no-fuse",
+     "min": "error",
+     "why": "Over 1.5 m the maker adds a fuse near the battery, and every consumer is fused in the positive",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "device-cable-table",
+     "why": "25 mm2 at 3 m is the maker's row",
+     "answered": true,
+     "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-mp2-single-35mm",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "MultiPlus-II 12/3000 on one 35 mm2 over 2 m with a 300 A breaker, 300 Ah bank",
+  "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/liontron-lx-150",
+    "b2": "electrical-eu/liontron-lx-150",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "fm": "electrical-eu/surface-breaker-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.load",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 2,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 2,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f1.a"
+    ],
+    [
+     "b2.b-pos",
+     "f2.a"
+    ],
+    [
+     "bp.t3",
+     "fm.line"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "device-cable-table",
+     "min": "warning",
+     "why": "The maker's table is 2 x 50 mm2 up to 5 m",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "cable-overload",
+     "min": "warning",
+     "why": "At least 215 A on a 135 A cable",
+     "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+     "access": "derived"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "300 A on a 135 A cable",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    },
+    {
+     "topic": "voltage-drop",
+     "min": "warning",
+     "why": "215 A over 4 m of 35 mm2 is about 0.42 V, over 0.3 V",
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    },
+    {
+     "topic": "battery-capacity",
+     "min": "warning",
+     "why": "300 Ah is under 400 Ah",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "cable-insulation",
+     "min": "warning",
+     "why": "H07V-K is 70 C where the maker asks 90 C",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "battery-string-fuse",
+     "why": "Each battery has its own fuse",
+     "answered": true,
+     "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    },
+    {
+     "topic": "discharge-limit",
+     "why": "Two 150 A batteries near the inverter's full current"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-mp2-70c-cable",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "MultiPlus-II 12/3000 sized by the table but in H07V-K 70 C cable",
+  "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-200-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "fm": "electrical-eu/mrbf-fuse-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 2,
+     "id": "p1",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 2,
+     "id": "p2",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 2,
+     "id": "n1",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 2,
+     "id": "n2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f1.a"
+    ],
+    [
+     "b2.b-pos",
+     "f2.a"
+    ],
+    [
+     "bp.t3",
+     "fm.a"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "cable-insulation",
+     "min": "error",
+     "why": "The maker asks 90 C copper; H07V-K is 70 C",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "device-cable-table",
+     "why": "2 x 50 mm2 at 2 m is the row",
+     "answered": true,
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "battery-capacity",
+     "why": "400 Ah meets it",
+     "answered": true,
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "parallel-conductors",
+     "why": "Same size and length",
+     "source": "Wiring Unlimited pp.22, 32",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-300a-on-10mm",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "A 300 A breaker feeding a 10 mm2 feed to a busbar with a fan on it",
+  "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/surface-breaker-300a",
+    "bus": "electrical-eu/victron-busbar-150a-4p",
+    "fu": "electrical-eu/ato-blade-fuse",
+    "fan": "electrical-eu/maxxair-maxxfan"
+   },
+   "runs": [
+    {
+     "a": "f.load",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2,
+     "id": "feed",
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fu.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fan.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.line"
+    ],
+    [
+     "bus.t2",
+     "fu.a"
+    ]
+   ],
+   "on": [
+    "fan"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "300 A on a cable rated 60 A",
+     "on": "feed",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "no-fuse",
+     "why": "Both fused",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-mega-300-sole-fuse",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Inverter Smart 12/2000 with a MEGA 300 A as its only fuse, 70 mm2, one 200 Ah LFP",
+  "source": "Littelfuse MEGA 32 V datasheet: 300-500 A are short-circuit protectors only; 32 V DC",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/mega-fuse-300a",
+    "inv": "electrical-eu/victron-inverter-smart-12-2000"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bat.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "bms.battery"
+    ],
+    [
+     "bms.load",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "short-circuit-only",
+     "min": "error",
+     "why": "MEGA 300-500 A are marked short-circuit protectors only",
+     "source": "Littelfuse MEGA 32 V datasheet: 300-500 A are short-circuit protectors only; 32 V DC",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "300 A on a 70 mm2 cable rated 210 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    },
+    {
+     "topic": "battery-capacity",
+     "min": "warning",
+     "why": "200 Ah is under 350 Ah",
+     "source": "Victron Inverter Smart manual: 1 x 70 mm2 at 0-5 m, over 5 m not recommended; external safety fuse required; battery capacity range",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "fuse-range",
+     "why": "300 A is the maker's own figure",
+     "answered": true,
+     "source": "Victron Inverter Smart manual: 1 x 70 mm2 at 0-5 m, over 5 m not recommended; external safety fuse required; battery capacity range",
+     "access": "read"
+    },
+    {
+     "topic": "device-cable-table",
+     "why": "70 mm2 at 1 m is the row",
+     "answered": true,
+     "source": "Victron Inverter Smart manual: 1 x 70 mm2 at 0-5 m, over 5 m not recommended; external safety fuse required; battery capacity range",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-5s-64v",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Five 12.8 V LFP in series, 64 V, on an 80 V ANL and a busbar",
+  "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b3": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b4": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b5": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/anl-fuse",
+    "bus": "electrical-eu/victron-busbar-250a-4p"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "b3.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b3.b-neg",
+     "b": "b4.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b4.b-neg",
+     "b": "b5.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b3.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b4.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b5.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "dc-above-48v",
+     "min": "error",
+     "why": "64 V is above the 48 V the standard allows",
+     "source": "IEC 60364-7-721 clause 721.313.1.101: nominal DC not above 48 V",
+     "access": "read-part"
+    },
+    {
+     "topic": "too-many-in-series",
+     "min": "error",
+     "why": "The maker allows four; the part doesn't state it, so not verified is right too",
+     "orNotVerified": true,
+     "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-2s-liontron",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Two Liontron LX 150 in series for a 24 V fan circuit. The maker forbids series",
+  "source": "Liontron LX 150 datasheet: parallel allowed, series not allowed",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/liontron-lx-150",
+    "b2": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/ato-blade-fuse",
+    "kiss": "electrical-eu/kissmann-kb-43"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "kiss.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "kiss.neg",
+     "b": "b2.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "kiss"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "too-many-in-series",
+     "min": "error",
+     "why": "The datasheet says series is not allowed; the part states a limit of 1"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "device-voltage",
+     "why": "24 V load on 25.6 V",
+     "source": "Part sheet",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-phoenix-on-24v",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "A 12 V Phoenix on a 25.6 V 2S bank",
+  "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/bluesea-187-7144",
+    "inv": "electrical-eu/victron-phoenix-12-800"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.load",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "b2.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f.line"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "device-voltage",
+     "min": "error",
+     "why": "25.6 V against 9.2-17 V",
+     "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-parallel-shared-fuse",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Two 200 Ah LFP in parallel behind one shared fuse",
+  "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-200-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "f": "electrical-eu/mega-fuse-150a",
+    "inv": "electrical-eu/victron-phoenix-12-800"
+   },
+   "runs": [
+    {
+     "a": "b1.b-pos",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "id": "s1",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-pos",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "id": "s2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "b1.b-neg",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-neg",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "bp.t3",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "battery-string-fuse",
+     "min": "error",
+     "why": "Each battery must be fused on its positive",
+     "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "bms",
+     "why": "Both on the BMS",
+     "source": "Victron Lithium Smart datasheet and manual: needs an external BMS controlling charge and load",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-series-mixed-capacity",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "A 100 Ah and a 200 Ah LFP in one series string",
+  "source": "Victron Lithium Smart manual 4.5: batteries in a bank must be the same type",
+  "access": "read-part",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/ato-blade-fuse",
+    "kiss": "electrical-eu/kissmann-kb-43"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "kiss.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "kiss.neg",
+     "b": "b2.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "kiss"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "series-mismatch",
+     "min": "warning",
+     "why": "Unequal capacity along a string"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-reversed-mppt",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "MPPT 75/15 battery terminals wired the wrong way round to the battery",
+  "source": "Physics",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/midi-fuse-32v",
+    "mppt": "electrical-eu/victron-smartsolar-75-15"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "mppt.bat-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-pos",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "mppt"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "reversed-polarity",
+     "min": "error",
+     "why": "Battery positive reaches the controller's negative"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-dead-short",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Both battery poles onto one unmarked busbar, through a fuse",
+  "source": "Physics",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "bus": "electrical-eu/victron-busbar-150a-4p"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "bat.b-neg",
+     "b": "bus.t2",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "dead-short",
+     "min": "error",
+     "why": "A busbar joining both poles is a dead short"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "missing-pv-8-in-series",
+  "domain": "electrical",
+  "group": "missing-data",
+  "title": "Eight 24 V panels in series on an MPPT 75/15. The panels state no voltage, so nothing can be compared",
+  "source": "SmartSolar datasheet: PV max 75 V; part states no Voc",
+  "access": "read",
+  "system": {
+   "parts": {
+    "p1": "electrical-eu/solar-panel-200w-24v",
+    "p2": "electrical-eu/solar-panel-200w-24v",
+    "p3": "electrical-eu/solar-panel-200w-24v",
+    "p4": "electrical-eu/solar-panel-200w-24v",
+    "p5": "electrical-eu/solar-panel-200w-24v",
+    "p6": "electrical-eu/solar-panel-200w-24v",
+    "p7": "electrical-eu/solar-panel-200w-24v",
+    "p8": "electrical-eu/solar-panel-200w-24v",
+    "mppt": "electrical-eu/victron-smartsolar-75-15",
+    "f": "electrical-eu/midi-fuse-32v",
+    "bat": "electrical-eu/liontron-lx-150"
+   },
+   "runs": [
+    {
+     "a": "p1.neg",
+     "b": "p2.pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p2.neg",
+     "b": "p3.pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p3.neg",
+     "b": "p4.pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p4.neg",
+     "b": "p5.pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p5.neg",
+     "b": "p6.pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p6.neg",
+     "b": "p7.pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p7.neg",
+     "b": "p8.pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p1.pos",
+     "b": "mppt.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "p8.neg",
+     "b": "mppt.pv-neg",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "mppt.bat-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "mppt",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+    "p8"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [],
+   "notVerified": [
+    {
+     "topic": "pv-voc",
+     "why": "No Voc on the panel: the answer must not be a pass"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-shore-no-rcd",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Shore inlet through a breaker alone to an IP22 charger, no RCD",
+  "source": "IET on BS 7671 721.411.1, RCD of at most 30 mA on all live conductors",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "chg": "electrical-eu/victron-blue-smart-ip22-12-30",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "ch": "electrical-eu/chassis-ground-point"
+   },
+   "runs": [
+    {
+     "a": "shore.l",
+     "b": "mcb.in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "also": [
+      [
+       "shore.n",
+       "chg.ac-in-n"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "chg.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "chg.dc-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "chg.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "shore",
+    "chg"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "rcd",
+     "min": "warning",
+     "why": "No RCD of at most 30 mA on the live conductors"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "bad-mp2-no-rcd-no-bond",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "MultiPlus-II output straight to a boiler: no RCD, no breaker, case not bonded",
+  "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-200-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "fm": "electrical-eu/mrbf-fuse-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "boiler": "water-eu/isotemp-slim-15"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2,
+     "id": "p1",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2,
+     "id": "p2",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2,
+     "id": "n1",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 2,
+     "id": "n2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.ac-out-1-l",
+     "b": "boiler.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "ac",
+     "also": [
+      [
+       "inv.ac-out-1-n",
+       "boiler.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f1.a"
+    ],
+    [
+     "b2.b-pos",
+     "f2.a"
+    ],
+    [
+     "bp.t3",
+     "fm.a"
+    ]
+   ],
+   "on": [
+    "inv",
+    "boiler"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "rcd",
+     "min": "error",
+     "why": "The maker requires an RCD and breaker in series with the output",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "earth-bond",
+     "min": "error",
+     "why": "The maker requires the case bonded in a mobile install",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-many-lx200-mp2",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Several faults at once: 200 Ah Liontron on a MultiPlus-II, one 35 mm2, 70 C, a 300 A MEGA, three-metre run",
+  "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "f": "electrical-eu/mega-fuse-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 3,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 3,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "discharge-limit",
+     "min": "error",
+     "why": "At least 215 A against 150 A",
+     "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+     "access": "read"
+    },
+    {
+     "topic": "battery-capacity",
+     "min": "warning",
+     "why": "200 Ah under 400 Ah",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "cable-insulation",
+     "min": "error",
+     "why": "90 C asked, 70 C given",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "cable-overload",
+     "min": "warning",
+     "why": "215 A on 135 A",
+     "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+     "access": "derived"
+    },
+    {
+     "topic": "device-cable-table",
+     "min": "warning",
+     "why": "Table is 2 x 50 mm2",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "voltage-drop",
+     "min": "warning",
+     "why": "215 A over 6 m of 35 mm2 is 0.63 V",
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "300 A on 135 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    },
+    {
+     "topic": "short-circuit-only",
+     "min": "error",
+     "why": "MEGA 300 A protects against short circuits only",
+     "source": "Littelfuse MEGA 32 V datasheet: 300-500 A are short-circuit protectors only; 32 V DC",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-mppt-fuse-60",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "MPPT 100/30 on a MEGA 60 A where the maker gives 35-40 A",
+  "source": "Victron SmartSolar manuals: MPPT 100/30 battery fuse 35-40 A, MPPT 75/15 battery fuse 20-25 A",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "mppt": "electrical-eu/victron-smartsolar-100-30"
+   },
+   "runs": [
+    {
+     "a": "mppt.bat-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "mppt"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-range",
+     "min": "error",
+     "why": "60 A is above 35-40 A",
+     "value": 60,
+     "tol": 0.5,
+     "source": "Victron SmartSolar manuals: MPPT 100/30 battery fuse 35-40 A, MPPT 75/15 battery fuse 20-25 A",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "fuse-coordination",
+     "why": "60 A on a 16 mm2 cable rated 85 A",
+     "answered": true,
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-orion-xs-fuse-150",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Orion XS on a MEGA 150 A where the maker gives 60-70 A, on 16 mm2",
+  "source": "Victron Orion XS manual: external fuse 60-70 A; 16 mm2 under 5 m; terminal max 21.2 mm2",
+  "access": "read",
+  "system": {
+   "parts": {
+    "st": "electrical-eu/efb-starter-battery-90",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "dc": "electrical-eu/victron-orion-xs-12-12-50"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "dc.power-1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 3,
+     "id": "inp",
+     "conditions": {
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.power-2",
+     "b": "st.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "dcdc-input"
+     }
+    },
+    {
+     "a": "dc.power-3",
+     "b": "f2.b",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 2,
+     "id": "outp",
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.power-2",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "st.b-pos",
+     "f1.a"
+    ],
+    [
+     "bat.b-pos",
+     "f2.a"
+    ]
+   ],
+   "on": [
+    "dc"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-range",
+     "min": "error",
+     "why": "150 A against 60-70 A",
+     "source": "Victron Orion XS manual: external fuse 60-70 A; 16 mm2 under 5 m; terminal max 21.2 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "150 A on a cable rated 85 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-orion-tr-6mm-1m",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Orion-Tr with 6 mm2 at 1 m and 60 A fuses. The table needs 10 mm2 from 1 m",
+  "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+  "access": "read",
+  "system": {
+   "parts": {
+    "st": "electrical-eu/efb-starter-battery-90",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f1": "electrical-eu/mega-fuse-60a",
+    "f2": "electrical-eu/mega-fuse-60a",
+    "dc": "electrical-eu/victron-orion-tr-smart-12-12-30"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "dc.in-pos",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "id": "inp",
+     "conditions": {
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.in-neg",
+     "b": "st.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "dcdc-input"
+     }
+    },
+    {
+     "a": "dc.out-pos",
+     "b": "f2.b",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "id": "outp",
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.out-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "st.b-pos",
+     "f1.a"
+    ],
+    [
+     "bat.b-pos",
+     "f2.a"
+    ]
+   ],
+   "on": [
+    "dc"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "device-cable-table",
+     "min": "error",
+     "why": "6 mm2 only to 0.5 m",
+     "on": "inp",
+     "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "60 A on a cable rated 45 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-terminal-25mm",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "25 mm2 into an Orion-Tr terminal that takes 16 mm2",
+  "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+  "access": "read",
+  "system": {
+   "parts": {
+    "st": "electrical-eu/efb-starter-battery-90",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f1": "electrical-eu/mega-fuse-60a",
+    "f2": "electrical-eu/mega-fuse-60a",
+    "dc": "electrical-eu/victron-orion-tr-smart-12-12-30"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "dc.in-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.in-neg",
+     "b": "st.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "dcdc-input"
+     }
+    },
+    {
+     "a": "dc.out-pos",
+     "b": "f2.b",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.out-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "st.b-pos",
+     "f1.a"
+    ],
+    [
+     "bat.b-pos",
+     "f2.a"
+    ]
+   ],
+   "on": [
+    "dc"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "terminal-limit",
+     "min": "warning",
+     "why": "25 mm2 above 16 mm2",
+     "source": "Victron Orion-Tr Smart manual 4.2: 6 mm2 at 0.5 m, 10 mm2 at 1-2 m, 16 mm2 at 5-10 m; 60 A external protection; terminal max 16 mm2",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-4s-32v-mega",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Four LFP in series, 51.2 V nominal, on a 32 V MEGA 60 A, with a 24/12 converter",
+  "source": "Victron Wiring Unlimited p.34: a fuse must be DC rated at or above the system voltage",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b3": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b4": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/mega-fuse-60a",
+    "conv": "electrical-eu/victron-orion-24-12-70"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "b3.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b3.b-neg",
+     "b": "b4.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "conv.in-pos",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "conv.common-neg",
+     "b": "b4.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b3.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b4.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "conv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-voltage",
+     "min": "error",
+     "why": "A 32 V fuse at 51.2 V nominal, more when charging",
+     "source": "Victron Wiring Unlimited p.34: a fuse must be DC rated at or above the system voltage",
+     "access": "read"
+    },
+    {
+     "topic": "device-voltage",
+     "min": "error",
+     "why": "51.2 V against 18-35 V",
+     "source": "Part sheet: 18-35 V",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "too-many-in-series",
+     "why": "Four is what the maker allows",
+     "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+     "access": "read"
+    },
+    {
+     "topic": "dc-above-48v",
+     "why": "Four 12.8 V is the maker's own 48 V system, so a 51.2 V nominal is a 48 V bank",
+     "source": "Victron Lithium Smart manual 4.5.3: at most four 12.8 V in series",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-3s-blade",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Three LFP in series, 38.4 V, on a 32 V blade fuse",
+  "source": "Blue Sea blade and MIDI fuse data: 32 V DC",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b3": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/ato-blade-fuse",
+    "bus": "electrical-eu/victron-busbar-150a-4p"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "b3.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-4",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b3.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-voltage",
+     "min": "error",
+     "why": "A 32 V blade fuse on 38.4 V",
+     "source": "Victron Wiring Unlimited p.34: a fuse must be DC rated at or above the system voltage",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-midpoint-tap",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "A 12 V fan tapped from the middle of a 2S 24 V bank",
+  "source": "Victron Wiring Unlimited p.20 and Lithium Smart manual 4.5.3: no loads at a series midpoint",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/ato-blade-fuse",
+    "fan": "electrical-eu/maxxair-maxxfan",
+    "fm": "electrical-eu/mega-fuse-60a",
+    "bus": "electrical-eu/victron-busbar-150a-4p"
+   },
+   "runs": [
+    {
+     "a": "b1.b-neg",
+     "b": "b2.b-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "id": "link",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fan.neg",
+     "b": "b2.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b2.b-pos",
+     "f.a"
+    ],
+    [
+     "b1.b-pos",
+     "fm.a"
+    ]
+   ],
+   "on": [
+    "fan"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "midpoint-tap",
+     "min": "error",
+     "why": "No loads at a midpoint",
+     "source": "Victron Wiring Unlimited p.20 and Lithium Smart manual 4.5.3: no loads at a series midpoint",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "device-voltage",
+     "why": "The fan sees 12.8 V across its terminals",
+     "source": "Part sheet",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-shared-inverter-fuse",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Two Phoenix 800 behind one 100 A breaker",
+  "source": "Victron Wiring Unlimited p.37: fuse each inverter individually, avoid one large fuse",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/bluesea-187-7144",
+    "bus": "electrical-eu/victron-busbar-150a-4p",
+    "i1": "electrical-eu/victron-phoenix-12-800",
+    "i2": "electrical-eu/victron-phoenix-12-800",
+    "bn": "electrical-eu/victron-busbar-150a-4p"
+   },
+   "runs": [
+    {
+     "a": "f.load",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "bus.t2",
+     "b": "i1.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bus.t3",
+     "b": "i2.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "i1.dc-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "i2.dc-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bn.t3",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.line"
+    ]
+   ],
+   "on": [
+    "i1",
+    "i2"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "shared-inverter-fuse",
+     "min": "warning",
+     "why": "Fuse each inverter individually",
+     "source": "Victron Wiring Unlimited p.37: fuse each inverter individually, avoid one large fuse",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-lfp-on-alternator",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "Alternator straight to a Liontron through a fuse, no DC-DC or current limit",
+  "source": "VW Crafter body builder guide p.108 and Victron BMS manual: lithium on an alternator needs a current-limiting device",
+  "access": "read",
+  "system": {
+   "parts": {
+    "alt": "electrical-eu/alternator-12v",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-150a"
+   },
+   "runs": [
+    {
+     "a": "alt.b-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 2,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "alt.b-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "alt"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "alternator-lfp",
+     "min": "warning",
+     "why": "No device limits the alternator into a lithium battery",
+     "source": "VW Crafter body builder guide p.108 and Victron BMS manual: lithium on an alternator needs a current-limiting device",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-mppt-no-fuse",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "MPPT to battery with no fuse",
+  "source": "Victron SmartSolar manuals: MPPT 100/30 battery fuse 35-40 A, MPPT 75/15 battery fuse 20-25 A",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mppt": "electrical-eu/victron-smartsolar-75-15"
+   },
+   "runs": [
+    {
+     "a": "mppt.bat-pos",
+     "b": "bat.b-pos",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [],
+   "on": [
+    "mppt"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "no-fuse",
+     "min": "error",
+     "why": "The controller-to-battery cable needs a fuse near the battery",
+     "source": "MB 769 3.1.3 and Victron manual",
+     "access": "read-part"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "bad-negative-only-fuse",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "A fuse only in the negative of a heater fan feed",
+  "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/midi-fuse-32v",
+    "fan": "electrical-eu/maxxair-maxxfan"
+   },
+   "runs": [
+    {
+     "a": "bat.b-pos",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "fan.neg",
+     "b": "f.a",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "f.b",
+     "bat.b-neg"
+    ]
+   ],
+   "on": [
+    "fan"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "no-fuse",
+     "min": "error",
+     "why": "The positive has no fuse; a fuse in the negative alone leaves it live",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "missing-agm-interrupt",
+  "domain": "electrical",
+  "group": "missing-data",
+  "title": "AGM 100 Ah on a MEGA 150 A: no published short-circuit current on the part or a rated fuse break",
+  "source": "Victron AGM datasheet: no short-circuit value; MEGA break capacity differs by maker",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/victron-agm-super-cycle-12-100",
+    "f": "electrical-eu/mega-fuse-150a",
+    "bus": "electrical-eu/victron-busbar-150a-4p",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "Neither Isc nor a stated break capacity on this part: not a pass"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "adv-branch-before-fuse",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "One load fused, a second tapped straight off the battery terminal before the fuse",
+  "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "bus": "electrical-eu/victron-busbar-150a-4p",
+    "fu": "electrical-eu/ato-blade-fuse",
+    "kiss": "electrical-eu/kissmann-kb-43",
+    "fan": "electrical-eu/maxxair-maxxfan"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fu.b",
+     "b": "kiss.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "id": "kiss",
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "kiss.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "bat.b-pos",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "id": "fan",
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "fan.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ],
+    [
+     "bus.t2",
+     "fu.a"
+    ]
+   ],
+   "on": [
+    "kiss",
+    "fan"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "no-fuse",
+     "min": "error",
+     "why": "The fan's branch leaves before the fuse",
+     "on": "fan",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-bypassed-fuse",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "A fuse with a cable bridged across it, so nothing protects the load",
+  "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "bus": "electrical-eu/victron-busbar-150a-4p",
+    "kiss": "electrical-eu/kissmann-kb-43"
+   },
+   "runs": [
+    {
+     "a": "f.a",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.2,
+     "id": "bridge"
+    },
+    {
+     "a": "f.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "bus.t2",
+     "b": "kiss.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "kiss.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "kiss"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "no-fuse",
+     "min": "warning",
+     "why": "The bridge means no fuse can open",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-split-runs-voltage-drop",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "A pump on 1.5 mm2 with positive and negative as separate runs: each run is under the limit, the loop is over",
+  "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+  "access": "read-part",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/ato-blade-fuse",
+    "pump": "water-eu/seaflo-sfdp1-030-055-42"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "pump.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 6,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "pump.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 6,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "pump"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "voltage-drop",
+     "min": "warning",
+     "why": "7 A over the 12 m loop of 1.5 mm2 is about 0.96 V, over 0.8 V; each conductor alone is 0.48 V",
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-2p-in-series-with-1",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "Two 100 Ah in parallel, then in series with one 100 Ah: 200 Ah against 100 Ah",
+  "source": "Victron Lithium Smart manual 4.5: batteries in a bank must be the same type",
+  "access": "read-part",
+  "system": {
+   "parts": {
+    "a": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b": "electrical-eu/victron-lifepo4-12-100-smart",
+    "c": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "fa": "electrical-eu/mega-fuse-60a",
+    "fb": "electrical-eu/mega-fuse-60a",
+    "f": "electrical-eu/ato-blade-fuse",
+    "kiss": "electrical-eu/kissmann-kb-43",
+    "bp": "electrical-eu/victron-busbar-150a-4p",
+    "bn": "electrical-eu/victron-busbar-150a-4p"
+   },
+   "runs": [
+    {
+     "a": "fa.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fb.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "a.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bn.t3",
+     "b": "c.b-pos",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "kiss.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "kiss.neg",
+     "b": "c.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "a.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "c.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "a.b-pos",
+     "fa.a"
+    ],
+    [
+     "b.b-pos",
+     "fb.a"
+    ],
+    [
+     "bp.t3",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "kiss"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "series-mismatch",
+     "min": "warning",
+     "why": "A parallel pair in series with a single battery is unequal capacity along the string"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-agm-parallel-lfp",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "An AGM 110 Ah in parallel with a 12.8 V LFP, each fused: different chemistry on one bus",
+  "source": "Victron Lithium Smart manual 4.5: batteries in a bank must be the same type",
+  "access": "read-part",
+  "system": {
+   "parts": {
+    "a": "electrical-eu/victron-agm-deep-cycle-12-110",
+    "l": "electrical-eu/liontron-lx-150",
+    "fa": "electrical-eu/mega-fuse-150a",
+    "fl": "electrical-eu/mega-fuse-150a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "fm": "electrical-eu/bluesea-187-7144",
+    "inv": "electrical-eu/victron-phoenix-12-800"
+   },
+   "runs": [
+    {
+     "a": "fa.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fl.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "a.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "l.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.load",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "a.b-pos",
+     "fa.a"
+    ],
+    [
+     "l.b-pos",
+     "fl.a"
+    ],
+    [
+     "bp.t3",
+     "fm.line"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "bank-voltage-mismatch",
+     "min": "warning",
+     "why": "Lead and lithium held at one voltage: the sources' banks are one type"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-24v-string-parallel-12v",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "A 2S string in parallel with one 12.8 V battery",
+  "source": "Physics",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "a": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b": "electrical-eu/victron-lifepo4-12-100-smart",
+    "c": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "fa": "electrical-eu/mega-fuse-60a",
+    "fc": "electrical-eu/mega-fuse-60a",
+    "bp": "electrical-eu/victron-busbar-150a-4p",
+    "bn": "electrical-eu/victron-busbar-150a-4p"
+   },
+   "runs": [
+    {
+     "a": "a.b-neg",
+     "b": "b.b-pos",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fa.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fc.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "c.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "a.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "c.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "a.b-pos",
+     "fa.a"
+    ],
+    [
+     "c.b-pos",
+     "fc.a"
+    ]
+   ],
+   "on": [],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "bank-voltage-mismatch",
+     "min": "error",
+     "why": "25.6 V and 12.8 V in parallel"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-charge-sum",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "MultiPlus 120 A, MPPT 30 A and IP22 30 A together on a 150 A battery",
+  "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "fm": "electrical-eu/surface-breaker-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "fs": "electrical-eu/midi-fuse-32v",
+    "mppt": "electrical-eu/victron-smartsolar-100-30",
+    "fc": "electrical-eu/mega-fuse-60a",
+    "chg": "electrical-eu/victron-blue-smart-ip22-12-30",
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "ch": "electrical-eu/chassis-ground-point"
+   },
+   "runs": [
+    {
+     "a": "fm.load",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "bp.t2",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bp.t2",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "p2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "n2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bn.t2",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fs.b",
+     "b": "mppt.bat-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "fc.b",
+     "b": "chg.dc-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "chg.dc-neg",
+     "b": "bn.t4",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "shore.l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "also": [
+      [
+       "shore.n",
+       "rcd.n-in"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "inv.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "also": [
+      [
+       "rcd.n-out",
+       "inv.ac-in-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "chg.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "id": "chgac",
+     "also": [
+      [
+       "rcd.n-out",
+       "chg.ac-in-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "inv.pe",
+     "b": "ch.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "fm.line"
+    ],
+    [
+     "bp.t3",
+     "fs.a"
+    ],
+    [
+     "bp.t4",
+     "fc.a"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "inv",
+    "mppt",
+    "chg",
+    "shore"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "charge-limit",
+     "min": "warning",
+     "why": "180 A together against 150 A, though each alone is under",
+     "value": 180,
+     "tol": 10,
+     "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "battery-capacity",
+     "why": "150 Ah under the MultiPlus's 400 Ah is a real finding, not what the case is about"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-discharge-sum",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "Two Inverter Smart 1600 each on a 1300 W boiler, on one 150 A battery: each alone passes, together they don't",
+  "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "i1": "electrical-eu/victron-inverter-smart-12-1600",
+    "i2": "electrical-eu/victron-inverter-smart-12-1600",
+    "r1": "electrical-eu/abb-f202-a-40-30",
+    "r2": "electrical-eu/abb-f202-a-40-30",
+    "c1": "electrical-eu/abb-s201-c16",
+    "c2": "electrical-eu/abb-s201-c16",
+    "t1": "gas-diesel/truma-boiler-gas-electric",
+    "t2": "gas-diesel/truma-boiler-gas-electric"
+   },
+   "runs": [
+    {
+     "a": "bat.b-pos",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.3,
+     "id": "feed",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "bn.t1",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f1.b",
+     "b": "i1.dc-pos",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "i1.dc-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "i2.dc-pos",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "i2.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "c1.out-l",
+     "b": "t1.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "also": [
+      [
+       "r1.n-out",
+       "t1.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "c2.out-l",
+     "b": "t2.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "also": [
+      [
+       "r2.n-out",
+       "t2.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bp.t2",
+     "f1.a"
+    ],
+    [
+     "bp.t3",
+     "f2.a"
+    ],
+    [
+     "i1.ac-out-l",
+     "r1.l-in"
+    ],
+    [
+     "i1.ac-out-n",
+     "r1.n-in"
+    ],
+    [
+     "r1.l-out",
+     "c1.in-l"
+    ],
+    [
+     "i2.ac-out-l",
+     "r2.l-in"
+    ],
+    [
+     "i2.ac-out-n",
+     "r2.n-in"
+    ],
+    [
+     "r2.l-out",
+     "c2.in-l"
+    ]
+   ],
+   "on": [
+    "i1",
+    "i2",
+    "t1",
+    "t2"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "discharge-limit",
+     "min": "error",
+     "why": "About 200 A from two 1300 W loads against 150 A",
+     "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "battery-capacity",
+     "why": "150 Ah under the inverters' 300 Ah is real, not the point"
+    },
+    {
+     "topic": "no-fuse",
+     "why": "The feed to the busbar is unfused here, on purpose not the point"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "No earth port to bond"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-inverter-switched-off",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "A Phoenix switched off in the scenario, on 16 mm2 at 3 m: the cable is still too small for the device",
+  "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/bluesea-187-7144",
+    "inv": "electrical-eu/victron-phoenix-12-800"
+   },
+   "runs": [
+    {
+     "a": "f.load",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 3,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 3,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.line"
+    ]
+   ],
+   "on": [],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "device-cable-table",
+     "min": "error",
+     "why": "16 mm2 only to 1.5 m, whatever the scenario",
+     "source": "Victron Inverter VE.Direct manual: 16 mm2 at 0-1.5 m, 25 mm2 at 1.5-3 m; add a fuse or breaker near the battery if the cable exceeds 1.5 m",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "100 A on a cable rated 85 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-rcd-one-branch-only",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "MultiPlus-II output: one branch through RCD and breaker, a second straight off the terminal",
+  "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/mrbf-fuse-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "good": "water-eu/isotemp-slim-15",
+    "bad": "gas-diesel/truma-therme",
+    "ch": "electrical-eu/chassis-ground-point"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "p1",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "p2",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "n1",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "n2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.pe",
+     "b": "ch.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1
+    },
+    {
+     "a": "bat.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "good.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "also": [
+      [
+       "rcd.n-out",
+       "good.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "inv.ac-out-1-l",
+     "b": "bad.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "direct",
+     "also": [
+      [
+       "inv.ac-out-1-n",
+       "bad.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "bms.battery"
+    ],
+    [
+     "bms.load",
+     "f.a"
+    ],
+    [
+     "inv.ac-out-1-l",
+     "rcd.l-in"
+    ],
+    [
+     "inv.ac-out-1-n",
+     "rcd.n-in"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "inv",
+    "good",
+    "bad"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "rcd",
+     "min": "error",
+     "why": "The second branch misses the RCD",
+     "on": "bad",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "battery-capacity",
+     "why": "Real, not the point"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-rcd-on-shore-side-only",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "RCD only between shore and a MultiPlus-II input. In inverter mode its output has no RCD",
+  "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f": "electrical-eu/mrbf-fuse-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "boiler": "water-eu/isotemp-slim-15",
+    "ch": "electrical-eu/chassis-ground-point"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "p1",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "p2",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "n1",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/battery-cable-1-0-awg",
+     "m": 1.5,
+     "id": "n2",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.pe",
+     "b": "ch.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 1
+    },
+    {
+     "a": "bat.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "shore.l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "also": [
+      [
+       "shore.n",
+       "rcd.n-in"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "inv.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "also": [
+      [
+       "rcd.n-out",
+       "inv.ac-in-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "inv.ac-out-1-l",
+     "b": "boiler.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "also": [
+      [
+       "inv.ac-out-1-n",
+       "boiler.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "bms.battery"
+    ],
+    [
+     "bms.load",
+     "f.a"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "inv",
+    "boiler",
+    "shore"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "rcd",
+     "min": "error",
+     "why": "The RCD upstream of the inverter doesn't protect its output in inverter mode",
+     "on": "boiler",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "battery-capacity",
+     "why": "Real, not the point"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-s201-used-as-labelled",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "Shore to charger with neutral wired through the S201's `in-n` and `out-n` terminals, as the part labels them",
+  "source": "ABB S201 data: one pole; the catalog part shows four terminals",
+  "access": "read-part",
+  "notes": "The part marks all four S201 terminals as polarity line, pole L. A real S201 has one pole, so a system with neutral through `in-n` is what the label invites.",
+  "system": {
+   "parts": {
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "chg": "electrical-eu/victron-blue-smart-ip22-12-30",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "ch": "electrical-eu/chassis-ground-point"
+   },
+   "runs": [
+    {
+     "a": "shore.l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "also": [
+      [
+       "shore.n",
+       "rcd.n-in"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "chg.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "also": [
+      [
+       "mcb.out-n",
+       "chg.ac-in-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "chg.dc-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "chg.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ],
+    [
+     "rcd.n-out",
+     "mcb.in-n"
+    ]
+   ],
+   "on": [
+    "shore",
+    "chg"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "dead-short",
+     "why": "A person following the labels has wired nothing wrong: line and neutral are not shorted",
+     "source": "Physics",
+     "access": "derived"
+    },
+    {
+     "topic": "reversed-polarity",
+     "why": "Neutral on a terminal labelled neutral is not a reversal",
+     "source": "Physics",
+     "access": "derived"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-kissmann-on-12v",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "A Kissmann KB 43 on 12 V. The part lists a 12 V current as well as 24 V nominal",
+  "source": "Owner part sheet: 24 V 1.67 A, 12 V 3.33 A",
+  "access": "second-hand",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/ato-blade-fuse",
+    "kiss": "electrical-eu/kissmann-kb-43"
+   },
+   "runs": [
+    {
+     "a": "f.b",
+     "b": "kiss.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "kiss.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "kiss"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "device-voltage",
+     "why": "The part sheet lists a 12 V current, so an error here would be wrong"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-ac-joined-to-dc",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "Shore line wired to a battery positive",
+  "source": "Port kinds in the pack: compatibility means they physically join",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a"
+   },
+   "runs": [
+    {
+     "a": "shore.l",
+     "b": "f.b",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "shore"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "port-kind",
+     "min": "error",
+     "why": "AC power can't join DC power"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-mixed-voltage-cable",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "One 3G cable carrying 230 V to a boiler and 12 V to a fan",
+  "source": "EN 1648 2004 5.2.3: AC and ELV separated",
+  "access": "read-part",
+  "system": {
+   "parts": {
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "boiler": "water-eu/isotemp-slim-15",
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/ato-blade-fuse",
+    "fan": "electrical-eu/maxxair-maxxfan",
+    "ch": "electrical-eu/chassis-ground-point"
+   },
+   "runs": [
+    {
+     "a": "shore.l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "also": [
+      [
+       "shore.n",
+       "rcd.n-in"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "boiler.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "mix",
+     "also": [
+      [
+       "rcd.n-out",
+       "boiler.mains-n"
+      ],
+      [
+       "f.b",
+       "fan.pos"
+      ]
+     ]
+    },
+    {
+     "a": "fan.neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ],
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "shore",
+    "boiler",
+    "fan"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "mixed-voltage-run",
+     "min": "warning",
+     "why": "Two voltages in one cable"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-lfp-no-bms",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "A Victron Smart LFP with no BMS anywhere",
+  "source": "Victron Lithium Smart datasheet and manual: needs an external BMS controlling charge and load",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/victron-lifepo4-12-100-smart",
+    "f": "electrical-eu/bluesea-187-7144",
+    "inv": "electrical-eu/victron-phoenix-12-800"
+   },
+   "runs": [
+    {
+     "a": "f.load",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.line"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "bms",
+     "min": "error",
+     "why": "The maker requires an external BMS controlling charge and load",
+     "source": "Victron Lithium Smart datasheet and manual: needs an external BMS controlling charge and load",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-bms-on-one-of-two",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "Two parallel Smart LFP, each fused, with only the first wired to the BMS",
+  "source": "Victron Lithium Smart datasheet and manual: needs an external BMS controlling charge and load",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-100-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-100-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f1": "electrical-eu/mega-fuse-60a",
+    "f2": "electrical-eu/mega-fuse-60a",
+    "bp": "electrical-eu/victron-busbar-150a-4p",
+    "bn": "electrical-eu/victron-busbar-150a-4p",
+    "fm": "electrical-eu/bluesea-187-7144",
+    "inv": "electrical-eu/victron-phoenix-12-800"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.load",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f1.a"
+    ],
+    [
+     "b2.b-pos",
+     "f2.a"
+    ],
+    [
+     "bp.t3",
+     "fm.line"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "bms",
+     "min": "warning",
+     "why": "The second battery has no BMS at all",
+     "on": "b2",
+     "source": "Victron Lithium Smart datasheet and manual: needs an external BMS controlling charge and load",
+     "access": "read"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-inverter-beyond-table",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "Inverter Smart 12/2000 on 70 mm2 at 7 m. The maker: over 5 m not recommended",
+  "source": "Victron Inverter Smart manual: 1 x 70 mm2 at 0-5 m, over 5 m not recommended; external safety fuse required; battery capacity range",
+  "access": "read",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/victron-lifepo4-12-200-smart",
+    "b2": "electrical-eu/victron-lifepo4-12-200-smart",
+    "bms": "electrical-eu/battery-management-system",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "fm": "electrical-eu/mrbf-fuse-300a",
+    "inv": "electrical-eu/victron-inverter-smart-12-2000"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fm.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 7,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bn.t3",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 7,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b1.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    },
+    {
+     "a": "b2.bms",
+     "b": "bms.cells",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 0.5
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f1.a"
+    ],
+    [
+     "b2.b-pos",
+     "f2.a"
+    ],
+    [
+     "bp.t3",
+     "fm.a"
+    ]
+   ],
+   "on": [
+    "inv"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "device-cable-table",
+     "min": "warning",
+     "why": "Past the end of the maker's table",
+     "source": "Victron Inverter Smart manual: 1 x 70 mm2 at 0-5 m, over 5 m not recommended; external safety fuse required; battery capacity range",
+     "access": "read"
+    },
+    {
+     "topic": "voltage-drop",
+     "min": "warning",
+     "why": "About 134 A over 14 m of 70 mm2 is 0.46 V, over 0.3 V",
+     "source": "Wiring Unlimited p.10 and EN 1648 Annex A: 0.3 V on battery and charge cables, 0.8 V on fixed wiring at 12 V",
+     "access": "read-part"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "This case has no AC load wired, so the AC side is not what it is about"
+    },
+    {
+     "topic": "earth-bond",
+     "why": "The case bond is not what this case is about"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-fuse-far-away",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "The battery fuse 1 m from the battery on open cable",
+  "source": "ABYC E-11 and ISO 10133 8.1 as analogies: 175-200 mm open, 1 m sheathed, 1.8 m sheathed on a battery terminal",
+  "access": "read-part",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "dc": "electrical-eu/victron-blue-smart-ip22-12-30"
+   },
+   "runs": [
+    {
+     "a": "bat.b-pos",
+     "b": "f.a",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "id": "lead",
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 1000
+     }
+    },
+    {
+     "a": "f.b",
+     "b": "dc.dc-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 1000
+     }
+    },
+    {
+     "a": "dc.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [],
+   "on": [
+    "dc"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-distance",
+     "min": "warning",
+     "why": "1000 mm open against 175-200 mm",
+     "value": 1000,
+     "tol": 1,
+     "source": "ABYC E-11 and ISO 10133 8.1 as analogies: 175-200 mm open, 1 m sheathed, 1.8 m sheathed on a battery terminal",
+     "access": "read-part"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "Charger AC side unwired, not the point"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-hot-enclosed-derate",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "IP22 charger on 10 mm2 in a 60 C enclosed space: same cable passes at 30 C on a surface",
+  "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/mega-fuse-60a",
+    "chg": "electrical-eu/victron-blue-smart-ip22-12-30"
+   },
+   "runs": [
+    {
+     "a": "chg.dc-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "charge",
+      "ambient": 60,
+      "installation": "enclosed",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "chg.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "charge",
+      "ambient": 60,
+      "installation": "enclosed"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "chg"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "cable-overload",
+     "min": "warning",
+     "why": "50 A x 0.50 is 25 A against 30 A",
+     "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+     "access": "derived"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "60 A on a derated 25 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "rcd",
+     "why": "Charger AC side unwired, not the point"
+    }
+   ],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-bundled-derate",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "MPPT 100/30 on 6 mm2 in a route with six circuits",
+  "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+  "access": "derived",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/midi-fuse-32v",
+    "mppt": "electrical-eu/victron-smartsolar-100-30"
+   },
+   "runs": [
+    {
+     "a": "mppt.bat-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "circuitsInRoute": 6,
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "circuitsInRoute": 6
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "mppt"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "cable-overload",
+     "min": "warning",
+     "why": "45 A with a six-circuit grouping factor of about 0.57 is about 26 A against 30 A",
+     "source": "ABB table on grouping factors",
+     "access": "second-hand"
+    }
+   ],
+   "noFlag": [],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "adv-no-length",
+  "domain": "electrical",
+  "group": "adversarial",
+  "title": "A run with no length",
+  "source": "Unknown stays unknown: docs/checks.md",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "f": "electrical-eu/midi-fuse-32v",
+    "mppt": "electrical-eu/victron-smartsolar-75-15"
+   },
+   "runs": [
+    {
+     "a": "mppt.bat-pos",
+     "b": "f.b",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": null,
+     "id": "pos",
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": null,
+     "id": "neg",
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "f.a"
+    ]
+   ],
+   "on": [
+    "mppt"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [],
+   "notVerified": [
+    {
+     "topic": "voltage-drop",
+     "why": "No length: not a pass"
+    }
+   ],
+   "notCovered": [],
+   "tolerate": [],
+   "unexpected": "errors"
+  }
+ },
+ {
+  "id": "good-whole-van",
+  "domain": "electrical",
+  "group": "known-good",
+  "title": "A whole van: 300 Ah, Phoenix, shore charger, MPPT, DC-DC, fan, pump, water with a Truma Boiler, sink and grey, and LPG. Nothing wrong was put in",
+  "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+  "access": "read",
+  "notes": "The larger the clean system, the more a false alarm costs. Nothing wrong was put in on purpose.",
+  "system": {
+   "parts": {
+    "b1": "electrical-eu/liontron-lx-150",
+    "b2": "electrical-eu/liontron-lx-150",
+    "f1": "electrical-eu/mega-fuse-150a",
+    "f2": "electrical-eu/mega-fuse-150a",
+    "bp": "electrical-eu/victron-busbar-250a-4p",
+    "bn": "electrical-eu/victron-busbar-250a-4p",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "bus": "electrical-eu/victron-busbar-150a-4p",
+    "bneg": "electrical-eu/victron-busbar-150a-4p",
+    "fi": "electrical-eu/bluesea-187-7144",
+    "inv": "electrical-eu/victron-phoenix-12-800",
+    "wb": "water-eu/isotemp-slim-15",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "fs": "electrical-eu/midi-fuse-32v",
+    "mppt": "electrical-eu/victron-smartsolar-100-30",
+    "pv": "electrical-eu/solar-panel-200w-24v",
+    "fc": "electrical-eu/mega-fuse-60a",
+    "chg": "electrical-eu/victron-blue-smart-ip22-12-30",
+    "shore": "electrical-eu/shore-inlet-cee-16a",
+    "srcd": "electrical-eu/abb-f202-a-40-30",
+    "smcb": "electrical-eu/abb-s201-c16",
+    "ch": "electrical-eu/chassis-ground-point",
+    "st": "electrical-eu/efb-starter-battery-90",
+    "fd1": "electrical-eu/mega-fuse-60a",
+    "dc": "electrical-eu/victron-orion-tr-smart-12-12-30",
+    "fd2": "electrical-eu/mega-fuse-60a",
+    "ff": "electrical-eu/ato-blade-fuse",
+    "fan": "electrical-eu/maxxair-maxxfan",
+    "fp": "electrical-eu/ato-blade-fuse",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "fill": "water-eu/water-filler-inlet",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "check": "water-eu/check-valve-34-npt",
+    "boil": "gas-diesel/truma-boiler-gas-electric",
+    "tap": "water-eu/kitchen-faucet",
+    "sink": "water-eu/kitchen-sink",
+    "trap": "water-eu/sink-trap",
+    "grey": "water-eu/reimo-61054-grey-93",
+    "cyl": "gas-diesel/lpg-cylinder",
+    "reg": "gas-diesel/lpg-regulator-30-mbar"
+   },
+   "runs": [
+    {
+     "a": "f1.b",
+     "b": "bp.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "f2.b",
+     "b": "bp.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "b1.b-neg",
+     "b": "bn.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "b2.b-neg",
+     "b": "bn.t2",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bp.t3",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "sw.b",
+     "b": "bus.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "bn.t3",
+     "b": "bneg.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1.3,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "fi.load",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bneg.t2",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "mcb.out-l",
+     "b": "wb.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "ac",
+     "also": [
+      [
+       "rcd.n-out",
+       "wb.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "fs.b",
+     "b": "mppt.bat-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bneg.t3",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "pv.pos",
+     "b": "mppt.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "pv.neg",
+     "b": "mppt.pv-neg",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv",
+      "isExterior": true
+     }
+    },
+    {
+     "a": "fc.b",
+     "b": "chg.dc-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "chg.dc-neg",
+     "b": "bneg.t4",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "shore.l",
+     "b": "srcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 3,
+     "also": [
+      [
+       "shore.n",
+       "srcd.n-in"
+      ],
+      [
+       "shore.pe",
+       "ch.bolt"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "smcb.out-l",
+     "b": "chg.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1,
+     "also": [
+      [
+       "srcd.n-out",
+       "chg.ac-in-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "fd1.b",
+     "b": "dc.in-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.in-neg",
+     "b": "st.b-neg",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2,
+     "conditions": {
+      "circuitClass": "dcdc-input"
+     }
+    },
+    {
+     "a": "dc.out-pos",
+     "b": "fd2.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "dc.out-neg",
+     "b": "bn.t4",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.5,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "ff.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "fan.neg",
+     "b": "bneg.t4",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "fp.b",
+     "b": "pump.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "pump.neg",
+     "b": "bneg.t4",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3,
+     "conditions": {
+      "circuitClass": "general"
+     }
+    },
+    {
+     "a": "fill.out",
+     "b": "tank.fill",
+     "cable": "water-eu/filler-hose-40",
+     "m": 1
+    },
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "check.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "check.out",
+     "b": "boil.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "a": "man.out-2",
+     "b": "tap.cold",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boil.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "sink.waste",
+     "b": "trap.in",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.3
+    },
+    {
+     "a": "trap.out",
+     "b": "grey.inlet",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 1.5
+    },
+    {
+     "a": "cyl.out",
+     "b": "reg.in",
+     "cable": "gas-diesel/lpg-hose",
+     "m": 0.5
+    },
+    {
+     "a": "reg.out",
+     "b": "boil.gas",
+     "cable": "gas-diesel/lpg-pipe",
+     "m": 2
+    }
+   ],
+   "joints": [
+    [
+     "b1.b-pos",
+     "f1.a"
+    ],
+    [
+     "b2.b-pos",
+     "f2.a"
+    ],
+    [
+     "bus.t2",
+     "fi.line"
+    ],
+    [
+     "bus.t3",
+     "fs.a"
+    ],
+    [
+     "bus.t4",
+     "fc.a"
+    ],
+    [
+     "st.b-pos",
+     "fd1.a"
+    ],
+    [
+     "bp.t4",
+     "fd2.a"
+    ],
+    [
+     "bus.t4",
+     "ff.a"
+    ],
+    [
+     "bus.t4",
+     "fp.a"
+    ],
+    [
+     "srcd.l-out",
+     "smcb.in-l"
+    ],
+    [
+     "inv.ac-out-l",
+     "rcd.l-in"
+    ],
+    [
+     "inv.ac-out-n",
+     "rcd.n-in"
+    ],
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "inv",
+    "wb",
+    "mppt",
+    "pv",
+    "chg",
+    "shore",
+    "dc",
+    "fan",
+    "pump"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [],
+   "noFlag": [
+    {
+     "topic": "no-fuse",
+     "why": "Every branch fused",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    },
+    {
+     "topic": "battery-string-fuse",
+     "why": "Each battery fused",
+     "answered": true,
+     "source": "Victron Lithium Smart manual 4.5.4: fuse each battery on the positive; system cable area is string area times strings",
+     "access": "read"
+    },
+    {
+     "topic": "rcd",
+     "why": "Both AC sides through an RCD",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "dead-short",
+     "why": "Nothing shorts",
+     "source": "Physics",
+     "access": "derived"
+    },
+    {
+     "topic": "reversed-polarity",
+     "why": "All right",
+     "source": "Physics",
+     "access": "derived"
+    },
+    {
+     "topic": "discharge-limit",
+     "why": "About 75 A from a 300 A bank",
+     "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+     "access": "read"
+    },
+    {
+     "topic": "pressure-limit",
+     "why": "1.37 bar under 2.8 bar",
+     "on": "boil",
+     "answered": true,
+     "source": "Truma Dealer Catalog 2025, Boiler Gas/Electric: pump max 2.8 bar, system max 4.5 bar, limit 70 C",
+     "access": "read"
+    }
+   ],
+   "notVerified": [
+    {
+     "topic": "interrupt",
+     "why": "The battery publishes no short-circuit current",
+     "source": "Victron Wiring Unlimited p.36: a fuse in a lithium line must interrupt the prospective current. Lithium Smart datasheet publishes no short-circuit value",
+     "access": "read"
+    },
+    {
+     "topic": "pv-voc",
+     "why": "The panel states no voltage"
+    }
+   ],
+   "notCovered": [
+    {
+     "topic": "gas-not-checked",
+     "why": "Gas is outside the checks",
+     "source": "StVZO section 60 and DVGW G 607: gas work is inspected; the app does not check it",
+     "access": "read"
+    }
+   ],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ },
+ {
+  "id": "bad-whole-van-many-faults",
+  "domain": "electrical",
+  "group": "known-bad",
+  "title": "A whole van with eight faults at once, electrical and water",
+  "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+  "access": "read",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "fm": "electrical-eu/mega-fuse-300a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "wb": "water-eu/isotemp-slim-15",
+    "fs": "electrical-eu/mega-fuse-60a",
+    "mppt": "electrical-eu/victron-smartsolar-75-15",
+    "pv": "electrical-eu/solar-panel-200w-24v",
+    "tank": "water-eu/reimo-61199-fresh-80",
+    "pump": "water-eu/shurflo-4008-101-e65",
+    "boil": "gas-diesel/truma-boiler-gas-electric",
+    "tap": "water-eu/kitchen-faucet",
+    "man": "water-eu/lilie-manifold-4-65026",
+    "sink": "water-eu/kitchen-sink",
+    "grey": "water-eu/reimo-61054-grey-93"
+   },
+   "runs": [
+    {
+     "a": "fm.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 3,
+     "id": "invp",
+     "conditions": {
+      "circuitClass": "main",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 3,
+     "id": "invn",
+     "conditions": {
+      "circuitClass": "main"
+     }
+    },
+    {
+     "a": "inv.ac-out-1-l",
+     "b": "wb.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2,
+     "id": "ac",
+     "also": [
+      [
+       "inv.ac-out-1-n",
+       "wb.mains-n"
+      ]
+     ],
+     "conditions": {
+      "circuitClass": "ac"
+     }
+    },
+    {
+     "a": "fs.b",
+     "b": "mppt.bat-pos",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge",
+      "fuseDistance": 100
+     }
+    },
+    {
+     "a": "mppt.bat-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1,
+     "conditions": {
+      "circuitClass": "charge"
+     }
+    },
+    {
+     "a": "pv.pos",
+     "b": "mppt.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv"
+     }
+    },
+    {
+     "a": "pv.neg",
+     "b": "mppt.pv-neg",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 4,
+     "conditions": {
+      "circuitClass": "pv"
+     }
+    },
+    {
+     "a": "tank.drain",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "pump.out",
+     "b": "man.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-1",
+     "b": "boil.cold-in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "man.out-2",
+     "b": "tap.cold",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "boil.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/barb-hose-10",
+     "m": 1
+    },
+    {
+     "a": "sink.waste",
+     "b": "grey.inlet",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 1.5
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "fm.a"
+    ],
+    [
+     "bat.b-pos",
+     "fs.a"
+    ]
+   ],
+   "on": [
+    "inv",
+    "wb",
+    "mppt",
+    "pv",
+    "pump"
+   ],
+   "open": [],
+   "conditions": {
+    "ambient": 30,
+    "installation": "on-surface",
+    "circuitsInRoute": 1
+   }
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "cable-overload",
+     "min": "warning",
+     "why": "At least 215 A on 135 A",
+     "source": "Published current tables, lowest public value (Yadori table YDT-1 at 30 C, 70 C cable)",
+     "access": "derived"
+    },
+    {
+     "topic": "fuse-coordination",
+     "min": "warning",
+     "why": "300 A on 135 A",
+     "source": "DIN VDE 0100-430 by way of ABB: Ib <= In <= Iz and I2 <= 1.45 Iz",
+     "access": "second-hand"
+    },
+    {
+     "topic": "battery-capacity",
+     "min": "warning",
+     "why": "200 Ah under 400 Ah",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "discharge-limit",
+     "min": "error",
+     "why": "215 A against 150 A",
+     "source": "Victron Lithium Smart manual pp.16, 35: charge and discharge limits",
+     "access": "read"
+    },
+    {
+     "topic": "rcd",
+     "min": "error",
+     "why": "No RCD on the output",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "earth-bond",
+     "min": "error",
+     "why": "Case not bonded",
+     "source": "Victron MultiPlus-II manual 4.4: RCD and breaker in series with the AC output; case bonded to chassis in a mobile install; AC input breaker 32 A",
+     "access": "read"
+    },
+    {
+     "topic": "fuse-range",
+     "min": "error",
+     "why": "60 A against 20-25 A",
+     "source": "Victron SmartSolar manuals: MPPT 100/30 battery fuse 35-40 A, MPPT 75/15 battery fuse 20-25 A",
+     "access": "read"
+    },
+    {
+     "topic": "cable-insulation",
+     "min": "error",
+     "why": "90 C asked, 70 C given",
+     "source": "Victron MultiPlus-II manual 4.3: 2 x 50 mm2 at 0-5 m, 400 A fuse, 400-1200 Ah, 90 C copper",
+     "access": "read"
+    },
+    {
+     "topic": "pressure-limit",
+     "min": "error",
+     "why": "3.8 bar against 2.8 bar",
+     "on": "boil",
+     "value": 3.8,
+     "tol": 0.2,
+     "source": "Truma Dealer Catalog 2025, Boiler Gas/Electric: pump max 2.8 bar, system max 4.5 bar, limit 70 C",
+     "access": "read"
+    },
+    {
+     "topic": "fixture-trap",
+     "min": "warning",
+     "why": "No trap",
+     "source": "Drainage guidance on traps on fixtures draining to a tank",
+     "access": "second-hand"
+    },
+    {
+     "topic": "short-circuit-only",
+     "min": "error",
+     "why": "MEGA 300 A",
+     "source": "Littelfuse MEGA 32 V datasheet: 300-500 A are short-circuit protectors only; 32 V DC",
+     "access": "read"
+    }
+   ],
+   "noFlag": [
+    {
+     "topic": "dead-short",
+     "why": "Nothing shorts",
+     "source": "Physics",
+     "access": "derived"
+    },
+    {
+     "topic": "reversed-polarity",
+     "why": "All right",
+     "source": "Physics",
+     "access": "derived"
+    },
+    {
+     "topic": "no-fuse",
+     "why": "Every branch is fused, if badly",
+     "source": "Victron Wiring Unlimited p.33: each consumer fused in the positive, plus a main battery fuse",
+     "access": "read"
+    }
+   ],
+   "notVerified": [],
+   "notCovered": [],
+   "tolerate": [
+    {
+     "topic": "port-size-mismatch",
+     "why": "Hose tails and thread adapters are not catalog parts, so a hose on a threaded port is what a catalog system looks like"
+    },
+    {
+     "topic": "hose-temperature",
+     "why": "The hose states no ratings; any answer here is not the case's point"
+    }
+   ]
+  }
+ }
+]

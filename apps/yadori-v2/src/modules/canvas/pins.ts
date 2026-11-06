@@ -23,6 +23,8 @@ export interface TPinThing {
 	ref: { kind: 'placement' | 'run'; id: string };
 	findings: TCore.Finding[];
 	worst: TCore.Severity;
+	/** Everything worst here follows from a fault marked elsewhere, so this mark stays quieter than that one */
+	isConsequence?: boolean;
 }
 
 /** What a mark on the canvas stands for: one thing, or several close together on screen */
@@ -66,9 +68,14 @@ export function pinThings(scene: TScene, findings: TCore.Finding[]): TPinThing[]
 		}
 	}
 	const things = [...byKey.values()];
+	const open = new Set(findings.filter((finding) => !finding.isDismissed).map((finding) => finding.instanceKey));
+	const follows = (finding: TCore.Finding): boolean => finding.consequenceOf != null && finding.consequenceOf !== finding.instanceKey && open.has(finding.consequenceOf);
 	for (const thing of things) {
-		thing.findings.sort((a, b) => severityRank(a.severity) - severityRank(b.severity));
-		thing.worst = (thing.findings[0] as TCore.Finding).severity;
+		// Within a severity, where to start speaks first
+		thing.findings.sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || Number(follows(a)) - Number(follows(b)));
+		const [first] = thing.findings;
+		thing.worst = (first as TCore.Finding).severity;
+		thing.isConsequence = thing.worst !== 'not-verified' && first != null && follows(first);
 	}
 	return things;
 }

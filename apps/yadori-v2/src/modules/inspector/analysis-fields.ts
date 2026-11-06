@@ -52,6 +52,8 @@ export interface TFindingView {
 	isDismissed: boolean;
 	/** What stopped a check that couldn't run, and what would answer it */
 	missing: TCore.Missing[];
+	/** The finding that makes this one's reading unreliable, and where to start */
+	consequenceOf: string | null;
 }
 
 export interface TSuggestionView {
@@ -116,7 +118,8 @@ export function findingView(finding: TCore.Finding): TFindingView {
 		placementIds: finding.placementIds,
 		runIds: finding.runIds,
 		isDismissed: finding.isDismissed,
-		missing: finding.missing ?? []
+		missing: finding.missing ?? [],
+		consequenceOf: finding.consequenceOf
 	};
 }
 
