@@ -984,6 +984,50 @@ fn a_figure_from_a_family_table_is_labelled_and_decides_nothing_alone() {
     }
 }
 
+fn two_in_a_bank(first: &str, second: &str, wiring: &str) -> Value {
+    let links = if wiring == "parallel" {
+        json!([{ "a": "a.b-pos", "b": "b.b-pos", "cable": "electrical-eu/h07v-k-16", "m": 0.3 }, { "a": "a.b-neg", "b": "b.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 0.3 }, { "a": "fan.neg", "b": "a.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }])
+    } else {
+        json!([{ "a": "a.b-neg", "b": "b.b-pos", "cable": "electrical-eu/h07v-k-16", "m": 0.3 }, { "a": "fan.neg", "b": "b.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }])
+    };
+    let mut runs = links.as_array().unwrap().clone();
+    runs.push(json!({ "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }));
+    return json!({
+        "parts": { "a": format!("electrical-eu/{first}"), "b": format!("electrical-eu/{second}"), "f": "electrical-eu/mega-fuse-60a", "fan": "electrical-eu/maxxair-maxxfan" },
+        "runs": runs, "joints": [["a.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
+    });
+}
+
+/// Both stated and different is a warning, in parallel or in series. One unknown isn't a pass. The same chemistry has nothing to say.
+#[test]
+fn a_bank_of_mixed_chemistries_is_said_and_an_unknown_one_is_not_a_pass() {
+    let setup = setup();
+    for wiring in ["parallel", "series"] {
+        let mixed = analysis_of(&setup, &built(&setup, two_in_a_bank("victron-agm-deep-cycle-12-110", "liontron-lx-150", wiring)));
+        let found = findings_of(&mixed, "elec-bank-chemistry");
+        assert_eq!(found.len(), 1, "{wiring}: {found:?}");
+        assert_eq!(found[0]["severity"], "warning");
+        assert_eq!(found[0]["placementIds"], json!(["a", "b"]));
+
+        let same = analysis_of(&setup, &built(&setup, two_in_a_bank("victron-agm-deep-cycle-12-110", "victron-agm-super-cycle-12-100", wiring)));
+        assert!(findings_of(&same, "elec-bank-chemistry").is_empty(), "{wiring}");
+
+        let mut unknown = built(&setup, two_in_a_bank("victron-agm-deep-cycle-12-110", "liontron-lx-150", wiring));
+        let part_id = unknown["placements"]["b"]["partId"].as_str().unwrap().to_string();
+        unknown["parts"][&part_id]["definition"]["behaviours"][0]["facts"].as_object_mut().unwrap().remove("chemistry");
+        let unknown = analysis_of(&setup, &unknown);
+        let found = findings_of(&unknown, "elec-bank-chemistry");
+        assert_eq!(found.len(), 1, "{wiring}: {found:?}");
+        assert_eq!(found[0]["severity"], "not-verified");
+        assert_eq!(found[0]["placementIds"], json!(["b"]));
+    }
+    // A lone battery has nothing to compare, stated or not
+    let mut lone = built(&setup, fused_load("mega-fuse-60a", "a", "b", "liontron-lx-150"));
+    let part_id = lone["placements"]["bat"]["partId"].as_str().unwrap().to_string();
+    lone["parts"][&part_id]["definition"]["behaviours"][0]["facts"].as_object_mut().unwrap().remove("chemistry");
+    assert!(findings_of(&analysis_of(&setup, &lone), "elec-bank-chemistry").is_empty());
+}
+
 /// One thing to answer reads once: no not-verified sentence twice from one rule in one system
 #[test]
 fn a_not_verified_sentence_appears_once() {

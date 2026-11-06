@@ -65,6 +65,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `reversed-polarity` | `pvInput`: looks at a controller's solar input alone. `originExplanation`: wording for the finding on the connection where a network's polarity turns over, with `{run}` and `{count}` | `{device}`, `{voltage}` |
 | `device-voltage` | None | `{device}`, `{supply}`, `{range}` |
 | `bank-voltage-mismatch` | None | `{device}`, `{a}`, `{b}` |
+| `bank-chemistry` | None. Compares the stated chemistry of the batteries in one bank, however it's wired. One that states none answers not verified. | `{device}`, `{chemistries}` |
 | `series-limit` | None | `{device}`, `{series}`, `{limit}` |
 | `series-match` | None. Compares capacity, and brand and model where a part states them, along a series string. | `{device}` |
 | `midpoint-tap` | `onlyWhenForbidden` | `{device}`, `{bank}` |

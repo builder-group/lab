@@ -514,6 +514,33 @@ fn is_mixed_system(model: &Model, device: usize) -> bool {
     return model.devices[device].kind == DeviceKind::Load && terminals_of_system(model, device, None, false).0.is_some() && terminals_of_system(model, device, None, true).0.is_some();
 }
 
+/// Batteries of different chemistries in one bank, however it's wired. A battery that doesn't state its chemistry might be
+/// one, so it answers not verified, and a lone battery has nothing to compare.
+fn bank_chemistry(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
+    let model = &state.model;
+    let groups = model.banks.iter().map(|bank| bank.batteries.as_slice()).chain(model.unrecognised_banks.iter().map(Vec::as_slice));
+    for batteries in groups.filter(|batteries| batteries.len() > 1) {
+        let chemistries: BTreeSet<&str> = batteries.iter().filter_map(|&battery| model.devices[battery].text("chemistry")).collect();
+        for &battery in batteries.iter().filter(|&&battery| model.devices[battery].text("chemistry").is_none()) {
+            output.missing_on_placement("a battery's chemistry isn't known", model.devices[battery].placement_id);
+        }
+        if chemistries.len() < 2 {
+            continue;
+        }
+        let list: Vec<&str> = chemistries.iter().copied().collect();
+        let names: BTreeSet<&str> = batteries.iter().map(|&battery| model.devices[battery].name()).collect();
+        let placements: BTreeSet<&PlacementId> = batteries.iter().map(|&battery| model.devices[battery].placement_id).collect();
+        let working = Working {
+            inputs: vec![WorkingValue::text("batteries", names.iter().copied().collect::<Vec<_>>().join(", ")), WorkingValue::text("chemistries", list.join(", "))],
+            method: "The chemistries stated on the batteries of one bank are compared.".to_string(),
+            ..Working::default()
+        };
+        let key = placements.iter().map(|id| id.as_str()).collect::<Vec<_>>().join("+");
+        let summary = render(&rule.wording.explanation, &[("device", names.iter().copied().collect::<Vec<_>>().join(" and ")), ("chemistries", list.join(" and "))]);
+        output.push(Finding::of_rule(rule, &key, rule.severity, summary, working).on_placements(placements));
+    }
+}
+
 /// Batteries of different voltages in parallel, or two sources that give one net two voltages
 fn bank_mismatch(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
@@ -2633,6 +2660,7 @@ check!(SHORT, "source-short", &[], &[], short_circuits);
 check!(POLARITY, "reversed-polarity", &[], &["pvInput", "originExplanation"], reversed_polarity);
 check!(VOLTAGE, "device-voltage", &[], &[], device_voltage);
 check!(BANK, "bank-voltage-mismatch", &[], &[], bank_mismatch);
+check!(CHEMISTRY, "bank-chemistry", &[], &[], bank_chemistry);
 check!(SERIES, "series-limit", &[], &[], series_limit);
 check!(SERIES_MATCH, "series-match", &[], &[], series_match);
 check!(MIDPOINT, "midpoint-tap", &[], &["onlyWhenForbidden"], midpoint_tap);
@@ -2673,6 +2701,7 @@ pub static CHECK_TYPES: &[&dyn CheckType] = &[
     &POLARITY,
     &VOLTAGE,
     &BANK,
+    &CHEMISTRY,
     &SERIES,
     &SERIES_MATCH,
     &MIDPOINT,
