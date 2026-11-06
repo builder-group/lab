@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-21",
 	"type": "flow-direction",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "The part's own port facts: which way it lets water through",
 		"link": null,

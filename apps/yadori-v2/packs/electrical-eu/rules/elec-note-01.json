@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-note-01",
 	"type": "note-figures",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "Yadori, comparing what a person wrote with what they drew",
 		"link": null,

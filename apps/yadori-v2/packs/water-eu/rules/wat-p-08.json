@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-p-08",
 	"type": "tank-mass",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "Yadori, derived from gravity and the research on drains",
 		"link": null,

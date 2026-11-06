@@ -1062,3 +1062,29 @@ fn a_12v_system_is_one_voltage_whatever_its_chemistry_calls_it() {
     assert!(is_quiet(&mixed, "elec-bank-mismatch"), "{:?}", findings_of(&mixed, "elec-bank-mismatch"));
     assert!(says(&mixed, "elec-bank-chemistry", "warning"));
 }
+
+/// A fire comes ahead of what only wears something out, whichever the source says more strongly, and one fault on many cables is one row
+#[test]
+fn the_most_dangerous_problem_comes_first_and_repeats_fold() {
+    let setup = setup();
+    // Each fan has a fuse far too large for its cable, the main fuse's cable is shared out with nothing before it, and the shared bus runs with little margin
+    let analysis = checked(
+        &setup,
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-150", "f1": "electrical-eu/mega-fuse-200a", "f2": "electrical-eu/mega-fuse-200a", "a": "electrical-eu/maxxair-maxxfan", "b": "electrical-eu/maxxair-maxxfan" },
+            "runs": [
+                { "id": "a1", "a": "f1.b", "b": "a.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "id": "a2", "a": "a.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 },
+                { "id": "b1", "a": "f2.b", "b": "b.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "id": "b2", "a": "b.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }
+            ],
+            "joints": [["bat.b-pos", "f1.a"], ["bat.b-pos", "f2.a"]], "on": ["a", "b"], "conditions": surface()
+        }),
+    );
+    let rows = analysis["rows"].as_array().unwrap();
+    assert_eq!(rows[0]["danger"], "harm");
+    let fuse_rows: Vec<&Value> = rows.iter().filter(|row| row["ruleId"].as_str().unwrap().ends_with("size-t3-a")).collect();
+    assert_eq!(fuse_rows.len(), 1, "{fuse_rows:?}");
+    assert_eq!(fuse_rows[0]["runIds"].as_array().unwrap().len(), 4);
+    let positions = |severity: &str| rows.iter().enumerate().filter(|(_, row)| row["severity"] == severity).map(|(index, _)| index).collect::<Vec<_>>();
+    let last_found = positions("error").into_iter().chain(positions("warning")).max().unwrap();
+    assert!(positions("not-verified").iter().all(|&index| index > last_found));
+}

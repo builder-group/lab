@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-cbl-03",
 	"type": "cable-installation",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.3 footnote",
 		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",

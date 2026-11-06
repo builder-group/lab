@@ -2,6 +2,7 @@
 	"id": "electrical-eu.size-t2-t",
 	"type": "voltage-drop",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "EN 1648-2 Annex A and IEC 60364-7-721 Annex C figure titles, informative",
 		"link": "https://cdn.standards.iteh.ai/samples/32406/3bb723d55d6e4bef909692d1849d35be/SIST-EN-1648-2-2012-EN-.pdf",

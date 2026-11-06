@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-18",
 	"type": "accumulator-precharge",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "SHURflo accumulator 182 sheet",
 		"link": null,

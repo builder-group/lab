@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-par-04",
 	"type": "bank-take-off",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.4, and Wiring Unlimited p.16: connect a parallel bank diagonally, with cables of equal length",
 		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",

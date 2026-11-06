@@ -2,6 +2,7 @@
 	"id": "electrical-eu.sizing",
 	"type": "cable-sizing",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "Yadori sizing method: independent tests per cable, the largest decides",
 		"link": null,

@@ -1,7 +1,7 @@
 //! Packs: versioned bundles of catalog parts, drawings, tables and rules. Port kinds and domains are data here, so a
 //! pack can add any kind of connection without a code change.
 
-use crate::analysis::Severity;
+use crate::analysis::{Danger, Severity};
 use crate::fact::FactValue;
 use crate::ids::{DomainId, PackId, PortKindId, RuleId, TableId};
 use crate::part::{PartDefinition, Source};
@@ -258,6 +258,9 @@ pub struct Rule {
     #[serde(rename = "type")]
     pub check_type: String,
     pub severity: Severity,
+    /// What the problem it finds can lead to, which orders findings. A rule that doesn't say counts as `failure`.
+    #[serde(default)]
+    pub danger: Option<Danger>,
     pub source: Source,
     pub wording: RuleWording,
     pub table: Option<TableId>,

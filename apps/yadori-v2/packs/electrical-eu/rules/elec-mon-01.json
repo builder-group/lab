@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-mon-01",
 	"type": "shunt-bypass",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "Victron BMV and SmartShunt manual, rev 20, p.11: \"there should be no other connections on this side of the shunt\"",
 		"link": "https://www.victronenergy.com/upload/documents/BMV-712_Smart/9172-Manual_BMV_and_SmartShunt-pdf-en.pdf",

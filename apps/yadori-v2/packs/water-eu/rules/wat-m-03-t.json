@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-03-t",
 	"type": "hose-temperature",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "John Guest system data, and Truma Combi (E) installation instructions: lines must be rated up to 4.5 bar and +80 °C",
 		"link": null,

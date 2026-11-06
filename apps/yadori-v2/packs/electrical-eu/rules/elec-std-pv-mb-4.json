@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-std-pv-mb-4",
 	"type": "device-limit",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "TÜV Merkblatt 769 preview, section 3.1",
 		"link": "https://tuev-media.de/media/pdf/d8/68/36/Leseprobe_MB-FZMO-769_2025-08-11.pdf",

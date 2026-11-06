@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-lfp-01",
 	"type": "device-flag",
 	"severity": "error",
+	"danger": "damage",
 	"source": {
 		"title": "Victron Energy, Lithium Smart battery manual, p.24 section 5.4; the alternator path is disputed",
 		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",

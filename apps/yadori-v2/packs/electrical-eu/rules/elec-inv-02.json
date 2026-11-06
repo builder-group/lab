@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-inv-02",
 	"type": "device-limit",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Victron Energy, MultiPlus-II 230 V manual, section 4.3",
 		"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",

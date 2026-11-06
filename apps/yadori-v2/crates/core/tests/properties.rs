@@ -1241,6 +1241,35 @@ fn a_gathered_row_keeps_what_is_missing_and_its_answer() {
 }
 
 /// One thing to answer reads once: no not-verified sentence twice from one rule in one system
+/// What's most dangerous comes first in every system, and a row holds what repeats with nothing lost
+#[test]
+fn findings_come_most_dangerous_first_and_rows_hold_each_one_once() {
+    const DANGERS: [&str; 5] = ["harm", "damage", "failure", "wear", "advice"];
+    let stage = |severity: &str| match severity {
+        "error" | "warning" => 0,
+        "not-verified" => 1,
+        _ => 2,
+    };
+    let setup = setup();
+    let mut problems = Vec::new();
+    for (id, _, project) in &setup.systems {
+        let analysis = analysis_of(&setup, project);
+        let findings = analysis["findings"].as_array().unwrap();
+        // Where to start stands where the worst it causes does, so what causes nothing is what's ordered here
+        let causes: BTreeSet<&str> = findings.iter().filter_map(|finding| finding["consequenceOf"].as_str()).collect();
+        let order: Vec<(i32, usize)> = findings.iter().filter(|finding| !causes.contains(finding["instanceKey"].as_str().unwrap())).map(|finding| (stage(finding["severity"].as_str().unwrap()), DANGERS.iter().position(|danger| finding["danger"] == *danger).unwrap())).collect();
+        if order.windows(2).any(|pair| pair[0] > pair[1]) {
+            problems.push(format!("{id}: out of order {order:?}"));
+        }
+        let open: BTreeSet<&str> = findings.iter().filter(|finding| finding["isDismissed"] == false).map(|finding| finding["instanceKey"].as_str().unwrap()).collect();
+        let in_rows: BTreeSet<&str> = analysis["rows"].as_array().unwrap().iter().flat_map(|row| row["instanceKeys"].as_array().unwrap().iter().map(|key| key.as_str().unwrap())).collect();
+        if in_rows != open {
+            problems.push(format!("{id}: rows hold {} of {} open", in_rows.len(), open.len()));
+        }
+    }
+    assert!(problems.is_empty(), "{} systems:\n{}", problems.len(), problems.join("\n"));
+}
+
 #[test]
 fn a_not_verified_sentence_appears_once() {
     let setup = setup();

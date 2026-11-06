@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-06",
 	"type": "valve-requirement",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "Truma Combi (E) installation instructions, CP plus ready edition",
 		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-mo",

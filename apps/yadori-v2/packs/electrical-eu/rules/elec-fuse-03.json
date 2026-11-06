@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-fuse-03",
 	"type": "short-circuit-only",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Littelfuse MEGA 32 V datasheet, Note 2",
 		"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",

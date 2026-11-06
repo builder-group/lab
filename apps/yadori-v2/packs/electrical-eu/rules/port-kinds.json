@@ -2,6 +2,7 @@
 	"id": "electrical-eu.port-kinds",
 	"type": "port-kind-compatibility",
 	"severity": "error",
+	"danger": "failure",
 	"source": {
 		"title": "Physical fit: the ports of a kind only join ports they can physically fit",
 		"link": null,

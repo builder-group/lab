@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-10",
 	"type": "switched-taps",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "Truma Therme installation instructions",
 		"link": null,

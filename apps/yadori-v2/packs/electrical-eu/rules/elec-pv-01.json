@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-pv-01",
 	"type": "device-limit",
 	"severity": "error",
+	"danger": "damage",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, p.45 for the limit; the cold correction factor is not from a read source",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

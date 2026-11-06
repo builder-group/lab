@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-p-06",
 	"type": "low-point-drain",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "Truma Combi manual on frost, and the research on low points",
 		"link": null,

@@ -30,6 +30,7 @@ export interface TCheckInstance {
 export interface TCheckGroup {
 	key: string;
 	severity: TCore.Severity;
+	danger: TCore.Danger;
 	title: string;
 	instances: TCheckInstance[];
 }
@@ -40,6 +41,12 @@ function placeOf(finding: TFindingView): string {
 
 function severityRank(severity: TCore.Severity): number {
 	return SEVERITY_ORDER.indexOf(severity);
+}
+
+const DANGER_ORDER: TCore.Danger[] = ['harm', 'damage', 'failure', 'wear', 'advice'];
+
+function dangerRank(danger: TCore.Danger): number {
+	return DANGER_ORDER.indexOf(danger);
 }
 
 /**
@@ -96,21 +103,26 @@ function isOrigin(instance: TCheckInstance): boolean {
 	return (instance.follows?.length ?? 0) > 0;
 }
 
-/** One row per rule, where to start first, then most places first within a severity, and otherwise in the order the checks gave */
+/**
+ * One row per rule, in the sections of its severity: the most dangerous first, by what the rule is about, then where to start,
+ * then most places first, and otherwise in the order the checks gave. Where to start takes the danger of the worst it causes.
+ */
 export function groupInstances(instances: TCheckInstance[]): TCheckGroup[] {
 	const groups = new Map<string, TCheckGroup>();
 	for (const instance of instances) {
 		const { finding } = instance;
 		// Where to start has a row of its own, as it's a different thing to do from others of its rule, and so does a proposal
 		const key = `${finding.severity}|${finding.ruleId}|${finding.title}${isOrigin(instance) || finding.isProposed ? `|${finding.instanceKey}` : ''}`;
+		const danger = [finding, ...(instance.follows ?? [])].reduce((worst, one) => (dangerRank(one.danger) < dangerRank(worst) ? one.danger : worst), finding.danger);
 		const group = groups.get(key);
 		if (group != null) {
 			group.instances.push(instance);
+			group.danger = dangerRank(danger) < dangerRank(group.danger) ? danger : group.danger;
 		} else {
-			groups.set(key, { key, severity: finding.severity, title: finding.title, instances: [instance] });
+			groups.set(key, { key, severity: finding.severity, danger, title: finding.title, instances: [instance] });
 		}
 	}
-	return [...groups.values()].sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || Number(b.instances.some(isOrigin)) - Number(a.instances.some(isOrigin)) || b.instances.length - a.instances.length);
+	return [...groups.values()].sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || dangerRank(a.danger) - dangerRank(b.danger) || Number(b.instances.some(isOrigin)) - Number(a.instances.some(isOrigin)) || b.instances.length - a.instances.length);
 }
 
 /** What a check that couldn't run waits for. One answer can settle many checks, so they gather under it. */

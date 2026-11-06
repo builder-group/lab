@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-s-08",
 	"type": "grey-outlet",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "WHG and local rules on grey water, partly second-hand",
 		"link": null,

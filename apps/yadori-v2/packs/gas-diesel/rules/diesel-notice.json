@@ -2,6 +2,7 @@
 	"id": "gas-diesel.diesel-notice",
 	"type": "domain-notice",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "StVZO and the heater maker's installation manual",
 		"link": null,

@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-alt-01",
 	"type": "alternator-capacity",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, on alternator capacity and DC-DC chargers",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

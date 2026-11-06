@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-cbl-04",
 	"type": "cable-voltage",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Helukabel FLRY-B data sheet: nominal voltage up to 24 V",
 		"link": "https://assets-cdn.helukabel.com/suppliers/Helukabel/documents/db/1DB_28484_en.pdf",

@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-fuse-01-other",
 	"type": "interrupt-rating",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, p.36",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

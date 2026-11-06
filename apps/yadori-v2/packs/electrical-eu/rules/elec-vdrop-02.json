@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-vdrop-02",
 	"type": "voltage-drop",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, p.10, advice",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

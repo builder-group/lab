@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-load-01",
 	"type": "device-limit",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, p.9",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

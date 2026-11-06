@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-device-voltage",
 	"type": "device-voltage",
 	"severity": "error",
+	"danger": "damage",
 	"source": {
 		"title": "Physics and the device's own voltage range",
 		"link": null,

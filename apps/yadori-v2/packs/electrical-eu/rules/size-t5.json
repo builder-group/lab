@@ -2,6 +2,7 @@
 	"id": "electrical-eu.size-t5",
 	"type": "device-cable-minimum",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "The device maker's recommended cable table",
 		"link": null,

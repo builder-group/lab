@@ -432,6 +432,7 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: St
         rule_id: rule.id.clone(),
         instance_key: format!("{}:{}", rule.id, connection.key()),
         severity,
+        danger: rule.danger.unwrap_or_default(),
         title: rule.wording.title.clone(),
         summary,
         working: Working {

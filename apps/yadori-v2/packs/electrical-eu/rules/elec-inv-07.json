@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-inv-07",
 	"type": "neutral-earth-link",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Inverter VE.Direct, Smart and SUN manual, rev 02, p.8: \"an internal or external neutral to ground connection needs to be made\", and Wiring Unlimited pp.62-64",
 		"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",

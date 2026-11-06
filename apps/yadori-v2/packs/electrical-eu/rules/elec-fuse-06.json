@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-fuse-06",
 	"type": "main-fuse",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, rev 04, p.36: \"A DC circuit usually contains a main battery fuse\"",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

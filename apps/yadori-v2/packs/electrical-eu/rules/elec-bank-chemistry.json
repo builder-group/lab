@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-bank-chemistry",
 	"type": "bank-chemistry",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.6: a bank should ideally be one capacity, age and model. Its charging section recommends a charge profile matching the chemistry. It doesn't name mixed chemistries, and no other source read does.",
 		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",

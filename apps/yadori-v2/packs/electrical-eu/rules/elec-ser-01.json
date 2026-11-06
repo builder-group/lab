@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-ser-01",
 	"type": "series-limit",
 	"severity": "error",
+	"danger": "damage",
 	"source": {
 		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.3: \"Connect a maximum of four 12.8V batteries\"",
 		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",

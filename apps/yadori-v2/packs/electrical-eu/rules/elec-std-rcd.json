@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-std-rcd",
 	"type": "required-in-path",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, rev 04, p.63: \"compulsory in all AC installations\"",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

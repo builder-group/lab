@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-05",
 	"type": "valve-requirement",
 	"severity": "error",
+	"danger": "damage",
 	"source": {
 		"title": "Truma Therme installation instructions",
 		"link": null,

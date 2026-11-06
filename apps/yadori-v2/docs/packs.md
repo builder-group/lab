@@ -134,6 +134,7 @@ A rule is data on top of a fixed set of check types. A pack adds any rule of an 
 	"id": "my-pack.port-kinds",
 	"type": "port-kind-compatibility",
 	"severity": "error",
+	"danger": "failure",
 	"source": { "title": "Where this comes from", "link": null, "date": null, "access": "public" },
 	"table": null,
 	"params": {},
@@ -147,6 +148,7 @@ A rule is data on top of a fixed set of check types. A pack adds any rule of an 
 ```
 
 - Every rule has an `id`, a `source` and a `severity`: `error`, `warning` or `info`. `not-verified` isn't a severity a rule picks: it's what a check answers when an input is missing, using `notVerified`.
+- `danger` says what the problem it finds can lead to, which orders the list: `harm`, `damage`, `failure`, `wear` or `advice`. See [checks.md](checks.md#the-order). With none it counts as `failure`.
 - The wording never says a system is safe.
 
 [checks.md](checks.md) lists every check type with its parameters and placeholders, the facts the analysis reads from parts, and how to add a rule. Before a rule becomes `error`, its source must say must.

@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-par-01",
 	"type": "string-fuse",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, Lithium Smart battery manual, sections 4.5.1, 4.5.4, 4.5.5",
 		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",

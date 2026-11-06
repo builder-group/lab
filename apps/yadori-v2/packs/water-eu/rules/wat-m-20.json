@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-20",
 	"type": "fluid-port-match",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Search-level reports. No maker statement found on mating across brands",
 		"link": null,

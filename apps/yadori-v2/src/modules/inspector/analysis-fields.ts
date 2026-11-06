@@ -42,6 +42,7 @@ export interface TFindingView {
 	ruleId: string;
 	instanceKey: string;
 	severity: TCore.Severity;
+	danger: TCore.Danger;
 	title: string;
 	summary: string;
 	working: TWorkingView;
@@ -120,6 +121,7 @@ export function findingView(finding: TCore.Finding): TFindingView {
 		ruleId: finding.ruleId,
 		instanceKey: finding.instanceKey,
 		severity: finding.severity,
+		danger: finding.danger ?? 'failure',
 		title: finding.title,
 		summary: roundFiguresInText(finding.summary),
 		working: workingView(finding.working),

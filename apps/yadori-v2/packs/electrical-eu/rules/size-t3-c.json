@@ -2,6 +2,7 @@
 	"id": "electrical-eu.size-t3-c",
 	"type": "fuse-coordination",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "VW Crafter body builder guide p.118, a 25 % ratio in every row; Littelfuse MEGA 100 % for 4 hours",
 		"link": "https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf",

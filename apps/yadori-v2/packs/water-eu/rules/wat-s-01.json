@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-s-01",
 	"type": "potable-separation",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "TrinkwV § 13",
 		"link": "https://www.gesetze-im-internet.de/trinkwv_2023/",

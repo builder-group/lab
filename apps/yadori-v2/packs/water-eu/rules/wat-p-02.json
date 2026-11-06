@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-p-02",
 	"type": "drain-fall",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "Yadori, derived from gravity and the research on drains",
 		"link": null,

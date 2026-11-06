@@ -24,10 +24,13 @@ The same fields reach the app, the CLI and agents.
 | `choices` | Finding | Several fixes of the same shape, where a person has to judge: a thicker cable or a smaller fuse, or which rating when nothing says which. |
 | `toDo` | Finding | What to do about it in a sentence, from the rule's `wording.toDo`, for a person with no press to take. |
 | `ruleId`, `instanceKey`, `severity`, `title`, `placementIds`, `runIds`, `isDismissed` | Finding | `instanceKey` stays with the same problem across edits, so a dismissal does too |
+| `danger` | Finding | What the problem can lead to, from its rule: `harm`, `damage`, `failure`, `wear` or `advice`. See [The order](#the-order). |
 | `dismissal` | Finding | `{ by, reason }`, who dismissed it and why. On an error by an agent, `isDismissed` stays false: that's a proposal, and it's open until the person accepts it. See [agents.md](agents.md#who-did-it). |
 | `consequenceOf` | Finding | The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It keeps its own severity and stays in the list, and that one comes first. Null otherwise. |
 | `missing` | Finding | What stopped a check that couldn't run: `{ reason, question, ask, runIds, placementIds }`. `question` is what one answer settles, in a sentence, and reasons that one look at a sheet answers share it. `ask` is `length`, `material` or `condition:<id>` when a person can answer it here, and null when only part data can. |
 | `kind`, `runId`, `placementId`, `value`, `isHandPicked`, `sizing` | Suggestion | `kind` is `cable-size` or `fuse-rating`. `isHandPicked` says a value exists: the suggestion stands beside it and never replaces it. |
+
+`Analysis.rows` holds the open findings once per problem, in their order: `{ ruleId, severity, danger, title, summary, instanceKeys, runIds, placementIds }`. See [The order](#the-order).
 
 `Analysis.fixParts` holds, by part ID, the `{ definition, origin }` a fix's `part.add` command brings. It's there once, however many fixes bring that part, and the app's core wrapper hands it to each command.
 
@@ -38,6 +41,14 @@ The same fields reach the app, the CLI and agents.
 `Analysis.notConnected` lists `{ placementId, partName, isWholePart, ports: [{ portId, name }] }`: what nothing is on yet, in every domain. A person may still be drawing it, so it's no fault and no question, and the Checks panel keeps it closed and apart. A part with nothing on it is listed whole. A part in use lists the terminals nothing is on: a module's `connection_role` says which ports are one terminal and how many it takes, so a fuse needs both its sides, a busbar's spare studs aren't missing, and a capped port or a tank's vent is meant to stay free. On a part with an analysed side, a data port stays out of it. It hides nothing: what's on what's connected is checked as it stands, so a cable with no fuse is the same fault before its return is drawn, and a fuse too large for its cable reads with nothing at the far end.
 
 The Checks panel asks by `question`, so one answer clears every check waiting on it. Rules of one `family` say one thing they can't answer once, the highest rank speaking, and answering it brings the rest back with their own answers. A domain whose `not-covered` line has `wholeDomain`, such as signal and data cables that no check's answer can rest on, is that line and no finding. A domain a `domain-notice` speaks for isn't also said to be unanalysed. A vehicle's own battery isn't asked for a current limit.
+
+### The order
+
+`Analysis.findings` comes in the order a person should meet it. What's found comes first, then what couldn't be checked, then what's only said. Within each, the most dangerous comes first, and within one danger an error before a warning, so a fire a source only advises against stays ahead of a port that doesn't fit. Where to start stands by the worst that follows from it, and ahead of it.
+
+A rule's `danger` says what its problem can lead to, and nothing else decides it, so an invented domain ranks the same way. `harm` is someone or the vehicle coming to harm: fire, shock, scalding, poison. `damage` is a part destroyed. `failure` is something that stops working or doesn't do its job, and a rule that doesn't say counts as that. `wear` is what ages faster or loses performance. `advice` is what a source advises or what's good to know.
+
+`Analysis.rows` folds repeats into one row. One rule's finding in several places is one row, what a lower rank of a `family` says about a place folds under the higher one, and what follows from a fault folds under the fault. `yadori check` prints these rows, and `get_state` lists the first of them. The Checks panel keeps its sections by severity, and each section reads in this order.
 
 ### Fixes
 
@@ -180,6 +191,7 @@ Your own value goes in your own pack: you can buy a standard, read it and write 
 	"id": "my-pack.my-fuse-limit",
 	"type": "device-fuse-range",
 	"severity": "warning",
+	"danger": "harm",
 	"source": { "title": "EN 1648-2:2018, clause you read", "link": null, "date": "2018-01-01", "access": "paid", "reading": "read", "kind": "standard" },
 	"table": null,
 	"params": { "guideId": "fuse-coordination" },

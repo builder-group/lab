@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-s-09",
 	"type": "fixture-trap",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "HEPVO data sheet and reports on traps in motion; German values unread",
 		"link": null,

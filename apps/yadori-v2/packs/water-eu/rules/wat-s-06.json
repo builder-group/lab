@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-s-06",
 	"type": "dead-end",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "Local hygiene leaflets and the EN 1717 contents, second-hand. No numeric limit applies",
 		"link": null,

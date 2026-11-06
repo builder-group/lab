@@ -5,7 +5,7 @@ mod common;
 
 use common::*;
 use serde_json::json;
-use yadori_core::analysis::modules;
+use yadori_core::analysis::{modules, Danger};
 use yadori_core::{analyze, Severity};
 
 fn can_project() -> serde_json::Value {
@@ -53,6 +53,23 @@ fn compatibility_comes_from_the_pack_data() {
     let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "can-bus-test.compatibility").unwrap();
     assert_eq!(finding.severity, Severity::Warning);
     assert_eq!(finding.summary, "Debug doesn't fit Debug.");
+}
+
+/// How dangerous a problem is comes from the rule, in any domain. A rule that doesn't say sits between damage and wear.
+#[test]
+fn its_rules_rank_by_what_the_pack_says() {
+    let mut project = can_project();
+    project["joints"]["wrong"] = json!({ "a": port("a", "debug"), "b": port("b", "debug") });
+    let unstated = analyze(&parse(&project), &[can_bus_pack()]);
+    let finding = unstated.findings.iter().find(|finding| finding.rule_id.as_str() == "can-bus-test.compatibility").unwrap();
+    assert_eq!(finding.danger, Danger::Failure);
+
+    let mut pack = can_bus_pack();
+    pack.rules[0].danger = Some(Danger::Harm);
+    let stated = analyze(&parse(&project), &[pack]);
+    assert_eq!(stated.findings[0].rule_id.as_str(), "can-bus-test.compatibility");
+    assert_eq!(stated.findings[0].danger, Danger::Harm);
+    assert_eq!(stated.rows[0].instance_keys[0], stated.findings[0].instance_key);
 }
 
 #[test]

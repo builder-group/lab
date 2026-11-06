@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-std-12v",
 	"type": "device-limit",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "EN 1648-2:2018 scope, from a public preview",
 		"link": "https://normy.normoff.gov.sk/norma/126666/nahlad",

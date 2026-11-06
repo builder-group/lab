@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-alt-02",
 	"type": "alternator-direct",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "VW Crafter body builder guide p.108, and the BMS manual",
 		"link": "https://umbauportal.volkswagen-nutzfahrzeuge.ch/download/Technische%20Informationen/Aufbaurichtlinien/Crafter/Aufbaurichtlinie-Crafter-DE-48-2024.pdf",

@@ -10,6 +10,7 @@ pub mod fluid;
 pub mod graph;
 pub mod materials;
 pub mod modules;
+pub mod ranking;
 pub mod remedies;
 pub mod stated;
 pub mod structure;
@@ -26,6 +27,7 @@ use electrical::sizing::CircuitSizing;
 use graph::PortGraph;
 use materials::Materials;
 use modules::ModuleOutput;
+pub use ranking::{Danger, FindingRow};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use std::cell::OnceCell;
@@ -36,7 +38,10 @@ use std::collections::BTreeMap;
 pub struct Analysis {
     /// Each part's look, so the canvas, the panels and agents share one answer
     pub looks: BTreeMap<PartId, PartLook>,
+    /// Most dangerous first. What's found comes ahead of what couldn't be checked, and that ahead of what's only said.
     pub findings: Vec<Finding>,
+    /// The open findings in that order, with what repeats folded into one row
+    pub rows: Vec<FindingRow>,
     pub suggestions: Vec<Suggestion>,
     pub flows: Flows,
     pub materials: Materials,
@@ -99,6 +104,9 @@ pub struct Finding {
     /// Stable across edits, so a dismissal stays with the same problem
     pub instance_key: String,
     pub severity: Severity,
+    /// What the problem can lead to, from what its rule is about
+    #[serde(default)]
+    pub danger: Danger,
     pub title: String,
     /// One plain sentence, quoting the deciding number when there is one
     pub summary: String,
@@ -157,6 +165,7 @@ impl Finding {
             rule_id: rule.id.clone(),
             instance_key: format!("{}:{about}", rule.id),
             severity,
+            danger: rule.danger.unwrap_or_default(),
             title: if severity == Severity::NotVerified { unverified_title(&rule.wording.title) } else { rule.wording.title.clone() },
             summary,
             working,
@@ -499,14 +508,15 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
         finding.dismissal = project.dismissed.get(&finding.instance_key).cloned();
         finding.is_dismissed = finding.dismissal.as_ref().is_some_and(|dismissal| dismissal.by == Actor::Person || finding.severity != Severity::Error);
     }
-    // Within a severity, where to start comes before what follows from it
-    findings.sort_by(|a, b| a.severity.cmp(&b.severity).then_with(|| a.consequence_of.is_some().cmp(&b.consequence_of.is_some())).then_with(|| a.instance_key.cmp(&b.instance_key)));
+    ranking::sort_by_danger(&mut findings);
+    let rows = ranking::rows_of(&cx, &findings);
 
     let fix_parts = remedies::fix_parts(&cx, findings.iter().flat_map(|finding| finding.fix.iter().chain(&finding.choices)).chain(output.suggestions.iter().filter_map(|suggestion| suggestion.fix.as_ref())));
 
     return Analysis {
         looks: project.parts.iter().map(|(id, part)| (id.clone(), part.definition.look())).collect(),
         findings,
+        rows,
         suggestions: output.suggestions,
         flows: output.results.flows,
         materials,
