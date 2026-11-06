@@ -1,7 +1,8 @@
 import { createState } from 'feature-state';
 import type { TCore } from '@/environment/core';
 import type { TCatalogEntry } from '@/modules/catalog/catalog-search';
-import { addFromCatalogCommands, catalogPartKey, listedPartOf, originOf, pinnedDefinition } from '@/modules/project';
+import { freeKey } from '@/modules/parts/parts-model';
+import { addFromCatalogCommands, catalogPartKey, listedPartOf, originOf, pinnedDefinition, type TOwnPartStart } from '@/modules/project';
 import type { TPartDrag } from '@/modules/shell';
 import { noteRecent, portToTake } from './add-parts';
 import { screenToWorld, type TPoint } from './camera';
@@ -126,6 +127,12 @@ export class AddCx {
 		if (isGoingOn) {
 			this.open({ kind: 'rail' }, true);
 		}
+	}
+
+	/** A part of a person's own: their name for it, with what it connects with from what it starts from. It goes where any part would. */
+	pickOwn(name: string, start: TOwnPartStart): void {
+		const part: TCore.PartDefinition = { ...start.part, id: freeKey(this.cx.project.$document.value.parts, name), name };
+		this.pick({ pack: start.pack, part });
 	}
 
 	/** Adds to the parts list without placing it */

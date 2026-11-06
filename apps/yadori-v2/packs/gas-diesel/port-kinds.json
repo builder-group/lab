@@ -130,7 +130,8 @@
 			"name": "Protection"
 		},
 		"ratedCurrent": {
-			"name": "Rated current"
+			"name": "Rated current",
+			"statedIn": "A"
 		},
 		"ratedPower": {
 			"name": "Rated power"

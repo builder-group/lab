@@ -134,7 +134,7 @@ test.describe('the add panel', () => {
 		await start(page);
 		await page.getByTestId('empty-add').click();
 		await expect(page.getByTestId('add-search')).toBeFocused();
-		await expect(page.getByTestId('add-shelf').first()).toContainText('Cables and hoses');
+		await expect(page.getByTestId('add-shelf').first()).toContainText('Battery');
 		expect(await page.getByTestId('add-shelf').nth(3).locator('img').count()).toBe(1);
 		await page.keyboard.press('Escape');
 		await expect(page.getByTestId('add-panel')).toHaveCount(0);
@@ -286,12 +286,58 @@ test.describe('the add panel', () => {
 		expect(await page.evaluate((part) => window.__yadori.document().parts[part]?.extraQuantity, id)).toBe(2);
 	});
 
-	test('should say how to ask an agent when nothing matches, or add a plain box', async ({ page }) => {
+	test('should offer a part of their own when nothing matches, that can be wired, or an agent, or a plain box', async ({ page }) => {
 		await start(page);
-		await searchToAdd(page, 'Whale Gulper 220');
-		await expect(page.getByTestId('catalog-empty')).toContainText('Not in the Catalog yet');
+		await searchToAdd(page, 'zzz none');
+		await expect(page.getByTestId('add-result')).toHaveCount(0);
+		await expect(page.getByTestId('add-own')).toContainText('What does it connect with?');
+		await expect(page.getByTestId('catalog-add-by-hand')).toContainText('zzz none');
+		await page.getByText('Have a product link?').click();
+		await expect(page.getByTestId('catalog-prompt')).toContainText('Add zzz none to my Yadori catalog');
+		await page.getByTestId('add-own-start').filter({ hasText: 'DC load' }).click();
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		const placed = await documentOf(page);
+		const [part] = Object.values(placed.parts);
+		expect(part?.definition.name).toBe('zzz none');
+		expect(part?.definition.ports?.map((port) => port.name)).toEqual(['+', '-']);
+		await expect(page.getByTestId('stated-fact').filter({ hasText: 'Rated current' })).toBeVisible();
+		await page.getByTestId('stated-fact-input').fill('4.5');
+		await page.keyboard.press('Enter');
+		const stated = await documentOf(page);
+		expect(Object.values(stated.parts)[0]?.definition.behaviours?.[0]?.facts?.['ratedCurrent']?.value).toBe(4.5);
+	});
+
+	test('should let a plain box say what it connects with, and then wire', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'my lamp');
 		await page.getByTestId('catalog-add-by-hand').click();
-		expect(await page.evaluate(() => window.__yadori.document().parts['whale-gulper-220']?.definition.name)).toBe('Whale Gulper 220');
+		const listed = Object.keys((await documentOf(page)).parts)[0] as string;
+		await page.keyboard.press('Escape');
+		await page.evaluate(([partId]) => {
+			const hook = window.__yadori;
+			hook.run('placement.add', { id: 'lamp', canvasId: hook.document().canvases[0]?.id, partId, x: 200, y: 200 });
+			window.__yadoriCanvas.select([{ kind: 'placement', id: 'lamp' }]);
+		}, [listed]);
+		await expect(page.getByTestId('nothing-to-connect')).toBeVisible();
+		await page.getByTestId('own-part-start').filter({ hasText: 'DC load' }).click();
+		await expect(page.getByTestId('nothing-to-connect')).toHaveCount(0);
+		const after = (await documentOf(page)).parts[listed];
+		expect(after?.definition.name).toBe('my lamp');
+		expect(after?.definition.ports).toHaveLength(2);
+	});
+
+	test('should find everyday loads, and say what is typical where versions are many', async ({ page }) => {
+		await start(page);
+		for (const [word, first] of [['light', /light/i], ['LED', /LED/], ['usb', /USB socket/], ['laptop', /Laptop/]] as const) {
+			await searchToAdd(page, word);
+			await expect(page.getByTestId('add-result').first()).toContainText(first);
+			await page.keyboard.press('Escape');
+		}
+		await page.keyboard.press('a');
+		await openShelf(page, /^Fuse\s*\d/);
+		await expect(page.getByTestId('add-note')).toContainText('Go by the cable it protects');
+		await page.getByTestId('add-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
+		await expect(page.getByTestId('add-note')).toContainText('From 300 A it only stops a short circuit');
 	});
 
 	test('should land a part where a right click was', async ({ page }) => {

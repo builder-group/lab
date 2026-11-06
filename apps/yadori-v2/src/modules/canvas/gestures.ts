@@ -534,7 +534,7 @@ function refusalAt(scene: TScene, world: TPoint, from: TCore.PortRef, roll: TRol
 	}
 	const underId = hitTinyPlacement(scene, world) ?? hitPlacement(scene, world);
 	const under = underId != null && underId !== from.placementId ? scene.placementById.get(underId) : null;
-	return under != null ? { port: null, text: `${under.placement.label ?? under.definition.name} has nothing to connect to.` } : null;
+	return under != null ? { port: null, text: `${under.placement.label ?? under.definition.name} has nothing to connect to. Select it to say what it connects with.` } : null;
 }
 
 export function portFitsRoll(scene: TScene, ref: TCore.PortRef, roll: TRoll): boolean {

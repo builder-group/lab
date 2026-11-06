@@ -147,7 +147,8 @@
 			"name": "Pump type"
 		},
 		"ratedCurrent": {
-			"name": "Rated current"
+			"name": "Rated current",
+			"statedIn": "A"
 		},
 		"ratedPower": {
 			"name": "Rated power"
@@ -317,6 +318,13 @@
 				"trap",
 				"sensor"
 			]
+		}
+	],
+	"ownPartStarts": [
+		{
+			"part": "water-eu/generic-water-part",
+			"label": "Water part",
+			"connects": "in and out"
 		}
 	]
 }

@@ -63,6 +63,20 @@ export const partCommands = [
 		}
 	),
 	defineCommand(
+		'part.startFrom',
+		"Give a part of a person's own what it connects with: the ports, behaviours and drawing of a part to start from. Its name, brand, price and links stay.",
+		z.strictObject({ id: SId, definition: SPartDefinition, origin: SPartOrigin.nullable().default(null) }),
+		(project, { id, definition, origin }) => {
+			const part = requireEntry(project.parts, id, 'Part');
+			const next: TCore.PartDefinition = { ...part.definition, category: part.definition.category ?? definition.category, ports: definition.ports, behaviours: definition.behaviours, art: definition.art, artSvg: definition.artSvg, sources: { ...part.definition.sources, ...definition.sources } };
+			const [isDefinitionOk, definitionErr] = validatePart(next);
+			if (!isDefinitionOk) {
+				throw new CommandFailure('invalid-input', 'The part definition is invalid', definitionErr);
+			}
+			return ok({ ...project, parts: { ...project.parts, [id]: { ...part, definition: next, origin: origin ?? part.origin } } });
+		}
+	),
+	defineCommand(
 		'part.setFact',
 		'State what is known about a part in this project, such as the rating of the fuse actually fitted. A null value makes it unknown again. It changes this part on the list everywhere it is placed.',
 		z.strictObject({ id: SId, behaviour: SId, name: SId, value: SFactValue.nullable(), unit: z.string().nullable().default(null) }),

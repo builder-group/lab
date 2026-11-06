@@ -1,0 +1,74 @@
+{
+	"id": "electrical-eu/reading-light",
+	"name": "Reading light",
+	"brand": null,
+	"model": null,
+	"category": "light",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/reading-light.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 24,
+			"y": 102,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 46,
+			"y": 102,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": null,
+				"ratedCurrent": null,
+				"hasInternalFuse": null
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "A generic part: no product, size or current confirmed",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

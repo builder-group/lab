@@ -402,7 +402,7 @@ A development switch keeps the other way of adding until they've been compared. 
 
 ### Catalog
 
-What the add panel shows. A search also finds the everyday words packs give, such as "main switch". What it says a part is comes first, by its category and those words, so `solar` is a panel before a solar cable, and among equals the most common kind in the results comes first. A name wraps to two lines, and anything cut off in the window says itself in full 250 ms after the pointer rests on it. A part with no size isn't listed beside the same part of known size. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
+What the add panel shows. A search also finds the everyday words packs give, such as "main switch". What it says a part is comes first, by its category and those words, so `solar` is a panel before a solar cable, and among equals the most common kind in the results comes first. A name wraps to two lines, and anything cut off in the window says itself in full 250 ms after the pointer rests on it. A part with no size isn't listed beside the same part of known size. An empty result offers one quiet step: add what was typed as a person's own part by saying what it connects with, from what packs offer, such as `DC load  + and −`. It lands like any part, and can be wired. The agent's prompt to copy is one press further, and so is a plain box with nothing to connect, which stays on the list. A plain box that's selected says it has nothing to connect to yet and offers the same choices. A fact a pack marks as stated, such as a load's rated current, stands as a field near the top of a part's panel while it's unknown.
 
 ## Art guide
 

@@ -1,11 +1,12 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
-import { AskAgent } from '@/modules/catalog/CatalogPanel';
+import { AddPlainBox, AskAgent } from '@/modules/catalog/CatalogPanel';
 import { catalogGroupOf, keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/catalog-search';
 import { formatFactValue } from '@/modules/inspector/format';
 import { PartThumb } from '@/modules/parts/PartThumb';
-import { originOf, portKindsOf, useProjectCx } from '@/modules/project';
+import { TextButton } from '@/modules/inspector/kit';
+import { originOf, ownPartStarts, portKindsOf, useProjectCx } from '@/modules/project';
 import { IconPlus, useShellCx } from '@/modules/shell';
 import { addGroups, CABLES_AND_HOSES, connectsTo, drawnWithShelf, entryKey, kindName, noteFor, partTiles, recentEntries, tileName, tilesOf, type TAddGroup, type TAddTile } from './add-parts';
 import type { TAddOrigin } from './AddCx';
@@ -410,7 +411,11 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 			) : null}
 			{showsEmpty && refused.length === 0 ? (
 				<div className="min-h-0 flex-1 overflow-y-auto">
-					<AskAgent query={query.trim()} />
+					<NotInCatalog
+						fits={fits}
+						isOnWire={wire != null}
+						query={query.trim()}
+					/>
 				</div>
 			) : (
 				<div
@@ -464,6 +469,53 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 					) : null}
 				</div>
 			)}
+		</div>
+	);
+};
+
+/** Nothing found: one quiet step makes it a part they can wire, by saying what it connects with. The agent's way is one press further. */
+const NotInCatalog: React.FC<{ query: string; isOnWire: boolean; fits: (entry: TCatalogEntry) => boolean }> = (props) => {
+	const { query, isOnWire, fits } = props;
+	const cx = useCanvasCx();
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const [isAsking, setIsAsking] = React.useState(false);
+	const starts = ownPartStarts(packs).filter(fits);
+
+	return (
+		<div className="flex flex-col gap-1.5 px-3 py-2" data-testid="add-own">
+			<p className="text-body text-ink">Not in the Catalog yet. Add “{query}” as your own part. What does it connect with?</p>
+			<div className="-mx-1 flex flex-col">
+				{starts.map((start) => (
+					<button
+						className="hover:bg-hover active:bg-press flex min-h-[30px] items-baseline gap-2 rounded-sm px-1 py-1 text-left"
+						data-testid="add-own-start"
+						key={start.part.id}
+						onClick={() => {
+							cx.add.pickOwn(query, start);
+						}}
+						type="button"
+					>
+						<span className="text-ui text-ink shrink-0 font-medium">{start.label}</span>
+						<span className="text-ui text-ink-2 min-w-0">{start.connects}</span>
+					</button>
+				))}
+			</div>
+			<div className="flex flex-col items-start gap-1">
+				<TextButton
+					onClick={() => {
+						setIsAsking(!isAsking);
+					}}
+				>
+					Have a product link?
+				</TextButton>
+			</div>
+			{isAsking ? (
+				<div className="-mx-3">
+					<AskAgent query={query} />
+				</div>
+			) : null}
+			{!isAsking && !isOnWire ? <AddPlainBox query={query} /> : null}
 		</div>
 	);
 };
