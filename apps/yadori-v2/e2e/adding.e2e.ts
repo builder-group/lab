@@ -175,8 +175,7 @@ test.describe('the add panel', () => {
 		await expect(ghost).toHaveCount(0);
 		expect(await canUndoAll(page)).toBe(0);
 
-		await page.keyboard.press('a');
-		await expect(page.getByTestId('add-search')).toHaveValue('lifepo4 12.8v/100ah');
+		await searchToAdd(page, 'lifepo4 12.8v/100ah');
 		await page.keyboard.press('Enter');
 		await page.mouse.move((canvas?.x ?? 0) + 300, (canvas?.y ?? 0) + 300);
 		await page.mouse.down();
@@ -220,19 +219,29 @@ test.describe('the add panel', () => {
 		await expect(page.getByTestId('add-panel')).toHaveCount(0);
 	});
 
-	test('should browse by shelf and family, go back with Backspace, and remember where it was', async ({ page }) => {
+	test('should browse by shelf and family, say where it is, go back with Backspace or a press, and open at the top again', async ({ page }) => {
 		await start(page);
 		await page.keyboard.press('a');
 		await openShelf(page, /^Fuse\s*\d/);
 		await expect(page.getByTestId('add-search')).toBeFocused();
 		await page.getByTestId('add-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
 		await expect(page.getByTestId('add-result').filter({ hasText: '150 A' })).toBeVisible();
+		await expect(page.getByTestId('add-crumbs')).toHaveText(/All parts\s*\/\s*Fuse\s*\/\s*MEGA fuse 32 V/);
 		await page.keyboard.press('Backspace');
 		await expect(page.getByTestId('add-family').first()).toBeVisible();
+		await page.getByTestId('add-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
+		await page.getByTestId('add-top').click();
+		await expect(page.getByTestId('add-crumbs')).toHaveCount(0);
+		await expect(page.getByTestId('add-shelf').first()).toBeVisible();
+
+		await openShelf(page, /^Fuse\s*\d/);
+		await page.getByTestId('add-search').fill('mega');
 		await page.keyboard.press('Escape');
 		await page.keyboard.press('a');
-		await expect(page.getByTestId('add-family').first()).toBeVisible();
-		await expect(page.getByTestId('add-back')).toBeVisible();
+		await expect(page.getByTestId('add-search')).toBeFocused();
+		await expect(page.getByTestId('add-search')).toHaveValue('');
+		await expect(page.getByTestId('add-crumbs')).toHaveCount(0);
+		await expect(page.getByTestId('add-shelf').first()).toBeVisible();
 	});
 
 	test('should walk results with the arrows, and offer what was recent', async ({ page }) => {

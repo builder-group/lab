@@ -342,19 +342,44 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 				/>
 			</div>
 			{title != null && !isSearching ? (
-				<button
-					className="text-ui text-ink hover:bg-hover mx-2 mb-1 flex h-[24px] shrink-0 items-center gap-1 rounded-sm px-1 text-left font-medium"
-					data-testid="add-back"
-					onClick={() => {
-						goTo(path.slice(0, -1));
-					}}
-					type="button"
-				>
-					<svg aria-hidden className="text-ink-2 shrink-0" height={10} viewBox="0 0 10 10" width={10}>
-						<path d="M6.5 1.5 3 5l3.5 3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} />
-					</svg>
-					<span className="min-w-0 truncate">{title}</span>
-				</button>
+				<nav aria-label="Where you are" className="text-ui mx-2 mb-1 flex h-[24px] shrink-0 items-center gap-0.5" data-testid="add-crumbs">
+					<button
+						className="text-ink-2 hover:bg-hover hover:text-ink flex h-[22px] shrink-0 items-center gap-1 rounded-sm px-1"
+						data-testid={family != null ? 'add-top' : 'add-back'}
+						onClick={() => {
+							goTo([]);
+						}}
+						type="button"
+					>
+						<svg aria-hidden className="shrink-0" height={10} viewBox="0 0 10 10" width={10}>
+							<path d="M6.5 1.5 3 5l3.5 3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} />
+						</svg>
+						All parts
+					</button>
+					{family != null && shelf?.type === 'shelf' ? (
+						<>
+							<span aria-hidden className="text-ink-3">
+								/
+							</span>
+							<button
+								className="text-ink-2 hover:bg-hover hover:text-ink h-[22px] shrink-0 rounded-sm px-1"
+								data-testid="add-back"
+								onClick={() => {
+									goTo(path.slice(0, 1));
+								}}
+								type="button"
+							>
+								{shelf.label}
+							</button>
+						</>
+					) : null}
+					<span aria-hidden className="text-ink-3">
+						/
+					</span>
+					<span className="text-ink min-w-0 truncate px-1 font-medium" data-testid="add-here">
+						{title}
+					</span>
+				</nav>
 			) : null}
 			{fromKind != null && !isSearching && path.length === 0 ? (
 				<p className="text-ui text-ink-2 shrink-0 px-3 pb-1" data-testid="add-wire-note">

@@ -346,10 +346,10 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Adding a part
 
-`+` at the top of the rail, or `A`, opens the add panel. Search has focus and everything can be reached from there: arrows walk the results, Enter takes one, Backspace in an empty field goes back up, Esc closes. It opens on what's recent, then shelves with a real drawing on each, first what's drawn with and then the categories, one shelf however many packs bring it. Fuses and the like fold by family, so a tile unfolds into its ratings. A search finds everyday words too and ranks what a thing is first. Parts are tiles with their drawing at about 138 by 64, so a person who knows the product can name it, with their name and key measure beneath.
+`+` at the top of the rail, or `A`, opens the add panel. Search has focus and everything can be reached from there: arrows walk the results, Enter takes one, Backspace in an empty field goes back up, Esc closes. It always opens at the top with an empty search, on what's recent, then shelves with a real drawing on each, first what's drawn with and then the categories, one shelf however many packs bring it. Fuses and the like fold by family, so a tile unfolds into its ratings. Inside a shelf, a line at the top says where you are, `All parts / Fuse / MEGA fuse 32 V`, and each step back is a press. A search finds everyday words too and ranks what a thing is first. Parts are tiles with their drawing at about 138 by 64, so a person who knows the product can name it, with their name and key measure beneath.
 
 - A press or Enter on a part: the panel closes and the part rides the pointer at true size, with its ports and a size chip, until a click places it. Esc cancels. Enter takes it to somewhere free in view, where the arrows walk it and Enter places it.
-- Holding Shift on the click or the Enter goes straight on to the next part. On its own the panel stays closed, as the next thing is usually to connect, and reopening finds the search selected and the list where it was.
+- Holding Shift on the click or the Enter goes straight on to the next part. On its own the panel stays closed, as the next thing is usually to connect. Going on keeps the search selected and the list where it was.
 - Dragging a tile out does the same in one go.
 - A cable or hose comes to hand, and joins the parts list if it's new.
 - The small `+` on a tile, or Cmd+Enter: the part joins the parts list and is not placed.

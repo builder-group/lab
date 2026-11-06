@@ -31,7 +31,8 @@ function snapped(value: number): number {
 
 /**
  * One way to add: a panel that searches and shows real drawings, and a part that follows the pointer at true size until a click
- * places it. It keeps its search and where it was, so adding several takes one key each. Esc cancels whatever is in progress.
+ * places it. It opens at the top with an empty search, so nothing from last time is in the way. Only going on with Shift keeps
+ * the search and where it was, as the next part is likely close by. Esc cancels whatever is in progress.
  */
 export class AddCx {
 	readonly $origin = createState<TAddOrigin | null>(null);
@@ -40,7 +41,7 @@ export class AddCx {
 	readonly $path = createState<string[]>([]);
 	/** The part on the pointer, waiting for a click */
 	readonly $placing = createState<TPartDrag | null>(null);
-	/** Where the list was, so reopening finds it */
+	/** Where the list was, for going on with Shift */
 	private scrollTop = 0;
 	/** Placing goes on to the next part: Shift held on the press or on Enter */
 	private isKeyboardPlacing = false;
@@ -55,7 +56,7 @@ export class AddCx {
 		this.scrollTop = top;
 	}
 
-	open(origin: TAddOrigin): void {
+	open(origin: TAddOrigin, isGoingOn = false): void {
 		this.cancelPlacing();
 		if (origin.kind !== 'wire') {
 			this.cx.putRollDown();
@@ -63,7 +64,7 @@ export class AddCx {
 		if (this.cx.$tool.value !== 'select') {
 			this.cx.setTool('select');
 		}
-		if (origin.kind === 'wire') {
+		if (!isGoingOn) {
 			this.$query.set('');
 			this.$path.set([]);
 			this.scrollTop = 0;
@@ -82,10 +83,8 @@ export class AddCx {
 
 	/** On a shelf from the start, such as what's drawn with */
 	openOn(shelfKey: string): void {
-		this.$query.set('');
-		this.$path.set([shelfKey]);
-		this.scrollTop = 0;
 		this.open({ kind: 'rail' });
+		this.$path.set([shelfKey]);
 	}
 
 	/** Closes it. A connection waiting for a part is let go of. */
@@ -218,7 +217,7 @@ export class AddCx {
 		this.cx.dom.setCursor('default');
 		if (isShift || this.isGoingOn) {
 			this.isGoingOn = false;
-			this.open({ kind: 'rail' });
+			this.open({ kind: 'rail' }, true);
 		}
 	}
 
