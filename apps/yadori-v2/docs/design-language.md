@@ -7,7 +7,6 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 - **Goal:** Figma or Paper with good UX and a little FigJam. Easy and uncluttered, with depth for anyone who wants to read further.
 - **Mood candidates:** drafting table, tool crib, proof room, chalk, hangar.
 - **Mood chosen:** proof room, where a printer checks a white proof on a grey bench with a blue pencil. A drafting table was the first instinct, and it pulls towards blueprint cliches.
-- **Palette:** bench `#EEEEEB`, canvas `#FFFFFF`, panel `#F7F7F5`, ink `#191917`, proof blue `#2B62F0`, line `#DFDFDA`.
 - **Type:** the system font for interface and reading, and the system mono for every number and unit, so it reads as a Mac app and works offline.
 - **Direction:** quiet grey tools around a white canvas with millimetre rulers. Colour belongs to connections and rolls, so the drawing is the loudest thing on screen. The fun comes from rolls and motion, not decoration.
 
@@ -17,7 +16,7 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 | --- | --- | --- |
 | A Proof | Quiet tool grey, white canvas, rulers, flat parts | Chosen |
 | B Toybox | Stickers, hard shadows, fat lines, big rolls | Fun, but loud over hundreds of parts and far from the Paper look. Its rolls and motion carry over into A. |
-| C Night bench | Dark, mono, thin lines, numbers on every part | Reads as an expert instrument and hides the drawings. A dark theme can come later from the same token names. |
+| C Night bench | Dark, mono, thin lines, numbers on every part | Reads as an expert instrument and hides the drawings. Dark now comes from the same token names, in every theme. |
 
 ## Principles
 
@@ -32,22 +31,39 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 
 ### Colour
 
+Values for the default theme, Native Mac, in light. See [Themes](#themes) for the other two and for dark.
+
 | Token | Value | Use |
 | --- | --- | --- |
 | `--color-canvas` | `#FFFFFF` | Canvas, table, Guide |
-| `--color-bench` | `#EEEEEB` | Title bar, tool rail |
-| `--color-panel` | `#F7F7F5` | Left and right panels |
-| `--color-control` | `#FDFDFC` | Raised control faces, popovers |
-| `--color-line` / `--color-line-strong` | `#DFDFDA` / `#C9C9C3` | Hairlines / frames and control outlines |
-| `--color-ink` / `-2` / `-3` | `#191917` / `#5C5C57` / `#7D7D77` | Text. Ink 3 is only for rulers, placeholders and disabled text. |
-| `--color-accent` / `-strong` / `-tint` | `#FFCC00` / `#A67C00` / `#FFF3BF` | Filled controls and focus / accent as text / selected row. Never a status or a kind. |
-| `--color-selection` / `-halo` | `#D69E00` / yellow at 34% | What marks a selected thing on the canvas: a ring with a soft halo, so it holds against brass and white alike. |
-| `--color-guide` | `#E0452F` | Alignment guides and spacing marks |
-| `--color-error` | `#CF2E1C` | Error dot |
-| `--color-warning` | `#A86F00` | Warning square |
-| `--color-ok` | `#2A7F4B` | Only the agent-connected dot. Never a safety verdict. |
+| `--color-bench` | `#F3F3F2` | Title bar, rulers |
+| `--color-sidebar` / `--color-window` | grey at 80% / `#DFDFDE` | The translucent sidebar, and what shows through it |
+| `--color-panel` | `#F7F7F6` | Right panels |
+| `--color-control` | `#FFFFFF` | Raised control faces, popovers |
+| `--color-line` / `--color-line-strong` | black at 10% / 20% | Hairlines / frames and control outlines |
+| `--color-ink` / `-2` / `-3` | `#1D1D1F` / `#4F4F53` / `#656569` | Text. Ink 3 is for rulers, placeholders, quiet numbers and disabled text, and still meets AA. |
+| `--color-accent` / `-strong` / `-tint` | `#FFCC00` / `#8A6600` / `#FFF6D1` | Filled controls / accent as text, focus ring, hover and marquee lines / selected row. Never a status or a kind. |
+| `--color-selection` / `-casing` / `-halo` | `#FFCC00` / `#1D1D1F` / yellow at 42% | What marks a selected thing on the canvas: see below. |
+| `--color-guide` | `#C2188B` | Alignment guides and spacing marks |
+| `--color-error` | `#D70015` | Error dot |
+| `--color-warning` | `#B25000` | Warning square |
+| `--color-ok` | `#248A3D` | Only the agent-connected dot. Never a safety verdict. |
 
-Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring.
+Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. Part drawings, severity, guides and connection kinds are the same in every theme, and change only between light and dark.
+
+**Selection on any colour.** A selected part has a ring standing 2 px off it, and a selected connection a band under its line, with the line drawn again on top so its kind still reads. Both are a core stroke on a casing, with a soft halo. Yellow alone can't work: on the brass of a stud or fitting it is about 1.3:1. The core and casing differ by at least 9:1 in every theme, so whatever lies under them, one of the two stands at least 3:1 off it. A square or round handle on a selection uses the same two colours.
+
+### Themes
+
+Three themes, each in light and dark, set on the root as `data-theme` and `data-scheme`. Native Mac is the default. A development-only switch at the foot of the sidebar, marked `Dev`, offers them for the owner to judge, and a release build shows none of it.
+
+| Theme | Character | Accent | Selection, light / dark |
+| --- | --- | --- | --- |
+| Native Mac | Grey materials and the system colours of macOS, like Photos and Finder | Yellow `#FFCC00`, `#FFD60A` in dark. A selected row in dark is neutral grey, as yellow over dark grey turns olive. | Yellow on near-black |
+| Grounded natural | Limestone canvas, lichen sidebar, forest black in dark | Moss `#56702F`, `#A9C46C` in dark | Pale moss on dark moss |
+| Neutral quiet | True greys, with colour only for what means something | Ink | An outline: white between two ink lines, and the reverse in dark |
+
+Text meets AA on every surface it sits on, and wires, ports, check marks, the dashed box and focus rings meet 3:1, in all six. `theme-contrast.test.ts` holds them to it and fails on a colour written anywhere but the tokens. Two things stay under 3:1 on purpose: hairlines and frame outlines, which are structure and carry a label where they mean something, and a mark on something that only follows from a fault, which is quiet at 40% so the fault's own mark stands out.
 
 ### Connection kinds come from packs
 
@@ -55,10 +71,9 @@ A pack gives each kind `{ id, name, hue | neutral, pattern, icon }`. The app der
 
 | Derived | Formula |
 | --- | --- |
-| Line | `oklch(0.56 0.15 hue)`, chroma reduced until in gamut |
-| Tint | `oklch(0.955 0.025 hue)` |
-| Ink on tint | `oklch(0.40 0.11 hue)` |
-| Neutral kind | `#292929` for a dark line such as a negative, `#747474` for a mid one |
+| Line | `oklch(0.56 0.15 hue)` in light, `oklch(0.68 0.15 hue)` in dark, chroma reduced until in gamut |
+| Tint | `oklch(0.955 0.025 hue)` in light, `oklch(0.32 0.05 hue)` in dark |
+| Neutral kind | `#292929` for a dark line such as a negative, `#747474` for a mid one, and `#E4E4E6` and `#A0A0A4` in dark |
 
 `pattern` is one of `solid`, `dash`, `hollow` or `multi`. Hollow is a thick line with a white bore, for things that flow through a hose. Dash is for signals. Multi stripes a cable's conductor colours, so a two-core cable reads as one connection. Colour is never the only signal: pattern, icon and port name carry the same fact.
 
@@ -270,7 +285,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 | Action | Feedback |
 | --- | --- |
-| Hover a port | Grows from 8 to 9 px, name in a tooltip |
+| Hover a port | Grows from 8 to 9 px, name in a tooltip. A port keeps a keyline in the canvas colour, so it reads on any drawing. |
 | Drag starts on a port | Others dim in 90 ms, compatible stay lit |
 | Snap to a port | Halo of the kind's tint, settle, optional tick, off by default and set in the shortcuts list |
 | Roll draws | Roll spins, length ticks, ring empties |

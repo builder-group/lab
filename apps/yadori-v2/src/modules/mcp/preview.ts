@@ -49,7 +49,7 @@ async function rasterize(svg: string, width: number): Promise<{ data: string; wi
 }
 
 function backgroundOf(root: Element): string {
-	return root.getAttribute('data-preview-background') ?? '#ffffff';
+	return root.getAttribute('data-preview-background') ?? canvasToken();
 }
 
 /** Clones the canvas with its styles written out, as an image has no stylesheet, and frames the world without the camera */
@@ -140,5 +140,9 @@ function canvasBackground(shown: Element): string {
 		}
 		element = element.parentElement;
 	}
-	return '#ffffff';
+	return canvasToken();
+}
+
+function canvasToken(): string {
+	return getComputedStyle(document.documentElement).getPropertyValue('--color-canvas');
 }

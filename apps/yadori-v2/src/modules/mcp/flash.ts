@@ -6,7 +6,7 @@ const WORLD_SELECTOR = '[data-testid="canvas-world"]';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
 const FLASH_MS = 1100;
 const REDUCED_MOTION_HOLD_MS = 700;
-const FLASH_COLOR = 'var(--color-accent, #2b62f0)';
+const FLASH_COLOR = 'var(--color-accent-strong)';
 const MAX_FLASHED = 64;
 
 /**

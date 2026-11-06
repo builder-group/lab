@@ -251,7 +251,7 @@ test.describe('the real app with the real packs', () => {
 			const [id] = Object.entries(window.__yadori.document().runs).find(([, run]) => run.materialId === material) ?? [];
 			return window.__yadoriCanvas.$scene.value?.runById.get(id as string)?.look.color;
 		}, ROLLED);
-		expect(positive).toContain('oklch(0.56 0.15 28)');
+		expect(positive).toBe('oklch(var(--kind-line-l) var(--kind-line-c) 28)');
 
 		// Roll out far enough for one 10 m roll to run out: 6 m twice
 		await page.evaluate((part) => {

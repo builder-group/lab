@@ -166,7 +166,7 @@ export const SimulateValues: React.FC = () => {
 				}
 				return [
 					<div
-						className="bg-error text-micro absolute top-0 left-0 rounded-xs px-1 font-medium [color:white]"
+						className="bg-error text-on-error text-micro absolute top-0 left-0 rounded-xs px-1 font-medium"
 						data-testid="device-state"
 						key={`${device.placementId}-${device.behaviourType}`}
 						style={{ transform: `translate(${item.placement.x * camera.zoom + camera.x}px, ${item.placement.y * camera.zoom + camera.y}px)` }}

@@ -7,6 +7,7 @@ import { partShape, placementPoint, shapeScale } from './geometry';
 import { frameHandles } from './gestures';
 import { materialPortKinds, portLook } from './looks';
 import { routePath } from './routes';
+import { RunLines } from './RunLines';
 import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, PORT_MIN_PART_PIXELS, portKey, pressBox, TINY_PART_PIXELS, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
 
 const CORNER = 8;
@@ -46,23 +47,22 @@ function scaled(box: TBox, zoom: number): TBox {
 	return { x: box.x * zoom, y: box.y * zoom, width: box.width * zoom, height: box.height * zoom };
 }
 
-/** A part's selection: a ring with a soft halo, so it holds against any colour in a drawing */
+/** How far a selection ring stands off the part, so the part's own edge stays in view */
+const RING_GAP = 2;
+
+/**
+ * A part's selection: a core stroke on a casing of the opposite lightness, with a soft halo. The two strokes differ by 9:1 in
+ * every theme, so whatever colour lies under the ring, brass included, one of them stands 3:1 off it.
+ */
 const Ring: React.FC<{ box: TBox; isDashed?: boolean; isQuiet?: boolean }> = (props) => {
 	const { box, isDashed = false, isQuiet = false } = props;
+	const ring = { fill: 'none', height: box.height + RING_GAP * 2, rx: RING_GAP, width: box.width + RING_GAP * 2, x: box.x - RING_GAP, y: box.y - RING_GAP };
 
 	return (
 		<>
-			{isQuiet ? null : <rect fill="none" height={box.height + 4} rx={2} stroke="var(--color-selection-halo)" strokeWidth={3} width={box.width + 4} x={box.x - 2} y={box.y - 2} />}
-			<rect
-				fill="none"
-				height={box.height}
-				stroke="var(--color-selection)"
-				strokeDasharray={isDashed ? '4 3' : undefined}
-				strokeWidth={isQuiet ? 1 : 1.5}
-				width={box.width}
-				x={box.x}
-				y={box.y}
-			/>
+			{isQuiet ? null : <rect {...ring} stroke="var(--color-selection-halo)" strokeWidth={7} />}
+			<rect {...ring} data-testid="selection-casing" stroke="var(--color-selection-casing)" strokeWidth={isQuiet ? 2.25 : 3.25} />
+			<rect {...ring} data-testid="selection-core" stroke="var(--color-selection)" strokeDasharray={isDashed ? '4 3' : undefined} strokeWidth={isQuiet ? 1.25 : 2} />
 		</>
 	);
 };
@@ -82,7 +82,7 @@ const FrameTarget: React.FC = () => {
 			fill="var(--color-accent-tint)"
 			fillOpacity={0.35}
 			height={box.height}
-			stroke="var(--color-selection)"
+			stroke="var(--color-accent-strong)"
 			strokeWidth={1}
 			width={box.width}
 			x={box.x}
@@ -151,7 +151,7 @@ const HoverOutline: React.FC = () => {
 			return null;
 		}
 		const screen = scaled(hover.kind === 'placement' ? pressBox(box, zoom) : box, zoom);
-		return <rect fill="none" height={screen.height} stroke="var(--color-selection)" strokeOpacity={0.75} strokeWidth={1} width={screen.width} x={screen.x} y={screen.y} />;
+		return <rect fill="none" height={screen.height} stroke="var(--color-accent-strong)" strokeOpacity={0.75} strokeWidth={1} width={screen.width} x={screen.x} y={screen.y} />;
 	}
 	return null;
 };
@@ -188,7 +188,7 @@ const SelectionMarks: React.FC = () => {
 					return run != null ? <RunMark isHandled={single?.kind === 'run' && gesture == null} key={`run-${ref.id}`} route={draft?.runId === ref.id ? draft.route : run.route} run={run} zoom={zoom} /> : null;
 				}
 				if (ref.kind === 'joint') {
-					return <circle cx={box.x} cy={box.y} fill="none" key={`joint-${ref.id}`} r={6} stroke="var(--color-selection)" strokeWidth={1.5} />;
+					return <circle cx={box.x} cy={box.y} fill="none" key={`joint-${ref.id}`} r={6} stroke="var(--color-accent-strong)" strokeWidth={1.5} />;
 				}
 				return <Ring box={box} isQuiet={isMany || ref.kind === 'frame'} key={`${ref.kind}-${ref.id}`} />;
 			})}
@@ -197,11 +197,11 @@ const SelectionMarks: React.FC = () => {
 			{single?.kind === 'frame' && gesture == null
 				? frameHandles((items[0] as { box: TBox }).box).map((handle) => (
 						<rect
-							fill="var(--color-control)"
+							fill="var(--color-selection)"
 							height={CORNER}
 							key={handle.edge}
 							rx={1.5}
-							stroke="var(--color-selection)"
+							stroke="var(--color-selection-casing)"
 							strokeWidth={1.25}
 							width={CORNER}
 							x={handle.x - CORNER / 2}
@@ -230,26 +230,37 @@ function selectedGroupBox(scene: TScene, selection: TItemRef[]): TBox | null {
 	return { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
 }
 
+/**
+ * A selected connection: the same core and casing as a part's ring, wide enough to show either side of the line at any zoom,
+ * with the line itself drawn again on top so its kind stays readable.
+ */
 const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandled: boolean }> = (props) => {
-	const { route, zoom, isHandled } = props;
+	const { run, route, zoom, isHandled } = props;
+	const d = routePath(route, zoom, 6);
+	const line = Math.max(run.look.pattern === 'hollow' ? 3.5 : 2, (run.width ?? 0) * zoom - 6);
 
 	return (
 		<g>
-			<path d={routePath(route, zoom, 6)} fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={6} />
+			<path d={d} fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 11} />
+			<path d={d} data-testid="selection-casing" fill="none" stroke="var(--color-selection-casing)" strokeLinejoin="round" strokeWidth={line + 4.5} />
+			<path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection)" strokeLinejoin="round" strokeWidth={line + 3.25} />
+			<g style={{ '--z': zoom } as React.CSSProperties} transform={`scale(${zoom})`}>
+				<RunLines d={routePath(route)} run={run} />
+			</g>
 			{isHandled
 				? route.map((point, index) => {
 						const isEnd = index === 0 || index === route.length - 1;
 						return (
 							<rect
-								fill={isEnd ? 'var(--color-selection)' : 'var(--color-control)'}
-								height={isEnd ? 8 : 7}
+								fill="var(--color-selection)"
+								height={isEnd ? 9 : 8}
 								key={`${String(index)}-${String(point.x)}-${String(point.y)}`}
-								rx={isEnd ? 4 : 1.5}
-								stroke="var(--color-selection)"
+								rx={isEnd ? 4.5 : 1.5}
+								stroke="var(--color-selection-casing)"
 								strokeWidth={1.25}
-								width={isEnd ? 8 : 7}
-								x={point.x * zoom - (isEnd ? 4 : 3.5)}
-								y={point.y * zoom - (isEnd ? 4 : 3.5)}
+								width={isEnd ? 9 : 8}
+								x={point.x * zoom - (isEnd ? 4.5 : 4)}
+								y={point.y * zoom - (isEnd ? 4.5 : 4)}
 							/>
 						);
 					})
@@ -331,7 +342,7 @@ const Drafts: React.FC = () => {
 					fill="var(--color-selection-halo)"
 					fillOpacity={0.45}
 					height={marquee.height * zoom}
-					stroke="var(--color-selection)"
+					stroke="var(--color-accent-strong)"
 					strokeWidth={1}
 					width={marquee.width * zoom}
 					x={marquee.x * zoom}
@@ -342,7 +353,7 @@ const Drafts: React.FC = () => {
 				<rect
 					fill="none"
 					height={frameDraft.height * zoom}
-					stroke="var(--color-selection)"
+					stroke="var(--color-accent-strong)"
 					strokeWidth={1.5}
 					width={frameDraft.width * zoom}
 					x={frameDraft.x * zoom}
@@ -499,7 +510,11 @@ const PortDot: React.FC<TPortDotProps> = (props) => {
 			{isDimmed ? (
 				<path d="M-2.5 -2.5 2.5 2.5 M2.5 -2.5 -2.5 2.5" stroke="var(--color-ink-3)" strokeWidth={1.25} />
 			) : (
-				<circle fill={isConnected ? color : 'var(--color-canvas)'} r={radius} stroke={color} strokeWidth={1.5} />
+				<>
+					{/* A keyline in the canvas colour, so a port reads on any drawing it sits on */}
+					<circle fill="var(--color-canvas)" r={radius + 1.75} />
+					<circle fill={isConnected ? color : 'var(--color-canvas)'} r={radius} stroke={color} strokeWidth={1.5} />
+				</>
 			)}
 		</g>
 	);
@@ -524,5 +539,5 @@ const JointSnap: React.FC = () => {
 		return null;
 	}
 
-	return <circle className="canvas-snap-halo" cx={point.x * zoom} cy={point.y * zoom} fill="var(--color-selection-halo)" r={11} stroke="var(--color-selection)" strokeWidth={1} />;
+	return <circle className="canvas-snap-halo" cx={point.x * zoom} cy={point.y * zoom} fill="var(--color-selection-halo)" r={11} stroke="var(--color-accent-strong)" strokeWidth={1} />;
 };
