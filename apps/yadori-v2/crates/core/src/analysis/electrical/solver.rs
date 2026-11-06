@@ -2,7 +2,7 @@
 //! loads iterates only on the right-hand side. The iteration is bounded. A network that doesn't settle answers "not
 //! verified", never a number.
 
-use super::model::{has_side, terminals, wire_resistance, DeviceKind, Model, Polarity};
+use super::model::{has_side, terminals, terminals_as_wired, wire_resistance, DeviceKind, Model, Polarity};
 use super::sizing::SizingData;
 use crate::fact::known;
 use crate::units::{Amps, Milliohms, Watts};
@@ -326,9 +326,9 @@ pub fn output_has_battery(model: &Model, device: usize) -> bool {
     return model.devices.iter().any(|candidate| candidate.kind == DeviceKind::Battery && candidate.ports.iter().any(|&port| model.nets[port] == net));
 }
 
-/// A mains charger: it states what it feeds and has no AC output for its DC side to supply, so it never draws from the battery
-fn draws_nothing(model: &Model, device: usize, entry: &DeviceCurrents) -> bool {
-    return model.devices[device].kind == DeviceKind::InverterCharger && entry.charge.is_some() && !has_side(model, device, "ac-output");
+/// A mains charger has no AC output for its DC side to supply, so it never draws from the battery, whatever it states
+fn draws_nothing(model: &Model, device: usize, _entry: &DeviceCurrents) -> bool {
+    return model.devices[device].kind == DeviceKind::InverterCharger && !has_side(model, device, "ac-output");
 }
 
 pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTreeMap<usize, DeviceCurrents>) -> DesignCurrents {
@@ -354,7 +354,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
             _ => None,
         };
         if let Some(side) = drawing_side {
-            let (hot, cold) = terminals(model, index, side);
+            let (hot, cold) = terminals_as_wired(model, index, side);
             if let (Some(hot), Some(cold)) = (hot, cold) {
                 let (hot, cold) = (model.hard[hot], model.hard[cold]);
                 match entry.ib {
@@ -383,7 +383,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
             _ => None,
         };
         if let Some(side) = feeding_side {
-            let (hot, cold) = terminals(model, index, side);
+            let (hot, cold) = terminals_as_wired(model, index, side);
             if let (Some(hot), Some(cold)) = (hot, cold) {
                 let (hot, cold) = (model.hard[hot], model.hard[cold]);
                 match entry.charge {
@@ -404,7 +404,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
             }
         }
         if device.kind == DeviceKind::SolarPanel {
-            let (hot, cold) = terminals(model, index, None);
+            let (hot, cold) = terminals_as_wired(model, index, None);
             if let (Some(hot), Some(cold)) = (hot, cold) {
                 let (hot, cold) = (model.hard[hot], model.hard[cold]);
                 match (entry.ib, entry.ivd) {

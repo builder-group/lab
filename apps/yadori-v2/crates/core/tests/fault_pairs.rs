@@ -284,3 +284,303 @@ fn a_device_short_of_voltage_at_the_battery_needs_no_length() {
     assert!(says(&analysis_of(&setup, &system(true)), "size-d1", "warning"));
     assert!(says(&analysis_of(&setup, &system(false)), "size-d1", "not-verified"), "above it at the battery, the drop still has to be read");
 }
+
+fn not_connected_ports(analysis: &Value, placement: &str) -> Vec<String> {
+    return analysis["notConnected"].as_array().unwrap().iter().filter(|entry| entry["placementId"] == placement).flat_map(|entry| entry["ports"].as_array().unwrap().iter().map(|port| port["portId"].as_str().unwrap().to_string())).collect();
+}
+
+/// A return still to be drawn is quiet, and the fuse on what is drawn still answers. A cable with no fuse is the same fault
+/// before its return is drawn as after.
+#[test]
+fn a_port_not_connected_yet_is_quiet_and_hides_no_fault_on_what_is() {
+    let setup = setup();
+    let open = checked(&setup, fan_on_fuse("mega-fuse-40a", "electrical-eu/h07v-k-16", false));
+    assert_eq!(not_connected_ports(&open, "fan"), vec!["neg"]);
+    assert!(is_quiet(&open, "size-t3-a"));
+    assert!(!says(&open, "elec-device-voltage", "error"));
+    assert!(!says(&open, "elec-device-voltage", "not-verified"), "a device with a pole free isn't asked about");
+
+    let done = checked(&setup, fan_on_fuse("mega-fuse-40a", "electrical-eu/h07v-k-16", true));
+    assert!(not_connected_ports(&done, "fan").is_empty());
+
+    let wrong_fuse = checked(&setup, fan_on_fuse("mega-fuse-200a", "electrical-eu/h07v-k-1-5", false));
+    assert!(says(&wrong_fuse, "size-t3-a", "error"), "the fault on what is connected still reads");
+
+    let unfused = json!({
+        "parts": { "bat": "electrical-eu/liontron-lx-150", "fan": "electrical-eu/maxxair-maxxfan" },
+        "runs": [{ "a": "bat.b-pos", "b": "fan.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }], "joints": [], "on": ["fan"], "conditions": surface()
+    });
+    assert!(says(&checked(&setup, unfused), "elec-fuse-04", "error"), "no fuse on what's drawn, whatever's still to come");
+}
+
+/// A fuse with one side drawn, a busbar with one stud, a tee with one branch: each needs two, and a spare stud isn't missing
+#[test]
+fn what_only_passes_through_needs_two_ports_and_no_more() {
+    let setup = setup();
+    let system = |stud_count: usize| {
+        let mut runs = vec![json!({ "a": "bat.b-pos", "b": "bp.t1", "cable": "electrical-eu/h07v-k-16", "m": 1 })];
+        if stud_count > 1 {
+            runs.push(json!({ "a": "bp.t2", "b": "f.a", "cable": "electrical-eu/h07v-k-16", "m": 1 }));
+        }
+        return json!({ "parts": { "bat": "electrical-eu/liontron-lx-150", "bp": "electrical-eu/victron-busbar-150a-4p", "f": "electrical-eu/mega-fuse-60a" }, "runs": runs, "joints": [], "on": [], "conditions": surface() });
+    };
+    let one = checked(&setup, system(1));
+    assert_eq!(not_connected_ports(&one, "bp").len(), 3, "{:?}", one["notConnected"]);
+    let two = checked(&setup, system(2));
+    assert!(not_connected_ports(&two, "bp").is_empty(), "two studs in use, and the rest are spares");
+    assert_eq!(not_connected_ports(&two, "f"), vec!["b"], "a fuse needs both its sides");
+}
+
+/// Across domains: a part in a domain nothing analyses is still listed, and water reads the same way
+#[test]
+fn not_connected_reads_the_same_in_every_domain() {
+    let setup = setup();
+    let gas = checked(&setup, json!({ "parts": { "reg": "gas-diesel/lpg-regulator-30-mbar" }, "runs": [], "joints": [], "on": [] }));
+    assert!(!not_connected_ports(&gas, "reg").is_empty());
+    let water = checked(&setup, json!({ "parts": { "t": "water-eu/water-tank-107l" }, "runs": [], "joints": [], "on": [] }));
+    let free = not_connected_ports(&water, "t");
+    assert!(free.contains(&"pickup".to_string()), "{free:?}");
+    assert!(!says(&water, "wat-p-06", "warning"), "{:?}", findings_of(&water, "wat-p-06"));
+}
+
+/// A boiler dropped on the canvas isn't missing its drain valve, and one with its feed drawn is
+#[test]
+fn a_boiler_is_asked_for_its_drain_valve_once_its_feed_is_drawn() {
+    let setup = setup();
+    let lone = checked(&setup, json!({ "parts": { "boil": "gas-diesel/truma-boiler-gas-electric" }, "runs": [], "joints": [], "on": [] }));
+    assert!(is_quiet(&lone, "wat-m-07"), "{:?}", findings_of(&lone, "wat-m-07"));
+    let fed = checked(&setup, json!({
+        "parts": { "p": "water-eu/shurflo-4008-101-e65", "boil": "gas-diesel/truma-boiler-gas-electric" },
+        "runs": [{ "a": "p.out", "b": "boil.cold-in", "cable": "water-eu/barb-hose-10", "m": 1 }], "joints": [], "on": []
+    }));
+    assert!(says(&fed, "wat-m-07", "error"), "{:?}", findings_of(&fed, "wat-m-07"));
+}
+
+fn drain(sink_to: &[[&str; 2]]) -> Value {
+    let runs: Vec<Value> = sink_to.iter().map(|[a, b]| json!({ "a": a, "b": b, "cable": "water-eu/reich-waste-pipe-65160", "m": 1 })).collect();
+    return json!({
+        "parts": { "sink": "water-eu/kitchen-sink", "basin": "water-eu/kitchen-sink", "trap": "water-eu/sink-trap", "tee": "water-eu/reich-uniquick-straight-12", "grey": "water-eu/grey-water-tank", "dump": "water-eu/drain-outlet" },
+        "runs": runs, "joints": [], "on": []
+    });
+}
+
+/// A trap has to be on the way from this fixture to the tank, the right way round
+#[test]
+fn a_trap_is_read_along_the_flow() {
+    let setup = setup();
+    let on_the_way = checked(&setup, drain(&[["sink.waste", "trap.in"], ["trap.out", "grey.in-1"]]));
+    assert!(is_quiet(&on_the_way, "wat-s-09"), "{:?}", findings_of(&on_the_way, "wat-s-09"));
+
+    let none = checked(&setup, drain(&[["sink.waste", "grey.in-1"]]));
+    assert!(says(&none, "wat-s-09", "warning"), "no trap");
+
+    let backwards = checked(&setup, drain(&[["sink.waste", "trap.out"], ["trap.in", "grey.in-1"]]));
+    let found = findings_of(&backwards, "wat-s-09");
+    assert!(!found.is_empty() && found[0]["working"]["method"].as_str().unwrap().contains("against the flow"), "{found:?}");
+
+    // On the tank's way out, it does nothing for the sink
+    let past_the_tank = checked(&setup, drain(&[["sink.waste", "grey.in-1"], ["grey.drain", "trap.in"], ["trap.out", "dump.in"]]));
+    assert!(says(&past_the_tank, "wat-s-09", "warning"), "{:?}", findings_of(&past_the_tank, "wat-s-09"));
+
+    // One fixture's trap doesn't serve another that joins past it
+    let other_branch = checked(&setup, drain(&[["sink.waste", "trap.in"], ["trap.out", "grey.in-1"], ["basin.waste", "grey.in-2"]]));
+    let found = findings_of(&other_branch, "wat-s-09");
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0]["placementIds"], json!(["basin"]));
+}
+
+/// Water leaving by a dump point isn't a fixture draining to a tank
+#[test]
+fn a_tank_emptying_at_a_dump_point_needs_no_trap() {
+    let setup = setup();
+    let system = checked(&setup, drain(&[["sink.waste", "trap.in"], ["trap.out", "grey.in-1"], ["grey.drain", "dump.in"]]));
+    assert!(is_quiet(&system, "wat-s-09"), "{:?}", findings_of(&system, "wat-s-09"));
+}
+
+/// A rise through a part with no height of its own is still a rise, and which way it runs comes from the network
+#[test]
+fn a_drain_is_read_along_its_whole_way() {
+    let setup = setup();
+    let system = |inlet: f64| {
+        let mut project = project_of(&setup, json!({
+            "parts": { "sink": "water-eu/kitchen-sink", "trap": "water-eu/sink-trap", "tee": "water-eu/reich-uniquick-straight-12", "grey": "water-eu/grey-water-tank" },
+            "runs": [{ "a": "sink.waste", "b": "trap.in", "cable": "water-eu/reich-waste-pipe-65160", "m": 0.3 }, { "id": "up-to-tee", "a": "trap.out", "b": "tee.a", "cable": "water-eu/reich-waste-pipe-65160", "m": 1 }, { "id": "on-to-tank", "a": "tee.b", "b": "grey.in-1", "cable": "water-eu/reich-waste-pipe-65160", "m": 1 }],
+            "joints": [], "on": []
+        }));
+        let set_height = |project: &mut Value, part: &str, port: &str, value: f64| {
+            let ports = project["parts"][part]["definition"]["ports"].as_array_mut().unwrap();
+            let port = ports.iter_mut().find(|candidate| candidate["id"] == port).unwrap();
+            port["facts"]["heightAboveReference"] = json!({ "value": value, "unit": "mm", "source": null });
+        };
+        set_height(&mut project, "water-eu/kitchen-sink", "waste", 500.0);
+        set_height(&mut project, "water-eu/sink-trap", "in", 480.0);
+        set_height(&mut project, "water-eu/sink-trap", "out", 480.0);
+        set_height(&mut project, "water-eu/grey-water-tank", "in-1", inlet);
+        return project;
+    };
+    let rises = analysis_of(&setup, &system(600.0));
+    assert!(findings_of(&rises, "wat-p-02").iter().any(|finding| finding["severity"] == "warning" && finding["runIds"] == json!(["on-to-tank"])), "{:?}", findings_of(&rises, "wat-p-02"));
+    let falls = analysis_of(&setup, &system(300.0));
+    assert!(!says(&falls, "wat-p-02", "warning"), "{:?}", findings_of(&falls, "wat-p-02"));
+    assert!(says(&falls, "wat-p-02", "not-verified"), "the tee's own height is still unknown");
+}
+
+/// A solar pole on the chassis through a fuse and a busbar is the same fault as by a cable straight to it
+#[test]
+fn a_solar_pole_on_the_chassis_reads_through_what_is_on_the_way() {
+    let setup = setup();
+    let system = |to_chassis: bool| {
+        let mut runs = vec![
+            json!({ "a": "pv.pos", "b": "f.a", "cable": "electrical-eu/h07v-k-6", "m": 1 }), json!({ "a": "f.b", "b": "mppt.pv-pos", "cable": "electrical-eu/h07v-k-6", "m": 1 }),
+            json!({ "a": "pv.neg", "b": "bus.t1", "cable": "electrical-eu/h07v-k-6", "m": 1 }), json!({ "a": "bus.t2", "b": "mppt.pv-neg", "cable": "electrical-eu/h07v-k-6", "m": 1 })
+        ];
+        if to_chassis {
+            runs.push(json!({ "id": "bond", "a": "bus.t3", "b": "gnd.bolt", "cable": "electrical-eu/h07v-k-6", "m": 1 }));
+        }
+        return json!({ "parts": { "pv": "electrical-eu/solar-panel-200w-24v", "f": "electrical-eu/mega-fuse-60a", "bus": "electrical-eu/victron-busbar-150a-4p", "mppt": "electrical-eu/victron-smartsolar-100-30", "gnd": "electrical-eu/chassis-ground-point" }, "runs": runs, "joints": [], "on": [], "conditions": surface() });
+    };
+    assert!(says(&checked(&setup, system(true)), "elec-pv-05", "warning"));
+    assert!(is_quiet(&checked(&setup, system(false)), "elec-pv-05"));
+}
+
+/// A case earth into a busbar with nothing else on it reaches nothing
+#[test]
+fn an_earth_that_ends_at_a_spare_busbar_is_not_an_earth() {
+    let setup = setup();
+    let system = |to_chassis: bool| {
+        let mut runs = vec![
+            json!({ "a": "f.b", "b": "inv.dc-pos", "cable": "electrical-eu/h07v-k-35", "m": 1 }), json!({ "a": "inv.dc-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-35", "m": 1 }),
+            json!({ "a": "inv.ac-out-l", "b": "ac.in-l", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }), json!({ "a": "inv.pe", "b": "bus.t1", "cable": "electrical-eu/h07v-k-6", "m": 1 })
+        ];
+        if to_chassis {
+            runs.push(json!({ "a": "bus.t2", "b": "gnd.bolt", "cable": "electrical-eu/h07v-k-6", "m": 1 }));
+        }
+        return json!({ "parts": { "bat": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-100a", "inv": "electrical-eu/victron-phoenix-12-800", "bus": "electrical-eu/victron-busbar-150a-4p", "gnd": "electrical-eu/chassis-ground-point", "ac": "electrical-eu/miniature-breaker-16a" }, "runs": runs, "joints": [["bat.b-pos", "f.a"]], "on": [], "conditions": surface() });
+    };
+    assert!(says(&checked(&setup, system(false)), "elec-inv-04", "error"));
+    assert!(is_quiet(&checked(&setup, system(true)), "elec-inv-04"));
+}
+
+/// A larger breaker on another branch of the mains isn't what protects the inverter's input
+#[test]
+fn an_ac_input_is_held_to_the_protection_that_faces_it() {
+    let setup = setup();
+    let system = |near: &str, branch: &str| {
+        json!({
+            "parts": { "inlet": "electrical-eu/shore-inlet-cee-16a", "rcd": "electrical-eu/abb-f202-a-40-30", "near": format!("electrical-eu/{near}"), "other": format!("electrical-eu/{branch}"), "inv": "electrical-eu/victron-multiplus-ii-12-3000-120", "bat": "electrical-eu/liontron-lx-200", "f": "electrical-eu/mega-fuse-400a" },
+            "runs": [
+                { "a": "f.b", "b": "inv.dc-pos", "cable": "electrical-eu/h07v-k-70", "m": 1 }, { "a": "inv.dc-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-70", "m": 1 },
+                { "a": "inlet.l", "b": "rcd.l-in", "cable": "electrical-eu/h07v-k-2-5", "m": 1 }, { "a": "rcd.l-out", "b": "near.in-l", "cable": "electrical-eu/h07v-k-2-5", "m": 1 }, { "a": "near.out-l", "b": "inv.ac-in-l", "cable": "electrical-eu/h07v-k-2-5", "m": 1 },
+                { "a": "rcd.l-out", "b": "other.in-l", "cable": "electrical-eu/h07v-k-2-5", "m": 1 }
+            ],
+            "joints": [["bat.b-pos", "f.a"]], "on": [], "conditions": surface()
+        })
+    };
+    let fault = checked(&setup, system("miniature-breaker-63a", "miniature-breaker-16a"));
+    assert!(says(&fault, "elec-inv-05", "error"), "{:?}", findings_of(&fault, "elec-inv-05"));
+    let right = checked(&setup, system("miniature-breaker-16a", "miniature-breaker-63a"));
+    assert!(is_quiet(&right, "elec-inv-05"), "{:?}", findings_of(&right, "elec-inv-05"));
+}
+
+fn shunt_system(past: &[&str], beside: &[&str]) -> Value {
+    let mut parts = json!({ "bat": "electrical-eu/liontron-lx-200", "f": "electrical-eu/mega-fuse-150a", "bp": "electrical-eu/victron-busbar-150a-4p", "bn": "electrical-eu/victron-busbar-150a-4p", "sh": "electrical-eu/victron-smartshunt-500" });
+    let mut runs = vec![
+        json!({ "a": "f.b", "b": "bp.t1", "cable": "electrical-eu/h07v-k-50", "m": 1 }),
+        json!({ "a": "bat.b-neg", "b": "bn.t1", "cable": "electrical-eu/h07v-k-50", "m": 1 }),
+    ];
+    let mut joints = vec![json!(["bat.b-pos", "f.a"])];
+    let mut stud = 2;
+    for name in beside {
+        parts[name] = json!("electrical-eu/maxxair-maxxfan");
+        runs.push(json!({ "a": format!("bp.t{stud}"), "b": format!("{name}.pos"), "cable": "electrical-eu/h07v-k-1-5", "m": 1 }));
+        runs.push(json!({ "a": format!("{name}.neg"), "b": format!("bn.t{stud}"), "cable": "electrical-eu/h07v-k-1-5", "m": 1 }));
+        stud += 1;
+    }
+    joints.push(json!([format!("bn.t{stud}"), "sh.battery"]));
+    for (index, name) in past.iter().enumerate() {
+        parts[name] = json!("electrical-eu/maxxair-maxxfan");
+        let positive_stud = stud + index;
+        runs.push(json!({ "a": format!("bp.t{}", positive_stud.min(4)), "b": format!("{name}.pos"), "cable": "electrical-eu/h07v-k-1-5", "m": 1 }));
+        runs.push(json!({ "a": format!("{name}.neg"), "b": "sh.load", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }));
+    }
+    return json!({ "parts": parts, "runs": runs, "joints": joints, "on": [], "conditions": surface() });
+}
+
+/// A meter on one branch isn't the bank's, and one load past a bank's meter with more past it is
+#[test]
+fn a_shunt_on_one_branch_is_told_apart_from_the_banks_own() {
+    let setup = setup();
+    let branch = checked(&setup, shunt_system(&["fridge"], &["a", "b"]));
+    assert!(!says(&branch, "elec-mon-01", "warning"), "{:?}", findings_of(&branch, "elec-mon-01"));
+    assert!(says(&branch, "elec-mon-01", "info"), "it's said what it measures");
+
+    let bank = checked(&setup, shunt_system(&["a", "b"], &["fridge"]));
+    let found = findings_of(&bank, "elec-mon-01");
+    assert_eq!(found.iter().filter(|finding| finding["severity"] == "warning").count(), 1, "{found:?}");
+    assert!(found.iter().any(|finding| finding["placementIds"].as_array().unwrap().iter().any(|id| id == "fridge")));
+}
+
+/// Two shunts in line: the one nearer the bank is the bank's, and the one past it is a branch's
+#[test]
+fn a_shunt_behind_another_is_a_branchs_own() {
+    let setup = setup();
+    let system = json!({
+        "parts": { "bat": "electrical-eu/liontron-lx-200", "f": "electrical-eu/mega-fuse-150a", "bp": "electrical-eu/victron-busbar-150a-4p", "main": "electrical-eu/victron-smartshunt-500", "sub": "electrical-eu/victron-smartshunt-500", "bn": "electrical-eu/victron-busbar-150a-4p", "a": "electrical-eu/maxxair-maxxfan", "b": "electrical-eu/maxxair-maxxfan", "c": "electrical-eu/maxxair-maxxfan" },
+        "runs": [
+            { "a": "f.b", "b": "bp.t1", "cable": "electrical-eu/h07v-k-50", "m": 1 },
+            { "a": "main.load", "b": "bn.t1", "cable": "electrical-eu/h07v-k-50", "m": 1 },
+            { "a": "bp.t2", "b": "a.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "a": "a.neg", "b": "bn.t2", "cable": "electrical-eu/h07v-k-1-5", "m": 1 },
+            { "a": "bp.t3", "b": "b.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "a": "b.neg", "b": "bn.t3", "cable": "electrical-eu/h07v-k-1-5", "m": 1 },
+            { "a": "bp.t4", "b": "c.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "a": "c.neg", "b": "sub.load", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "a": "sub.battery", "b": "bn.t4", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }
+        ],
+        "joints": [["bat.b-pos", "f.a"], ["bat.b-neg", "main.battery"]], "on": [], "conditions": surface()
+    });
+    let analysis = checked(&setup, system);
+    assert!(!says(&analysis, "elec-mon-01", "warning"), "{:?}", findings_of(&analysis, "elec-mon-01"));
+}
+
+/// Two batteries opposing each other in series leave a device on them at nothing
+#[test]
+fn a_device_between_two_batteries_opposing_each_other_reads_nothing() {
+    let setup = setup();
+    let system = |first: &str, second: &str| {
+        json!({
+            "parts": { "a": "electrical-eu/victron-agm-deep-cycle-12-110", "b": "electrical-eu/victron-agm-deep-cycle-12-110", "f": "electrical-eu/mega-fuse-60a", "fan": "electrical-eu/maxxair-maxxfan" },
+            "runs": [{ "a": format!("a.{first}"), "b": format!("b.{second}"), "cable": "electrical-eu/h07v-k-16", "m": 0.3 }, { "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "fan.neg", "b": if second == "b-neg" { "b.b-pos" } else { "b.b-neg" }, "cable": "electrical-eu/h07v-k-16", "m": 1 }],
+            "joints": [["a.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
+        })
+    };
+    let opposing = checked(&setup, system("b-neg", "b-neg"));
+    assert!(says(&opposing, "elec-device-voltage", "error"), "{:?}", findings_of(&opposing, "elec-device-voltage"));
+}
+
+fn with_note(setup: &Setup, system: Value, text: &str) -> Value {
+    let mut project = project_of(setup, system);
+    project["notes"]["n1"] = json!({ "canvasId": "canvas-1", "x": 0, "y": 0, "text": text });
+    return analysis_of(setup, &project);
+}
+
+/// A 2S bank of 12 V, 110 Ah batteries on 16 mm², with a note on the board
+fn noted_bank() -> Value {
+    return json!({
+        "parts": { "a": "electrical-eu/victron-agm-deep-cycle-12-110", "b": "electrical-eu/victron-agm-deep-cycle-12-110", "f": "electrical-eu/mega-fuse-60a", "inv": "electrical-eu/victron-orion-24-12-70" },
+        "runs": [{ "a": "a.b-neg", "b": "b.b-pos", "cable": "electrical-eu/h07v-k-16", "m": 0.3 }, { "a": "f.b", "b": "inv.in-pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "inv.common-neg", "b": "b.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 1 }],
+        "joints": [["a.b-pos", "f.a"]], "on": [], "conditions": surface()
+    });
+}
+
+/// A note's figures against the drawing: what differs is asked, what agrees is quiet, and words aren't read
+#[test]
+fn a_note_is_asked_about_when_its_figures_differ_from_the_drawing() {
+    let setup = setup();
+    for text in ["Bank is 48 V", "200 Ah bank", "3 in series", "3S", "1S2P", "35 mm² main cable", "2 AWG feed"] {
+        assert!(says(&with_note(&setup, noted_bank(), text), "elec-note-01", "info"), "`{text}` differs from the drawing");
+    }
+    for text in ["24 V bank", "24V", "Bank 24,0 V", "110 Ah each", "2 in series", "2S", "2S1P", "16 mm2 main", "Fix before winter", "ca. 24 V", "up to < 48 V", "12/48 V", "Kabelbaum 3", "Order 4 from the shop", "3 AWG? ask"] {
+        let analysis = with_note(&setup, noted_bank(), text);
+        assert!(is_quiet(&analysis, "elec-note-01"), "`{text}`: {:?}", findings_of(&analysis, "elec-note-01"));
+    }
+    // A drawing with nothing of that kind has nothing to say against it
+    let no_cable = json!({ "parts": { "bat": "electrical-eu/liontron-lx-150" }, "runs": [], "joints": [], "on": [] });
+    assert!(is_quiet(&with_note(&setup, no_cable, "35 mm² main cable"), "elec-note-01"));
+}

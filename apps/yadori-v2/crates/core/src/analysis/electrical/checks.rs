@@ -611,7 +611,8 @@ fn device_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
                 }
                 continue;
             };
-            if supply == 0.0 {
+            // Both poles on one side of what feeds it: a device on that reads nothing, however it's wired
+            if supply == 0.0 && !(model.wired_ports[hot] && model.wired_ports[cold]) {
                 continue;
             }
             // A range describes the side that's fed
@@ -1173,7 +1174,8 @@ fn unfused_branch(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
             let (Some(hot), Some(cold)) = terminals(model, index, side) else {
                 continue;
             };
-            let is_bare_on_return = from_negative.contains(&model.hard[cold]);
+            // A return not drawn yet is no fuse on it
+            let is_bare_on_return = from_negative.contains(&model.hard[cold]) || !model.wired_ports[cold];
             let is_wired_back = model.nets[cold] == bank.neg_net;
             let is_finding = from_positive.contains(&model.hard[hot]) && if is_negative_only { !is_bare_on_return && is_wired_back } else { is_bare_on_return };
             if is_finding {
@@ -1804,27 +1806,41 @@ fn neutral_earth_link(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
     }
 }
 
-/// A panel's poles and a controller's solar input stay off the chassis
+/// A panel's poles and a controller's solar input stay off the chassis, however many fuses, switches or busbars are on the way
 fn pv_grounded(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
     let is_earth = |port: usize| model.ports[port].polarity == Some(Polarity::Earth) || model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Chassis);
-    for wire in &model.wires {
-        let pv_port = [(wire.a, wire.b), (wire.b, wire.a)].into_iter().find_map(|(port, other)| {
-            let device = model.device_at(port)?;
-            let is_dc_pole = model.ports[port].polarity.is_some_and(|polarity| polarity.is_hot() || polarity.is_return());
-            let is_pv = device.kind == DeviceKind::SolarPanel || (device.kind == DeviceKind::Mppt && model.ports[port].side == Some("input"));
-            return (is_pv && is_dc_pole && is_earth(other)).then_some(device);
-        });
-        let Some(device) = pv_port else {
+    let earth_ports: Vec<usize> = (0..model.ports.len()).filter(|&port| is_earth(port)).collect();
+    let mut said: BTreeSet<usize> = BTreeSet::new();
+    // A panel names it best where it's in the fault, so panels first
+    let mut solar_poles: Vec<(usize, usize)> = Vec::new();
+    for wanted in [DeviceKind::SolarPanel, DeviceKind::Mppt] {
+        for (index, device) in model.devices.iter().enumerate().filter(|(_, device)| device.kind == wanted) {
+            for &port in &device.ports {
+                let is_pole = model.ports[port].polarity.is_some_and(|polarity| polarity.is_hot() || polarity.is_return());
+                if is_pole && (wanted == DeviceKind::SolarPanel || model.ports[port].side == Some("input")) {
+                    solar_poles.push((index, port));
+                }
+            }
+        }
+    }
+    for (index, port) in solar_poles {
+        let net = model.nets[port];
+        if !earth_ports.iter().any(|&earth| model.nets[earth] == net) || !said.insert(net) {
             continue;
-        };
+        }
+        let device = &model.devices[index];
         let working = Working {
-            inputs: vec![WorkingValue::text("part", device.name())],
-            method: "A cable lands one pole of the solar side on the chassis.".to_string(),
+            inputs: vec![WorkingValue::text("part", device.name()), WorkingValue::text("pole", model.ports[port].name)],
+            method: "Following the connections from this pole of the solar side reaches the chassis, whatever is on the way.".to_string(),
             ..Working::default()
         };
         let summary = render(&rule.wording.explanation, &[("device", device.name().to_string())]);
-        output.push(Finding::of_rule(rule, wire.run_id.as_str(), rule.severity, summary, working).on_run(wire.run_id).on_placement(device.placement_id));
+        let on_this_pole = model.devices.iter().filter(|candidate| matches!(candidate.kind, DeviceKind::SolarPanel | DeviceKind::Mppt) && candidate.ports.iter().any(|&other| model.nets[other] == net)).map(|candidate| candidate.placement_id);
+        let mut finding = Finding::of_rule(rule, &format!("{}:{}", device.placement_id, model.ports[port].reference.port_id), rule.severity, summary, working).on_placements(on_this_pole);
+        let runs: BTreeSet<&RunId> = model.path_to_any(port, &earth_ports).into_iter().map(|wire| model.wires[wire].run_id).collect();
+        finding.run_ids = runs.into_iter().cloned().collect();
+        output.push(finding);
     }
 }
 
@@ -1837,15 +1853,36 @@ fn shunt_bypass(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
         // Its sense lead isn't a pole the current passes
         let poles: Vec<usize> = shunt.ports.iter().filter(is_pole).copied().filter(|&port| model.ports[port].polarity.is_some_and(Polarity::is_return) == shunt.ports.iter().filter(is_pole).any(|&other| model.ports[other].polarity.is_some_and(Polarity::is_return))).collect();
         let battery_terminals: BTreeSet<usize> = model.devices.iter().enumerate().filter(|(_, device)| device.kind == DeviceKind::Battery && !is_vehicle_battery(model, device)).flat_map(|(battery, _)| { let (hot, cold) = terminals(model, battery, None); hot.into_iter().chain(cold) }).map(|port| model.hard[port]).collect();
+        let is_on = |device: &&Device, nodes: &BTreeSet<usize>| matches!(device.kind, DeviceKind::Load | DeviceKind::Converter | DeviceKind::InverterCharger | DeviceKind::Mppt) && device.ports.iter().any(|&port| model.ports[port].polarity.is_some_and(|polarity| !polarity.is_ac() && (polarity.is_hot() || polarity.is_return())) && nodes.contains(&model.hard[port]));
         for &pole in &poles {
             let reached = nodes_from(state, pole, is_this_shunt);
             if !reached.iter().any(|node| battery_terminals.contains(node)) {
                 continue;
             }
-            for device in model.devices.iter().filter(|device| matches!(device.kind, DeviceKind::Load | DeviceKind::Converter | DeviceKind::InverterCharger | DeviceKind::Mppt)) {
-                if !device.ports.iter().any(|&port| model.ports[port].polarity.is_some_and(|polarity| !polarity.is_ac() && (polarity.is_hot() || polarity.is_return())) && reached.contains(&model.hard[port])) {
-                    continue;
+            let past: BTreeSet<usize> = poles.iter().filter(|&&other| model.hard[other] != model.hard[pole] && !reached.contains(&model.hard[other])).flat_map(|&other| nodes_from(state, other, is_this_shunt)).collect();
+            let on_battery_side: Vec<&Device> = model.devices.iter().filter(|device| is_on(device, &reached)).collect();
+            let past_it: Vec<&Device> = model.devices.iter().filter(|device| is_on(device, &past)).collect();
+            // Nothing past it yet and nothing wired there: what it will measure isn't drawn, so nothing can be said to go round it
+            if past_it.is_empty() && !poles.iter().any(|&other| !reached.contains(&model.hard[other]) && model.wired_ports[other]) {
+                continue;
+            }
+            // It measures one branch where more stays on the battery's side of it, or where another shunt is nearer the bank.
+            // That's a branch's meter and not the bank's, so going round it is no fault.
+            let is_behind_another_shunt = !nodes_from(state, pole, |candidate| candidate.kind == DeviceKind::Shunt).iter().any(|node| battery_terminals.contains(node));
+            if is_behind_another_shunt || (!past_it.is_empty() && on_battery_side.len() > past_it.len()) {
+                if let Some(wording) = rule.params.get("branchExplanation").and_then(FactValue::as_text) {
+                    let names: Vec<&str> = past_it.iter().map(|device| device.name()).collect();
+                    let working = Working {
+                        inputs: vec![WorkingValue::text("shunt", shunt.name()), WorkingValue::text("what's past it", names.join(", ")), WorkingValue::number("parts on the battery's side of it", on_battery_side.len() as f64, "x")],
+                        method: "Following the connections, more parts stay on the battery's side of this shunt than are past it, or another shunt sits nearer the bank, so it measures a branch.".to_string(),
+                        ..Working::default()
+                    };
+                    let summary = render(wording, &[("shunt", shunt.name().to_string()), ("device", names.join(", "))]);
+                    output.push(Finding::of_rule(rule, &format!("{}:branch", shunt.placement_id), Severity::Info, summary, working).on_placement(shunt.placement_id));
                 }
+                continue;
+            }
+            for device in on_battery_side {
                 let working = Working {
                     inputs: vec![WorkingValue::text("shunt", shunt.name()), WorkingValue::text("device", device.name())],
                     method: "Following the connections from the shunt's battery side reaches this device without passing the shunt.".to_string(),
@@ -3004,8 +3041,10 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                 let (Some(hot), _) = terminals(model, index, Some("ac-input")) else {
                     continue;
                 };
-                let net = model.nets[hot];
-                for candidate in model.devices.iter().filter(|candidate| candidate.kind == DeviceKind::Breaker && candidate.ports.iter().any(|&port| model.nets[port] == net)) {
+                // The protection that faces this input: the first on each way from it, however the mains is laid out, and not what
+                // protects another branch or stands behind this one
+                let short_of_protection = reach_until(state, model.hard[hot], |candidate| candidate.kind.is_protective());
+                for candidate in model.devices.iter().filter(|candidate| candidate.kind.is_protective() && !candidate.ports.iter().all(|&port| short_of_protection.contains(&model.hard[port])) && candidate.ports.iter().any(|&port| short_of_protection.contains(&model.hard[port]))) {
                     let Some(rating) = known::<Amps>(candidate.facts, "rating") else {
                         output.missing_on_placement("a breaker's rating isn't known", candidate.placement_id);
                         continue;
@@ -3315,15 +3354,23 @@ fn required_earth(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
         if !has_mains_port {
             continue;
         }
+        // With no mains connected to it yet, there's no fault for an earth to carry
+        if !device.ports.iter().any(|&port| model.ports[port].polarity.is_some_and(Polarity::is_ac) && model.wired_ports[port]) {
+            continue;
+        }
         let earth: Vec<usize> = device.ports.iter().copied().filter(|&port| model.ports[port].polarity == Some(Polarity::Earth)).collect();
         if earth.is_empty() {
             output.missing_on_placement("this part has no earth port marked", device.placement_id);
             continue;
         }
-        // A second earth stud on the part itself doesn't connect it to anything
+        // A second earth stud on the part itself doesn't connect it to anything, and nor does a cable that ends at a spare busbar:
+        // what's on the way only counts as far as the chassis, or another part's own earth
         let is_connected = earth.iter().any(|&port| {
             let net = model.nets[port];
-            return (0..model.ports.len()).any(|other| !device.ports.contains(&other) && model.nets[other] == net);
+            return (0..model.ports.len()).any(|other| {
+                let reaches = model.device_at(other).is_some_and(|device_there| device_there.kind == DeviceKind::Chassis || (!device_there.kind.is_pass_through() && model.ports[other].polarity == Some(Polarity::Earth)));
+                return !device.ports.contains(&other) && model.nets[other] == net && reaches;
+            });
         });
         if !is_connected {
             let working = Working {
@@ -3507,6 +3554,152 @@ fn material_standard(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
     }
 }
 
+/// What a note on the board states as a figure
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum NoteFigure {
+    Volts(f64),
+    AmpHours(f64),
+    InSeries(u32),
+    InParallel(u32),
+    Area(f64),
+}
+
+impl NoteFigure {
+    fn say(self) -> String {
+        return match self {
+            Self::Volts(value) => format!("{} V", number(value)),
+            Self::AmpHours(value) => format!("{} Ah", number(value)),
+            Self::InSeries(count) => format!("{count} in series"),
+            Self::InParallel(count) => format!("{count} in parallel"),
+            Self::Area(value) => format!("{} mm²", number(value)),
+        };
+    }
+}
+
+/// Areas of the AWG sizes a van's cable comes in
+const AWG_AREAS: [(&str, f64); 12] = [("4/0", 107.0), ("3/0", 85.0), ("2/0", 67.4), ("1/0", 53.5), ("1", 42.4), ("2", 33.6), ("4", 21.2), ("6", 13.3), ("8", 8.37), ("10", 5.26), ("12", 3.31), ("14", 2.08)];
+
+/// The figures a note states with their unit right after them, and only those. It reads no prose: a figure with a sign in front
+/// of it, as in "< 24 V", or one of several, as in "12/24 V", is a limit or a choice and isn't read as a statement.
+fn figures_in_note(text: &str) -> Vec<NoteFigure> {
+    let characters: Vec<char> = text.chars().collect();
+    let mut figures = Vec::new();
+    let mut at = 0;
+    while at < characters.len() {
+        // Straight after another figure's unit, as the 2 in "1S2P", it's a figure of its own
+        let is_after_series = at >= 2 && matches!(characters[at - 1], 'S' | 's') && characters[at - 2].is_ascii_digit();
+        if !characters[at].is_ascii_digit() || (at > 0 && !is_after_series && (characters[at - 1].is_alphanumeric() || characters[at - 1] == '.' || characters[at - 1] == ',')) {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        while at < characters.len() && (characters[at].is_ascii_digit() || ((characters[at] == '.' || characters[at] == ',') && characters.get(at + 1).is_some_and(char::is_ascii_digit))) {
+            at += 1;
+        }
+        let digits: String = characters[start..at].iter().map(|character| if *character == ',' { '.' } else { *character }).collect();
+        let Ok(value) = digits.parse::<f64>() else {
+            continue;
+        };
+        let before = characters[..start].iter().rev().find(|character| !character.is_whitespace()).copied();
+        let is_a_limit_or_choice = matches!(before, Some('<' | '>' | '≤' | '≥' | '~' | '±' | '/' | '-' | '–'));
+        let mut after = at;
+        while after < characters.len() && characters[after] == ' ' {
+            after += 1;
+        }
+        let rest: String = characters[after..].iter().take(12).collect();
+        let rest_lower = rest.to_lowercase();
+        let word_end = rest.find(|character: char| !character.is_alphanumeric() && character != '²').unwrap_or(rest.len());
+        let word = &rest[..word_end];
+        // A unit runs into the next figure in "1S2P"
+        let word = if word.len() > 1 && matches!(word.as_bytes()[0], b'S' | b's') && word.as_bytes()[1].is_ascii_digit() { &word[..1] } else { word };
+        let figure = if rest.starts_with('/') || rest.starts_with('-') || rest.starts_with('–') {
+            None
+        } else if matches!(word, "V" | "VDC" | "VAC" | "Vdc" | "Vac" | "v") {
+            Some(NoteFigure::Volts(value))
+        } else if matches!(word, "Ah" | "AH" | "ah") {
+            Some(NoteFigure::AmpHours(value))
+        } else if rest_lower.starts_with("in series") {
+            Some(NoteFigure::InSeries(value as u32))
+        } else if rest_lower.starts_with("in parallel") {
+            Some(NoteFigure::InParallel(value as u32))
+        } else if matches!(word, "S" | "s") {
+            Some(NoteFigure::InSeries(value as u32))
+        } else if matches!(word, "P" | "p") {
+            Some(NoteFigure::InParallel(value as u32))
+        } else if matches!(word, "mm2" | "mm²" | "qmm") {
+            Some(NoteFigure::Area(value))
+        } else if matches!(word, "AWG" | "awg") {
+            AWG_AREAS.iter().find(|(size, _)| *size == digits).map(|(_, area)| NoteFigure::Area(*area))
+        } else {
+            None
+        };
+        if let Some(figure) = figure.filter(|_| !is_a_limit_or_choice) {
+            figures.push(figure);
+        }
+        // "2S2P" goes on to the next figure straight after the unit
+        if matches!(figure, Some(NoteFigure::InSeries(_))) && word.len() == 1 {
+            at = after + 1;
+        }
+    }
+    return figures;
+}
+
+/// What a note says against what's drawn. It only asks, and only where the drawing has something of that kind to compare, since
+/// the drawing and the note may each be right about something else.
+fn note_figures(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut Output) {
+    let model = &state.model;
+    let mut voltages: Vec<f64> = model.banks.iter().filter_map(|bank| bank.nominal).collect();
+    let mut amp_hours: Vec<f64> = Vec::new();
+    let mut series: Vec<u32> = Vec::new();
+    let mut parallel: Vec<u32> = Vec::new();
+    for bank in &model.banks {
+        series.push(bank.series);
+        parallel.push(bank.strings);
+        let each: Vec<f64> = bank.batteries.iter().filter_map(|&battery| known::<AmpHours>(model.devices[battery].facts, "capacity")).collect();
+        amp_hours.extend(each.iter().copied());
+        if each.len() == bank.batteries.len() && !each.is_empty() {
+            amp_hours.push(each.iter().sum::<f64>() / f64::from(bank.series));
+        }
+    }
+    for device in &model.devices {
+        for name in ["nominalVoltage", "outputNominalVoltage", "outputVoltage", "inputNominalVoltage", "acVoltage", "openCircuitVoltage", "maxPowerVoltage", "maxPvVoltage", "chargeVoltage"] {
+            voltages.extend(device.volts(name));
+        }
+    }
+    let panels: Vec<&Device> = model.devices.iter().filter(|device| device.kind == DeviceKind::SolarPanel).collect();
+    if !panels.is_empty() {
+        let (panels_in_series, strings) = pv_layout(state, &panels);
+        series.push(panels_in_series);
+        parallel.push(strings);
+        voltages.extend(panels.iter().filter_map(|panel| panel.volts("openCircuitVoltage")).map(|voc| voc * f64::from(panels_in_series)));
+    }
+    let areas: Vec<f64> = model.wires.iter().filter_map(|wire| wire.area).collect();
+    let agrees = |figure: NoteFigure| -> Option<bool> {
+        return match figure {
+            // A battery's 12.8 V and 14.4 V are all a 12 V system
+            NoteFigure::Volts(value) => (!voltages.is_empty()).then(|| voltages.iter().any(|voltage| (voltage - value).abs() <= voltage.max(value) * super::model::NOMINAL_TOLERANCE)),
+            NoteFigure::AmpHours(value) => (!amp_hours.is_empty()).then(|| amp_hours.iter().any(|capacity| (capacity - value).abs() <= capacity * 0.05)),
+            NoteFigure::InSeries(count) => (!series.is_empty()).then(|| series.contains(&count)),
+            NoteFigure::InParallel(count) => (!parallel.is_empty()).then(|| parallel.contains(&count)),
+            NoteFigure::Area(value) => (!areas.is_empty()).then(|| areas.iter().any(|area| (area - value).abs() <= area * 0.05)),
+        };
+    };
+    for (id, note) in &cx.project.notes {
+        let differing: Vec<String> = figures_in_note(&note.text).into_iter().filter(|figure| agrees(*figure) == Some(false)).map(NoteFigure::say).collect();
+        if differing.is_empty() {
+            continue;
+        }
+        let figures = differing.join(", ");
+        let working = Working {
+            inputs: vec![WorkingValue::text("note", note.text.as_str()), WorkingValue::text("figures nothing on the drawing has", figures.as_str())],
+            method: "Figures with their unit in a note are compared with the same kind of figure on the drawing. The note's words aren't read, so this is a question and not a fault.".to_string(),
+            ..Working::default()
+        };
+        let summary = render(&rule.wording.explanation, &[("figures", figures), ("note", note.text.clone())]);
+        output.push(Finding::of_rule(rule, id.as_str(), rule.severity, summary, working));
+    }
+}
+
 macro_rules! check {
     ($name:ident, $id:literal, $required:expr, $optional:expr, $run:ident) => {
         static $name: Check = Check { id: $id, required: $required, optional: $optional, run: $run };
@@ -3555,9 +3748,10 @@ check!(MAIN_FUSE, "main-fuse", &[], &[], main_fuse);
 check!(GROUND, "ground-cable", &[], &[], ground_cable);
 check!(NEUTRAL_EARTH, "neutral-earth-link", &[], &[], neutral_earth_link);
 check!(PV_GROUNDED, "pv-grounded", &[], &[], pv_grounded);
-check!(SHUNT_BYPASS, "shunt-bypass", &[], &[], shunt_bypass);
+check!(SHUNT_BYPASS, "shunt-bypass", &[], &["branchExplanation"], shunt_bypass);
 check!(ALTERNATOR_CAPACITY, "alternator-capacity", &[], &[], alternator_capacity);
 check!(RCD_RESIDUAL, "rcd-residual", &["maxMilliamps"], &[], rcd_residual);
+check!(NOTE_FIGURES, "note-figures", &[], &[], note_figures);
 
 pub static CHECK_TYPES: &[&dyn CheckType] = &[
     &super::CableSizingRule,
@@ -3606,4 +3800,5 @@ pub static CHECK_TYPES: &[&dyn CheckType] = &[
     &SHUNT_BYPASS,
     &ALTERNATOR_CAPACITY,
     &RCD_RESIDUAL,
+    &NOTE_FIGURES,
 ];

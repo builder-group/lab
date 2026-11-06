@@ -3,10 +3,11 @@
 
 use super::graph::{Connection, ConnectionVia};
 use super::modules::{self, built_in_finding, check_params, AnalysisModule, BehaviourSpec, CheckType, ModuleOutput, ModuleResults};
-use super::{guide_id_of, AnalysisContext, Finding, NotCovered, Severity, Working, WorkingValue};
+use super::{guide_id_of, AnalysisContext, Finding, NotConnected, NotConnectedPort, NotCovered, Severity, Working, WorkingValue};
 use crate::ids::{DomainId, PlacementId, RunId};
 use crate::project::PortRef;
 use crate::pack::{Domain, PortKind, Rule};
+use crate::part::Port;
 use crate::project::LengthStatus;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -298,6 +299,53 @@ impl CheckType for NotCoveredLine {
     }
 
     fn run(&self, _rule: &Rule, _cx: &AnalysisContext, _results: &ModuleResults, _findings: &mut Vec<Finding>) {}
+}
+
+/// What isn't connected yet, across every domain. A part with nothing on it is listed whole. A part in use lists the terminals
+/// nothing is on yet, by what the module that reads them says makes a terminal. On a part with an analysed side, the ports of a
+/// domain nothing analyses stay out of it, as a data port is usually optional.
+pub fn not_connected(cx: &AnalysisContext) -> Vec<NotConnected> {
+    let mut list = Vec::new();
+    let domain_of = |port: &Port| cx.catalog.port_kind(&port.kind).and_then(|kind| cx.catalog.domain(&kind.domain));
+    let module_of = |port: &Port| domain_of(port).and_then(|domain| domain.analysis.as_deref()).and_then(modules::module);
+    for (placement_id, placement) in &cx.project.placements {
+        let Some(part) = cx.project.parts.get(&placement.part_id) else {
+            continue;
+        };
+        let ports = &part.definition.ports;
+        let is_connected = |port: &Port| !cx.graph.neighbours(&PortRef { placement_id: placement_id.clone(), port_id: port.id.clone() }).is_empty();
+        let role_of = |port: &Port| -> Option<(String, usize)> {
+            return match module_of(port) {
+                Some(module) => module.connection_role(&part.definition.behaviours, port),
+                None => Some((port.id.to_string(), 1)),
+            };
+        };
+        let is_whole_part = !ports.is_empty() && !ports.iter().any(is_connected);
+        let has_analysed_side = ports.iter().any(|port| module_of(port).is_some());
+        let considered: Vec<&Port> = ports.iter().filter(|port| is_whole_part || !has_analysed_side || module_of(port).is_some()).collect();
+        // Ports of one role, in the order the part lists them
+        let mut roles: Vec<(String, usize, Vec<&Port>)> = Vec::new();
+        for &port in &considered {
+            let Some((role, need)) = role_of(port) else {
+                continue;
+            };
+            match roles.iter_mut().find(|(name, _, _)| *name == role) {
+                Some((_, _, members)) => members.push(port),
+                None => roles.push((role, need, vec![port])),
+            }
+        }
+        let mut free: Vec<NotConnectedPort> = Vec::new();
+        for (_, need, members) in roles {
+            let connected = members.iter().filter(|port| is_connected(port)).count();
+            if connected < need.min(members.len()) {
+                free.extend(members.iter().filter(|port| !is_connected(port)).map(|port| NotConnectedPort { port_id: port.id.clone(), name: port.name.clone() }));
+            }
+        }
+        if !free.is_empty() {
+            list.push(NotConnected { placement_id: placement_id.clone(), part_name: part.definition.name.clone(), is_whole_part, ports: free });
+        }
+    }
+    return list;
 }
 
 /// The lines for the domains this project uses, plus those that name no domain

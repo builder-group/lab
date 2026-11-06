@@ -413,6 +413,16 @@ pub fn terminals(model: &Model, device: usize, side: Option<&str>) -> (Option<us
     };
 }
 
+/// The ports through which a device's current really goes in and out: its hot and return, the other way round where it's wired
+/// backwards. A reversed part is its own fault, and nothing else's current should read as if it fed that part.
+pub fn terminals_as_wired(model: &Model, device: usize, side: Option<&str>) -> (Option<usize>, Option<usize>) {
+    let (hot, cold) = terminals(model, device, side);
+    return match (hot, cold) {
+        (Some(hot), Some(cold)) if model.voltage_across(hot, cold).is_some_and(|across| across < -0.01) => (Some(cold), Some(hot)),
+        pair => pair,
+    };
+}
+
 /// The hot and return ports of one system on one side. Ports that state no side count on every side.
 pub fn terminals_of_system(model: &Model, device: usize, side: Option<&str>, is_ac: bool) -> (Option<usize>, Option<usize>) {
     let mut hot = None;
@@ -781,10 +791,12 @@ impl<'a> Model<'a> {
                 let involved_now: Vec<usize> = upper.batteries.iter().chain(&lower.batteries).copied().collect();
                 let is_one_part = involved_now.iter().all(|&battery| std::ptr::eq(self.devices[battery].definition, self.devices[involved_now[0]].definition));
                 let is_model_known_different = !upper.models.is_empty() && !lower.models.is_empty() && upper.models != lower.models;
+                // And the same part, more of it on one side than the other, holds more there, whatever it holds
+                let is_strings_different = is_one_part && upper.strings != lower.strings;
                 if capacities.is_none() && !is_one_part && !is_model_known_different {
                     self.series_unknown.extend(involved_now.iter().copied());
                 }
-                let is_capacity_different = capacities.is_some_and(|(a, b)| (a - b).abs() > 0.05 * a.max(b));
+                let is_capacity_different = is_strings_different || capacities.is_some_and(|(a, b)| (a - b).abs() > 0.05 * a.max(b));
                 // A part with no brand and model stated can't differ by them
                 let is_model_different = !upper.models.is_empty() && !lower.models.is_empty() && upper.models != lower.models;
                 if is_capacity_different || is_model_different {

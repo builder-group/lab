@@ -231,6 +231,20 @@ impl AnalysisModule for Electrical {
         return BEHAVIOURS;
     }
 
+    /// Studs of one polarity on one side are one terminal. What current only passes through needs two, per pole. An optional
+    /// load or starter output is meant to be able to stay free.
+    fn connection_role(&self, behaviours: &[crate::part::Behaviour], port: &crate::part::Port) -> Option<(String, usize)> {
+        let text = |name: &str| crate::fact::text_of(&port.facts, name).unwrap_or("");
+        if matches!(text("side"), "load" | "starter") {
+            return None;
+        }
+        let passes_through = behaviours.iter().any(|behaviour| matches!(behaviour.behaviour_type.as_str(), "fuse" | "breaker" | "rcd" | "switch" | "busbar" | "shunt" | "bms"));
+        if passes_through {
+            return Some((format!("pole {}", text("pole")), 2));
+        }
+        return Some((format!("{} {} {}", port.kind, text("polarity"), text("side")), 1));
+    }
+
     fn run<'a>(&self, cx: &AnalysisContext<'a>, output: &mut ModuleOutput) {
         if !uses_electrical(cx) {
             return;

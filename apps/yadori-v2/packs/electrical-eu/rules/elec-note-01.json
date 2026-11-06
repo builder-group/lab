@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-note-01",
+	"type": "note-figures",
+	"severity": "info",
+	"source": {
+		"title": "Yadori, comparing what a person wrote with what they drew",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "system-voltage"
+	},
+	"wording": {
+		"title": "A note says something the drawing doesn't",
+		"explanation": "A note says {figures}, and nothing on the drawing has that. Is the note or the drawing right? \"{note}\"",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}
