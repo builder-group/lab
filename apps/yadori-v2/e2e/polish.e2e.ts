@@ -68,3 +68,135 @@ test.describe('marks of checks on the canvas', () => {
 		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$camera.value.zoom)).toBeGreaterThan(0.1);
 	});
 });
+
+test.describe('the checks list', () => {
+	test('should gather one rule under one row with a count, opening to the places', async ({ page }) => {
+		await openManyFindings(page);
+		await page.getByTestId('checks-button').click();
+		const errors = page.getByTestId('group-error');
+		const row = errors.getByTestId('check-group-row').filter({ hasText: "The cable can't carry this current" });
+		await expect(row).toHaveCount(1);
+		await expect(row).toContainText('8');
+		await expect(errors.getByTestId('check-row')).toHaveCount(2);
+		await row.click();
+		await expect(errors.getByTestId('check-places').getByTestId('check-row')).toHaveCount(8);
+		await errors.getByTestId('check-places').getByTestId('check-row').first().locator('button').first().click();
+		await expect(errors.getByTestId('check-detail')).toContainText('carries');
+		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value.length)).toBe(1);
+	});
+
+	test('should say what stops the checks once, and keep every check reachable', async ({ page }) => {
+		await openManyFindings(page);
+		await page.getByTestId('checks-button').click();
+		const section = page.getByTestId('group-not-verified');
+		await expect(section.getByTestId('not-verified-note')).toBeVisible();
+		await expect(section).not.toContainText('Not checked:');
+
+		const count = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0);
+		const questions = section.getByTestId('question-row');
+		expect(await questions.count()).toBeLessThan(count / 2);
+		for (let index = 0; index < (await questions.count()); index++) {
+			await questions.nth(index).click();
+		}
+		await expect(section.getByTestId('check-row')).toHaveCount(count);
+	});
+
+	test('should fold rules that describe one problem, with the others under it', async ({ page }) => {
+		await openManyFindings(page);
+		// With a known length and stated conditions, a long thin cable breaks its target and its limit together
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			hook.runAll([
+				{ name: 'project.setConditions', input: { conditions: { installation: { value: 'free-air', unit: null, source: null }, ambient: { value: 30, unit: 'degC', source: null }, circuitsInRoute: { value: 1, unit: null, source: null } } } },
+				{ name: 'run.setMaterial', input: { id: 'w-pump-pos', materialId: 'electrical-eu/h07v-k-25' } },
+				{ name: 'run.setMaterial', input: { id: 'w-fuse-1', materialId: 'electrical-eu/h07v-k-25' } },
+				{ name: 'run.confirmLength', input: { id: 'w-pump-pos', metres: 300 } }
+			]);
+		});
+		const has = await page.evaluate(() => {
+			const rules = window.__yadori.analysis()?.findings.filter((finding) => finding.runIds.includes('w-pump-pos') && finding.guideId === 'voltage-drop' && finding.severity !== 'not-verified').map((finding) => finding.ruleId);
+			return rules ?? [];
+		});
+		expect(has.length).toBeGreaterThan(1);
+		await page.getByTestId('checks-button').click();
+		const groups = page.getByTestId('checks-panel');
+		await expect(groups).toContainText('The voltage drop is above its limit');
+		await expect(groups).not.toContainText('The voltage drop is above its target');
+		await page.evaluate(() => {
+			const finding = window.__yadori.analysis()?.findings.find((one) => one.ruleId.endsWith('size-t2-h') && one.runIds.includes('w-pump-pos'));
+			if (finding != null) {
+				window.__yadoriCanvas.focusFinding(finding);
+			}
+		});
+		await expect(groups.getByTestId('check-also').getByTestId('check-also-row')).toHaveCount(has.length - 1);
+	});
+
+	test('should answer a question in place, with one press, and undo it', async ({ page }) => {
+		await openManyFindings(page);
+		await page.getByTestId('checks-button').click();
+		const before = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0);
+		const conditions = page.getByTestId('question-conditions');
+		await conditions.locator('[data-condition=installation]').click();
+		await page.getByTestId('condition-menu').getByRole('button', { name: 'On a surface' }).click();
+		await conditions.locator('[data-condition=ambient]').click();
+		await page.getByTestId('condition-menu').getByRole('button', { name: '30 °C' }).click();
+		await expect.poll(() => page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0)).toBeLessThan(before);
+		expect(await page.evaluate(() => window.__yadori.document().conditions?.['installation']?.value)).toBe('on-surface');
+
+		// With nothing waiting on them, conditions stay findable at the foot
+		await expect(conditions).toHaveCount(0);
+		await page.getByTestId('conditions-foot').locator('[data-condition=circuitsInRoute]').click();
+		await page.getByTestId('condition-menu').getByRole('button', { name: 'On its own' }).click();
+		expect(await page.evaluate(() => window.__yadori.document().conditions?.['circuitsInRoute']?.value)).toBe(1);
+		await page.evaluate(() => {
+			window.__yadori.undo();
+			window.__yadori.undo();
+			window.__yadori.undo();
+		});
+		expect(await page.evaluate(() => window.__yadori.document().conditions?.['installation'])).toBeUndefined();
+	});
+
+	test('should confirm a length from the list', async ({ page }) => {
+		await openManyFindings(page);
+		await page.getByTestId('checks-button').click();
+		await page.locator('[data-question=length] [data-testid=question-row]').click();
+		const place = page.getByTestId('length-place').first();
+		await place.getByTestId('length-place-input').fill('3');
+		await place.getByTestId('length-place-confirm').click();
+		await expect.poll(() => page.evaluate(() => Object.values(window.__yadori.document().runs).filter((run) => run.length.status === 'confirmed').length)).toBe(1);
+	});
+});
+
+test.describe('conditions on a connection', () => {
+	test('should say what a size rests on, and state it right there for the whole project', async ({ page }) => {
+		await openManyFindings(page);
+		await page.evaluate(() => {
+			window.__yadori.run('run.setMaterial', { id: 'w-inv-pos', materialId: null });
+			window.__yadoriCanvas.focusItems([{ kind: 'run', id: 'w-inv-pos' }]);
+		});
+		const panel = page.getByTestId('selection-panel');
+		await expect(panel.getByTestId('connection-answer')).toContainText('No size fits');
+		const assumed = panel.getByTestId('assumed-conditions');
+		await expect(assumed).toContainText('worst case');
+		await assumed.locator('[data-condition=installation]').click();
+		await page.getByTestId('condition-menu').getByRole('button', { name: 'In free air' }).click();
+		expect(await page.evaluate(() => window.__yadori.document().conditions?.['installation']?.value)).toBe('free-air');
+		await expect(assumed.locator('[data-condition=installation]')).toHaveCount(0);
+		await panel.getByTestId('conditions-toggle').click();
+		await expect(panel.getByTestId('connection-conditions')).toContainText('project');
+	});
+
+	test('should let one connection differ from the project', async ({ page }) => {
+		await openManyFindings(page);
+		await page.evaluate(() => {
+			window.__yadori.run('project.setConditions', { conditions: { ambient: { value: 30, unit: 'degC', source: null } } });
+			window.__yadoriCanvas.focusItems([{ kind: 'run', id: 'w-inv-pos' }]);
+		});
+		const panel = page.getByTestId('selection-panel');
+		await panel.getByTestId('conditions-toggle').click();
+		await panel.getByTestId('connection-conditions').locator('[data-condition=ambient]').click();
+		await page.getByTestId('condition-menu').getByRole('button', { name: '60 °C' }).click();
+		expect(await page.evaluate(() => window.__yadori.document().runs['w-inv-pos']?.conditions?.['ambient']?.value)).toBe(60);
+		expect(await page.evaluate(() => window.__yadori.document().conditions?.['ambient']?.value)).toBe(30);
+	});
+});

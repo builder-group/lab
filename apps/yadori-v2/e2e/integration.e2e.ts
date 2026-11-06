@@ -239,7 +239,7 @@ test.describe('the real app with the real packs', () => {
 		await buildSystem(page);
 		await confirmLengths(page);
 		await page.getByRole('button', { name: 'Checks' }).click();
-		await expect(page.getByTestId('group-error').getByTestId('check-row').first()).toBeVisible();
+		await expect(page.getByTestId('group-error').locator('[data-check-button]').first()).toBeVisible();
 		await shot(page, '04a-checks');
 		const errors = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'error').map((finding) => finding.title));
 		// A battery that asks for an external BMS has none, and nothing isolates it
@@ -248,7 +248,7 @@ test.describe('the real app with the real packs', () => {
 		expect(errors).not.toContain('Different voltages are joined');
 
 		// Follow one: the canvas selects what it's about
-		await page.getByTestId('group-error').getByTestId('check-row').first().click();
+		await page.getByTestId('group-error').locator('[data-check-button]').first().click();
 		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value.length)).toBeGreaterThan(0);
 		await shot(page, '04b-check-followed');
 

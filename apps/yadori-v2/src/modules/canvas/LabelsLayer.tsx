@@ -425,7 +425,9 @@ const RunTags: React.FC = () => {
 	if (scene == null || gesture != null) {
 		return null;
 	}
-	const selected = new Set(selection.filter((ref) => ref.kind === 'run').map((ref) => ref.id));
+	// Tags on many at once would bury the drawing, whatever selected them
+	const selectedRuns = selection.filter((ref) => ref.kind === 'run');
+	const selected = new Set(selectedRuns.length <= 3 ? selectedRuns.map((ref) => ref.id) : []);
 	const isClose = zoom >= 1.5;
 	const view = cx.visibleWorldBox();
 	const runs = scene.runs.filter((run) => selected.has(run.id) || (isClose && boxesTouch(run.box, view)));

@@ -139,7 +139,7 @@ A check marked not verified could not run. It is not a pass.
 export function benchPack(artOverride: Record<string, string> = {}): TCore.Pack {
 	return {
 		manifest: { format: 'yadori.pack/1', id: 'bench', version: '1.0.0', name: 'Bench pack', licence: 'CC-BY-4.0', requires: [] },
-		domains: [{ id: 'bench', name: 'Bench', analysis: null }],
+		domains: [{ id: 'bench', name: 'Bench', analysis: null, conditions: [{ id: 'ambient', name: 'Temperature', unit: 'degC', assumed: null, input: 'number', isProjectWide: false, options: [] }] }],
 		portKinds: [
 			{ id: 'bench-line', name: 'Bench line', domain: 'bench', connectsTo: ['bench-line'] },
 			{ id: 'bench-hose', name: 'Bench hose', domain: 'bench', connectsTo: ['bench-hose'] }

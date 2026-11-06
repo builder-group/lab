@@ -1,44 +1,70 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
-import { findingView, notCoveredList, SEVERITY_LABEL, SEVERITY_ORDER, type TFindingView, type TNotCovered } from '@/modules/inspector/analysis-fields';
+import { findingView, notCoveredList, SEVERITY_LABEL, SEVERITY_ORDER, suggestionView, type TFindingView, type TNotCovered } from '@/modules/inspector/analysis-fields';
+import { ConditionChip, conditionsOf, ProjectConditions, projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { WorkingBlock } from '@/modules/inspector/Explain';
-import { formatWorkingValue } from '@/modules/inspector/format';
+import { formatMetres, formatWorkingValue, parseNumberInput } from '@/modules/inspector/format';
 import { ControlButton, SeverityGlyph, SourceLine, TextButton } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
 import type { TCore } from '@/environment/core';
+import { foldFamilies, gatherQuestions, groupInstances, questionCheckTitle, ruleFamilies, type TCheckGroup, type TCheckInstance, type TQuestion } from './check-groups';
 
 /**
- * The checks, beside the canvas. Quiet, grouped by severity, with the title bar's counts on the chips. A row goes to the
- * problem on the canvas and opens in place, with its working, source and fix.
+ * The checks, beside the canvas. Quiet, with the title bar's counts on the chips. What a check found gathers per rule under
+ * one row with a count, and opens to the places. What couldn't be checked gathers under what stops it, said once, with the
+ * answer right there. A row goes to the problem on the canvas and opens in place, with its working, source and fix.
  */
 export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: string | null } }> = (props) => {
 	const { panel } = props;
 	const project = useProjectCx();
 	const analysis = useFeatureState(project.$analysis);
 	const issues = useFeatureState(project.$analysisIssues);
+	const packs = useFeatureState(project.$catalog);
 
 	const [filter, setFilter] = React.useState<TCore.Severity | null>(null);
 	const [openKey, setOpenKey] = React.useState<string | null>(panel.instanceKey);
 	const [applied, setApplied] = React.useState<string | null>(null);
+	const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
 
-	// A pin or another panel asking for a check opens it here
-	const [seenKey, setSeenKey] = React.useState(panel.instanceKey);
+	const findings = React.useMemo(() => (analysis?.findings ?? []).map(findingView), [analysis]);
+	const open = React.useMemo(() => findings.filter((finding) => !finding.isDismissed), [findings]);
+	const dismissed = findings.filter((finding) => finding.isDismissed);
+	const counts = new Map(SEVERITY_ORDER.map((severity) => [severity, open.filter((finding) => finding.severity === severity).length]));
+
+	// Filtered to one severity, everything of that severity shows on its own
+	const families = React.useMemo(() => ruleFamilies(packs), [packs]);
+	const groups = React.useMemo(() => groupInstances(foldFamilies(open.filter((finding) => finding.severity !== 'not-verified' && (filter == null || finding.severity === filter)), families)), [open, filter, families]);
+	const projectWide = React.useMemo(() => projectWideConditionIds(packs), [packs]);
+	const questions = React.useMemo(() => gatherQuestions(open.filter((finding) => finding.severity === 'not-verified'), projectWide), [open, projectWide]);
+
+	// A pin or another panel asking for a check opens it here, and whatever holds it
+	const [seenKey, setSeenKey] = React.useState<string | null>(null);
 	if (panel.instanceKey !== seenKey) {
 		setSeenKey(panel.instanceKey);
 		setOpenKey(panel.instanceKey);
 		setFilter(null);
+		const holder = holderOf(panel.instanceKey, groups, questions);
+		if (holder != null && !expanded.has(holder)) {
+			setExpanded(new Set([...expanded, holder]));
+		}
 	}
 
-	const findings = React.useMemo(() => (analysis?.findings ?? []).map(findingView), [analysis]);
-	const open = findings.filter((finding) => !finding.isDismissed);
-	const dismissed = findings.filter((finding) => finding.isDismissed);
-	const counts = new Map(SEVERITY_ORDER.map((severity) => [severity, open.filter((finding) => finding.severity === severity).length]));
+	const toggle = (key: string): void => {
+		const next = new Set(expanded);
+		if (next.has(key)) {
+			next.delete(key);
+		} else {
+			next.add(key);
+		}
+		setExpanded(next);
+	};
 
 	const notCovered = notCoveredList(analysis);
-	const shown = SEVERITY_ORDER.filter((severity) => filter == null || filter === severity);
+	const shown = SEVERITY_ORDER.filter((severity) => severity !== 'not-verified' && (filter == null || filter === severity));
+	const asksConditions = questions.some((question) => question.ask === 'conditions');
 
 	const applyFix = (finding: TFindingView): void => {
 		if (finding.fix == null) {
@@ -49,6 +75,14 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 			setApplied(finding.fix.label);
 			setOpenKey(null);
 		}
+	};
+
+	const rowProps: TRowContext = {
+		openKey,
+		onToggleRow: (key) => {
+			setOpenKey(openKey === key ? null : key);
+		},
+		onApplyFix: applyFix
 	};
 
 	return (
@@ -117,8 +151,8 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 					</p>
 				) : null}
 				{shown.map((severity) => {
-					const inGroup = open.filter((finding) => finding.severity === severity);
-					if (!inGroup.length) {
+					const inSeverity = groups.filter((group) => group.severity === severity);
+					if (!inSeverity.length) {
 						return null;
 					}
 					return (
@@ -127,25 +161,54 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 							data-testid={`group-${severity}`}
 							key={severity}
 						>
-							<h3 className="text-label text-ink-2 flex h-[24px] items-center justify-between px-4 font-semibold">
-								{SEVERITY_LABEL[severity]}
-							</h3>
-							{inGroup.map((finding) => (
-								<CheckRow
-									finding={finding}
-									isOpen={openKey === finding.instanceKey}
-									key={finding.instanceKey}
-									onApplyFix={() => {
-										applyFix(finding);
-									}}
-									onToggle={() => {
-										setOpenKey(openKey === finding.instanceKey ? null : finding.instanceKey);
-									}}
-								/>
-							))}
+							<h3 className="text-label text-ink-2 flex h-[24px] items-center justify-between px-4 font-semibold">{SEVERITY_LABEL[severity]}</h3>
+							{inSeverity.map((group) =>
+								group.instances.length === 1 ? (
+									<CheckRow
+										{...rowProps}
+										instance={group.instances[0] as TCheckInstance}
+										key={group.key}
+									/>
+								) : (
+									<GroupRow
+										{...rowProps}
+										group={group}
+										isExpanded={expanded.has(group.key)}
+										key={group.key}
+										onToggle={() => {
+											toggle(group.key);
+										}}
+									/>
+								)
+							)}
 						</section>
 					);
 				})}
+				{questions.length > 0 && (filter == null || filter === 'not-verified') ? (
+					<section
+						className="border-line border-t py-1"
+						data-testid="group-not-verified"
+					>
+						<h3 className="text-label text-ink-2 flex h-[24px] items-center px-4 font-semibold">{SEVERITY_LABEL['not-verified']}</h3>
+						<p
+							className="text-ui text-ink-2 px-4 pb-1.5"
+							data-testid="not-verified-note"
+						>
+							These aren't problems found. Each check is waiting for something only you can tell it, most useful first.
+						</p>
+						{questions.map((question) => (
+							<QuestionRow
+								{...rowProps}
+								isExpanded={expanded.has(question.key)}
+								key={question.key}
+								onToggle={() => {
+									toggle(question.key);
+								}}
+								question={question}
+							/>
+						))}
+					</section>
+				) : null}
 				{dismissed.length > 0 && filter == null ? (
 					<section
 						className="border-line border-t py-1"
@@ -174,13 +237,111 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 				) : null}
 			</div>
 
+			{!asksConditions ? (
+				<ConditionsFoot />
+			) : null}
 			<NotCovered items={notCovered} />
 		</div>
 	);
 };
 
+/** What holds a finding in the list, when it isn't a row of its own */
+function holderOf(instanceKey: string | null, groups: TCheckGroup[], questions: TQuestion[]): string | null {
+	if (instanceKey == null) {
+		return null;
+	}
+	const group = groups.find((one) => one.instances.length > 1 && one.instances.some((instance) => instance.finding.instanceKey === instanceKey || instance.also.some((also) => also.instanceKey === instanceKey)));
+	return group?.key ?? questions.find((question) => question.findings.some((finding) => finding.instanceKey === instanceKey))?.key ?? null;
+}
+
+interface TRowContext {
+	openKey: string | null;
+	onToggleRow: (instanceKey: string) => void;
+	onApplyFix: (finding: TFindingView) => void;
+}
+
+const COUNT_CLASS = 'mono-tabular text-ink-2 text-ui shrink-0';
+
+const Chevron: React.FC<{ isOpen: boolean }> = (props) => (
+	<svg
+		aria-hidden
+		className={cn('text-ink-2 mt-[5px] shrink-0 transition-transform [transition-duration:var(--duration-fast)]', props.isOpen && 'rotate-90')}
+		height={8}
+		viewBox="0 0 8 8"
+		width={8}
+	>
+		<path
+			d="M2.5 1 5.5 4 2.5 7"
+			fill="none"
+			stroke="currentColor"
+			strokeWidth={1.25}
+		/>
+	</svg>
+);
+
+/** One rule's findings under one row. Opening it shows the places. */
+const GroupRow: React.FC<TGroupRowProps> = (props) => {
+	const { group, isExpanded, onToggle, ...context } = props;
+	const { canvas } = usePanels();
+
+	return (
+		<div data-testid="check-group">
+			<button
+				aria-expanded={isExpanded}
+				className={cn('hover:bg-hover flex w-full items-start gap-2 px-4 py-1.5 text-left')}
+				data-check-button
+				data-testid="check-group-row"
+				onClick={() => {
+					if (!isExpanded) {
+						canvas.focusItems(group.instances.flatMap(({ finding }) => [...finding.placementIds.map((id) => ({ kind: 'placement' as const, id })), ...finding.runIds.map((id) => ({ kind: 'run' as const, id }))]));
+					}
+					onToggle();
+				}}
+				onKeyDown={moveAlongRows}
+				type="button"
+			>
+				<span className="mt-[4px] grid w-[10px] shrink-0 place-items-center">
+					<SeverityGlyph severity={group.severity} />
+				</span>
+				<span className="text-ui text-ink min-w-0 flex-1 font-medium">{group.title}</span>
+				<span className={COUNT_CLASS}>{group.instances.length}</span>
+				<Chevron isOpen={isExpanded} />
+			</button>
+			{isExpanded ? (
+				<div data-testid="check-places">
+					{group.instances.map((instance) => (
+						<CheckRow
+							{...context}
+							instance={instance}
+							isPlace
+							key={instance.finding.instanceKey}
+						/>
+					))}
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+interface TGroupRowProps extends TRowContext {
+	group: TCheckGroup;
+	isExpanded: boolean;
+	onToggle: () => void;
+}
+
+function moveAlongRows(event: React.KeyboardEvent<HTMLElement>): void {
+	if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+		return;
+	}
+	event.preventDefault();
+	const buttons = [...window.document.querySelectorAll<HTMLElement>('[data-check-button]')];
+	buttons[buttons.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
+}
+
 const CheckRow: React.FC<TCheckRowProps> = (props) => {
-	const { finding, isOpen, onToggle, onApplyFix } = props;
+	const { instance, isPlace = false, isQuestion = false, openKey, onToggleRow, onApplyFix } = props;
+	const { finding, also } = instance;
+	const isOpen = openKey === finding.instanceKey || also.some((one) => one.instanceKey === openKey);
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const { canvas } = usePanels();
@@ -197,12 +358,13 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 		if (!isOpen) {
 			canvas.focusFinding(finding);
 		}
-		onToggle();
+		onToggleRow(finding.instanceKey);
 	};
 
 	const where = whereOf(document, finding);
 	const deciding = finding.working.deciding;
 	const hasWorking = finding.working.inputs.length > 0 || finding.working.numbers.length > 0 || finding.working.formula != null || finding.working.method !== '' || finding.guideId != null;
+	const title = isQuestion ? questionCheckTitle(finding.title) : finding.title;
 
 	return (
 		<div
@@ -213,30 +375,32 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 		>
 			<button
 				aria-expanded={isOpen}
-				className={cn('flex w-full items-start gap-2 px-4 py-1.5 text-left', !isOpen && 'hover:bg-hover')}
+				className={cn('flex w-full items-start gap-2 py-1.5 pr-4 text-left', isPlace || isQuestion ? 'pl-[34px]' : 'pl-4', !isOpen && 'hover:bg-hover')}
 				data-check-button
 				onClick={onClick}
-				onKeyDown={(event) => {
-					if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
-						return;
-					}
-					event.preventDefault();
-					const buttons = [...window.document.querySelectorAll<HTMLElement>('[data-check-button]')];
-					buttons[buttons.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
-				}}
+				onKeyDown={moveAlongRows}
 				type="button"
 			>
-				<span className="mt-[4px] grid w-[10px] shrink-0 place-items-center">
-					<SeverityGlyph severity={finding.severity} />
-				</span>
+				{isPlace || isQuestion ? null : (
+					<span className="mt-[4px] grid w-[10px] shrink-0 place-items-center">
+						<SeverityGlyph severity={finding.severity} />
+					</span>
+				)}
 				<span className="min-w-0 flex-1">
-					<span className="text-ui text-ink block font-medium">{finding.title}</span>
-					{where != null ? <span className="text-ui text-ink-2 block truncate">{where}</span> : null}
+					{isPlace ? (
+						<span className="text-ui text-ink block truncate">{where ?? finding.title}</span>
+					) : (
+						<>
+							<span className={cn('text-ui text-ink block', !isQuestion && 'font-medium')}>{title}</span>
+							{where != null && !isQuestion ? <span className="text-ui text-ink-2 block truncate">{where}</span> : null}
+						</>
+					)}
 				</span>
+				{isPlace && deciding != null ? <span className={COUNT_CLASS}>{formatWorkingValue(deciding)}</span> : null}
 			</button>
 			{isOpen ? (
 				<div
-					className="flex flex-col gap-2 pr-4 pb-3 pl-[28px]"
+					className={cn('flex flex-col gap-2 pr-4 pb-3', isPlace || isQuestion ? 'pl-[34px]' : 'pl-[28px]')}
 					data-testid="check-detail"
 				>
 					<p className="text-ui text-ink">{finding.summary}</p>
@@ -261,7 +425,9 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 							className="self-start"
 							data-testid="apply-fix"
 							isPrimary
-							onClick={onApplyFix}
+							onClick={() => {
+								onApplyFix(finding);
+							}}
 						>
 							{finding.fix.label}
 						</ControlButton>
@@ -286,20 +452,56 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 							Dismiss
 						</TextButton>
 					</div>
+					{also.length > 0 ? (
+						<div
+							className="border-line mt-1 flex flex-col gap-2 border-t pt-2"
+							data-testid="check-also"
+						>
+							<h4 className="text-ui text-ink-2">The same problem, as other rules say it</h4>
+							{also.map((one) => (
+								<div
+									data-instance-key={one.instanceKey}
+									data-testid="check-also-row"
+									key={one.instanceKey}
+								>
+									<div className="flex items-baseline gap-2">
+										<span className="grid w-[10px] shrink-0 translate-y-[-1px] place-items-center">
+											<SeverityGlyph severity={one.severity} />
+										</span>
+										<span className="text-ui text-ink min-w-0 flex-1">{one.summary !== '' ? one.summary : one.title}</span>
+									</div>
+									<div className="mt-0.5 flex items-center gap-3 pl-[18px]">
+										{one.source != null ? <SourceLine source={one.source} /> : null}
+										<TextButton
+											onClick={() => {
+												project.run('finding.dismiss', { instanceKey: one.instanceKey });
+											}}
+										>
+											Dismiss
+										</TextButton>
+									</div>
+								</div>
+							))}
+						</div>
+					) : null}
 				</div>
 			) : null}
 		</div>
 	);
 };
 
-interface TCheckRowProps {
-	finding: TFindingView;
-	isOpen: boolean;
-	onToggle: () => void;
-	onApplyFix: () => void;
+interface TCheckRowProps extends TRowContext {
+	instance: TCheckInstance;
+	/** Under a row that already says the rule, so it says the place */
+	isPlace?: boolean;
+	/** Under what it waits for, so it says the check */
+	isQuestion?: boolean;
 }
 
 function whereOf(project: TCore.Project, finding: TFindingView): string | null {
+	if (finding.runIds.length + finding.placementIds.length > 1) {
+		return placesText(finding.runIds.length, finding.placementIds.length);
+	}
 	const runId = finding.runIds[0];
 	if (runId != null && project.runs[runId] != null) {
 		return connectionName(project, runId);
@@ -308,6 +510,282 @@ function whereOf(project: TCore.Project, finding: TFindingView): string | null {
 	const names = [...new Set(finding.placementIds.map((id) => placementName(project, id)))];
 	return names.length > 0 ? names.slice(0, 3).join(', ') : null;
 }
+
+function placesText(runs: number, placements: number): string {
+	const parts: string[] = [];
+	if (runs > 0) {
+		parts.push(`${String(runs)} ${runs === 1 ? 'connection' : 'connections'}`);
+	}
+	if (placements > 0) {
+		parts.push(`${String(placements)} ${placements === 1 ? 'part' : 'parts'}`);
+	}
+	return parts.join(', ');
+}
+
+// MARK: - What couldn't be checked
+
+/** What stops some checks, once, with the answer right there when a person can give it. It reads as a question. */
+const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
+	const { question, isExpanded, onToggle, ...context } = props;
+	const project = useProjectCx();
+	const { canvas } = usePanels();
+	const count = question.findings.length;
+	const places = placesText(question.runIds.length, question.placementIds.length);
+
+	return (
+		<div
+			data-question={question.key}
+			data-testid="question"
+		>
+			<button
+				aria-expanded={isExpanded}
+				className="hover:bg-hover flex w-full items-start gap-2 px-4 py-1.5 text-left"
+				data-check-button
+				data-testid="question-row"
+				onClick={() => {
+					if (!isExpanded) {
+						canvas.focusItems([...question.placementIds.map((id) => ({ kind: 'placement' as const, id })), ...question.runIds.map((id) => ({ kind: 'run' as const, id }))]);
+					}
+					onToggle();
+				}}
+				onKeyDown={moveAlongRows}
+				type="button"
+			>
+				<span className="mt-[4px] grid w-[10px] shrink-0 place-items-center">
+					<SeverityGlyph severity="not-verified" />
+				</span>
+				<span className="min-w-0 flex-1">
+					<span className="text-ui text-ink block font-medium">{question.title}</span>
+					<span className="text-ui text-ink-2 block">{`Holds up ${String(count)} ${count === 1 ? 'check' : 'checks'}${places !== '' ? ` on ${places}` : ''}`}</span>
+				</span>
+				<Chevron isOpen={isExpanded} />
+			</button>
+			{question.ask === 'conditions' ? (
+				<div className="flex flex-col gap-1 pr-4 pb-2 pl-[34px]">
+					<span className="text-ui text-ink-2">Assumed until you say:</span>
+					<ProjectConditions testId="question-conditions" />
+				</div>
+			) : null}
+			{isExpanded ? (
+				<div
+					className="flex flex-col pb-2"
+					data-testid="question-detail"
+				>
+					{question.ask === 'length' ? <LengthPlaces runIds={question.runIds} /> : null}
+					{question.ask === 'material' ? <MaterialPlaces runIds={question.runIds} /> : null}
+					{question.ask?.startsWith('condition:') === true ? (
+						<ConditionPlaces
+							conditionId={question.ask.slice('condition:'.length)}
+							runIds={question.runIds}
+						/>
+					) : null}
+					{question.ask == null || question.ask === 'conditions' ? (
+						<PlainPlaces
+							placementIds={question.placementIds}
+							runIds={question.runIds}
+						/>
+					) : null}
+					<h4 className="text-ui text-ink-2 mt-1.5 pr-4 pb-0.5 pl-[34px]">{count === 1 ? 'The check waiting on this' : 'The checks waiting on this'}</h4>
+					{question.findings.map((finding) => (
+						<CheckRow
+							{...context}
+							instance={{ finding, also: [] }}
+							isQuestion
+							key={finding.instanceKey}
+						/>
+					))}
+					{count > 1 ? (
+						<TextButton
+							className="mt-1 self-start pl-[34px]"
+							data-testid="dismiss-all"
+							onClick={() => {
+								project.runAll(question.findings.map((finding) => ({ name: 'finding.dismiss', input: { instanceKey: finding.instanceKey } })));
+							}}
+						>
+							Dismiss all {count}
+						</TextButton>
+					) : null}
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+interface TQuestionRowProps extends TRowContext {
+	question: TQuestion;
+	isExpanded: boolean;
+	onToggle: () => void;
+}
+
+const PLACE_ROW = 'text-ui hover:bg-hover flex min-h-[28px] items-center gap-2 pr-4 pl-[34px]';
+
+/** Goes to the thing on the canvas */
+const PlaceName: React.FC<{ kind: 'run' | 'placement'; id: string }> = (props) => {
+	const { kind, id } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const { canvas } = usePanels();
+	const name = kind === 'run' ? connectionName(document, id) : placementName(document, id);
+
+	return (
+		<button
+			className="text-ink min-w-0 flex-1 truncate text-left"
+			data-testid="question-place"
+			title={name}
+			onClick={() => {
+				canvas.focusItems([{ kind, id }]);
+			}}
+			type="button"
+		>
+			{name}
+		</button>
+	);
+};
+
+const PlainPlaces: React.FC<{ runIds: string[]; placementIds: string[] }> = (props) => (
+	<>
+		{props.runIds.map((id) => (
+			<div className={PLACE_ROW} key={id}>
+				<PlaceName id={id} kind="run" />
+			</div>
+		))}
+		{props.placementIds.map((id) => (
+			<div className={PLACE_ROW} key={id}>
+				<PlaceName id={id} kind="placement" />
+			</div>
+		))}
+	</>
+);
+
+/** Each length one press from confirmed, and one more from typed. Drawn lengths stay estimates until a person says so. */
+const LengthPlaces: React.FC<{ runIds: string[] }> = (props) => {
+	const { runIds } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+
+	return (
+		<>
+			{runIds.map((id) => {
+				const metres = document.runs[id]?.length.metres;
+				return (
+					<div className={PLACE_ROW} data-testid="length-place" key={id}>
+						<PlaceName id={id} kind="run" />
+						<input
+							aria-label="Real length in metres"
+							className="bg-control border-line-strong focus:border-accent-strong mono-tabular text-ui text-ink h-[22px] w-[58px] shrink-0 rounded-sm border px-1 text-right outline-none!"
+							data-testid="length-place-input"
+							defaultValue={metres != null ? String(Number(metres.toFixed(2))) : ''}
+							onKeyDown={(event) => {
+								event.stopPropagation();
+								const value = parseNumberInput(event.currentTarget.value);
+								if (event.key === 'Enter' && value != null) {
+									project.run('run.confirmLength', { id, metres: value });
+								}
+							}}
+							placeholder="m"
+						/>
+						<button
+							aria-label="Confirm this length"
+							className="bg-control border-line-strong text-ink-2 hover:text-ink shadow-control grid size-[22px] shrink-0 place-items-center rounded-sm border"
+							data-testid="length-place-confirm"
+							onClick={(event) => {
+								const input = event.currentTarget.parentElement?.querySelector('input');
+								const value = input != null ? parseNumberInput(input.value) : null;
+								if (value != null) {
+									project.run('run.confirmLength', { id, metres: value });
+								}
+							}}
+							title={metres != null ? `Say ${formatMetres(metres)} is the real length` : 'Say this is the real length'}
+							type="button"
+						>
+							<svg aria-hidden height={10} viewBox="0 0 10 10" width={10}>
+								<path d="M1.5 5.5 4 8l4.5-6" fill="none" stroke="currentColor" strokeWidth={1.4} />
+							</svg>
+						</button>
+					</div>
+				);
+			})}
+		</>
+	);
+};
+
+/** A connection with no material: the suggestion, one press from accepted, and otherwise the place to choose one */
+const MaterialPlaces: React.FC<{ runIds: string[] }> = (props) => {
+	const { runIds } = props;
+	const project = useProjectCx();
+	const analysis = useFeatureState(project.$analysis);
+
+	return (
+		<>
+			{runIds.map((id) => {
+				const suggestion = (analysis?.suggestions ?? []).map(suggestionView).find((one) => one.runId === id && one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
+				return (
+					<div className={PLACE_ROW} data-testid="material-place" key={id}>
+						<PlaceName id={id} kind="run" />
+						{suggestion?.fix != null ? (
+							<ControlButton
+								data-testid="material-place-accept"
+								onClick={() => {
+									project.runAll(suggestion.fix?.commands ?? []);
+								}}
+							>
+								{suggestion.fix.label}
+							</ControlButton>
+						) : null}
+					</div>
+				);
+			})}
+		</>
+	);
+};
+
+/** A condition that differs per connection, stated on each */
+const ConditionPlaces: React.FC<{ conditionId: string; runIds: string[] }> = (props) => {
+	const { conditionId, runIds } = props;
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const document = useFeatureState(project.$document);
+	const condition = conditionsOf(packs).find((one) => one.id === conditionId);
+	if (condition == null) {
+		return <PlainPlaces placementIds={[]} runIds={runIds} />;
+	}
+
+	return (
+		<>
+			{runIds.map((id) => (
+				<div className={PLACE_ROW} key={id}>
+					<PlaceName id={id} kind="run" />
+					<ConditionChip
+						condition={condition}
+						onPick={(value) => {
+							project.run('run.setConditions', { id, conditions: { ...(document.runs[id]?.conditions ?? {}), [conditionId]: { value, unit: condition.unit, source: null } } });
+						}}
+						value={document.runs[id]?.conditions?.[conditionId]?.value}
+					/>
+				</div>
+			))}
+		</>
+	);
+};
+
+/** With nothing waiting on them, conditions stay findable at the foot of the list */
+const ConditionsFoot: React.FC = () => {
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	if (!conditionsOf(packs).some((condition) => condition.isProjectWide)) {
+		return null;
+	}
+
+	return (
+		<section
+			className="border-line mt-4 border-t px-4 py-3"
+			data-testid="conditions-foot"
+		>
+			<h3 className="text-ui text-ink mb-1.5 font-semibold">Conditions for the whole project</h3>
+			<ProjectConditions />
+		</section>
+	);
+};
 
 /** What the checks don't cover and which standard does, then, once, the words about a qualified person */
 const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {

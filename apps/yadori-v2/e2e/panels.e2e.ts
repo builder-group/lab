@@ -192,11 +192,11 @@ test.describe('selection panel', () => {
 	test('should tuck conditions away until asked', async ({ page }) => {
 		await select(page, [{ kind: 'run', id: 'r1' }]);
 		const panel = page.getByTestId('selection-panel');
-		await expect(panel.getByLabel('Condition', { exact: true })).toHaveCount(0);
+		await expect(panel.getByTestId('connection-conditions')).toHaveCount(0);
 		await panel.getByTestId('conditions-toggle').click();
-		await panel.getByLabel('Condition', { exact: true }).fill('ambient');
-		await panel.getByLabel('Value').fill('40');
-		await panel.getByRole('button', { name: 'Add' }).click();
+		await panel.locator('[data-condition=ambient]').click();
+		await page.getByTestId('condition-typed').fill('40');
+		await page.keyboard.press('Enter');
 		expect(await page.evaluate(() => window.__yadori.document().runs['r1']?.conditions?.['ambient']?.value)).toBe(40);
 	});
 
@@ -359,14 +359,21 @@ test.describe('checks list', () => {
 		if (real == null) {
 			throw new Error('No finding');
 		}
+		// It waits on something, so it sits under what it waits on
 		const row = page.locator(`[data-testid="check-row"][data-instance-key="${real}"]`);
-		await row.locator('button').first().click();
+		await page.getByTestId('question').filter({ has: page.getByRole('button') }).first().getByTestId('question-row').click();
+		await page.evaluate((key) => {
+			const finding = window.__yadori.analysis()?.findings.find((one) => one.instanceKey === key);
+			if (finding != null) {
+				window.__yadoriCanvas.focusFinding(finding);
+			}
+		}, real);
 		await row.getByTestId('dismiss').click();
 		const panel = page.getByTestId('checks-panel');
 		await expect(panel.getByTestId('group-dismissed').getByTestId('dismissed-row')).toHaveCount(1);
 		await panel.getByTestId('restore').click();
 		await expect(panel.getByTestId('group-dismissed')).toHaveCount(0);
-		await expect(page.locator(`[data-testid="check-row"][data-instance-key="${real}"]`)).toBeVisible();
+		await expect(panel.getByTestId('group-not-verified')).toBeVisible();
 	});
 
 	test('should end with what is not covered, then say once to have the work checked', async ({ page }) => {
