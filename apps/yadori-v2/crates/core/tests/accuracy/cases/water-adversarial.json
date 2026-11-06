@@ -1,0 +1,1755 @@
+[
+	{
+		"id": "W-A01",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "Worst case exactly at the Combi's limit: 2.4 + 0.4 = 2.8 bar",
+		"source": "Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"facts": {
+						"shutOffPressure": 2.4,
+						"shutOffTolerance": 0.4
+					}
+				},
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "heater-pressure",
+					"why": "'Up to 2.8 bar' includes 2.8",
+					"on": "combi",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A02",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Nominal under the limit, worst case over: 2.5 + 0.4 = 2.9 bar",
+		"source": "Truma Combi (E) installation instructions, re-read; SHURflo 2095-204-112 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"facts": {
+						"shutOffPressure": 2.5,
+						"shutOffTolerance": 0.4
+					}
+				},
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "heater-pressure",
+					"min": "error",
+					"why": "Tolerance must count, or this passes on nominal",
+					"on": "combi",
+					"value": 2.9,
+					"tol": 0.05
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A03",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "TK7 and a reducer at 1.0 bar on a Therme",
+		"source": "Truma Therme installation instructions",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"red": {
+					"use": "valve",
+					"facts": {
+						"valveType": "reducer",
+						"outletPressure": 1.0
+					}
+				},
+				"tee": "tee",
+				"therme": "therme",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"red.in",
+					"hose10",
+					0.5
+				],
+				[
+					"red.out",
+					"tee.a",
+					"hose10",
+					0.5
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"therme.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"therme.hot",
+					"tap.hot",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "heater-pressure",
+					"why": "1.0 bar past the reducer",
+					"on": "therme",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A04",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "JG on a cold tap branch ahead of the boiler's check valve",
+		"source": "John Guest TS 2057, re-read; Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": {
+					"use": "tee",
+					"ports": {
+						"b": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": {
+					"use": "mixer-tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"jg12x9",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "component-rating",
+					"why": "Cold only: Truma's 80 C rule is for lines to the boiler and safety valve. A rule that takes the network's hottest for every hose false-alarms",
+					"on": "p3"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A05",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "Submersible and Therme, with a check valve on a separate tap branch",
+		"source": "Truma Therme installation instructions",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"tee": "tee",
+				"nrv": "valve",
+				"therme": "therme",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"nrv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"nrv.out",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"therme.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"therme.hot",
+					"tap.hot",
+					"hose10",
+					1
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "check-valve-forbidden",
+					"why": "The valve isn't in the line between Therme and pump, so heating pressure still escapes",
+					"on": "therme",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A06",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Submersible and Combi with the check valve after the first branch",
+		"source": "Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "check-valve-required",
+					"min": "error",
+					"why": "Truma says between the pump and the first branch. Here the cold tap's branch comes before it, so 'has a valve somewhere' isn't enough",
+					"on": "combi"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A07",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Hot water able to reach a TK7 with no check valve to hold it back",
+		"source": "SHURflo 2095-204-112 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"facts": {
+						"hasBuiltInCheckValve": false
+					}
+				},
+				"tee": "tee",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"sv.in",
+					"hose10",
+					1
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pump-liquid-temperature",
+					"min": "warning",
+					"why": "Liquid max 54 C, and 80 C water can reach it"
+				}
+			],
+			"unexpected": "errors"
+		}
+	},
+	{
+		"id": "W-A10",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Mains into a pipe with no backflow device",
+		"source": "Rhein-Sieg-Kreis leaflet, September 2012",
+		"access": "read",
+		"system": {
+			"parts": {
+				"mains": {
+					"use": "mains",
+					"facts": {
+						"supplyPressure": 1.5
+					}
+				},
+				"red": {
+					"use": "valve",
+					"facts": {
+						"valveType": "reducer",
+						"outletPressure": 1.2
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"mains.out",
+					"red.in",
+					"hose10",
+					2
+				],
+				[
+					"red.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "mains-backflow",
+					"min": "warning",
+					"why": "Citation check: the leaflet is the basis, section 13 doesn't reach potable on potable. Warning is the floor"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A11",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Mains at 3 bar into a Combi with no reducer",
+		"source": "Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap",
+				"mains": "mains",
+				"bf": {
+					"use": "valve",
+					"facts": {
+						"valveType": "backflow-preventer"
+					}
+				},
+				"tee2": "tee"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee2.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				],
+				[
+					"mains.out",
+					"bf.in",
+					"hose10",
+					2
+				],
+				[
+					"bf.out",
+					"tee2.b",
+					"hose10",
+					0.3
+				],
+				[
+					"tee2.c",
+					"tee.a",
+					"hose10",
+					0.5
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "mains-reducer",
+					"min": "error",
+					"why": "Truma: 'a pressure reducer must be deployed' on a central water supply",
+					"on": "combi"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "heater-pressure",
+					"why": "The same fault, read as pressure"
+				},
+				{
+					"topic": "pump-inlet",
+					"why": "Mains can reach a pump outlet"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A12",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A garden hose on a potable line",
+		"source": "Dortmund leaflet, July 2025; high for commercial, guidance for private vans",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"ports": {
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"in": {
+							"size": 13,
+							"bore": 13
+						},
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose13",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"garden",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "garden-hose",
+					"min": "warning",
+					"why": "Dortmund leaflet: garden hoses unsuitable",
+					"on": "p2"
+				}
+			],
+			"unexpected": "errors"
+		}
+	},
+	{
+		"id": "W-A13",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A hose stated to have no drinking-water certificate",
+		"source": "TrinkwV 13; DVGW W 270 status in water-gas.md",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"ports": {
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"in": {
+							"size": 13,
+							"bore": 13
+						},
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose13",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"garden",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "hose-certificate",
+					"min": "warning",
+					"why": "The part says none, so not just unknown"
+				}
+			],
+			"unexpected": "errors"
+		}
+	},
+	{
+		"id": "W-A14",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A capped tee branch",
+		"source": "EN 1717 section 4.6 by title; trade articles on stagnation",
+		"access": "second-hand",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": {
+					"use": "tee",
+					"ports": {
+						"c": {
+							"purpose": "capped"
+						}
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "dead-end",
+					"min": "warning",
+					"why": "Stagnant water. No numeric limit, since building values don't transfer"
+				}
+			],
+			"unexpected": "errors"
+		}
+	},
+	{
+		"id": "W-A15",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Grey tank with no outlet",
+		"source": "WHG and local notes in water-gas.md WAT-S-08",
+		"access": "read-part",
+		"system": {
+			"parts": {
+				"sink": {
+					"use": "sink",
+					"ports": {
+						"out": {
+							"heightAboveReference": 330
+						}
+					}
+				},
+				"tr": {
+					"use": "trap",
+					"ports": {
+						"in": {
+							"heightAboveReference": 330
+						},
+						"out": {
+							"heightAboveReference": 330
+						}
+					}
+				},
+				"grey": {
+					"use": "tank-grey",
+					"withoutPorts": [
+						"drain"
+					]
+				}
+			},
+			"pipes": [
+				[
+					"tr.out",
+					"grey.in",
+					"drain25",
+					1.5
+				]
+			],
+			"joints": [
+				[
+					"sink.out",
+					"tr.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "grey-outlet",
+					"min": "info",
+					"why": "It has to empty somewhere closable"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A16",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Sink drains to the tank with no trap",
+		"source": "HepvO US RV guide; Promobil, second-hand",
+		"access": "second-hand",
+		"system": {
+			"parts": {
+				"sink": "sink",
+				"grey": "tank-grey"
+			},
+			"pipes": [
+				[
+					"sink.out",
+					"grey.in",
+					"drain25",
+					1.5
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "trap-missing",
+					"min": "warning",
+					"why": "Smell and backflow"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A17",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "TK7 mounted 3 m above the tank",
+		"source": "SHURflo 2095-204-112 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"ports": {
+						"out": {
+							"heightAboveReference": 100
+						}
+					}
+				},
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"in": {
+							"heightAboveReference": 3100
+						}
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					3.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "prime-height",
+					"min": "warning",
+					"why": "3 m above the sheet's 2.7 m prime"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A18",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "TK7 mounted 2 m above the tank",
+		"source": "SHURflo 2095-204-112 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"ports": {
+						"out": {
+							"heightAboveReference": 100
+						}
+					}
+				},
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"in": {
+							"heightAboveReference": 2100
+						}
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					2.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "prime-height",
+					"why": "2 m under 2.7 m",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A19",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "A Trail King II 2 m from its tank: the 1.8 m is advice, not a limit",
+		"source": "Citation check correction 4, SHURflo Trail King II manual 911-1038",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"st": "strainer",
+				"pump": {
+					"use": "shurflo-4009",
+					"facts": {
+						"primeHeight": null,
+						"minPipeBore": null,
+						"minFlexibleHose": null
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"st.in",
+					"hose10",
+					1
+				],
+				[
+					"st.out",
+					"pump.in",
+					"hose10",
+					1
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "prime-height",
+					"why": "Citation check: the manual's 1.8 m is a mounting distance for best performance, and the pump can pull further"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A20",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Accumulator pre-charged above the pump's cut-in",
+		"source": "SHURflo 182 manual 911-731",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"acc": {
+					"use": "accumulator",
+					"facts": {
+						"preCharge": 2.07
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"acc.a",
+					"hose10",
+					0.3
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "accumulator",
+					"min": "warning",
+					"why": "Maker: set pre-charge to the pump's cut-in, 0.8 bar here"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A21",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "Accumulator pre-charged to the cut-in",
+		"source": "SHURflo 182 manual 911-731",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"acc": "accumulator",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"acc.a",
+					"hose10",
+					0.3
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "accumulator",
+					"why": "0.8 bar equals cut-in",
+					"answered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A22",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Therme with a tap that has no switch",
+		"source": "Truma Therme installation instructions",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"tee": "tee",
+				"therme": "therme",
+				"tap": {
+					"use": "mixer-tap",
+					"facts": {
+						"hasSwitch": false
+					}
+				}
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"therme.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"therme.hot",
+					"tap.hot",
+					"hose10",
+					1
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "switched-taps",
+					"min": "warning",
+					"why": "Truma: only taps with an electrical switch"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A23",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A 4009 on 10 mm hose",
+		"source": "SHURflo Trail King II manual 911-1038",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh"
+				},
+				"st": {
+					"use": "strainer"
+				},
+				"pump": {
+					"use": "shurflo-4009",
+					"ports": {
+						"in": {
+							"size": 10,
+							"bore": 10
+						},
+						"out": {
+							"size": 10,
+							"bore": 10
+						}
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"st.in",
+					"hose10",
+					0.5
+				],
+				[
+					"st.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					0.5
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pump-bore",
+					"min": "warning",
+					"why": "Manual asks at least 13 mm bore"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A24",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A 4009 with no strainer",
+		"source": "SHURflo Trail King II manual 911-1038",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"ports": {
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"pump": "shurflo-4009",
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose13",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose13",
+					0.5
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "strainer",
+					"min": "warning",
+					"why": "50-mesh strainer required, warranty void without it"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A25",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A 4009 on rigid tube at its ports",
+		"source": "SHURflo Trail King II manual 911-1038; citation check: 0.5 m is for noise, so not a limit",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"ports": {
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"st": {
+					"use": "strainer",
+					"ports": {
+						"in": {
+							"size": 13,
+							"bore": 13
+						},
+						"out": {
+							"size": 13,
+							"bore": 13
+						}
+					}
+				},
+				"pump": {
+					"use": "shurflo-4009",
+					"ports": {
+						"out": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 15,
+							"bore": 12,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 15,
+							"bore": 12,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"st.in",
+					"hose13",
+					0.3
+				],
+				[
+					"st.out",
+					"pump.in",
+					"hose13",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"tube15",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "flexible-hose",
+					"min": "warning",
+					"why": "At least 0.5 m of flexible hose on both ports, no rigid plastic"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "pump-bore",
+					"why": "12 mm under 13 mm, also true"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A26",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Push-fit across brands",
+		"source": "water-gas.md FIT-CROSS-BRAND",
+		"access": "second-hand",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"system": "reich-uniquick"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				]
+			],
+			"joints": [
+				[
+					"pump.out",
+					"tap.cold"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "port-mating",
+					"min": "warning",
+					"why": "Same size, different system: no maker confirms the fit. An error would overstate it",
+					"max": "warning"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A27",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A barb joined directly to a push-fit socket",
+		"source": "water-gas.md mating rule table; John Guest TS 2057, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 10,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				]
+			],
+			"joints": [
+				[
+					"pump.out",
+					"tap.cold"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "port-mating",
+					"min": "error",
+					"why": "Different family with no adapter"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A28",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "4009's unresolved shut-off against a boiler limit between its two figures",
+		"source": "Citation check correction 1; state.md: use the stricter and keep it not verified",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "shurflo-4009",
+					"ports": {
+						"in": {
+							"size": 10,
+							"bore": 10
+						},
+						"out": {
+							"size": 10,
+							"bore": 10
+						}
+					},
+					"facts": {
+						"minPipeBore": null,
+						"requiresStrainer": false,
+						"minFlexibleHose": null
+					}
+				},
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": {
+					"use": "combi",
+					"facts": {
+						"maxPressure": 3.2
+					}
+				},
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "heater-pressure",
+					"min": "warning",
+					"why": "3.0 bar passes and 3.8 bar fails a 3.2 bar limit. It may flag on the stricter or answer not verified, but must not pass",
+					"on": "combi",
+					"orNotVerified": true
+				}
+			]
+		}
+	}
+]

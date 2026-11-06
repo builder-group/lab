@@ -59,6 +59,15 @@ fn part_definition(placement: &str, part: &PartUse, library: &Library) -> Result
         }));
     }
 
+    let mut behaviour_json = facts(&behaviour_facts, library);
+    if let Some(overrides) = library.behaviour_units.get(&template.behaviour) {
+        for (name, unit) in overrides {
+            if let Some(known) = behaviour_json.get_mut(name).filter(|fact| fact.is_object()) {
+                known["unit"] = json!(unit);
+            }
+        }
+    }
+
     return Ok(json!({
         "id": format!("part-{placement}"),
         "name": format!("{} ({})", part.template, placement),
@@ -72,7 +81,7 @@ fn part_definition(placement: &str, part: &PartUse, library: &Library) -> Result
         "image": null,
         "referenceImage": null,
         "ports": ports,
-        "behaviours": [{ "type": template.behaviour, "facts": facts(&behaviour_facts, library) }],
+        "behaviours": [{ "type": template.behaviour, "facts": behaviour_json }],
         "material": null,
         "price": null,
         "priceHistory": [],
@@ -281,7 +290,7 @@ pub fn project_json(case: &Case, library: &Library) -> Result<Value, String> {
                 "canvasId": "canvas-1",
                 "materialId": run.cable.as_ref().map(|name| material_id(name)),
                 "route": [{ "x": 0, "y": 0 }, { "x": 100, "y": 0 }],
-                "length": { "metres": run.m, "status": run.status.clone().unwrap_or_else(|| "confirmed".to_string()) },
+                "length": { "metres": run.m, "status": run.status.clone().unwrap_or_else(|| if run.m.is_some() { "confirmed" } else { "drawn" }.to_string()) },
                 "extraMetres": 0,
                 "conductors": conductors,
                 "conditions": conditions_for(run, case, library)?,

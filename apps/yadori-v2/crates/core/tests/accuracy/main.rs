@@ -153,6 +153,19 @@ fn the_suite_is_sound() {
     }
 }
 
+/// Every system is a project the app would open, so no answer rests on a file the app would refuse
+#[test]
+fn every_system_loads() {
+    let suite = load_suite();
+    let mut problems = Vec::new();
+    for case in &suite.cases {
+        if let Err(problem) = build::project(case, &suite.library) {
+            problems.push(format!("{}: {problem}", case.id));
+        }
+    }
+    assert!(problems.is_empty(), "{} systems don't load:\n{}", problems.len(), problems.join("\n"));
+}
+
 /// Green only on purpose: everything failing is listed with a reason and a fix, and nothing listed passes
 #[test]
 fn every_failure_is_on_the_ignore_list() {

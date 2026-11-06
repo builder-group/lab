@@ -17,6 +17,7 @@
 		"shutOffPressure": "bar", "shutOffTolerance": "bar", "restartPressure": "bar", "inletMaxPressure": "bar", "maxPressure": "bar", "outletPressure": "bar", "supplyPressure": "bar", "preCharge": "bar",
 		"primeHeight": "m", "minFlexibleHose": "m", "maxFlow": "L/min"
 	},
+	"behaviourUnits": { "tank": { "capacity": "L" }, "boiler": { "capacity": "L" } },
 	"conditionSets": {
 		"s30": { "ambient": 30, "installation": "on-surface", "circuitsInRoute": 1 },
 		"s40": { "ambient": 40, "installation": "on-surface", "circuitsInRoute": 1 },
@@ -236,7 +237,10 @@
 		"sub": {
 			"$comment": "Comet VIP 12 V, 0.65 bar, shop data (second-hand).",
 			"type": "pump", "kind": "water",
-			"ports": { "out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" } },
+			"ports": {
+				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
+				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+			},
 			"facts": { "pumpType": "submersible", "shutOffPressure": 0.65 }
 		},
 		"combi": {
@@ -336,6 +340,11 @@
 			"ports": { "a": { "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" } },
 			"facts": { "preCharge": 0.8, "maxPressure": 8.6 }
 		},
+		"h2-store": { "type": "hydrogen-store", "kind": "h2", "ports": { "out": {} }, "facts": {} },
+		"h2-cell": { "type": "fuel-cell", "kind": "h2", "ports": { "in": {} }, "facts": {} },
+		"orphan-a": { "type": "gadget", "kind": "not-in-any-pack", "ports": { "a": {} }, "facts": {} },
+		"diesel-tank": { "type": "fuel-tank", "kind": "diesel", "ports": { "out": {} }, "facts": {} },
+		"diesel-heater": { "type": "heater", "kind": "diesel", "ports": { "in": {} }, "facts": {} },
 		"gas-cooker": { "type": "gas-appliance", "kind": "gas", "ports": { "gas": {} }, "facts": {} },
 		"gas-bottle": { "type": "gas-supply", "kind": "gas", "ports": { "out": {} }, "facts": {} }
 	}

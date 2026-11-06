@@ -328,6 +328,8 @@ pub struct Ignored {
 #[serde(rename_all = "camelCase")]
 pub struct Library {
     pub units: BTreeMap<String, String>,
+    /// Where one behaviour spells a fact's unit differently: a battery's capacity is in Ah, a tank's in L
+    pub behaviour_units: BTreeMap<String, BTreeMap<String, String>>,
     pub condition_sets: BTreeMap<String, Map<String, Value>>,
     pub cable_types: BTreeMap<String, Map<String, Value>>,
     pub hoses: BTreeMap<String, Hose>,
