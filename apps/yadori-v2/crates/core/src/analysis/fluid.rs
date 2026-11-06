@@ -724,7 +724,7 @@ impl Output<'_> {
         let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working);
         finding.run_ids = runs.into_iter().collect();
         finding.placement_ids = placements.into_iter().collect();
-        finding.missing = missing.into_iter().map(|(reason, (run_ids, placement_ids))| Missing { reason, ask: None, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() }).collect();
+        finding.missing = missing.into_iter().map(|(reason, (run_ids, placement_ids))| Missing { question: question_of(&reason), reason, ask: None, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() }).collect();
         findings.push(finding);
     }
 }
@@ -1179,7 +1179,10 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
         };
         let (nodes, _) = reach(model, model.nodes[inlet], |crossed| crossed.kind == Kind::Pump || crossed.is_check_valve());
         let on_the_way = devices_on(model, &nodes);
-        let has = on_the_way.iter().any(|&index| model.devices[index].is_drain_valve());
+        // A valve that opens onto a drain outlet is a drain valve, whatever else it can do
+        let (short_of_valves, _) = reach(model, model.nodes[inlet], |crossed| crossed.kind == Kind::Pump || crossed.kind == Kind::Valve);
+        let reaches_drain = |nodes: &BTreeSet<usize>| devices_on(model, nodes).into_iter().any(|index| model.devices[index].kind == Kind::DrainOutlet);
+        let has = on_the_way.iter().any(|&index| model.devices[index].is_drain_valve()) || (reaches_drain(&nodes) && !reaches_drain(&short_of_valves));
         if !has && on_the_way.iter().any(|&index| model.devices[index].is_unknown_valve()) {
             output.missing_placement("a valve on the way doesn't say what kind it is", device.placement_id);
             continue;
@@ -1196,6 +1199,32 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
 }
 
 /// A mains inlet: everything downstream of it must cross `valveTypes` before it reaches a boiler or outlet
+/// What one answer settles. Everything one sheet answers is one question, and a reason nothing else shares is its own.
+fn question_of(reason: &str) -> String {
+    let question = if reason.contains("hose") {
+        "what a hose is isn't fully stated"
+    } else if reason.contains("boiler") {
+        "what a boiler's maker asks for isn't stated"
+    } else if reason.contains("pump") && !reason.contains("inlet's pressure") || reason.contains("pre-charge") {
+        "what a pump's maker asks for isn't stated"
+    } else if reason.contains("port") || reason.contains("push-fit") || reason.contains("drain flows") {
+        "how a part's water ports are made and how high they sit isn't stated"
+    } else if reason.contains("tank") {
+        "what a tank has isn't fully stated"
+    } else if reason.contains("pressure") || reason.contains("water source") {
+        "what pressure reaches the parts, and what they take, isn't stated"
+    } else if reason.contains("valve") || reason.contains("tap") {
+        "what a valve or tap is isn't stated"
+    } else {
+        reason
+    };
+    return question.to_string();
+}
+
+fn is_named_valve_of(device: &Device, kinds: &[&str]) -> bool {
+    return device.kind == Kind::Valve && device.text("valveType").is_some_and(|valve| kinds.contains(&valve));
+}
+
 fn mains_needs(rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     let kinds: Vec<&str> = rule.params.get("valveTypes").and_then(FactValue::as_list).map(|items| items.iter().filter_map(FactValue::as_text).collect()).unwrap_or_default();
@@ -1209,9 +1238,18 @@ fn mains_needs(rule: &Rule, state: &State, output: &mut Output) {
     };
     for device in model.devices.iter().filter(|device| device.kind == Kind::MainsInlet) {
         let starts = device.delivery_ports(model);
+        // Water from somewhere nobody says isn't taken for the mains, so what it reaches stays open
+        if device.flag("isSupplyUnstated") == Some(true) {
+            let (reached, _) = reach_from_ports(model, &starts, |crossed| crossed.kind == Kind::Trap || is_named_valve_of(crossed, &kinds));
+            if devices_on(model, &reached).into_iter().any(|index| is_target(model.devices[index].kind)) {
+                output.missing_placement("what a water source is and what pressure it gives isn't stated", device.placement_id);
+            }
+            continue;
+        }
         let is_named_valve = |crossed: &Device| crossed.kind == Kind::Valve && crossed.text("valveType").is_some_and(|valve| kinds.contains(&valve));
         // A tank open to the air is the break a mains feed needs. One nobody says is open can't be counted on, nor against.
-        let (nodes, _) = reach_from_ports(model, &starts, |crossed| is_named_valve(crossed) || crossed.is_unknown_valve() || crossed.is_open_to_air(model) != Some(false));
+        // Water doesn't come up a drain through its trap
+        let (nodes, _) = reach_from_ports(model, &starts, |crossed| crossed.kind == Kind::Trap || is_named_valve(crossed) || crossed.is_unknown_valve() || crossed.is_open_to_air(model) != Some(false));
         let exposed = devices_on(model, &nodes).into_iter().find(|&index| is_target(model.devices[index].kind));
         if let Some(index) = exposed {
             let target = &model.devices[index];
@@ -1223,7 +1261,7 @@ fn mains_needs(rule: &Rule, state: &State, output: &mut Output) {
             output.device(device, "", &[("device", device.name().to_string()), ("target", target.name().to_string())], working);
             continue;
         }
-        let (past_unknown, _) = reach_from_ports(model, &starts, |crossed| is_named_valve(crossed) || crossed.is_open_to_air(model) == Some(true));
+        let (past_unknown, _) = reach_from_ports(model, &starts, |crossed| crossed.kind == Kind::Trap || is_named_valve(crossed) || crossed.is_open_to_air(model) == Some(true));
         if devices_on(model, &past_unknown).into_iter().any(|index| is_target(model.devices[index].kind)) {
             output.missing_placement("whether a tank or valve on the way stops this isn't known", device.placement_id);
         }
@@ -1761,6 +1799,32 @@ fn switched_taps(_rule: &Rule, state: &State, output: &mut Output) {
     }
 }
 
+/// A one-way valve lets water through from its in port to its out port, so the feed has to reach the in port
+fn flow_direction(_rule: &Rule, state: &State, output: &mut Output) {
+    let model = &state.model;
+    let is_one_way = |device: &&Device| device.kind == Kind::Valve && matches!(device.text("valveType"), Some("check" | "backflow-preventer" | "reducer" | "pipe-interrupter"));
+    for device in model.devices.iter().filter(is_one_way) {
+        let port_facing = |direction: &str| device.ports.iter().copied().find(|&port| model.ports[port].direction() == Some(direction));
+        let (Some(inlet), Some(outlet)) = (port_facing("in"), port_facing("out")) else {
+            continue;
+        };
+        let side = |port: usize| reach(model, model.nodes[port], |crossed| std::ptr::eq(crossed, device) || crossed.kind == Kind::Pump).0;
+        let (in_side, out_side) = (side(inlet), side(outlet));
+        let is_fed = |nodes: &BTreeSet<usize>| model.devices.iter().filter(|candidate| matches!(candidate.kind, Kind::Pump | Kind::MainsInlet)).any(|source| source.delivery_ports(model).iter().any(|&port| nodes.contains(&model.nodes[port])));
+        let draws = |nodes: &BTreeSet<usize>| model.devices.iter().filter(|candidate| candidate.kind == Kind::Pump).any(|pump| pump.ports.iter().any(|&port| model.ports[port].direction() == Some("in") && nodes.contains(&model.nodes[port])));
+        let is_fed_at_outlet = is_fed(&out_side) && !is_fed(&in_side);
+        let draws_at_inlet = !is_fed(&in_side) && !is_fed(&out_side) && draws(&in_side) && !draws(&out_side);
+        if is_fed_at_outlet || draws_at_inlet {
+            let working = Working {
+                inputs: vec![WorkingValue::text("valve", device.name()), WorkingValue::text("its out port faces", if is_fed_at_outlet { "what feeds it" } else { "the tank" })],
+                method: "Following the water from what drives it reaches this valve's out port first, and a one-way valve only lets water through from in to out.".to_string(),
+                ..Working::default()
+            };
+            output.device(device, "", &[("device", device.name().to_string())], working);
+        }
+    }
+}
+
 /// A tee or manifold port with nothing on it, on drinking water
 fn dead_end(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
@@ -1851,7 +1915,8 @@ fn fixture_trap(_rule: &Rule, state: &State, output: &mut Output) {
     };
     for device in model.devices.iter().filter(|device| starts_a_drain(device)) {
         let (nodes, crossed) = reach_from_ports(model, &device.ports, |candidate| candidate.kind == Kind::Tank);
-        let reaches_tank = devices_on(model, &nodes).into_iter().any(|index| model.devices[index].kind == Kind::Tank);
+        // What a tank drains into doesn't drain into that tank, so only a way in counts
+        let reaches_tank = model.devices.iter().filter(|candidate| candidate.kind == Kind::Tank).flat_map(|tank| tank.ports.iter()).any(|&port| nodes.contains(&model.nodes[port]) && model.ports[port].direction() != Some("out"));
         let has_trap = crossed.iter().any(|&index| model.devices[index].kind == Kind::Trap);
         if reaches_tank && !has_trap {
             let working = Working {
@@ -1911,5 +1976,6 @@ check!(DEAD_END, "dead-end", &[], &[], dead_end);
 check!(GREY_OUTLET, "grey-outlet", &[], &[], grey_outlet);
 check!(TRAP, "fixture-trap", &[], &[], fixture_trap);
 check!(MASS, "tank-mass", &[], &[], tank_mass);
+check!(FLOW_DIRECTION, "flow-direction", &[], &[], flow_direction);
 
-pub static CHECK_TYPES: &[&dyn CheckType] = &[&PORT_MATCH, &PRESSURE, &HOSE_T, &VALVE, &DRAIN_VALVE, &MAINS, &INLET, &LIQUID, &BORE, &PRIME, &PUMP_INSTALL, &PRECHARGE, &POTABLE, &HOSE, &FALL, &GREY_INLET, &VENT, &LOW_POINT, &RELIEF, &TAPS, &DEAD_END, &GREY_OUTLET, &TRAP, &MASS];
+pub static CHECK_TYPES: &[&dyn CheckType] = &[&PORT_MATCH, &PRESSURE, &HOSE_T, &VALVE, &DRAIN_VALVE, &MAINS, &INLET, &LIQUID, &BORE, &PRIME, &PUMP_INSTALL, &PRECHARGE, &POTABLE, &HOSE, &FALL, &GREY_INLET, &VENT, &LOW_POINT, &RELIEF, &TAPS, &DEAD_END, &GREY_OUTLET, &TRAP, &MASS, &FLOW_DIRECTION];

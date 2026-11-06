@@ -6,7 +6,7 @@ use crate::fact::{flag_of, known, number_of, text_of, value_of, Facts};
 use crate::ids::{PlacementId, RunId};
 use crate::part::{Behaviour, PartDefinition};
 use crate::project::{PortRef, Run};
-use crate::units::{AmpHours, Metres, Percent, Quantity, SquareMillimetres, Volts};
+use crate::units::{AmpHours, Amps, Metres, Percent, Quantity, SquareMillimetres, Volts};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -139,6 +139,9 @@ pub struct EPort<'a> {
     pub device: Option<usize>,
 }
 
+/// How far a supply may sit from a part's nominal voltage and still be that voltage
+pub const NOMINAL_TOLERANCE: f64 = 0.25;
+
 #[derive(Debug)]
 pub struct Device<'a> {
     pub kind: DeviceKind,
@@ -164,6 +167,25 @@ impl<'a> Device<'a> {
 
     pub fn value<'b>(&self, model: &'b Model<'a>, port: usize, name: &str) -> Option<&'a crate::fact::FactValue> {
         return value_of(model.ports[port].facts, name).or_else(|| value_of(self.facts, name));
+    }
+
+    /// The rows of a part that states its current at each voltage it runs on
+    pub fn voltage_options(&self) -> Vec<(f64, f64)> {
+        let Some(rows) = value_of(self.facts, "currentByVoltage").and_then(crate::fact::FactValue::as_list) else {
+            return Vec::new();
+        };
+        return rows.iter().filter_map(|row| Some((row.field("voltage")?.as_number()?, row.field("current")?.as_number()?))).collect();
+    }
+
+    /// What a load draws on this supply: the row for that voltage where it states them, and otherwise its one rated current.
+    /// With no supply to go by, or none of its voltages, a part that states rows has no figure.
+    pub fn rated_current(&self, supply: Option<f64>) -> Option<f64> {
+        let options = self.voltage_options();
+        if options.is_empty() {
+            return known::<Amps>(self.facts, "ratedCurrent");
+        }
+        let supply = supply?;
+        return options.iter().filter(|(voltage, _)| (supply - voltage).abs() <= voltage * NOMINAL_TOLERANCE).min_by(|a, b| (supply - a.0).abs().total_cmp(&(supply - b.0).abs())).map(|(_, current)| *current);
     }
 
     pub fn efficiency(&self) -> Option<f64> {

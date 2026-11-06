@@ -617,6 +617,11 @@
 					"value": true,
 					"unit": null,
 					"source": "V-MP2-cond"
+				},
+				"hasNeutralEarthLink": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-ne"
 				}
 			}
 		}
@@ -683,6 +688,14 @@
 		},
 		"V-MP2-temp": {
 			"title": "MultiPlus-II 230V manual, Rev 14, 07/2026, section 4.3: \"DC cables should be copper, with a 90ºC (194ºF) rating\"",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP2-ne": {
+			"title": "MultiPlus-II 230V manual, Victron Energy, p.18: its ground relay connects neutral to chassis off shore",
 			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
 			"date": null,
 			"access": "public",

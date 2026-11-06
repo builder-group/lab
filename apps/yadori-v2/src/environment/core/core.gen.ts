@@ -327,6 +327,8 @@ export type Millimetres = number;
 /**  One reason a check couldn't run, what it concerns, and what would answer it, so one answer can settle many checks */
 export type Missing = {
 	reason: string,
+	/**  What one answer settles, in a sentence. Reasons that the same look at a sheet answers share it, so a person is asked once. */
+	question: string,
 	/**
 	 *  `length`, `material`, or `condition:<id>` for a condition a pack's domain describes. Null when only the part's
 	 *  own data can answer it.

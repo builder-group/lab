@@ -13,7 +13,10 @@
 	"table": null,
 	"params": {
 		"standard": "EN 50618",
-		"guideId": "solar"
+		"guideId": "solar",
+		"cableTypes": [
+			"solar"
+		]
 	},
 	"wording": {
 		"title": "Exterior PV cable doesn't meet the solar cable standard",

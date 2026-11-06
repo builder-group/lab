@@ -1,0 +1,3492 @@
+[
+ {
+  "id": "adv-fuse-only-in-return",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "Looks protected, isn't: the fridge's fuse is in the return, and its positive runs bare from the bar",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "f-fr": "electrical-eu/littelfuse-ato-10a",
+    "fr": "electrical-eu/kissmann-kb-43",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mf": "electrical-eu/littelfuse-mega-150a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-pos",
+     "a": "pb.t2",
+     "b": "fr.pos",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-neg",
+     "a": "fr.neg",
+     "b": "f-fr.a",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "f-fr.b",
+     "nb.t3"
+    ]
+   ],
+   "on": [
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "branch-fuse",
+     "severity": "warning",
+     "alsoRight": [
+      "error"
+     ],
+     "on": [
+      "r-fr-pos",
+      "fr",
+      "f-fr"
+     ],
+     "why": "A short from the positive to the body never passes that fuse. The wording places, doesn't forbid, so warning; error fairly read.",
+     "source": "Victron Wiring Unlimited rev 04, p.36",
+     "quote": "The fuse is placed in the positive cable.",
+     "access": "read"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "adv-drop-only-round-the-loop",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "Each leg alone is under 0.3 V, the loop isn't",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "f-fr": "electrical-eu/littelfuse-ato-10a",
+    "fr": "electrical-eu/kissmann-kb-43",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mf": "electrical-eu/littelfuse-mega-150a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-pos",
+     "a": "f-fr.b",
+     "b": "fr.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 4.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-neg",
+     "a": "fr.neg",
+     "b": "nb.t3",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 4.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "pb.t2",
+     "f-fr.a"
+    ]
+   ],
+   "on": [
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "voltage-drop",
+     "severity": "warning",
+     "alsoRight": [],
+     "on": [
+      "r-fr-pos",
+      "r-fr-neg",
+      "fr"
+     ],
+     "why": "9 m of 1.5 mm² at 3.33 A is about 0.4 V. Each leg alone looks fine.",
+     "source": "Victron Wiring Unlimited rev 04, p.13",
+     "quote": "we advise aiming for a voltage drop no bigger than 2.5%",
+     "access": "read",
+     "value": 0.4,
+     "tol": 0.09,
+     "unit": "V"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [
+    {
+     "runs": [
+      "r-fr-pos"
+     ],
+     "reading": "current",
+     "min": 3.0,
+     "max": 3.7,
+     "why": "The fridge draws 3.33 A at 12 V, by the note on the part",
+     "source": "Arithmetic on the part's own figures"
+    }
+   ],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "adv-discharge-only-in-sum",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "No single load is above the battery's limit, the sum at full inverter output is",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat1": "electrical-eu/liontron-lx-150",
+    "boiler": "gas-diesel/truma-boiler-gas-electric",
+    "f-fr": "electrical-eu/littelfuse-ato-10a",
+    "f-inv": "electrical-eu/littelfuse-mega-200a",
+    "f1": "electrical-eu/littelfuse-mega-200a",
+    "fr": "electrical-eu/kissmann-kb-43",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "inv": "electrical-eu/votronic-smi-1700-nvs",
+    "iso": "water-eu/isotemp-slim-15",
+    "lp": "electrical-eu/victron-lynx-power-in",
+    "mcb": "electrical-eu/abb-s201-c16",
+    "mcb2": "electrical-eu/abb-s201-c10",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "r-bat1-f",
+     "a": "bat1.b-pos",
+     "b": "f1.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "r-f1-lp",
+     "a": "f1.b",
+     "b": "lp.pos-1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat1-neg",
+     "a": "bat1.b-neg",
+     "b": "lp.neg-1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-gnd",
+     "a": "lp.ground",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-sw",
+     "a": "lp.pos-3",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-sw-f",
+     "a": "sw.b",
+     "b": "f-inv.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos",
+     "a": "f-inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg",
+     "a": "inv.dc-neg",
+     "b": "lp.neg-3",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-npe",
+     "a": "inv.ac-out-n",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": []
+    },
+    {
+     "id": "r-ac",
+     "a": "inv.ac-out-l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "inv.ac-out-n",
+       "rcd.n-in"
+      ]
+     ]
+    },
+    {
+     "id": "r-load",
+     "a": "mcb.out-l",
+     "b": "iso.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "rcd.n-out",
+       "iso.mains-n"
+      ]
+     ]
+    },
+    {
+     "id": "r-load2",
+     "a": "mcb2.out-l",
+     "b": "boiler.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "rcd.n-out",
+       "boiler.mains-n"
+      ]
+     ]
+    },
+    {
+     "id": "r-lp-fr",
+     "a": "lp.pos-4",
+     "b": "f-fr.a",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-pos",
+     "a": "f-fr.b",
+     "b": "fr.pos",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-neg",
+     "a": "fr.neg",
+     "b": "lp.neg-4",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ],
+    [
+     "rcd.l-out",
+     "mcb2.in-l"
+    ]
+   ],
+   "on": [
+    "iso",
+    "inv",
+    "boiler",
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "discharge-limit",
+     "severity": "warning",
+     "alsoRight": [
+      "error"
+     ],
+     "on": [
+      "bat1"
+     ],
+     "why": "2050 W of AC loads, capped at the inverter's 1700 W at 90 %, is about 148 A at 12.8 V, plus the fridge. A stated limit, not an imperative.",
+     "source": "Liontron LX 150 datasheet, through the part's specs",
+     "quote": "Continuous discharge 150 A",
+     "access": "read",
+     "value": 170,
+     "tol": 30,
+     "unit": "A"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "device-fuse-range",
+     "why": "The fuse sits below the maker's 250 A so the cable coordinates; other ports of the boiler stay unconnected"
+    },
+    {
+     "topic": "fuse-above-cable",
+     "why": "The fuse sits below the maker's 250 A so the cable coordinates; other ports of the boiler stay unconnected"
+    },
+    {
+     "topic": "unconnected-port",
+     "why": "The fuse sits below the maker's 250 A so the cable coordinates; other ports of the boiler stay unconnected"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-charge-only-in-sum",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "No single charger is above the battery's limit, three together are",
+  "notes": null,
+  "system": {
+   "parts": {
+    "alt": "electrical-eu/alternator-12v",
+    "bat1": "electrical-eu/liontron-lx-150",
+    "dc": "electrical-eu/victron-orion-tr-smart-12-12-30",
+    "f-in": "electrical-eu/littelfuse-mega-60a",
+    "f-inv": "electrical-eu/bussmann-anl-400a",
+    "f-mppt": "electrical-eu/littelfuse-midi-40a",
+    "f-out": "electrical-eu/littelfuse-mega-60a",
+    "f1": "electrical-eu/bussmann-anl-200a",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "in": "electrical-eu/shore-inlet-cee-16a",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "iso": "water-eu/isotemp-slim-15",
+    "lp": "electrical-eu/victron-lynx-power-in",
+    "mcb": "electrical-eu/abb-s201-c10",
+    "mcb-in": "electrical-eu/abb-s201-c16",
+    "mppt": "electrical-eu/victron-smartsolar-100-30",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "pv": "electrical-eu/solar-panel-200w-24v",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "st": "electrical-eu/efb-starter-battery-90",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "r-bat1-f",
+     "a": "bat1.b-pos",
+     "b": "f1.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "r-f1-lp",
+     "a": "f1.b",
+     "b": "lp.pos-1",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat1-neg",
+     "a": "bat1.b-neg",
+     "b": "lp.neg-1",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-gnd",
+     "a": "lp.ground",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-sw",
+     "a": "lp.pos-3",
+     "b": "sw.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-sw-f",
+     "a": "sw.b",
+     "b": "f-inv.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos-1",
+     "a": "f-inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg-1",
+     "a": "inv.dc-neg",
+     "b": "lp.neg-3",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos-2",
+     "a": "f-inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg-2",
+     "a": "inv.dc-neg",
+     "b": "lp.neg-3",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pe",
+     "a": "inv.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-pb",
+     "a": "lp.pos-2",
+     "b": "pb.t1",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-ac",
+     "a": "inv.ac-out-1-l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "inv.ac-out-1-n",
+       "rcd.n-in"
+      ]
+     ]
+    },
+    {
+     "id": "r-load",
+     "a": "mcb.out-l",
+     "b": "iso.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "rcd.n-out",
+       "iso.mains-n"
+      ]
+     ]
+    },
+    {
+     "id": "r-in-mcb",
+     "a": "in.l",
+     "b": "mcb-in.in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": []
+    },
+    {
+     "id": "r-mcb-inv",
+     "a": "mcb-in.out-l",
+     "b": "inv.ac-in-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "in.n",
+       "inv.ac-in-n"
+      ]
+     ]
+    },
+    {
+     "id": "r-in-pe",
+     "a": "in.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": []
+    },
+    {
+     "id": "r-mppt-pos",
+     "a": "mppt.bat-pos",
+     "b": "f-mppt.b",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "charge"
+     },
+     "also": []
+    },
+    {
+     "id": "r-mppt-neg",
+     "a": "mppt.bat-neg",
+     "b": "lp.neg-2",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "charge"
+     },
+     "also": []
+    },
+    {
+     "id": "r-pv-pos",
+     "a": "pv.pos",
+     "b": "mppt.pv-pos",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "pv",
+      "isExterior": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-pv-neg",
+     "a": "pv.neg",
+     "b": "mppt.pv-neg",
+     "cable": "electrical-eu/solar-cable-6",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "pv",
+      "isExterior": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-alt",
+     "a": "alt.b-pos",
+     "b": "st.b-pos",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "isVehicleSide": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-alt-neg",
+     "a": "alt.b-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "isVehicleSide": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-st-neg",
+     "a": "st.b-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "isVehicleSide": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-st-f",
+     "a": "st.b-pos",
+     "b": "f-in.a",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 200
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-in-pos",
+     "a": "f-in.b",
+     "b": "dc.in-pos",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "dcdc-input"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-in-neg",
+     "a": "dc.in-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "dcdc-input"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-out-pos",
+     "a": "dc.out-pos",
+     "b": "f-out.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "charge"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-out-neg",
+     "a": "dc.out-neg",
+     "b": "lp.neg-4",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "charge"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-remote",
+     "a": "alt.d-pos",
+     "b": "dc.remote",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 1.0,
+     "conditions": null,
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ],
+    [
+     "pb.t2",
+     "f-mppt.a"
+    ],
+    [
+     "pb.t3",
+     "f-out.a"
+    ]
+   ],
+   "on": [
+    "inv",
+    "iso",
+    "alt",
+    "in",
+    "pv",
+    "mppt",
+    "dc"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "charge-limit",
+     "severity": "warning",
+     "alsoRight": [
+      "error"
+     ],
+     "on": [
+      "bat1"
+     ],
+     "why": "120 A from the inverter/charger, 30 A solar, 30 A DC-DC is 180 A against 150 A. A stated limit, not an imperative.",
+     "source": "Liontron LX 150 datasheet, through the part's specs",
+     "quote": "Charge max 150 A",
+     "access": "read",
+     "value": 180,
+     "tol": 8,
+     "unit": "A"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "min-battery-capacity",
+     "why": "A 3000 VA unit on 150 Ah is also below its maker's range, and may draw above 150 A"
+    },
+    {
+     "topic": "cable-temperature",
+     "why": "A 3000 VA unit on 150 Ah is also below its maker's range, and may draw above 150 A"
+    },
+    {
+     "topic": "discharge-limit",
+     "why": "A 3000 VA unit on 150 Ah is also below its maker's range, and may draw above 150 A"
+    },
+    {
+     "topic": "fuse-above-cable",
+     "why": "A 3000 VA unit on 150 Ah is also below its maker's range, and may draw above 150 A"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-32v-fuse-at-24v",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "Looks wrong, is right: 32 V fuses on a 24 V bank",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bal": "electrical-eu/battery-balancer",
+    "bat1": "electrical-eu/victron-agm-super-cycle-12-100",
+    "bat2": "electrical-eu/victron-agm-super-cycle-12-100",
+    "f-bal": "electrical-eu/littelfuse-ato-1a",
+    "f-fr": "electrical-eu/littelfuse-ato-5a",
+    "fr": "electrical-eu/kissmann-kb-43",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mf": "electrical-eu/littelfuse-mega-100a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "nbx1": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "r-link1",
+     "a": "bat1.b-pos",
+     "b": "bat2.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat2.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat1.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bal-pos",
+     "a": "f-bal.b",
+     "b": "bal.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bal-mid",
+     "a": "bal.mid",
+     "b": "bat1.b-pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bal-neg",
+     "a": "bal.neg",
+     "b": "nb.t3",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-pos",
+     "a": "f-fr.b",
+     "b": "fr.pos",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-nbx1",
+     "a": "nb.t4",
+     "b": "nbx1.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-neg",
+     "a": "fr.neg",
+     "b": "nbx1.t2",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "pb.t2",
+     "f-bal.a"
+    ],
+    [
+     "pb.t3",
+     "f-fr.a"
+    ]
+   ],
+   "on": [
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "quiet": [
+    {
+     "topic": "fuse-voltage",
+     "on": [
+      "mf",
+      "f-fr"
+     ],
+     "answered": true,
+     "why": "24 V nominal and about 29 V charging stay under 32 V",
+     "source": "Littelfuse data sheet through the part: rated 32 V"
+    }
+   ],
+   "notVerified": [],
+   "numbers": [
+    {
+     "runs": [
+      "r-fr-pos"
+     ],
+     "reading": "current",
+     "min": 1.4,
+     "max": 1.9,
+     "why": "1.67 A at 24 V, by the note on the part",
+     "source": "Arithmetic on the part's own figures"
+    }
+   ],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "adv-tapped-above-main-fuse",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "A wiring order hides it: a main fuse is in the system, and the fridge is tapped upstream of it",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "fr": "electrical-eu/kissmann-kb-43",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mf": "electrical-eu/littelfuse-mega-150a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-pos",
+     "a": "bat.b-pos",
+     "b": "fr.pos",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-neg",
+     "a": "fr.neg",
+     "b": "nb.t3",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    }
+   ],
+   "joints": [],
+   "on": [
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "branch-fuse",
+     "severity": "error",
+     "alsoRight": [],
+     "on": [
+      "r-fr-pos",
+      "fr"
+     ],
+     "why": "The fridge's positive leaves the battery ahead of every fuse",
+     "source": "Victron Wiring Unlimited rev 04, p.36",
+     "quote": "Each individual consumer needs to have an individual fuse.",
+     "access": "read"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [
+    {
+     "runs": [
+      "r-fr-pos"
+     ],
+     "reading": "current",
+     "min": 3.0,
+     "max": 3.7,
+     "why": "The fridge draws 3.33 A at 12 V, by the note on the part",
+     "source": "Arithmetic on the part's own figures"
+    }
+   ],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "adv-fuse-at-the-far-end",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "A wiring order hides it: the fridge has its 10 A fuse, at the fridge, after 6 m of 2.5 mm² behind a 150 A main fuse",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "f-fr": "electrical-eu/littelfuse-ato-10a",
+    "fr": "electrical-eu/kissmann-kb-43",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mf": "electrical-eu/littelfuse-mega-150a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-pos",
+     "a": "pb.t2",
+     "b": "f-fr.a",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 6.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-neg",
+     "a": "fr.neg",
+     "b": "nb.t3",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 6.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "f-fr.b",
+     "fr.pos"
+    ]
+   ],
+   "on": [
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-distance",
+     "severity": "warning",
+     "alsoRight": [
+      "error"
+     ],
+     "on": [
+      "r-fr-pos",
+      "f-fr"
+     ],
+     "why": "The fuse protects nothing upstream of it. 'Close' has no number, so warning; error fairly read.",
+     "source": "Victron Inverter VE.Direct, Smart and SUN manual rev 02, p.7",
+     "quote": "located close to the battery",
+     "access": "read"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "voltage-drop",
+     "why": "12 m at 3.33 A on 2.5 mm² is about 0.3 V"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-two-cables-each-way",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "Looks like a duplicate mistake, is right: the maker's table asks 2 x 50 mm², here two 2/0 AWG cables each way",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat1": "electrical-eu/liontron-lx-200",
+    "bat2": "electrical-eu/liontron-lx-200",
+    "f-inv": "electrical-eu/bussmann-anl-400a",
+    "f1": "electrical-eu/bussmann-anl-200a",
+    "f2": "electrical-eu/bussmann-anl-200a",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "iso": "water-eu/isotemp-slim-15",
+    "lp": "electrical-eu/victron-lynx-power-in",
+    "mcb": "electrical-eu/abb-s201-c10",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "r-bat1-f",
+     "a": "bat1.b-pos",
+     "b": "f1.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "r-f1-lp",
+     "a": "f1.b",
+     "b": "lp.pos-1",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat1-neg",
+     "a": "bat1.b-neg",
+     "b": "lp.neg-1",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat2-f",
+     "a": "bat2.b-pos",
+     "b": "f2.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "r-f2-lp",
+     "a": "f2.b",
+     "b": "lp.pos-2",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat2-neg",
+     "a": "bat2.b-neg",
+     "b": "lp.neg-2",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-gnd",
+     "a": "lp.ground",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-sw",
+     "a": "lp.pos-3",
+     "b": "sw.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-sw-f",
+     "a": "sw.b",
+     "b": "f-inv.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos-1",
+     "a": "f-inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg-1",
+     "a": "inv.dc-neg",
+     "b": "lp.neg-3",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos-2",
+     "a": "f-inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg-2",
+     "a": "inv.dc-neg",
+     "b": "lp.neg-3",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pe",
+     "a": "inv.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-ac",
+     "a": "inv.ac-out-1-l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "inv.ac-out-1-n",
+       "rcd.n-in"
+      ]
+     ]
+    },
+    {
+     "id": "r-load",
+     "a": "mcb.out-l",
+     "b": "iso.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "rcd.n-out",
+       "iso.mains-n"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "iso",
+    "inv"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "quiet": [
+    {
+     "topic": "device-cable-table",
+     "on": [
+      "r-inv-pos-1",
+      "r-inv-pos-2",
+      "r-inv-neg-1",
+      "r-inv-neg-2",
+      "inv"
+     ],
+     "answered": true,
+     "why": "2 x 67 mm² meets 2 x 50 mm² at 1.5 m",
+     "source": "Victron MultiPlus-II 230V manual, section 4.3, through the part's source"
+    },
+    {
+     "topic": "fuse-above-cable",
+     "on": [
+      "f-inv",
+      "r-inv-pos-1",
+      "r-inv-pos-2"
+     ],
+     "answered": false,
+     "why": "400 A across two cables that each carry about 210 A",
+     "source": "Victron MultiPlus-II 230V manual, section 4.3, through the part's source"
+    }
+   ],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "cable-temperature",
+     "why": "The cable states no temperature"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-24v-fridge-on-12v",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "Looks wrong, is right: a fridge whose nominal is 24 V, on 12 V, which its note allows",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "f-fr": "electrical-eu/littelfuse-ato-10a",
+    "fr": "electrical-eu/kissmann-kb-43",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mf": "electrical-eu/littelfuse-mega-150a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-pos",
+     "a": "f-fr.b",
+     "b": "fr.pos",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-fr-neg",
+     "a": "fr.neg",
+     "b": "nb.t3",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "pb.t2",
+     "f-fr.a"
+    ]
+   ],
+   "on": [
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "quiet": [
+    {
+     "topic": "load-voltage-mismatch",
+     "on": [
+      "fr"
+     ],
+     "answered": true,
+     "why": "It runs on 12 V or 24 V by the note on the part",
+     "source": "Owner's note on the part, no maker sheet found"
+    }
+   ],
+   "notVerified": [],
+   "numbers": [
+    {
+     "runs": [
+      "r-fr-pos"
+     ],
+     "reading": "current",
+     "min": 3.0,
+     "max": 3.7,
+     "why": "The fridge draws 3.33 A at 12 V, by the note on the part",
+     "source": "Arithmetic on the part's own figures"
+    }
+   ],
+   "tolerate": []
+  }
+ },
+ {
+  "id": "adv-phoenix-short-no-extra-fuse",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "Looks wrong, is right: an inverter 1.2 m from the battery with no external fuse, its internal fuse covers up to 1.5 m",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "inv": "electrical-eu/victron-phoenix-12-800",
+    "iso": "water-eu/isotemp-slim-15",
+    "mcb": "electrical-eu/abb-s201-c10",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "r-bat-sw",
+     "a": "bat.b-pos",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos",
+     "a": "sw.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg",
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 1.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pe",
+     "a": "inv.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-npe",
+     "a": "inv.ac-out-n",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": []
+    },
+    {
+     "id": "r-neg-gnd",
+     "a": "bat.b-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-ac",
+     "a": "inv.ac-out-l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "inv.ac-out-n",
+       "rcd.n-in"
+      ]
+     ]
+    },
+    {
+     "id": "r-load",
+     "a": "mcb.out-l",
+     "b": "iso.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "rcd.n-out",
+       "iso.mains-n"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "iso",
+    "inv"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "quiet": [
+    {
+     "topic": "maker-external-fuse",
+     "on": [
+      "inv",
+      "r-inv-pos"
+     ],
+     "answered": true,
+     "why": "Within the 1.5 m the maker allows on its internal fuse",
+     "source": "Victron Inverter VE.Direct, Smart and SUN manual rev 02, p.7"
+    }
+   ],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "main-fuse",
+     "why": "The notes say an internal fuse doesn't count as cable protection (sizing-method.md 5.5), the maker's manual allows it. Sources differ."
+    },
+    {
+     "topic": "branch-fuse",
+     "why": "The notes say an internal fuse doesn't count as cable protection (sizing-method.md 5.5), the maker's manual allows it. Sources differ."
+    },
+    {
+     "topic": "interrupt-rating",
+     "why": "The notes say an internal fuse doesn't count as cable protection (sizing-method.md 5.5), the maker's manual allows it. Sources differ."
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-phoenix-long-no-extra-fuse",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "The same inverter 2.5 m away: length and a missing fuse only matter together",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "inv": "electrical-eu/victron-phoenix-12-800",
+    "iso": "water-eu/isotemp-slim-15",
+    "mcb": "electrical-eu/abb-s201-c10",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "r-bat-sw",
+     "a": "bat.b-pos",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos",
+     "a": "sw.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 2.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg",
+     "a": "inv.dc-neg",
+     "b": "bat.b-neg",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 2.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pe",
+     "a": "inv.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-npe",
+     "a": "inv.ac-out-n",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": []
+    },
+    {
+     "id": "r-neg-gnd",
+     "a": "bat.b-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-ac",
+     "a": "inv.ac-out-l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "inv.ac-out-n",
+       "rcd.n-in"
+      ]
+     ]
+    },
+    {
+     "id": "r-load",
+     "a": "mcb.out-l",
+     "b": "iso.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "rcd.n-out",
+       "iso.mains-n"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "iso",
+    "inv"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "maker-external-fuse",
+     "severity": "error",
+     "alsoRight": [],
+     "on": [
+      "inv",
+      "r-inv-pos"
+     ],
+     "why": "'Must be added' beyond 1.5 m, and this cable is 2.5 m",
+     "source": "Victron Inverter VE.Direct, Smart and SUN manual rev 02, p.7",
+     "quote": "an additional fuse or DC circuit breaker must be added to the battery cable",
+     "access": "read",
+     "value": 2.5,
+     "tol": 0.05,
+     "unit": "m"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "main-fuse",
+     "why": "The same missing fuse may be expressed by a general rule; mapped separately"
+    },
+    {
+     "topic": "branch-fuse",
+     "why": "The same missing fuse may be expressed by a general rule; mapped separately"
+    },
+    {
+     "topic": "interrupt-rating",
+     "why": "The same missing fuse may be expressed by a general rule; mapped separately"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-maker-pair-fails-coordination",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "The maker's own table: 6 mm² at 0.5 m on a 60 A fuse passes its table and fails In ≤ Iz",
+  "notes": null,
+  "system": {
+   "parts": {
+    "alt": "electrical-eu/alternator-12v",
+    "bat": "electrical-eu/liontron-lx-150",
+    "dc": "electrical-eu/victron-orion-tr-smart-12-12-30",
+    "f-in": "electrical-eu/littelfuse-mega-60a",
+    "f-out": "electrical-eu/littelfuse-mega-60a",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mf": "electrical-eu/littelfuse-mega-150a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "st": "electrical-eu/efb-starter-battery-90",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-alt",
+     "a": "alt.b-pos",
+     "b": "st.b-pos",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "isVehicleSide": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-alt-neg",
+     "a": "alt.b-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "isVehicleSide": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-st-neg",
+     "a": "st.b-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "isVehicleSide": true
+     },
+     "also": []
+    },
+    {
+     "id": "r-st-f",
+     "a": "st.b-pos",
+     "b": "f-in.a",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "dcdc-input",
+      "fuseDistance": 200
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-in-pos",
+     "a": "f-in.b",
+     "b": "dc.in-pos",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "dcdc-input"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-in-neg",
+     "a": "dc.in-neg",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-6",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "dcdc-input"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-out-pos",
+     "a": "dc.out-pos",
+     "b": "f-out.b",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "charge"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-out-neg",
+     "a": "dc.out-neg",
+     "b": "nb.t3",
+     "cable": "electrical-eu/h07v-k-10",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "charge"
+     },
+     "also": []
+    },
+    {
+     "id": "r-dc-remote",
+     "a": "alt.d-pos",
+     "b": "dc.remote",
+     "cable": "electrical-eu/signal-wire-2-core",
+     "m": 1.0,
+     "conditions": null,
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "pb.t2",
+     "f-out.a"
+    ]
+   ],
+   "on": [
+    "alt",
+    "dc"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-above-cable",
+     "severity": "warning",
+     "alsoRight": [
+      "error"
+     ],
+     "on": [
+      "f-in",
+      "r-dc-in-pos",
+      "r-st-f"
+     ],
+     "why": "The notes' known conflict: 'both shown, not one silently winning'. 60 A on about 45 A. Maker and standard differ, so warning; error fairly read.",
+     "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+     "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+     "access": "second-hand",
+     "value": 60,
+     "tol": 0.5,
+     "unit": "A"
+    }
+   ],
+   "quiet": [
+    {
+     "topic": "device-cable-table",
+     "on": [
+      "r-dc-in-pos",
+      "r-dc-in-neg",
+      "dc"
+     ],
+     "answered": true,
+     "why": "6 mm² is the table's row for 0.5 m",
+     "source": "Victron Orion-Tr Smart manual, 4.2 Cable and fuse recommendations"
+    }
+   ],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "cable-current",
+     "why": "Same conflict"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-check-valve-backwards",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "water",
+  "title": "Looks right, isn't: a non-return valve in the feed, fitted against the flow",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "cv": "water-eu/check-valve-34-npt",
+    "dp": "gas-diesel/diesel-dosing-pump",
+    "dr": "water-eu/drain-outlet",
+    "dtank": "gas-diesel/diesel-tank",
+    "f-heater": "electrical-eu/littelfuse-ato-15a",
+    "f-pump": "electrical-eu/littelfuse-ato-5a",
+    "filler": "water-eu/water-filler-inlet",
+    "flt": "water-eu/alb-travel-filter",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "grey": "water-eu/reimo-61054-grey-93",
+    "heater": "gas-diesel/truma-combi-d",
+    "mf": "electrical-eu/littelfuse-mega-100a",
+    "nb": "electrical-eu/victron-busbar-250a-4p",
+    "nbx1": "electrical-eu/victron-busbar-250a-4p",
+    "pb": "electrical-eu/busbar-red-6-stud",
+    "pump": "water-eu/shurflo-4009-101-b32",
+    "sink": "water-eu/kitchen-sink",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "tank": "water-eu/water-tank-107l",
+    "tap": "water-eu/kitchen-faucet",
+    "trap": "water-eu/sink-trap"
+   },
+   "runs": [
+    {
+     "id": "rsb",
+     "a": "sw.b",
+     "b": "pb.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.3,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbf",
+     "a": "bat.b-pos",
+     "b": "mf.a",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "rfs",
+     "a": "mf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rneg",
+     "a": "bat.b-neg",
+     "b": "nb.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "rbond",
+     "a": "nb.t2",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-pump-pos",
+     "a": "f-pump.b",
+     "b": "pump.pos",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-pump-neg",
+     "a": "pump.neg",
+     "b": "nb.t3",
+     "cable": "electrical-eu/h07v-k-2-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "w-fill",
+     "a": "filler.out",
+     "b": "tank.fill",
+     "cable": "water-eu/filler-hose-40",
+     "m": 1.0,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "w-tank",
+     "a": "tank.pickup",
+     "b": "flt.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.5,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "w-flt",
+     "a": "flt.out",
+     "b": "pump.in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.3,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "r-heater-pos",
+     "a": "f-heater.b",
+     "b": "heater.pos",
+     "cable": "electrical-eu/h07v-k-4",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "r-nbx1",
+     "a": "nb.t4",
+     "b": "nbx1.t1",
+     "cable": "electrical-eu/h07v-k-25",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-heater-neg",
+     "a": "heater.neg",
+     "b": "nbx1.t2",
+     "cable": "electrical-eu/h07v-k-4",
+     "m": 3.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "general"
+     },
+     "also": []
+    },
+    {
+     "id": "d-tank",
+     "a": "dtank.pickup",
+     "b": "dp.in",
+     "cable": "gas-diesel/diesel-fuel-line",
+     "m": 1.0,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "d-heater",
+     "a": "dp.out",
+     "b": "heater.diesel",
+     "cable": "gas-diesel/diesel-fuel-line",
+     "m": 2.0,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "w-cold",
+     "a": "pump.out",
+     "b": "tap.cold",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 2.0,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "w-hot",
+     "a": "heater.hot-out",
+     "b": "tap.hot",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 2.0,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "w-spout",
+     "a": "tap.spout",
+     "b": "sink.tap",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.1,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "g-sink",
+     "a": "sink.waste",
+     "b": "trap.in",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.3,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "g-trap",
+     "a": "trap.out",
+     "b": "grey.inlet",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 1.0,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "g-out",
+     "a": "grey.outlet",
+     "b": "dr.in",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.5,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "w-cv",
+     "a": "pump.out",
+     "b": "cv.out",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 0.5,
+     "conditions": null,
+     "also": []
+    },
+    {
+     "id": "w-heater",
+     "a": "cv.in",
+     "b": "heater.cold-in",
+     "cable": "water-eu/reliance-hose-12",
+     "m": 1.5,
+     "conditions": null,
+     "also": []
+    }
+   ],
+   "joints": [
+    [
+     "pb.t2",
+     "f-pump.a"
+    ],
+    [
+     "pb.t3",
+     "f-heater.a"
+    ]
+   ],
+   "on": [
+    "pump",
+    "heater"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "flow-direction",
+     "severity": "warning",
+     "alsoRight": [
+      "error"
+     ],
+     "on": [
+      "cv",
+      "w-cv",
+      "w-heater"
+     ],
+     "why": "The part's ports state in and out, and the feed enters by out. No source has wording for this, so warning; error fairly read.",
+     "source": "The part's own port facts",
+     "quote": "flowDirection in, flowDirection out",
+     "access": "read"
+    }
+   ],
+   "quiet": [],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "port-mismatch",
+     "why": "The part's port is threaded or barbed for a fitting the catalog doesn't hold; the maker supplies one, so this isn't asked either way"
+    },
+    {
+     "topic": "pump-bore",
+     "why": "The part's port is threaded or barbed for a fitting the catalog doesn't hold; the maker supplies one, so this isn't asked either way"
+    },
+    {
+     "topic": "unconnected-port",
+     "why": "The part's port is threaded or barbed for a fitting the catalog doesn't hold; the maker supplies one, so this isn't asked either way"
+    },
+    {
+     "topic": "hose-rating",
+     "why": "The part's port is threaded or barbed for a fitting the catalog doesn't hold; the maker supplies one, so this isn't asked either way"
+    }
+   ]
+  }
+ },
+ {
+  "id": "adv-multiplus-needs-no-link",
+  "group": "adversarial",
+  "pair": null,
+  "domain": "electrical",
+  "title": "Looks wrong, is right: an RCD with no neutral to earth link, since the MultiPlus-II links it itself",
+  "notes": null,
+  "system": {
+   "parts": {
+    "bat1": "electrical-eu/liontron-lx-200",
+    "bat2": "electrical-eu/liontron-lx-200",
+    "f-inv": "electrical-eu/bussmann-anl-400a",
+    "f1": "electrical-eu/bussmann-anl-200a",
+    "f2": "electrical-eu/bussmann-anl-200a",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "inv": "electrical-eu/victron-multiplus-ii-12-3000-120",
+    "iso": "water-eu/isotemp-slim-15",
+    "lp": "electrical-eu/victron-lynx-power-in",
+    "mcb": "electrical-eu/abb-s201-c10",
+    "rcd": "electrical-eu/abb-f202-a-40-30",
+    "sw": "electrical-eu/victron-battery-switch-275"
+   },
+   "runs": [
+    {
+     "id": "r-bat1-f",
+     "a": "bat1.b-pos",
+     "b": "f1.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "r-f1-lp",
+     "a": "f1.b",
+     "b": "lp.pos-1",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat1-neg",
+     "a": "bat1.b-neg",
+     "b": "lp.neg-1",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat2-f",
+     "a": "bat2.b-pos",
+     "b": "f2.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.15,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main",
+      "fuseDistance": 150
+     },
+     "also": []
+    },
+    {
+     "id": "r-f2-lp",
+     "a": "f2.b",
+     "b": "lp.pos-2",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-bat2-neg",
+     "a": "bat2.b-neg",
+     "b": "lp.neg-2",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-gnd",
+     "a": "lp.ground",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.4,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-lp-sw",
+     "a": "lp.pos-3",
+     "b": "sw.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-sw-f",
+     "a": "sw.b",
+     "b": "f-inv.a",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 0.2,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos-1",
+     "a": "f-inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg-1",
+     "a": "inv.dc-neg",
+     "b": "lp.neg-3",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pos-2",
+     "a": "f-inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-neg-2",
+     "a": "inv.dc-neg",
+     "b": "lp.neg-3",
+     "cable": "electrical-eu/battery-cable-2-0-awg",
+     "m": 1.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-inv-pe",
+     "a": "inv.pe",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-50",
+     "m": 0.5,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "main"
+     },
+     "also": []
+    },
+    {
+     "id": "r-ac",
+     "a": "inv.ac-out-1-l",
+     "b": "rcd.l-in",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 1.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "inv.ac-out-1-n",
+       "rcd.n-in"
+      ]
+     ]
+    },
+    {
+     "id": "r-load",
+     "a": "mcb.out-l",
+     "b": "iso.mains-l",
+     "cable": "electrical-eu/ac-cable-3g-2-5",
+     "m": 2.0,
+     "conditions": {
+      "installation": "on-surface",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "circuitClass": "ac"
+     },
+     "also": [
+      [
+       "rcd.n-out",
+       "iso.mains-n"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "rcd.l-out",
+     "mcb.in-l"
+    ]
+   ],
+   "on": [
+    "iso",
+    "inv"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [],
+   "quiet": [
+    {
+     "topic": "neutral-earth-link",
+     "on": [
+      "inv",
+      "rcd"
+     ],
+     "answered": true,
+     "why": "Its ground relay connects neutral to chassis off shore",
+     "source": "Victron MultiPlus-II 230V manual, p.18"
+    }
+   ],
+   "notVerified": [],
+   "numbers": [],
+   "tolerate": [
+    {
+     "topic": "cable-temperature",
+     "why": "The cable states no temperature"
+    }
+   ]
+  }
+ }
+]

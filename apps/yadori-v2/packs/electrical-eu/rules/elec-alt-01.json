@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-alt-01",
+	"type": "alternator-capacity",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, on alternator capacity and DC-DC chargers",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "alternator"
+	},
+	"wording": {
+		"title": "The chargers draw more than the alternator gives",
+		"explanation": "What's on {device} draws {value} A where it's rated {limit} A.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

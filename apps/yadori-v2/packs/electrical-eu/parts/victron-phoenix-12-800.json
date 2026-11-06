@@ -344,6 +344,16 @@
 					"value": true,
 					"unit": null,
 					"source": "V-INV-fuse"
+				},
+				"hasNeutralEarthLink": {
+					"value": false,
+					"unit": null,
+					"source": "V-INV-ne"
+				},
+				"internalFuseMaxCable": {
+					"value": 1.5,
+					"unit": "m",
+					"source": "V-INV-long"
 				}
 			}
 		}
@@ -394,6 +404,22 @@
 		},
 		"V-INV-pe": {
 			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026: \"The chassis must be grounded. A grounding point is located on the outside of the product.\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-INV-ne": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026, p.8: \"an internal or external neutral to ground connection needs to be made\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-INV-long": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026, p.7: beyond 1.5 m \"an additional fuse or DC circuit breaker must be added to the battery cable\"",
 			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
 			"date": null,
 			"access": "public",

@@ -1,0 +1,32 @@
+{
+	"id": "gas-diesel.gas-regulator",
+	"type": "required-between",
+	"severity": "error",
+	"source": {
+		"title": "Truma Combi manual and G 607 extract: \"only regulators to DIN EN 16129 with a fixed 30 mbar\"",
+		"link": "https://cdn.shopify.com/s/files/1/0590/9879/2085/files/truma-heating-combi-e-operating-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "gas",
+		"from": [
+			"gas-cylinder"
+		],
+		"through": [
+			"gas-regulator"
+		],
+		"portKind": "gas",
+		"reads": [
+			"gas-appliance"
+		]
+	},
+	"wording": {
+		"title": "Gas reaches an appliance with no regulator",
+		"explanation": "{device} is fed from {source} with no regulator on the way.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

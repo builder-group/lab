@@ -1,0 +1,585 @@
+[
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-cable-laying",
+  "quote": "nicht-sicherheitsrelevante Signal- und Steuerstromkreise im Kleinspannungsbereich",
+  "source": "Lapp H07V-K data sheet (hosted by mercateo.com)",
+  "ruleId": "electrical-eu.size-c2"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118",
+  "ruleId": "electrical-eu.size-t3-c"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20",
+  "ruleId": "electrical-eu.size-t1"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20",
+  "ruleId": "electrical-eu.size-t3-a"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20",
+  "ruleId": "electrical-eu.size-t3-b"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20",
+  "ruleId": "electrical-eu.elec-par-02"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20",
+  "ruleId": "electrical-eu.size-t5"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-converter-output",
+  "quote": "Pmax / Vout, or rated output A",
+  "source": "sizing-method.md SIZE-IB-08",
+  "ruleId": "electrical-eu.size-t1"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-t1"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-t3-a"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-t3-b"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-t3-c"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-t4"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-t4b"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.elec-par-02"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.elec-bank-chemistry"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.elec-bank-mismatch"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.elec-par-04"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-f5"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.elec-std-main"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "water-eu.wat-s-01"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-discharge",
+  "quote": "Pcont / (η · Vcut), where Pcont is watts, not VA",
+  "source": "sizing-method.md SIZE-IB-03",
+  "ruleId": "electrical-eu.elec-dis-01"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-drop",
+  "quote": "we advise aiming for a voltage drop no bigger than 2.5%",
+  "source": "Victron Wiring Unlimited rev 04, p.13",
+  "ruleId": "electrical-eu.size-t2-h"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-drop",
+  "quote": "we advise aiming for a voltage drop no bigger than 2.5%",
+  "source": "Victron Wiring Unlimited rev 04, p.13",
+  "ruleId": "electrical-eu.size-t2-t"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-flex",
+  "quote": "min. 0.5mt. and diameter 1/2",
+  "source": "Fiamma Aqua 8 instructions, through the part's source",
+  "ruleId": "water-eu.wat-m-14"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-breaker",
+  "quote": "a fuse or circuit breaker rated to support the expected load",
+  "source": "Victron MultiPlus-II 230V manual, p.18",
+  "ruleId": "electrical-eu.elec-inv-03"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-rcd",
+  "quote": "interrupting all live conductors is required to be provided",
+  "source": "IET Wiring Matters on BS 7671 Section 721, p.5",
+  "ruleId": "electrical-eu.elec-std-rcd"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "c-boiler",
+  "quote": "the drain valve (14) must always be used",
+  "source": "Truma BG 10 / BGE 10 installation instructions, through the part's source",
+  "ruleId": "water-eu.wat-m-07"
+ },
+ {
+  "case": "*",
+  "op": "tolerate",
+  "topic": "c-cable-laying",
+  "quote": "nicht-sicherheitsrelevante Signal- und Steuerstromkreise im Kleinspannungsbereich",
+  "source": "Lapp H07V-K data sheet (hosted by mercateo.com)"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "fuse-distance",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01",
+  "ruleId": "electrical-eu.size-t3-a"
+ },
+ {
+  "case": "adv-discharge-only-in-sum",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "good-inverter",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "missing-rcd-figures",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "inverter-reversed-with",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "inverter-reversed-without",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "battery-below-maker-minimum-without",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "inverter-not-bonded-without",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "floating-inverter-no-link-without",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "two-inverters-one-fuse-with",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "two-inverters-one-fuse-without",
+  "op": "tolerate",
+  "topic": "c-margin",
+  "quote": "In ≥ 1.25 · Ib for automotive fuses and thermal breakers",
+  "source": "sizing-method.md T3, from the VW Crafter guide p.118"
+ },
+ {
+  "case": "adv-two-cables-each-way",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "adv-multiplus-needs-no-link",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "missing-cable-temperature",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "inverter-no-rcd-without",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "ac-input-over-limit-without",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "adv-charge-only-in-sum",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "series-not-allowed-without",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "parallel-no-fuse-each-without",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "parallel-no-fuse-each-with",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "inverter-cable-in-conduit-without",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20"
+ },
+ {
+  "case": "adv-discharge-only-in-sum",
+  "op": "tolerate",
+  "topic": "c-feeder",
+  "quote": "Pcont / (η · Vcut), where Pcont is watts, not VA",
+  "source": "sizing-method.md SIZE-IB-03"
+ },
+ {
+  "case": "good-24v-agm",
+  "op": "tolerate",
+  "topic": "c-converter-output",
+  "quote": "Pmax / Vout, or rated output A",
+  "source": "sizing-method.md SIZE-IB-08"
+ },
+ {
+  "case": "fan-on-24v-without",
+  "op": "tolerate",
+  "topic": "c-converter-output",
+  "quote": "Pmax / Vout, or rated output A",
+  "source": "sizing-method.md SIZE-IB-08"
+ },
+ {
+  "case": "series-midpoint-tap-without",
+  "op": "tolerate",
+  "topic": "c-converter-output",
+  "quote": "Pmax / Vout, or rated output A",
+  "source": "sizing-method.md SIZE-IB-08"
+ },
+ {
+  "case": "adv-fuse-only-in-return",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01"
+ },
+ {
+  "case": "adv-fuse-at-the-far-end",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01"
+ },
+ {
+  "case": "branch-fuse-missing-with",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01"
+ },
+ {
+  "case": "two-inverters-one-fuse-with",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01"
+ },
+ {
+  "case": "alternator-direct-lfp-with",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01"
+ },
+ {
+  "case": "adv-discharge-only-in-sum",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "Ib ≤ In ≤ Iz and I2 ≤ 1.45·Iz, from DIN VDE 0100-430",
+  "source": "DIN VDE 0100-430 as reported by ABB, in electrical.md ENG-FUSE-01"
+ },
+ {
+  "case": "adv-tapped-above-main-fuse",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "own main isolating switch on all live conductors, readily accessible",
+  "source": "VDE Verlag summary of DIN VDE 0100-721, in electrical.md REG-VDE721-CHANGES"
+ },
+ {
+  "case": "grey-into-fresh-with",
+  "op": "tolerate",
+  "topic": "c-follows",
+  "quote": "A connection to a non-potable system requires a safety device.",
+  "source": "TrinkwV 2023 § 13(3), in water-gas.md WATER-TRINKWV-13"
+ },
+ {
+  "case": "two-inverters-one-fuse-without",
+  "op": "tolerate",
+  "topic": "c-discharge",
+  "quote": "Pcont / (η · Vcut), where Pcont is watts, not VA",
+  "source": "sizing-method.md SIZE-IB-03"
+ },
+ {
+  "case": "adv-phoenix-long-no-extra-fuse",
+  "op": "tolerate",
+  "topic": "c-drop",
+  "quote": "we advise aiming for a voltage drop no bigger than 2.5%",
+  "source": "Victron Wiring Unlimited rev 04, p.13"
+ },
+ {
+  "case": "missing-pump-shut-off",
+  "op": "tolerate",
+  "topic": "c-flex",
+  "quote": "min. 0.5mt. and diameter 1/2",
+  "source": "Fiamma Aqua 8 instructions, through the part's source"
+ },
+ {
+  "case": "missing-rcd-figures",
+  "op": "tolerate",
+  "topic": "c-breaker",
+  "quote": "a fuse or circuit breaker rated to support the expected load",
+  "source": "Victron MultiPlus-II 230V manual, p.18"
+ },
+ {
+  "case": "adv-charge-only-in-sum",
+  "op": "tolerate",
+  "topic": "c-rcd",
+  "quote": "interrupting all live conductors is required to be provided",
+  "source": "IET Wiring Matters on BS 7671 Section 721, p.5"
+ },
+ {
+  "case": "ac-input-over-limit-without",
+  "op": "tolerate",
+  "topic": "c-rcd",
+  "quote": "interrupting all live conductors is required to be provided",
+  "source": "IET Wiring Matters on BS 7671 Section 721, p.5"
+ },
+ {
+  "case": "adv-discharge-only-in-sum",
+  "op": "tolerate",
+  "topic": "c-boiler",
+  "quote": "the drain valve (14) must always be used",
+  "source": "Truma BG 10 / BGE 10 installation instructions, through the part's source"
+ },
+ {
+  "case": "adv-two-cables-each-way",
+  "op": "on",
+  "topic": "device-cable-table",
+  "quote": "the cross-sectional area of the system cable is equal to",
+  "source": "Victron Lithium Smart battery manual, 4.5.4, p.20",
+  "on": [
+   "r-inv-pos-1",
+   "r-inv-pos-2",
+   "r-inv-neg-1",
+   "r-inv-neg-2"
+  ]
+ },
+ {
+  "case": "adv-two-cables-each-way",
+  "op": "remove-quiet",
+  "topic": "fuse-above-cable",
+  "quote": "Iz = n · Iz(A) · fP",
+  "source": "sizing-method.md 6.5"
+ },
+ {
+  "case": "main-switch-missing-with",
+  "op": "severity",
+  "topic": "main-switch",
+  "quote": "VDE 0100-721 and IEC 60364-7-721 beyond 721.313.1.101.",
+  "source": "electrical.md, What I could not read",
+  "severity": "warning",
+  "alsoRight": [
+   "error"
+  ]
+ },
+ {
+  "case": "good-water-combi",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "run_id: hose.run_id.clone(), name: \"worstPressure\"",
+  "source": "crates/core/src/analysis/fluid.rs, flows.runs",
+  "on": [
+   "w-heater"
+  ]
+ },
+ {
+  "case": "good-water-mains-heater",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "run_id: hose.run_id.clone(), name: \"worstPressure\"",
+  "source": "crates/core/src/analysis/fluid.rs, flows.runs",
+  "on": [
+   "w-heater"
+  ]
+ },
+ {
+  "case": "pump-over-combi-without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "run_id: hose.run_id.clone(), name: \"worstPressure\"",
+  "source": "crates/core/src/analysis/fluid.rs, flows.runs",
+  "on": [
+   "w-heater"
+  ]
+ },
+ {
+  "case": "pump-over-therme-without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "run_id: hose.run_id.clone(), name: \"worstPressure\"",
+  "source": "crates/core/src/analysis/fluid.rs, flows.runs",
+  "on": [
+   "w-heater"
+  ]
+ }
+]

@@ -128,7 +128,7 @@ function questionKey(missing: TCore.Missing, projectWide: ReadonlySet<string>): 
 	if (missing.ask != null) {
 		return missing.ask.startsWith('condition:') && projectWide.has(missing.ask.slice('condition:'.length)) ? 'conditions' : missing.ask;
 	}
-	return missing.reason;
+	return missing.question;
 }
 
 /** "the battery's short-circuit current isn't published" to a sentence. A fact's own name comes out as words. */
@@ -168,7 +168,7 @@ export function gatherQuestions(findings: TFindingView[], projectWide: ReadonlyS
 			question = {
 				key,
 				ask,
-				title: ask === 'conditions' ? 'The installation conditions aren\'t stated' : best != null ? reasonSentence(best.reason) : questionCheckTitle(finding.title),
+				title: ask === 'conditions' ? 'The installation conditions aren\'t stated' : best != null ? reasonSentence(best.ask != null ? best.reason : best.question) : questionCheckTitle(finding.title),
 				findings: [],
 				runIds: [],
 				placementIds: [],

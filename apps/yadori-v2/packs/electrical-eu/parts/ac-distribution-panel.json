@@ -423,7 +423,13 @@
 	"behaviours": [
 		{
 			"type": "rcd",
-			"facts": {}
+			"facts": {
+				"hasContentsUnstated": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				}
+			}
 		}
 	],
 	"material": null,

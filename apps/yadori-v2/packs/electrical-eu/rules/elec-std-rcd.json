@@ -1,14 +1,14 @@
 {
 	"id": "electrical-eu.elec-std-rcd",
 	"type": "required-in-path",
-	"severity": "warning",
+	"severity": "error",
 	"source": {
-		"title": "IET, Electrical installations in caravans, UK reading of the same HD, BS 7671:2015",
-		"link": "https://electrical.theiet.org/media/1187/electrical-installations-in-caravan-camping-parks-caravans-and-motor-caravans.pdf",
+		"title": "Victron Energy, Wiring Unlimited, rev 04, p.63: \"compulsory in all AC installations\"",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
 		"date": null,
 		"access": "public",
-		"reading": "second-hand",
-		"kind": "standard"
+		"reading": "read",
+		"kind": "maker"
 	},
 	"table": null,
 	"params": {
@@ -24,7 +24,7 @@
 	},
 	"wording": {
 		"title": "Shore power reaches a load with no RCD",
-		"explanation": "{device} reaches a load with no {required} on the way. This rests on a UK reading of the standard.",
+		"explanation": "{device} reaches a load with no {required} on the way.",
 		"notVerified": "Not verified for {count}: {reason}."
 	}
 }
