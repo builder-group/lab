@@ -231,3 +231,24 @@ test.describe('tiny parts at true size', () => {
 		expect(Math.abs(width - 19.05 * 0.5)).toBeLessThan(3);
 	});
 });
+
+test.describe('simulate on the canvas', () => {
+	test('should show readings only on what is live, or under the pointer, and keep switches off the values', async ({ page }) => {
+		await openManyFindings(page);
+		await atZoom(page, 0.45);
+		await page.getByTestId('simulate-button').click();
+		await expect(page.getByTestId('simulate-panel')).toBeVisible();
+		await expect(page.getByTestId('simulate-value')).toHaveCount(0);
+
+		await page.getByTestId('load-switch-pump').click();
+		await expect(page.getByTestId('simulate-value').first()).toBeVisible();
+		await expect(page.getByTestId('simulate-values')).not.toContainText(/(^|\s)~?0 A/);
+
+		const overlaps = await page.evaluate(() => {
+			const switches = [...document.querySelectorAll('[data-testid^=load-switch-]')].map((one) => one.getBoundingClientRect());
+			const values = [...document.querySelectorAll('[data-testid=simulate-value]')].map((one) => one.getBoundingClientRect());
+			return switches.filter((one) => values.some((value) => one.left < value.right && one.right > value.left && one.top < value.bottom && one.bottom > value.top)).length;
+		});
+		expect(overlaps).toBe(0);
+	});
+});

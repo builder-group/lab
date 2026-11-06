@@ -15,7 +15,7 @@ const NAME_PIXELS = 17;
 const NAME_MIN_PIXELS = 72;
 
 /** Along a connection, the middle first, then outward, so a mark stays where it was as long as it can */
-const ALONG_ROUTE = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9];
+export const ALONG_ROUTE = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9];
 
 /** One thing on the canvas with checks on it, worst first */
 export interface TPinThing {

@@ -280,7 +280,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Simulate
 
-A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches, and switches that can be opened. A network that has no readings says so plainly at the top, with why. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`.
+A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches, and switches that can be opened. A network that has no readings says so plainly at the top, with why. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`, only where something is moving, and on a connection under the pointer or selected even when nothing is. A value keeps off the drawings. A part's switch sits beside its top corner, or the next side that's clear of the values.
 
 ### Opening a project
 
