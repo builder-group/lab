@@ -34,28 +34,20 @@ function snapped(value: number): number {
 }
 
 /**
- * One way to add: a panel that searches and shows real drawings, and a part that follows the pointer at true size until a click
- * places it. It opens at the top with an empty search, so nothing from last time is in the way. Only going on with Shift keeps
- * the search and where it was, as the next part is likely close by. Esc cancels whatever is in progress.
+ * One way to add: a panel that searches and shows real drawings. A part picked from it is on the canvas at once, in a free spot in
+ * view, and selected, so what's there is plainly there. Dragging a tile out chooses the spot first, with the part at true size
+ * under the pointer. It opens at the top with an empty search, so nothing from last time is in the way. Only going on with Shift
+ * keeps the search and where it was, as the next part is likely close by.
  */
 export class AddCx {
 	readonly $origin = createState<TAddOrigin | null>(null);
 	readonly $query = createState('');
 	/** The shelf and family being looked along, outermost first */
 	readonly $path = createState<string[]>([]);
-	/** The part in hand, waiting for a click. It isn't on the project until then. */
-	readonly $placing = createState<TPartDrag | null>(null);
 	/** Where the list was, for going on with Shift */
 	private scrollTop = 0;
-	/** Placing goes on to the next part: Shift held on the press or on Enter */
-	private isKeyboardPlacing = false;
 
 	constructor(private readonly cx: CanvasCx) {}
-
-	/** The part in hand was started by keyboard and the pointer hasn't moved since */
-	get isOnKeys(): boolean {
-		return this.isKeyboardPlacing;
-	}
 
 	get scrollPosition(): number {
 		return this.scrollTop;
@@ -66,8 +58,6 @@ export class AddCx {
 	}
 
 	open(origin: TAddOrigin, isGoingOn = false): void {
-		// Asking for the next part with one in hand doesn't lose it: it lands where it last was, which Undo takes back
-		this.place();
 		if (origin.kind !== 'wire') {
 			this.cx.putRollDown();
 		}
@@ -109,11 +99,8 @@ export class AddCx {
 		this.$origin.set(null);
 	}
 
-	/**
-	 * A press or Enter on a result. What's drawn with comes to hand, and a part goes where the panel was opened for.
-	 * `pointer` is where the press was, and with none the part starts somewhere free in view, for the arrow keys and Enter.
-	 */
-	pick(entry: TCatalogEntry, pointer: TPoint | null, isGoingOn = false): void {
+	/** A press or Enter on a result. What's drawn with comes to hand, and a part goes where the panel was opened for. */
+	pick(entry: TCatalogEntry, isGoingOn = false): void {
 		const origin = this.$origin.value ?? { kind: 'rail' as const };
 		noteRecent(entry);
 		if (origin.kind === 'list') {
@@ -135,7 +122,10 @@ export class AddCx {
 			this.cx.placeFromDrag({ ...drag, x: origin.client.x, y: origin.client.y });
 			return;
 		}
-		this.startPlacing(drag, pointer, isGoingOn);
+		this.landInView(drag);
+		if (isGoingOn) {
+			this.open({ kind: 'rail' }, true);
+		}
 	}
 
 	/** Adds to the parts list without placing it */
@@ -144,24 +134,15 @@ export class AddCx {
 		this.cx.project.runAll(addFromCatalogCommands(this.cx.project.$document.value, entry.pack, entry.part).commands);
 	}
 
-	// MARK: - The part on the pointer
+	// MARK: - A spot of its own
 
-	private startPlacing(drag: TPartDrag, pointer: TPoint | null, isGoingOn: boolean): void {
+	private landInView(drag: TPartDrag): void {
 		const stage = this.cx.dom.stage?.getBoundingClientRect();
-		if (stage == null) {
-			return;
+		if (stage != null) {
+			const spot = this.freeSpot(drag.definition, stage);
+			this.cx.placeFromDrag({ ...drag, x: spot.x, y: spot.y }, false);
 		}
-		const isOverStage = pointer != null && pointer.x >= stage.left && pointer.x <= stage.right && pointer.y >= stage.top && pointer.y <= stage.bottom;
-		this.isKeyboardPlacing = !isOverStage;
-		this.isGoingOn = isGoingOn;
-		const at = isOverStage ? pointer : this.freeSpot(drag.definition, stage);
-		const placing = { ...drag, x: at.x, y: at.y };
-		this.$placing.set(placing);
-		this.cx.showDropGhost(placing);
-		this.cx.dom.setCursor('copy');
 	}
-
-	private isGoingOn = false;
 
 	/** The middle of the view, or the nearest spot clear of what's there and whole in view: along the row first, then the rows beside it */
 	private freeSpot(definition: TCore.PartDefinition, stage: DOMRect): TPoint {
@@ -178,11 +159,19 @@ export class AddCx {
 		const world = screenToWorld({ x: cameraX, y: cameraY, zoom }, { x: stage.width / 2, y: stage.height / 2 });
 		const halfWide = stage.width / zoom / 2;
 		const halfHigh = stage.height / zoom / 2;
-		const isClear = (x: number, y: number): boolean =>
-			scene.placements.every((item) => {
-				const box = boxOfPlacement(scene, item);
-				return x + width / 2 + SPOT_GAP / 2 < box.x || x - width / 2 - SPOT_GAP / 2 > box.x + box.width || y + height / 2 + SPOT_GAP / 2 < box.y || y - height / 2 - SPOT_GAP / 2 > box.y + box.height;
-			});
+		const isClear = (x: number, y: number): boolean => {
+			const left = x - width / 2 - SPOT_GAP / 2;
+			const top = y - height / 2 - SPOT_GAP / 2;
+			const right = x + width / 2 + SPOT_GAP / 2;
+			const bottom = y + height / 2 + SPOT_GAP / 2;
+			const isOff = (box: { x: number; y: number; width: number; height: number }): boolean => right < box.x || left > box.x + box.width || bottom < box.y || top > box.y + box.height;
+			// A connection through the spot would look joined when it isn't
+			const crosses = [...scene.runById.values()].some((run) => run.route.some((point, index) => {
+				const next = run.route[index + 1];
+				return next != null && !isOff({ x: Math.min(point.x, next.x), y: Math.min(point.y, next.y), width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) });
+			}));
+			return !crosses && scene.placements.every((item) => isOff(boxOfPlacement(scene, item)));
+		};
 		for (const row of SPOT_ROWS) {
 			const y = world.y + row * (height + SPOT_GAP);
 			if (Math.abs(y - world.y) + height / 2 > halfHigh) {
@@ -196,60 +185,6 @@ export class AddCx {
 			}
 		}
 		return middle;
-	}
-
-	movePlacing(clientX: number, clientY: number): void {
-		const placing = this.$placing.value;
-		if (placing != null) {
-			this.isKeyboardPlacing = false;
-			const moved = { ...placing, x: clientX, y: clientY };
-			this.$placing.set(moved);
-			this.cx.showDropGhost(moved);
-		}
-	}
-
-	/** The arrow keys walk it across the canvas, by what's on screen a grid step */
-	nudgePlacing(dx: number, dy: number): void {
-		const placing = this.$placing.value;
-		if (placing != null) {
-			const { zoom } = this.cx.$camera.value;
-			const moved = { ...placing, x: placing.x + dx * GRID * zoom, y: placing.y + dy * GRID * zoom };
-			this.$placing.set(moved);
-			this.cx.showDropGhost(moved);
-		}
-	}
-
-	/** The pointer left the canvas, so there's nowhere to show it. It comes back with the pointer. */
-	hidePlacing(): void {
-		if (this.$placing.value != null && !this.isKeyboardPlacing) {
-			this.cx.hideDropGhost();
-		}
-	}
-
-	place(isShift = false): void {
-		const placing = this.$placing.value;
-		if (placing == null) {
-			return;
-		}
-		const isGoingOn = isShift || this.isGoingOn;
-		this.isGoingOn = false;
-		this.$placing.set(null);
-		this.cx.placeFromDrag(placing);
-		this.cx.dom.setCursor('default');
-		if (isGoingOn) {
-			this.open({ kind: 'rail' }, true);
-		}
-	}
-
-	/** True when there was one to cancel */
-	cancelPlacing(): boolean {
-		if (this.$placing.value == null) {
-			return false;
-		}
-		this.$placing.set(null);
-		this.cx.hideDropGhost();
-		this.cx.dom.setCursor('default');
-		return true;
 	}
 
 	// MARK: - A connection let go of on empty canvas

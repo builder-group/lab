@@ -300,15 +300,6 @@ export function createPointerRouter(cx: CanvasCx) {
 				start(new PanGesture(cx, pointer), 'pan');
 				return;
 			}
-			if (cx.add.$placing.value != null) {
-				if (event.button === 0) {
-					cx.add.movePlacing(event.clientX, event.clientY);
-					cx.add.place(pointer.isShift);
-				} else {
-					cx.add.cancelPlacing();
-				}
-				return;
-			}
 			// Ctrl+click is the Mac's right click, and the menu comes from its own event
 			if (event.button !== 0 || (event.ctrlKey && !event.metaKey)) {
 				return;
@@ -332,10 +323,6 @@ export function createPointerRouter(cx: CanvasCx) {
 			cx.lastPointer = pointer;
 			if (cx.gesture != null) {
 				cx.gesture.move(pointer);
-				return;
-			}
-			if (cx.add.$placing.value != null) {
-				cx.add.movePlacing(event.clientX, event.clientY);
 				return;
 			}
 			updateHover(cx, pointer);
@@ -364,7 +351,6 @@ export function createPointerRouter(cx: CanvasCx) {
 				cx.$hover.set(null);
 				cx.lastPointer = null;
 				cx.clearLiveRefusal();
-				cx.add.hidePlacing();
 			}
 			cx.$pointer.set(null);
 		},

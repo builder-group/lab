@@ -90,14 +90,10 @@ test.describe('a project being started', () => {
 		await start(page);
 		await searchToAdd(page, 'lifepo4 12.8v/100ah');
 		await page.keyboard.press('Enter');
-		const canvas = await page.getByTestId('canvas').boundingBox();
-		const spot = { x: (canvas?.x ?? 0) + 600, y: (canvas?.y ?? 0) + 400 };
-		await page.mouse.move(spot.x, spot.y);
-		await page.mouse.down();
-		await page.mouse.up();
+		const before = await page.locator('[data-placement]').first().boundingBox();
 		await page.waitForTimeout(400);
 		const placed = await page.locator('[data-placement]').first().boundingBox();
-		expect(Math.abs((placed?.x ?? 0) + (placed?.width ?? 0) / 2 - spot.x)).toBeLessThan(12);
+		expect(Math.abs((placed?.x ?? 0) - (before?.x ?? 0))).toBeLessThan(12);
 	});
 
 	test('should show everything at once for a project that opens with something in it', async ({ page }) => {
@@ -157,51 +153,69 @@ test.describe('the add panel', () => {
 		await expect(page.getByTestId('add-search')).toHaveValue('battery switch');
 	});
 
-	test('should put the part on the pointer at true size until a click, and Esc cancels', async ({ page }) => {
+	test('should put a picked part on the canvas at once, in view and selected, and Undo takes it back', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'lifepo4 12.8v/100ah');
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		await expect(page.getByTestId('drop-ghost')).toHaveCount(0);
+		await expect(page.locator('[data-placement]')).toHaveCount(1);
+		expect(await canUndoAll(page)).toBe(1);
+		await page.keyboard.press('Meta+z');
+		expect(await canUndoAll(page)).toBe(0);
+		await expect(page.locator('[data-placement]')).toHaveCount(0);
+	});
+
+	test('should give each part a free spot in view, clear of what is there', async ({ page }) => {
+		await start(page);
+		for (const name of ['lifepo4 12.8v/100ah', 'mega fuse 150', 'battery switch', 'phoenix', 'smartshunt', 'kissmann', 'mppt 75/15']) {
+			await searchToAdd(page, name);
+			await page.keyboard.press('Enter');
+			await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		}
+		await page.waitForTimeout(300);
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		const boxes = await page.locator('[data-placement]').evaluateAll((elements) => elements.map((element) => element.getBoundingClientRect().toJSON() as DOMRect));
+		expect(boxes).toHaveLength(7);
+		boxes.forEach((box, index) => {
+			expect(box.x).toBeGreaterThanOrEqual(canvas?.x ?? 0);
+			expect(box.right).toBeLessThanOrEqual((canvas?.x ?? 0) + (canvas?.width ?? 0));
+			for (const other of boxes.slice(index + 1)) {
+				expect(box.right < other.x || other.right < box.x || box.bottom < other.y || other.bottom < box.y).toBe(true);
+			}
+		});
+	});
+
+	test('should go on to the next part with Shift held, keeping the search, and stay closed without', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'mega fuse 150');
+		await page.keyboard.press('Shift+Enter');
+		await expect(page.getByTestId('add-search')).toBeFocused();
+		await expect(page.getByTestId('add-search')).toHaveValue('mega fuse 150');
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		expect(await canUndoAll(page)).toBe(2);
+	});
+
+	test('should say a part dragged out is not placed yet, at true size, and Esc lets it go', async ({ page }) => {
 		await start(page);
 		await page.evaluate(() => {
 			window.__yadoriCanvas.setCamera({ x: 80, y: 80, zoom: 0.5 });
 		});
 		await searchToAdd(page, 'lifepo4 12.8v/100ah');
-		await page.keyboard.press('Enter');
-		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		const tile = await page.getByTestId('add-result').first().boundingBox();
 		const canvas = await page.getByTestId('canvas').boundingBox();
-		await page.mouse.move((canvas?.x ?? 0) + 400, (canvas?.y ?? 0) + 300);
+		await page.mouse.move((tile?.x ?? 0) + 40, (tile?.y ?? 0) + 40);
+		await page.mouse.down();
+		await page.mouse.move((canvas?.x ?? 0) + 600, (canvas?.y ?? 0) + 300, { steps: 4 });
 		const ghost = page.getByTestId('drop-ghost');
 		await expect(ghost).toBeVisible();
 		// 321 mm is 160 pixels at this zoom, and its size chip says so
 		await expect(ghost).toContainText('321 × 197 mm');
-		await page.keyboard.press('Escape');
-		await expect(ghost).toHaveCount(0);
+		await expect(page.getByTestId('in-hand-label')).toContainText('Let go to place');
 		expect(await canUndoAll(page)).toBe(0);
-
-		await searchToAdd(page, 'lifepo4 12.8v/100ah');
-		await page.keyboard.press('Enter');
-		await page.mouse.move((canvas?.x ?? 0) + 300, (canvas?.y ?? 0) + 300);
-		await page.mouse.down();
 		await page.mouse.up();
 		expect(await canUndoAll(page)).toBe(1);
-		await page.keyboard.press('Meta+z');
-		expect(await canUndoAll(page)).toBe(0);
-	});
-
-	test('should go on to the next part with Shift held, and stay closed without', async ({ page }) => {
-		await start(page);
-		await searchToAdd(page, 'mega fuse 150');
-		await page.keyboard.press('Enter');
-		const canvas = await page.getByTestId('canvas').boundingBox();
-		await page.keyboard.down('Shift');
-		await page.mouse.move((canvas?.x ?? 0) + 500, (canvas?.y ?? 0) + 300);
-		await page.mouse.down();
-		await page.mouse.up();
-		await page.keyboard.up('Shift');
-		await expect(page.getByTestId('add-search')).toBeFocused();
-		await page.keyboard.press('Enter');
-		await page.mouse.move((canvas?.x ?? 0) + 500, (canvas?.y ?? 0) + 200);
-		await page.mouse.down();
-		await page.mouse.up();
-		await expect(page.getByTestId('add-panel')).toHaveCount(0);
-		expect(await canUndoAll(page)).toBe(2);
 	});
 
 	test('should place by drag, and show the panel again if it is let go of off the canvas', async ({ page }) => {
@@ -309,10 +323,11 @@ test.describe('the add panel', () => {
 			return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 		}, runId);
 		await searchToAdd(page, 'mega fuse 150');
-		await page.keyboard.press('Enter');
+		const tile = await page.getByTestId('add-result').first().boundingBox();
 		const spot = await canvas.screen(middle.x, middle.y);
-		await page.mouse.move(spot.x, spot.y, { steps: 4 });
+		await page.mouse.move((tile?.x ?? 0) + 40, (tile?.y ?? 0) + 40);
 		await page.mouse.down();
+		await page.mouse.move(spot.x, spot.y, { steps: 4 });
 		await page.mouse.up();
 		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(2);
 		await page.keyboard.press('Meta+z');
@@ -524,13 +539,10 @@ test.describe('by keyboard alone', () => {
 		await page.keyboard.press('a');
 		await page.keyboard.type('lifepo4 12.8v/100ah');
 		await page.keyboard.press('Enter');
-		await expect(page.getByTestId('drop-ghost')).toBeVisible();
-		await page.keyboard.press('Enter');
 		await page.keyboard.press('a');
 		await page.keyboard.type('mega fuse 150');
 		await page.keyboard.press('Enter');
 		await page.keyboard.press('Shift+ArrowRight');
-		await page.keyboard.press('Enter');
 		expect(Object.keys((await documentOf(page)).placements)).toHaveLength(2);
 
 		await page.keyboard.press('Meta+k');

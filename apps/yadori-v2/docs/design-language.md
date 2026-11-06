@@ -296,7 +296,7 @@ One rule everywhere: Esc closes or cancels the topmost thing, one press at a tim
 
 1. In a field: a popover's search closes with its popover, and so does the add panel's, which lets go of a connection waiting on it. A note keeps what's written, and so does a label. A table cell and a frame's name go back to what they were. A search clears. Either way focus leaves the field.
 2. A menu, a popover or the search-everything field closes.
-3. A gesture in progress cancels, and so does a part on the pointer.
+3. A gesture in progress cancels.
 4. The shortcuts list closes. A press anywhere else closes it too.
 5. A roll in hand goes down, and a tool goes back to Select.
 6. The right column's panel closes: the Guide back to the check it came from, or to what it covered; Checks over a simulation back to its switches; Simulate stops.
@@ -348,14 +348,14 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 `+` at the top of the rail, or `A`, opens the add panel. Search has focus and everything can be reached from there: arrows walk the results, Enter takes one, Backspace in an empty field goes back up, Esc closes. It always opens at the top with an empty search, on what's recent, then shelves with a real drawing on each, first what's drawn with and then the categories, one shelf however many packs bring it. Fuses and the like fold by family, so a tile unfolds into its ratings. Inside a shelf, a line at the top says where you are, `All parts / Fuse / MEGA fuse 32 V`, and each step back is a press. A search finds everyday words too and ranks what a thing is first. Parts are tiles with their drawing at about 138 by 64, so a person who knows the product can name it, with their name and key measure beneath.
 
-- A press or Enter on a part: the panel closes and the part rides the pointer at true size, with its ports and a size chip, until a click places it. Esc cancels. Enter takes it to somewhere free in view, where the arrows walk it and Enter places it.
-- Holding Shift on the click or the Enter goes straight on to the next part. On its own the panel stays closed, as the next thing is usually to connect. Going on keeps the search selected and the list where it was.
-- Dragging a tile out does the same in one go.
+- A press or Enter on a part: the panel closes and the part is on the canvas at once, selected, in the nearest free spot whole in view: along the row from the middle, then the rows beside it, clear of parts and connections. There's no moment when it looks placed and isn't. Undo takes it back, a drag moves it and the arrows nudge it.
+- Holding Shift on the press or the Enter goes straight on to the next part, with the search selected and the list where it was. On its own the panel stays closed, as the next thing is usually to connect.
+- Dragging a tile out chooses the spot first: the part rides the pointer at true size, pale with a dashed edge, its ports, its size chip and a label `Let go to place`, and can land on a connection to splice into it.
 - A cable or hose comes to hand, and joins the parts list if it's new.
 - The small `+` on a tile, or Cmd+Enter: the part joins the parts list and is not placed.
 - Right click on the canvas: `Add part…` opens it there, and the part lands where the click was.
 - Over the parts list, `Add a part` opens it beside the button, and what's picked joins the list.
-- Cmd+K stays a launcher. A part found there starts this same flow.
+- Cmd+K stays a launcher. A part found there lands the same way.
 
 - From the Parts panel or the table onto a canvas: the part is placed. From the table, hold over a canvas tab for 450 ms and it opens with the part still in hand.
 - Onto an existing connection: if the part has a compatible in and out, the connection highlights, opens a gap, and the part splices in on release.

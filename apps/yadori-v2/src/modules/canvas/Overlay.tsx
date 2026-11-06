@@ -483,7 +483,6 @@ const DropGhost: React.FC = () => {
 	const cx = useCanvasCx();
 	const ghost = useFeatureState(cx.$dropGhost);
 	const zoom = useFeatureState(cx.$zoom);
-	const placing = useFeatureState(cx.add.$placing);
 	const scene = cx.scene;
 	if (ghost == null || scene == null) {
 		return null;
@@ -507,7 +506,7 @@ const DropGhost: React.FC = () => {
 				)
 			) : null}
 			<rect fill="none" height={height + 6} rx={5} stroke="var(--color-accent-strong)" strokeDasharray="5 4" strokeWidth={1.5} width={width + 6} x={-3} y={-3} />
-			<InHandLabel text={placing != null && cx.add.isOnKeys ? 'Enter places it  ·  Esc cancels' : placing != null ? 'Click to place  ·  Esc cancels' : 'Let go to place'} />
+			<InHandLabel text="Let go to place" />
 			{shape.ports.map((port) => {
 				const point = placementPoint({ ...placement, x: 0, y: 0 }, shape, zoom, port);
 				const look = portLook(port.port, scene.kinds.get(port.port.kind));

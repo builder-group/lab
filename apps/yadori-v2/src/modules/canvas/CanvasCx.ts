@@ -268,7 +268,6 @@ export class CanvasCx {
 				this.$isRulersShown.set(readRulersShown(value.adding === 'tray'));
 				if (value.adding === 'tray') {
 					this.add.close();
-					this.add.cancelPlacing();
 				}
 			}),
 			this.project.$catalog.listen(() => {
@@ -545,10 +544,6 @@ export class CanvasCx {
 		this.$camera.set(camera);
 		this.drawAt(this.dom.applyCamera(camera));
 		this.scheduleSettle();
-		const placing = this.add.$placing.value;
-		if (placing != null) {
-			this.showDropGhost(placing);
-		}
 		if (this.gesture != null && this.lastPointer != null) {
 			this.gesture.move(this.withWorld(this.lastPointer));
 		} else if (this.$hover.value != null) {
@@ -1530,20 +1525,14 @@ export class CanvasCx {
 		return { x, y, box: { x, y, width, height } };
 	}
 
-	/** The part on the pointer, whichever way it came */
-	showDropGhost(drag: TPartDrag): void {
+	/** Places it where the drag says, into a wire if it's over one that takes it and that's asked for */
+	placeFromDrag(drag: TPartDrag, canSplice = true): void {
 		this.updateDropGhost(drag);
-	}
-
-	hideDropGhost(): void {
-		this.$dropGhost.set(null);
-		this.$frameTarget.set(null);
-		this.previewSplice(null);
-	}
-
-	/** Places it where the drag says, into a wire if it's over one that takes it */
-	placeFromDrag(drag: TPartDrag): void {
-		this.updateDropGhost(drag);
+		const ghost = this.$dropGhost.value;
+		if (!canSplice && ghost?.splice != null) {
+			this.previewSplice(null);
+			this.$dropGhost.set({ ...ghost, splice: null });
+		}
 		this.dropPart(drag);
 	}
 

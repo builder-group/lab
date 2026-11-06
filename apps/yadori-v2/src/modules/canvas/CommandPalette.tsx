@@ -163,7 +163,7 @@ const Palette: React.FC = () => {
 					section: hasAddPanel ? 'Add' : 'Add from the Catalog',
 					run: () => {
 						if (hasAddPanel && isOnCanvas) {
-							cx.add.pick(entry, null);
+							cx.add.pick(entry);
 							return;
 						}
 						const { partId, commands } = addFromCatalogCommands(document, entry.pack, entry.part);

@@ -227,13 +227,13 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 		}
 	};
 
-	const pressTile = (tile: TAddTile, pointer: { x: number; y: number } | null, isGoingOn = false): void => {
+	const pressTile = (tile: TAddTile, isGoingOn = false): void => {
 		if (tile.type === 'shelf') {
 			goTo([tile.key]);
 		} else if (tile.type === 'family') {
 			goTo([path[0] ?? '', tile.key]);
 		} else {
-			add.pick(tile.entry, pointer, isGoingOn);
+			add.pick(tile.entry, isGoingOn);
 		}
 	};
 
@@ -278,7 +278,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 				if (tile?.type === 'part' && (event.metaKey || event.ctrlKey)) {
 					add.addToList(tile.entry);
 				} else if (tile != null) {
-					pressTile(tile, null, event.shiftKey);
+					pressTile(tile, event.shiftKey);
 				}
 				break;
 			case 'Backspace':
@@ -416,8 +416,8 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 												isInFamily={row.isInFamily}
 												isListed={tile.type === 'part' && listed.has(entryKey(tile.entry))}
 												key={tile.key}
-												onPress={(pointer, isGoingOn) => {
-													pressTile(tile, pointer, isGoingOn);
+												onPress={(isGoingOn) => {
+													pressTile(tile, isGoingOn);
 												}}
 												tile={tile}
 												canDrag={origin.kind === 'rail'}
@@ -508,7 +508,7 @@ const Tile: React.FC<TTileProps> = (props) => {
 			onClick={(event) => {
 				const press = pressRef.current;
 				if (press == null || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 4) {
-					onPress({ x: event.clientX, y: event.clientY }, event.shiftKey);
+					onPress(event.shiftKey);
 				}
 			}}
 			onPointerDown={(event) => {
@@ -553,5 +553,5 @@ interface TTileProps {
 	isListed: boolean;
 	isInFamily: boolean;
 	canDrag: boolean;
-	onPress: (pointer: { x: number; y: number } | null, isGoingOn: boolean) => void;
+	onPress: (isGoingOn: boolean) => void;
 }

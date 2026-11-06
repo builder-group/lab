@@ -9,17 +9,19 @@ export async function searchToAdd(page: Page, query: string): Promise<void> {
 	await field.fill(query);
 }
 
-/** The best match for a search, placed by a click at this spot on the canvas, in pixels from its corner, then nothing selected */
+/** The best match for a search, dragged out to this spot on the canvas, in pixels from its corner, then nothing selected */
 export async function addPart(page: Page, query: string, at: [number, number]): Promise<void> {
 	await searchToAdd(page, query);
-	await expect(page.getByTestId('add-result').first()).toBeVisible();
-	await page.keyboard.press('Enter');
+	const tile = page.getByTestId('add-result').first();
+	await expect(tile).toBeVisible();
 	const canvas = await page.getByTestId('canvas').boundingBox();
-	if (canvas == null) {
+	const box = await tile.boundingBox();
+	if (canvas == null || box == null) {
 		throw new Error('No canvas');
 	}
-	await page.mouse.move(canvas.x + at[0], canvas.y + at[1], { steps: 3 });
+	await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 2 });
 	await page.mouse.down();
+	await page.mouse.move(canvas.x + at[0], canvas.y + at[1], { steps: 4 });
 	await page.mouse.up();
 	await page.keyboard.press('Escape');
 }
