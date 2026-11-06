@@ -145,6 +145,9 @@ impl<R: ToolRouter> McpServer<R> {
             });
         }
         let arguments = params.get("arguments").cloned().unwrap_or(json!({}));
+        if let Some(problem) = argument_problem(tool, &arguments) {
+            return Ok(json!({ "content": [{ "type": "text", "text": problem }], "isError": true }));
+        }
         let client = self.client.clone();
         let reply = self.router.call(client.as_deref(), tool, arguments);
         return Ok(json!({ "content": reply.content, "isError": reply.is_error }));
@@ -153,6 +156,21 @@ impl<R: ToolRouter> McpServer<R> {
 
 fn failure(id: Value, code: i32, message: String) -> String {
     return json!({ "jsonrpc": "2.0", "id": id, "error": RpcError { code, message } }).to_string();
+}
+
+/// What's wrong with a call's arguments, as a misspelled one would otherwise be ignored and the call answer something else
+fn argument_problem(tool: &str, arguments: &Value) -> Option<String> {
+    let definitions = tool_definitions();
+    let properties = definitions.iter().find(|definition| definition["name"] == tool)?["inputSchema"]["properties"].as_object()?;
+    let known = || properties.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
+    let Some(given) = arguments.as_object() else {
+        return Some(format!("`{tool}` takes its arguments as an object. It takes: {}.", known()));
+    };
+    let unknown: Vec<&str> = given.keys().map(String::as_str).filter(|key| !properties.contains_key(*key)).collect();
+    if unknown.is_empty() {
+        return None;
+    }
+    return Some(format!("`{tool}` has no argument {}, and nothing ran. It takes: {}.", unknown.iter().map(|key| format!("`{key}`")).collect::<Vec<_>>().join(", "), known()));
 }
 
 const FILE_ARGUMENT: &str = "A .yadori file to read instead of the project open in the app. Needed when the app is closed.";
@@ -172,14 +190,14 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "get_state",
-            "The project in short: canvases, counts, the selection resolved with ports and connections, checks in summary and the budget. Ask for more with `include`, and narrow it with `canvasId`, `ids`, `query`, `limit` and `offset`, so a large project doesn't flood you. When the person says \"this\", read `selection`.",
+            "The project in short: canvases, counts, the selection resolved with ports and connections, checks in summary and the budget. Ask for more with `include`; `placements` gives each part's `box` and each port's place on the canvas, in millimetres, and the way it faces. Narrow it with `canvasId`, `ids`, `query`, `limit` and `offset`, so a large project doesn't flood you. When the person says \"this\", read `selection`.",
             json!({
                 "file": { "type": "string", "description": FILE_ARGUMENT },
                 "include": { "type": "array", "items": { "type": "string", "enum": ["project", "selection", "checks", "budget", "materials", "parts", "placements", "runs", "joints", "frames", "groups", "notes", "packs"] }, "description": "Defaults to project, selection, checks and budget" },
                 "canvasId": { "type": "string", "description": "Only what's on this canvas" },
                 "ids": { "type": "array", "items": { "type": "string" }, "description": "Only these IDs in the listed sections" },
                 "query": { "type": "string", "description": "Only entries whose name, label or ID has these words" },
-                "detail": { "type": "boolean", "description": "Parts with their whole definition. Pair with `ids`, as definitions are long." },
+                "detail": { "type": "boolean", "description": "Parts with their whole definition, and runs with their route. Pair with `ids`, as definitions are long." },
                 "limit": { "type": "integer", "description": "Per section. Defaults to 50, at most 500." },
                 "offset": { "type": "integer" }
             }),
@@ -255,7 +273,7 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "search_catalog",
-            "Finds parts available to add, across the packs. Pass `id` for one part's whole definition and drawing, or `isPortKindsListed` for every kind of connection. Add a found part with the command catalog.add.",
+            "Finds parts available to add, across the packs, each with the size it takes on the canvas and where its ports land from its top-left. Pass `id` for one part's whole definition and drawing, or `isPortKindsListed` for every kind of connection. Add a found part with the command catalog.add.",
             json!({
                 "query": { "type": "string", "description": "Words in the name, brand, model, category or behaviours" },
                 "id": { "type": "string" },
@@ -307,7 +325,7 @@ fn tool(name: &str, description: &str, properties: Value, required: &[&str], is_
     return json!({
         "name": name,
         "description": description,
-        "inputSchema": { "type": "object", "properties": properties, "required": required },
+        "inputSchema": { "type": "object", "properties": properties, "required": required, "additionalProperties": false },
         "annotations": { "readOnlyHint": is_read_only },
     });
 }
@@ -374,6 +392,30 @@ mod tests {
         let reply = server.handle_line(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": { "name": "check", "arguments": { "limit": 1 } } }).to_string()).unwrap();
         assert!(reply.contains("\"isError\":false"));
         assert_eq!(server.router.calls, [(Some("codex".to_string()), "check".to_string(), json!({ "limit": 1 }))]);
+    }
+
+    #[test]
+    fn refuses_an_argument_it_doesnt_take_and_runs_nothing() {
+        let mut server = server();
+        let reply = server.handle_line(&json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": { "name": "get_state", "arguments": { "includes": ["runs"], "limit": 5 } } }).to_string()).unwrap();
+        let reply: Value = serde_json::from_str(&reply).unwrap();
+        assert_eq!(reply["result"]["isError"], true);
+        let text = reply["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("`includes`"), "{text}");
+        assert!(text.contains("include"), "{text}");
+        assert!(server.router.calls.is_empty());
+    }
+
+    #[test]
+    fn every_tool_says_it_takes_only_what_it_lists() {
+        for tool in tool_definitions() {
+            assert_eq!(tool["inputSchema"]["additionalProperties"], false, "{}", tool["name"]);
+            let name = tool["name"].as_str().unwrap();
+            let known: serde_json::Map<String, Value> = tool["inputSchema"]["properties"].as_object().unwrap().keys().map(|key| (key.clone(), Value::Null)).collect();
+            assert_eq!(argument_problem(name, &Value::Object(known)), None, "{name}");
+            assert!(argument_problem(name, &json!({ "nope": 1 })).is_some(), "{name}");
+            assert!(argument_problem(name, &json!(["nope"])).is_some(), "{name}");
+        }
     }
 
     #[test]

@@ -43,11 +43,13 @@ A small fixed set. A new command needs no new tool, as `list_commands` and `run_
 | `get_state`, `check`, `suggest`, `simulate` | Works with `file`. Otherwise says the app isn't open. |
 | `list_commands`, `run_command`, `preview` | Says the app isn't open: only the app has the commands and the rendering |
 
-`get_state` is bounded: it gives the project in short by default, `include` asks for more, and every list has `limit` and `offset`.
+`get_state` is bounded: it gives the project in short by default, `include` asks for more, and every list has `limit` and `offset`. A placement carries its `box` and each port's place on the canvas and the `side` it faces, and `search_catalog` gives the same from a part's top-left before it's placed, so an agent needn't work out a dashed box. `src-tauri/src/modules/catalog/shape.rs` answers this for the geometry in `src/modules/canvas/geometry.ts`, and `e2e/mcp.e2e.ts` holds them together.
 
-`run_command` takes one command, or `commands` as one edit. Each call is one Undo step, shown to the person with what it did and an Undo button, and what changed lights up on the canvas. The reply carries `changed`, `undo` and `checks`. A bad input answers with the problem and the command's input schema, and nothing changes. An edit that leaves the project as it was makes no Undo step. Beside the document's commands in `src/modules/project/commands`, `src/modules/mcp/mcp-tools.ts` has those a person reaches through the window: `catalog.add`, `edit.undo`, `edit.redo`, `selection.set` and `project.*`. `edit.undo` refuses a step that's the person's own unless told otherwise, and `project.new` and `project.open` refuse to drop unsaved edits.
+An argument a tool doesn't list fails the call, naming it and those it takes, and nothing runs. Commands' inputs are just as strict.
 
-`preview` draws with the browser engine the canvas uses: a drawing not saved yet, a part, or the canvas on screen with its styles written out.
+`run_command` takes one command, or `commands` as one edit. Each call is one Undo step, shown to the person with what it did and an Undo button, and what changed lights up on the canvas. The reply carries `changed`, `undo` and `checks`. A bad input answers with the problem and the command's input schema, and nothing changes. An edit that leaves the project as it was makes no Undo step. Beside the document's commands in `src/modules/project/commands`, `src/modules/mcp/mcp-tools.ts` has those a person reaches through the window: `catalog.add`, `run.reroute`, `edit.undo`, `edit.redo`, `selection.set` and `project.*`. `edit.undo` refuses a step that's the person's own unless told otherwise, and `project.new` and `project.open` refuse to drop unsaved edits.
+
+`preview` draws with the browser engine the canvas uses: a drawing not saved yet, a part, or the canvas on screen with its styles written out. The canvas's names, frame titles, sizes and notes are HTML over it, so `preview-text.ts` writes them in where the board's layout puts them at that zoom.
 
 ## Adding a part
 

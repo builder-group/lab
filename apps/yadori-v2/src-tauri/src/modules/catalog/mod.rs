@@ -5,6 +5,7 @@ pub mod drawing;
 pub mod import;
 pub mod part_review;
 pub mod search;
+pub mod shape;
 pub mod user_pack;
 
 use serde::Serialize;

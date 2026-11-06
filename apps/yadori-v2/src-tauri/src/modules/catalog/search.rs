@@ -1,5 +1,6 @@
 //! Finding parts across the loaded packs, in a short form, so a large catalog doesn't flood an agent
 
+use super::shape::{part_shape, tidy, PartShape};
 use serde::Serialize;
 use serde_json::{json, Value};
 use yadori_core::part::PartDefinition;
@@ -55,10 +56,12 @@ pub fn search(packs: &[Pack], query: &CatalogQuery) -> CatalogMatches {
 pub fn details(packs: &[Pack], id: &str) -> Option<Value> {
     let (pack, part) = packs.iter().find_map(|pack| pack.parts.iter().find(|part| part.id.as_str() == id).map(|part| (pack, part)))?;
     let art = part.art.as_ref().and_then(|path| pack.art.get(path));
+    let shape = part_shape(part, art.map(String::as_str));
     return Some(json!({
         "pack": { "id": pack.manifest.id, "version": pack.manifest.version },
         "definition": part,
         "look": part.look(),
+        "shape": shape_summary(&shape),
         "svg": art,
     }));
 }
@@ -104,7 +107,14 @@ fn score(part: &PartDefinition, words: &[String]) -> Option<usize> {
     return Some(total);
 }
 
+/// What a part takes on the canvas, in millimetres at true size and further out. A dashed box's size isn't real.
+fn shape_summary(shape: &PartShape) -> Value {
+    let ports: Vec<Value> = shape.ports.iter().map(|port| json!({ "id": port.id, "x": tidy(port.x), "y": tidy(port.y), "side": port.side })).collect();
+    return json!({ "isTrueScale": shape.is_true_scale, "width": tidy(shape.width), "height": tidy(shape.height), "ports": ports });
+}
+
 fn summary(pack: &Pack, part: &PartDefinition) -> Value {
+    let shape = part_shape(part, part.art.as_ref().and_then(|path| pack.art.get(path)).map(String::as_str));
     let body = part.body.as_ref();
     let width = body.and_then(|body| body.width.details()).map(|known| known.value.0);
     let height = body.and_then(|body| body.height.details()).map(|known| known.value.0);
@@ -119,7 +129,15 @@ fn summary(pack: &Pack, part: &PartDefinition) -> Value {
         "look": part.look().state,
         "widthMm": width,
         "heightMm": height,
-        "ports": part.ports.iter().map(|port| json!({ "id": port.id, "name": port.name, "kind": port.kind })).collect::<Vec<_>>(),
+        "shape": { "isTrueScale": shape.is_true_scale, "width": tidy(shape.width), "height": tidy(shape.height) },
+        "ports": part
+            .ports
+            .iter()
+            .map(|port| {
+                let placed = shape.ports.iter().find(|candidate| candidate.id == port.id.as_str());
+                return json!({ "id": port.id, "name": port.name, "kind": port.kind, "x": placed.map(|placed| tidy(placed.x)), "y": placed.map(|placed| tidy(placed.y)), "side": placed.map(|placed| placed.side) });
+            })
+            .collect::<Vec<_>>(),
         "behaviours": part.behaviours.iter().map(|behaviour| behaviour.behaviour_type.as_str()).collect::<Vec<_>>(),
         "material": part.material.as_ref().map(|material| json!({ "kind": material.kind, "rollLengths": material.roll_lengths })),
         "price": part.price,
@@ -144,6 +162,9 @@ mod tests {
         let found = search(&packs, &CatalogQuery { text: Some("12 battery".to_string()), ..CatalogQuery::default() });
         assert_eq!(found.total, 1);
         assert_eq!(found.parts[0]["id"], "core-sample/battery");
+        assert!(found.parts[0]["ports"][0]["x"].is_number());
+        assert!(found.parts[0]["ports"][0]["side"].is_string());
+        assert!(found.parts[0]["shape"]["height"].is_number());
         assert_eq!(search(&packs, &CatalogQuery { text: Some("wormhole".to_string()), ..CatalogQuery::default() }).total, 0);
         assert_eq!(search(&packs, &CatalogQuery { port_kind: Some("dc-positive".to_string()), ..CatalogQuery::default() }).total, 1);
         assert_eq!(search(&packs, &CatalogQuery { material_kind: Some("cable".to_string()), ..CatalogQuery::default() }).total, 1);
@@ -165,6 +186,8 @@ mod tests {
         let found = details(&packs, "core-sample/battery").unwrap();
         assert!(found["svg"].as_str().unwrap().contains("<svg"));
         assert_eq!(found["definition"]["ports"][0]["id"], "positive");
+        assert!(found["shape"]["width"].is_number());
+        assert!(found["shape"]["ports"][0]["side"].is_string());
         assert!(details(&packs, "nope").is_none());
     }
 
