@@ -144,7 +144,7 @@ test.describe('the real app with the real packs', () => {
 	test('should load the whole catalog', async ({ page }) => {
 		await start(page);
 		const counts = await page.evaluate(() => window.__yadori.catalog().map((pack) => pack.parts.length));
-		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(259);
+		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(264);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'MPPT' })).toBeVisible();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'DC-DC charger' })).toBeVisible();
@@ -155,12 +155,12 @@ test.describe('the real app with the real packs', () => {
 		await start(page);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
-		await expect(fuses).toHaveText(/5$/);
+		await expect(fuses).toHaveText(/7$/);
 		await fuses.click();
-		const families = page.getByTestId('catalog-family');
-		await expect(families.first()).toBeVisible();
-		await expect(page.getByTestId('catalog-family').filter({ hasText: 'MEGA fuse 32 V' })).toContainText('16 options');
-		await page.getByTestId('catalog-family').filter({ hasText: 'MEGA fuse 32 V' }).click();
+		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
+		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('4 options');
+		await expect(page.getByTestId('catalog-family').filter({ hasText: 'Littelfuse MEGA 32 V' })).toContainText('15 options');
+		await page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
 		const row = page.locator('[data-testid="catalog-part"][data-part-id="electrical-eu/mega-fuse-150a"]');
 		await expect(row).toContainText('150 A');
 		await row.scrollIntoViewIfNeeded();
@@ -180,12 +180,13 @@ test.describe('the real app with the real packs', () => {
 				page.evaluate(() => {
 					const document = window.__yadori.document();
 					const part = Object.values(document.parts).find((one) => one.definition.id === 'electrical-eu/mega-fuse-150a');
-					return { rating: part?.definition.behaviours?.[0]?.facts?.['rating']?.value, placed: Object.keys(document.placements).length };
+					const facts = part?.definition.behaviours?.[0]?.facts;
+					return { brand: part?.definition.brand, rating: facts?.['rating']?.value, i2t: facts?.['i2t'] ?? null, placed: Object.keys(document.placements).length };
 				})
 			)
-			.toEqual({ rating: 150, placed: 1 });
+			.toEqual({ brand: null, rating: 150, i2t: null, placed: 1 });
 		// A search finds one rating without unfolding anything
-		await page.getByTestId('catalog-search').fill('mega fuse 225');
+		await page.getByTestId('catalog-search').fill('littelfuse mega 225');
 		await expect(page.getByTestId('catalog-part')).toHaveCount(1);
 	});
 

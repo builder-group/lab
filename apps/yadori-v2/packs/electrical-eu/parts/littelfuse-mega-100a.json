@@ -1,0 +1,135 @@
+{
+	"id": "electrical-eu/littelfuse-mega-100a",
+	"name": "Littelfuse MEGA 100 A",
+	"brand": "Littelfuse",
+	"model": "MEGA 32 V, 298 series, 0298100",
+	"category": "fuse",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mega-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 8.8,
+			"y": 8.38,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "layout"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "layout"
+				},
+				"connection": {
+					"value": "M8 bolt hole",
+					"unit": null,
+					"source": "layout"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 59.6,
+			"y": 8.38,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "layout"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "layout"
+				},
+				"connection": {
+					"value": "M8 bolt hole",
+					"unit": null,
+					"source": "layout"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 100,
+					"unit": "A",
+					"source": "LF-MEGA-R"
+				},
+				"family": {
+					"value": "mega-32",
+					"unit": null,
+					"source": "LF-MEGA-R"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "LF-MEGA-R"
+				},
+				"interruptRating": {
+					"value": 2000,
+					"unit": "A",
+					"source": "LF-MEGA-R"
+				},
+				"i2t": {
+					"value": 31100,
+					"unit": "A2s",
+					"source": "LF-MEGA-R"
+				},
+				"resistance": {
+					"value": 0.562,
+					"unit": "mohm",
+					"source": "LF-MEGA-R"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Littelfuse MEGA 32 V",
+						"option": "100 A",
+						"order": 100
+					},
+					"unit": null,
+					"source": "LF-MEGA-R"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"LF-MEGA-R": {
+			"title": "MEGA and MEGA Clear Top Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz: \"0298100._ 100 87 0.562 31100\"; \"Interrupting Rating: 2000A @ 32 VDC\"",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"layout": {
+			"title": "Position on the catalog drawing. No source dimensions this port.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		}
+	}
+}

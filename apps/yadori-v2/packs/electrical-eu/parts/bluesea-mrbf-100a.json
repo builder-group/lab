@@ -1,0 +1,102 @@
+{
+	"id": "electrical-eu/bluesea-mrbf-100a",
+	"name": "Blue Sea MRBF 100 A",
+	"brand": "Blue Sea Systems",
+	"model": "MRBF Terminal Fuse 100 A, 5183",
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mrbf-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 13,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "layout"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "layout"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 27,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "layout"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "layout"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 100,
+					"unit": "A",
+					"source": "BS-MRBF"
+				},
+				"family": {
+					"value": "mrbf",
+					"unit": null,
+					"source": "BS-MRBF"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Blue Sea MRBF fuse",
+						"option": "100 A",
+						"order": 100
+					},
+					"unit": null,
+					"source": "BS-MRBF"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"BS-MRBF": {
+			"title": "Blue Sea Systems MRBF Terminal Fuse listing. bluesea.com returned 403; read through a search tool: \"5183 MRBF Terminal Fuse - 100A\"; \"30 - 300A\"; rated up to 58 V DC",
+			"link": "https://www.bluesea.com/products/category/Fuse_Blocks/Terminal_Fuse_Blocks",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
+		},
+		"layout": {
+			"title": "Position on the catalog drawing. No source dimensions this port.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		}
+	}
+}

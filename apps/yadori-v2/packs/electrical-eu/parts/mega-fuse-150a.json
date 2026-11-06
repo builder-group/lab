@@ -1,15 +1,10 @@
 {
 	"id": "electrical-eu/mega-fuse-150a",
 	"name": "MEGA fuse 150 A",
-	"brand": "Littelfuse",
-	"model": "MEGA 32 V, 298 series, 0298150",
+	"brand": null,
+	"model": null,
 	"category": "fuse",
-	"links": [
-		{
-			"title": "Datasheet",
-			"url": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf"
-		}
-	],
+	"links": [],
 	"unit": "piece",
 	"body": null,
 	"art": "art/mega-fuse.svg",
@@ -72,32 +67,12 @@
 				"rating": {
 					"value": 150,
 					"unit": "A",
-					"source": "LF-MEGA-R"
+					"source": "owner"
 				},
 				"family": {
 					"value": "mega-32",
 					"unit": null,
-					"source": "LF-MEGA-R"
-				},
-				"maxVoltage": {
-					"value": 32,
-					"unit": "V",
-					"source": "LF-MEGA-R"
-				},
-				"interruptRating": {
-					"value": 2000,
-					"unit": "A",
-					"source": "LF-MEGA-R"
-				},
-				"i2t": {
-					"value": 100000,
-					"unit": "A2s",
-					"source": "LF-MEGA-R"
-				},
-				"resistance": {
-					"value": 0.352,
-					"unit": "mohm",
-					"source": "LF-MEGA-R"
+					"source": "owner"
 				},
 				"catalogGroup": {
 					"value": {
@@ -106,7 +81,7 @@
 						"order": 150
 					},
 					"unit": null,
-					"source": "LF-MEGA-R"
+					"source": "owner"
 				}
 			}
 		}
@@ -120,14 +95,6 @@
 	},
 	"priceHistory": [],
 	"sources": {
-		"LF-MEGA-R": {
-			"title": "MEGA and MEGA Clear Top Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz: \"0298150._ 150 92 0.352 100000\"; \"Interrupting Rating: 2000A @ 32 VDC\"",
-			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
-			"date": null,
-			"access": "public",
-			"reading": "read",
-			"kind": "maker"
-		},
 		"owner": {
 			"title": "Owner's van diagram (FigJam board)",
 			"link": null,
