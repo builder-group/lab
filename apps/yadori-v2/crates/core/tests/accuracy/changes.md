@@ -42,6 +42,44 @@ True findings added to `tolerate`, as the system really earns them and the case 
 
 `A-MAIN-NONE`, `A-MAIN-SW`, `A-MAIN-BRK`, `A-C2-SURF`, `A-C2-ENC`, `A-BOND-TABLE`, `W-A29`, `W-A30`, `W-A31`, `W-A32`. These were written after rules were read, so they're less independent. Each case's `notes` says so, and each still rests on a named source.
 
+## After the fixes
+
+Baseline after merging the newer analysis: 175 of 216 systems fully correct, 318 of 362 expectations, 7 missed errors. Every entry on `ignored.json` went away because its case now passes, so that file is empty. No existing expected answer, `tolerate` list or severity in a case changed.
+
+### Fixtures and part data, with the source wording
+
+| Where | Change | Source wording |
+| --- | --- | --- |
+| `library.json`, `combi` | `reliefPressure` 4.5 bar added. Its 2.8 bar limit stays. | Truma Combi (E) instructions, as in water-gas.md: lines to boiler and safety valve "pressure-proof to 4.5 bar", and "pressure can reach 4.5 bar before the valve opens". Item 7 above took this off the part as a rating pair, because the format had no way to say it. |
+| `E-G07` | Its BMS states `limitsAlternatorCurrent`. | Smart BMS manual and van drawing, per citation check: limits to "about 90 %" of its fuse rating. The case's own note said the format couldn't say this. `A-BMS-OFF` keeps a BMS that says it doesn't limit flagged, and `A-BMS-PLAIN` keeps one that says nothing not verified. |
+| `A-ISC-RI` | The battery states `isResistanceMeasured`. | sizing-method 5.3: "the user enters a measured internal resistance, shown as user data", and "Pack '≤ x mΩ' values ... are never used". The case's title already says measured. The flag is what tells it from a resistance that only shares current, which an existing core test keeps not verified. |
+| `crates/core/tests/fluid.rs` | One assertion on `wat-m-03` from warning to error. | The severity decision below. No number changed. |
+
+### Topic mapping, which changes no expected answer
+
+`bank-mismatch` adds `elec-ser-03`, `fuse-device-range` adds `size-f4-value`, `polarity` adds `elec-reversed-polarity-pv`, `fuse-missing` adds `elec-fuse-04-neg`, `component-rating` adds `wat-m-03-t`, and `parallel-conductors` moves from no rule to `elec-par-03`.
+
+### Severity decisions
+
+| Rule | Severity | Source wording |
+| --- | --- | --- |
+| `elec-ser-01` | Error | "Connect a maximum of four 12.8V batteries". An imperative with a hard number. |
+| `wat-m-03` | Error | Truma: lines "must be" rated up to 4.5 bar and +80 °C. It no longer repeats `wat-m-01` on the boiler itself. |
+| `size-f4` | Error for a range | "must be protected by a fuse as per the below table". A single printed fuse stays a warning under `size-f4-value`. |
+| `elec-pv-02` | Stays error | The maker says it "may damage the controller". |
+| `elec-dis-01`, `elec-chg-01`, `size-t6`, `wat-m-17` | Stay warning | "Should", or specifications with no must or damage wording. |
+
+### Judgement calls
+
+- **`E-G09`.** Settled from sizing-method 6.4, Base vehicle row: vehicle-side circuits get "`not_verified`" and "Vehicle-side wiring needs that vehicle's body builder guide". So a stated `isVehicleSide` run answers not verified on T1 and T3, with the general table's figures in the reason. A run that only touches an alternator isn't stated, so T1 and T3 still count there. `A-VEH-OVER` keeps the overloaded one from passing in silence, and `E-B09` keeps the same cable flagged off the vehicle side.
+- **`elec-par-02`.** Lithium Smart 4.5.4 speaks of the system cable. A fused branch to one ordinary load is that load's own cable. A cable to a busbar, or a main cable to an inverter, stays in. `A-MAIN-THIN` keeps it flagged.
+- **`wat-p-07`.** A boiler that doesn't state `hasRelief`, closed in, now answers not verified rather than warning. `W-B16` states false and stays flagged.
+- **T3 with an assumed k2.** sizing-method 6.4 uses 1.9 as a labelled assumption. A failure that only that assumption causes now answers not verified, as a guess can't decide a failure. The sizing itself still uses 1.9. `A-K2-UNPUB` and `A-K2-PUB` hold both sides.
+
+### Cases added with the fixes
+
+`A-BOND-THINDC`, `A-ACIN-THIN`, `A-MAIN-THIN`, `A-BMS-PLAIN`, `A-BMS-OFF`, `A-BMS-BYPASS`, `A-VEH-OVER`, `A-K2-UNPUB`, `A-K2-PUB`, `A-CHASSIS-CU`, `A-RANGE-PART`, `A-RANGE-PART-LO`, `A-CHG-THIN`, `A-2INV-MAINS`, `W-A33`, `W-A34`. These were written after the rules were read, so they're less independent. Each proves a fix doesn't hide its matching bad system, or covers a blind spot found while fixing, and each rests on a named source.
+
 ## Kept failing, on purpose
 
-Everything in `ignored.json`, with why and a suggested fix. Those are the suite's findings. Nothing there was fitted away.
+`ignored.json` is empty now. What the app doesn't look at is in the report's last section, listed as not covered: a base vehicle, where a battery sits, parking tilt, pump curves and target flow have no place in the format yet.

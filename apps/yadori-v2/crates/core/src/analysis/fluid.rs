@@ -887,7 +887,7 @@ fn pressure_limit(rule: &Rule, state: &State, output: &mut Output) {
             output.findings.push(Finding::of_rule(rule, device.placement_id.as_str(), rule_severity, summary, working).on_placement(device.placement_id));
         }
     }
-    if scope == "others" {
+    if scope != "boiler" {
         for hose in &model.hoses {
             let Some(worst) = state.worst_at_node[model.nodes[hose.a]].or(state.worst_at_node[model.nodes[hose.b]]) else {
                 continue;
@@ -1504,7 +1504,7 @@ fn heated_volume_relief(_rule: &Rule, state: &State, output: &mut Output) {
         let reached = devices_on(model, &seen);
         let has_way_out = reached.into_iter().any(|index| {
             let candidate = &model.devices[index];
-            return candidate.kind == Kind::Tank || candidate.is_drain_valve() || candidate.text("valveType") == Some("relief") || candidate.kind == Kind::Accumulator;
+            return matches!(candidate.kind, Kind::Tank | Kind::Accumulator | Kind::MainsInlet | Kind::DrainOutlet) || candidate.is_drain_valve() || candidate.text("valveType") == Some("relief");
         });
         if has_way_out {
             continue;

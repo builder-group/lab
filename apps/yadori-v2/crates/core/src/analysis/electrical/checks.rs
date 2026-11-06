@@ -386,6 +386,9 @@ fn series_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
 /// Batteries in series have to be the same capacity and the same model, or the fullest overcharges while the emptiest goes too deep
 fn series_match(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
+    for &battery in &model.series_unknown {
+        output.missing_on_placement("a battery's capacity isn't known", model.devices[battery].placement_id);
+    }
     for mismatch in &model.series_mismatches {
         let names: Vec<&str> = mismatch.batteries.iter().map(|&index| model.devices[index].name()).collect();
         let placements: Vec<&PlacementId> = mismatch.batteries.iter().map(|&index| model.devices[index].placement_id).collect();
@@ -1837,11 +1840,15 @@ fn alternator_direct(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
         }
         let network = model.network_of_net[bank.pos_net];
         for (index, device) in model.devices.iter().enumerate().filter(|(_, device)| device.kind == DeviceKind::Alternator && device.ports.iter().any(|&port| model.network_of_net[model.nets[port]] == network)) {
-            // A BMS whose maker says it limits the alternator's current answers for a charger, when no way gets round it
+            // A BMS whose maker says it limits the alternator's current answers for a charger, when no way gets round it. One
+            // that doesn't say either way can't be taken to do nothing.
             if let Some(hot) = terminals(model, index, None).0 {
-                let reached = reach_until(state, model.hard[hot], |candidate| candidate.kind == DeviceKind::Bms && candidate.flag("limitsAlternatorCurrent") == Some(true));
-                let reaches_bank = bank.batteries.iter().any(|&battery| terminals(model, battery, None).0.is_some_and(|port| reached.contains(&model.hard[port])));
-                if !reaches_bank {
+                let reaches_bank = |reached: &BTreeSet<usize>| bank.batteries.iter().any(|&battery| terminals(model, battery, None).0.is_some_and(|port| reached.contains(&model.hard[port])));
+                if !reaches_bank(&reach_until(state, model.hard[hot], |candidate| candidate.kind == DeviceKind::Bms && candidate.flag("limitsAlternatorCurrent") == Some(true))) {
+                    continue;
+                }
+                if !reaches_bank(&reach_until(state, model.hard[hot], |candidate| candidate.kind == DeviceKind::Bms && candidate.flag("limitsAlternatorCurrent") != Some(false))) {
+                    output.missing_on_placement("whether a BMS limits the alternator's current isn't known", device.placement_id);
                     continue;
                 }
             }

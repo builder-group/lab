@@ -78,6 +78,7 @@ Victron's rules for its Lithium Smart batteries:
 
 - Up to four 12.8 V or two 25.6 V in series. Up to 20 in parallel.
 - Charge and balance before connecting in series, and don't connect midpoints.
+- In series, use the same capacity and the same part number.
 - Fuse each string on its positive, and connect the bank diagonally.
 - Cable area for the system at least the string area times strings.
 

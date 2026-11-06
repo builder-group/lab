@@ -6449,8 +6449,8 @@
 	{
 		"id": "A-BMS-PLAIN",
 		"domain": "electrical",
-		"group": "known-bad",
-		"title": "Alternator through a BMS with no stated current limit",
+		"group": "missing-data",
+		"title": "Alternator through a BMS with nothing said about its current limit",
 		"source": "VW Crafter p.108; Lithium Smart manual, re-read: 'Special care must be taken to avoid overloading the alternator'",
 		"access": "read",
 		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
@@ -6512,11 +6512,96 @@
 			]
 		},
 		"expected": {
+			"notVerified": [
+				{
+					"topic": "alternator-limit",
+					"why": "A BMS might limit the current or not, and its data doesn't say. Neither a pass nor a warning follows"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "battery-charge",
+					"why": "The alternator's rating is near the battery's limit"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-BMS-OFF",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Alternator through a BMS stated not to limit current",
+		"source": "VW Crafter p.108; Lithium Smart manual, re-read: 'Special care must be taken to avoid overloading the alternator'",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"alt": {
+					"use": "alternator",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"bms": {
+					"use": "bms",
+					"facts": {
+						"limitsAlternatorCurrent": false
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"alt.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feed",
+					"a": "f.b",
+					"b": "bms.a",
+					"also": [
+						[
+							"alt.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				},
+				{
+					"id": "bank",
+					"a": "bms.b",
+					"b": "bat.positive",
+					"cable": "tri:70",
+					"m": 0.3,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"alt"
+			]
+		},
+		"expected": {
 			"flag": [
 				{
 					"topic": "alternator-limit",
 					"min": "warning",
-					"why": "Nothing says this BMS limits the alternator's current. Being a BMS isn't enough"
+					"why": "This BMS says it limits nothing, so the alternator is as good as direct"
 				}
 			],
 			"tolerate": [

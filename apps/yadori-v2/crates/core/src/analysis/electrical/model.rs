@@ -305,6 +305,8 @@ pub struct Model<'a> {
     pub shorts: Vec<Short>,
     pub bank_mismatches: Vec<BankMismatch>,
     pub series_mismatches: Vec<SeriesMismatch>,
+    /// Batteries in a series string whose capacity can't be compared
+    pub series_unknown: Vec<usize>,
     pub unrecognised_banks: Vec<Vec<usize>>,
     /// Net to the devices with a port on it
     pub net_devices: Vec<Vec<usize>>,
@@ -491,6 +493,7 @@ impl<'a> Model<'a> {
             shorts: Vec::new(),
             bank_mismatches: Vec::new(),
             series_mismatches: Vec::new(),
+            series_unknown: Vec::new(),
             unrecognised_banks: Vec::new(),
             net_devices: vec![Vec::new(); net_count],
             network_of_net: Vec::new(),
@@ -639,6 +642,9 @@ impl<'a> Model<'a> {
                     continue;
                 }
                 let capacities = upper.capacity.zip(lower.capacity);
+                if capacities.is_none() {
+                    self.series_unknown.extend(upper.batteries.iter().chain(&lower.batteries).copied());
+                }
                 let is_capacity_different = capacities.is_some_and(|(a, b)| (a - b).abs() > 0.05 * a.max(b));
                 // A part with no brand and model stated can't differ by them
                 let is_model_different = !upper.models.is_empty() && !lower.models.is_empty() && upper.models != lower.models;
