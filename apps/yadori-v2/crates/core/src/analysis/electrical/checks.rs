@@ -35,7 +35,7 @@ impl CheckType for Check {
         let Some(state) = state_of(cx) else {
             return;
         };
-        let mut output = Output { rule, findings, missing: BTreeMap::new(), details: Vec::new(), assumed: BTreeSet::new() };
+        let mut output = Output { rule, findings, missing: BTreeMap::new(), details: Vec::new(), assumed: BTreeSet::new(), fixes: Vec::new() };
         (self.run)(rule, cx, state, &mut output);
         output.finish();
     }
@@ -50,6 +50,8 @@ struct Output<'a> {
     details: Vec<WorkingValue>,
     /// What those cases rest on
     assumed: BTreeSet<String>,
+    /// One fix per case that has one, so gathering them doesn't lose the press that answers them
+    fixes: Vec<Fix>,
 }
 
 /// How an assumption about a run's conditions starts
@@ -115,7 +117,7 @@ impl Output<'_> {
     }
 
     fn finish(self) {
-        let Output { rule, findings, missing, details, assumed } = self;
+        let Output { rule, findings, missing, details, assumed, fixes } = self;
         if missing.is_empty() {
             return;
         }
@@ -134,7 +136,7 @@ impl Output<'_> {
         };
         let count = runs.len() + placements.len();
         let summary = render(&rule.wording.not_verified, &[("count", count.to_string()), ("reason", reasons.join("; "))]);
-        let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working);
+        let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working).with_fix(gathered_fix(fixes));
         finding.run_ids = runs.into_iter().collect();
         finding.placement_ids = placements.into_iter().collect();
         finding.missing = missing
@@ -143,6 +145,20 @@ impl Output<'_> {
             .collect();
         findings.push(finding);
     }
+}
+
+/// Several cases' fixes as one press, adding each part once
+fn gathered_fix(fixes: Vec<Fix>) -> Option<Fix> {
+    if fixes.len() <= 1 {
+        return fixes.into_iter().next();
+    }
+    let mut commands: Vec<FixCommand> = Vec::new();
+    for command in fixes.into_iter().flat_map(|fix| fix.commands) {
+        if !commands.contains(&command) {
+            commands.push(command);
+        }
+    }
+    return Some(Fix { label: "Use the suggested cables".to_string(), commands });
 }
 
 /// What a person can state to answer a reason a check couldn't run. Other reasons are facts about a part.
@@ -1153,7 +1169,6 @@ fn fuse_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
         let Some(port) = device.ports.first() else {
             continue;
         };
-        let network = model.network_of_net[model.nets[*port]];
         let banks = if is_on_mains(model, device) { Vec::new() } else { model.banks_of_net(model.nets[*port]) };
         let highest = banks.iter().filter_map(|bank| bank_max_voltage(model, bank)).reduce(f64::max).or_else(|| model.system_voltage(model.nets[*port]));
         let Some(highest) = highest else {
@@ -1355,6 +1370,7 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
         let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("current", one_decimal(ib)), ("capacity", one_decimal(capacity.iz)), ("area", number(area))]);
         if severity == Severity::NotVerified {
             let reason = if circuit.is_stated_vehicle_side { "this is the vehicle's own wiring, which its body builder guide governs" } else { "a cable only falls short going by what's assumed here" };
+            output.fixes.extend(suggested.and_then(|size| material_fix(cx, circuit, &state.model, size)));
             output.unverified_failure(reason, circuit, run_label(&state.model, circuit), format!("{} A against {} A", one_decimal(ib), one_decimal(capacity.iz)), working.assumptions);
             continue;
         }
@@ -1632,6 +1648,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 };
                 if severity == Severity::NotVerified {
                     let reason = if circuit.is_stated_vehicle_side { "this is the vehicle's own wiring, which its body builder guide governs" } else { "a fuse only falls short going by what's assumed here" };
+                    output.fixes.extend(circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, &state.model, size.0)));
                     output.unverified_failure(reason, circuit, run_label(&state.model, circuit), format!("{} A fuse, this cable carries {} A", number(rating), one_decimal(capacity.iz)), working.assumptions);
                     continue;
                 }

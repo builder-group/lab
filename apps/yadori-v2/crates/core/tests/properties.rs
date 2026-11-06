@@ -1096,6 +1096,9 @@ fn a_gathered_row_keeps_what_is_missing_and_its_answer() {
     let asks: Vec<&str> = row["missing"].as_array().unwrap().iter().filter_map(|missing| missing["ask"].as_str()).collect();
     assert!(asks.contains(&"condition:installation"), "{row}");
     assert!(row["missing"].as_array().unwrap().iter().any(|missing| missing["runIds"].as_array().unwrap().iter().any(|run| run == "pos")), "{row}");
+    // The press that takes a thicker cable stays on the row, for every cable on it
+    let setters = row["fix"]["commands"].as_array().unwrap().iter().filter(|command| command["name"] == "run.setMaterial").count();
+    assert_eq!(setters, row["runIds"].as_array().unwrap().len(), "{row}");
 
     // Lengths nobody confirmed gather on one row, every connection on it, with the answer that settles them
     for (_, run) in project["runs"].as_object_mut().unwrap() {
