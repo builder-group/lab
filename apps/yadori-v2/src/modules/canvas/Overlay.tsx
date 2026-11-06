@@ -483,6 +483,7 @@ const DropGhost: React.FC = () => {
 	const cx = useCanvasCx();
 	const ghost = useFeatureState(cx.$dropGhost);
 	const zoom = useFeatureState(cx.$zoom);
+	const placing = useFeatureState(cx.add.$placing);
 	const scene = cx.scene;
 	if (ghost == null || scene == null) {
 		return null;
@@ -497,14 +498,16 @@ const DropGhost: React.FC = () => {
 
 	return (
 		<g data-testid="drop-ghost" pointerEvents="none" transform={`translate(${ghost.x * zoom} ${ghost.y * zoom})`}>
-			{art == null || !shape.isTrueScale ? <rect fill="var(--art-plain-fill)" fillOpacity={0.9} height={height} rx={shape.isTrueScale ? 2 : 8} stroke="var(--color-ink-3)" strokeDasharray={shape.isTrueScale ? undefined : '4 3'} width={width} /> : null}
+			{art == null || !shape.isTrueScale ? <rect fill="var(--art-plain-fill)" fillOpacity={0.6} height={height} rx={shape.isTrueScale ? 2 : 8} width={width} /> : null}
 			{art != null ? (
 				shape.inner != null ? (
-					<image height={shape.inner.height * scale} href={art.url} opacity={0.9} preserveAspectRatio="xMidYMid meet" width={shape.inner.width * scale} x={shape.inner.x * scale} y={shape.inner.y * scale} />
+					<image height={shape.inner.height * scale} href={art.url} opacity={0.55} preserveAspectRatio="xMidYMid meet" width={shape.inner.width * scale} x={shape.inner.x * scale} y={shape.inner.y * scale} />
 				) : (
-					<image height={height} href={art.url} opacity={0.9} preserveAspectRatio="none" width={width} />
+					<image height={height} href={art.url} opacity={0.55} preserveAspectRatio="none" width={width} />
 				)
 			) : null}
+			<rect fill="none" height={height + 6} rx={5} stroke="var(--color-accent-strong)" strokeDasharray="5 4" strokeWidth={1.5} width={width + 6} x={-3} y={-3} />
+			<InHandLabel text={placing != null && cx.add.isOnKeys ? 'Enter places it  ·  Esc cancels' : placing != null ? 'Click to place  ·  Esc cancels' : 'Let go to place'} />
 			{shape.ports.map((port) => {
 				const point = placementPoint({ ...placement, x: 0, y: 0 }, shape, zoom, port);
 				const look = portLook(port.port, scene.kinds.get(port.port.kind));
@@ -516,6 +519,20 @@ const DropGhost: React.FC = () => {
 					{shape.isTrueScale ? `${Math.round(shape.width)} × ${Math.round(shape.height)} mm` : 'size unknown'}
 				</text>
 			</g>
+		</g>
+	);
+};
+
+/** Says the part isn't on the project yet, and what puts it there */
+const InHandLabel: React.FC<{ text: string }> = (props) => {
+	const { text } = props;
+	const width = text.length * 5.45 + 16;
+	return (
+		<g data-testid="in-hand-label" transform="translate(-3 -29)">
+			<rect fill="var(--color-ink)" height={20} rx={4} width={width} />
+			<text fill="var(--color-on-ink)" fontSize={11} fontWeight={500} x={8} y={14} xmlSpace="preserve">
+				{text}
+			</text>
 		</g>
 	);
 };

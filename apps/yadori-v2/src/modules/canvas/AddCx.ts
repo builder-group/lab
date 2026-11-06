@@ -24,6 +24,10 @@ export type TAddOrigin =
 	| { kind: 'wire'; client: TPoint; from: TCore.PortRef; roll: TRoll | null };
 
 const GRID = 10;
+/** Millimetres kept clear around a part given a spot of its own */
+const SPOT_GAP = 60;
+const SPOT_ROWS = [0, 1, -1, 2, -2, 3, -3];
+const SPOT_COLUMNS = [0, 1, 2, 3, 4, -1, -2, -3, -4];
 
 function snapped(value: number): number {
 	return Math.round(value / GRID) * GRID;
@@ -39,7 +43,7 @@ export class AddCx {
 	readonly $query = createState('');
 	/** The shelf and family being looked along, outermost first */
 	readonly $path = createState<string[]>([]);
-	/** The part on the pointer, waiting for a click */
+	/** The part in hand, waiting for a click. It isn't on the project until then. */
 	readonly $placing = createState<TPartDrag | null>(null);
 	/** Where the list was, for going on with Shift */
 	private scrollTop = 0;
@@ -47,6 +51,11 @@ export class AddCx {
 	private isKeyboardPlacing = false;
 
 	constructor(private readonly cx: CanvasCx) {}
+
+	/** The part in hand was started by keyboard and the pointer hasn't moved since */
+	get isOnKeys(): boolean {
+		return this.isKeyboardPlacing;
+	}
 
 	get scrollPosition(): number {
 		return this.scrollTop;
@@ -57,7 +66,8 @@ export class AddCx {
 	}
 
 	open(origin: TAddOrigin, isGoingOn = false): void {
-		this.cancelPlacing();
+		// Asking for the next part with one in hand doesn't lose it: it lands where it last was, which Undo takes back
+		this.place();
 		if (origin.kind !== 'wire') {
 			this.cx.putRollDown();
 		}
@@ -153,7 +163,7 @@ export class AddCx {
 
 	private isGoingOn = false;
 
-	/** The middle of the view, or along from it as far as it takes to stand clear of what's there */
+	/** The middle of the view, or the nearest spot clear of what's there and whole in view: along the row first, then the rows beside it */
 	private freeSpot(definition: TCore.PartDefinition, stage: DOMRect): TPoint {
 		const scene = this.cx.scene;
 		const { x: cameraX, y: cameraY, zoom } = this.cx.$camera.value;
@@ -166,14 +176,23 @@ export class AddCx {
 		const width = shape.width * scale;
 		const height = shape.height * scale;
 		const world = screenToWorld({ x: cameraX, y: cameraY, zoom }, { x: stage.width / 2, y: stage.height / 2 });
-		for (let step = 0; step < 12; step += 1) {
-			const x = world.x + step * (width + 60);
-			const isClear = scene.placements.every((item) => {
+		const halfWide = stage.width / zoom / 2;
+		const halfHigh = stage.height / zoom / 2;
+		const isClear = (x: number, y: number): boolean =>
+			scene.placements.every((item) => {
 				const box = boxOfPlacement(scene, item);
-				return x + width / 2 < box.x || x - width / 2 > box.x + box.width || world.y + height / 2 < box.y || world.y - height / 2 > box.y + box.height;
+				return x + width / 2 + SPOT_GAP / 2 < box.x || x - width / 2 - SPOT_GAP / 2 > box.x + box.width || y + height / 2 + SPOT_GAP / 2 < box.y || y - height / 2 - SPOT_GAP / 2 > box.y + box.height;
 			});
-			if (isClear) {
-				return { x: stage.left + x * zoom + cameraX, y: middle.y };
+		for (const row of SPOT_ROWS) {
+			const y = world.y + row * (height + SPOT_GAP);
+			if (Math.abs(y - world.y) + height / 2 > halfHigh) {
+				continue;
+			}
+			for (const column of SPOT_COLUMNS) {
+				const x = world.x + column * (width + SPOT_GAP);
+				if (Math.abs(x - world.x) + width / 2 <= halfWide && isClear(x, y)) {
+					return { x: stage.left + x * zoom + cameraX, y: stage.top + y * zoom + cameraY };
+				}
 			}
 		}
 		return middle;
@@ -212,11 +231,12 @@ export class AddCx {
 		if (placing == null) {
 			return;
 		}
+		const isGoingOn = isShift || this.isGoingOn;
+		this.isGoingOn = false;
 		this.$placing.set(null);
 		this.cx.placeFromDrag(placing);
 		this.cx.dom.setCursor('default');
-		if (isShift || this.isGoingOn) {
-			this.isGoingOn = false;
+		if (isGoingOn) {
 			this.open({ kind: 'rail' }, true);
 		}
 	}
