@@ -50,7 +50,7 @@ Values for the default theme, Native Mac, in light. See [Themes](#themes) for th
 | `--color-warning` | `#B25000` | Warning square |
 | `--color-ok` | `#248A3D` | Only the agent-connected dot. Never a safety verdict. |
 
-Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. Part drawings, severity, guides and connection kinds are the same in every theme, and change only between light and dark.
+Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. Part drawings, severity, guides and connection kinds are the same in every theme, and change only between light and dark. In dark a drawing's colours below mid grey lift, the darkest most, so a black housing stays at least 2:1 off the canvas and keeps its edge. In light a drawing shows its true colours.
 
 **Selection on any colour.** A selected part has a ring standing 2 px off it, and a selected connection a band under its line, with the line drawn again on top so its kind still reads. Both are a core stroke on a casing, with a soft halo. Yellow alone can't work: on the brass of a stud or fitting it is about 1.3:1. The core and casing differ by at least 9:1 in every theme, so whatever lies under them, one of the two stands at least 3:1 off it. A square or round handle on a selection uses the same two colours.
 
@@ -91,8 +91,8 @@ Lines stay thin at normal zoom, 2 px on screen, and grow to the material's real 
 | Token | Size / line | Weight | Use |
 | --- | --- | --- | --- |
 | micro | 10 / 12 | 400 mono | Rulers, roll lengths |
-| label | 11 / 14 | 500 | Canvas labels, column heads |
-| ui | 12 / 16 | 400 to 600 | Panels, controls |
+| label | 11 / 14 | 500 | Column heads, tips on the canvas |
+| ui | 12 / 16 | 400 to 600 | Panels, controls, part names on the canvas |
 | body | 13 / 18 | 400 to 500 | Table rows, popovers |
 | read | 14 / 22 | 400 | Guide articles |
 | title | 16 / 20 | 600, -0.01em | Panel titles |
@@ -331,7 +331,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 | Suggestion accepted | The line changes to the material's width and colour in 180 ms |
 | Check appears | Pin fades in where the problem is, the count ticks. No toast. |
 | Fix applied | Pin leaves, ordinary Undo |
-| Simulate | Dots flow along lines at a speed tied to current or flow, and values appear on connections |
+| Simulate | Dots flow along lines at a speed tied to current or flow, and values appear on connections. Values keep off parts, names and each other, the smallest gives way when there's no room, and the same value doesn't repeat right beside itself. The connection being looked at always shows its own. |
 | Reduce Motion | All of the above without motion. The values and end state stay. |
 
 ### Simulate

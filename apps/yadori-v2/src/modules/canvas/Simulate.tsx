@@ -2,8 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
 import { useShellCx } from '@/modules/shell';
+import { textBoxesOf } from './board-layout';
 import { boxesTouch, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
+import { measureText, useBoardLayout } from './LabelsLayer';
 import { ALONG_ROUTE, pointAlong } from './pins';
 import { routeLength, routePath } from './routes';
 import { boxOfPlacement } from './scene';
@@ -55,8 +57,12 @@ export const SimulateFlows: React.FC = () => {
 	);
 };
 
-/** What's near a label in the way, in pixels */
-const VALUE_BOX = { width: 56, height: 18 };
+/** A reading on screen, in pixels: its line, its padding and the room it keeps around it */
+const VALUE_HEIGHT = 12;
+const VALUE_PADDING = 4;
+const VALUE_ROOM = 2;
+/** The same reading doesn't repeat this close, where connections run side by side */
+const VALUE_REPEAT_PIXELS = 48;
 const SWITCH_BOX = { width: 24, height: 14 };
 const SWITCH_GAP = 6;
 
@@ -68,20 +74,31 @@ function isClear(box: TBox, others: TBox[]): boolean {
 	return others.every((other) => !boxesTouch(box, other));
 }
 
-/**
- * Values on connections, and the state of protective devices, while simulating. A reading shows only where something is
- * moving, or on the connection being looked at, so an idle system stays quiet. A value keeps off the drawings, and a
- * part's switch keeps off the values.
- */
+function valueText(reading: { value: number; unit: string | null; isEstimate: boolean }): string {
+	return `${reading.isEstimate && reading.value !== 0 ? '~' : ''}${Number(reading.value.toFixed(2))} ${reading.unit ?? ''}`.trim();
+}
+
 export const SimulateValues: React.FC = () => {
-	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const isSimulating = useFeatureState(shell.$isSimulating);
+
+	return isSimulating ? <LiveValues /> : null;
+};
+
+/**
+ * Values on connections, and the state of protective devices, while simulating. A reading shows only where something is
+ * moving, or on the connection being looked at, so an idle system stays quiet. A value keeps off the drawings and the
+ * board's text, and with no room it gives way, the smallest first, unless it's the connection being looked at. A part's
+ * switch keeps off the values.
+ */
+const LiveValues: React.FC = () => {
+	const cx = useCanvasCx();
 	const analysis = useFeatureState(cx.project.$analysis);
 	const scene = useFeatureState(cx.$scene);
 	const camera = useFeatureState(cx.$camera);
 	const zoom = useFeatureState(cx.$zoom);
 	const selection = useFeatureState(cx.$selection);
+	const board = useBoardLayout();
 	const [hoveredRun, setHoveredRun] = React.useState<string | null>(null);
 
 	React.useEffect(
@@ -94,26 +111,37 @@ export const SimulateValues: React.FC = () => {
 
 	const flows = analysis?.flows;
 	const layout = React.useMemo(() => {
-		if (!isSimulating || scene == null) {
+		if (scene == null) {
 			return null;
 		}
 		const parts = scene.placements.map((item) => boxOnScreen(boxOfPlacement(scene, item), zoom));
-		const values = new Map<string, { x: number; y: number; value: number; unit: string | null; isEstimate: boolean }>();
-		const taken: TBox[] = [];
+		const values = new Map<string, { x: number; y: number; text: string }>();
+		const taken: TBox[] = textBoxesOf(scene, zoom, board);
 		const readings = runValues(flows);
 		const selected = new Set(selection.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : [])));
-		for (const run of scene.runs) {
-			const reading = readings.get(run.id);
+		const isLookedAt = (id: string): boolean => selected.has(id) || hoveredRun === id;
+		const placedOf = new Map<string, TPoint[]>();
+		const largestFirst = scene.runs
 			// Below what the label can show, it reads as nothing moving
-			if (reading == null || (Number(reading.value.toFixed(2)) === 0 && !selected.has(run.id) && hoveredRun !== run.id)) {
-				continue;
-			}
+			.flatMap((run) => {
+				const reading = readings.get(run.id);
+				return reading != null && (Number(reading.value.toFixed(2)) !== 0 || isLookedAt(run.id)) ? [{ run, reading }] : [];
+			})
+			.sort((a, b) => Number(isLookedAt(b.run.id)) - Number(isLookedAt(a.run.id)) || Math.abs(b.reading.value) - Math.abs(a.reading.value));
+		for (const { run, reading } of largestFirst) {
+			const text = valueText(reading);
+			const width = measureText(text, 'size') + VALUE_PADDING * 2;
 			const length = routeLength(run.drawn);
 			const spots = ALONG_ROUTE.map((fraction) => pointAlong(run.drawn, length * fraction)).map((point) => ({ x: point.x * zoom, y: point.y * zoom }));
-			const boxAt = (spot: TPoint): TBox => ({ x: spot.x - VALUE_BOX.width / 2, y: spot.y - VALUE_BOX.height / 2, width: VALUE_BOX.width, height: VALUE_BOX.height });
-			const spot = spots.find((one) => isClear(boxAt(one), parts) && isClear(boxAt(one), taken)) ?? spots.find((one) => isClear(boxAt(one), parts)) ?? (spots[0] as TPoint);
+			const boxAt = (spot: TPoint): TBox => ({ x: spot.x - width / 2 - VALUE_ROOM, y: spot.y - VALUE_HEIGHT / 2 - VALUE_ROOM, width: width + VALUE_ROOM * 2, height: VALUE_HEIGHT + VALUE_ROOM * 2 });
+			const isFree = (one: TPoint): boolean => isClear(boxAt(one), parts) && isClear(boxAt(one), taken) && !(placedOf.get(text) ?? []).some((other) => Math.hypot(other.x - one.x, other.y - one.y) < VALUE_REPEAT_PIXELS);
+			const spot = spots.find(isFree) ?? (isLookedAt(run.id) ? (spots.find((one) => isClear(boxAt(one), parts)) ?? spots[0]) : null);
+			if (spot == null) {
+				continue;
+			}
 			taken.push(boxAt(spot));
-			values.set(run.id, { ...spot, ...reading });
+			placedOf.set(text, [...(placedOf.get(text) ?? []), spot]);
+			values.set(run.id, { ...spot, text });
 		}
 
 		const switches = new Map<string, TPoint>();
@@ -137,8 +165,8 @@ export const SimulateValues: React.FC = () => {
 			switches.set(item.id, point);
 		}
 		return { values, switches };
-	}, [isSimulating, scene, zoom, flows, selection, hoveredRun]);
-	if (!isSimulating || scene == null || layout == null) {
+	}, [scene, zoom, flows, selection, hoveredRun, board]);
+	if (scene == null || layout == null) {
 		return null;
 	}
 	const switchable = switchablePlacements(flows);
@@ -153,10 +181,9 @@ export const SimulateValues: React.FC = () => {
 					className="bg-control shadow-control mono-tabular text-micro text-ink absolute top-0 left-0 rounded-xs px-1"
 					data-testid="simulate-value"
 					key={id}
-					style={{ transform: `translate(${reading.x * scale + camera.x}px, ${reading.y * scale + camera.y - 8}px) translateX(-50%)` }}
+					style={{ transform: `translate(${reading.x * scale + camera.x}px, ${reading.y * scale + camera.y - VALUE_HEIGHT / 2}px) translateX(-50%)` }}
 				>
-					{reading.isEstimate && reading.value !== 0 ? '~' : ''}
-					{Number(reading.value.toFixed(2))} {reading.unit ?? ''}
+					{reading.text}
 				</div>
 			))}
 			{(flows?.devices ?? []).flatMap((device) => {

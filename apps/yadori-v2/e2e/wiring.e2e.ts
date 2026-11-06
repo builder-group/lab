@@ -385,6 +385,9 @@ test.describe('dashed parts', () => {
 		await expect(page.getByTestId('part-name').filter({ hasText: 'Blade fuse block' })).toBeVisible();
 		// A fuse of known size is small here, and its name still reads
 		await expect(page.getByTestId('tiny-part-name').filter({ hasText: 'MEGA fuse 60 A' })).toBeVisible();
+		// And a short name fits whole, measured as it's drawn
+		const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-testid=part-name],[data-testid=tiny-part-name]')].filter((one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight).map((one) => one.textContent));
+		expect(cut).toEqual([]);
 		// Flat drawings get a flat box, not a square one with a sliver in it
 		const size = await page.evaluate(() => {
 			const shape = window.__yadoriCanvas.$scene.value?.placementById.get('block')?.shape;
