@@ -1,0 +1,645 @@
+[
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "ground-cable",
+  "quote": "sized for fault current at least equal to the DC fuse",
+  "source": "E ENG-EARTH-01, Wiring Unlimited",
+  "ruleId": "electrical-eu.elec-earth-02"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "far-end-fault",
+  "quote": "Ifar ≥ m5 · In",
+  "source": "S T4b",
+  "ruleId": "electrical-eu.size-t4b"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "bank-share",
+  "quote": "connect the bank diagonally",
+  "source": "E ENG-PAR-01, Lithium Smart 4.5.4",
+  "ruleId": "electrical-eu.elec-par-04"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "bank-chemistry",
+  "quote": "Multiple sources must not interact unfavourably",
+  "source": "E EN1648-C, 2012 text",
+  "ruleId": "electrical-eu.elec-bank-chemistry"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "load-sum",
+  "quote": "Sum of load current above battery continuous limit",
+  "source": "E ELEC-DIS-01",
+  "ruleId": "electrical-eu.elec-dis-01"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "positive-unfused",
+  "quote": "each consumer individually fused in the positive",
+  "source": "E ENG-FUSE-04, Wiring Unlimited p.33",
+  "ruleId": "electrical-eu.size-t3-a"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "frost-drain-outside",
+  "quote": "A connection to a non-potable system requires a safety device",
+  "source": "W WATER-TRINKWV-13, TrinkwV § 13(3)",
+  "ruleId": "water-eu.wat-s-01"
+ },
+ {
+  "case": "*",
+  "op": "map",
+  "topic": "load-current",
+  "quote": "Unknown never becomes a number",
+  "source": "docs/packs.md, Facts",
+  "ruleId": "electrical-eu.size-t1"
+ },
+ {
+  "case": "*",
+  "op": "tolerate",
+  "topic": "ground-cable",
+  "quote": "sized for fault current at least equal to the DC fuse",
+  "source": "E ENG-EARTH-01, Wiring Unlimited",
+  "on": [
+   "earth"
+  ]
+ },
+ {
+  "case": "alternator-direct-lfp.with",
+  "op": "tolerate",
+  "topic": "ground-cable",
+  "quote": "sized for fault current at least equal to the DC fuse",
+  "source": "E ENG-EARTH-01",
+  "on": [
+   "dcin"
+  ]
+ },
+ {
+  "case": "combi-pressure.without",
+  "op": "tolerate",
+  "topic": "device-fuse-limit",
+  "quote": "Upper limit for device protection",
+  "source": "S 5.5; the 4009's part states 5 A, my base drew 10 A",
+  "on": [
+   "pump",
+   "pp"
+  ]
+ },
+ {
+  "case": "no-drain-valve.with",
+  "op": "tolerate",
+  "topic": "device-fuse-limit",
+  "quote": "Upper limit for device protection",
+  "source": "S 5.5; the 4009's part states 5 A, my base drew 10 A",
+  "on": [
+   "pump",
+   "pp"
+  ]
+ },
+ {
+  "case": "no-drain-valve.without",
+  "op": "tolerate",
+  "topic": "device-fuse-limit",
+  "quote": "Upper limit for device protection",
+  "source": "S 5.5; the 4009's part states 5 A, my base drew 10 A",
+  "on": [
+   "pump",
+   "pp"
+  ]
+ },
+ {
+  "case": "mains-no-reducer.with",
+  "op": "tolerate",
+  "topic": "device-fuse-limit",
+  "quote": "Upper limit for device protection",
+  "source": "S 5.5; the 4009's part states 5 A, my base drew 10 A",
+  "on": [
+   "pump",
+   "pp"
+  ]
+ },
+ {
+  "case": "mains-no-reducer.without",
+  "op": "tolerate",
+  "topic": "device-fuse-limit",
+  "quote": "Upper limit for device protection",
+  "source": "S 5.5; the 4009's part states 5 A, my base drew 10 A",
+  "on": [
+   "pump",
+   "pp"
+  ]
+ },
+ {
+  "case": "frost-drain-into-grey.with",
+  "op": "tolerate",
+  "topic": "device-fuse-limit",
+  "quote": "Upper limit for device protection",
+  "source": "S 5.5; the 4009's part states 5 A, my base drew 10 A",
+  "on": [
+   "pump",
+   "pp"
+  ]
+ },
+ {
+  "case": "frost-drain-into-grey.without",
+  "op": "tolerate",
+  "topic": "device-fuse-limit",
+  "quote": "Upper limit for device protection",
+  "source": "S 5.5; the 4009's part states 5 A, my base drew 10 A",
+  "on": [
+   "pump",
+   "pp"
+  ]
+ },
+ {
+  "case": "upstream-fuse-only.with",
+  "op": "tolerate",
+  "topic": "far-end-fault",
+  "quote": "Ifar ≥ m5 · In",
+  "source": "S T4b: 115 A against 3 x 80 A",
+  "on": [
+   "fan"
+  ]
+ },
+ {
+  "case": "adversarial.fuse-in-negative",
+  "op": "tolerate",
+  "topic": "far-end-fault",
+  "quote": "Ifar ≥ m5 · In",
+  "source": "S T4b: 115 A against 3 x 80 A",
+  "on": [
+   "fan"
+  ]
+ },
+ {
+  "case": "adversarial.fuse-at-far-end",
+  "op": "tolerate",
+  "topic": "far-end-fault",
+  "quote": "Ifar ≥ m5 · In",
+  "source": "S T4b: 115 A against 3 x 80 A",
+  "on": [
+   "fan"
+  ]
+ },
+ {
+  "case": "adversarial.fuse-in-negative",
+  "op": "tolerate",
+  "topic": "fuse-over-cable",
+  "quote": "The cable must satisfy In ≤ Iz",
+  "source": "S 5.2: only 80 A is in the positive",
+  "on": [
+   "fan"
+  ]
+ },
+ {
+  "case": "charger-bank-range.with",
+  "op": "tolerate",
+  "topic": "system-cable-area",
+  "quote": "system cable area = string cable × strings",
+  "source": "E ENG-PAR-01: two 35 mm² strings on 35 mm²",
+  "on": [
+   "feed2"
+  ]
+ },
+ {
+  "case": "adversarial.bank-over-inverter-max",
+  "op": "tolerate",
+  "topic": "system-cable-area",
+  "quote": "system cable area = string cable × strings",
+  "source": "E ENG-PAR-01: four 35 mm² strings on 70 mm²",
+  "on": [
+   "sys",
+   "sys2",
+   "sys3",
+   "hubs"
+  ]
+ },
+ {
+  "case": "adversarial.bank-over-inverter-max",
+  "op": "tolerate",
+  "topic": "bank-share",
+  "quote": "connect the bank diagonally",
+  "source": "E ENG-PAR-01",
+  "on": [
+   "batA",
+   "batB",
+   "batC",
+   "batD"
+  ]
+ },
+ {
+  "case": "adversarial.feeder-hidden-by-scenario",
+  "op": "tolerate",
+  "topic": "voltage-drop",
+  "quote": "Fixed wiring above 0.8 V",
+  "source": "E ELEC-STD-VD-ELV: 12.63 A on 4 m of 1.5 mm²",
+  "on": [
+   "feeder"
+  ]
+ },
+ {
+  "case": "half-drawn.inverter-no-ac-yet",
+  "op": "tolerate",
+  "topic": "voltage-drop",
+  "quote": "Fixed wiring above 0.8 V",
+  "source": "E ELEC-STD-VD-ELV: 147 A class current on 16 mm²",
+  "on": [
+   "dc"
+  ]
+ },
+ {
+  "case": "alternator-direct-lfp.with",
+  "op": "tolerate",
+  "topic": "bank-chemistry",
+  "quote": "Multiple sources must not interact unfavourably",
+  "source": "E EN1648-C",
+  "on": [
+   "bat",
+   "start"
+  ]
+ },
+ {
+  "case": "alternator-direct-lfp.with",
+  "op": "tolerate",
+  "topic": "voltage-mismatch",
+  "quote": "Multiple sources must not interact unfavourably",
+  "source": "E EN1648-C",
+  "on": [
+   "bat",
+   "start"
+  ]
+ },
+ {
+  "case": "missing-data.cable-type-unstated",
+  "op": "tolerate",
+  "topic": "load-sum",
+  "quote": "Sum of load current above battery continuous limit",
+  "source": "The case's own notes: this bank is too small for a MultiPlus 12/3000, and only dcA and dcB's cable is unknown",
+  "on": [
+   "feed",
+   "feed2",
+   "ret",
+   "dcA",
+   "dcB",
+   "inv",
+   "bat",
+   "mainf",
+   "f_inv",
+   "earth"
+  ]
+ },
+ {
+  "case": "missing-data.cable-type-unstated",
+  "op": "tolerate",
+  "topic": "cable-current-capacity",
+  "quote": "The tests a cable must pass",
+  "source": "The case's own notes: this bank is too small for a MultiPlus 12/3000, and only dcA and dcB's cable is unknown",
+  "on": [
+   "feed",
+   "feed2",
+   "ret",
+   "dcA",
+   "dcB",
+   "inv",
+   "bat",
+   "mainf",
+   "f_inv",
+   "earth"
+  ]
+ },
+ {
+  "case": "missing-data.cable-type-unstated",
+  "op": "tolerate",
+  "topic": "fuse-margin",
+  "quote": "In ≥ margin · Ib",
+  "source": "The case's own notes: this bank is too small for a MultiPlus 12/3000, and only dcA and dcB's cable is unknown",
+  "on": [
+   "feed",
+   "feed2",
+   "ret",
+   "dcA",
+   "dcB",
+   "inv",
+   "bat",
+   "mainf",
+   "f_inv",
+   "earth"
+  ]
+ },
+ {
+  "case": "missing-data.cable-type-unstated",
+  "op": "tolerate",
+  "topic": "device-cable-table",
+  "quote": "Recommended fuse and cable, 0-5 m",
+  "source": "The case's own notes: this bank is too small for a MultiPlus 12/3000, and only dcA and dcB's cable is unknown",
+  "on": [
+   "feed",
+   "feed2",
+   "ret",
+   "dcA",
+   "dcB",
+   "inv",
+   "bat",
+   "mainf",
+   "f_inv",
+   "earth"
+  ]
+ },
+ {
+  "case": "missing-data.cable-type-unstated",
+  "op": "tolerate",
+  "topic": "insulation-temperature",
+  "quote": "Battery cable insulation below maker's temperature",
+  "source": "The case's own notes: this bank is too small for a MultiPlus 12/3000, and only dcA and dcB's cable is unknown",
+  "on": [
+   "feed",
+   "feed2",
+   "ret",
+   "dcA",
+   "dcB",
+   "inv",
+   "bat",
+   "mainf",
+   "f_inv",
+   "earth"
+  ]
+ },
+ {
+  "case": "missing-data.cable-type-unstated",
+  "op": "on",
+  "topic": "insulation-temperature",
+  "quote": "Battery cable insulation below maker's temperature",
+  "source": "E ELEC-CBL-01: feed and feed2 are known H07V-K at 70 °C, and only dcA and dcB are unknown",
+  "on": [
+   "dcA",
+   "dcB"
+  ]
+ },
+ {
+  "case": "orion-cable-table.with",
+  "op": "severity",
+  "topic": "device-cable-table",
+  "quote": "Orion-Tr Smart fuse and minimum cable by voltage and length",
+  "source": "S DEV-ORI-01: no imperative",
+  "severity": "warning",
+  "alsoRight": [
+   "error"
+  ]
+ },
+ {
+  "case": "half-drawn.inverter-no-ac-yet",
+  "op": "severity",
+  "topic": "device-cable-table",
+  "quote": "Recommended fuse and cable, 0-5 m",
+  "source": "S DEV-MP2-04, the same family's table wording: no imperative",
+  "severity": "warning",
+  "alsoRight": [
+   "error"
+  ]
+ },
+ {
+  "case": "frost-drain-into-grey.with",
+  "op": "on",
+  "topic": "frost-drain-outside",
+  "quote": "A connection to a non-potable system requires a safety device",
+  "source": "W WATER-TRINKWV-13: the finding names the boiler it reaches from",
+  "on": [
+   "boiler"
+  ]
+ },
+ {
+  "case": "frost-drain-into-grey.with",
+  "op": "severity",
+  "topic": "frost-drain-outside",
+  "quote": "A connection to a non-potable system requires a safety device",
+  "source": "W WATER-TRINKWV-13",
+  "severity": "error",
+  "alsoRight": [
+   "warning"
+  ]
+ },
+ {
+  "case": "adversarial.strong-pump-right-heater",
+  "op": "not-answered",
+  "topic": "heater-pressure",
+  "quote": "Unknown never becomes a number",
+  "source": "docs/packs.md; the Seaflo states no shut-off tolerance"
+ },
+ {
+  "case": "good.hot-water-shore",
+  "op": "not-answered",
+  "topic": "heater-pressure",
+  "quote": "Unknown never becomes a number",
+  "source": "docs/packs.md; the Seaflo states no shut-off tolerance"
+ },
+ {
+  "case": "good.whole-van",
+  "op": "not-answered",
+  "topic": "heater-pressure",
+  "quote": "Unknown never becomes a number",
+  "source": "docs/packs.md; the Seaflo states no shut-off tolerance"
+ },
+ {
+  "case": "tap-pressure.without",
+  "op": "not-answered",
+  "topic": "component-pressure",
+  "quote": "Hose with no rating or certificate",
+  "source": "W TS-U-03: w4 and w6 are unrated hose"
+ },
+ {
+  "case": "good.step-up-24v",
+  "op": "not-answered",
+  "topic": "device-cable-table",
+  "quote": "Applies to Victron, Secop, Votronic and any other part with a table",
+  "source": "S T5: the fridge on that run states no table"
+ },
+ {
+  "case": "mains-no-reducer.with",
+  "op": "unverified-instead",
+  "topic": "mains-reducer",
+  "quote": "a check that needs an unknown fact answers not-verified",
+  "source": "docs/packs.md; the only city water part states isSupplyUnstated, so no part can be city water for sure",
+  "on": [
+   "city"
+  ]
+ },
+ {
+  "case": "adversarial.strong-pump-right-heater",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "adversarial.low-pump-still-over-therme",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "good.cold-water",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w3"
+  ]
+ },
+ {
+  "case": "good.hot-water-shore",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "good.whole-van",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "combi-pressure.with",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "combi-pressure.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "tap-pressure.with",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w4"
+  ]
+ },
+ {
+  "case": "tap-pressure.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w4"
+  ]
+ },
+ {
+  "case": "no-drain-valve.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "grey-into-fresh.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w3"
+  ]
+ },
+ {
+  "case": "no-trap.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w3"
+  ]
+ },
+ {
+  "case": "mains-no-reducer.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "frost-drain-into-grey.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w5"
+  ]
+ },
+ {
+  "case": "grey-no-closable-outlet.without",
+  "op": "reading-run",
+  "topic": "worstPressure",
+  "quote": "RunReading, name worstPressure",
+  "source": "crates/core/src/analysis/fluid.rs: it's a reading on the run",
+  "on": [
+   "w3"
+  ]
+ },
+ {
+  "case": "good.agm-24v-converter",
+  "op": "remove-number",
+  "topic": "current",
+  "quote": "Loads and chargers switched on, and sources available",
+  "source": "crates/core/src/project.rs, Scenario: I left the converter off, so 0 A is right",
+  "on": [
+   "fan"
+  ]
+ },
+ {
+  "case": "good.agm-24v-converter",
+  "op": "remove-number",
+  "topic": "voltage",
+  "quote": "Loads and chargers switched on, and sources available",
+  "source": "crates/core/src/project.rs, Scenario",
+  "on": [
+   "pos12.t1"
+  ]
+ }
+]

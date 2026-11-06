@@ -203,10 +203,21 @@ fn may_stay_open(case: &Case, catalog: &Catalog, spec: &str) -> bool {
         .find(|p| text(p, "id") == id)
         .expect("a real port");
     let kind = text(port, "kind");
-    if ["signal-wire", "ve-direct", "ve-bus", "ve-can", "usb", "ethernet"].contains(&kind.as_str()) {
+    if [
+        "signal-wire",
+        "ve-direct",
+        "ve-bus",
+        "ve-can",
+        "usb",
+        "ethernet",
+    ]
+    .contains(&kind.as_str())
+    {
         return true;
     }
-    let purpose = port["facts"]["purpose"]["value"].as_str().unwrap_or_default();
+    let purpose = port["facts"]["purpose"]["value"]
+        .as_str()
+        .unwrap_or_default();
     if ["vent", "capped", "inlet"].contains(&purpose) {
         return true;
     }
@@ -238,17 +249,35 @@ fn differences(a: &model::System, b: &model::System) -> Vec<String> {
             run.cable,
             run.m,
             run.also,
-            run.conditions.as_ref().map(|c| serde_json::to_string(c).unwrap())
+            run.conditions
+                .as_ref()
+                .map(|c| serde_json::to_string(c).unwrap())
         )
     };
     let runs_a: BTreeSet<String> = a.runs.iter().map(run_text).collect();
     let runs_b: BTreeSet<String> = b.runs.iter().map(run_text).collect();
-    out.extend(runs_a.difference(&runs_b).map(|r| format!("run only with: {r}")));
-    out.extend(runs_b.difference(&runs_a).map(|r| format!("run only without: {r}")));
+    out.extend(
+        runs_a
+            .difference(&runs_b)
+            .map(|r| format!("run only with: {r}")),
+    );
+    out.extend(
+        runs_b
+            .difference(&runs_a)
+            .map(|r| format!("run only without: {r}")),
+    );
     let joints_a: BTreeSet<&[String; 2]> = a.joints.iter().collect();
     let joints_b: BTreeSet<&[String; 2]> = b.joints.iter().collect();
-    out.extend(joints_a.difference(&joints_b).map(|j| format!("joint only with: {} to {}", j[0], j[1])));
-    out.extend(joints_b.difference(&joints_a).map(|j| format!("joint only without: {} to {}", j[0], j[1])));
+    out.extend(
+        joints_a
+            .difference(&joints_b)
+            .map(|j| format!("joint only with: {} to {}", j[0], j[1])),
+    );
+    out.extend(
+        joints_b
+            .difference(&joints_a)
+            .map(|j| format!("joint only without: {} to {}", j[0], j[1])),
+    );
     if a.on != b.on {
         out.push(format!("on: {:?} with, {:?} without", a.on, b.on));
     }
@@ -295,10 +324,7 @@ fn the_cases_are_sound() {
         }
         let differs = differences(&case.system, &other.system);
         if differs.is_empty() || differs.len() > 8 {
-            problems.push(format!(
-                "{pair}: the two differ in {} ways",
-                differs.len()
-            ));
+            problems.push(format!("{pair}: the two differ in {} ways", differs.len()));
         }
         for flag in &case.expected.flag {
             if !other
@@ -323,7 +349,10 @@ fn the_cases_are_sound() {
         let parts = case.system.parts.len();
         assert!((5..=40).contains(&parts), "{}: {parts} parts", case.id);
         if case.expected.numbers.is_empty() {
-            problems.push(format!("{}: known-good with no reading to get right", case.id));
+            problems.push(format!(
+                "{}: known-good with no reading to get right",
+                case.id
+            ));
         }
         for port in open_ports(case, &catalog) {
             match case.system.open_ports.get(&port) {
@@ -353,10 +382,17 @@ fn the_cases_are_sound() {
         "{} missing data",
         count("missing-data")
     );
-    assert!(count("half-drawn") >= 5, "{} half drawn", count("half-drawn"));
+    assert!(
+        count("half-drawn") >= 5,
+        "{} half drawn",
+        count("half-drawn")
+    );
     for case in cases.iter().filter(|c| c.group == "half-drawn") {
         if case.expected.flag.is_empty() || case.expected.listed_open.is_empty() {
-            problems.push(format!("{}: a half-drawn system needs a fault and an open port", case.id));
+            problems.push(format!(
+                "{}: a half-drawn system needs a fault and an open port",
+                case.id
+            ));
         }
         let open = open_ports(case, &catalog);
         for port in &case.expected.listed_open {
@@ -372,7 +408,10 @@ fn the_cases_are_sound() {
     }
     for case in cases.iter().filter(|c| c.group == "without") {
         if case.expected.numbers.is_empty() && case.domain != "gas" {
-            problems.push(format!("{}: a checker that returns nothing would pass", case.id));
+            problems.push(format!(
+                "{}: a checker that returns nothing would pass",
+                case.id
+            ));
         }
     }
     let flags: Vec<&Flag> = cases.iter().flat_map(|c| &c.expected.flag).collect();
@@ -580,7 +619,11 @@ fn differential(
 ) -> Vec<PairScore> {
     let mut scores = Vec::new();
     let empty = Vec::new();
-    for case in cases.iter().filter(|c| c.group == "with") {
+    // A pair whose flag a correction moved away has no fault to score here
+    for case in cases
+        .iter()
+        .filter(|c| c.group == "with" && !c.expected.flag.is_empty())
+    {
         let other = cases
             .iter()
             .find(|c| c.group == "without" && c.pair == case.pair)
@@ -845,7 +888,17 @@ fn render_first_run(
     let catalog_for_open = load_catalog(packs);
     for case in cases.iter().filter(|c| c.group != "with") {
         let open = open_ports(case, &catalog_for_open);
-        let _ = writeln!(out, "- `{}` ({}): {}", case.id, case.group, if open.is_empty() { "none".to_string() } else { open.into_iter().collect::<Vec<_>>().join(", ") });
+        let _ = writeln!(
+            out,
+            "- `{}` ({}): {}",
+            case.id,
+            case.group,
+            if open.is_empty() {
+                "none".to_string()
+            } else {
+                open.into_iter().collect::<Vec<_>>().join(", ")
+            }
+        );
     }
     let _ = writeln!(out);
 
@@ -904,7 +957,7 @@ fn write_first_run() {
 struct Correction {
     /// A case ID, or `*` for all of them
     case: String,
-    /// `remove-flag`, `remove-quiet`, `remove-unverified`, `remove-number`, `reading-run`, `tolerate`, `severity`, `on`, `value` or `map`
+    /// `remove-flag`, `remove-quiet`, `remove-unverified`, `remove-number`, `reading-run`, `tolerate`, `severity`, `on`, `value`, `map`, `not-answered` or `unverified-instead`
     op: String,
     /// The topic, or for `remove-number` the reading
     topic: String,
@@ -937,7 +990,32 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
             "remove-flag" => e.flag.retain(|f| f.topic != c.topic),
             "remove-quiet" => e.quiet.retain(|q: &Quiet| q.topic != c.topic),
             "remove-unverified" => e.not_verified.retain(|q: &Quiet| q.topic != c.topic),
-            "remove-number" => e.numbers.retain(|n| n.reading != c.topic),
+            "remove-number" => e.numbers.retain(|n| {
+                let on_it = c.on.as_ref().is_none_or(|on| {
+                    n.runs.iter().any(|run| on.contains(run))
+                        || n.port.as_ref().is_some_and(|port| on.contains(port))
+                });
+                return n.reading != c.topic || !on_it;
+            }),
+            "not-answered" => {
+                e.quiet
+                    .iter_mut()
+                    .find(|q| q.topic == c.topic)
+                    .unwrap_or_else(|| panic!("{}: no quiet {}", case.id, c.topic))
+                    .answered = false;
+            }
+            "unverified-instead" => {
+                let flag = flag.unwrap_or_else(|| panic!("{}: no flag {}", case.id, c.topic));
+                let moved = Quiet {
+                    topic: flag.topic.clone(),
+                    on: c.on.clone().unwrap_or_else(|| flag.on.clone()),
+                    answered: false,
+                    why: c.quote.clone(),
+                    source: c.source.clone(),
+                };
+                e.flag.retain(|f| f.topic != c.topic);
+                e.not_verified.push(moved);
+            }
             "tolerate" => e.tolerate.push(Tolerate {
                 topic: c.topic.clone(),
                 on: c.on.clone().expect("a tolerance names its subjects"),
@@ -959,6 +1037,7 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
                 } else {
                     e.quiet
                         .iter_mut()
+                        .chain(e.not_verified.iter_mut())
                         .find(|q| q.topic == c.topic)
                         .unwrap_or_else(|| panic!("{}: no {}", case.id, c.topic))
                         .on = on;
