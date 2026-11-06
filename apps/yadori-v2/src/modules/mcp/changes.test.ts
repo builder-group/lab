@@ -46,6 +46,8 @@ describe('diffProjects function', () => {
 		expect(diffProjects(before, on)).toEqual({ scenario: true });
 		const dismissed = applied(before, [{ name: 'finding.dismiss', input: { instanceKey: 'x' } }]);
 		expect(diffProjects(before, dismissed)).toEqual({ dismissed: true });
+		const conditions = applied(before, [{ name: 'project.setConditions', input: { conditions: { ambient: { value: 40, unit: 'degC', source: null } } } }]);
+		expect(diffProjects(before, conditions)).toEqual({ conditions: true });
 		const canvas = applied(before, [{ name: 'canvas.add', input: { id: 'c2', name: 'Water' } }]);
 		expect(diffProjects(before, canvas)?.canvases?.added).toEqual(['c2']);
 	});
