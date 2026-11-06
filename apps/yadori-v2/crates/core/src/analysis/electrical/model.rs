@@ -756,8 +756,10 @@ impl<'a> Model<'a> {
             touches.entry(edge.neg).or_default().push(index);
         }
         let mut in_unrecognised: BTreeSet<usize> = BTreeSet::new();
-        for members in touches.values() {
-            if members.len() > 1 {
+        for (net, members) in &touches {
+            // Sharing only a negative is a common ground, as a starter and a house battery have on the chassis, and each stays a bank
+            let is_common_ground = members.iter().all(|&index| edges[index].neg == *net);
+            if members.len() > 1 && !is_common_ground {
                 in_unrecognised.extend(members.iter().copied());
             }
         }
@@ -918,6 +920,12 @@ impl<'a> Model<'a> {
                 self.conflicted_pieces.insert(start);
             }
         }
+    }
+
+    /// The banks a net can belong to: the one whose positive it is, or else every one on its network, as a common ground has
+    pub fn banks_of_net(&self, net: usize) -> Vec<&Bank> {
+        let own: Vec<&Bank> = self.banks.iter().filter(|bank| bank.pos_net == net).collect();
+        return if own.is_empty() { self.banks.iter().filter(|bank| self.network_of_net[bank.pos_net] == self.network_of_net[net]).collect() } else { own };
     }
 
     /// True when a port is on a network whose voltages contradict each other

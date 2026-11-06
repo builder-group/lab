@@ -19,6 +19,12 @@ pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
     return serde_json::from_str(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
 }
 
+/// Systems a part's corrected facts stopped from loading, with the source. They stay as they were written, and each has to
+/// really not load: one that loads again has to come off this list.
+pub fn no_longer_load() -> BTreeMap<String, String> {
+    return read_json(&holdout_dir().join("no-longer-load.json"));
+}
+
 pub fn load_cases() -> Vec<Case> {
     let mut paths: Vec<PathBuf> = fs::read_dir(holdout_dir().join("cases")).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.extension().is_some_and(|e| e == "json")).collect();
     paths.sort();

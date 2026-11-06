@@ -34,7 +34,8 @@ fn setup() -> Setup {
     let packs: Vec<Pack> = PACKS.iter().map(|name| load_pack(name)).collect();
     let catalog = load_catalog(&packs);
     let mut systems_list = Vec::new();
-    for case in systems::load_cases() {
+    let retired = systems::no_longer_load();
+    for case in systems::load_cases().into_iter().filter(|case| !retired.contains_key(&case.id)) {
         let project = project_json(&case, &catalog).unwrap_or_else(|problem| panic!("{}: {problem}", case.id));
         systems_list.push((format!("holdout/{}", case.id), case.group.clone(), project));
     }
@@ -199,10 +200,16 @@ const WIRING_FACTS: [&str; 7] = ["polarity", "side", "pole", "flowDirection", "m
 
 /// Facts that state an exception to a rule: nothing else can stand in for "the maker says this one's fine", so with it gone
 /// the rule applies as written. Each says why it isn't an assumption.
-const STATED_EXCEPTIONS: [(&str, &str); 1] = [("coldCranking", "what marks the vehicle's own battery, which a rule on the living installation leaves out")];
+const STATED_EXCEPTIONS: [(&str, &str); 3] = [
+    ("coldCranking", "what marks the vehicle's own battery, which a rule on the living installation leaves out"),
+    ("hasBuiltInCheckValve", "a maker asks for a valve, and a pump stands in for one only where its data says it holds water back"),
+    ("forbidsMidpointTap", "with it gone, the general warning speaks about the same tap in place of the maker's error"),
+];
 
 /// With every fact of every system removed, these create a finding, and each is right to: what's left is a fact
-const EXPLAINED_IN_THE_FULL_SWEEP: [(&str, &str, &str); 3] = [
+const EXPLAINED_IN_THE_FULL_SWEEP: [(&str, &str, &str); 5] = [
+    ("electrical-eu/victron-blue-smart-ip22-12-30", "chargeCurrent", "With no current known, the return is walked as a draw and reaches the fuse. A fuse against a cable's capacity rests on neither current."),
+    ("electrical-eu/liontron-lx-150", "chargeVoltage", "Mains joined to DC on purpose in one system: with the charge voltage gone, the highest known on that net is the mains one."),
     ("electrical-eu/shore-inlet-cee-16a", "nominalVoltage", "Mains joined to DC on purpose in one system: with the inlet's voltage gone, the battery's is what that net has."),
     ("part-b1", "nominalVoltage", "Two batteries contradicted each other. With one voltage gone, the other's is a fact, and the load is on it."),
     ("part-bat", "chemistry", "A fuse that can't interrupt a stated fault current fails for any chemistry, and with none known the milder rule says so."),
@@ -272,7 +279,15 @@ fn an_unknown_fact_never_creates_a_problem() {
 }
 
 /// Errors on holdout systems labelled known-good that are true of the system, with what makes them true
-const KNOWN_REAL_ERRORS: [(&str, &str, &str); 1] = [("good-whole-van", "size-t3-a", "Two 150 A string fuses feed one 70 mm2 system cable with no main fuse, and that cable can see both")];
+const KNOWN_REAL_ERRORS: [(&str, &str, &str); 7] = [
+    ("good-whole-van", "size-t3-a", "Two 150 A string fuses feed one 70 mm2 system cable with no main fuse, and that cable can see both"),
+    ("good-12v-phoenix-800", "elec-inv-04", "Victron's manual says the chassis must be grounded, and this system leaves the case's earth point unconnected"),
+    ("good-whole-van", "elec-inv-04", "As good-12v-phoenix-800"),
+    ("good-whole-van", "wat-m-07", "Truma's installation instructions ask for a safety or drain valve in the cold feed, and this system has none"),
+    ("good-mixed-fuel", "wat-m-07", "As good-whole-van"),
+    ("good-4009-into-truma-boiler", "wat-m-07", "As good-whole-van"),
+    ("good-uniquick-hot-rating", "wat-m-07", "As good-whole-van"),
+];
 
 /// A correct system comes back with no errors, on real parts. A checker that cries wolf gets ignored.
 #[test]
@@ -447,6 +462,19 @@ fn a_battery_with_no_bms_is_flagged_and_one_wired_to_it_is_not() {
     // In line it's seen doing its job
     let in_line = analysis_of(&setup, &built(&setup, smart_bank(&[], true)));
     assert!(findings_of(&in_line, "elec-lfp-03").is_empty(), "{:?}", findings_of(&in_line, "elec-lfp-03"));
+}
+
+/// A starter and a house battery sharing only a negative are two banks, and each is checked as one
+#[test]
+fn batteries_on_a_common_ground_are_each_a_bank() {
+    let setup = setup();
+    let system = json!({
+        "parts": { "st": "electrical-eu/efb-starter-battery-90", "bat": "electrical-eu/liontron-lx-150", "fan": "electrical-eu/maxxair-maxxfan" },
+        "runs": [{ "a": "st.b-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "bat.b-pos", "b": "fan.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "a": "fan.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }],
+        "joints": [], "on": ["fan"], "conditions": surface()
+    });
+    let analysis = analysis_of(&setup, &built(&setup, system));
+    assert!(found_on(&analysis, "elec-fuse-04", "error", "fan"), "{:?}", findings_of(&analysis, "elec-fuse-04"));
 }
 
 /// A battery fed by nothing but a charger still needs its BMS
@@ -835,18 +863,29 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
         ],
         "joints": [["st.b-pos", "f1.a"], ["bat.b-pos", "f2.a"]], "on": ["dc"], "conditions": surface()
     });
-    let analysis = analysis_of(&setup, &built(&setup, system));
+    // As if the output side stated nothing, whatever the catalog's part has by now
+    let mut project = built(&setup, system);
+    let part_id = project["placements"]["dc"]["partId"].as_str().unwrap().to_string();
+    for port in project["parts"][&part_id]["definition"]["ports"].as_array_mut().unwrap() {
+        if port["id"] == "out-pos" || port["id"] == "out-neg" {
+            for name in ["fuseMin", "fuseMax", "recommendedFuse", "cableTable", "makerPair"] {
+                port["facts"].as_object_mut().unwrap().remove(name);
+            }
+        }
+    }
+    let analysis = analysis_of(&setup, &project);
     let unverified = findings_of(&analysis, "size-f4").iter().any(|finding| finding["severity"] == "not-verified" && finding["runIds"].as_array().unwrap().iter().any(|run| run == "out"));
     assert!(unverified, "the output side states no fuse: {:?}", findings_of(&analysis, "size-f4"));
 }
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 8] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 9] = [
     ("electrical-eu.elec-load-01", "Compares a load's current with its power over its voltage, and only speaks when the two disagree"),
     ("electrical-eu.elec-par-03", "Compares cables doubled between the same two points, and has nothing to say with none doubled unevenly"),
     ("electrical-eu.elec-reversed-polarity-pv", "Speaks on a reversed solar input, which no holdout system has"),
-    ("electrical-eu.elec-ser-02-forbidden", "Needs a battery stating forbidsMidpointTap. Until one does, elec-ser-02 answers the same tap as a warning."),
+    ("electrical-eu.elec-ser-02", "Tapping a midpoint on a battery that doesn't forbid it, and the only tapped batteries here do forbid it, which elec-ser-02-forbidden answers"),
+    ("electrical-eu.elec-lfp-01", "Speaks on a lithium battery that states it has no low-temperature protection, or states nothing. Every one here states it has."),
     ("electrical-eu.elec-std-pv-mb-3", "A panel cable stating the right standard is a pass, and one stating none answers not verified"),
     ("electrical-eu.elec-std-vac", "Speaks only above 230 V"),
     ("water-eu.wat-m-04", "About submersible pumps, which no holdout system has. A boiler stating nothing answers not verified."),
@@ -966,7 +1005,12 @@ fn a_figure_from_a_family_table_is_labelled_and_decides_nothing_alone() {
         ],
         "joints": [["a.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
     });
-    let generic = built(&setup, bank);
+    // The part as if it stated only its rating and its family, whatever the catalog's has by now
+    let mut generic = built(&setup, bank);
+    let fuse_part = generic["placements"]["f"]["partId"].as_str().unwrap().to_string();
+    for name in ["i2t", "m5", "k2", "maxVoltage", "interruptRating", "isShortCircuitOnly"] {
+        generic["parts"][&fuse_part]["definition"]["behaviours"][0]["facts"].as_object_mut().unwrap().remove(name);
+    }
     let analysis = analysis_of(&setup, &generic);
     // Neither is stated, so what's typical can't say the cable is at fault for these
     for rule in ["size-t4", "size-t4b", "elec-fuse-02"] {
@@ -1021,6 +1065,14 @@ fn a_bank_of_mixed_chemistries_is_said_and_an_unknown_one_is_not_a_pass() {
         assert_eq!(found[0]["severity"], "not-verified");
         assert_eq!(found[0]["placementIds"], json!(["b"]));
     }
+    // A starter and a house battery sharing only a negative aren't one bank
+    let common_ground = json!({
+        "parts": { "st": "electrical-eu/efb-starter-battery-90", "bat": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-60a", "fan": "electrical-eu/maxxair-maxxfan" },
+        "runs": [{ "a": "st.b-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "a": "fan.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }],
+        "joints": [["bat.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
+    });
+    assert!(findings_of(&analysis_of(&setup, &built(&setup, common_ground)), "elec-bank-chemistry").is_empty());
+
     // A lone battery has nothing to compare, stated or not
     let mut lone = built(&setup, fused_load("mega-fuse-60a", "a", "b", "liontron-lx-150"));
     let part_id = lone["placements"]["bat"]["partId"].as_str().unwrap().to_string();
@@ -1082,7 +1134,8 @@ fn a_finding_resting_on_an_assumption_names_it() {
     let setup = setup();
     let mut tried: BTreeSet<(String, String, Option<usize>, Option<usize>)> = BTreeSet::new();
     let mut problems: BTreeMap<String, String> = BTreeMap::new();
-    let working_of = |finding: &Value| format!("{} {}", finding["working"]["formula"], finding["working"]["deciding"]);
+    // To three places, as solving differently leaves noise far below that
+    let working_of = |finding: &Value| format!("{} {:.3}", finding["working"]["formula"], finding["working"]["deciding"]["value"].as_f64().unwrap_or(0.0));
     for (id, _, project) in &setup.systems {
         let before = analysis_of(&setup, project);
         let by_key: BTreeMap<&str, &Value> = before["findings"].as_array().unwrap().iter().map(|finding| (finding["instanceKey"].as_str().unwrap(), finding)).collect();
@@ -1095,6 +1148,10 @@ fn a_finding_resting_on_an_assumption_names_it() {
                 continue;
             };
             let after = serde_json::to_value(analyze(&parsed, &setup.packs)).unwrap();
+            // A part's power over its lowest voltage takes over from a stated current, and those are facts as well
+            if name == "maxInputCurrent" {
+                continue;
+            }
             for finding in after["findings"].as_array().unwrap().iter().filter(|finding| finding["severity"] == "error" || finding["severity"] == "warning") {
                 let Some(old) = by_key.get(finding["instanceKey"].as_str().unwrap()) else {
                     continue;

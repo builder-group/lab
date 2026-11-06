@@ -146,7 +146,8 @@ pub fn device_currents(model: &Model, data: &SizingData) -> BTreeMap<usize, Devi
                 let is_ac = hot.is_some_and(|hot| model.ports[hot].polarity == Some(Polarity::Line));
                 // With DC and mains terminals and no side between them, a figure on the part can't be taken to describe the ones in use
                 let is_mixed_system = terminals_of_system(model, index, None, false).0.is_some() && terminals_of_system(model, index, None, true).0.is_some();
-                if is_mixed_system {
+                // What a behaviour states describes the side facing the battery, so with its mains side in use it says nothing
+                if is_mixed_system && is_ac {
                     entry.assumptions.push(format!("{name}: which of its DC and mains sides its figures describe isn't stated"));
                 } else if let Some(amps) = known::<Amps>(device.facts, "ratedCurrent") {
                     entry.ib = Some(amps);
@@ -432,7 +433,9 @@ fn returning_devices(design: &DesignCurrents, graph: &Graph, currents: &[f64], s
 /// any other side, such as a controller's solar input or an inverter's mains side, only what's stated on the port counts.
 fn is_battery_side(model: &Model, device: &Device, port: usize) -> bool {
     let side = model.ports[port].side;
+    let has_dc_port = device.ports.iter().any(|&other| matches!(model.ports[other].polarity, Some(Polarity::Positive | Polarity::Negative)));
     return match device.kind {
+        DeviceKind::Load if has_dc_port && model.ports[port].polarity.is_some_and(Polarity::is_ac) => false,
         DeviceKind::InverterCharger => side != Some("ac-input") && side != Some("ac-output"),
         DeviceKind::Mppt => side != Some("input"),
         DeviceKind::Converter => side != Some("output"),
@@ -597,12 +600,22 @@ impl BankFacts {
     }
 }
 
-fn bank_facts(model: &Model, network: usize) -> BankFacts {
+/// What's known of the banks a cable can belong to. On a shared return that's each of them, so a figure stands only where
+/// every one has it, and the harshest one counts.
+fn bank_facts(model: &Model, net: usize) -> BankFacts {
+    let banks = model.banks_of_net(net);
+    let each: Vec<BankFacts> = banks.iter().map(|bank| one_bank_facts(model, bank)).collect();
     let mut facts = BankFacts::none();
-    let bank = model.banks.iter().find(|bank| model.network_of_net[bank.pos_net] == network);
-    let Some(bank) = bank else {
-        return facts;
-    };
+    facts.is_lithium = each.iter().any(|one| one.is_lithium);
+    facts.max_voltage = each.iter().filter_map(|one| one.max_voltage).reduce(f64::max);
+    facts.low_voltage = each.iter().map(|one| one.low_voltage).collect::<Option<Vec<f64>>>().and_then(|lows| lows.into_iter().reduce(f64::min));
+    facts.isc = each.iter().map(|one| one.isc).collect::<Option<Vec<f64>>>().and_then(|currents| currents.into_iter().reduce(f64::max));
+    facts.strings = if let [only] = each.as_slice() { only.strings } else { None };
+    return facts;
+}
+
+fn one_bank_facts(model: &Model, bank: &super::model::Bank) -> BankFacts {
+    let mut facts = BankFacts::none();
     facts.strings = Some(bank.strings);
     let mut every_isc = true;
     let mut isc_each: f64 = f64::INFINITY;
@@ -722,22 +735,30 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             }
         }
 
+        // With nothing known on it, cables side by side are still side by side
+        if ib <= NEGLIGIBLE {
+            for &wire in &wires {
+                let (a, b) = (model.hard[model.wires[wire].a], model.hard[model.wires[wire].b]);
+                parallel = parallel.max(pair_count.get(&(a.min(b), a.max(b))).copied().unwrap_or(1));
+            }
+        }
+
         // Prefer the hot conductor of a multi-core run, as that's where the fuse is
         let hot_wire = wires.iter().copied().find(|&wire| model.ports[model.wires[wire].a].polarity.is_some_and(Polarity::is_hot) || model.ports[model.wires[wire].b].polarity.is_some_and(Polarity::is_hot)).unwrap_or(worst);
         let position = wire_branch[hot_wire];
         let branch = design.network.branches[position];
-        let flow: &[f64] = if design.discharge[position].abs() >= design.charge[position].abs() { &design.discharge } else { &design.charge };
-        // Which way it runs: the design current, or what an unknown device would draw. Noise on a cable carrying nothing has no direction.
-        let direction = if flow[position].abs() > NEGLIGIBLE { flow[position] } else { design.unknown[position] };
+        let known_flow: &[f64] = if design.discharge[position].abs() >= design.charge[position].abs() { &design.discharge } else { &design.charge };
+        // With nothing known on this cable, what an unknown device would draw says where it leads, and not what others carry
+        let flow: &[f64] = if known_flow[position].abs() > NEGLIGIBLE { known_flow } else { &design.unknown };
+        let direction = flow[position];
         let has_direction = direction.abs() > NEGLIGIBLE;
         let (upstream_end, downstream_end) = if !has_direction || direction > 0.0 { (branch.a, branch.b) } else { (branch.b, branch.a) };
         let (mut protection, mut is_unprotected, mut sources) = upstream_protection(model, &design, &graph, flow, upstream_end);
-        // A cable carrying nothing has no upstream, so which way round it was drawn can't decide: both ends count
+        // A cable carrying nothing has no upstream, so which way round it was drawn can't decide: both ends count for what feeds
+        // it, and a fuse is one on someone else's current rather than this cable's
         if !has_direction {
-            let (other_protection, other_unprotected, other_sources) = upstream_protection(model, &design, &graph, flow, downstream_end);
-            protection.extend(other_protection);
-            protection.sort_unstable();
-            protection.dedup();
+            let (_, other_unprotected, other_sources) = upstream_protection(model, &design, &graph, flow, downstream_end);
+            protection.clear();
             is_unprotected = is_unprotected || other_unprotected;
             sources.extend(other_sources);
         }
@@ -768,7 +789,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         // What a cable carries by its own ends: a neutral bonded to the chassis is still mains, and a DC return on that chassis isn't
         let is_ac = model.is_ac_net(net) || [model.wires[hot_wire].a, model.wires[hot_wire].b].iter().any(|&port| model.ports[port].polarity.is_some_and(Polarity::is_ac));
         // A bank's voltages and fault current say nothing about mains wiring, even when a bond joins the two into one network
-        let bank = if is_ac { BankFacts::none() } else { bank_facts(model, network) };
+        let bank = if is_ac { BankFacts::none() } else { bank_facts(model, net) };
         let string = strings.iter().find(|string| wires.iter().any(|wire| string.wires.contains(wire)));
         // A cable of one string is protected by that string's fuse, whichever side of the battery the fuse is on
         if let Some(string) = string.filter(|string| !string.protection.is_empty()) {

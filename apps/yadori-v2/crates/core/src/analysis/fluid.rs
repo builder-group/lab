@@ -833,7 +833,7 @@ fn port_match(rule: &Rule, state: &State, output: &mut Output) {
                 _ => hose_size,
             };
             let Some(side) = side else {
-                output.missing_run("a hose's matching diameter isn't known", hose.run_id);
+                output.missing_run("a hose's data isn't stated", hose.run_id);
                 return;
             };
             if (side - port_size).abs() > 0.5 {
@@ -991,6 +991,7 @@ fn pressure_limit(rule: &Rule, state: &State, output: &mut Output) {
                 deciding: Some(WorkingValue::number("worst pressure", pressure, Bar::UNIT)),
                 formula_id: Some("worst-pressure".to_string()),
                 deciding_test: Some("pressure-limit".to_string()),
+                assumptions: if worst.is_tolerance_known { Vec::new() } else { vec!["The source's tolerance isn't known, so this is its shut-off alone".to_string()] },
                 ..Working::default()
             };
             let summary = render(&rule.wording.explanation, &[("device", device.name().to_string()), ("pressure", number(pressure)), ("limit", number(limit_value)), ("source", source_name.to_string())]);
@@ -1017,7 +1018,7 @@ fn pressure_limit(rule: &Rule, state: &State, output: &mut Output) {
                 continue;
             }
             let Some(limit) = limit_from(facts, worst.temperature) else {
-                output.missing_run("a hose's pressure rating isn't known", hose.run_id);
+                output.missing_run("a hose's data isn't stated", hose.run_id);
                 continue;
             };
             if worst.pressure > limit + 1e-9 {
@@ -1026,6 +1027,7 @@ fn pressure_limit(rule: &Rule, state: &State, output: &mut Output) {
                     method: "A hose's rating falls with temperature, so the rating at this temperature applies. Lines closed in with a boiler also see its relief pressure.".to_string(),
                     formula: Some(format!("{} bar > {} bar", number(worst.pressure), number(limit))),
                     deciding: Some(WorkingValue::number("worst pressure", worst.pressure, Bar::UNIT)),
+                    assumptions: if worst.is_tolerance_known { Vec::new() } else { vec!["The source's tolerance isn't known, so this is its shut-off alone".to_string()] },
                     ..Working::default()
                 };
                 let source = worst.source.map_or("Heating", |source| model.devices[source].name());
@@ -1064,7 +1066,7 @@ fn hose_temperature(_rule: &Rule, state: &State, output: &mut Output) {
         };
         let has_ratings = value_of(facts, "ratings").and_then(FactValue::as_list).is_some_and(|ratings| !ratings.is_empty());
         if !has_ratings {
-            output.missing_run("a hose's temperature rating isn't known", hose.run_id);
+            output.missing_run("a hose's data isn't stated", hose.run_id);
             continue;
         }
         let Some(top) = top_rating_below(facts, temperature) else {
@@ -1309,7 +1311,7 @@ fn min_bore(_rule: &Rule, state: &State, output: &mut Output) {
                 continue;
             };
             let Some(bore) = known::<Millimetres>(facts, "bore").or_else(|| known::<Millimetres>(facts, "innerDiameter")) else {
-                output.missing_run("a hose's bore isn't known", hose.run_id);
+                output.missing_run("a hose's data isn't stated", hose.run_id);
                 continue;
             };
             if bore + 1e-9 < minimum {
@@ -1512,7 +1514,7 @@ fn hose_on_potable(rule: &Rule, state: &State, output: &mut Output) {
                     output.run(hose.run_id, &[("device", hose.material.map_or("?", |material| material.name.as_str()).to_string())], working);
                 }
                 Some(_) => {}
-                None => output.missing_run("a hose's drinking water certificate isn't known", hose.run_id),
+                None => output.missing_run("a hose's data isn't stated", hose.run_id),
             }
         } else {
             match flag_of(facts, "isGardenOrClearHose") {
@@ -1525,7 +1527,7 @@ fn hose_on_potable(rule: &Rule, state: &State, output: &mut Output) {
                     output.run(hose.run_id, &[("device", hose.material.map_or("?", |material| material.name.as_str()).to_string())], working);
                 }
                 Some(false) => {}
-                None => output.missing_run("whether a hose is clear or garden hose isn't known", hose.run_id),
+                None => output.missing_run("a hose's data isn't stated", hose.run_id),
             }
         }
     }

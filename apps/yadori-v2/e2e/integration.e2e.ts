@@ -285,9 +285,11 @@ test.describe('the real app with the real packs', () => {
 		await page.getByRole('button', { name: 'Checks' }).click();
 		await expect(page.getByTestId('group-error').locator('[data-check-button]').first()).toBeVisible();
 		await shot(page, '04a-checks');
-		const errors = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'error').map((finding) => finding.title));
-		// A battery that asks for an external BMS has none, and nothing isolates it
-		expect(errors).toEqual(expect.arrayContaining(['A battery that needs a BMS has none', 'No main switch on the battery']));
+		const titles = (severity: string): Promise<string[] | undefined> => page.evaluate((wanted) => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === wanted).map((finding) => finding.title), severity);
+		const errors = await titles('error');
+		// A battery that asks for an external BMS has none, and nothing isolates it, on a clause nobody has read
+		expect(errors).toContain('A battery that needs a BMS has none');
+		expect(await titles('warning')).toContain('No main switch on the battery');
 		// A 12.8 V battery and a 12 V inverter are one system
 		expect(errors).not.toContain('Different voltages are joined');
 
@@ -355,6 +357,9 @@ test.describe('the real app with the real packs', () => {
 				hook.runAll([
 					{ name: 'part.setFact', input: { id: fuse, behaviour: 'fuse', name: 'rating', value: 150, unit: 'A' } },
 					{ name: 'part.setFact', input: { id: blade, behaviour: 'fuse', name: 'rating', value: 40, unit: 'A' } },
+					// What the part states itself, as a family's typical figure alone doesn't make a finding
+					{ name: 'part.setFact', input: { id: fuse, behaviour: 'fuse', name: 'm5', value: 3.5, unit: null } },
+					{ name: 'part.setFact', input: { id: blade, behaviour: 'fuse', name: 'm5', value: 2, unit: null } },
 					...Object.keys(hook.document().runs).map((id) => ({ name: 'run.confirmLength', input: { id, metres: 25 } }))
 				]);
 			},

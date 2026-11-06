@@ -504,8 +504,10 @@ fn device_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
             let min = device.volts("inputVoltageMin").or_else(|| device.volts("minVoltage")).filter(|_| is_main_side);
             let max = device.volts("inputVoltageMax").or_else(|| device.volts("maxVoltage")).filter(|_| is_main_side);
             let is_mixed = is_mixed_system(model, index);
-            let nominal = if is_mixed { nominal_names.iter().find_map(|name| known::<crate::units::Volts>(model.ports[hot].facts, name)) } else { nominal_names.iter().find_map(|name| device.volts(name)) };
-            let (min, max) = if is_mixed { (None, None) } else { (min, max) };
+            // What a behaviour states describes the side facing the battery, and its mains side states its own or nothing
+            let is_on_other_side = is_mixed && model.ports[hot].polarity.is_some_and(Polarity::is_ac);
+            let nominal = if is_on_other_side { nominal_names.iter().find_map(|name| known::<crate::units::Volts>(model.ports[hot].facts, name)) } else { nominal_names.iter().find_map(|name| device.volts(name)) };
+            let (min, max) = if is_on_other_side { (None, None) } else { (min, max) };
             let range = match (min, max) {
                 (Some(min), Some(max)) => Some(format!("{} to {} V", number(min), number(max))),
                 (Some(min), None) => Some(format!("at least {} V", number(min))),
@@ -550,8 +552,8 @@ fn is_mixed_system(model: &Model, device: usize) -> bool {
 /// one, so it answers not verified, and a lone battery has nothing to compare.
 fn bank_chemistry(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
-    let groups = model.banks.iter().map(|bank| bank.batteries.as_slice()).chain(model.unrecognised_banks.iter().map(Vec::as_slice));
-    for batteries in groups.filter(|batteries| batteries.len() > 1) {
+    // Batteries that only share a negative, as a starter and a house battery do on a common ground, aren't a bank
+    for batteries in model.banks.iter().map(|bank| bank.batteries.as_slice()).filter(|batteries| batteries.len() > 1) {
         let chemistries: BTreeSet<&str> = batteries.iter().filter_map(|&battery| model.devices[battery].text("chemistry")).collect();
         for &battery in batteries.iter().filter(|&&battery| model.devices[battery].text("chemistry").is_none()) {
             output.missing_on_placement("a battery's chemistry isn't known", model.devices[battery].placement_id);
@@ -1152,8 +1154,8 @@ fn fuse_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
             continue;
         };
         let network = model.network_of_net[model.nets[*port]];
-        let bank = model.banks.iter().find(|bank| model.network_of_net[bank.pos_net] == network).filter(|_| !is_on_mains(model, device));
-        let highest = bank.and_then(|bank| bank_max_voltage(model, bank)).or_else(|| model.system_voltage(model.nets[*port]));
+        let banks = if is_on_mains(model, device) { Vec::new() } else { model.banks_of_net(model.nets[*port]) };
+        let highest = banks.iter().filter_map(|bank| bank_max_voltage(model, bank)).reduce(f64::max).or_else(|| model.system_voltage(model.nets[*port]));
         let Some(highest) = highest else {
             output.missing_on_placement("the highest voltage on this fuse's network isn't known", device.placement_id);
             continue;
@@ -2187,8 +2189,8 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                 let (Some(hot), _) = terminals(model, index, Some("dc")) else {
                     continue;
                 };
-                let network = model.network_of_net[model.nets[hot]];
-                let Some(bank) = model.banks.iter().find(|bank| model.network_of_net[bank.pos_net] == network) else {
+                let banks = model.banks_of_net(model.nets[hot]);
+                let Some(bank) = banks.first() else {
                     continue;
                 };
                 let Some(minimum) = known::<AmpHours>(device.facts, "minBatteryCapacity") else {

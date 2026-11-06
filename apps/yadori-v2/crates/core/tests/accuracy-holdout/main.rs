@@ -21,7 +21,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
-use systems::{holdout_dir, load_cases, load_catalog, load_pack, project, read_json, Catalog, PACKS};
+use systems::{holdout_dir, load_cases, load_catalog, load_pack, no_longer_load, project, read_json, Catalog, PACKS};
 use yadori_core::{analyze, Pack};
 
 /// The ports a case names must exist on the real part, and the part must arrive with no facts added
@@ -84,9 +84,10 @@ fn the_cases_are_sound() {
     assert!(cases.len() >= 40, "only {} systems", cases.len());
     let mut seen = BTreeSet::new();
     let mut problems = Vec::new();
+    let retired = no_longer_load();
     for case in &cases {
         assert!(seen.insert(case.id.clone()), "{} appears twice", case.id);
-        for problem in case_problems(case, &catalog) {
+        for problem in case_problems(case, &catalog).into_iter().filter(|_| !retired.contains_key(&case.id)) {
             problems.push(format!("{}: {problem}", case.id));
         }
         let e = &case.expected;
@@ -111,9 +112,12 @@ fn every_system_loads() {
     let packs: Vec<Pack> = PACKS.iter().map(|name| load_pack(name)).collect();
     let catalog = load_catalog(&packs);
     let mut problems = Vec::new();
+    let retired = no_longer_load();
     for case in load_cases() {
-        if let Err(problem) = project(&case, &catalog) {
-            problems.push(format!("{}: {problem}", case.id));
+        match project(&case, &catalog) {
+            Err(problem) if !retired.contains_key(&case.id) => problems.push(format!("{}: {problem}", case.id)),
+            Ok(_) if retired.contains_key(&case.id) => problems.push(format!("{}: loads again, so it comes off no-longer-load.json", case.id)),
+            _ => {}
         }
     }
     assert!(problems.is_empty(), "{} systems don't load:\n{}", problems.len(), problems.join("\n"));
@@ -306,7 +310,8 @@ fn write_result() {
     let background = BTreeMap::new();
     let corrections: Vec<Correction> = std::env::var("YADORI_HOLDOUT_CORRECTIONS").map_or(Vec::new(), |file| read_json(&holdout_dir().join(file)));
     let mut results = Vec::new();
-    for mut case in load_cases() {
+    let retired = no_longer_load();
+    for mut case in load_cases().into_iter().filter(|case| !retired.contains_key(&case.id)) {
         apply_corrections(&mut case, &corrections);
         let project = project(&case, &catalog).unwrap_or_else(|problem| panic!("{}: {problem}", case.id));
         let analysis = serde_json::to_value(analyze(&project, &packs)).unwrap();
