@@ -554,7 +554,6 @@ export const SeverityMark: React.FC<{ severity: TCore.Severity }> = (props) => {
 const RunSizes: React.FC<{ sizes: TRunSize[] }> = (props) => {
 	const { sizes } = props;
 	const cx = useCanvasCx();
-	const zoom = useFeatureState(cx.$zoom);
 	const gesture = useFeatureState(cx.$gesture);
 	const selection = useFeatureState(cx.$selection);
 	const [hovered, setHovered] = React.useState<string | null>(null);
