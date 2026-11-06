@@ -43,6 +43,28 @@ describe('pinThings', () => {
 	});
 });
 
+describe('pinThings on what follows from a fault', () => {
+	const scene = sceneOf([placement('a', 0, 0, 100, 100), placement('b', 200, 0, 100, 100)], []);
+	const origin = { ...finding('error', ['a'], []), instanceKey: 'origin' };
+	const follower = { ...finding('error', ['b'], []), instanceKey: 'follows', consequenceOf: 'origin' };
+
+	it('should mark only what follows as quieter, at its own severity', () => {
+		const things = pinThings(scene, [origin, follower]);
+
+		expect(things.map((thing) => [thing.key, thing.worst, thing.isConsequence])).toEqual([
+			['p:a', 'error', false],
+			['p:b', 'error', true]
+		]);
+	});
+
+	it('should mark it fully with the fault dismissed, or with a problem of its own as bad', () => {
+		expect(pinThings(scene, [{ ...origin, isDismissed: true }, follower]).map((thing) => thing.isConsequence)).toEqual([false]);
+		const things = pinThings(scene, [origin, follower, { ...finding('error', ['b'], []), instanceKey: 'own' }]);
+		expect(things.find((thing) => thing.key === 'p:b')?.findings[0]?.instanceKey).toBe('own');
+		expect(things.find((thing) => thing.key === 'p:b')?.isConsequence).toBe(false);
+	});
+});
+
 describe('pinMarks', () => {
 	const thing = (key: string, kind: 'placement' | 'run', id: string): TPinThing => ({ key, ref: { kind, id }, findings: [], worst: 'error' });
 

@@ -1115,7 +1115,7 @@ fn valve_requirement(rule: &Rule, state: &State, output: &mut Output) {
         if ["requiresCheckValveWithSubmersible", "forbidsCheckValveWithSubmersible", "recommendsCheckValveWithPressurePump"].iter().all(|name| device.flag(name).is_none()) {
             let (feeding, _) = reach(model, model.nodes[inlet], |_| false);
             if devices_on(model, &feeding).into_iter().any(|index| model.devices[index].kind == Kind::Pump && model.devices[index].text("pumpType") == Some(pump_type)) {
-                output.missing_placement("what this boiler's maker asks for between pump and boiler isn't known", device.placement_id);
+                output.missing_placement("what a boiler's maker asks for isn't stated", device.placement_id);
             }
             continue;
         }
@@ -1168,7 +1168,7 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
             Some(true) => {}
             Some(false) => continue,
             None => {
-                output.missing_placement("whether this boiler's maker asks for a safety or drain valve isn't known", device.placement_id);
+                output.missing_placement("what a boiler's maker asks for isn't stated", device.placement_id);
                 continue;
             }
         }
@@ -1300,7 +1300,7 @@ fn min_bore(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     for device in model.devices.iter().filter(|device| device.kind == Kind::Pump) {
         let Some(minimum) = known::<Millimetres>(device.facts, "minPipeBore") else {
-            output.missing_placement("the smallest bore a pump's maker allows isn't stated", device.placement_id);
+            output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
             continue;
         };
         for hose in model.hoses.iter().filter(|hose| device.ports.contains(&hose.a) || device.ports.contains(&hose.b)) {
@@ -1330,7 +1330,7 @@ fn prime_height(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     for device in model.devices.iter().filter(|device| device.kind == Kind::Pump) {
         let Some(limit) = known::<Metres>(device.facts, "primeHeight") else {
-            output.missing_placement("how high a pump primes isn't stated", device.placement_id);
+            output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
             continue;
         };
         let Some(inlet) = device.inlet(model) else {
@@ -1379,7 +1379,7 @@ fn pump_installation(rule: &Rule, state: &State, output: &mut Output) {
                 let has = crossed.iter().any(|&index| model.devices[index].kind == Kind::Filter) || devices_on(model, &nodes).into_iter().any(|index| model.devices[index].kind == Kind::Filter);
                 // One fitted answers it, whatever the maker asks. Without one, it depends on the maker.
                 if !has && requires.is_none() {
-                    output.missing_placement("whether a pump's maker asks for a strainer isn't known", device.placement_id);
+                    output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
                     continue;
                 }
                 if !has {
@@ -1393,7 +1393,7 @@ fn pump_installation(rule: &Rule, state: &State, output: &mut Output) {
             }
             _ => {
                 let Some(minimum) = known::<Metres>(device.facts, "minFlexibleHose") else {
-                    output.missing_placement("whether a pump's maker asks for flexible hose isn't known", device.placement_id);
+                    output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
                     continue;
                 };
                 for hose in model.hoses.iter().filter(|hose| device.ports.contains(&hose.a) || device.ports.contains(&hose.b)) {
@@ -1733,7 +1733,7 @@ fn switched_taps(_rule: &Rule, state: &State, output: &mut Output) {
             Some(true) => {}
             Some(false) => continue,
             None => {
-                output.missing_placement("whether this boiler's maker asks for taps with a switch isn't known", device.placement_id);
+                output.missing_placement("what a boiler's maker asks for isn't stated", device.placement_id);
                 continue;
             }
         }

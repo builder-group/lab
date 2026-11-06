@@ -10,7 +10,7 @@ import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
 import type { TCore } from '@/environment/core';
-import { foldFamilies, gatherQuestions, groupInstances, questionCheckTitle, ruleFamilies, type TCheckGroup, type TCheckInstance, type TQuestion } from './check-groups';
+import { foldConsequences, foldFamilies, gatherQuestions, groupInstances, questionCheckTitle, ruleFamilies, type TCheckGroup, type TCheckInstance, type TQuestion } from './check-groups';
 
 /**
  * The checks, beside the canvas. Quiet, with the title bar's counts on the chips. What a check found gathers per rule under
@@ -36,7 +36,10 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 
 	// Filtered to one severity, everything of that severity shows on its own
 	const families = React.useMemo(() => ruleFamilies(packs), [packs]);
-	const groups = React.useMemo(() => groupInstances(foldFamilies(open.filter((finding) => finding.severity !== 'not-verified' && (filter == null || finding.severity === filter)), families)), [open, filter, families]);
+	const groups = React.useMemo(() => {
+		const instances = foldFamilies(open.filter((finding) => finding.severity !== 'not-verified' && (filter == null || finding.severity === filter)), families);
+		return groupInstances(filter == null ? foldConsequences(instances) : instances);
+	}, [open, filter, families]);
 	const projectWide = React.useMemo(() => projectWideConditionIds(packs), [packs]);
 	const questions = React.useMemo(() => gatherQuestions(open.filter((finding) => finding.severity === 'not-verified'), projectWide), [open, projectWide]);
 
@@ -164,11 +167,23 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 							<h3 className="text-label text-ink-2 flex h-[24px] items-center justify-between px-4 font-semibold">{SEVERITY_LABEL[severity]}</h3>
 							{inSeverity.map((group) =>
 								group.instances.length === 1 ? (
-									<CheckRow
-										key={group.key}
-										{...rowProps}
-										instance={group.instances[0] as TCheckInstance}
-									/>
+									(group.instances[0] as TCheckInstance).follows != null ? (
+										<OriginRow
+											key={group.key}
+											{...rowProps}
+											instance={group.instances[0] as TCheckInstance}
+											isExpanded={expanded.has(followsKey(group.instances[0] as TCheckInstance))}
+											onToggle={() => {
+												toggle(followsKey(group.instances[0] as TCheckInstance));
+											}}
+										/>
+									) : (
+										<CheckRow
+											key={group.key}
+											{...rowProps}
+											instance={group.instances[0] as TCheckInstance}
+										/>
+									)
 								) : (
 									<GroupRow
 										key={group.key}
@@ -250,6 +265,10 @@ function holderOf(instanceKey: string | null, groups: TCheckGroup[], questions: 
 	if (instanceKey == null) {
 		return null;
 	}
+	const origin = groups.flatMap((one) => one.instances).find((instance) => instance.follows?.some((finding) => finding.instanceKey === instanceKey));
+	if (origin != null) {
+		return followsKey(origin);
+	}
 	const group = groups.find((one) => one.instances.length > 1 && one.instances.some((instance) => instance.finding.instanceKey === instanceKey || instance.also.some((also) => also.instanceKey === instanceKey)));
 	return group?.key ?? questions.find((question) => question.findings.some((finding) => finding.instanceKey === instanceKey))?.key ?? null;
 }
@@ -329,6 +348,63 @@ interface TGroupRowProps extends TRowContext {
 	onToggle: () => void;
 }
 
+function followsKey(instance: TCheckInstance): string {
+	return `follows:${instance.finding.instanceKey}`;
+}
+
+/** Where to start, with what follows from it folded under it. Each of those stays a check of its own, with its own severity. */
+const OriginRow: React.FC<TOriginRowProps> = (props) => {
+	const { instance, isExpanded, onToggle, ...context } = props;
+	const { canvas } = usePanels();
+	const follows = instance.follows ?? [];
+
+	return (
+		<div data-testid="check-origin">
+			<CheckRow
+				{...context}
+				instance={instance}
+			/>
+			<button
+				aria-expanded={isExpanded}
+				className="text-ui text-ink-2 hover:bg-hover flex w-full items-center gap-2 py-1 pr-4 pl-[28px] text-left"
+				data-check-button
+				data-testid="check-follows-row"
+				onClick={() => {
+					if (!isExpanded) {
+						canvas.focusItems(follows.flatMap((finding) => [...finding.placementIds.map((id) => ({ kind: 'placement' as const, id })), ...finding.runIds.map((id) => ({ kind: 'run' as const, id }))]));
+					}
+					onToggle();
+				}}
+				onKeyDown={moveAlongRows}
+				type="button"
+			>
+				<span className="min-w-0 flex-1">
+					{follows.length} more {follows.length === 1 ? 'follows' : 'follow'} from this
+				</span>
+				<Chevron isOpen={isExpanded} />
+			</button>
+			{isExpanded ? (
+				<div data-testid="check-follows">
+					{follows.map((finding) => (
+						<CheckRow
+							key={finding.instanceKey}
+							{...context}
+							instance={{ finding, also: [] }}
+							isFollowing
+						/>
+					))}
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+interface TOriginRowProps extends TRowContext {
+	instance: TCheckInstance;
+	isExpanded: boolean;
+	onToggle: () => void;
+}
+
 function moveAlongRows(event: React.KeyboardEvent<HTMLElement>): void {
 	if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
 		return;
@@ -339,7 +415,7 @@ function moveAlongRows(event: React.KeyboardEvent<HTMLElement>): void {
 }
 
 const CheckRow: React.FC<TCheckRowProps> = (props) => {
-	const { instance, isPlace = false, isQuestion = false, openKey, onToggleRow, onApplyFix } = props;
+	const { instance, isPlace = false, isQuestion = false, isFollowing = false, openKey, onToggleRow, onApplyFix } = props;
 	const { finding, also } = instance;
 	const isOpen = openKey === finding.instanceKey || also.some((one) => one.instanceKey === openKey);
 	const project = useProjectCx();
@@ -375,7 +451,7 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 		>
 			<button
 				aria-expanded={isOpen}
-				className={cn('flex w-full items-start gap-2 py-1.5 pr-4 text-left', isPlace || isQuestion ? 'pl-[34px]' : 'pl-4', !isOpen && 'hover:bg-hover')}
+				className={cn('flex w-full items-start gap-2 py-1.5 pr-4 text-left', isPlace || isQuestion ? 'pl-[34px]' : isFollowing ? 'pl-[28px]' : 'pl-4', !isOpen && 'hover:bg-hover')}
 				data-check-button
 				onClick={onClick}
 				onKeyDown={moveAlongRows}
@@ -391,7 +467,7 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 						<span className="text-ui text-ink block truncate">{where ?? finding.title}</span>
 					) : (
 						<>
-							<span className={cn('text-ui text-ink block', !isQuestion && 'font-medium')}>{title}</span>
+							<span className={cn('text-ui text-ink block', !isQuestion && !isFollowing && 'font-medium')}>{title}</span>
 							{where != null && !isQuestion ? <span className="text-ui text-ink-2 block truncate">{where}</span> : null}
 						</>
 					)}
@@ -400,7 +476,7 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 			</button>
 			{isOpen ? (
 				<div
-					className={cn('flex flex-col gap-2 pr-4 pb-3', isPlace || isQuestion ? 'pl-[34px]' : 'pl-[28px]')}
+					className={cn('flex flex-col gap-2 pr-4 pb-3', isPlace || isQuestion ? 'pl-[34px]' : isFollowing ? 'pl-[46px]' : 'pl-[28px]')}
 					data-testid="check-detail"
 				>
 					<p className="text-ui text-ink">{finding.summary}</p>
@@ -496,6 +572,8 @@ interface TCheckRowProps extends TRowContext {
 	isPlace?: boolean;
 	/** Under what it waits for, so it says the check */
 	isQuestion?: boolean;
+	/** Under the fault it follows from, so it reads quieter and keeps its own severity */
+	isFollowing?: boolean;
 }
 
 function whereOf(project: TCore.Project, finding: TFindingView): string | null {

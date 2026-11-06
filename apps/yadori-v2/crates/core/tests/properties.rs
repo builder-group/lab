@@ -1028,6 +1028,34 @@ fn a_bank_of_mixed_chemistries_is_said_and_an_unknown_one_is_not_a_pass() {
     assert!(findings_of(&analysis_of(&setup, &lone), "elec-bank-chemistry").is_empty());
 }
 
+/// A row that gathers several says what's missing, and what would answer it in one press
+#[test]
+fn a_gathered_row_keeps_what_is_missing_and_its_answer() {
+    let setup = setup();
+    // Thin cable and a large fuse with no conditions stated: every failure rests on them
+    let mut project = built(&setup, json!({
+        "parts": { "bat": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-60a", "fan": "electrical-eu/maxxair-maxxfan" },
+        "runs": [{ "id": "pos", "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-10", "m": 2 }, { "id": "neg", "a": "fan.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-10", "m": 2 }],
+        "joints": [["bat.b-pos", "f.a"]], "on": ["fan"]
+    }));
+    let analysis = analysis_of(&setup, &project);
+    let gathered = findings_of(&analysis, "size-t3-a");
+    let row = gathered.iter().find(|finding| finding["severity"] == "not-verified").unwrap();
+    let asks: Vec<&str> = row["missing"].as_array().unwrap().iter().filter_map(|missing| missing["ask"].as_str()).collect();
+    assert!(asks.contains(&"condition:installation"), "{row}");
+    assert!(row["missing"].as_array().unwrap().iter().any(|missing| missing["runIds"].as_array().unwrap().iter().any(|run| run == "pos")), "{row}");
+
+    // Lengths nobody confirmed gather on one row, every connection on it, with the answer that settles them
+    for (_, run) in project["runs"].as_object_mut().unwrap() {
+        run["length"] = json!({ "metres": null, "status": "drawn" });
+    }
+    let analysis = analysis_of(&setup, &project);
+    let lengths = findings_of(&analysis, "core.run-length-unknown");
+    assert_eq!(lengths.len(), 1);
+    assert_eq!(lengths[0]["missing"][0]["ask"], "length");
+    assert_eq!(lengths[0]["missing"][0]["runIds"].as_array().unwrap().len(), 2);
+}
+
 /// One thing to answer reads once: no not-verified sentence twice from one rule in one system
 #[test]
 fn a_not_verified_sentence_appears_once() {

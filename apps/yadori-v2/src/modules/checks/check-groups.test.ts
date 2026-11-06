@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TFindingView } from '@/modules/inspector/analysis-fields';
-import { foldFamilies, gatherQuestions, groupInstances, questionCheckTitle, reasonSentence, type TRuleFamilies } from './check-groups';
+import { foldConsequences, foldFamilies, gatherQuestions, groupInstances, questionCheckTitle, reasonSentence, type TRuleFamilies } from './check-groups';
 
 function finding(ruleId: string, severity: TFindingView['severity'], extra: Partial<TFindingView> = {}): TFindingView {
 	return {
@@ -17,6 +17,7 @@ function finding(ruleId: string, severity: TFindingView['severity'], extra: Part
 		runIds: [],
 		isDismissed: false,
 		missing: [],
+		consequenceOf: null,
 		...extra
 	};
 }
@@ -26,6 +27,37 @@ const FAMILIES: TRuleFamilies = new Map([
 	['drop-target', { family: 'drop', rank: 2 }],
 	['drop-advice', { family: 'drop', rank: 1 }]
 ]);
+
+describe('foldConsequences', () => {
+	const origin = finding('reversed', 'error', { instanceKey: 'origin' });
+	const follower = (key: string, severity: TFindingView['severity'] = 'error'): TFindingView => finding('reversed', severity, { instanceKey: key, consequenceOf: 'origin' });
+	const asInstances = (findings: TFindingView[]) => findings.map((one) => ({ finding: one, also: [] }));
+
+	it('should fold what follows under where to start, with nothing lost and severities as given', () => {
+		const folded = foldConsequences(asInstances([follower('a'), origin, follower('b', 'warning')]));
+
+		expect(folded.map((instance) => instance.finding.instanceKey)).toEqual(['origin']);
+		expect(folded[0]?.follows?.map((one) => [one.instanceKey, one.severity])).toEqual([
+			['a', 'error'],
+			['b', 'warning']
+		]);
+	});
+
+	it('should let each stand on its own when the fault it follows from isn\'t in the list', () => {
+		const folded = foldConsequences(asInstances([follower('a'), follower('b')]));
+
+		expect(folded.map((instance) => instance.finding.instanceKey)).toEqual(['a', 'b']);
+		expect(folded.every((instance) => instance.follows == null)).toBe(true);
+	});
+
+	it('should put where to start first in its severity, on a row of its own', () => {
+		const others = [finding('thin', 'error', { instanceKey: 'x' }), finding('thin', 'error', { instanceKey: 'y' }), finding('reversed', 'error', { instanceKey: 'lone' })];
+		const groups = groupInstances(foldConsequences(asInstances([...others, follower('a'), origin])));
+
+		expect(groups[0]?.instances.map((instance) => instance.finding.instanceKey)).toEqual(['origin']);
+		expect(groups.flatMap((group) => group.instances).map((instance) => instance.finding.instanceKey)).toContain('lone');
+	});
+});
 
 describe('foldFamilies', () => {
 	it('should let the highest ranked speak for one problem in one place, and keep the others under it', () => {

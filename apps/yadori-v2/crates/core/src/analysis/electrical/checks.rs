@@ -1240,7 +1240,7 @@ fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
         if !applies {
             // One rule says it: a fused cable to a side of a device that states nothing about its fuse
             if test == "range" && limits.fuse_value.is_none() && !circuit.protection.is_empty() && circuit.faces_a_battery() {
-                output.missing_on_run("the fuse a device's maker asks for on this side isn't stated", &circuit.run_id);
+                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
         }
@@ -1786,7 +1786,7 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
         let device = &state.model.devices[device_index];
         if circuit.input.device.cable_table.is_empty() {
             if circuit.faces_a_battery() {
-                output.missing_on_run("the cable a device's maker asks for on this side isn't stated", &circuit.run_id);
+                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
         }
@@ -1829,7 +1829,7 @@ fn terminal_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
         let device = &state.model.devices[device_index];
         let Some(limit) = circuit.input.device.terminal_max else {
             if circuit.faces_a_battery() {
-                output.missing_on_run("the largest cable a device's terminal takes isn't stated", &circuit.run_id);
+                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
         };
@@ -1915,7 +1915,7 @@ fn cable_insulation(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
         };
         let Some(required) = circuit.input.device.required_insulation else {
             if circuit.faces_a_battery() {
-                output.missing_on_run("whether a device's maker asks for a cable temperature class isn't known", &circuit.run_id);
+                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
         };
@@ -1952,7 +1952,7 @@ fn cable_installation(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
         let is_wrong = if test == "closed-conduit" {
             let flag = circuit.device.map(|(index, _)| state.model.devices[index].flag("forbidsClosedConduit"));
             if flag == Some(None) && installation.is_sheathed() {
-                output.missing_on_run("whether a device's maker allows closed conduit isn't known", &circuit.run_id);
+                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
                 continue;
             }
             flag == Some(Some(true)) && installation.is_sheathed()
@@ -1991,7 +1991,7 @@ fn device_minimum_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, out
         let Some(minimum) = circuit.input.device.min_voltage else {
             // What only charges a battery has no lowest voltage to fall under
             if !is_only_a_charger(&state.model, device_index) && !matches!(device.kind, DeviceKind::Alternator | DeviceKind::SolarPanel) && circuit.faces_a_battery() {
-                output.missing_on_run("a device's lowest voltage isn't known", &circuit.run_id);
+                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
         };
@@ -2192,7 +2192,7 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                     continue;
                 };
                 let Some(minimum) = known::<AmpHours>(device.facts, "minBatteryCapacity") else {
-                    output.missing_on_placement("the smallest battery this device's maker allows isn't stated", device.placement_id);
+                    output.missing_on_placement("what a device's maker asks for here isn't stated", device.placement_id);
                     continue;
                 };
                 let capacity = bank.batteries.iter().map(|&battery| known::<AmpHours>(model.devices[battery].facts, "capacity")).try_fold(0.0, |sum, value| value.map(|value| sum + value));
@@ -2213,7 +2213,7 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                 let Some(bound) = known::<Amps>(device.facts, "maxAcInputProtection") else {
                     // Asked only where its mains input is in use
                     if terminals(model, index, Some("ac-input")).0.is_some_and(|hot| model.wired_ports[hot]) {
-                        output.missing_on_placement("the largest protection on this device's mains input isn't stated", device.placement_id);
+                        output.missing_on_placement("what a device's maker asks for here isn't stated", device.placement_id);
                     }
                     continue;
                 };
