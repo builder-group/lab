@@ -204,10 +204,12 @@ A part's look comes from what is known. It must be obvious at a glance that a da
 
 **Every part has a name on the board.** It sits above the part, or below, right or left when that's taken, and it never covers a part, another name, a title, a note or a mark. A name wider than its part wraps to two lines, then cuts off, and takes its own part's width and the gap to its neighbours, so close parts can all be named. One crossed by a connection gets a ground of the canvas colour, so it reads and the line passes under it. Bigger parts choose first. Below 30 % zoom only parts 40 px across keep a name, in full or not at all. Parts under 40 px don't repeat a name within 260 px.
 
+From 75 % zoom a part with a price says it beneath it, quietly in ink 3. Further out, across a whole board, it would be a field of numbers, and the parts list says it better.
+
 A dashed box is 120 px along its longest side at true size, with the proportions of its drawing, never under 64 px, and square with no drawing. It has an 8 px radius, a one pixel dashed ink 3 line at every zoom and a `--art-unknown-fill` ground. Its drawing fills it, with its ports on the drawing's terminals, and its name sits outside like any part's. What marks it out:
 
 - Zoomed in past true size it keeps its size, while real parts grow around it. Zoomed out it takes millimetres and shrinks with them, so a project with many of them still fits on screen.
-- It has no size badge and shows no measurement when selected. From 80 % zoom it says `size unknown` beneath it, and the panel always does.
+- It has no size badge and shows no measurement when selected. From true size it says `size unknown` beneath it, and the panel always does.
 - Any length that touches it is not verified.
 - In the parts table it is a small dashed thumbnail.
 - It turns with Shift+R like any part, its drawing and ports with it.

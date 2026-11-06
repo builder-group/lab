@@ -247,7 +247,7 @@ const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandl
 	const d = routePath(route, zoom, 6);
 	const line = Math.max(run.look.pattern === 'hollow' ? 3.5 : 2, (run.width ?? 0) * zoom - 6);
 	if (isLight) {
-		return <path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 4} />;
+		return <path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 2.5} />;
 	}
 
 	return (

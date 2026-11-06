@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
+import { formatMoney } from '@/modules/inspector/format';
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
 import { layoutBoard, runLengthText, type TBoardLayout, type TFrameTag, type TMeasure, type TPartName, type TRunSize } from './board-layout';
@@ -123,13 +124,16 @@ function useBoardLayout(): TBoardLayout {
 	}, [cx, scene, zoom, rested, analysis]);
 }
 
-/** From this zoom a dashed box has room to say why it's dashed */
-const SIZE_UNKNOWN_ZOOM = 0.8;
+/** Working close, a part says beneath it what it costs. Further out, across the whole board, it would be a field of numbers. */
+const PRICE_ZOOM = 0.75;
+/** And from here a dashed box's own size leaves room to say why it's dashed */
+const SIZE_UNKNOWN_ZOOM = 1;
 
 const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName }>(
 	(props) => {
 		const { item, name } = props;
 		const { placement, shape } = item;
+		const { price } = item.definition;
 		const cx = useCanvasCx();
 		const ref = useLabel(`placement:${item.id}`, placement.x, placement.y, null, 0);
 		const zoom = useFeatureState(cx.$zoom);
@@ -152,12 +156,14 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName }>(
 						{name.text}
 					</div>
 				</div>
-				{!shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM && box != null ? (
+				{zoom >= PRICE_ZOOM && box != null && (price != null || (!shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM)) ? (
 					<div
-						className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 whitespace-nowrap"
-						style={{ transform: `translate(0, ${box.height * zoom + 3 + (name.dy > 0 ? name.lines * 15 + 2 : 0)}px)` }}
+						className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 flex gap-2 whitespace-nowrap"
+						data-testid="part-under"
+						style={{ transform: `translate(0, ${box.height * zoom + 3 + (name.dy > 0 && name.dx < box.width * zoom ? name.lines * 15 + 2 : 0)}px)` }}
 					>
-						size unknown
+						{price != null ? <span>{formatMoney(price.amount, price.currency, true)}</span> : null}
+						{!shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM ? <span>size unknown</span> : null}
 					</div>
 				) : null}
 			</div>

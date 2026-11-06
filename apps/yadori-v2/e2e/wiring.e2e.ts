@@ -390,6 +390,8 @@ test.describe('dashed parts', () => {
 		await expect(page.getByText('size unknown')).toHaveCount(0);
 		await atZoom(page, 1, 'fuse');
 		await expect(page.getByText('size unknown').first()).toBeVisible();
+		// And what it costs, from where a part has room for it
+		await expect(page.getByTestId('part-under').filter({ hasText: '€' }).first()).toBeVisible();
 	});
 });
 

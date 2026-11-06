@@ -5,7 +5,7 @@ import { partShape, placementBox, placementPoint, shapeScale, sideOfPort, type T
 import { kindLook, materialLook, materialWidth, type TLineLook } from './looks';
 import { PORT_REACH_PIXELS, portLayout, TINY_PART_PIXELS, type TPortLayout } from './ports';
 import { plainLanes, workOutLanes } from './lanes';
-import { noteScale } from './notes';
+import { NOTE_MIN_ZOOM, noteScale } from './notes';
 import { routeBetween, type TRouteEnd } from './route-around';
 import { fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
 
@@ -284,12 +284,12 @@ export function boxOfFrame(frame: TCore.Frame): TBox {
 	return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
-/** A note's rough size, in millimetres. It wraps at 320 px of its own text, however large it's drawn. */
+/** A note's rough size, in millimetres. It wraps at 320 px of its own text, however large it's drawn. A hidden note keeps its true size. */
 export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
 	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * 6.6);
 	const width = Math.min(Math.max(...lineWidths), 320);
 	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / 320), 0);
-	const scale = noteScale(scene.zoom) / scene.zoom;
+	const scale = scene.zoom < NOTE_MIN_ZOOM ? 1 : noteScale(scene.zoom) / scene.zoom;
 	return { x: note.x, y: note.y, width: (width + 12) * scale, height: (lines * 16 + 8) * scale };
 }
 
