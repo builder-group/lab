@@ -32,5 +32,261 @@
 				}
 			}
 		}
-	]
+	],
+	"facts": {
+		"bore": {
+			"name": "Bore"
+		},
+		"bypassPressure": {
+			"name": "Bypass opens at"
+		},
+		"capacity": {
+			"name": "Capacity"
+		},
+		"carries": {
+			"isHidden": true
+		},
+		"cartridges": {
+			"name": "Cartridges"
+		},
+		"contents": {
+			"name": "Holds",
+			"values": {
+				"fresh": "Fresh water",
+				"grey": "Grey water",
+				"black": "Black water"
+			}
+		},
+		"engineLoop": {
+			"name": "Engine loop"
+		},
+		"flow": {
+			"name": "Flow"
+		},
+		"fullLevelHeight": {
+			"name": "Full level height"
+		},
+		"hasBuiltInCheckValve": {
+			"name": "One-way valve built in",
+			"asks": "whether it has a one-way valve built in"
+		},
+		"hasEmcApproval": {
+			"name": "Vehicle EMC mark",
+			"asks": "whether it carries a vehicle EMC mark"
+		},
+		"hasSwitch": {
+			"name": "Switch",
+			"asks": "whether it has a switch"
+		},
+		"hasVent": {
+			"name": "Vent",
+			"asks": "whether it has a vent"
+		},
+		"inletMaxPressure": {
+			"name": "Highest inlet pressure"
+		},
+		"innerDiameter": {
+			"name": "Inner diameter"
+		},
+		"isFlexible": {
+			"name": "Flexible",
+			"asks": "whether it is flexible"
+		},
+		"isShutOffUnresolved": {
+			"isHidden": true
+		},
+		"isSupplyUnstated": {
+			"isHidden": true
+		},
+		"maxFlow": {
+			"name": "Highest flow"
+		},
+		"maxLiquidTemperature": {
+			"name": "Hottest liquid"
+		},
+		"maxPressure": {
+			"name": "Highest pressure"
+		},
+		"minFlexibleHose": {
+			"name": "Shortest flexible hose"
+		},
+		"minPipeBore": {
+			"name": "Smallest hose bore"
+		},
+		"minimumCable": {
+			"name": "Smallest cable"
+		},
+		"mounting": {
+			"name": "Mounting"
+		},
+		"nominalSize": {
+			"name": "Nominal size"
+		},
+		"nominalVoltage": {
+			"name": "Voltage"
+		},
+		"note": {
+			"isHidden": true
+		},
+		"outerDiameter": {
+			"name": "Outer diameter"
+		},
+		"portType": {
+			"name": "Port type"
+		},
+		"potableCertificate": {
+			"name": "Drinking water certificate"
+		},
+		"primeHeight": {
+			"name": "Prime height"
+		},
+		"protection": {
+			"name": "Protection"
+		},
+		"pumpType": {
+			"name": "Pump type"
+		},
+		"ratedCurrent": {
+			"name": "Rated current"
+		},
+		"ratedPower": {
+			"name": "Rated power"
+		},
+		"ratings": {
+			"name": "Pressure by temperature",
+			"isHidden": true
+		},
+		"recommendedFuse": {
+			"name": "Maker’s fuse"
+		},
+		"requiresStrainer": {
+			"name": "Filter before it",
+			"asks": "whether it needs a filter before it",
+			"values": {
+				"true": "Required",
+				"false": "Not required"
+			}
+		},
+		"restartPressure": {
+			"name": "Restarts at"
+		},
+		"rodLength": {
+			"name": "Rod length"
+		},
+		"rollLengthsBasis": {
+			"isHidden": true
+		},
+		"secondHandSize": {
+			"isHidden": true
+		},
+		"shutOffPressure": {
+			"name": "Shuts off at"
+		},
+		"shutOffTolerance": {
+			"name": "Shut-off tolerance"
+		},
+		"sizeNote": {
+			"isHidden": true
+		},
+		"specs": {
+			"isHidden": true
+		},
+		"system": {
+			"name": "System"
+		},
+		"temperatureRange": {
+			"name": "Temperature range"
+		},
+		"use": {
+			"isHidden": true
+		},
+		"valveType": {
+			"name": "Valve type",
+			"values": {
+				"check": "One-way",
+				"mixer": "Mixer",
+				"shutoff": "Shut-off",
+				"safety-drain": "Safety drain"
+			}
+		},
+		"wall": {
+			"name": "Wall"
+		},
+		"weight": {
+			"name": "Weight"
+		}
+	},
+	"searchWords": {
+		"pump": [
+			"water pump",
+			"pressure pump",
+			"diaphragm"
+		],
+		"tank": [
+			"fresh water",
+			"grey water",
+			"waste water",
+			"water tank",
+			"container"
+		],
+		"boiler": [
+			"water heater",
+			"hot water",
+			"heater",
+			"geyser"
+		],
+		"tap": [
+			"faucet",
+			"mixer",
+			"spigot"
+		],
+		"valve": [
+			"shutoff",
+			"shut-off",
+			"stop valve",
+			"disconnect",
+			"one-way",
+			"non-return",
+			"drain valve"
+		],
+		"filter": [
+			"strainer",
+			"purifier",
+			"sediment"
+		],
+		"hose": [
+			"pipe",
+			"tube",
+			"tubing",
+			"pex",
+			"line"
+		],
+		"fitting": [
+			"connector",
+			"coupling",
+			"adapter",
+			"elbow",
+			"tee"
+		],
+		"manifold": [
+			"distribution",
+			"splitter"
+		],
+		"sink": [
+			"basin",
+			"wash basin"
+		],
+		"outlet": [
+			"shower",
+			"drain"
+		],
+		"drain": [
+			"waste",
+			"sink waste"
+		],
+		"accumulator": [
+			"pressure vessel",
+			"expansion tank"
+		]
+	}
 }

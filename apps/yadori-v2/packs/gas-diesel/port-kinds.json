@@ -66,5 +66,136 @@
 			"pattern": "hollow",
 			"icon": "exhaust"
 		}
-	]
+	],
+	"facts": {
+		"bore": {
+			"name": "Bore"
+		},
+		"capacity": {
+			"name": "Capacity"
+		},
+		"carries": {
+			"isHidden": true
+		},
+		"forbidsCheckValveWithSubmersible": {
+			"name": "One-way valve with a submersible pump",
+			"asks": "whether a one-way valve may follow a submersible pump",
+			"values": {
+				"true": "Not allowed",
+				"false": "Allowed"
+			}
+		},
+		"fuseMax": {
+			"name": "Largest fuse"
+		},
+		"fuseMin": {
+			"name": "Smallest fuse"
+		},
+		"hasInternalFuse": {
+			"name": "Fuse built in",
+			"asks": "whether it has a fuse built in"
+		},
+		"hasRelief": {
+			"name": "Relief valve",
+			"asks": "whether it has a relief valve"
+		},
+		"innerDiameter": {
+			"name": "Inner diameter"
+		},
+		"maxPressure": {
+			"name": "Highest pressure"
+		},
+		"maxTemperature": {
+			"name": "Highest temperature"
+		},
+		"minimumDuct": {
+			"name": "Smallest duct"
+		},
+		"minimumSize": {
+			"name": "Smallest size"
+		},
+		"mounting": {
+			"name": "Mounting"
+		},
+		"nominalVoltage": {
+			"name": "Voltage"
+		},
+		"note": {
+			"isHidden": true
+		},
+		"outletPressure": {
+			"name": "Outlet pressure"
+		},
+		"protection": {
+			"name": "Protection"
+		},
+		"ratedCurrent": {
+			"name": "Rated current"
+		},
+		"ratedPower": {
+			"name": "Rated power"
+		},
+		"recommendedFuse": {
+			"name": "Maker’s fuse"
+		},
+		"recommendsCheckValveWithPressurePump": {
+			"name": "One-way valve with a pressure pump",
+			"asks": "whether a one-way valve should follow a pressure pump",
+			"values": {
+				"true": "Recommended"
+			}
+		},
+		"reliefPressure": {
+			"name": "Relief opens at"
+		},
+		"requiredFuse": {
+			"name": "Maker’s fuse"
+		},
+		"requiresCheckValveWithSubmersible": {
+			"name": "One-way valve with a submersible pump",
+			"asks": "whether a one-way valve must follow a submersible pump",
+			"values": {
+				"true": "Required"
+			}
+		},
+		"requiresDrainValve": {
+			"name": "Drain valve",
+			"asks": "whether it needs a drain valve",
+			"values": {
+				"true": "Required",
+				"false": "Not required"
+			}
+		},
+		"requiresSwitchedTaps": {
+			"name": "Taps with a switch",
+			"asks": "whether it needs taps with a switch",
+			"values": {
+				"true": "Required",
+				"false": "Not required"
+			}
+		},
+		"specs": {
+			"isHidden": true
+		},
+		"weight": {
+			"name": "Weight"
+		}
+	},
+	"searchWords": {
+		"heater": [
+			"diesel heater",
+			"air heater",
+			"night heater",
+			"warm",
+			"webasto",
+			"eberspächer"
+		],
+		"gas": [
+			"propane",
+			"lpg",
+			"butane",
+			"regulator",
+			"gas bottle"
+		]
+	}
 }

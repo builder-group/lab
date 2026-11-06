@@ -2,6 +2,9 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { host } from '@/environment/host';
 import { cn } from '@/lib';
+import { checkCounts } from '@/modules/checks/check-groups';
+import { findingView } from '@/modules/inspector/analysis-fields';
+import { projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { useProjectCx } from '@/modules/project';
 import { IconPlay, IconPlus, IconSidebar, IconStop } from './icons';
 import { useShellCx } from './ShellProvider';
@@ -192,10 +195,8 @@ const ChecksButton: React.FC = () => {
 	const analysis = useFeatureState(project.$analysis);
 	const panel = useFeatureState(shell.$rightPanel);
 
-	const open = (analysis?.findings ?? []).filter((finding) => !finding.isDismissed);
-	const errors = open.filter((finding) => finding.severity === 'error').length;
-	const warnings = open.filter((finding) => finding.severity === 'warning').length;
-	const notVerified = open.filter((finding) => finding.severity === 'not-verified').length;
+	const packs = useFeatureState(project.$catalog);
+	const { errors, warnings, questions, waiting } = React.useMemo(() => checkCounts((analysis?.findings ?? []).map(findingView), projectWideConditionIds(packs)), [analysis, packs]);
 
 	return (
 		<TitleButton
@@ -208,7 +209,11 @@ const ChecksButton: React.FC = () => {
 			<span>Checks</span>
 			{errors > 0 ? <Count value={errors}><span className="bg-error size-2 rounded-full" /></Count> : null}
 			{warnings > 0 ? <Count value={warnings}><span className="bg-warning size-2 rounded-[2px]" /></Count> : null}
-			{notVerified > 0 ? <Count isQuiet value={notVerified}><span className="border-not-verified size-2 rounded-full border border-dashed" /></Count> : null}
+			{questions > 0 ? (
+				<span title={`${String(waiting)} ${waiting === 1 ? 'check is' : 'checks are'} waiting on ${String(questions)} ${questions === 1 ? 'question' : 'questions'}`}>
+					<Count isQuiet value={questions}><span className="border-not-verified size-2 rounded-full border border-dashed" /></Count>
+				</span>
+			) : null}
 		</TitleButton>
 	);
 };

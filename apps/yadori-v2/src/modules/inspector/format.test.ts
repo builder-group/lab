@@ -4,8 +4,7 @@ import { formatFactValue, formatMoney, formatQuantity, formatSize, humanise, par
 describe('format', () => {
 	it('should show money with a symbol, and drop cents only when asked and none are there', () => {
 		expect(formatMoney(1289, 'EUR')).toBe('€ 1,289.00');
-		expect(formatMoney(1289, 'EUR', true)).toBe('€ 1,289');
-		expect(formatMoney(14.4, 'USD', true)).toBe('$ 14.40');
+		expect(formatMoney(14.4, 'USD')).toBe('$ 14.40');
 		expect(formatMoney(5, 'SEK')).toBe('SEK 5.00');
 	});
 
@@ -30,6 +29,8 @@ describe('format', () => {
 	it('should turn IDs into sentence case', () => {
 		expect(humanise('nominalVoltage')).toBe('Nominal voltage');
 		expect(humanise('fresh-water')).toBe('Fresh water');
+		expect(humanise('current24V')).toBe('Current 24 V');
+		expect(humanise('acVoltage')).toBe('AC voltage');
 	});
 });
 

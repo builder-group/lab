@@ -659,6 +659,18 @@ fn write_flows(cx: &AnalysisContext, model: &Model, worst: &[Option<Worst>], out
             state: if is_on { "on".to_string() } else { "off".to_string() },
             control: Some(DeviceControl::On),
             has_acted: false,
+            stopped_by: Vec::new(),
+        });
+    }
+    // What water only passes through has nothing to switch, so a person isn't offered one
+    for device in model.devices.iter().filter(|device| !matches!(device.kind, Kind::Pump | Kind::Outlet)) {
+        output.results.flows.devices.push(DeviceState {
+            placement_id: device.placement_id.clone(),
+            behaviour_type: "passive".to_string(),
+            state: "connected".to_string(),
+            control: None,
+            has_acted: false,
+            stopped_by: Vec::new(),
         });
     }
     for device in model.devices.iter().filter(|device| device.kind == Kind::Outlet) {
@@ -668,6 +680,7 @@ fn write_flows(cx: &AnalysisContext, model: &Model, worst: &[Option<Worst>], out
             state: if on.contains(device.placement_id) { "open".to_string() } else { "closed".to_string() },
             control: Some(DeviceControl::On),
             has_acted: false,
+            stopped_by: Vec::new(),
         });
     }
     for (run_id, value) in flow_by_run {
@@ -833,7 +846,7 @@ fn port_match(rule: &Rule, state: &State, output: &mut Output) {
                 _ => hose_size,
             };
             let Some(side) = side else {
-                output.missing_run("a hose's data isn't stated", hose.run_id);
+                output.missing_run("a hose's inner or outer diameter isn't stated", hose.run_id);
                 return;
             };
             if (side - port_size).abs() > 0.5 {
@@ -1018,7 +1031,7 @@ fn pressure_limit(rule: &Rule, state: &State, output: &mut Output) {
                 continue;
             }
             let Some(limit) = limit_from(facts, worst.temperature) else {
-                output.missing_run("a hose's data isn't stated", hose.run_id);
+                output.missing_run("a hose's pressure rating at this temperature isn't stated", hose.run_id);
                 continue;
             };
             if worst.pressure > limit + 1e-9 {
@@ -1066,7 +1079,7 @@ fn hose_temperature(_rule: &Rule, state: &State, output: &mut Output) {
         };
         let has_ratings = value_of(facts, "ratings").and_then(FactValue::as_list).is_some_and(|ratings| !ratings.is_empty());
         if !has_ratings {
-            output.missing_run("a hose's data isn't stated", hose.run_id);
+            output.missing_run("a hose's temperature ratings aren't stated", hose.run_id);
             continue;
         }
         let Some(top) = top_rating_below(facts, temperature) else {
@@ -1117,7 +1130,7 @@ fn valve_requirement(rule: &Rule, state: &State, output: &mut Output) {
         if ["requiresCheckValveWithSubmersible", "forbidsCheckValveWithSubmersible", "recommendsCheckValveWithPressurePump"].iter().all(|name| device.flag(name).is_none()) {
             let (feeding, _) = reach(model, model.nodes[inlet], |_| false);
             if devices_on(model, &feeding).into_iter().any(|index| model.devices[index].kind == Kind::Pump && model.devices[index].text("pumpType") == Some(pump_type)) {
-                output.missing_placement("what a boiler's maker asks for isn't stated", device.placement_id);
+                output.missing_placement("a boiler's word on a one-way valve isn't stated", device.placement_id);
             }
             continue;
         }
@@ -1170,7 +1183,7 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
             Some(true) => {}
             Some(false) => continue,
             None => {
-                output.missing_placement("what a boiler's maker asks for isn't stated", device.placement_id);
+                output.missing_placement("whether a boiler needs a drain valve isn't stated", device.placement_id);
                 continue;
             }
         }
@@ -1201,7 +1214,9 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
 /// A mains inlet: everything downstream of it must cross `valveTypes` before it reaches a boiler or outlet
 /// What one answer settles. Everything one sheet answers is one question, and a reason nothing else shares is its own.
 fn question_of(reason: &str) -> String {
-    let question = if reason.contains("hose") {
+    let question = if reason.contains("a pump's") || reason.contains("whether a pump") {
+        "what a pump's maker asks for isn't stated"
+    } else if reason.contains("hose") {
         "what a hose is isn't fully stated"
     } else if reason.contains("boiler") {
         "what a boiler's maker asks for isn't stated"
@@ -1340,7 +1355,7 @@ fn min_bore(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     for device in model.devices.iter().filter(|device| device.kind == Kind::Pump) {
         let Some(minimum) = known::<Millimetres>(device.facts, "minPipeBore") else {
-            output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
+            output.missing_placement("a pump's smallest hose bore isn't stated", device.placement_id);
             continue;
         };
         for hose in model.hoses.iter().filter(|hose| device.ports.contains(&hose.a) || device.ports.contains(&hose.b)) {
@@ -1349,7 +1364,7 @@ fn min_bore(_rule: &Rule, state: &State, output: &mut Output) {
                 continue;
             };
             let Some(bore) = known::<Millimetres>(facts, "bore").or_else(|| known::<Millimetres>(facts, "innerDiameter")) else {
-                output.missing_run("a hose's data isn't stated", hose.run_id);
+                output.missing_run("a hose's bore isn't stated", hose.run_id);
                 continue;
             };
             if bore + 1e-9 < minimum {
@@ -1370,7 +1385,7 @@ fn prime_height(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     for device in model.devices.iter().filter(|device| device.kind == Kind::Pump) {
         let Some(limit) = known::<Metres>(device.facts, "primeHeight") else {
-            output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
+            output.missing_placement("a pump's prime height isn't stated", device.placement_id);
             continue;
         };
         let Some(inlet) = device.inlet(model) else {
@@ -1419,7 +1434,7 @@ fn pump_installation(rule: &Rule, state: &State, output: &mut Output) {
                 let has = crossed.iter().any(|&index| model.devices[index].kind == Kind::Filter) || devices_on(model, &nodes).into_iter().any(|index| model.devices[index].kind == Kind::Filter);
                 // One fitted answers it, whatever the maker asks. Without one, it depends on the maker.
                 if !has && requires.is_none() {
-                    output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
+                    output.missing_placement("whether a pump needs a filter before it isn't stated", device.placement_id);
                     continue;
                 }
                 if !has {
@@ -1433,7 +1448,7 @@ fn pump_installation(rule: &Rule, state: &State, output: &mut Output) {
             }
             _ => {
                 let Some(minimum) = known::<Metres>(device.facts, "minFlexibleHose") else {
-                    output.missing_placement("what a pump's maker asks for isn't stated", device.placement_id);
+                    output.missing_placement("a pump's shortest flexible hose isn't stated", device.placement_id);
                     continue;
                 };
                 for hose in model.hoses.iter().filter(|hose| device.ports.contains(&hose.a) || device.ports.contains(&hose.b)) {
@@ -1552,7 +1567,7 @@ fn hose_on_potable(rule: &Rule, state: &State, output: &mut Output) {
                     output.run(hose.run_id, &[("device", hose.material.map_or("?", |material| material.name.as_str()).to_string())], working);
                 }
                 Some(_) => {}
-                None => output.missing_run("a hose's data isn't stated", hose.run_id),
+                None => output.missing_run("whether a hose has a drinking water certificate isn't stated", hose.run_id),
             }
         } else {
             match flag_of(facts, "isGardenOrClearHose") {
@@ -1565,7 +1580,7 @@ fn hose_on_potable(rule: &Rule, state: &State, output: &mut Output) {
                     output.run(hose.run_id, &[("device", hose.material.map_or("?", |material| material.name.as_str()).to_string())], working);
                 }
                 Some(false) => {}
-                None => output.missing_run("a hose's data isn't stated", hose.run_id),
+                None => output.missing_run("whether a hose is clear or garden hose isn't stated", hose.run_id),
             }
         }
     }
@@ -1773,7 +1788,7 @@ fn switched_taps(_rule: &Rule, state: &State, output: &mut Output) {
             Some(true) => {}
             Some(false) => continue,
             None => {
-                output.missing_placement("what a boiler's maker asks for isn't stated", device.placement_id);
+                output.missing_placement("whether a boiler needs switched taps isn't stated", device.placement_id);
                 continue;
             }
         }

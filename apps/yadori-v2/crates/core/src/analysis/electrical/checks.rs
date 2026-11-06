@@ -9,7 +9,7 @@ use super::{state_of, State};
 use crate::analysis::modules::{check_params, CheckType, ModuleResults};
 use crate::analysis::structure::render;
 use crate::analysis::{AnalysisContext, CommandValue, Finding, Fix, FixCommand, Missing, Severity, Working, WorkingValue};
-use crate::fact::{known, text_of, FactValue};
+use crate::fact::{known, number_of, text_of, value_of, FactValue};
 use crate::ids::{PlacementId, RunId};
 use crate::pack::Rule;
 use crate::units::{AmpHours, AmpSquaredSeconds, Amps, Celsius, Millimetres, Percent, Quantity, SquareMillimetres, Watts};
@@ -171,9 +171,9 @@ fn question_of(reason: &str) -> String {
         "the conditions the cables run in aren't stated"
     } else if ask_of(reason).is_some() {
         reason
-    } else if reason.contains("hasEmcApproval") {
+    } else if reason.contains("EMC") {
         "whether a device carries a vehicle EMC mark isn't stated"
-    } else if reason.starts_with("what a device's maker") {
+    } else if reason.starts_with("the maker's") {
         "what the devices' makers ask of their cables isn't stated"
     } else if reason.starts_with("the battery's short-circuit") {
         reason
@@ -257,9 +257,9 @@ fn capacity_formula(circuit: &Circuit, data: &SizingData, area: f64, iz: f64) ->
     let f_g = conditions.f_g();
     if circuit.parallel > 1 {
         let f_p = data.group_factor(circuit.parallel, conditions.installation);
-        return format!("Iz = {} × {} A × {:.3} × {:.2} × {:.2} = {} A", circuit.parallel, number(base), f_t, f_g, f_p, one_decimal(iz));
+        return format!("Capacity = {} cables × {} A × {:.3} for heat × {:.2} for bundling × {:.2} for parallel = {} A", circuit.parallel, number(base), f_t, f_g, f_p, one_decimal(iz));
     }
-    return format!("Iz = {} A × {:.3} × {:.2} = {} A", number(base), f_t, f_g, one_decimal(iz));
+    return format!("Capacity = {} A × {:.3} for heat × {:.2} for bundling = {} A", number(base), f_t, f_g, one_decimal(iz));
 }
 
 fn cable_inputs(circuit: &Circuit, area: f64) -> Vec<WorkingValue> {
@@ -302,7 +302,24 @@ fn k2_of(data: &SizingData, device: &Device) -> (f64, Option<String>) {
     return (assumed, Some(format!("Fuse overload point not published, assumed {assumed:.2} times its rating")));
 }
 
-/// Replaces a thin cable with the suggested size, when a part with that size exists
+/// Whether a material suits this connection: it carries what the connection's ports are, and has one core per conductor
+fn fits_connection(cx: &AnalysisContext, circuit: &Circuit, material: &crate::part::Material) -> bool {
+    let Some(run) = cx.project.runs.get(&circuit.run_id) else {
+        return false;
+    };
+    if number_of(&material.facts, "cores").unwrap_or(1.0) as usize != run.conductors.len() {
+        return false;
+    }
+    let Some(carries) = value_of(&material.facts, "carries").and_then(FactValue::as_list) else {
+        return true;
+    };
+    return run.conductors.iter().flat_map(|conductor| [&conductor.a, &conductor.b]).all(|end| {
+        let kind = cx.project.placements.get(&end.placement_id).and_then(|placement| cx.project.parts.get(&placement.part_id)).and_then(|part| part.definition.ports.iter().find(|port| port.id == end.port_id)).map(|port| port.kind.as_str());
+        return kind.is_none_or(|kind| carries.iter().any(|item| item.as_text() == Some(kind)));
+    });
+}
+
+/// Replaces a thin cable with the suggested size, when a part with that size exists that suits the connection
 pub fn material_fix(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area: f64) -> Option<Fix> {
     let current = model.wires[circuit.wires[0]].material;
     let kind = current.and_then(|definition| definition.material.as_ref()).map_or("cable", |material| material.kind.as_str());
@@ -313,7 +330,7 @@ pub fn material_fix(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area
         };
         let same_size = known::<SquareMillimetres>(&material.facts, "crossSection").is_some_and(|size| (size - area).abs() < 1e-9);
         let same_type = cable_type.is_none_or(|wanted| text_of(&material.facts, "cableType") == Some(wanted));
-        return material.kind == kind && same_size && same_type;
+        return material.kind == kind && same_size && same_type && fits_connection(cx, circuit, material);
     };
     let set_material = |material_id: &str| FixCommand {
         name: "run.setMaterial".to_string(),
@@ -366,8 +383,36 @@ fn short_circuits(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
         };
         let key = devices.iter().map(|device| device.placement_id.as_str()).collect::<Vec<_>>().join("+");
         let summary = render(&rule.wording.explanation, &[("device", names.join(" and "))]);
-        output.push(Finding::of_rule(rule, &key, rule.severity, summary, working).on_placements(devices.iter().map(|device| device.placement_id)));
+        let mut finding = Finding::of_rule(rule, &key, rule.severity, summary, working).on_placements(devices.iter().map(|device| device.placement_id));
+        // The way it runs, so the path shows on the canvas with the batteries
+        for run_id in short_path(&state.model, &short.batteries) {
+            finding = finding.on_run(run_id);
+        }
+        output.push(finding);
     }
+}
+
+/// The connections a short runs along. Each battery's positive is followed to the nearest negative in the short.
+fn short_path<'a>(model: &Model<'a>, batteries: &[usize]) -> Vec<&'a RunId> {
+    let mut wires: Vec<usize> = Vec::new();
+    let negatives: Vec<usize> = batteries.iter().filter_map(|&battery| terminals(model, battery, None).1).collect();
+    for &battery in batteries {
+        if let (Some(hot), _) = terminals(model, battery, None) {
+            for wire in model.path_to_any(hot, &negatives) {
+                if !wires.contains(&wire) {
+                    wires.push(wire);
+                }
+            }
+        }
+    }
+    let mut runs: Vec<&'a RunId> = Vec::new();
+    for wire in wires {
+        let run_id = model.wires[wire].run_id;
+        if !runs.contains(&run_id) {
+            runs.push(run_id);
+        }
+    }
+    return runs;
 }
 
 /// The key a finding has when it says where a network's polarity turned over
@@ -1334,7 +1379,7 @@ fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
         if !applies {
             // One rule says it: a fused cable to a side of a device that states nothing about its fuse
             if test == "range" && limits.fuse_value.is_none() && !circuit.protection.is_empty() && circuit.faces_a_battery() && lands_on(&state.model, circuit, device_index) {
-                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
+                output.missing_on_run("the maker's fuse for a device isn't stated", &circuit.run_id);
             }
             continue;
         }
@@ -2309,7 +2354,7 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
         let device = &state.model.devices[device_index];
         if circuit.input.device.cable_table.is_empty() {
             if circuit.faces_a_battery() && lands_on(&state.model, circuit, device_index) {
-                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
+                output.missing_on_run("the maker's cable sizes for a device aren't stated", &circuit.run_id);
             }
             continue;
         }
@@ -2363,7 +2408,7 @@ fn terminal_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
         }
         let Some(limit) = circuit.input.device.terminal_max else {
             if circuit.faces_a_battery() {
-                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
+                output.missing_on_run("the maker's largest cable for a terminal isn't stated", &circuit.run_id);
             }
             continue;
         };
@@ -2449,7 +2494,7 @@ fn cable_insulation(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
         };
         let Some(required) = circuit.input.device.required_insulation else {
             if circuit.faces_a_battery() && lands_on(&state.model, circuit, device_index) {
-                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
+                output.missing_on_run("the maker's cable temperature class isn't stated", &circuit.run_id);
             }
             continue;
         };
@@ -2489,7 +2534,7 @@ fn cable_installation(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
         let is_wrong = {
             let flag = circuit.device.map(|(index, _)| state.model.devices[index].flag("forbidsClosedConduit"));
             if flag == Some(None) && installation.is_sheathed() {
-                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
+                output.missing_on_run("the maker's word on closed conduit isn't stated", &circuit.run_id);
                 continue;
             }
             flag == Some(Some(true)) && installation.is_sheathed()
@@ -2560,7 +2605,7 @@ fn device_minimum_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, out
         let Some(minimum) = circuit.input.device.min_voltage else {
             // What only charges a battery has no lowest voltage to fall under
             if !is_only_a_charger(&state.model, device_index) && !matches!(device.kind, DeviceKind::Alternator | DeviceKind::SolarPanel) && circuit.faces_a_battery() {
-                output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
+                output.missing_on_run("the maker's lowest voltage for a device isn't stated", &circuit.run_id);
             }
             continue;
         };
@@ -2765,7 +2810,7 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                     continue;
                 };
                 let Some(minimum) = known::<AmpHours>(device.facts, "minBatteryCapacity") else {
-                    output.missing_on_placement("what a device's maker asks for here isn't stated", device.placement_id);
+                    output.missing_on_placement("the maker's smallest battery for a device isn't stated", device.placement_id);
                     continue;
                 };
                 let capacity = bank.batteries.iter().map(|&battery| known::<AmpHours>(model.devices[battery].facts, "capacity")).try_fold(0.0, |sum, value| value.map(|value| sum + value));
@@ -2786,7 +2831,7 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                 let Some(bound) = known::<Amps>(device.facts, "maxAcInputProtection") else {
                     // Asked only where its mains input is in use
                     if terminals(model, index, Some("ac-input")).0.is_some_and(|hot| model.wired_ports[hot]) {
-                        output.missing_on_placement("what a device's maker asks for here isn't stated", device.placement_id);
+                        output.missing_on_placement("the maker's largest fuse on an AC input isn't stated", device.placement_id);
                     }
                     continue;
                 };
@@ -3118,7 +3163,7 @@ fn required_earth(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
 }
 
 /// A named flag on a device has to hold. Unknown answers "not verified".
-fn device_flag(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
+fn device_flag(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut Output) {
     let behaviour = rule.params.get("behaviour").and_then(FactValue::as_text).unwrap_or("");
     let fact = rule.params.get("fact").and_then(FactValue::as_text).unwrap_or("");
     let chemistry = rule.params.get("chemistry").and_then(FactValue::as_text);
@@ -3137,7 +3182,7 @@ fn device_flag(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut O
                 let summary = render(&rule.wording.explanation, &[("device", device.name().to_string())]);
                 output.push(Finding::of_rule(rule, device.placement_id.as_str(), rule.severity, summary, working).on_placement(device.placement_id));
             }
-            None => output.missing_on_placement(&format!("`{fact}` isn't known for this part"), device.placement_id),
+            None => output.missing_on_placement(&format!("{} isn't known", cx.fact_asks(fact)), device.placement_id),
         }
     }
 }

@@ -3,7 +3,7 @@ import React from 'react';
 import type { TCore } from '@/environment/core';
 import { materialSize } from '@/modules/catalog/catalog-search';
 import { connectionName, jointName, placementName, portName } from '@/modules/parts/part-names';
-import { FactsTable, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
+import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
 import { RollBars } from '@/modules/parts/RollPlan';
 import { addFromCatalogCommands, useProjectCx } from '@/modules/project';
 import { catalogParts } from '@/modules/project/catalog';
@@ -13,6 +13,7 @@ import { AssumedConditions, ConnectionConditions } from './Conditions';
 import { Explained, type TExplanation } from './Explain';
 import { formatFactValue, formatMetres, formatMoney, formatNumber, formatSize, humanise, parseNumberInput } from './format';
 import { ControlButton, FactRow, MenuList, PanelSection, Popover, SeverityGlyph, TextButton, TextField } from './kit';
+import { materialFit, type TFitInput } from './material-fit';
 import { usePanels } from './PanelsProvider';
 import type { TCanvasRef } from './canvas-api';
 
@@ -34,7 +35,9 @@ export const SelectionPanel: React.FC = () => {
 			>
 				<RollSelected materialId={heldMaterial} />
 			</div>
-		) : null;
+		) : (
+			<ProjectOverview />
+		);
 	}
 
 	return (
@@ -43,6 +46,58 @@ export const SelectionPanel: React.FC = () => {
 			data-testid="selection-panel"
 		>
 			{live.length > 1 ? <ManySelected refs={live} /> : <OneSelected item={first} />}
+		</div>
+	);
+};
+
+/** What the column holds with nothing selected, as Figma's page and Paper's page do: this project, in brief */
+const ProjectOverview: React.FC = () => {
+	const project = useProjectCx();
+	const name = useFeatureState(project.$documentName);
+	const document = useFeatureState(project.$document);
+	const analysis = useFeatureState(project.$analysis);
+	const placed = Object.keys(document.placements).length;
+	const connections = Object.keys(document.runs).length + Object.keys(document.joints).length;
+	const totals = (analysis?.budget.totals ?? []).filter((total) => total.known !== 0 || total.bought !== 0);
+	const unpriced = new Set((analysis?.budget.gaps ?? []).filter((gap) => gap.reason === 'missing-price').map((gap) => gap.partId)).size;
+
+	return (
+		<div
+			className="pb-6"
+			data-testid="project-overview"
+		>
+			<div className="px-4 pt-3 pb-3">
+				<h2 className="text-title text-ink font-semibold tracking-[var(--tracking-title)] break-words">{name}</h2>
+				<div className="text-ui text-ink-2 mt-0.5">
+					{placed === 1 ? '1 part placed' : `${String(placed)} parts placed`}, {connections === 1 ? '1 connection' : `${String(connections)} connections`}
+				</div>
+			</div>
+			{totals.length > 0 || unpriced > 0 ? (
+				<PanelSection title="Budget">
+					{totals.map((total) => (
+						<FactRow
+							key={total.currency}
+							label={analysis?.budget.isComplete === true ? 'Total' : 'Known so far'}
+							value={formatMoney(total.known, total.currency)}
+						/>
+					))}
+					{totals
+						.filter((total) => total.bought !== 0)
+						.map((total) => (
+							<FactRow
+								key={`bought-${total.currency}`}
+								label="Bought"
+								value={formatMoney(total.bought, total.currency)}
+							/>
+						))}
+					{unpriced > 0 ? (
+						<FactRow
+							label="No price"
+							value={String(unpriced)}
+						/>
+					) : null}
+				</PanelSection>
+			) : null}
 		</div>
 	);
 };
@@ -149,6 +204,7 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const analysis = useFeatureState(project.$analysis);
+	const packs = useFeatureState(project.$catalog);
 	const findings = useThingFindings([placementId], []);
 
 	const placement = document.placements[placementId];
@@ -194,7 +250,7 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 					/>
 				</PanelSection>
 			) : null}
-			{(definition.behaviours ?? []).length > 0 || definition.material != null || isSizeKnown(definition) ? (
+			{hasFacts(definition, packs) ? (
 				<PanelSection title="Facts">
 					<FactsTable
 						definition={definition}
@@ -409,18 +465,23 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const packs = useFeatureState(project.$catalog);
+	const analysis = useFeatureState(project.$analysis);
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [filter, setFilter] = React.useState('');
 	const ref = React.useRef<HTMLButtonElement>(null);
+	const listRef = React.useRef<HTMLDivElement>(null);
 
 	const current = run.materialId != null ? document.parts[run.materialId] : null;
 	const onList = Object.entries(document.parts).filter(([, part]) => part.definition.material != null);
 	const fromCatalog = catalogParts(packs).filter(({ pack, part }) => part.material != null && !onList.some(([, listed]) => listed.origin?.packId === pack.manifest.id && listed.definition.id === part.id));
-	const words = filter.trim().toLowerCase();
+	const words = filter.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
+	const fit = fitOfConnection(document, run, analysis, runId);
 	const items = [
-		...onList.map(([id, part]) => ({ id: `list:${id}`, label: part.definition.name })),
-		...fromCatalog.map(({ pack, part }) => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name }))
-	].filter((item) => words === '' || item.label.toLowerCase().includes(words));
+		...onList.map(([id, part]) => ({ id: `list:${id}`, label: part.definition.name, fit: materialFit(part.definition, fit), isListed: true })),
+		...fromCatalog.map(({ pack, part }) => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name, fit: materialFit(part, fit), isListed: false }))
+	]
+		.filter((item) => words.every((word) => item.label.toLowerCase().includes(word)))
+		.sort((a, b) => a.fit - b.fit || Number(b.isListed) - Number(a.isListed) || a.label.localeCompare(b.label, undefined, { numeric: true }));
 
 	const pick = (id: string): void => {
 		setIsOpen(false);
@@ -475,16 +536,27 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 								}}
 								onKeyDown={(event) => {
 									event.stopPropagation();
+									if (event.key === 'Enter' && items[0] != null) {
+										event.preventDefault();
+										pick(items[0].id);
+									} else if (event.key === 'ArrowDown') {
+										event.preventDefault();
+										listRef.current?.querySelector<HTMLElement>('[role=listbox]')?.focus();
+									}
 								}}
 								placeholder="Find a material"
 								value={filter}
 							/>
 						</div>
 					) : null}
-					<div className="max-h-[280px] overflow-y-auto">
+					<div
+						className="max-h-[280px] overflow-y-auto"
+						ref={listRef}
+					>
 						<MenuList
-							items={[...(run.materialId != null ? [{ id: 'none', label: 'Undecided' }] : []), ...items]}
+							items={[...(run.materialId != null && words.length === 0 ? [{ id: 'none', label: 'Undecided' }] : []), ...items.map(({ id, label }) => ({ id, label }))]}
 							label="Material"
+							leavesFocus={onList.length + fromCatalog.length > 8}
 							onPick={pick}
 							selected={run.materialId != null ? `list:${run.materialId}` : null}
 						/>
@@ -494,6 +566,22 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 		</div>
 	);
 };
+
+/** What a material has to suit on this connection: the kinds at its ends, its conductors, and what the checks suggest */
+function fitOfConnection(document: TCore.Project, run: TCore.Run, analysis: TCore.Analysis | null, runId: string): TFitInput {
+	const kinds = new Set<string>();
+	for (const conductor of run.conductors) {
+		for (const end of [conductor.a, conductor.b]) {
+			const placement = document.placements[end.placementId];
+			const kind = placement != null ? document.parts[placement.partId]?.definition.ports?.find((port) => port.id === end.portId)?.kind : null;
+			if (kind != null) {
+				kinds.add(kind);
+			}
+		}
+	}
+	const value = (analysis?.suggestions ?? []).find((suggestion) => suggestion.runId === runId && suggestion.fix?.commands.some((command) => command.name === 'run.setMaterial'))?.value;
+	return { kinds: [...kinds], conductors: run.conductors.length, suggested: typeof value?.value === 'number' ? { value: value.value, unit: value.unit } : null };
+}
 
 const LENGTH_ESTIMATE = "Drawn on the canvas, not measured. It's used for the materials estimate, and checks that depend on length wait until you confirm it.";
 
@@ -951,7 +1039,7 @@ const CostOf: React.FC<{ partIds: string[]; title: string }> = (props) => {
 				<FactRow
 					key={currency}
 					label="List price"
-					value={formatMoney(amount / 100, currency, true)}
+					value={formatMoney(amount / 100, currency)}
 				/>
 			))}
 			{unpriced > 0 ? (

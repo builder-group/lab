@@ -58,6 +58,19 @@ export const CatalogPanel: React.FC = () => {
 		}
 	}, [focusRequest]);
 
+	// The tray's `+`: what's drawn with, whatever the search was
+	const shell = useShellCx();
+	const materialsRequest = useFeatureState(shell.$catalogMaterialsRequest);
+	const pendingScrollRef = React.useRef(false);
+	const [seenMaterials, setSeenMaterials] = React.useState(materialsRequest);
+	if (materialsRequest !== seenMaterials) {
+		setSeenMaterials(materialsRequest);
+		const defaultsOpen = packs.reduce((sum, pack) => sum + pack.parts.length, 0) <= OPEN_ALL_UP_TO;
+		const materials = catalogSections(packs).filter((section) => section.entries.some(({ part }) => part.material != null));
+		catalog.showSections(materials.map((section) => section.key), defaultsOpen);
+		pendingScrollRef.current = true;
+	}
+
 	const isSearching = query.trim() !== '';
 	const results = React.useMemo(() => (isSearching ? searchCatalog(packs, query) : []), [isSearching, packs, query]);
 	const sections = React.useMemo(() => catalogSections(packs), [packs]);
@@ -132,6 +145,16 @@ export const CatalogPanel: React.FC = () => {
 			scrollerRef.current.scrollTop = 0;
 		}
 	}, [query]);
+
+	React.useLayoutEffect(() => {
+		if (!pendingScrollRef.current || scrollerRef.current == null) {
+			return;
+		}
+		pendingScrollRef.current = false;
+		const first = rows.findIndex((row) => row.type === 'part' && row.entry.part.material != null);
+		const section = first > 0 && rows[first - 1]?.type === 'section' ? first - 1 : first;
+		scrollerRef.current.scrollTop = Math.max(0, offsets[section] ?? 0);
+	}, [rows, offsets]);
 
 	const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
 		switch (event.key) {

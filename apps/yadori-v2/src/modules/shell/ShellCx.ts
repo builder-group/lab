@@ -1,6 +1,7 @@
 import { createComputed, createState } from 'feature-state';
 import { PartDragCx } from './PartDragCx';
 import { applyAppearance, readAppearance, type TAppearance } from './appearance';
+import { clampRightWidth, clampSidebarWidth, readPanelWidths, RIGHT_WIDTH, SIDEBAR_WIDTH, storePanelWidths } from './panel-widths';
 
 /** What fills the space right of the sidebar: the parts list table, or one canvas */
 export type TShellView = { type: 'parts-list' } | { type: 'canvas'; canvasId: string };
@@ -8,8 +9,9 @@ export type TShellView = { type: 'parts-list' } | { type: 'canvas'; canvasId: st
 export type TSidebarTab = 'parts' | 'catalog';
 
 /**
- * What the right slot holds, one thing at a time. `selection` opens by itself while something is selected, unless the
- * person opened another panel. The slot closes when empty and the canvas takes the space.
+ * What the right column holds, one thing at a time. Beside a canvas it is always there, at one width, so nothing on the
+ * canvas moves when a panel opens: `selection` shows what's selected, or the project when nothing is. Beside the parts
+ * list it opens only for what the person asked for, and the table takes the space otherwise.
  */
 export type TRightPanel =
 	| { kind: 'selection' }
@@ -24,14 +26,7 @@ export type TRightPanel =
 	/** How to connect an agent */
 	| { kind: 'agent' };
 
-export const RIGHT_PANEL_WIDTH: Record<TRightPanel['kind'], number> = {
-	selection: 272,
-	checks: 296,
-	guide: 456,
-	peek: 440,
-	simulate: 272,
-	agent: 296
-};
+const SELECTION_PANEL: TRightPanel = { kind: 'selection' };
 
 /**
  * Owns the window's layout: which view is showing, the sidebar and the right slot. Panels change these through its
@@ -45,6 +40,14 @@ export interface TContextMenu {
 	items: TContextItem[];
 }
 
+/** Somewhere a person types, where keys belong to the text */
+export function isTextField(element: Element | null): boolean {
+	if (element instanceof HTMLInputElement) {
+		return !['checkbox', 'radio', 'button', 'range', 'color', 'file'].includes(element.type);
+	}
+	return element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement || (element instanceof HTMLElement && element.isContentEditable);
+}
+
 export class ShellCx {
 	readonly $view = createState<TShellView | null>(null);
 	readonly $sidebarTab = createState<TSidebarTab>('parts');
@@ -52,22 +55,21 @@ export class ShellCx {
 	/** Cmd+\ hides every panel at once, and brings back the ones that were open */
 	readonly $arePanelsHidden = createState(false);
 
+	readonly $sidebarWidth = createState(readPanelWidths().sidebar);
+	readonly $rightWidth = createState(readPanelWidths().right);
+
 	/** What the person opened. `$rightPanel` is what actually shows. */
 	private readonly $openedPanel = createState<TRightPanel | null>(null);
-	/** The canvas reports whether anything is selected, which opens the selection panel */
-	readonly $hasSelection = createState(false);
-	readonly $rightPanel = createComputed(
-		[this.$openedPanel, this.$hasSelection, this.$view, this.$arePanelsHidden],
-		([opened, hasSelection, view, arePanelsHidden]): TRightPanel | null => {
-			if (arePanelsHidden) {
-				return null;
-			}
-			if (opened != null) {
-				return opened;
-			}
-			return hasSelection && view?.type === 'canvas' ? { kind: 'selection' } : null;
+	/** The check open in the list, for coming back to it */
+	readonly $openCheck = createState<string | null>(null);
+	/** Where the Guide was opened from, to go back to */
+	readonly $guideReturn = createState<TRightPanel | null>(null);
+	readonly $rightPanel = createComputed([this.$openedPanel, this.$view, this.$arePanelsHidden], ([opened, view, arePanelsHidden]): TRightPanel | null => {
+		if (arePanelsHidden) {
+			return null;
 		}
-	);
+		return opened ?? (view?.type === 'canvas' ? SELECTION_PANEL : null);
+	});
 
 	/** The menu open at the pointer, whatever opened it */
 	readonly $contextMenu = createState<TContextMenu | null>(null);
@@ -76,6 +78,8 @@ export class ShellCx {
 
 	/** Goes up each time Cmd+K asks for the Catalog's search. The Catalog focuses its field when it changes. */
 	readonly $catalogSearchRequest = createState(0);
+	/** Goes up each time the Catalog should show what's drawn with, from the tray's `+` */
+	readonly $catalogMaterialsRequest = createState(0);
 
 	readonly $isSimulating = createState(false);
 	/** Set by whatever knows the agent connection. Nothing connected shows a hollow dot. */
@@ -92,9 +96,24 @@ export class ShellCx {
 		apply();
 		scheme.addEventListener('change', apply);
 		const stopAppearance = this.$appearance.listen(apply);
+		// Esc in a field leaves the field. Whatever the field does with it first, such as clearing a search, is its own.
+		const onEscape = (event: KeyboardEvent): void => {
+			const field = event.target;
+			if (event.key !== 'Escape' || !(field instanceof HTMLElement) || !isTextField(field)) {
+				return;
+			}
+			window.setTimeout(() => {
+				if (document.activeElement === field) {
+					field.blur();
+					this.focusWork();
+				}
+			});
+		};
+		window.addEventListener('keydown', onEscape, true);
 		return () => {
 			scheme.removeEventListener('change', apply);
 			stopAppearance();
+			window.removeEventListener('keydown', onEscape, true);
 		};
 	}
 
@@ -133,20 +152,93 @@ export class ShellCx {
 		this.$catalogSearchRequest.set(this.$catalogSearchRequest.value + 1);
 	}
 
+	showCatalogMaterials(): void {
+		this.showSidebarTab('catalog');
+		this.$catalogMaterialsRequest.set(this.$catalogMaterialsRequest.value + 1);
+	}
+
 	togglePanels(): void {
 		this.$arePanelsHidden.set(!this.$arePanelsHidden.value);
+	}
+
+	setSidebarWidth(width: number): void {
+		this.$sidebarWidth.set(clampSidebarWidth(width));
+		this.storeWidths();
+	}
+
+	setRightWidth(width: number): void {
+		this.$rightWidth.set(clampRightWidth(width));
+		this.storeWidths();
+	}
+
+	resetSidebarWidth(): void {
+		this.setSidebarWidth(SIDEBAR_WIDTH.initial);
+	}
+
+	resetRightWidth(): void {
+		this.setRightWidth(RIGHT_WIDTH.initial);
+	}
+
+	private storeWidths(): void {
+		storePanelWidths({ sidebar: this.$sidebarWidth.value, right: this.$rightWidth.value });
 	}
 
 	// MARK: - Right slot
 
 	openRight(panel: TRightPanel): void {
+		const opened = this.$openedPanel.value;
+		if (panel.kind === 'guide') {
+			// Reading on within the Guide keeps the way back
+			if (opened?.kind !== 'guide') {
+				this.$guideReturn.set(opened?.kind === 'checks' ? { kind: 'checks', instanceKey: this.$openCheck.value } : null);
+			}
+		} else {
+			this.$guideReturn.set(null);
+		}
 		this.$openedPanel.set(panel);
 		this.$arePanelsHidden.set(false);
 	}
 
-	/** Back to following the selection */
+	/** Back to following the selection, or to the simulation's switches while one runs */
 	closeRight(): void {
-		this.$openedPanel.set(null);
+		const opened = this.$openedPanel.value;
+		this.$guideReturn.set(null);
+		if (opened?.kind === 'simulate') {
+			this.$isSimulating.set(false);
+			this.$openedPanel.set(null);
+		} else {
+			this.$openedPanel.set(this.$isSimulating.value ? { kind: 'simulate' } : null);
+		}
+	}
+
+	/** From the Guide to the check it was opened from */
+	returnFromGuide(): void {
+		const back = this.$guideReturn.value;
+		if (back != null) {
+			this.$guideReturn.set(null);
+			this.$openedPanel.set(back);
+		} else {
+			this.closeRight();
+		}
+	}
+
+	/** Esc: closes what the person opened in the right column. False when there was nothing to close. */
+	closeTopPanel(): boolean {
+		const opened = this.$openedPanel.value;
+		if (opened == null || this.$arePanelsHidden.value) {
+			return false;
+		}
+		if (opened.kind === 'guide') {
+			this.returnFromGuide();
+		} else {
+			this.closeRight();
+		}
+		return true;
+	}
+
+	/** Back to the work: the canvas, or the table, so the shortcuts are its again */
+	focusWork(): void {
+		document.querySelector<HTMLElement>('[data-work-surface]')?.focus({ preventScroll: true });
 	}
 
 	toggleRight(panel: TRightPanel): void {
@@ -165,7 +257,7 @@ export class ShellCx {
 		if (isSimulating) {
 			this.openRight({ kind: 'simulate' });
 		} else if (this.$openedPanel.value?.kind === 'simulate') {
-			this.closeRight();
+			this.$openedPanel.set(null);
 		}
 	}
 }

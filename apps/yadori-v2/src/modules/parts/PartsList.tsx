@@ -116,14 +116,14 @@ const BudgetStrip: React.FC = () => {
 						className="mono-tabular text-value text-ink font-medium tracking-[var(--tracking-value)] whitespace-nowrap"
 						data-testid="budget-known"
 					>
-						{totals.length > 0 ? formatMoney(totals[0]?.known ?? 0, totals[0]?.currency ?? 'EUR', true) : '–'}
+						{totals.length > 0 ? formatMoney(totals[0]?.known ?? 0, totals[0]?.currency ?? 'EUR') : '–'}
 					</span>
 					{totals.slice(1).map((total) => (
 						<span
 							className="mono-tabular text-title text-ink font-medium whitespace-nowrap"
 							key={total.currency}
 						>
-							+ {formatMoney(total.known, total.currency, true)}
+							+ {formatMoney(total.known, total.currency)}
 						</span>
 					))}
 					<QuestionMark
@@ -140,7 +140,7 @@ const BudgetStrip: React.FC = () => {
 			{bought.length > 0 ? (
 				<Stat
 					caption="bought"
-					value={bought.map((total) => formatMoney(total.bought, total.currency, true)).join(' + ')}
+					value={bought.map((total) => formatMoney(total.bought, total.currency)).join(' + ')}
 				/>
 			) : null}
 			{missing > 0 ? (

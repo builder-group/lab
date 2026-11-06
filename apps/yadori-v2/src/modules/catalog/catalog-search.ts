@@ -17,17 +17,24 @@ interface TSearchText {
 
 const searchTexts = new WeakMap<TCore.PartDefinition, TSearchText>();
 
-function searchTextOf(part: TCore.PartDefinition): TSearchText {
+/** Everyday words a pack gives for a part or for its category */
+function searchWordsOf(pack: TCore.Pack, part: TCore.PartDefinition): string[] {
+	const words = pack.searchWords ?? {};
+	return [...(words[part.id.replace(`${pack.manifest.id}/`, '')] ?? []), ...(words[part.id] ?? []), ...(part.category != null ? (words[part.category] ?? []) : [])];
+}
+
+function searchTextOf(entry: TCatalogEntry): TSearchText {
+	const { part, pack } = entry;
 	const cached = searchTexts.get(part);
 	if (cached != null) {
 		return cached;
 	}
 	const lower = part.name.toLowerCase();
 	const name = `${lower} ${lower.replace(/(\d) ([a-z])\b/g, '$1$2')}`;
-	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part)].filter((item) => item != null).join(' ').toLowerCase();
-	const entry = { text, name, nameWords: new Set(name.split(/\s+/)) };
-	searchTexts.set(part, entry);
-	return entry;
+	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part), ...searchWordsOf(pack, part)].filter((item) => item != null).join(' ').toLowerCase();
+	const found = { text, name, nameWords: new Set(name.split(/\s+/)) };
+	searchTexts.set(part, found);
+	return found;
 }
 
 /** Best first: a name that is the search, then names that hold each word whole, then parts of words, then anything else that holds it. Among equals a part of no named brand comes first, as it claims the least. */
@@ -39,7 +46,7 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 	}
 	const scored: { entry: TCatalogEntry; score: number }[] = [];
 	for (const entry of entries) {
-		const { text, name, nameWords } = searchTextOf(entry.part);
+		const { text, name, nameWords } = searchTextOf(entry);
 		if (!words.every((word) => text.includes(word))) {
 			continue;
 		}

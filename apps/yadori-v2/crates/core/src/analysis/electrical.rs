@@ -475,8 +475,38 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
             state: state.to_string(),
             control,
             has_acted: simulation.blown.contains(&index),
+            stopped_by: if state == "no-supply" { stopped_by(model, simulation, index) } else { Vec::new() },
         });
     }
+}
+
+/// The open switches and blown fuses at the edge of what a device with no supply can still reach
+fn stopped_by(model: &Model, simulation: &solver::Simulation, device: usize) -> Vec<crate::ids::PlacementId> {
+    let Some(start) = model::terminals(model, device, None).0 else {
+        return Vec::new();
+    };
+    let is_stopped = |index: usize| simulation.open.contains(&index) || simulation.blown.contains(&index);
+    let mut reached = vec![false; model.hard_count];
+    reached[model.hard[start]] = true;
+    let mut queue = vec![model.hard[start]];
+    let mut found: Vec<crate::ids::PlacementId> = Vec::new();
+    while let Some(node) = queue.pop() {
+        let wires = model.wires.iter().map(|wire| (wire.a, wire.b, None));
+        let bridges = model.bridges.iter().map(|bridge| (bridge.a, bridge.b, Some(bridge.device)));
+        for (a, b, through) in wires.chain(bridges) {
+            let next = if model.hard[a] == node { model.hard[b] } else if model.hard[b] == node { model.hard[a] } else { continue };
+            if through.is_some_and(is_stopped) {
+                let placement_id = model.devices[through.unwrap_or_default()].placement_id;
+                if !found.contains(placement_id) {
+                    found.push(placement_id.clone());
+                }
+            } else if !reached[next] {
+                reached[next] = true;
+                queue.push(next);
+            }
+        }
+    }
+    return found;
 }
 
 /// What a design current came from, when a device's power set it: the figures in `Ib = P / (efficiency × lowest voltage)`
@@ -544,7 +574,7 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
     }
     let formula = values.and_then(|values| {
         let drop = values.voltage_drop?;
-        return Some(format!("Iz = {} A at fT {:.3} and fG {:.2}; ΔV = {:.3} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));
+        return Some(format!("Capacity = {} A, with {:.3} for heat and {:.2} for bundling. Voltage drop = {:.3} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));
     });
     let assumptions: Vec<String> = sizing.assumptions.iter().map(|assumption| assumption.text.clone()).collect();
 

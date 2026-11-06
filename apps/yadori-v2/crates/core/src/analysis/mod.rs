@@ -329,6 +329,9 @@ pub struct DeviceState {
     pub control: Option<DeviceControl>,
     /// It acted on its own and has to be dealt with, such as a blown fuse
     pub has_acted: bool,
+    /// What stands open between it and any supply, when it has none
+    #[serde(default)]
+    pub stopped_by: Vec<PlacementId>,
 }
 
 /// `on` goes through `scenario.on`, for what's turned on or made available. `open` goes through `scenario.open`, for what
@@ -352,6 +355,21 @@ pub struct AnalysisContext<'a> {
 }
 
 impl<'a> AnalysisContext<'a> {
+    /// What's asked when a fact isn't known, in a pack's words, or else the fact's own name in words
+    pub fn fact_asks(&self, fact: &str) -> String {
+        let asks = self.catalog.packs().iter().find_map(|pack| pack.facts.get(fact).and_then(|wording| wording.asks.clone()));
+        return asks.unwrap_or_else(|| {
+            let mut words = String::new();
+            for character in fact.chars() {
+                if character.is_uppercase() {
+                    words.push(' ');
+                }
+                words.extend(character.to_lowercase());
+            }
+            return words;
+        });
+    }
+
     pub fn new(project: &'a Project, catalog: &'a Catalog<'a>, graph: &'a PortGraph) -> Self {
         return Self {
             project,

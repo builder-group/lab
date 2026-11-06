@@ -2,7 +2,8 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { partLook, type TCore } from '@/environment/core';
 import { cn } from '@/lib';
-import { formatFactValue, formatMoney, formatNumber, formatSize, formatUnit, humanise, parseSizeInput } from '@/modules/inspector/format';
+import { factLabel, factText, factWordings, isFactHidden, isFactUnknown, type TFactWordings } from '@/modules/inspector/fact-wording';
+import { formatMoney, formatNumber, formatSize, formatUnit, humanise, parseSizeInput } from '@/modules/inspector/format';
 import { CopyButton, FactRow, MenuList, OutLink, PanelSection, Popover, TextButton, TextField } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { useProjectCx } from '@/modules/project';
@@ -221,7 +222,7 @@ export const PartPurchase: React.FC<{ partId: string }> = (props) => {
 				label="Quantity"
 				value={
 					<InlineValue
-						display={`${formatNumber(row.quantity)}${row.unit === 'piece' ? '' : ` ${row.unit === 'm2' ? 'm²' : row.unit}`}`}
+						display={`${formatNumber(row.quantity)}${row.unit === 'piece' ? '' : ` ${formatUnit(row.unit)}`}`}
 						label="quantity"
 						onCommit={edit('quantity')}
 						raw={String(row.quantity)}
@@ -244,7 +245,7 @@ export const PartPurchase: React.FC<{ partId: string }> = (props) => {
 			{row.pricePaid == null ? (
 				<FactRow
 					label="Total"
-					value={row.total != null ? formatMoney(row.total.amount, row.total.currency, true) : <span className="text-ink-2">?</span>}
+					value={row.total != null ? formatMoney(row.total.amount, row.total.currency) : <span className="text-ink-2">?</span>}
 				/>
 			) : null}
 			{row.status === 'bought' || row.pricePaid != null ? (
@@ -301,36 +302,43 @@ export interface TFactLine {
 	isByHand: boolean;
 }
 
-function factLine(key: string, fact: TCore.Fact<TCore.FactValue>, sources: TCore.PartDefinition['sources'], behaviour: string | null = null): TFactLine {
+function factLine(key: string, fact: TCore.Fact<TCore.FactValue>, sources: TCore.PartDefinition['sources'], wordings: TFactWordings, behaviour: string | null = null): TFactLine {
 	return {
 		key,
-		label: humanise(key),
-		value: fact != null ? formatFactValue(fact.value, fact.unit) : 'unknown',
-		isUnknown: fact == null,
+		label: factLabel(key, wordings),
+		value: factText(key, fact, wordings),
+		isUnknown: isFactUnknown(fact),
 		source: fact?.source != null ? (sources?.[fact.source] ?? null) : null,
 		behaviour,
 		isByHand: fact != null && fact.source == null
 	};
 }
 
-/** Everything the part knows, in one list. A fact nobody knows says so, as unknown never turns into a number. */
-export function partFacts(definition: TCore.PartDefinition): TFactLine[] {
+/**
+ * Everything a person would read about the part, in one list and in its pack's words. A fact nobody knows says so, as unknown
+ * never turns into a number. What a pack marks as for the checks stays out of it.
+ */
+export function partFacts(definition: TCore.PartDefinition, wordings: TFactWordings): TFactLine[] {
 	const lines = new Map<string, TFactLine>();
 	const { sources } = definition;
 	for (const behaviour of definition.behaviours ?? []) {
 		for (const [key, fact] of Object.entries(behaviour.facts ?? {})) {
-			// Where the Catalog files the part, not something the part knows
-			if (key !== 'catalogGroup' && !lines.has(key)) {
-				lines.set(key, factLine(key, fact, sources, behaviour.type));
+			if (key !== 'catalogGroup' && !isFactHidden(key, wordings) && !lines.has(key)) {
+				lines.set(key, factLine(key, fact, sources, wordings, behaviour.type));
 			}
 		}
 	}
 	for (const [key, fact] of Object.entries(definition.material?.facts ?? {})) {
-		if (!lines.has(key)) {
-			lines.set(key, factLine(key, fact, sources));
+		if (!isFactHidden(key, wordings) && !lines.has(key)) {
+			lines.set(key, factLine(key, fact, sources, wordings));
 		}
 	}
 	return [...lines.values()];
+}
+
+/** Whether a `Facts` section has anything to hold */
+export function hasFacts(definition: TCore.PartDefinition, packs: TCore.Pack[]): boolean {
+	return formatSize(definition.body) != null || partFacts(definition, factWordings(packs)).length > 0;
 }
 
 /** The unit the catalog's parts state a fact in, when one does. Facts a part leaves open that others give in a unit are the ones to ask for. */
@@ -401,7 +409,7 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 	const project = useProjectCx();
 	const packs = useFeatureState(project.$catalog);
 	const [isExpanded, setIsExpanded] = React.useState(false);
-	const facts = partFacts(definition);
+	const facts = partFacts(definition, factWordings(packs));
 	const statedUnit = (fact: TFactLine): string | null => (partId != null && fact.behaviour != null && (fact.isUnknown || fact.isByHand) ? unitInCatalog(packs, fact.behaviour, fact.key) : null);
 	const factValue = (fact: TFactLine): unknown => (definition.behaviours ?? []).find((behaviour) => behaviour.type === fact.behaviour)?.facts?.[fact.key]?.value;
 	const sizeSource = definition.body?.width?.source != null ? (definition.sources?.[definition.body.width.source] ?? null) : null;

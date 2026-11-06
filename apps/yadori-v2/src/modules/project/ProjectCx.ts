@@ -5,6 +5,13 @@ import type { THost, THostError } from '@/environment/host/types';
 import { applyCommands, type TCommandCall, type TCommandError } from './commands';
 import { applyEdit, beginGesture, cancelGesture, commitGesture, createHistory, redo, undo } from './history';
 
+/** `/some/where/van.yadori` is `van` */
+export function documentNameOf(path: string | null): string {
+	const file = path?.split(/[\\/]/).pop() ?? '';
+	const name = file.replace(/\.yadori$/i, '');
+	return name !== '' ? name : 'Untitled';
+}
+
 /**
  * Owns the document. Selection, tool and camera state live elsewhere, so they never enter Undo. Analysis runs after each
  * finished edit, and not during a gesture such as a drag.
@@ -26,6 +33,8 @@ export class ProjectCx {
 	readonly $packLoads = createState<TCore.PackLoad[]>([]);
 
 	readonly $filePath = createState<string | null>(null);
+	/** What the project is called: its file's name, or Untitled before it has one */
+	readonly $documentName = createComputed(this.$filePath, (path) => documentNameOf(path));
 	/** The document the file on disk holds. Comparing against it makes undoing back to the saved state clean. */
 	private readonly $saved = createState<TCore.Project | null>(this.$history.value.present);
 	readonly $isDirty = createComputed([this.$history, this.$saved], ([history, saved]) => history.present !== saved);

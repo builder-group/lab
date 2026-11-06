@@ -11,11 +11,9 @@ export function formatNumber(value: number, maxFraction = 2): string {
 	return value.toLocaleString('en-US', { maximumFractionDigits: maxFraction });
 }
 
-/** `€ 1,289.00`, or `€ 1,289` with `isWhole` when no cents are there to show */
-export function formatMoney(amount: number, currency: string, isWhole = false): string {
-	const hasCents = Math.round(amount * 100) % 100 !== 0;
-	const digits = isWhole && !hasCents ? 0 : 2;
-	return `${currencySymbol(currency)} ${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: 2 })}`;
+/** One format for every price: `€ 1,289.00` */
+export function formatMoney(amount: number, currency: string): string {
+	return `${currencySymbol(currency)} ${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 /** How a unit reads on screen. Spelled as the core spells it, so a fresh unit reads as itself. */
@@ -30,6 +28,12 @@ export function formatUnit(unit: string | null | undefined): string {
 			return 'm²';
 		case 'degC':
 			return '°C';
+		case 'mohm':
+			return 'mΩ';
+		case 'ohm':
+			return 'Ω';
+		case 'A2s':
+			return 'A²s';
 		default:
 			return unit;
 	}
@@ -40,14 +44,27 @@ export function formatQuantity(quantity: number, unit: TCore.StockUnit): string 
 	return unit === 'piece' ? text : `${text} ${formatUnit(unit)}`;
 }
 
-/** `nominalVoltage` becomes `Nominal voltage`, and `fresh-water` becomes `Fresh water` */
+/** `nominalVoltage` becomes `Nominal voltage`, `fresh-water` becomes `Fresh water`, and `current24V` becomes `Current 24 V` */
 export function humanise(id: string): string {
 	const words = id
 		.replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+		.replace(/([a-z])(\d)/g, '$1 $2')
 		.replace(/[-_/.]+/g, ' ')
 		.trim()
-		.toLowerCase();
+		.toLowerCase()
+		.replace(/(\d) (v|a|w)\b/g, (_, digit: string, unit: string) => `${digit} ${unit.toUpperCase()}`)
+		.replace(/\b(ac|dc|pv|emc|bms|rcd|mcb)\b/g, (word) => word.toUpperCase());
 	return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A sentence from data keeps its words and gets its units right, so `6 mm2` reads as `6 mm²` */
+export function tidyText(text: string): string {
+	return text.replace(/(\d) ?mm2\b/g, '$1 mm²').replace(/(\d) ?m2\b/g, '$1 m²').replace(/(\d) ?mohm\b/g, '$1 mΩ').replace(/(\d) ?degC\b/g, '$1 °C');
+}
+
+/** A name from a working, written for the core, as the start of a line */
+export function sentenceCase(text: string): string {
+	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** A pack writes a category with capitals when it should read that way, such as `MPPT`. Otherwise it reads like an ID. */
@@ -67,7 +84,7 @@ export function formatFactValue(value: TCore.FactValue | null | undefined, unit?
 		return value ? 'Yes' : 'No';
 	}
 	if (typeof value === 'string') {
-		return unitText !== '' ? `${value} ${unitText}` : value;
+		return unitText !== '' ? `${tidyText(value)} ${unitText}` : tidyText(value);
 	}
 	if (Array.isArray(value)) {
 		return value.map((item) => formatFactValue(item)).join(', ');

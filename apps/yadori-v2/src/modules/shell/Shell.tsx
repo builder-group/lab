@@ -6,7 +6,7 @@ import { useProjectCx } from '@/modules/project';
 import { ContextMenu } from './ContextMenu';
 import { DragGhost } from './DragGhost';
 import { IconClose, IconSidebar } from './icons';
-import { RIGHT_PANEL_WIDTH, type TRightPanel } from './ShellCx';
+import type { TRightPanel } from './ShellCx';
 import { useShellCx } from './ShellProvider';
 import type { TRightPanelSlots, TShellSlots } from './slots';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -24,6 +24,7 @@ export const Shell: React.FC<TShellProps> = (props) => {
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const arePanelsHidden = useFeatureState(shell.$arePanelsHidden);
 	const document = useFeatureState(project.$document);
+	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 
 	const showsSidebar = isSidebarOpen && !arePanelsHidden;
 	const isViewValid = view?.type === 'parts-list' || (view?.type === 'canvas' && document.canvases.some((canvas) => canvas.id === view.canvasId));
@@ -41,7 +42,11 @@ export const Shell: React.FC<TShellProps> = (props) => {
 	const ToolRail = slots.toolRail;
 
 	return (
-		<main className="bg-window relative flex h-screen overflow-hidden" data-testid="shell">
+		<main
+			className="bg-window relative flex h-screen overflow-hidden"
+			data-testid="shell"
+			style={{ '--size-left-panel': `${String(sidebarWidth)}px` } as React.CSSProperties}
+		>
 			<Sidebar
 				catalogPanel={slots.catalogPanel}
 				isOpen={showsSidebar}
@@ -80,7 +85,7 @@ const Sidebar: React.FC<TSidebarProps> = (props) => {
 		<aside
 			aria-hidden={!isOpen}
 			className={cn(
-				'bg-sidebar border-line relative z-10 flex h-full shrink-0 flex-col overflow-hidden backdrop-blur-xl transition-[width,border-color] ease-standard [transition-duration:var(--duration-base)]',
+				'bg-sidebar border-line relative z-10 flex h-full shrink-0 flex-col overflow-hidden backdrop-blur-xl transition-[width,border-color] ease-standard [transition-duration:var(--duration-base)] in-data-resizing:transition-none',
 				isOpen ? 'border-r' : 'border-r border-r-transparent'
 			)}
 			data-testid="sidebar"
@@ -165,23 +170,72 @@ interface TSidebarTabProps {
 	isSelected: boolean;
 }
 
-/** Holds one thing at a time. The width animates, and the content stays while it closes so nothing pops. */
+/**
+ * A pointer drag on a column's edge sets its width. Double-clicking goes back to the usual one, as in Finder.
+ * The canvas follows live, and only this gesture and the person's own toggles ever change its size.
+ */
+const ResizeHandle: React.FC<TResizeHandleProps> = (props) => {
+	const { edge, label, onResize, onReset, side, width } = props;
+	const startRef = React.useRef<{ x: number; width: number } | null>(null);
+
+	return (
+		<div
+			aria-label={label}
+			aria-orientation="vertical"
+			aria-valuenow={width}
+			className={cn('absolute top-0 bottom-0 z-20 w-[7px] cursor-col-resize touch-none', edge === 'right' ? '-right-[1px]' : '-left-[1px]')}
+			data-testid={`resize-${side}`}
+			onDoubleClick={onReset}
+			onPointerDown={(event) => {
+				event.preventDefault();
+				event.currentTarget.setPointerCapture(event.pointerId);
+				startRef.current = { x: event.clientX, width };
+				window.document.documentElement.dataset['resizing'] = 'true';
+			}}
+			onPointerMove={(event) => {
+				const start = startRef.current;
+				if (start != null) {
+					const delta = event.clientX - start.x;
+					onResize(start.width + (edge === 'right' ? delta : -delta));
+				}
+			}}
+			onPointerUp={() => {
+				startRef.current = null;
+				delete window.document.documentElement.dataset['resizing'];
+			}}
+			role="separator"
+		/>
+	);
+};
+
+interface TResizeHandleProps {
+	edge: 'left' | 'right';
+	label: string;
+	side: 'sidebar' | 'right';
+	width: number;
+	onResize: (width: number) => void;
+	onReset: () => void;
+}
+
+/** Holds one thing at a time, at one width. Beside the parts list it slides in, and the content stays while it closes so nothing pops. */
 const RightSlot: React.FC<TRightSlotProps> = (props) => {
 	const { slots } = props;
 	const shell = useShellCx();
 	const panel = useFeatureState(shell.$rightPanel);
+	const view = useFeatureState(shell.$view);
+	const width = useFeatureState(shell.$rightWidth);
 
 	const [lastPanel, setLastPanel] = React.useState<TRightPanel | null>(null);
 	if (panel != null && panel !== lastPanel) {
 		setLastPanel(panel);
 	}
 	const shown = panel ?? lastPanel;
-	const width = shown != null ? RIGHT_PANEL_WIDTH[shown.kind] : 0;
 
 	return (
 		<aside
 			aria-hidden={panel == null}
-			className="bg-panel relative shrink-0 overflow-hidden transition-[width] ease-standard [transition-duration:var(--duration-base)]"
+			className={cn('bg-panel relative shrink-0 overflow-hidden', view?.type !== 'canvas' && 'transition-[width] ease-standard [transition-duration:var(--duration-base)] in-data-resizing:transition-none')}
+			data-panel={panel?.kind}
 			data-testid="right-slot"
 			style={{ width: panel != null ? width : 0 }}
 		>
@@ -205,6 +259,20 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 					</button>
 				) : null}
 			</div>
+			{panel != null ? (
+				<ResizeHandle
+					edge="left"
+					label="Resize the panel"
+					onReset={() => {
+						shell.resetRightWidth();
+					}}
+					onResize={(next) => {
+						shell.setRightWidth(next);
+					}}
+					side="right"
+					width={width}
+				/>
+			) : null}
 		</aside>
 	);
 };

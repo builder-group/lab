@@ -27,6 +27,33 @@ pub struct Pack {
     /// rule ID the article explains.
     #[serde(default)]
     pub guide: BTreeMap<String, String>,
+    /// How facts read to a person, by their name in a part's data
+    #[serde(default)]
+    pub facts: BTreeMap<String, FactWording>,
+    /// What a test that decides a result is called, by its ID
+    #[serde(default)]
+    pub tests: BTreeMap<String, String>,
+    /// Everyday words a person might search for, by category or part ID
+    #[serde(default)]
+    pub search_words: BTreeMap<String, Vec<String>>,
+}
+
+/// How one fact reads. A fact with none reads as its own name in words.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FactWording {
+    /// What it's called in a panel. With none, its name in words.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// What's asked when it isn't known, as the start of a sentence ending "isn't known"
+    #[serde(default)]
+    pub asks: Option<String>,
+    /// How a value reads, by the value as text: `lfp`, `true`
+    #[serde(default)]
+    pub values: BTreeMap<String, String>,
+    /// For the checks and agents, and not worth a person's reading: a note on where a number came from, or a table
+    #[serde(default)]
+    pub is_hidden: bool,
 }
 
 /// `pack.json`
@@ -51,6 +78,15 @@ pub struct PortKindsFile {
     pub domains: Vec<Domain>,
     #[serde(default)]
     pub kinds: Vec<PortKind>,
+    /// How facts read to a person, by their name in a part's data
+    #[serde(default)]
+    pub facts: BTreeMap<String, FactWording>,
+    /// What a test that decides a result is called, by its ID
+    #[serde(default)]
+    pub tests: BTreeMap<String, String>,
+    /// Everyday words a person might search for, by category or part ID
+    #[serde(default)]
+    pub search_words: BTreeMap<String, Vec<String>>,
 }
 
 /// A family of connections, such as a communication bus or a diesel line

@@ -147,6 +147,8 @@ export type DeviceState = {
 	control: DeviceControl | null,
 	/**  It acted on its own and has to be dealt with, such as a blown fuse */
 	hasActed: boolean,
+	/**  What stands open between it and any supply, when it has none */
+	stoppedBy?: PlacementId[],
 };
 
 /**  A family of connections, such as a communication bus or a diesel line */
@@ -172,6 +174,18 @@ export type Fact<T> = KnownFact<T> | null;
  *  pairs; see `docs/packs.md`.
  */
 export type FactValue = number | string | boolean | FactValue[] | { [key in string]: FactValue };
+
+/**  How one fact reads. A fact with none reads as its own name in words. */
+export type FactWording = {
+	/**  What it's called in a panel. With none, its name in words. */
+	name?: string | null,
+	/**  What's asked when it isn't known, as the start of a sentence ending "isn't known" */
+	asks?: string | null,
+	/**  How a value reads, by the value as text: `lfp`, `true` */
+	values?: { [key in string]: string },
+	/**  For the checks and agents, and not worth a person's reading: a note on where a number came from, or a table */
+	isHidden?: boolean,
+};
 
 /**  One problem a check found, or one thing it couldn't verify */
 export type Finding = {
@@ -390,6 +404,12 @@ export type Pack = {
 	 *  rule ID the article explains.
 	 */
 	guide?: { [key in string]: string },
+	/**  How facts read to a person, by their name in a part's data */
+	facts?: { [key in string]: FactWording },
+	/**  What a test that decides a result is called, by its ID */
+	tests?: { [key in string]: string },
+	/**  Everyday words a person might search for, by category or part ID */
+	searchWords?: { [key in string]: string[] },
 };
 
 export type PackFile = {

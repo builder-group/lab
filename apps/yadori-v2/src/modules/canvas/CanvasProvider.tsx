@@ -2,6 +2,7 @@ import React from 'react';
 import { useProjectCx } from '@/modules/project';
 import { useShellCx } from '@/modules/shell';
 import { CanvasCx } from './CanvasCx';
+import { listenForShortcuts } from './shortcuts';
 
 declare global {
 	interface Window {
@@ -25,6 +26,8 @@ export const CanvasProvider: React.FC<{ children: React.ReactNode }> = (props) =
 		}
 		return cx.mount();
 	}, [cx]);
+
+	React.useEffect(() => listenForShortcuts(cx), [cx]);
 
 	return <CanvasCxContext value={cx}>{children}</CanvasCxContext>;
 };

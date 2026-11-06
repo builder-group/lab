@@ -94,7 +94,7 @@ interface TPopoverProps {
 
 /** A short list to pick one from: arrows, Enter, or the key shown on the right */
 export const MenuList = <TId extends string>(props: TMenuListProps<TId>): React.ReactElement => {
-	const { items, selected, onPick, label } = props;
+	const { items, selected, onPick, label, leavesFocus = false } = props;
 	const initial = Math.max(
 		0,
 		items.findIndex((item) => item.id === selected)
@@ -103,8 +103,10 @@ export const MenuList = <TId extends string>(props: TMenuListProps<TId>): React.
 	const ref = React.useRef<HTMLDivElement>(null);
 
 	React.useEffect(() => {
-		ref.current?.focus({ preventScroll: true });
-	}, []);
+		if (!leavesFocus) {
+			ref.current?.focus({ preventScroll: true });
+		}
+	}, [leavesFocus]);
 
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		event.stopPropagation();
@@ -176,6 +178,8 @@ interface TMenuListProps<TId extends string> {
 	selected: TId | null;
 	onPick: (id: TId) => void;
 	label: string;
+	/** A field above it holds focus until the person arrows down */
+	leavesFocus?: boolean;
 }
 
 // MARK: - Panel layout

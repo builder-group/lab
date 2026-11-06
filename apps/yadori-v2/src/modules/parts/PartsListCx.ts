@@ -52,6 +52,9 @@ function readPreferences(): TPreferences {
  * being edited. It outlives the view, so coming back from a canvas finds the table as it was left. Edits run as named
  * commands, one Undo step each.
  */
+/** Letters typed closer together than this spell one search */
+const TYPE_AHEAD_MS = 900;
+
 export class PartsListCx {
 	readonly $group: ReturnType<typeof createState<TGroupBy>>;
 	readonly $sort: ReturnType<typeof createState<TPartSort | null>>;
@@ -475,6 +478,8 @@ export class PartsListCx {
 		return true;
 	}
 
+	private typeAhead = { text: '', at: 0 };
+
 	private type(character: string): boolean {
 		const view = this.$view.value;
 		const cursor = this.ensureCursor(view);
@@ -497,7 +502,38 @@ export class PartsListCx {
 			this.$hint.set('1 Needed, 2 Ordered, 3 Bought');
 			return true;
 		}
-		return this.startEdit(character);
+		if (cursor.column === 'name') {
+			return this.typeOnName(character, cursor.key);
+		}
+		if (cursor.column === 'quantity' || cursor.column === 'each' || cursor.column === 'total') {
+			if (!/[\d.,]/.test(character)) {
+				this.$hint.set('This cell takes a number.');
+				return true;
+			}
+			return this.startEdit(character);
+		}
+		return false;
+	}
+
+	/**
+	 * A part's name is never replaced by a key landing on it. Letters jump to the part that starts with them, as in a Finder list, and
+	 * a digit is most likely a quantity, so it goes there. F2 or a double click renames.
+	 */
+	private typeOnName(character: string, rowKey: string): boolean {
+		const now = Date.now();
+		const isContinuing = now - this.typeAhead.at < TYPE_AHEAD_MS && this.typeAhead.text !== '';
+		if (!isContinuing && /\d/.test(character)) {
+			this.setCursor({ key: rowKey, column: 'quantity' });
+			return this.startEdit(character);
+		}
+		const text = `${isContinuing ? this.typeAhead.text : ''}${character.toLowerCase()}`;
+		this.typeAhead = { text, at: now };
+		const match = this.$view.value.find((row) => row.type === 'part' && row.row.name.toLowerCase().startsWith(text));
+		if (match != null) {
+			this.setCursor({ key: match.key, column: 'name' });
+		}
+		this.$hint.set(match != null ? 'F2 or a double click renames.' : `No part starts with “${text}”. F2 or a double click renames.`);
+		return true;
 	}
 
 	/** Opens the cell under the cursor for editing */
