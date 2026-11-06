@@ -317,8 +317,8 @@
 			"id": "pe",
 			"name": "PE",
 			"kind": "chassis-earth",
-			"x": 158.38,
-			"y": 356.82000000000005,
+			"x": 143.38,
+			"y": 347.82000000000005,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -326,7 +326,7 @@
 					"source": "V-MPC-pe"
 				},
 				"positionBasis": {
-					"value": "Beside the battery terminals; this terminal is not dimensioned",
+					"value": "In the AC input connector, between L1 and N as the manual orders them; not dimensioned",
 					"unit": null,
 					"source": "V-MPC-pe"
 				},

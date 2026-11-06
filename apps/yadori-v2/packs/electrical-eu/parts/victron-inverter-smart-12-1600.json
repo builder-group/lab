@@ -186,8 +186,8 @@
 			"id": "pe",
 			"name": "PE",
 			"kind": "chassis-earth",
-			"x": 103.30799999999999,
-			"y": 455.9788,
+			"x": 14,
+			"y": 456,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -195,7 +195,7 @@
 					"source": "V-SMT-pe"
 				},
 				"positionBasis": {
-					"value": "Beside the battery terminals; this terminal is not dimensioned",
+					"value": "On the chassis, apart from the battery terminals; the manual names the earth lug and gives no position",
 					"unit": null,
 					"source": "V-SMT-pe"
 				},

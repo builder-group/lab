@@ -224,8 +224,8 @@
 			"id": "pe",
 			"name": "PE",
 			"kind": "chassis-earth",
-			"x": 315.9236,
-			"y": 166.968,
+			"x": 316,
+			"y": 205,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -233,7 +233,7 @@
 					"source": "V-INV-pe"
 				},
 				"positionBasis": {
-					"value": "Beside the battery terminals; this terminal is not dimensioned",
+					"value": "On the chassis, apart from the battery terminals; the manual gives no position",
 					"unit": null,
 					"source": "V-INV-pe"
 				},
