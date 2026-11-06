@@ -69,6 +69,12 @@ fn build_pack_in(files: &PackFiles, home: PartHome) -> Result<Pack, Vec<Validati
         validate_art(part, path, &art, &mut issues);
     }
 
+    for (index, start) in port_kinds.own_part_starts.iter().enumerate() {
+        if !part_ids.contains(start.part.as_str()) {
+            issues.add(ValidationCode::UnknownPart, format!("port-kinds.json.ownPartStarts.{index}.part"), format!("`{}` isn't a part of this pack", start.part));
+        }
+    }
+
     let mut table_ids = HashSet::new();
     for (path, table) in &tables {
         if !table_ids.insert(table.id.as_str()) {
@@ -99,6 +105,9 @@ fn build_pack_in(files: &PackFiles, home: PartHome) -> Result<Pack, Vec<Validati
         tests: port_kinds.tests,
         search_words: port_kinds.search_words,
         passive_behaviours: port_kinds.passive_behaviours,
+        catalog_groups: port_kinds.catalog_groups,
+        catalog_notes: port_kinds.catalog_notes,
+        own_part_starts: port_kinds.own_part_starts,
         parts: parts.into_iter().map(|(_, part)| part).collect(),
         tables: tables.into_iter().map(|(_, table)| table).collect(),
         rules: rules.into_iter().map(|(_, rule)| rule).collect(),

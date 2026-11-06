@@ -970,5 +970,87 @@
 			"engine",
 			"vehicle charging"
 		]
+	},
+	"catalogGroups": [
+		{
+			"name": "Power and storage",
+			"order": 10,
+			"categories": [
+				"battery",
+				"inverter",
+				"inverter-charger",
+				"monitor",
+				"DC-DC converter",
+				"BMS",
+				"balancer"
+			]
+		},
+		{
+			"name": "Charging",
+			"order": 20,
+			"categories": [
+				"solar",
+				"MPPT",
+				"DC-DC charger",
+				"charger",
+				"alternator",
+				"inlet"
+			]
+		},
+		{
+			"name": "Protection and switching",
+			"order": 30,
+			"categories": [
+				"fuse",
+				"fuse-holder",
+				"breaker",
+				"switch",
+				"busbar",
+				"distribution",
+				"MCB",
+				"RCD",
+				"ground"
+			]
+		},
+		{
+			"name": "Cables and hoses",
+			"order": 40,
+			"categories": [
+				"cable"
+			]
+		},
+		{
+			"name": "Loads",
+			"order": 50,
+			"categories": [
+				"light",
+				"socket",
+				"load",
+				"fridge",
+				"fan"
+			]
+		},
+		{
+			"name": "Insulation and structure",
+			"order": 80,
+			"categories": [
+				"insulation",
+				"structure",
+				"consumable"
+			]
+		}
+	],
+	"catalogNotes": {
+		"fuse": "Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"breaker": "Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"MCB": "On the mains side. Go by the cable it protects: no more than the cable carries.",
+		"ATO blade fuse": "Everyday branches, up to 40 A. Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"Littelfuse ATO blade fuse": "Everyday branches, up to 40 A. Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"MIDI fuse 32 V": "Above 125 A it only stops a short circuit. Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"Littelfuse MIDI 32 V": "Above 125 A it only stops a short circuit. Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"MEGA fuse 32 V": "From 300 A it only stops a short circuit. Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"Littelfuse MEGA 32 V": "From 300 A it only stops a short circuit. Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"MRBF fuse": "Mounts on a battery terminal. Go by the cable it protects: no more than the cable carries, and more than what the device draws.",
+		"Blue Sea MRBF fuse": "Mounts on a battery terminal. Go by the cable it protects: no more than the cable carries, and more than what the device draws."
 	}
 }

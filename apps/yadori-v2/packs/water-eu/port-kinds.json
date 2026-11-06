@@ -288,5 +288,35 @@
 			"pressure vessel",
 			"expansion tank"
 		]
-	}
+	},
+	"catalogGroups": [
+		{
+			"name": "Cables and hoses",
+			"order": 40,
+			"categories": [
+				"hose"
+			]
+		},
+		{
+			"name": "Water",
+			"order": 60,
+			"categories": [
+				"tank",
+				"pump",
+				"tap",
+				"sink",
+				"boiler",
+				"filter",
+				"valve",
+				"fitting",
+				"manifold",
+				"accumulator",
+				"inlet",
+				"outlet",
+				"drain",
+				"trap",
+				"sensor"
+			]
+		}
+	]
 }

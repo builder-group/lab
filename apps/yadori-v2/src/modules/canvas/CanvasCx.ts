@@ -3,7 +3,7 @@ import type { TCore } from '@/environment/core';
 import { host, type TMenuCommandId } from '@/environment/host';
 import { listedPartOf, originOf, pinnedDefinition, portKindsOf, type ProjectCx, type TCommandCall } from '@/modules/project';
 import { unfoldOf, unfoldOnOpening, UNFOLD, type ShellCx, type TPartDrag, type TPartDropTarget } from '@/modules/shell';
-import { noteRecent } from './add-parts';
+import { CABLES_AND_HOSES, noteRecent } from './add-parts';
 import { AddCx } from './AddCx';
 import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
 import { boxesTouch, clampZoom, fitted, screenToWorld, unionBox, zoomedAt, type TBox, type TCamera, type TPoint } from './camera';
@@ -84,7 +84,6 @@ export interface TNotice {
 export type TEditing = { kind: 'frame'; id: string } | { kind: 'note'; id: string } | { kind: 'new-note'; x: number; y: number };
 
 const GRID = 10;
-const CABLES_SHELF = 'cables-and-hoses';
 
 /** The canvas a selected thing sits on */
 function canvasIdOf(project: TCore.Project, ref: TItemRef): string | null {
@@ -978,7 +977,7 @@ export class CanvasCx {
 		if (roll != null) {
 			this.pickUpRoll(roll.materialId);
 		} else {
-			this.add.openOn(CABLES_SHELF);
+			this.add.openOn(CABLES_AND_HOSES);
 		}
 	}
 

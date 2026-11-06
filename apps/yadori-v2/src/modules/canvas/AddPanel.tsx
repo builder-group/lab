@@ -2,11 +2,12 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
 import { AskAgent } from '@/modules/catalog/CatalogPanel';
-import { keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/catalog-search';
+import { catalogGroupOf, keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/catalog-search';
+import { formatFactValue } from '@/modules/inspector/format';
 import { PartThumb } from '@/modules/parts/PartThumb';
 import { originOf, portKindsOf, useProjectCx } from '@/modules/project';
 import { IconPlus, useShellCx } from '@/modules/shell';
-import { addShelves, connectsTo, entryKey, kindName, partTiles, recentEntries, tileName, tilesOf, type TAddTile } from './add-parts';
+import { addGroups, CABLES_AND_HOSES, connectsTo, drawnWithShelf, entryKey, kindName, noteFor, partTiles, recentEntries, tileName, tilesOf, type TAddGroup, type TAddTile } from './add-parts';
 import type { TAddOrigin } from './AddCx';
 import { useCanvasCx } from './CanvasProvider';
 import { materialLook } from './looks';
@@ -90,20 +91,24 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 
 	const isSearching = query.trim() !== '';
 	const found = React.useMemo(() => (isSearching ? searchCatalog(packs, query) : []), [isSearching, packs, query]);
-	const shelves = React.useMemo(() => {
-		const all = addShelves(packs);
+	const groups = React.useMemo((): TAddGroup[] => {
+		const all = addGroups(packs);
 		return wire == null
 			? all
-			: all.flatMap((shelf): TAddTile[] => {
-					if (shelf.type !== 'shelf') {
-						return [];
-					}
-					const entries = shelf.entries.filter(fits);
-					return entries.length > 0 ? [{ ...shelf, entries, sample: entries.find((entry) => entry.part.art != null) ?? entries[0] ?? null }] : [];
+			: all.flatMap((group) => {
+					const shelves = group.shelves.flatMap((one): TAddTile[] => {
+						if (one.type !== 'shelf') {
+							return [];
+						}
+						const entries = one.entries.filter(fits);
+						return entries.length > 0 ? [{ ...one, entries, sample: entries.find((entry) => entry.part.art != null) ?? entries[0] ?? null }] : [];
+					});
+					return shelves.length > 0 ? [{ ...group, shelves }] : [];
 				});
 	}, [packs, wire, fits]);
 
-	const shelf = path[0] != null ? shelves.find((one) => one.key === path[0]) : undefined;
+	const drawnWith = React.useMemo(() => drawnWithShelf(packs), [packs]);
+	const shelf = path[0] === CABLES_AND_HOSES ? (drawnWith ?? undefined) : path[0] != null ? groups.flatMap((group) => group.shelves).find((one) => one.key === path[0]) : undefined;
 	const shelfEntries = shelf?.type === 'shelf' ? shelf.entries : [];
 	const family = path[1] != null ? tilesOf(shelfEntries).find((one) => one.key === path[1]) : undefined;
 
@@ -121,12 +126,11 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 		const recents = recentEntries(packs).filter(fits);
 		return [
 			...(recents.length > 0 ? [{ type: 'head' as const, key: 'recent', label: 'Recent' }, ...rowsOfTiles('recent', partTiles(recents))] : []),
-			...(recents.length > 0 ? [{ type: 'head' as const, key: 'all', label: 'All parts' }] : []),
-			...rowsOfTiles('shelves', shelves, false, true)
+			...groups.flatMap((group): TRow[] => [...(group.label != null ? [{ type: 'head' as const, key: `head:${group.label}`, label: group.label }] : []), ...rowsOfTiles(`group:${group.label ?? ''}`, group.shelves, false, true)])
 		];
 		// `shelfEntries` follows `shelf`
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- It's derived from `shelf` on each render
-	}, [isSearching, found, fits, family, shelf, packs, shelves]);
+	}, [isSearching, found, fits, family, shelf, packs, groups]);
 
 	const offsets = React.useMemo(() => {
 		const list: number[] = [];
@@ -141,6 +145,18 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 
 	const grid = React.useMemo(() => rows.flatMap((row) => (row.type === 'tiles' ? [row] : [])), [rows]);
 	const firstTile = grid[0]?.tiles[0] ?? null;
+
+	// A rating the checks already suggest for this project, by what its family calls that version. Words and numbers are the core's.
+	const analysis = useFeatureState(project.$analysis);
+	const suggested = React.useMemo(() => {
+		const byOption = new Map<string, string>();
+		for (const suggestion of analysis?.suggestions ?? []) {
+			if (!suggestion.isHandPicked && suggestion.value != null && suggestion.value.value != null) {
+				byOption.set(formatFactValue(suggestion.value.value, suggestion.value.unit), suggestion.summary);
+			}
+		}
+		return byOption;
+	}, [analysis]);
 
 	const listed = React.useMemo(() => {
 		const set = new Set<string>();
@@ -299,6 +315,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 
 	const showsEmpty = isSearching && !grid.length;
 	const title = family?.type === 'family' ? family.name : shelf?.type === 'shelf' ? shelf.label : null;
+	const note = isSearching ? null : family?.type === 'family' ? noteFor(family.entries[0] ?? null, family.name) : shelf?.type === 'shelf' ? noteFor(shelf.entries[0] ?? null, null) : null;
 	const first = Math.max(0, lowerBound(offsets, scrollTop) - OVERSCAN_ROWS);
 	const last = Math.min(rows.length, lowerBound(offsets, scrollTop + viewport) + OVERSCAN_ROWS);
 
@@ -381,6 +398,11 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 					</span>
 				</nav>
 			) : null}
+			{note != null ? (
+				<p className="text-ui text-ink-2 shrink-0 px-3 pb-1.5" data-testid="add-note">
+					{note}
+				</p>
+			) : null}
 			{fromKind != null && !isSearching && path.length === 0 ? (
 				<p className="text-ui text-ink-2 shrink-0 px-3 pb-1" data-testid="add-wire-note">
 					Only what connects to {fromKind} is listed.
@@ -415,6 +437,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 												isActive={tile.key === (active ?? (isSearching ? firstTile?.key : null))}
 												isInFamily={row.isInFamily}
 												isListed={tile.type === 'part' && listed.has(entryKey(tile.entry))}
+												suggestedBecause={row.isInFamily && tile.type === 'part' ? (suggested.get(catalogGroupOf(tile.entry.part)?.option ?? '') ?? null) : null}
 												key={tile.key}
 												onPress={(isGoingOn) => {
 													pressTile(tile, isGoingOn);
@@ -489,7 +512,7 @@ const TileDrawing: React.FC<{ entry: TCatalogEntry; isSmall: boolean }> = (props
 };
 
 const Tile: React.FC<TTileProps> = (props) => {
-	const { tile, isActive, isListed, isInFamily, canDrag, onPress } = props;
+	const { tile, isActive, isListed, isInFamily, canDrag, suggestedBecause, onPress } = props;
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const sample = tile.type === 'shelf' ? tile.sample : tile.type === 'family' ? (tile.entries[0] ?? null) : tile.entry;
@@ -518,11 +541,17 @@ const Tile: React.FC<TTileProps> = (props) => {
 				}
 			}}
 			role="button"
-			title={entry != null ? (entry.part.brand != null ? `${entry.part.brand} ${entry.part.name}` : entry.part.name) : undefined}
+			title={suggestedBecause ?? (entry != null ? (entry.part.brand != null ? `${entry.part.brand} ${entry.part.name}` : entry.part.name) : undefined)}
 		>
 			<div className={cn('grid shrink-0 place-items-center', isShelf ? 'h-[44px]' : 'h-[64px]')}>{sample != null ? <TileDrawing entry={sample} isSmall={isShelf} /> : null}</div>
 			<div className={cn('text-ink mt-1 leading-[15px]', isShelf ? 'text-label -mx-1 truncate text-center' : 'text-ui line-clamp-2')}>{name}</div>
-			{under != null ? <div className={cn('mono-tabular text-micro text-ink-2 mt-0.5 truncate', isShelf && 'text-center')}>{under}</div> : null}
+			{suggestedBecause != null ? (
+				<div className="text-micro text-accent-strong mt-0.5 truncate font-medium" data-testid="add-suggested">
+					Suggested here
+				</div>
+			) : under != null ? (
+				<div className={cn('mono-tabular text-micro text-ink-2 mt-0.5 truncate', isShelf && 'text-center')}>{under}</div>
+			) : null}
 			{isListed ? (
 				<span aria-label="On the parts list" className="text-ink-2 text-micro absolute top-1 left-1.5" title="On the parts list">
 					✓
@@ -553,5 +582,7 @@ interface TTileProps {
 	isListed: boolean;
 	isInFamily: boolean;
 	canDrag: boolean;
+	/** The core's words for why this version is the one it suggests for this project */
+	suggestedBecause: string | null;
 	onPress: (isGoingOn: boolean) => void;
 }

@@ -71,6 +71,14 @@ export type CanvasKind =
 /**  Anything wired or piped */
 "connections";
 
+/**  A group of categories in the add panel. Packs with the same group name share it, and the lowest `order` comes first. */
+export type CatalogGroup = {
+	name: string,
+	order: number,
+	/**  In the order they show */
+	categories: string[],
+};
+
 export type Celsius = number;
 
 /**  `met` never means safe: only that this one comparison held with the numbers known */
@@ -191,6 +199,8 @@ export type FactWording = {
 	isHidden?: boolean,
 	/**  How one row of a list or record reads, with its fields in braces: `{current} A at {voltage} V` */
 	item?: string | null,
+	/**  A person can state this one on the part, in this unit, when it's unknown: `A` */
+	statedIn?: string | null,
 };
 
 /**  One problem a check found, or one thing it couldn't verify */
@@ -419,6 +429,16 @@ export type Note = {
 
 export type NoteId = string;
 
+/**  What a person's own part can be, in their words: a part of this pack with its ports and facts to start from */
+export type OwnPartStart = {
+	/**  The part's ID */
+	part: string,
+	/**  What it is, such as `DC load` */
+	label: string,
+	/**  What it connects with, such as `+ and −` */
+	connects: string,
+};
+
 /**  A pack after validation. This is what crosses the boundary into `analyze`. */
 export type Pack = {
 	manifest: PackManifest,
@@ -442,6 +462,12 @@ export type Pack = {
 	searchWords?: { [key in string]: string[] },
 	/**  Behaviours that something only passes through, which have nothing to switch */
 	passiveBehaviours?: string[],
+	/**  How the add panel gathers categories, in an order that follows how a person thinks of the system */
+	catalogGroups?: CatalogGroup[],
+	/**  One quiet line of what's typical, by the name of a family of versions or a category */
+	catalogNotes?: { [key in string]: string },
+	/**  Parts a person can start their own from when what they want isn't in the catalog */
+	ownPartStarts?: OwnPartStart[],
 };
 
 export type PackFile = {

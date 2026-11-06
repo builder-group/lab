@@ -39,6 +39,37 @@ pub struct Pack {
     /// Behaviours that something only passes through, which have nothing to switch
     #[serde(default)]
     pub passive_behaviours: Vec<String>,
+    /// How the add panel gathers categories, in an order that follows how a person thinks of the system
+    #[serde(default)]
+    pub catalog_groups: Vec<CatalogGroup>,
+    /// One quiet line of what's typical, by the name of a family of versions or a category
+    #[serde(default)]
+    pub catalog_notes: BTreeMap<String, String>,
+    /// Parts a person can start their own from when what they want isn't in the catalog
+    #[serde(default)]
+    pub own_part_starts: Vec<OwnPartStart>,
+}
+
+/// A group of categories in the add panel. Packs with the same group name share it, and the lowest `order` comes first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct CatalogGroup {
+    pub name: String,
+    pub order: u32,
+    /// In the order they show
+    pub categories: Vec<String>,
+}
+
+/// What a person's own part can be, in their words: a part of this pack with its ports and facts to start from
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnPartStart {
+    /// The part's ID
+    pub part: String,
+    /// What it is, such as `DC load`
+    pub label: String,
+    /// What it connects with, such as `+ and −`
+    pub connects: String,
 }
 
 /// How one fact reads. A fact with none reads as its own name in words.
@@ -60,6 +91,9 @@ pub struct FactWording {
     /// How one row of a list or record reads, with its fields in braces: `{current} A at {voltage} V`
     #[serde(default)]
     pub item: Option<String>,
+    /// A person can state this one on the part, in this unit, when it's unknown: `A`
+    #[serde(default)]
+    pub stated_in: Option<String>,
 }
 
 /// `pack.json`
@@ -96,6 +130,15 @@ pub struct PortKindsFile {
     /// Behaviours that something only passes through, which have nothing to switch
     #[serde(default)]
     pub passive_behaviours: Vec<String>,
+    /// How the add panel gathers categories, in an order that follows how a person thinks of the system
+    #[serde(default)]
+    pub catalog_groups: Vec<CatalogGroup>,
+    /// One quiet line of what's typical, by the name of a family of versions or a category
+    #[serde(default)]
+    pub catalog_notes: BTreeMap<String, String>,
+    /// Parts a person can start their own from when what they want isn't in the catalog
+    #[serde(default)]
+    pub own_part_starts: Vec<OwnPartStart>,
 }
 
 /// A family of connections, such as a communication bus or a diesel line
