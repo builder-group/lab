@@ -11,7 +11,23 @@
 		}
 	],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 17.5,
+			"unit": "mm",
+			"source": "ABB-S201"
+		},
+		"height": {
+			"value": 88,
+			"unit": "mm",
+			"source": "ABB-S201"
+		},
+		"depth": {
+			"value": 69,
+			"unit": "mm",
+			"source": "ABB-S201"
+		}
+	},
 	"art": "art/din-mcb-1p.svg",
 	"image": null,
 	"referenceImage": null,
@@ -131,7 +147,7 @@
 	"priceHistory": [],
 	"sources": {
 		"ABB-S201": {
-			"title": "S201-C16 technical data sheet, third-party copy, ABB, hosted by Distrelec",
+			"title": "S201-C16 technical data sheet, third-party copy, ABB, hosted by Distrelec. One case across the S201 series.",
 			"link": "https://media.distrelec.com/Web/Downloads/_t/ds/2CDS251001R0164_eng_tds.pdf",
 			"date": "2026-11-05",
 			"access": "public"

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 71.44 71.44">
+	<g id="body">
+		<path d="M14 0H20Q25 0 29 3.6Q35.7 7 42.4 3.6Q46.4 0 51.4 0H57.4Q71.44 0 71.44 14V20Q71.44 25 67.8 29Q64.4 35.7 67.8 42.4Q71.44 46.4 71.44 51.4V57.4Q71.44 71.44 57.4 71.44H51.4Q46.4 71.44 42.4 67.8Q35.7 64.4 29 67.8Q25 71.44 20 71.44H14Q0 71.44 0 57.4V51.4Q0 46.4 3.6 42.4Q7 35.7 3.6 29Q0 25 0 20V14Q0 0 14 0Z" fill="#841D18"/>
+		<path d="M14 .8H20Q24.8 .8 28.6 4.2Q35.7 7.8 42.8 4.2Q46.6 .8 51.4 .8H57.4Q70.6 .8 70.6 14V20Q70.6 24.8 67.2 28.6Q63.6 35.7 67.2 42.8Q70.6 46.6 70.6 51.4V57.4Q70.6 70.4 57.4 70.4H51.4Q46.6 70.4 42.8 67Q35.7 63.4 28.6 67Q24.8 70.4 20 70.4H14Q.8 70.4 .8 57.4V51.4Q.8 46.6 4.2 42.8Q7.8 35.7 4.2 28.6Q.8 24.8 .8 20V14Q.8 .8 14 .8Z" fill="#D6352B"/>
+		<circle cx="9.2" cy="9.2" r="4.6" fill="#A92720"/>
+		<circle cx="9.2" cy="9.2" r="3" fill="#4A4A47"/>
+		<circle cx="9.2" cy="9.2" r="1.6" fill="#232322"/>
+		<circle cx="62.24" cy="9.2" r="4.6" fill="#A92720"/>
+		<circle cx="62.24" cy="9.2" r="3" fill="#4A4A47"/>
+		<circle cx="62.24" cy="9.2" r="1.6" fill="#232322"/>
+		<circle cx="9.2" cy="62.24" r="4.6" fill="#A92720"/>
+		<circle cx="9.2" cy="62.24" r="3" fill="#4A4A47"/>
+		<circle cx="9.2" cy="62.24" r="1.6" fill="#232322"/>
+		<circle cx="62.24" cy="62.24" r="4.6" fill="#A92720"/>
+		<circle cx="62.24" cy="62.24" r="3" fill="#4A4A47"/>
+		<circle cx="62.24" cy="62.24" r="1.6" fill="#232322"/>
+	</g>
+	<g id="dial">
+		<circle cx="35.72" cy="35.72" r="29.5" fill="#A92720"/>
+		<circle cx="35.72" cy="35.72" r="28.8" fill="#E4E2DC"/>
+		<circle cx="35.72" cy="35.72" r="28.2" fill="#F4F2EC"/>
+		<circle cx="35.72" cy="35.72" r="21.5" fill="#CFCDC6"/>
+	</g>
+	<g id="knob">
+		<circle cx="35.72" cy="35.72" r="21" fill="#A92720"/>
+		<circle cx="35.72" cy="35.72" r="20.2" fill="#D6352B"/>
+		<path d="M20.72 25.72A17.8 17.8 0 0 1 39.72 18.22" fill="none" stroke="#E86A5D" stroke-width="1.5" stroke-linecap="round"/>
+		<path d="M28.22 16.72H43.22L44.22 54.72H27.22Z" fill="#A92720"/>
+		<path d="M29.12 16.72H42.32L43.12 54.22H28.32Z" fill="#E24B3F"/>
+		<rect x="34.12" y="18.72" width="3.2" height="12" rx="1.6" fill="#F7F7F5"/>
+		<circle cx="35.72" cy="43.72" r="2.5" fill="#A92720"/>
+		<circle cx="35.72" cy="43.72" r="1.6" fill="#E86A5D"/>
+	</g>
+	<g id="detail">
+		<line x1="13.64" y1="22.97" x2="12.34" y2="22.22" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<line x1="16.47" y1="18.99" x2="15.34" y2="18.01" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<line x1="20.02" y1="15.63" x2="19.1" y2="14.44" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<line x1="24.14" y1="13" x2="23.46" y2="11.66" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<line x1="28.69" y1="11.21" x2="28.28" y2="9.77" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<line x1="33.5" y1="10.32" x2="33.37" y2="8.82" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<line x1="38.39" y1="10.36" x2="38.54" y2="8.87" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<line x1="43.18" y1="11.33" x2="43.61" y2="9.9" stroke="#83827C" stroke-width="0.6" stroke-linecap="round"/>
+		<rect x="10.72" y="55.22" width="8" height="0.9" rx="0.45" fill="#83827C"/>
+		<rect x="52.72" y="55.22" width="8" height="0.9" rx="0.45" fill="#83827C"/>
+		<rect x="31.72" y="8" width="8" height="0.9" rx="0.45" fill="#83827C"/>
+	</g>
+</svg>
