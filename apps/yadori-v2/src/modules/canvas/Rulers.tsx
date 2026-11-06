@@ -1,16 +1,19 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { UNFOLD } from '@/modules/shell';
 import { niceStep, type TCamera } from './camera';
 import { useCanvasCx } from './CanvasProvider';
 
 const SIZE = 18;
 
-/** Millimetre rulers along the top and left, drawn to two small canvases so they cost almost nothing while panning */
+/** Millimetre rulers along the top and left, from the first part, drawn to two small canvases so they cost almost nothing while panning */
 export const Rulers: React.FC = () => {
 	const cx = useCanvasCx();
 	const isShown = useFeatureState(cx.$isRulersShown);
+	// On an empty project there's nothing to measure
+	const unfolded = useFeatureState(cx.shell.$unfolded);
 
-	return isShown ? <ShownRulers /> : null;
+	return isShown && unfolded > UNFOLD.empty ? <ShownRulers /> : null;
 };
 
 const ShownRulers: React.FC = () => {
@@ -47,7 +50,7 @@ const ShownRulers: React.FC = () => {
 		draw();
 		const stop = cx.$camera.listen(schedule);
 		const observer = new MutationObserver(schedule);
-		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-scheme'] });
+		observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-scheme'] });
 		return () => {
 			stop();
 			observer.disconnect();

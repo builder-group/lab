@@ -1,17 +1,12 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
-import { IconFrame, IconHand, IconNote, IconPlus, IconSelect, UNFOLD, useShellCx } from '@/modules/shell';
+import { IconFrame, IconHand, IconNote, IconPlus, IconSelect, UNFOLD } from '@/modules/shell';
 import type { TTool } from './CanvasCx';
 import { useCanvasCx } from './CanvasProvider';
-import { RailRolls } from './RollTray';
 
 /** Between the sidebar and the canvas, so tools stay beside the thing they act on */
 export const ToolRail: React.FC = () => {
-	const shell = useShellCx();
-	const appearance = useFeatureState(shell.$appearance);
-	const hasAddPanel = appearance.adding === 'panel';
-
 	return (
 		<nav
 			aria-label="Tools"
@@ -19,12 +14,11 @@ export const ToolRail: React.FC = () => {
 			data-testid="tool-rail"
 			style={{ width: 'var(--size-rail)' }}
 		>
-			{hasAddPanel ? <AddButton /> : null}
+			<AddButton />
 			<ToolButton icon={<IconSelect size={18} />} label="Select" shortcut="V" tool="select" />
 			<ToolButton icon={<IconHand size={18} />} label="Hand" shortcut="H" tool="hand" />
 			<ToolButton icon={<IconFrame size={18} />} label="Frame" shortcut="F" tool="frame" />
 			<ToolButton icon={<IconNote size={18} />} label="Note" shortcut="T" tool="note" />
-			{!hasAddPanel && appearance.rolls === 'rail' ? <RailRolls /> : null}
 		</nav>
 	);
 };
@@ -62,7 +56,7 @@ const ToolButton: React.FC<{ tool: TTool; label: string; shortcut: string; icon:
 	const current = useFeatureState(cx.$tool);
 	const heldMaterial = useFeatureState(cx.$heldMaterial);
 	// Before there's anything to act on, tools keep quiet so the one way to start stands out
-	const isQuiet = useFeatureState(cx.shell.$stage) === UNFOLD.empty;
+	const isQuiet = useFeatureState(cx.shell.$unfolded) === UNFOLD.empty;
 	const isSelected = current === tool && heldMaterial === undefined && !isQuiet;
 
 	return (

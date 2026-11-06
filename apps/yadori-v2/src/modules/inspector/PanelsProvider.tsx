@@ -1,12 +1,10 @@
 import React from 'react';
-import type { CatalogCx } from '@/modules/catalog/CatalogCx';
 import type { GuideCx } from '@/modules/guide/GuideCx';
 import type { PartsListCx } from '@/modules/parts/PartsListCx';
 import type { TCanvasApi } from './canvas-api';
 
 export interface TPanels {
 	canvas: TCanvasApi;
-	catalog: CatalogCx;
 	guide: GuideCx;
 	partsList: PartsListCx;
 }

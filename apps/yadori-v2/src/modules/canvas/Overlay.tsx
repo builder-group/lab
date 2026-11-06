@@ -61,7 +61,7 @@ const LIGHT_OUTLINE = 5;
 const MANY_LINES = 60;
 
 /**
- * A part's selection: a thin core stroke on a thin casing of the opposite lightness. The two differ by 9:1 in every theme, so
+ * A part's selection: a thin core stroke on a thin casing of the opposite lightness. The two differ by 9:1 in light and in dark, so
  * whatever colour lies under the ring, brass included, one of them stands 3:1 off it. One of several is a single hairline.
  */
 const Ring: React.FC<{ box: TBox; isLight?: boolean }> = (props) => {
@@ -202,8 +202,7 @@ const UndecidedMarks: React.FC = () => {
 	const zoom = useFeatureState(cx.$zoom);
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
-	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
-	if (!hasAddPanel || scene == null || zoom < FLOW_MARK_ZOOM || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
+	if (scene == null || zoom < FLOW_MARK_ZOOM || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
 		return null;
 	}
 
@@ -540,7 +539,6 @@ const ConnectLine: React.FC = () => {
 	const cx = useCanvasCx();
 	const connect = useFeatureState(cx.$connect);
 	const zoom = useFeatureState(cx.$zoom);
-	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 	const scene = cx.scene;
 	if (connect == null || scene == null) {
 		return null;
@@ -549,7 +547,6 @@ const ConnectLine: React.FC = () => {
 	const look = port != null ? portLook(port.port, scene.kinds.get(port.port.kind)) : null;
 	const color = connect.roll?.materialId != null ? connect.roll.look.color : (look?.color ?? 'var(--kind-neutral-mid)');
 	const isUndecided = connect.roll?.materialId == null;
-	const isDotted = isUndecided && !hasAddPanel;
 
 	return (
 		<path
@@ -557,10 +554,8 @@ const ConnectLine: React.FC = () => {
 			data-testid="connect-line"
 			fill="none"
 			stroke={color}
-			strokeDasharray={isDotted ? '0.01 5' : undefined}
-			strokeLinecap={isDotted ? 'round' : undefined}
 			strokeLinejoin="round"
-			strokeWidth={isDotted ? 1.75 : isUndecided ? 1.5 : 2}
+			strokeWidth={isUndecided ? 1.5 : 2}
 		/>
 	);
 };
@@ -605,9 +600,8 @@ const Ports: React.FC = () => {
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
 	const pointer = useFeatureState(cx.$pointer);
-	const stage = useFeatureState(cx.shell.$stage);
+	const unfolded = useFeatureState(cx.shell.$unfolded);
 	const selection = useFeatureState(cx.$selection);
-	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 	useFeatureState(cx.$viewport);
 	if (scene == null || (gesture != null && connect == null)) {
 		return null;
@@ -617,9 +611,9 @@ const Ports: React.FC = () => {
 	const showsAll = connect != null || isHolding;
 	const hoveredId = hover?.kind === 'port' ? hover.placementId : hover?.kind === 'placement' ? hover.id : null;
 	// Until a project's first connection, ports are out where they can be found
-	const showsFirstPorts = stage === UNFOLD.part && gesture == null;
+	const showsFirstPorts = unfolded === UNFOLD.part && gesture == null;
 	// After that, on what's selected and on a part with nothing on it yet, which is what's waiting to be wired
-	const isWaiting = (item: TScene['placements'][number]): boolean => hasAddPanel && (selection.some((ref) => ref.kind === 'placement' && ref.id === item.id) || !item.shape.ports.some((port) => scene.connectedPorts.has(`${item.id}:${port.port.id}`)));
+	const isWaiting = (item: TScene['placements'][number]): boolean => selection.some((ref) => ref.kind === 'placement' && ref.id === item.id) || !item.shape.ports.some((port) => scene.connectedPorts.has(`${item.id}:${port.port.id}`));
 	const items = showsAll || showsFirstPorts ? scene.placements : scene.placements.filter((item) => item.id === hoveredId || isWaiting(item));
 	if (items.length === 0) {
 		return null;

@@ -6,10 +6,8 @@ import type { TRightPanel } from './ShellCx';
  * `useCanvasCx`. Fill them in `src/routes/index.tsx`.
  */
 export interface TShellSlots {
-	/** The sidebar's Parts tab: Not placed, Placed and List only */
+	/** The sidebar: cables and hoses, Not placed, Placed and List only */
 	partsPanel: React.ComponentType;
-	/** The sidebar's Catalog tab */
-	catalogPanel: React.ComponentType;
 	/** The parts list table, when the `Parts list` tab is chosen in the title bar */
 	partsList: React.ComponentType;
 	/** The canvas with its tool rail, for the canvas in the current view */

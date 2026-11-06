@@ -24,7 +24,6 @@ export const LabelsLayer: React.FC = () => {
 	const shell = useShellCx();
 	const scene = useFeatureState(cx.$scene);
 	const isSimulating = useFeatureState(shell.$isSimulating);
-	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
 	const layout = useBoardLayout();
 
 	return (
@@ -51,7 +50,7 @@ export const LabelsLayer: React.FC = () => {
 			<NewNote />
 			{!isSimulating ? <Pins layout={layout} /> : null}
 			{!isSimulating ? <RunTags sizes={layout.sizes} /> : null}
-			{!isSimulating ? hasAddPanel ? <MaterialChip /> : <SuggestionChip /> : null}
+			{!isSimulating ? <MaterialChip /> : null}
 			<HoverTip layout={layout} />
 			<Refusal />
 		</div>
@@ -143,9 +142,8 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 		// Rings stepped out above the part take its name's place, so the name stands above them
 		const isLifted = isHovered && name != null && name.dy < 0 && portLayout(shape, placement.rotation, zoom).isStepped;
 		// At rest a part says its name, and its price when it's being looked at
-		const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 		const isSelected = useFeatureState(cx.$selection).some((ref) => ref.kind === 'placement' && ref.id === item.id);
-		const showsPrice = !hasAddPanel || isHovered || isSelected;
+		const showsPrice = isHovered || isSelected;
 
 		return (
 			<div className="absolute top-0 left-0" ref={ref}>
@@ -736,43 +734,6 @@ const RunTags: React.FC<{ sizes: TRunSize[] }> = (props) => {
 				);
 			})}
 		</>
-	);
-};
-
-/** Right after a connection is drawn, or when one is selected: what the app suggests for it, one press from accepted */
-const SuggestionChip: React.FC = () => {
-	const cx = useCanvasCx();
-	const selection = useFeatureState(cx.$selection);
-	const scene = useFeatureState(cx.$scene);
-	const zoom = useFeatureState(cx.$zoom);
-	const gesture = useFeatureState(cx.$gesture);
-	const analysis = useFeatureState(cx.project.$analysis);
-	const [only] = selection;
-	const run = only?.kind === 'run' && selection.length === 1 ? scene?.runById.get(only.id) : null;
-	if (run == null || run.run.materialId != null || gesture != null) {
-		return null;
-	}
-	const fix = analysis?.suggestions.find((one) => one.runId === run.id && one.fix?.commands.some((command) => command.name === 'run.setMaterial'))?.fix;
-	if (fix == null) {
-		return null;
-	}
-	const spot = pointAlong(run.drawn, routeLength(run.drawn) * 0.75);
-
-	return (
-		<button
-			className="bg-accent text-on-accent shadow-float text-label pointer-events-auto absolute top-0 left-0 h-[22px] rounded-full px-2.5 font-medium whitespace-nowrap"
-			data-testid="suggestion-chip"
-			onClick={() => {
-				cx.project.runAll(fix.commands);
-			}}
-			onPointerDown={(event) => {
-				event.stopPropagation();
-			}}
-			style={{ transform: `translate(${spot.x * zoom}px, ${spot.y * zoom}px) translate(-50%, -50%)` }}
-			type="button"
-		>
-			{fix.label}
-		</button>
 	);
 };
 

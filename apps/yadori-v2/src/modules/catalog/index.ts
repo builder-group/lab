@@ -1,2 +1,1 @@
-export * from './CatalogCx';
-export * from './CatalogPanel';
+export * from './catalog-search';

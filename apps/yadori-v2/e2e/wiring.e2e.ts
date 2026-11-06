@@ -293,7 +293,7 @@ test.describe('roll numbers', () => {
 		}, materialId);
 	}
 
-	test('should say the same in the tray, the panel and the plan, on a material sold in two sizes', async ({ page }) => {
+	test('should say the same in the sidebar, the panel and the plan, on a material sold in two sizes', async ({ page }) => {
 		const canvas = await open(page);
 		await placeFromCatalog(page, []);
 		await page.evaluate(() => {
@@ -319,7 +319,7 @@ test.describe('roll numbers', () => {
 		await page.keyboard.press('Escape');
 	});
 
-	test('should say on the run-out card what the tray said, and what the plan then holds', async ({ page }) => {
+	test('should say on the run-out card what the sidebar said, and what the plan then holds', async ({ page }) => {
 		const canvas = await open(page, [
 			{ id: 'bat', part: 'battery', x: 100, y: 300 },
 			{ id: 'near', part: 'lamp', x: 1500, y: 100 },

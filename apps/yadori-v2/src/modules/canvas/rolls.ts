@@ -56,7 +56,7 @@ export function planRolls(demands: number[], lengths: number[]): TPlannedRoll[] 
 	return rolls.map((roll) => ({ ...roll, length: lengths.filter((length) => length + LENGTH_TOLERANCE >= roll.used).reduce((least, length) => Math.min(least, length), longest) }));
 }
 
-/** What the tray, the panel and the cards all read: the most left, on which size of roll */
+/** What the sidebar, the panel and the cards all read: the most left, on which size of roll */
 export function rollStanding(definition: TCore.PartDefinition, plan: TCore.RollPlan | undefined): { lengths: number[]; left: number | null; rollLength: number | null; rollCount: number; isEstimate: boolean } {
 	const lengths = definition.material?.rollLengths ?? [];
 	const rolls = plan?.rolls ?? [];

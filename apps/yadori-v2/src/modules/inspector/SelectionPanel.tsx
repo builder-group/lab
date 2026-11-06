@@ -326,8 +326,6 @@ const FoldedFacts: React.FC<{ children: React.ReactNode }> = (props) => {
 
 const PartSelected: React.FC<{ placementId: string }> = (props) => {
 	const { placementId } = props;
-	const shell = useShellCx();
-	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const analysis = useFeatureState(project.$analysis);
@@ -357,7 +355,6 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 					height={92}
 				/>
 			</div>
-			{hasAddPanel ? null : <ArrangeSection refs={[{ kind: 'placement', id: placementId }]} />}
 			<ThingFindings findings={findings} />
 			<NothingToConnect partId={placement.partId} definition={definition} />
 			<StatedFacts partId={placement.partId} definition={definition} />
@@ -366,7 +363,7 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 					<SuggestionRow suggestion={suggestion} />
 				</PanelSection>
 			))}
-			{hasAddPanel ? <ArrangeSection refs={[{ kind: 'placement', id: placementId }]} /> : null}
+			<ArrangeSection refs={[{ kind: 'placement', id: placementId }]} />
 			<PanelSection>
 				<PartPurchase partId={placement.partId} />
 				<div className="mt-2">
@@ -382,25 +379,14 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 				</PanelSection>
 			) : null}
 			{hasFacts(definition, packs) ? (
-				hasAddPanel ? (
-					<FoldedFacts>
-						<FactsTable
-							definition={definition}
-							limit={6}
-							partId={placement.partId}
-							showsSources={false}
-						/>
-					</FoldedFacts>
-				) : (
-					<PanelSection title="Facts">
-						<FactsTable
-							definition={definition}
-							limit={6}
-							partId={placement.partId}
-							showsSources={false}
-						/>
-					</PanelSection>
-				)
+				<FoldedFacts>
+					<FactsTable
+						definition={definition}
+						limit={6}
+						partId={placement.partId}
+						showsSources={false}
+					/>
+				</FoldedFacts>
 			) : null}
 			<PortsList definition={definition} />
 			<PlacementLabel placementId={placementId} />
@@ -1340,7 +1326,6 @@ const NumberField: React.FC<{ label: string; value: number; onCommit: (value: nu
 const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 	const { refs } = props;
 	const project = useProjectCx();
-	const shell = useShellCx();
 	const document = useFeatureState(project.$document);
 	const findings = useThingFindings(
 		refs.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])),
@@ -1353,7 +1338,6 @@ const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 	const onlyGroupId = groupIds.size === 1 ? [...groupIds][0] : null;
 	const group = onlyGroupId != null ? document.groups[onlyGroupId] : null;
 
-	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
 	const runIds = refs.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : []));
 	const materials = new Set(runIds.map((id) => document.runs[id]?.materialId ?? null));
 	const commonMaterial = materials.size === 1 ? [...materials][0] : null;
@@ -1385,7 +1369,7 @@ const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 					{[...counts.entries()].map(([label, count]) => `${String(count)} ${count === 1 ? label : `${label}s`}`).join(', ')}
 				</div>
 			</div>
-			{hasAddPanel && runIds.length > 1 ? (
+			{runIds.length > 1 ? (
 				<PanelSection>
 					<MaterialChooser
 						label={commonMaterial != null ? (document.parts[commonMaterial]?.definition.name ?? undefined) : undefined}

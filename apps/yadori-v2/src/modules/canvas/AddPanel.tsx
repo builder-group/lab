@@ -1,18 +1,18 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
-import { AddPlainBox, AskAgent } from '@/modules/catalog/CatalogPanel';
 import { catalogGroupOf, keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/catalog-search';
 import { formatFactValue } from '@/modules/inspector/format';
 import { PartThumb } from '@/modules/parts/PartThumb';
-import { TextButton } from '@/modules/inspector/kit';
+import { CopyButton, TextButton } from '@/modules/inspector/kit';
+import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { originOf, ownPartStarts, portKindsOf, useProjectCx } from '@/modules/project';
 import { IconPlus, useShellCx } from '@/modules/shell';
 import { addGroups, CABLES_AND_HOSES, connectsTo, drawnWithShelf, entryKey, kindName, noteFor, partTiles, recentEntries, tileName, tilesOf, type TAddGroup, type TAddTile } from './add-parts';
 import type { TAddOrigin } from './AddCx';
 import { useCanvasCx } from './CanvasProvider';
 import { materialLook } from './looks';
-import { RollDisc } from './RollTray';
+import { RollDisc } from './Roll';
 import type { TRoll } from './rolls';
 import { portOf } from './scene';
 
@@ -518,6 +518,58 @@ const NotInCatalog: React.FC<{ query: string; isOnWire: boolean; fits: (entry: T
 			) : null}
 			{!isAsking && !isOnWire ? <AddPlainBox query={query} /> : null}
 		</div>
+	);
+};
+
+/** The exact words to give an agent, or a plain box for now */
+const AskAgent: React.FC<{ query: string }> = (props) => {
+	const { query } = props;
+	const shell = useShellCx();
+	const isConnected = useFeatureState(shell.$isAgentConnected);
+	const prompt = `Add ${query} to my Yadori catalog: [paste product link]`;
+
+	return (
+		<div
+			className="flex flex-col gap-2.5 px-3 py-2"
+			data-testid="catalog-empty"
+		>
+			<p className="text-body text-ink">Not in the Catalog yet. Your agent can add it from a product link.</p>
+			<pre
+				className="bg-control border-line mono-tabular text-ui text-ink rounded-md border p-2 break-words whitespace-pre-wrap"
+				data-testid="catalog-prompt"
+			>
+				{prompt}
+			</pre>
+			<div className="flex items-center gap-2">
+				<CopyButton text={prompt} />
+				<span className="text-ui text-ink-2 flex items-center gap-1.5">
+					<span className={cn('inline-block size-[7px] rounded-full', isConnected ? 'bg-ok' : 'border-ink-3 border')} />
+					{isConnected ? 'Agent connected' : 'No agent connected'}
+				</span>
+			</div>
+			<p className="text-ui text-ink-2">It reads the page and datasheet, draws the part from a photo and the real size, and leaves anything unconfirmed as unknown.</p>
+			<AddPlainBox query={query} />
+		</div>
+	);
+};
+
+/** A part with nothing to connect with, on the parts list only */
+const AddPlainBox: React.FC<{ query: string }> = (props) => {
+	const { query } = props;
+	const cx = useCanvasCx();
+	const { partsList } = usePanels();
+
+	return (
+		<TextButton
+			className="self-start"
+			data-testid="catalog-add-by-hand"
+			onClick={() => {
+				partsList.addTyped(query, 'needed', null);
+				cx.add.close();
+			}}
+		>
+			Add “{query}” as a plain box
+		</TextButton>
 	);
 };
 

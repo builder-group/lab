@@ -16,7 +16,7 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 | --- | --- | --- |
 | A Proof | Quiet tool grey, white canvas, rulers, flat parts | Chosen |
 | B Toybox | Stickers, hard shadows, fat lines, big rolls | Fun, but loud over hundreds of parts and far from the Paper look. Its rolls and motion carry over into A. |
-| C Night bench | Dark, mono, thin lines, numbers on every part | Reads as an expert instrument and hides the drawings. Dark now comes from the same token names, in every theme. |
+| C Night bench | Dark, mono, thin lines, numbers on every part | Reads as an expert instrument and hides the drawings. Dark now comes from the same token names. |
 
 ## Principles
 
@@ -31,7 +31,7 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 
 ### Colour
 
-Values for the default theme, Native Mac, in light. See [Themes](#themes) for the other two and for dark.
+Values in light. See [Light and dark](#light-and-dark) for dark.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -50,25 +50,19 @@ Values for the default theme, Native Mac, in light. See [Themes](#themes) for th
 | `--color-warning` | `#B25000` | Warning square |
 | `--color-ok` | `#248A3D` | Only the agent-connected dot. Never a safety verdict. |
 
-Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. Part drawings, severity, guides and connection kinds are the same in every theme, and change only between light and dark. In dark a drawing's colours below mid grey lift, the darkest most, so a black housing stays at least 2:1 off the canvas and keeps its edge. In light a drawing shows its true colours.
+Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. In dark a drawing's colours below mid grey lift, the darkest most, so a black housing stays at least 2:1 off the canvas and keeps its edge. In light a drawing shows its true colours.
 
-**Selection on any colour.** Selecting never hides what's being looked at. A selected part has a thin ring standing 2 px off it, a core stroke on a casing. Yellow alone can't work: on the brass of a stud or fitting it is about 1.3:1. The core and casing differ by at least 9:1 in every theme, so whatever lies under them, one of the two stands at least 3:1 off it. A square or round handle on a selection uses the same two colours.
+**Selection on any colour.** Selecting never hides what's being looked at. A selected part has a thin ring standing 2 px off it, a core stroke on a casing. Yellow alone can't work: on the brass of a stud or fitting it is about 1.3:1. The core and casing differ by at least 9:1 in light and in dark, so whatever lies under them, one of the two stands at least 3:1 off it. A square or round handle on a selection uses the same two colours.
 
 A selected connection stays its own colour. A hairline in the strong accent runs along each side of it, a pixel off, with the canvas colour between, so it can be told from what's around it on any colour.
 
 Several things selected are one thing with a hairline for each of them: a one pixel line in the strong accent around a part, a soft tint under a connection, and one outline around them all. A group has that one outline alone, not a mark on every member.
 
-### Themes
+### Light and dark
 
-Three themes, each in light and dark, set on the root as `data-theme` and `data-scheme`. Native Mac is the default. A development-only switch at the foot of the sidebar, marked `Dev`, offers them for the owner to judge, and a release build shows none of it. The same switch holds [how parts are added](#adding-parts-a-trial), which is also in Cmd+K in development and in the address as `?adding=tray`.
+Grey materials and the system colours of macOS, like Photos and Finder, in light and dark. It follows the system, set on the root as `data-scheme`. The accent is yellow, `#FFCC00` and `#FFD60A` in dark, and a selected row in dark is neutral grey, as yellow over dark grey turns olive. Selection is yellow on near-black.
 
-| Theme | Character | Accent | Selection, light / dark |
-| --- | --- | --- | --- |
-| Native Mac | Grey materials and the system colours of macOS, like Photos and Finder | Yellow `#FFCC00`, `#FFD60A` in dark. A selected row in dark is neutral grey, as yellow over dark grey turns olive. | Yellow on near-black |
-| Grounded natural | Limestone canvas, lichen sidebar, forest black in dark | Moss `#56702F`, `#A9C46C` in dark | Pale moss on dark moss |
-| Neutral quiet | True greys, with colour only for what means something | Ink | An outline: white between two ink lines, and the reverse in dark |
-
-Text meets AA on every surface it sits on, and wires, ports, check marks, the dashed box and focus rings meet 3:1, in all six. `theme-contrast.test.ts` holds them to it and fails on a colour written anywhere but the tokens. Two things stay under 3:1 on purpose: hairlines and frame outlines, which are structure and carry a label where they mean something, and a mark on something that only follows from a fault, which is quiet at 40% so the fault's own mark stands out.
+Text meets AA on every surface it sits on, and wires, ports, check marks, the dashed box and focus rings meet 3:1, in both. `contrast.test.ts` holds them to it and fails on a colour written anywhere but the tokens. Two things stay under 3:1 on purpose: hairlines and frame outlines, which are structure and carry a label where they mean something, and a mark on something that only follows from a fault, which is quiet at 40% so the fault's own mark stands out.
 
 ### Connection kinds come from packs
 
@@ -338,7 +332,7 @@ A connection ending on a part doesn't take a press from that part's body either.
 - the roll spins and unspools, one turn for every 200 mm of drawn length,
 - the line grows from the roll in the material's real width,
 - the chip beside the cursor shows drawn length and what is left, and its numbers tick,
-- the ring on the rail empties in step.
+- the spool in the sidebar empties in step.
 
 On reaching a port the line snaps within 12 px and settles with a small overshoot of 1.5 px over 220 ms. Roll-out stays active for the next connection until Esc.
 
@@ -369,7 +363,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 | Drag starts on a port | Others dim in 90 ms, compatible stay lit |
 | Snap to a port | Halo of the kind's tint, settle, optional tick, off by default and set in the shortcuts list |
 | Roll draws | Roll spins, length ticks, ring empties |
-| Roll runs out | The ring empties fully, a fresh roll drops into the rail with a 420 ms landing, the Parts panel row highlights, and a popover explains why. Undo is one step. |
+| Roll runs out | The ring empties fully, the row in the sidebar lands afresh over 420 ms and highlights, and a popover explains why. Undo is one step. |
 | Part lands | 220 ms settle, row moves from Not placed to Placed |
 | Fuse splices | The gap closes around the fuse |
 | Suggestion accepted | The line changes to the material's width and colour in 180 ms |
@@ -389,17 +383,13 @@ No wizard, no tour, no checklist. **A control shows when it can do something now
 | When | What shows |
 | --- | --- |
 | A new project | The canvas, `+`, `Add a part` in the middle, `Start from an example`, and the name. Tools, zoom and `?` stay quiet. |
-| First part | The sidebar slides in and what's drawn stays where it is on screen. The right column, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. After the first connection, ports stay out on what's selected and on any part with nothing on it yet, which is what's waiting to be wired. |
+| First part | The sidebar slides in and what's drawn stays where it is on screen. The right column, the rulers, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. After the first connection, ports stay out on what's selected and on any part with nothing on it yet, which is what's waiting to be wired. |
 | First connection | The material chip and Checks. |
 | A network with a supply | Simulate. |
 
-Controls fade in over `--duration-base` in places held for them, so nothing shifts, and they stay for that project. A project that opens with something in it shows everything at once. Rulers are off by default, on `Option+R` and in Cmd+K, as the scale bar keeps real size in view.
+Controls fade in over `--duration-base` in places held for them, so nothing shifts, and they stay for that project. A project that opens with something in it shows everything at once. Rulers come with the first part, and `Option+R` or Cmd+K hides them.
 
 Information follows the same rule. On the canvas a part says its name, and a price only on hover or selection. A part's panel says what it is and what's wrong with it first, with facts one press away.
-
-### Adding parts: a trial
-
-A development switch keeps the other way of adding until they've been compared. With it on `Tray`, the sidebar has a Catalog tab and the rolls float in a tray at the foot of the canvas. Nothing unfolds there, as everything shows from the start, an undecided connection is dotted, and letting go on empty canvas cancels. A release build has only the add panel.
 
 ### Catalog
 

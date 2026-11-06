@@ -3,7 +3,7 @@
 
 /*
  * Tailwind utilities for the tokens. `reference` makes the utilities without emitting these placeholder values, so the
- * themes in design-tokens.css stay the one source.
+ * tokens in design-tokens.css stay the one source.
  */
 @theme reference {
 	--color-*: initial;
@@ -68,7 +68,7 @@
 	--ease-standard: linear;
 }
 
-/* Tailwind inlines theme shadows, so these read the tokens directly and follow the theme */
+/* Tailwind inlines theme shadows, so these read the tokens directly and follow light and dark */
 @utility shadow-control {
 	box-shadow: var(--shadow-control);
 }
@@ -224,29 +224,9 @@ button {
 	stroke-width: max(calc(var(--line-px, 2px) / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
 }
 
-/* Round dots close up. Further out they'd fall apart into specks, so it's a dash that reads as one line and still isn't solid. */
+/* An undecided connection is a thin, plain line. What reads as unfinished is that it has no size on it, and that the parts list and the checks count it. */
 [data-pattern='undecided'] .canvas-run {
-	stroke-width: calc(1.75px / var(--z, 1));
-	stroke-linecap: round;
-	stroke-dasharray: 0.01px calc(5px / var(--z, 1));
-}
-
-[data-distance='middle'] [data-pattern='undecided'] .canvas-run,
-[data-distance='far'] [data-pattern='undecided'] .canvas-run {
-	stroke-width: calc(2px / var(--z, 1));
-	stroke-linecap: butt;
-	stroke-opacity: 0.85;
-	stroke-dasharray: calc(7px / var(--z, 1)) calc(3px / var(--z, 1));
-}
-
-/* Beside the add panel an undecided connection is a thin, plain line. What reads as unfinished is that it has no size on it, and that the parts list and the checks count it. */
-:root[data-adding='panel'] [data-pattern='undecided'] .canvas-run,
-:root[data-adding='panel'] [data-distance='middle'] [data-pattern='undecided'] .canvas-run,
-:root[data-adding='panel'] [data-distance='far'] [data-pattern='undecided'] .canvas-run {
 	stroke-width: calc(1.25px / var(--z, 1));
-	stroke-linecap: butt;
-	stroke-opacity: 1;
-	stroke-dasharray: none;
 }
 
 [data-pattern='dash'] .canvas-run {

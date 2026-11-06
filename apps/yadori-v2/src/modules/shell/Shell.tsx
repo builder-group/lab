@@ -10,7 +10,6 @@ import { PointerManners } from './PointerManners';
 import type { TRightPanel } from './ShellCx';
 import { useShellCx } from './ShellProvider';
 import type { TRightPanelSlots, TShellSlots } from './slots';
-import { ThemeSwitch } from './ThemeSwitch';
 import { TitleBar } from './TitleBar';
 
 /**
@@ -58,7 +57,6 @@ export const Shell: React.FC<TShellProps> = (props) => {
 			style={{ '--size-left-panel': `${String(sidebarWidth)}px` } as React.CSSProperties}
 		>
 			<Sidebar
-				catalogPanel={slots.catalogPanel}
 				isOpen={showsSidebar}
 				partsPanel={slots.partsPanel}
 			/>
@@ -88,12 +86,9 @@ interface TShellProps {
 }
 
 const Sidebar: React.FC<TSidebarProps> = (props) => {
-	const { isOpen, partsPanel: PartsPanel, catalogPanel: CatalogPanel } = props;
+	const { isOpen, partsPanel: PartsPanel } = props;
 	const shell = useShellCx();
-	const sidebarTab = useFeatureState(shell.$sidebarTab);
 	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
-	const hasCatalogTab = useFeatureState(shell.$appearance).adding === 'tray';
-	const tab = hasCatalogTab ? sidebarTab : 'parts';
 
 	return (
 		<aside
@@ -122,32 +117,12 @@ const Sidebar: React.FC<TSidebarProps> = (props) => {
 					<IconSidebar />
 				</button>
 			</div>
-			{hasCatalogTab ? (
-				<div className="w-[var(--size-left-panel)] shrink-0 px-2 pb-2">
-					<div
-						className="bg-track grid grid-cols-2 gap-px rounded-md p-[2px]"
-						role="tablist"
-					>
-						<SidebarTab
-							id="parts"
-							isSelected={tab === 'parts'}
-							label="Parts"
-						/>
-						<SidebarTab
-							id="catalog"
-							isSelected={tab === 'catalog'}
-							label="Catalog"
-						/>
-					</div>
-				</div>
-			) : null}
 			<div
 				className="flex min-h-0 w-[var(--size-left-panel)] flex-1 flex-col"
-				data-testid={`sidebar-${tab}`}
+				data-testid="sidebar-parts"
 			>
-				{tab === 'parts' ? <PartsPanel /> : <CatalogPanel />}
+				<PartsPanel />
 			</div>
-			{import.meta.env.DEV ? <ThemeSwitch /> : null}
 			{isOpen ? (
 				<ResizeHandle
 					edge="right"
@@ -169,35 +144,6 @@ const Sidebar: React.FC<TSidebarProps> = (props) => {
 interface TSidebarProps {
 	isOpen: boolean;
 	partsPanel: React.ComponentType;
-	catalogPanel: React.ComponentType;
-}
-
-const SidebarTab: React.FC<TSidebarTabProps> = (props) => {
-	const { id, label, isSelected } = props;
-	const shell = useShellCx();
-
-	return (
-		<button
-			aria-selected={isSelected}
-			className={cn(
-				'h-[22px] rounded-sm text-ui font-medium transition-colors [transition-duration:var(--duration-fast)]',
-				isSelected ? 'bg-control text-ink shadow-segment' : 'text-ink-2 hover:text-ink'
-			)}
-			onClick={() => {
-				shell.showSidebarTab(id);
-			}}
-			role="tab"
-			type="button"
-		>
-			{label}
-		</button>
-	);
-};
-
-interface TSidebarTabProps {
-	id: 'parts' | 'catalog';
-	label: string;
-	isSelected: boolean;
 }
 
 /**

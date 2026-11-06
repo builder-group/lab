@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 import { IconPlus, useShellCx } from '@/modules/shell';
 import { CABLES_AND_HOSES } from './add-parts';
 import { useCanvasCx } from './CanvasProvider';
-import { RollDisc, rollLabel } from './RollTray';
+import { RollDisc, rollLabel } from './Roll';
 import { rollOut, type TRoll } from './rolls';
 
 const FOLDED_KEY = 'yadori.rolls-folded';

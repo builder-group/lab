@@ -52,11 +52,3 @@ export async function openShelf(page: Page, name: string | RegExp): Promise<void
 export async function holdRoll(page: Page, materialId: string): Promise<void> {
 	await page.locator(`[data-testid=roll][data-material="${materialId}"]`).click();
 }
-
-/** The development switch's other side, from the first paint, for what the tray and the Catalog tab have to go on doing */
-export async function useTray(page: Page): Promise<void> {
-	await page.addInitScript(() => {
-		const stored = JSON.parse(window.localStorage.getItem('yadori.appearance') ?? '{}') as Record<string, unknown>;
-		window.localStorage.setItem('yadori.appearance', JSON.stringify({ ...stored, adding: 'tray' }));
-	});
-}
