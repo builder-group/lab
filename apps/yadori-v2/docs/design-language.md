@@ -228,6 +228,7 @@ Yadori's own keys:
 - A dropped part inside a frame belongs to it. Frames nest and groups nest, as in Figma.
 - Parts snap to alignment guides, to equal spacing with the space marked, and otherwise to a 10 mm grid. Ports also line up with the far ends of their wires. Cmd held while dragging frees it to 1 mm, and Shift keeps it to one axis. Modifiers act at once, also in the middle of a drag.
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
+- A note is the exception. It's 13 px text at true size and shrinks with the canvas below it, hiding below 15 %, so many notes never bury a zoomed-out project.
 - A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
 
 ### Connections
