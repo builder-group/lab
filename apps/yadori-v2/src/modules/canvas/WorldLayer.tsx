@@ -4,7 +4,7 @@ import type { TCore } from '@/environment/core';
 import { artKey } from './art';
 import { useCanvasCx } from './CanvasProvider';
 import { placementTransform, type TPartShape } from './geometry';
-import { routePath } from './routes';
+import { autoRoute, routePath } from './routes';
 import { anchorOf, type TSceneRun } from './scene';
 import { SimulateFlows } from './Simulate';
 
@@ -207,9 +207,17 @@ const JointMark: React.FC<{ id: string; joint: TCore.Joint }> = (props) => {
 	const { id, joint } = props;
 	const cx = useCanvasCx();
 	const point = cx.scene != null ? anchorOf(cx.scene, joint.a) : null;
+	const other = cx.scene != null ? anchorOf(cx.scene, joint.b) : null;
 	if (point == null) {
 		return null;
 	}
+	// Two joined parts drawn apart still read as joined
+	const isApart = other != null && Math.hypot(point.x - other.x, point.y - other.y) > 1;
 
-	return <circle className="canvas-joint" cx={point.x} cy={point.y} data-joint={id} />;
+	return (
+		<>
+			{isApart ? <path className="canvas-joint-line" d={routePath(autoRoute(point, other))} /> : null}
+			<circle className="canvas-joint" cx={point.x} cy={point.y} data-joint={id} />
+		</>
+	);
 };
