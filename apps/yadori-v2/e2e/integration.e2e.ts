@@ -155,7 +155,8 @@ test.describe('the real app with the real packs', () => {
 		await start(page);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
-		await expect(fuses).toHaveText(/10$/);
+		// A fuse with no size isn't listed beside the same fuse of known size
+		await expect(fuses).toHaveText(/7$/);
 		await fuses.click();
 		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
 		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');

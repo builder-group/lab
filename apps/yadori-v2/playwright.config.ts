@@ -13,8 +13,8 @@ export default defineConfig({
 	reporter: 'line',
 	use: {
 		baseURL: `http://localhost:${port}`,
-		// Wide enough to give the canvas 1036 px beside the sidebar, the rail and the right column
-		viewport: { width: 1600, height: 800 },
+		// Wide enough to give the canvas 1012 px beside the sidebar, the rail and the right column
+		viewport: { width: 1576, height: 800 },
 		...(hasChrome ? { channel: 'chrome' } : {})
 	},
 	webServer: {
