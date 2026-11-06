@@ -155,8 +155,8 @@ test.describe('the real app with the real packs', () => {
 		await start(page);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
-		// A fuse with no size isn't listed beside the same fuse of known size
-		await expect(fuses).toHaveText(/7$/);
+		// The maker's rows and the no-brand rows, all of known size, so none gives way to a twin
+		await expect(fuses).toHaveText(/10$/);
 		await fuses.click();
 		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
 		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');
@@ -191,7 +191,7 @@ test.describe('the real app with the real packs', () => {
 		await expect(page.getByTestId('catalog-part')).toHaveCount(1);
 		// A person types a rating and a kind, and gets the part of no named brand first
 		await page.getByTestId('catalog-search').fill('ATO 5');
-		await expect(page.getByTestId('catalog-part').first()).toContainText('Littelfuse ATO 5 A');
+		await expect(page.getByTestId('catalog-part').first()).toContainText('ATO blade fuse 5 A');
 		await page.getByTestId('catalog-search').fill('40 A MEGA');
 		await expect(page.getByTestId('catalog-part').first()).toContainText('MEGA fuse 40 A');
 	});
@@ -504,33 +504,42 @@ test.describe('the real app with the real packs', () => {
 		await expect.poll(() => page.evaluate(() => localStorage.getItem('yadori.project'))).toBe(saved);
 	});
 
-	test('should give the same checks from the CLI on the saved file as in the app', async ({ page }) => {
-		execFileSync('cargo', ['build', '-p', 'yadori-v2', '--quiet'], { cwd: APP_ROOT, stdio: 'inherit' });
-		await buildSystem(page);
-		await confirmLengths(page);
-		await page.keyboard.press('ControlOrMeta+s');
-		await expect.poll(() => page.evaluate(() => localStorage.getItem('yadori.project') != null)).toBe(true);
-		const saved = await page.evaluate(() => ({
-			text: localStorage.getItem('yadori.project') as string,
-			findings: (window.__yadori.analysis()?.findings ?? []).map((finding) => `${finding.instanceKey} ${finding.severity}`).sort()
-		}));
-		const folder = mkdtempSync(join(tmpdir(), 'yadori-check-'));
-		try {
-			const file = join(folder, 'saved.yadori');
-			writeFileSync(file, saved.text);
-			let output = '';
+	test.describe('with the command-line tool built', () => {
+		// The build takes its own time, and isn't the test's to spend
+		test.describe.configure({ timeout: 240_000 });
+
+		test.beforeAll(() => {
+			execFileSync('cargo', ['build', '-p', 'yadori-v2', '--quiet'], { cwd: APP_ROOT, stdio: 'inherit' });
+		});
+
+		test('should give the same checks from the CLI on the saved file as in the app', async ({ page }) => {
+			test.setTimeout(30_000);
+			await buildSystem(page);
+			await confirmLengths(page);
+			await page.keyboard.press('ControlOrMeta+s');
+			await expect.poll(() => page.evaluate(() => localStorage.getItem('yadori.project') != null)).toBe(true);
+			const saved = await page.evaluate(() => ({
+				text: localStorage.getItem('yadori.project') as string,
+				findings: (window.__yadori.analysis()?.findings ?? []).map((finding) => `${finding.instanceKey} ${finding.severity}`).sort()
+			}));
+			const folder = mkdtempSync(join(tmpdir(), 'yadori-check-'));
 			try {
-				output = execFileSync(YADORI_BIN, ['check', file, '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-			} catch (error) {
-				// Exit 1 means it found an open error, as the app does here
-				output = (error as { status: number; stdout: string }).stdout;
-				expect((error as { status: number }).status).toBe(1);
+				const file = join(folder, 'saved.yadori');
+				writeFileSync(file, saved.text);
+				let output = '';
+				try {
+					output = execFileSync(YADORI_BIN, ['check', file, '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+				} catch (error) {
+					// Exit 1 means it found an open error, as the app does here
+					output = (error as { status: number; stdout: string }).stdout;
+					expect((error as { status: number }).status).toBe(1);
+				}
+				const cli = JSON.parse(output) as { findings: { instanceKey: string; severity: string }[] };
+				expect(cli.findings.map((finding) => `${finding.instanceKey} ${finding.severity}`).sort()).toEqual(saved.findings);
+			} finally {
+				rmSync(folder, { recursive: true, force: true });
 			}
-			const cli = JSON.parse(output) as { findings: { instanceKey: string; severity: string }[] };
-			expect(cli.findings.map((finding) => `${finding.instanceKey} ${finding.severity}`).sort()).toEqual(saved.findings);
-		} finally {
-			rmSync(folder, { recursive: true, force: true });
-		}
+		});
 	});
 
 	test('should start from an honest example made of real parts', async ({ page }) => {

@@ -63,14 +63,18 @@ test('should pan and zoom a large project smoothly', async ({ page }) => {
 		}, zoom);
 		await page.waitForTimeout(500);
 		const box = await page.getByTestId('canvas').boundingBox();
-		// The biggest parts first, pressed away from the top-right corner where a check pin sits, until a press takes a part and not a wire
-		const parts = await page.evaluate(() => {
-			const cx = (window as unknown as { __yadoriCanvas: { scene: { placements: { id: string; placement: { x: number; y: number }; shape: { width: number; height: number } }[] } } }).__yadoriCanvas;
-			return [...cx.scene.placements]
-				.sort((a, c) => c.shape.width * c.shape.height - a.shape.width * a.shape.height)
-				.slice(0, 40)
-				.map((item) => ({ id: item.id, x: item.placement.x + item.shape.width * 0.25, y: item.placement.y + item.shape.height * 0.75, startX: item.placement.x }));
-		});
+		// The biggest parts in view first, pressed away from the top-right corner where a check pin sits, until a press takes a part and not a wire
+		const parts = await page.evaluate(
+			({ wanted, width, height }) => {
+				const cx = (window as unknown as { __yadoriCanvas: { scene: { placements: { id: string; placement: { x: number; y: number }; shape: { width: number; height: number } }[] } } }).__yadoriCanvas;
+				return [...cx.scene.placements]
+					.map((item) => ({ id: item.id, area: item.shape.width * item.shape.height, x: item.placement.x + item.shape.width * 0.25, y: item.placement.y + item.shape.height * 0.75, startX: item.placement.x }))
+					.filter((item) => 40 + item.x * wanted < width && 40 + item.y * wanted < height)
+					.sort((a, c) => c.area - a.area)
+					.slice(0, 40);
+			},
+			{ wanted: zoom, width: box?.width ?? 0, height: box?.height ?? 0 }
+		);
 		if (selectAll) {
 			await page.keyboard.press('Meta+a');
 		}
