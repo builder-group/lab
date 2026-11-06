@@ -66,6 +66,9 @@ export class ProjectCx {
 	/** Every pack folder tried, with why any was rejected */
 	readonly $packLoads = createState<TCore.PackLoad[]>([]);
 
+	/** Counts each time another project comes into the window, new or opened */
+	readonly $openings = createState(0);
+
 	readonly $filePath = createState<string | null>(null);
 	/** What the project is called: its file's name, or Untitled before it has one */
 	readonly $documentName = createComputed(this.$filePath, (path) => documentNameOf(path));
@@ -378,6 +381,7 @@ export class ProjectCx {
 			this.host.window?.noteRecent(path);
 		}
 		this.analyze();
+		this.$openings.set(this.$openings.value + 1);
 	}
 
 	private analyze(): void {

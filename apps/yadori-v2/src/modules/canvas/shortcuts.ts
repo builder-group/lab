@@ -7,11 +7,13 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 	{
 		group: 'Tools',
 		items: [
+			{ keys: 'A', action: 'Add a part' },
 			{ keys: 'V', action: 'Select' },
 			{ keys: 'H, or hold Space', action: 'Pan' },
 			{ keys: 'F', action: 'Frame' },
 			{ keys: 'T', action: 'Note' },
 			{ keys: 'R', action: 'Pick up the last roll' },
+			{ keys: 'M', action: 'Choose a material' },
 			{ keys: 'Esc', action: 'Close or cancel what’s on top, then deselect' }
 		]
 	},
@@ -85,6 +87,12 @@ const LETTER_ACTIONS: Partial<Record<string, (cx: CanvasCx) => void>> = {
 	r: (cx) => {
 		cx.pickUpLastRoll();
 	},
+	m: (cx) => {
+		cx.askForMaterial();
+	},
+	a: (cx) => {
+		cx.add.toggle();
+	},
 	c: (cx) => {
 		cx.shell.toggleRight({ kind: 'checks', instanceKey: null });
 	},
@@ -145,6 +153,10 @@ function createLetterGate() {
 				}, LETTER_WAIT_MS);
 			}
 		},
+		/** No letter came just before this one, so nobody is in the middle of a word */
+		isQuiet(at: number): boolean {
+			return at - lastAt >= TYPING_GAP_MS;
+		},
 		/** Something other than a letter came next, so no one is typing, and a letter still waiting acts now */
 		flush(): void {
 			const held = pending;
@@ -163,7 +175,15 @@ function createLetterGate() {
  */
 function escape(cx: CanvasCx): boolean {
 	const { shell } = cx;
+	if (cx.add.$origin.value != null) {
+		cx.add.close();
+		shell.focusWork();
+		return true;
+	}
 	if (cx.scene != null && cx.router.cancelGesture()) {
+		return true;
+	}
+	if (cx.add.cancelPlacing()) {
 		return true;
 	}
 	if (cx.$isHelpOpen.value) {
@@ -220,13 +240,20 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 
 		const isBareLetter = !isMeta && !isAlt && !isShift && /^[a-z]$/.test(lower);
 		if (isBareLetter) {
+			const hasAddPanel = shell.$appearance.value.adding === 'panel';
+			const action = lower === 'a' || lower === 'm' ? (hasAddPanel ? LETTER_ACTIONS[lower] : undefined) : LETTER_ACTIONS[lower];
 			if (cx.scene != null && !event.repeat) {
-				const action = LETTER_ACTIONS[lower];
-				letters.press(event.timeStamp, () => {
-					action?.(cx);
-				});
+				// `A` opens at once, so a name typed straight after it lands in the search field
+				if (lower === 'a' && action != null && letters.isQuiet(event.timeStamp)) {
+					letters.clear();
+					action(cx);
+				} else {
+					letters.press(event.timeStamp, () => {
+						action?.(cx);
+					});
+				}
 			}
-			if (cx.scene != null && LETTER_ACTIONS[lower] != null) {
+			if (cx.scene != null && action != null) {
 				event.preventDefault();
 			}
 			return;
@@ -237,6 +264,20 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 
 		// A modifier changes the gesture in progress at once: axis lock, free of the grid, duplicate
 		if (updateGestureModifiers(cx, event)) {
+			return;
+		}
+
+		// The part on the pointer goes where it's been walked to
+		const placing = cx.add.$placing.value;
+		if (placing != null && !isMeta && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown')) {
+			const step = isShift ? 10 : 1;
+			cx.add.nudgePlacing(key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0, key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0);
+			event.preventDefault();
+			return;
+		}
+		if (placing != null && key === 'Enter') {
+			cx.add.place(isShift);
+			event.preventDefault();
 			return;
 		}
 

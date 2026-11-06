@@ -4,8 +4,9 @@ import { cn } from '@/lib';
 import { searchCatalog } from '@/modules/catalog/catalog-search';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { addFromCatalogCommands, useProjectCx } from '@/modules/project';
-import { useShellCx } from '@/modules/shell';
+import { storeAppearance, useShellCx } from '@/modules/shell';
 import { useCanvasCx } from './CanvasProvider';
+import { kindsConnect, portKey } from './scene';
 
 interface TPaletteItem {
 	id: string;
@@ -54,6 +55,7 @@ const Palette: React.FC = () => {
 	const selection = cx.$selection.value;
 	const isRulersShown = useFeatureState(cx.$isRulersShown);
 	const isOnCanvas = cx.scene != null;
+	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
 	const hasSelection = selection.length > 0;
 	const [query, setQuery] = React.useState('');
 	const [active, setActive] = React.useState(0);
@@ -73,7 +75,23 @@ const Palette: React.FC = () => {
 			action('Open the Guide', () => { shell.openRight({ kind: 'guide', articleId: null }); }),
 			action('Show the parts list', () => { shell.showPartsList(); }, '⌘1'),
 			...document.canvases.map((canvas, index) => action(`Show ${canvas.name}`, () => { shell.showCanvas(canvas.id); }, `⌘${String(index + 2)}`)),
-			action('Search the Catalog', () => { catalog.focusSearch(); }),
+			...(hasAddPanel
+				? [
+						action('Add a part', () => { cx.add.open({ kind: 'rail' }); }, 'A', !isOnCanvas),
+						action(shell.$isSidebarOpen.value ? 'Hide the sidebar' : 'Show the sidebar', () => { shell.toggleSidebar(); }),
+						action('Connect an agent', () => { shell.openRight({ kind: 'agent' }); }),
+						action('Show every control', () => { shell.unfoldAll(); })
+					]
+				: [action('Search the Catalog', () => { catalog.focusSearch(); })]),
+			...(import.meta.env.DEV
+				? [
+						action(hasAddPanel ? 'Development: add from a tray and a Catalog tab' : 'Development: add from the add panel', () => {
+							const next = { ...shell.$appearance.value, adding: hasAddPanel ? ('tray' as const) : ('panel' as const) };
+							shell.$appearance.set(next);
+							storeAppearance(next);
+						})
+					]
+				: []),
 			action('Group the parts list', () => { shell.showPartsList(); partsList.$wantsGroupMenu.set(partsList.$wantsGroupMenu.value + 1); }, '⌥G'),
 			action('Filter the parts list', () => { shell.showPartsList(); partsList.$wantsFilterFocus.set(partsList.$wantsFilterFocus.value + 1); }, '/'),
 			action('Zoom to fit', () => { cx.zoomToFit(); }, '⇧1', !isOnCanvas),
@@ -142,8 +160,12 @@ const Palette: React.FC = () => {
 				{
 					id: `catalog:${entry.part.id}`,
 					label: entry.part.name,
-					section: 'Add from the Catalog',
+					section: hasAddPanel ? 'Add' : 'Add from the Catalog',
 					run: () => {
+						if (hasAddPanel && isOnCanvas) {
+							cx.add.pick(entry, null);
+							return;
+						}
 						const { partId, commands } = addFromCatalogCommands(document, entry.pack, entry.part);
 						const [isOk] = project.runAll(commands);
 						if (isOk) {
@@ -154,8 +176,34 @@ const Palette: React.FC = () => {
 			];
 		}).slice(0, 6);
 
-		return [...parts, ...actions, ...fromCatalog].slice(0, MAX_SHOWN);
-	}, [query, document, packs, cx, shell, project, catalog, isOnCanvas, hasSelection, selection.length, isRulersShown, partsList]);
+		// With one part selected, its free ports to what can take them, by name, so a connection can be drawn without the pointer
+		const [only] = selection;
+		const scene = cx.scene;
+		const fromItem = hasAddPanel && only?.kind === 'placement' && selection.length === 1 && words.length > 0 ? scene?.placementById.get(only.id) : null;
+		const connections = fromItem != null && scene != null
+			? fromItem.shape.ports.flatMap(({ port }): TPaletteItem[] => {
+					const a = { placementId: fromItem.id, portId: port.id };
+					if (scene.connectedPorts.has(portKey(a))) {
+						return [];
+					}
+					return scene.placements.flatMap((item) => {
+						if (item.id === fromItem.id) {
+							return [];
+						}
+						return item.shape.ports.flatMap((other): TPaletteItem[] => {
+							const b = { placementId: item.id, portId: other.port.id };
+							const label = `Connect ${port.name} to ${item.placement.label ?? item.definition.name}, ${other.port.name}`;
+							if (!kindsConnect(scene.kinds, port.kind, other.port.kind) || scene.connectedPorts.has(portKey(b)) || !matches(words, label)) {
+								return [];
+							}
+							return [{ id: `connect:${portKey(a)}:${portKey(b)}`, label, section: 'Connect', run: () => { cx.connectPorts(a, b); } }];
+						});
+					});
+				}).slice(0, 6)
+			: [];
+
+		return [...connections, ...parts, ...actions, ...fromCatalog].slice(0, MAX_SHOWN);
+	}, [query, document, packs, cx, shell, project, catalog, isOnCanvas, hasSelection, selection.length, isRulersShown, partsList, hasAddPanel]);
 
 	const enabled = items.flatMap((item, index) => (item.isDisabled === true ? [] : [index]));
 	const activeIndex = enabled.includes(active) ? active : (enabled[0] ?? -1);

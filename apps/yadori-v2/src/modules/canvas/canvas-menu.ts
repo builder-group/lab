@@ -128,6 +128,18 @@ export function openCanvasMenu(cx: CanvasCx, world: { x: number; y: number }, cl
 					}
 				]
 			: [
+					...(cx.shell.$appearance.value.adding === 'panel'
+						? ([
+								{
+									label: 'Add part…',
+									keys: 'A',
+									onPick: () => {
+										cx.add.open({ kind: 'here', client });
+									}
+								},
+								'separator'
+							] as TContextItem[])
+						: []),
 					{
 						label: 'Paste',
 						keys: '⌘V',

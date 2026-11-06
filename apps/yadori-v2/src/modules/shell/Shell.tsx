@@ -90,8 +90,10 @@ interface TShellProps {
 const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { isOpen, partsPanel: PartsPanel, catalogPanel: CatalogPanel } = props;
 	const shell = useShellCx();
-	const tab = useFeatureState(shell.$sidebarTab);
+	const sidebarTab = useFeatureState(shell.$sidebarTab);
 	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
+	const hasCatalogTab = useFeatureState(shell.$appearance).adding === 'tray';
+	const tab = hasCatalogTab ? sidebarTab : 'parts';
 
 	return (
 		<aside
@@ -120,23 +122,25 @@ const Sidebar: React.FC<TSidebarProps> = (props) => {
 					<IconSidebar />
 				</button>
 			</div>
-			<div className="w-[var(--size-left-panel)] shrink-0 px-2 pb-2">
-				<div
-					className="bg-track grid grid-cols-2 gap-px rounded-md p-[2px]"
-					role="tablist"
-				>
-					<SidebarTab
-						id="parts"
-						isSelected={tab === 'parts'}
-						label="Parts"
-					/>
-					<SidebarTab
-						id="catalog"
-						isSelected={tab === 'catalog'}
-						label="Catalog"
-					/>
+			{hasCatalogTab ? (
+				<div className="w-[var(--size-left-panel)] shrink-0 px-2 pb-2">
+					<div
+						className="bg-track grid grid-cols-2 gap-px rounded-md p-[2px]"
+						role="tablist"
+					>
+						<SidebarTab
+							id="parts"
+							isSelected={tab === 'parts'}
+							label="Parts"
+						/>
+						<SidebarTab
+							id="catalog"
+							isSelected={tab === 'catalog'}
+							label="Catalog"
+						/>
+					</div>
 				</div>
-			</div>
+			) : null}
 			<div
 				className="flex min-h-0 w-[var(--size-left-panel)] flex-1 flex-col"
 				data-testid={`sidebar-${tab}`}

@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
+import { UNFOLD } from '@/modules/shell';
 import { boxesTouch, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
 import { partShape, placementPoint, shapeScale } from './geometry';
@@ -481,6 +482,7 @@ const ConnectLine: React.FC = () => {
 	const cx = useCanvasCx();
 	const connect = useFeatureState(cx.$connect);
 	const zoom = useFeatureState(cx.$zoom);
+	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 	const scene = cx.scene;
 	if (connect == null || scene == null) {
 		return null;
@@ -489,6 +491,7 @@ const ConnectLine: React.FC = () => {
 	const look = port != null ? portLook(port.port, scene.kinds.get(port.port.kind)) : null;
 	const color = connect.roll?.materialId != null ? connect.roll.look.color : (look?.color ?? 'var(--kind-neutral-mid)');
 	const isUndecided = connect.roll?.materialId == null;
+	const isDotted = isUndecided && !hasAddPanel;
 
 	return (
 		<path
@@ -496,10 +499,10 @@ const ConnectLine: React.FC = () => {
 			data-testid="connect-line"
 			fill="none"
 			stroke={color}
-			strokeDasharray={isUndecided ? '0.01 5' : undefined}
-			strokeLinecap={isUndecided ? 'round' : undefined}
+			strokeDasharray={isDotted ? '0.01 5' : undefined}
+			strokeLinecap={isDotted ? 'round' : undefined}
 			strokeLinejoin="round"
-			strokeWidth={isUndecided ? 1.75 : 2}
+			strokeWidth={isDotted ? 1.75 : isUndecided ? 1.5 : 2}
 		/>
 	);
 };
@@ -544,6 +547,7 @@ const Ports: React.FC = () => {
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
 	const pointer = useFeatureState(cx.$pointer);
+	const stage = useFeatureState(cx.shell.$stage);
 	useFeatureState(cx.$viewport);
 	if (scene == null) {
 		return null;
@@ -552,10 +556,12 @@ const Ports: React.FC = () => {
 	const isHolding = heldMaterial !== undefined;
 	const showsAll = connect != null || isHolding;
 	const hoveredId = hover?.kind === 'port' ? hover.placementId : hover?.kind === 'placement' ? hover.id : null;
-	if (!showsAll && (hoveredId == null || gesture != null)) {
+	// Until a project's first connection, ports are out where they can be found
+	const showsFirstPorts = stage === UNFOLD.part && gesture == null;
+	if (!showsAll && !showsFirstPorts && (hoveredId == null || gesture != null)) {
 		return null;
 	}
-	const items = showsAll ? scene.placements : scene.placements.filter((item) => item.id === hoveredId);
+	const items = showsAll || showsFirstPorts ? scene.placements : scene.placements.filter((item) => item.id === hoveredId);
 	const view = cx.visibleWorldBox();
 	const margin = 40 / zoom;
 	const padded = { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 };

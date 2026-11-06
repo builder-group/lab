@@ -2,6 +2,7 @@ import { createComputed, createState } from 'feature-state';
 import { PartDragCx } from './PartDragCx';
 import { applyAppearance, readAppearance, type TAppearance } from './appearance';
 import { clampRightWidth, clampSidebarWidth, readPanelWidths, RIGHT_WIDTH, SIDEBAR_WIDTH, storePanelWidths } from './panel-widths';
+import { UNFOLD, type TUnfold } from './unfolding';
 
 /** What fills the space right of the sidebar: the parts list table, or one canvas */
 export type TShellView = { type: 'parts-list' } | { type: 'canvas'; canvasId: string };
@@ -51,9 +52,15 @@ export function isTextField(element: Element | null): boolean {
 export class ShellCx {
 	readonly $view = createState<TShellView | null>(null);
 	readonly $sidebarTab = createState<TSidebarTab>('parts');
-	readonly $isSidebarOpen = createState(true);
+	readonly $appearance = createState<TAppearance>(readAppearance());
+	/** A project being started has an empty window, so the sidebar comes with its first part */
+	readonly $isSidebarOpen = createState(this.$appearance.value.adding !== 'panel');
 	/** Cmd+\ hides every panel at once, and brings back the ones that were open */
 	readonly $arePanelsHidden = createState(false);
+	/** How far this project has unfolded */
+	readonly $unfolded = createState<TUnfold>(UNFOLD.empty);
+	/** What's showing, as far as it unfolds. With a tray and a Catalog tab there's nothing to unfold. */
+	readonly $stage = createComputed([this.$unfolded, this.$appearance], ([unfolded, appearance]): TUnfold => (appearance.adding === 'panel' ? unfolded : UNFOLD.powered));
 
 	readonly $sidebarWidth = createState(readPanelWidths().sidebar);
 	readonly $rightWidth = createState(readPanelWidths().right);
@@ -64,11 +71,11 @@ export class ShellCx {
 	readonly $openCheck = createState<string | null>(null);
 	/** Where the Guide was opened from, to go back to */
 	readonly $guideReturn = createState<TRightPanel | null>(null);
-	readonly $rightPanel = createComputed([this.$openedPanel, this.$view, this.$arePanelsHidden], ([opened, view, arePanelsHidden]): TRightPanel | null => {
+	readonly $rightPanel = createComputed([this.$openedPanel, this.$view, this.$arePanelsHidden, this.$stage], ([opened, view, arePanelsHidden, stage]): TRightPanel | null => {
 		if (arePanelsHidden) {
 			return null;
 		}
-		return opened ?? (view?.type === 'canvas' ? SELECTION_PANEL : null);
+		return opened ?? (view?.type === 'canvas' && stage > UNFOLD.empty ? SELECTION_PANEL : null);
 	});
 
 	/** The menu open at the pointer, whatever opened it */
@@ -84,7 +91,6 @@ export class ShellCx {
 	readonly $isSimulating = createState(false);
 	/** Set by whatever knows the agent connection. Nothing connected shows a hollow dot. */
 	readonly $isAgentConnected = createState(false);
-	readonly $appearance = createState<TAppearance>(readAppearance());
 
 	readonly drag = new PartDragCx();
 
@@ -159,6 +165,39 @@ export class ShellCx {
 
 	togglePanels(): void {
 		this.$arePanelsHidden.set(!this.$arePanelsHidden.value);
+	}
+
+	/** Unfolds as far as this project has reached, and never back */
+	unfoldTo(unfolded: TUnfold): void {
+		const reached = Math.max(this.$unfolded.value, unfolded) as TUnfold;
+		if (reached === this.$unfolded.value) {
+			return;
+		}
+		if (this.$unfolded.value === UNFOLD.empty) {
+			this.$isSidebarOpen.set(true);
+		}
+		this.$unfolded.set(reached);
+	}
+
+	/** Another project is in hand. One with something in it arrives whole, at once, with nothing sliding in. */
+	restartUnfolding(unfolded: TUnfold): void {
+		this.$unfolded.set(unfolded);
+		this.$isSidebarOpen.set(unfolded !== UNFOLD.empty || this.$appearance.value.adding !== 'panel');
+		this.withoutSliding();
+	}
+
+	/** Every control now, for someone who knows what they want */
+	unfoldAll(): void {
+		this.withoutSliding();
+		this.unfoldTo(UNFOLD.powered);
+	}
+
+	private withoutSliding(): void {
+		const root = document.documentElement;
+		root.dataset['resizing'] = 'true';
+		requestAnimationFrame(() => {
+			delete root.dataset['resizing'];
+		});
 	}
 
 	setSidebarWidth(width: number): void {

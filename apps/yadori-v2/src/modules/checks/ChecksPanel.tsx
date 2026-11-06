@@ -174,6 +174,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 			) : null}
 
 			<div className="flex-1">
+				{filter == null ? <Undecided /> : null}
 				{filter == null ? <StillDrawing items={notConnected} /> : null}
 				{analysis == null ? (
 					<div className="border-line text-ui text-ink-2 border-t px-4 py-3">
@@ -990,6 +991,43 @@ const ConditionsFoot: React.FC = () => {
 		>
 			<h3 className="text-ui text-ink mb-1.5 font-semibold">Conditions for the whole project</h3>
 			<ProjectConditions />
+		</section>
+	);
+};
+
+/** Beside a drawing where an undecided connection is a solid line, one quiet line says how many are still to be chosen and takes you to them */
+const Undecided: React.FC = () => {
+	const project = useProjectCx();
+	const shell = useShellCx();
+	const { canvas } = usePanels();
+	const analysis = useFeatureState(project.$analysis);
+	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
+	const undecided = analysis?.materials.undecided;
+	if (!hasAddPanel || undecided == null || !undecided.runIds.length) {
+		return null;
+	}
+	const count = undecided.runIds.length;
+
+	return (
+		<section
+			className="border-line border-t px-4 py-1"
+			data-testid="checks-undecided"
+		>
+			<button
+				className="text-ui text-ink-2 hover:text-ink flex min-h-[28px] w-full items-center gap-2 text-left"
+				onClick={() => {
+					canvas.focusItems(undecided.runIds.map((id) => ({ kind: 'run' as const, id })));
+				}}
+				type="button"
+			>
+				<span className="min-w-0 flex-1">
+					{count === 1 ? '1 connection has' : `${String(count)} connections have`} no material yet
+				</span>
+				<span className="mono-tabular shrink-0">
+					{undecided.isComplete ? '' : '≥ '}
+					{formatMetres(undecided.metres)}
+				</span>
+			</button>
 		</section>
 	);
 };

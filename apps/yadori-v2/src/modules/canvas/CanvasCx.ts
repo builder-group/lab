@@ -1,8 +1,10 @@
 import { createState } from 'feature-state';
 import type { TCore } from '@/environment/core';
 import { host, type TMenuCommandId } from '@/environment/host';
-import { originOf, pinnedDefinition, portKindsOf, type ProjectCx, type TCommandCall } from '@/modules/project';
-import type { ShellCx, TPartDrag, TPartDropTarget } from '@/modules/shell';
+import { listedPartOf, originOf, pinnedDefinition, portKindsOf, type ProjectCx, type TCommandCall } from '@/modules/project';
+import { unfoldOf, unfoldOnOpening, UNFOLD, type ShellCx, type TPartDrag, type TPartDropTarget } from '@/modules/shell';
+import { noteRecent } from './add-parts';
+import { AddCx } from './AddCx';
 import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
 import { boxesTouch, clampZoom, fitted, screenToWorld, unionBox, zoomedAt, type TBox, type TCamera, type TPoint } from './camera';
 import {
@@ -32,7 +34,7 @@ import { partShape, shapeScale } from './geometry';
 import { plainLanes } from './lanes';
 import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
 import { rollsOf, type TRoll } from './rolls';
-import { fitRoute, routeBox, routePath } from './routes';
+import { fitRoute, routeBox, routePath, simplifyRoute } from './routes';
 import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, hitPort, layOutRuns, routeBetweenPorts, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
 import { SceneDom } from './scene-dom';
 import type { TGapMark, TGuide } from './snap';
@@ -82,6 +84,7 @@ export interface TNotice {
 export type TEditing = { kind: 'frame'; id: string } | { kind: 'note'; id: string } | { kind: 'new-note'; x: number; y: number };
 
 const GRID = 10;
+const CABLES_SHELF = 'cables-and-hoses';
 
 /** The canvas a selected thing sits on */
 function canvasIdOf(project: TCore.Project, ref: TItemRef): string | null {
@@ -162,11 +165,13 @@ function keepWithin(start: number, size: number, screen: number, margin: number)
 
 const RULERS_KEY = 'yadori.rulers';
 
-function readRulersShown(): boolean {
+/** A person's own choice stands. Left to itself it's off beside the add panel, where the scale bar keeps real size in view. */
+function readRulersShown(isOnByDefault: boolean): boolean {
 	try {
-		return window.localStorage.getItem(RULERS_KEY) !== '0';
+		const stored = window.localStorage.getItem(RULERS_KEY);
+		return stored != null ? stored !== '0' : isOnByDefault;
 	} catch {
-		return true;
+		return isOnByDefault;
 	}
 }
 
@@ -205,7 +210,7 @@ export class CanvasCx {
 	readonly $jointSnap = createState<TPoint | null>(null);
 	readonly $isSoundOn = createState(false);
 	readonly $isHelpOpen = createState(false);
-	readonly $isRulersShown = createState(readRulersShown());
+	readonly $isRulersShown: ReturnType<typeof createState<boolean>>;
 	readonly $isSpaceHeld = createState(false);
 	/** How far the selection has moved in the drag in progress, so its outline follows */
 	readonly $moveOffset = createState<{ dx: number; dy: number } | null>(null);
@@ -215,9 +220,14 @@ export class CanvasCx {
 	readonly $rested = createState(0);
 	/** The connection just drawn, which settles once */
 	readonly $settledRun = createState<string | null>(null);
+	/** Where the connection just drawn was let go of, as its material chip stands there */
+	readonly $wireDrop = createState<{ runId: string; point: TPoint } | null>(null);
+	/** Someone asked to choose a material for what's selected, by key */
+	readonly $isMaterialAsked = createState(false);
 
 	readonly dom = new SceneDom();
 	readonly art = new ArtCache();
+	readonly add = new AddCx(this);
 
 	gesture: TGesture | null = null;
 	lastPointer: TPointerInfo | null = null;
@@ -240,18 +250,32 @@ export class CanvasCx {
 	constructor(
 		readonly project: ProjectCx,
 		readonly shell: ShellCx
-	) {}
+	) {
+		this.$isRulersShown = createState(readRulersShown(shell.$appearance.value.adding === 'tray'));
+	}
 
 	mount(): () => void {
 		this.rebuild();
 		const stops = [
 			this.project.$document.listen(() => {
 				this.rebuild();
+				this.followUnfolding();
+			}),
+			this.project.$openings.listen(() => {
+				this.shell.restartUnfolding(unfoldOnOpening(this.project.$document.value));
+			}),
+			this.shell.$appearance.listen(({ value }) => {
+				this.$isRulersShown.set(readRulersShown(value.adding === 'tray'));
+				if (value.adding === 'tray') {
+					this.add.close();
+					this.add.cancelPlacing();
+				}
 			}),
 			this.project.$catalog.listen(() => {
 				this.rebuild();
 			}),
 			this.project.$analysis.listen(({ value }) => {
+				this.followUnfolding();
 				// A connection's colour can rest on the analysis
 				if (JSON.stringify([...runFactsOf(value)]) !== this.runFactsKey) {
 					this.rebuild();
@@ -428,6 +452,20 @@ export class CanvasCx {
 		this.pruneSelection(scene);
 	}
 
+	/** A project being started unfolds as it reaches each thing. The first part opens the sidebar, and what's drawn stays where it is on screen. */
+	private followUnfolding(): void {
+		const stage = this.shell.$unfolded.value;
+		const reached = unfoldOf(this.project.$document.value, this.project.$analysis.value);
+		if (stage === UNFOLD.empty && reached > UNFOLD.empty && this.shell.$appearance.value.adding === 'panel') {
+			this.holdPlaceUntil = performance.now() + 400;
+			this.heldLeft = this.dom.stage?.getBoundingClientRect().left ?? 0;
+		}
+		this.shell.unfoldTo(reached);
+	}
+
+	private holdPlaceUntil = 0;
+	private heldLeft = 0;
+
 	private switchCanvas(canvasId: string | null): void {
 		if (this.canvasId != null) {
 			this.cameras.set(this.canvasId, this.$camera.value);
@@ -505,6 +543,10 @@ export class CanvasCx {
 		this.$camera.set(camera);
 		this.drawAt(this.dom.applyCamera(camera));
 		this.scheduleSettle();
+		const placing = this.add.$placing.value;
+		if (placing != null) {
+			this.showDropGhost(placing);
+		}
 		if (this.gesture != null && this.lastPointer != null) {
 			this.gesture.move(this.withWorld(this.lastPointer));
 		} else if (this.$hover.value != null) {
@@ -697,11 +739,13 @@ export class CanvasCx {
 		this.animateCamera(zoomedAt(this.$camera.value, { x: width / 2, y: height / 2 }, 1));
 	}
 
-	/** Leaves room for the rulers and the tray */
+	/** Leaves room for the rulers and what floats at the foot of the canvas */
 	private fitViewport(): TBox {
 		const { width, height } = this.$viewport.value;
 		const inset = 48;
-		return { x: inset + 18, y: inset + 18, width: Math.max(width - inset * 2 - 18, 40), height: Math.max(height - inset * 2 - 66, 40) };
+		const rulers = this.$isRulersShown.value ? 18 : 0;
+		const foot = this.shell.$appearance.value.adding === 'tray' ? 66 : 18;
+		return { x: inset + rulers, y: inset + rulers, width: Math.max(width - inset * 2 - rulers, 40), height: Math.max(height - inset * 2 - foot, 40) };
 	}
 
 	zoomToFit(isAnimated = true): void {
@@ -774,6 +818,14 @@ export class CanvasCx {
 	}
 
 	setViewport(width: number, height: number): void {
+		if (performance.now() < this.holdPlaceUntil) {
+			const left = this.dom.stage?.getBoundingClientRect().left ?? this.heldLeft;
+			if (left !== this.heldLeft) {
+				const camera = this.$camera.value;
+				this.setCamera({ ...camera, x: camera.x - (left - this.heldLeft) });
+				this.heldLeft = left;
+			}
+		}
 		const shrunk = width < this.$viewport.value.width || height < this.$viewport.value.height;
 		this.$viewport.set({ width, height });
 		this.dom.setViewport(width, height);
@@ -917,8 +969,50 @@ export class CanvasCx {
 
 	/** A key, unlike a press on the tray, isn't reason enough to leave a simulation */
 	pickUpLastRoll(): void {
-		if (!this.shell.$isSimulating.value) {
+		if (this.shell.$isSimulating.value) {
+			return;
+		}
+		if (this.shell.$appearance.value.adding === 'tray') {
 			this.pickUpRoll(this.lastRollId ?? null);
+			return;
+		}
+		// Drawing with nothing in hand is already undecided, so there's only something to hold once there's a material
+		const roll = this.$rolls.value.find((one) => one.materialId === this.lastRollId) ?? this.$rolls.value.find((one) => one.materialId != null);
+		if (roll != null) {
+			this.pickUpRoll(roll.materialId);
+		} else {
+			this.add.openOn(CABLES_SHELF);
+		}
+	}
+
+	/** A connection between two ports, without the pointer, as Cmd+K draws it */
+	connectPorts(a: TCore.PortRef, b: TCore.PortRef): void {
+		const scene = this.scene;
+		const from = scene != null ? anchorOf(scene, a) : null;
+		const to = scene != null ? anchorOf(scene, b) : null;
+		if (scene == null || from == null || to == null) {
+			return;
+		}
+		const id = newId('run');
+		const [isConnected] = this.project.run('run.add', { id, canvasId: scene.canvasId, materialId: this.heldRoll()?.materialId ?? null, route: simplifyRoute(routeBetweenPorts(scene, a, from, b, to)), conductors: [{ a, b }] });
+		if (isConnected) {
+			this.$settledRun.set(id);
+			this.$wireDrop.set({ runId: id, point: to });
+			this.select([{ kind: 'run', id }]);
+		}
+	}
+
+	addToList(client: TPoint): void {
+		this.add.open({ kind: 'list', client });
+	}
+
+	/** `M`: the chooser for the connections selected, in the right column */
+	askForMaterial(): void {
+		if (this.$selection.value.some((ref) => ref.kind === 'run')) {
+			if (this.shell.$rightPanel.value?.kind !== 'selection') {
+				this.shell.closeRight();
+			}
+			this.$isMaterialAsked.set(true);
 		}
 	}
 
@@ -1352,6 +1446,10 @@ export class CanvasCx {
 			this.previewSplice(null);
 		},
 		drop: (drag) => {
+			if (drag.payload.type === 'catalog-part') {
+				noteRecent({ pack: drag.payload.pack, part: drag.payload.definition });
+			}
+			this.add.close();
 			if (drag.definition.material != null) {
 				this.pickUpFromDrag(drag);
 			} else {
@@ -1359,6 +1457,22 @@ export class CanvasCx {
 			}
 		}
 	};
+
+	/** A cable or hose chosen from the add panel comes to hand, and joins the parts list if it's new */
+	pickUpMaterial(pack: TCore.Pack, definition: TCore.PartDefinition): void {
+		const listed = listedPartOf(this.project.$document.value, pack, definition);
+		if (listed != null) {
+			this.pickUpRoll(listed);
+			return;
+		}
+		this.pickUpFromDrag({ payload: { type: 'catalog-part', pack, definition }, definition, x: this.pointerClient().x, y: this.pointerClient().y });
+	}
+
+	private pointerClient(): TPoint {
+		const box = this.dom.stage?.getBoundingClientRect();
+		const pointer = this.lastPointer?.screen ?? { x: (box?.width ?? 0) / 2, y: (box?.height ?? 0) / 2 };
+		return { x: pointer.x + (box?.left ?? 0), y: pointer.y + (box?.top ?? 0) };
+	}
 
 	/** A cable or hose dragged to the canvas joins the parts list if it's new and is ready to draw with */
 	private pickUpFromDrag(drag: TPartDrag): void {
@@ -1412,6 +1526,23 @@ export class CanvasCx {
 		const x = Math.round((world.x - width / 2) / GRID) * GRID;
 		const y = Math.round((world.y - height / 2) / GRID) * GRID;
 		return { x, y, box: { x, y, width, height } };
+	}
+
+	/** The part on the pointer, whichever way it came */
+	showDropGhost(drag: TPartDrag): void {
+		this.updateDropGhost(drag);
+	}
+
+	hideDropGhost(): void {
+		this.$dropGhost.set(null);
+		this.$frameTarget.set(null);
+		this.previewSplice(null);
+	}
+
+	/** Places it where the drag says, into a wire if it's over one that takes it */
+	placeFromDrag(drag: TPartDrag): void {
+		this.updateDropGhost(drag);
+		this.dropPart(drag);
 	}
 
 	private updateDropGhost(drag: TPartDrag): void {

@@ -239,6 +239,16 @@ button {
 	stroke-dasharray: calc(7px / var(--z, 1)) calc(3px / var(--z, 1));
 }
 
+/* Beside the add panel an undecided connection is a thin, plain line. What reads as unfinished is that it has no size on it, and that the parts list and the checks count it. */
+:root[data-adding='panel'] [data-pattern='undecided'] .canvas-run,
+:root[data-adding='panel'] [data-distance='middle'] [data-pattern='undecided'] .canvas-run,
+:root[data-adding='panel'] [data-distance='far'] [data-pattern='undecided'] .canvas-run {
+	stroke-width: calc(1.25px / var(--z, 1));
+	stroke-linecap: butt;
+	stroke-opacity: 1;
+	stroke-dasharray: none;
+}
+
 [data-pattern='dash'] .canvas-run {
 	stroke-dasharray: calc(6px / var(--z, 1)) calc(4px / var(--z, 1));
 }

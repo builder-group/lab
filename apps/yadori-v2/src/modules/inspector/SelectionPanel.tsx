@@ -7,9 +7,7 @@ import { connectionName, jointName, placementName, portName } from '@/modules/pa
 import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
 import { rollLeftText, rollStanding } from '@/modules/canvas/rolls';
 import { RollBars } from '@/modules/parts/RollPlan';
-import { addFromCatalogCommands, useProjectCx } from '@/modules/project';
-import { catalogParts } from '@/modules/project/catalog';
-import { kindsAtEnds } from '@/modules/project/material-carries';
+import { useProjectCx } from '@/modules/project';
 import { useShellCx } from '@/modules/shell';
 import { findingView, readingView, suggestionView, type TFindingView, type TSuggestionView } from './analysis-fields';
 import { AssumedConditions, ConnectionConditions } from './Conditions';
@@ -17,7 +15,7 @@ import { Explained, type TExplanation } from './Explain';
 import { formatFactValue, formatMetres, formatMoney, formatNumber, formatSize, humanise, parseNumberInput } from './format';
 import { ControlButton, FactRow, MenuList, PanelSection, Popover, SeverityGlyph, TextButton, TextField } from './kit';
 import { IconArrange } from '@/modules/shell';
-import { kindsRefused, materialFit, type TFitInput } from './material-fit';
+import { MaterialMenu } from './MaterialMenu';
 import { usePanels } from './PanelsProvider';
 import type { TCanvasRef } from './canvas-api';
 
@@ -286,8 +284,33 @@ const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 
 // MARK: - Part
 
+/** A part's facts, one press away. What it is and what's wrong with it come first. */
+const FoldedFacts: React.FC<{ children: React.ReactNode }> = (props) => {
+	const { children } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+
+	return (
+		<PanelSection testId="part-facts">
+			<button
+				aria-expanded={isOpen}
+				className="text-ui text-ink hover:text-ink-2 flex w-full items-center justify-between font-semibold"
+				data-testid="part-facts-toggle"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				type="button"
+			>
+				<span>Facts</span>
+			</button>
+			{isOpen ? <div className="mt-1.5">{children}</div> : null}
+		</PanelSection>
+	);
+};
+
 const PartSelected: React.FC<{ placementId: string }> = (props) => {
 	const { placementId } = props;
+	const shell = useShellCx();
+	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const analysis = useFeatureState(project.$analysis);
@@ -317,13 +340,14 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 					height={92}
 				/>
 			</div>
-			<ArrangeSection refs={[{ kind: 'placement', id: placementId }]} />
+			{hasAddPanel ? null : <ArrangeSection refs={[{ kind: 'placement', id: placementId }]} />}
 			<ThingFindings findings={findings} />
 			{suggestions.map((suggestion) => (
 				<PanelSection key={suggestion.instanceKey}>
 					<SuggestionRow suggestion={suggestion} />
 				</PanelSection>
 			))}
+			{hasAddPanel ? <ArrangeSection refs={[{ kind: 'placement', id: placementId }]} /> : null}
 			<PanelSection>
 				<PartPurchase partId={placement.partId} />
 				<div className="mt-2">
@@ -339,14 +363,25 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 				</PanelSection>
 			) : null}
 			{hasFacts(definition, packs) ? (
-				<PanelSection title="Facts">
-					<FactsTable
-						definition={definition}
-						limit={6}
-						partId={placement.partId}
-						showsSources={false}
-					/>
-				</PanelSection>
+				hasAddPanel ? (
+					<FoldedFacts>
+						<FactsTable
+							definition={definition}
+							limit={6}
+							partId={placement.partId}
+							showsSources={false}
+						/>
+					</FoldedFacts>
+				) : (
+					<PanelSection title="Facts">
+						<FactsTable
+							definition={definition}
+							limit={6}
+							partId={placement.partId}
+							showsSources={false}
+						/>
+					</PanelSection>
+				)
 			) : null}
 			<PortsList definition={definition} />
 			<PlacementLabel placementId={placementId} />
@@ -552,52 +587,27 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 	const { runId, run } = props;
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
-	const packs = useFeatureState(project.$catalog);
-	const analysis = useFeatureState(project.$analysis);
-	const [isOpen, setIsOpen] = React.useState(false);
-	const [filter, setFilter] = React.useState('');
-	const ref = React.useRef<HTMLButtonElement>(null);
-	const listRef = React.useRef<HTMLDivElement>(null);
-
 	const current = run.materialId != null ? document.parts[run.materialId] : null;
-	const onList = Object.entries(document.parts).filter(([, part]) => part.definition.material != null);
-	const fromCatalog = catalogParts(packs).filter(({ pack, part }) => part.material != null && !onList.some(([, listed]) => listed.origin?.packId === pack.manifest.id && listed.definition.id === part.id));
-	const words = filter.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
-	const fit = fitOfConnection(document, run, analysis, runId);
-	const kindName = (kind: string): string => packs.flatMap((pack) => pack.portKinds).find((one) => one.id === kind)?.name ?? humanise(kind);
-	const every = [
-		...onList.map(([id, part]) => ({ id: `list:${id}`, label: part.definition.name, fit: materialFit(part.definition, fit), refused: kindsRefused(part.definition, fit), isListed: true })),
-		...fromCatalog.map(({ pack, part }) => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name, fit: materialFit(part, fit), refused: kindsRefused(part, fit), isListed: false }))
-	]
-		.filter((item) => words.every((word) => item.label.toLowerCase().includes(word)))
-		.sort((a, b) => a.fit - b.fit || Number(b.isListed) - Number(a.isListed) || a.label.localeCompare(b.label, undefined, { numeric: true }));
-	const items = every.filter((item) => item.refused.length === 0 || item.id === `list:${run.materialId ?? ''}`);
-	// What can't go on this connection isn't a choice. Asked for by name, it says why.
-	const refusals = new Map<string, string[]>();
-	for (const item of every) {
-		if (item.refused.length > 0 && item.id !== `list:${run.materialId ?? ''}`) {
-			const reason = item.refused.map(kindName).join(' or ');
-			refusals.set(reason, [...(refusals.get(reason) ?? []), item.label]);
-		}
-	}
 
-	const pick = (id: string): void => {
-		setIsOpen(false);
-		setFilter('');
-		if (id === 'none') {
-			project.run('run.setMaterial', { id: runId, materialId: null });
-		} else if (id.startsWith('list:')) {
-			project.run('run.setMaterial', { id: runId, materialId: id.slice('list:'.length) });
-		} else {
-			const [, packId, partId] = /^catalog:([^:]+):(.*)$/.exec(id) ?? [];
-			const entry = fromCatalog.find(({ pack, part }) => pack.manifest.id === packId && part.id === partId);
-			if (entry != null) {
-				const { partId: listId, commands } = addFromCatalogCommands(document, entry.pack, entry.part);
-				// Drawing with it says how much is needed, so nothing extra is wanted on top
-				project.runAll([...commands, { name: 'part.setExtraQuantity', input: { id: listId, extraQuantity: 0 } }, { name: 'run.setMaterial', input: { id: runId, materialId: listId } }]);
-			}
-		}
-	};
+	return (
+		<MaterialChooser
+			label={current?.definition.name}
+			runIds={[runId]}
+		/>
+	);
+};
+
+/** One row that opens the chooser, for one connection or for many as one */
+const MaterialChooser: React.FC<{ runIds: string[]; label: string | undefined }> = (props) => {
+	const { runIds, label } = props;
+	const { canvas } = usePanels();
+	const [isOpen, setIsOpen] = React.useState(false);
+	const ref = React.useRef<HTMLButtonElement>(null);
+	const isAsked = useFeatureState(canvas.$isMaterialAsked);
+	if (isAsked && !isOpen) {
+		setIsOpen(true);
+		canvas.$isMaterialAsked.set(false);
+	}
 
 	return (
 		<div className="text-ui flex min-h-[24px] items-center justify-between gap-3 py-[3px]">
@@ -612,83 +622,20 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 				ref={ref}
 				type="button"
 			>
-				{current?.definition.name ?? <span className="text-ink-2">Choose</span>}
+				{label ?? <span className="text-ink-2">Choose</span>}
 			</button>
 			{isOpen ? (
-				<Popover
-					align="end"
+				<MaterialMenu
 					anchorRef={ref}
-					label="Material"
 					onClose={() => {
 						setIsOpen(false);
 					}}
-					testId="material-menu"
-					width={240}
-				>
-					{onList.length + fromCatalog.length > 8 ? (
-						<div className="p-1.5 pb-0">
-							<TextField
-								autoFocus
-								onChange={(event) => {
-									setFilter(event.target.value);
-								}}
-								onKeyDown={(event) => {
-									event.stopPropagation();
-									if (event.key === 'Enter' && items[0] != null) {
-										event.preventDefault();
-										pick(items[0].id);
-									} else if (event.key === 'ArrowDown') {
-										event.preventDefault();
-										listRef.current?.querySelector<HTMLElement>('[role=listbox]')?.focus();
-									}
-								}}
-								placeholder="Find a material"
-								value={filter}
-							/>
-						</div>
-					) : null}
-					<div
-						className="max-h-[280px] overflow-y-auto"
-						ref={listRef}
-					>
-						<MenuList
-							items={[...(run.materialId != null && words.length === 0 ? [{ id: 'none', label: 'Undecided' }] : []), ...items.map(({ id, label }) => ({ id, label }))]}
-							label="Material"
-							leavesFocus={onList.length + fromCatalog.length > 8}
-							onPick={pick}
-							selected={run.materialId != null ? `list:${run.materialId}` : null}
-						/>
-						{[...refusals.entries()].map(([reason, names]) => (
-							<div
-								className="border-line text-ui text-ink-3 border-t px-3 py-1.5"
-								data-testid="material-refused"
-								key={reason}
-							>
-								{words.length > 0 ? (
-									<>
-										<div className="text-ink-2">Doesn't carry {reason}</div>
-										{names.slice(0, 6).map((name) => (
-											<div key={name}>{name}</div>
-										))}
-										{names.length > 6 ? <div>and {names.length - 6} more</div> : null}
-									</>
-								) : (
-									<>Materials that don't carry {reason} aren't listed.</>
-								)}
-							</div>
-						))}
-					</div>
-				</Popover>
+					runIds={runIds}
+				/>
 			) : null}
 		</div>
 	);
 };
-
-/** What a material has to suit on this connection: the kinds at its ends, its conductors, and what the checks suggest */
-function fitOfConnection(document: TCore.Project, run: TCore.Run, analysis: TCore.Analysis | null, runId: string): TFitInput {
-	const value = (analysis?.suggestions ?? []).find((suggestion) => suggestion.runId === runId && suggestion.fix?.commands.some((command) => command.name === 'run.setMaterial'))?.value;
-	return { kinds: kindsAtEnds(document, run.conductors), conductors: run.conductors.length, suggested: typeof value?.value === 'number' ? { value: value.value, unit: value.unit } : null };
-}
 
 const LENGTH_ESTIMATE = "Drawn on the canvas, not measured. It's used for the materials estimate, and checks that depend on length wait until you confirm it.";
 
@@ -1249,6 +1196,7 @@ const NumberField: React.FC<{ label: string; value: number; onCommit: (value: nu
 const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 	const { refs } = props;
 	const project = useProjectCx();
+	const shell = useShellCx();
 	const document = useFeatureState(project.$document);
 	const findings = useThingFindings(
 		refs.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])),
@@ -1260,6 +1208,11 @@ const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 	const groupIds = new Set([...placements, ...frames].map((item) => item?.groupId ?? null));
 	const onlyGroupId = groupIds.size === 1 ? [...groupIds][0] : null;
 	const group = onlyGroupId != null ? document.groups[onlyGroupId] : null;
+
+	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
+	const runIds = refs.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : []));
+	const materials = new Set(runIds.map((id) => document.runs[id]?.materialId ?? null));
+	const commonMaterial = materials.size === 1 ? [...materials][0] : null;
 
 	const counts = new Map<string, number>();
 	for (const ref of refs) {
@@ -1288,6 +1241,14 @@ const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 					{[...counts.entries()].map(([label, count]) => `${String(count)} ${count === 1 ? label : `${label}s`}`).join(', ')}
 				</div>
 			</div>
+			{hasAddPanel && runIds.length > 1 ? (
+				<PanelSection>
+					<MaterialChooser
+						label={commonMaterial != null ? (document.parts[commonMaterial]?.definition.name ?? undefined) : undefined}
+						runIds={runIds}
+					/>
+				</PanelSection>
+			) : null}
 			<ArrangeSection refs={refs} />
 			<ThingFindings findings={findings} />
 			<CostOf

@@ -1,0 +1,531 @@
+import { useFeatureState } from 'feature-react/state';
+import React from 'react';
+import { cn } from '@/lib';
+import { AskAgent } from '@/modules/catalog/CatalogPanel';
+import { keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/catalog-search';
+import { PartThumb } from '@/modules/parts/PartThumb';
+import { originOf, portKindsOf, useProjectCx } from '@/modules/project';
+import { IconPlus, useShellCx } from '@/modules/shell';
+import { addShelves, connectsTo, entryKey, isCablesShelf, kindName, partTiles, recentEntries, tileName, tilesOf, type TAddTile } from './add-parts';
+import type { TAddOrigin } from './AddCx';
+import { useCanvasCx } from './CanvasProvider';
+import { materialLook } from './looks';
+import { RollDisc } from './RollTray';
+import type { TRoll } from './rolls';
+import { portOf } from './scene';
+
+const WIDTH = 340;
+const MOST_HEIGHT = 560;
+const COLUMNS = 2;
+const TILE_ROW = 122;
+const HEAD_ROW = 28;
+const OVERSCAN_ROWS = 2;
+
+type TRow = { type: 'head'; key: string; label: string } | { type: 'tiles'; key: string; tiles: TAddTile[]; isInFamily: boolean };
+
+function heightOf(row: TRow): number {
+	return row.type === 'head' ? HEAD_ROW : TILE_ROW;
+}
+
+function rowsOfTiles(key: string, tiles: TAddTile[], isInFamily = false): TRow[] {
+	const rows: TRow[] = [];
+	for (let index = 0; index < tiles.length; index += COLUMNS) {
+		rows.push({ type: 'tiles', key: `${key}:${String(index)}`, tiles: tiles.slice(index, index + COLUMNS), isInFamily });
+	}
+	return rows;
+}
+
+/** The one way to add: search first, what's recent, then shelves with real drawings at a size you can recognise */
+export const AddPanel: React.FC = () => {
+	const cx = useCanvasCx();
+	const origin = useFeatureState(cx.add.$origin);
+	const shell = useShellCx();
+	const isDragging = useFeatureState(shell.drag.$drag) != null;
+
+	return origin != null && !isDragging ? (
+		<OpenPanel
+			key={origin.kind === 'rail' ? 'rail' : `${String(origin.client.x)}:${String(origin.client.y)}`}
+			origin={origin}
+		/>
+	) : null;
+};
+
+const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
+	const { origin } = props;
+	const cx = useCanvasCx();
+	const { add } = cx;
+	const shell = useShellCx();
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const document = useFeatureState(project.$document);
+	const query = useFeatureState(add.$query);
+	const path = useFeatureState(add.$path);
+	const panelRef = React.useRef<HTMLDivElement>(null);
+	const searchRef = React.useRef<HTMLInputElement>(null);
+	const scrollerRef = React.useRef<HTMLDivElement>(null);
+	const [scrollTop, setScrollTop] = React.useState(add.scrollPosition);
+	const [viewport, setViewport] = React.useState(480);
+	const [active, setActive] = React.useState<string | null>(null);
+	const [position, setPosition] = React.useState<{ left: number; top: number; maxHeight: number } | null>(null);
+
+	// MARK: - What it shows
+
+	const kinds = React.useMemo(() => portKindsOf(packs), [packs]);
+	const wire = origin.kind === 'wire' ? origin : null;
+	const scene = cx.scene;
+	const fromPort = wire != null && scene != null ? (portOf(scene, wire.from)?.port ?? null) : null;
+	const fromKind = fromPort != null ? kindName(packs, fromPort.kind) : null;
+	const fits = React.useCallback(
+		(entry: TCatalogEntry): boolean => {
+			if (fromPort == null) {
+				return true;
+			}
+			return connectsTo(entry.part, fromPort, kinds);
+		},
+		[fromPort, kinds]
+	);
+
+	const isSearching = query.trim() !== '';
+	const found = React.useMemo(() => (isSearching ? searchCatalog(packs, query) : []), [isSearching, packs, query]);
+	const shelves = React.useMemo(() => {
+		const all = addShelves(packs);
+		return wire == null
+			? all
+			: all.flatMap((shelf): TAddTile[] => {
+					if (shelf.type !== 'shelf') {
+						return [];
+					}
+					const entries = shelf.entries.filter(fits);
+					return entries.length > 0 ? [{ ...shelf, entries, sample: entries.find((entry) => entry.part.art != null) ?? entries[0] ?? null }] : [];
+				});
+	}, [packs, wire, fits]);
+
+	const shelf = path[0] != null ? shelves.find((one) => one.key === path[0]) : undefined;
+	const shelfEntries = shelf?.type === 'shelf' ? shelf.entries : [];
+	const family = path[1] != null ? tilesOf(shelfEntries).find((one) => one.key === path[1]) : undefined;
+
+	const refused = isSearching && wire != null ? found.filter((entry) => !fits(entry) && entry.part.material == null) : [];
+	const rows = React.useMemo((): TRow[] => {
+		if (isSearching) {
+			return rowsOfTiles('found', partTiles(found.filter(fits)));
+		}
+		if (family?.type === 'family') {
+			return rowsOfTiles('family', partTiles(family.entries), true);
+		}
+		if (shelf != null) {
+			return rowsOfTiles('shelf', tilesOf(shelfEntries));
+		}
+		const recents = recentEntries(packs).filter(fits);
+		return [
+			...(recents.length > 0 ? [{ type: 'head' as const, key: 'recent', label: 'Recent' }, ...rowsOfTiles('recent', partTiles(recents))] : []),
+			...(recents.length > 0 ? [{ type: 'head' as const, key: 'all', label: 'All parts' }] : []),
+			...rowsOfTiles('shelves', shelves)
+		];
+		// `shelfEntries` follows `shelf`
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- It's derived from `shelf` on each render
+	}, [isSearching, found, fits, family, shelf, packs, shelves]);
+
+	const offsets = React.useMemo(() => {
+		const list: number[] = [];
+		let top = 0;
+		for (const row of rows) {
+			list.push(top);
+			top += heightOf(row);
+		}
+		list.push(top);
+		return list;
+	}, [rows]);
+
+	const grid = React.useMemo(() => rows.flatMap((row) => (row.type === 'tiles' ? [row] : [])), [rows]);
+	const firstTile = grid[0]?.tiles[0] ?? null;
+
+	const listed = React.useMemo(() => {
+		const set = new Set<string>();
+		for (const part of Object.values(document.parts)) {
+			if (part.origin != null) {
+				set.add(`${part.origin.packId}/${part.definition.id}`);
+			}
+		}
+		return set;
+	}, [document.parts]);
+
+	// MARK: - Where it sits
+
+	React.useLayoutEffect(() => {
+		const element = panelRef.current;
+		if (element == null) {
+			return;
+		}
+		const margin = 8;
+		const height = window.innerHeight;
+		if (origin.kind === 'rail') {
+			const rail = window.document.querySelector('[data-testid=tool-rail]')?.getBoundingClientRect();
+			const left = (rail?.right ?? 44) + margin;
+			const top = (rail?.top ?? 38) + margin;
+			setPosition({ left, top, maxHeight: Math.min(MOST_HEIGHT, height - top - margin) });
+			return;
+		}
+		const fullHeight = Math.min(MOST_HEIGHT, height - margin * 2);
+		const left = Math.max(margin, Math.min(origin.client.x + 14, window.innerWidth - WIDTH - margin));
+		const top = Math.max(margin, Math.min(origin.client.y - 28, height - fullHeight - margin));
+		setPosition({ left, top, maxHeight: fullHeight });
+	}, [origin]);
+
+	React.useLayoutEffect(() => {
+		const element = scrollerRef.current;
+		if (element == null) {
+			return;
+		}
+		const observer = new ResizeObserver(() => {
+			setViewport(element.clientHeight);
+		});
+		observer.observe(element);
+		setViewport(element.clientHeight);
+		element.scrollTop = add.scrollPosition;
+		return () => {
+			observer.disconnect();
+		};
+		// Only on opening: from then on the list scrolls as it's used
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- Reads where it was, once
+	}, []);
+
+	React.useEffect(() => {
+		searchRef.current?.focus();
+		searchRef.current?.select();
+		return () => {
+			if (window.document.activeElement == null || window.document.activeElement === window.document.body) {
+				shell.focusWork();
+			}
+		};
+	}, [shell]);
+
+	// A press anywhere else closes it, and goes on to do what it would have done
+	React.useEffect(() => {
+		const onPress = (event: PointerEvent): void => {
+			if (panelRef.current?.contains(event.target as Node) !== true && (event.target as Element).closest('[data-add-button], [data-testid=empty-add]') == null) {
+				add.close();
+			}
+		};
+		window.addEventListener('pointerdown', onPress, true);
+		return () => {
+			window.removeEventListener('pointerdown', onPress, true);
+		};
+	}, [add]);
+
+	// MARK: - Actions
+
+	const goTo = (next: string[]): void => {
+		add.$path.set(next);
+		add.rememberScroll(0);
+		setScrollTop(0);
+		setActive(null);
+		if (scrollerRef.current != null) {
+			scrollerRef.current.scrollTop = 0;
+		}
+	};
+
+	const pressTile = (tile: TAddTile, pointer: { x: number; y: number } | null, isGoingOn = false): void => {
+		if (tile.type === 'shelf') {
+			goTo([tile.key]);
+		} else if (tile.type === 'family') {
+			goTo([path[0] ?? '', tile.key]);
+		} else {
+			add.pick(tile.entry, pointer, isGoingOn);
+		}
+	};
+
+	const moveActive = (dx: number, dy: number): void => {
+		const at = grid.findIndex((row) => row.tiles.some((tile) => tile.key === active));
+		if (at < 0) {
+			setActive(firstTile?.key ?? null);
+			return;
+		}
+		const row = grid[at];
+		const column = row?.tiles.findIndex((tile) => tile.key === active) ?? 0;
+		const next = dy !== 0 ? grid[at + dy] : row;
+		const tile = next?.tiles[Math.min(column + dx, next.tiles.length - 1)] ?? (dx > 0 ? grid[at + 1]?.tiles[0] : dx < 0 ? grid[at - 1]?.tiles.at(-1) : null);
+		if (tile != null && column + dx >= 0) {
+			setActive(tile.key);
+			const rowIndex = rows.findIndex((one) => one.type === 'tiles' && one.tiles.includes(tile));
+			const top = offsets[rowIndex] ?? 0;
+			const element = scrollerRef.current;
+			if (element != null && (top < element.scrollTop || top + TILE_ROW > element.scrollTop + element.clientHeight)) {
+				element.scrollTop = Math.max(0, top - element.clientHeight / 2 + TILE_ROW / 2);
+			}
+		}
+	};
+
+	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+		// Nothing typed here is a shortcut for the canvas
+		event.stopPropagation();
+		const tile = grid.flatMap((row) => row.tiles).find((one) => one.key === active) ?? firstTile;
+		switch (event.key) {
+			case 'ArrowDown':
+			case 'ArrowUp':
+				event.preventDefault();
+				moveActive(0, event.key === 'ArrowDown' ? 1 : -1);
+				break;
+			case 'ArrowLeft':
+			case 'ArrowRight':
+				if (active != null || !isSearching) {
+					event.preventDefault();
+					moveActive(event.key === 'ArrowRight' ? 1 : -1, 0);
+				}
+				break;
+			case 'Enter':
+				event.preventDefault();
+				if (tile?.type === 'part' && (event.metaKey || event.ctrlKey)) {
+					add.addToList(tile.entry);
+				} else if (tile != null) {
+					pressTile(tile, null, event.shiftKey);
+				}
+				break;
+			case 'Backspace':
+				if (query === '' && path.length > 0) {
+					event.preventDefault();
+					goTo(path.slice(0, -1));
+				}
+				break;
+			case 'Escape':
+				event.preventDefault();
+				add.close();
+				break;
+			default:
+		}
+	};
+
+	// MARK: - UI
+
+	const showsEmpty = isSearching && !grid.length;
+	const title = family?.type === 'family' ? family.name : shelf?.type === 'shelf' ? shelf.label : null;
+	const first = Math.max(0, lowerBound(offsets, scrollTop) - OVERSCAN_ROWS);
+	const last = Math.min(rows.length, lowerBound(offsets, scrollTop + viewport) + OVERSCAN_ROWS);
+
+	return (
+		<div
+			aria-label="Add a part"
+			className="bg-control border-line-strong shadow-popover canvas-pop fixed z-40 flex flex-col overflow-hidden rounded-lg border"
+			data-testid="add-panel"
+			onMouseDown={(event) => {
+				// The search keeps focus, so the next key still types and Esc still closes
+				if (!(event.target instanceof HTMLInputElement)) {
+					event.preventDefault();
+				}
+			}}
+			onPointerDown={(event) => {
+				event.stopPropagation();
+			}}
+			ref={panelRef}
+			role="dialog"
+			style={{ left: position?.left ?? 0, top: position?.top ?? 0, width: WIDTH, height: position?.maxHeight ?? MOST_HEIGHT, opacity: position != null ? 1 : 0 }}
+		>
+			<div className="shrink-0 p-2 pb-1.5">
+				<input
+					aria-label="Search parts"
+					autoFocus
+					className="bg-canvas border-line-strong text-body text-ink placeholder:text-ink-3 focus:border-accent-strong h-[30px] w-full rounded-md border px-2.5 outline-none!"
+					data-testid="add-search"
+					onChange={(event) => {
+						add.$query.set(event.target.value);
+						add.rememberScroll(0);
+						setScrollTop(0);
+						setActive(null);
+						if (scrollerRef.current != null) {
+							scrollerRef.current.scrollTop = 0;
+						}
+					}}
+					onKeyDown={onKeyDown}
+					placeholder={wire != null ? 'What does it go to?' : 'Search parts'}
+					ref={searchRef}
+					value={query}
+				/>
+			</div>
+			{title != null && !isSearching ? (
+				<button
+					className="text-ui text-ink hover:bg-hover mx-2 mb-1 flex h-[24px] shrink-0 items-center gap-1 rounded-sm px-1 text-left font-medium"
+					data-testid="add-back"
+					onClick={() => {
+						goTo(path.slice(0, -1));
+					}}
+					type="button"
+				>
+					<svg aria-hidden className="text-ink-2 shrink-0" height={10} viewBox="0 0 10 10" width={10}>
+						<path d="M6.5 1.5 3 5l3.5 3.5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} />
+					</svg>
+					<span className="min-w-0 truncate">{title}</span>
+				</button>
+			) : null}
+			{fromKind != null && !isSearching && path.length === 0 ? (
+				<p className="text-ui text-ink-2 shrink-0 px-3 pb-1" data-testid="add-wire-note">
+					Only what connects to {fromKind} is listed.
+				</p>
+			) : null}
+			{showsEmpty && refused.length === 0 ? (
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					<AskAgent query={query.trim()} />
+				</div>
+			) : (
+				<div
+					className="min-h-0 flex-1 overflow-y-auto"
+					onScroll={(event) => {
+						add.rememberScroll(event.currentTarget.scrollTop);
+						setScrollTop(event.currentTarget.scrollTop);
+					}}
+					ref={scrollerRef}
+				>
+					<div className="relative" style={{ height: offsets.at(-1) ?? 0 }}>
+						{rows.slice(first, last).map((row, index) => (
+							<div
+								className="absolute inset-x-0 top-0"
+								key={row.key}
+								style={{ transform: `translateY(${String(offsets[first + index] ?? 0)}px)` }}
+							>
+								{row.type === 'head' ? (
+									<div className="text-label text-ink-2 flex h-[28px] items-end px-3 pb-1 font-semibold">{row.label}</div>
+								) : (
+									<div className="grid grid-cols-2 gap-1 px-2">
+										{row.tiles.map((tile) => (
+											<Tile
+												isActive={tile.key === (active ?? (isSearching ? firstTile?.key : null))}
+												isInFamily={row.isInFamily}
+												isListed={tile.type === 'part' && listed.has(entryKey(tile.entry))}
+												key={tile.key}
+												onPress={(pointer, isGoingOn) => {
+													pressTile(tile, pointer, isGoingOn);
+												}}
+												tile={tile}
+												canDrag={origin.kind === 'rail'}
+											/>
+										))}
+									</div>
+								)}
+							</div>
+						))}
+					</div>
+					{refused.length > 0 && fromKind != null ? (
+						<div className="border-line text-ui text-ink-3 border-t px-3 py-1.5" data-testid="add-refused">
+							<div className="text-ink-2">Doesn't connect to {fromKind}</div>
+							{refused.slice(0, 6).map((entry) => (
+								<div className="truncate" key={entryKey(entry)}>
+									{entry.part.name}
+								</div>
+							))}
+							{refused.length > 6 ? <div>and {refused.length - 6} more</div> : null}
+						</div>
+					) : null}
+				</div>
+			)}
+		</div>
+	);
+};
+
+function lowerBound(sorted: number[], value: number): number {
+	let low = 0;
+	let high = sorted.length - 1;
+	while (low < high) {
+		const middle = (low + high) >> 1;
+		if ((sorted[middle] ?? 0) < value) {
+			low = middle + 1;
+		} else {
+			high = middle;
+		}
+	}
+	return low;
+}
+
+/** A roll as a tile shows it. What's cut to length has no outline to draw. */
+function tileRoll(definition: TCatalogEntry['part'], kinds: Map<string, Parameters<typeof materialLook>[2] extends Map<string, infer TKind> ? TKind : never>): TRoll {
+	return { materialId: definition.id, name: definition.name, shortName: definition.name, definition, look: materialLook(definition, null, kinds), lengths: [], rollLength: null, left: null, demands: [], used: 0, rollCount: 0, isEstimate: false };
+}
+
+const TileDrawing: React.FC<{ entry: TCatalogEntry }> = (props) => {
+	const { entry } = props;
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	if (entry.part.material != null) {
+		return (
+			<RollDisc
+				left={null}
+				roll={tileRoll(entry.part, portKindsOf(packs))}
+				size={52}
+			/>
+		);
+	}
+
+	return (
+		<PartThumb
+			definition={entry.part}
+			height={64}
+			origin={originOf(entry.pack)}
+			width={138}
+		/>
+	);
+};
+
+const Tile: React.FC<TTileProps> = (props) => {
+	const { tile, isActive, isListed, isInFamily, canDrag, onPress } = props;
+	const cx = useCanvasCx();
+	const shell = useShellCx();
+	const sample = tile.type === 'shelf' ? tile.sample : tile.type === 'family' ? (tile.entries[0] ?? null) : tile.entry;
+	const name = tile.type === 'shelf' ? tile.label : tile.type === 'family' ? tile.name : tileName(tile, isInFamily);
+	const under = tile.type === 'shelf' ? `${String(tile.entries.length)} ${tile.entries.length === 1 ? 'part' : 'parts'}` : tile.type === 'family' ? `${String(tile.entries.length)} options` : keySpec(tile.entry.part);
+	const entry = tile.type === 'part' ? tile.entry : null;
+	const pressRef = React.useRef<{ x: number; y: number } | null>(null);
+	const isCables = tile.type === 'shelf' && isCablesShelf(tile.key);
+
+	return (
+		<div
+			className={cn('group/tile relative flex h-[118px] flex-col rounded-md p-1.5 text-left select-none', isActive ? 'bg-hover ring-accent-strong ring-1' : 'hover:bg-hover active:bg-press')}
+			data-active={isActive}
+			data-part-id={entry?.part.id}
+			data-testid={tile.type === 'shelf' ? 'add-shelf' : tile.type === 'family' ? 'add-family' : 'add-part'}
+			onClick={(event) => {
+				const press = pressRef.current;
+				if (press == null || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 4) {
+					onPress({ x: event.clientX, y: event.clientY }, event.shiftKey);
+				}
+			}}
+			onPointerDown={(event) => {
+				pressRef.current = { x: event.clientX, y: event.clientY };
+				if (entry != null && canDrag && (event.target as Element).closest('button') == null) {
+					shell.drag.begin(event, { type: 'catalog-part', pack: entry.pack, definition: entry.part }, entry.part);
+				}
+			}}
+			role="button"
+			title={entry != null ? (entry.part.brand != null ? `${entry.part.brand} ${entry.part.name}` : entry.part.name) : undefined}
+		>
+			<div className="grid h-[64px] shrink-0 place-items-center">{sample != null ? isCables ? <RollDisc left={null} roll={tileRoll(sample.part, new Map())} size={52} /> : <TileDrawing entry={sample} /> : null}</div>
+			<div className="text-ui text-ink mt-1 line-clamp-2 leading-[15px]">{name}</div>
+			{under != null ? <div className="mono-tabular text-micro text-ink-2 mt-0.5 truncate">{under}</div> : null}
+			{isListed ? (
+				<span aria-label="On the parts list" className="text-ink-2 text-micro absolute top-1 left-1.5" title="On the parts list">
+					✓
+				</span>
+			) : null}
+			{entry != null && canDrag ? (
+				<button
+					aria-label={`Add ${entry.part.name} to the parts list, not placed`}
+					className="bg-control text-ink shadow-control hover:bg-hover active:bg-press absolute top-1 right-1 grid size-[22px] place-items-center rounded-sm opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100"
+					data-testid="add-to-list"
+					onClick={(event) => {
+						event.stopPropagation();
+						cx.add.addToList(entry);
+					}}
+					title="Add to the parts list, not placed"
+					type="button"
+				>
+					<IconPlus size={12} />
+				</button>
+			) : null}
+		</div>
+	);
+};
+
+interface TTileProps {
+	tile: TAddTile;
+	isActive: boolean;
+	isListed: boolean;
+	isInFamily: boolean;
+	canDrag: boolean;
+	onPress: (pointer: { x: number; y: number } | null, isGoingOn: boolean) => void;
+}

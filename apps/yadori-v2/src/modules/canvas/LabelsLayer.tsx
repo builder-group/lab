@@ -2,11 +2,13 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
+import { chooseMaterial, fitOfConnections, materialChoices, MaterialMenu, materialOffers } from '@/modules/inspector/MaterialMenu';
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
 import { boxesTouch, type TBox } from './camera';
 import { BoxGrid, layoutBoard, layoutBoardText, runLengthText, textBoxesOf, type TBoardLayout, type TBoardText, type TFrameTag, type TMeasure, type TPartName, type TPartUnder, type TRunSize } from './board-layout';
 import { useCanvasCx } from './CanvasProvider';
+import { shortMaterialName } from './looks';
 import { portLayout } from './ports';
 import { nearestOnRoute, routeLength } from './routes';
 import { pinMarks, pinThings, pointAlong, type TPinMark, type TPinThing } from './pins';
@@ -22,6 +24,7 @@ export const LabelsLayer: React.FC = () => {
 	const shell = useShellCx();
 	const scene = useFeatureState(cx.$scene);
 	const isSimulating = useFeatureState(shell.$isSimulating);
+	const hasAddPanel = useFeatureState(shell.$appearance).adding === 'panel';
 	const layout = useBoardLayout();
 
 	return (
@@ -48,7 +51,7 @@ export const LabelsLayer: React.FC = () => {
 			<NewNote />
 			{!isSimulating ? <Pins layout={layout} /> : null}
 			{!isSimulating ? <RunTags sizes={layout.sizes} /> : null}
-			{!isSimulating ? <SuggestionChip /> : null}
+			{!isSimulating ? hasAddPanel ? <MaterialChip /> : <SuggestionChip /> : null}
 			<HoverTip layout={layout} />
 			<Refusal />
 		</div>
@@ -139,6 +142,10 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 		const isHovered = (hover?.kind === 'port' && hover.placementId === item.id) || (hover?.kind === 'placement' && hover.id === item.id);
 		// Rings stepped out above the part take its name's place, so the name stands above them
 		const isLifted = isHovered && name != null && name.dy < 0 && portLayout(shape, placement.rotation, zoom).isStepped;
+		// At rest a part says its name, and its price when it's being looked at
+		const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
+		const isSelected = useFeatureState(cx.$selection).some((ref) => ref.kind === 'placement' && ref.id === item.id);
+		const showsPrice = !hasAddPanel || isHovered || isSelected;
 
 		return (
 			<div className="absolute top-0 left-0" ref={ref}>
@@ -155,9 +162,9 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 						</div>
 					</div>
 				) : null}
-				{under != null ? (
+				{under != null && (under.isSizeUnknown || showsPrice) ? (
 					<div className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 flex gap-2 whitespace-nowrap" data-testid="part-under" style={{ transform: `translate(0, ${under.dy}px)` }}>
-						{under.price != null ? <span>{under.price}</span> : null}
+						{under.price != null && showsPrice ? <span>{under.price}</span> : null}
 						{under.isSizeUnknown ? <span>size unknown</span> : null}
 					</div>
 				) : null}
@@ -766,6 +773,122 @@ const SuggestionChip: React.FC = () => {
 		>
 			{fix.label}
 		</button>
+	);
+};
+
+/** How far back along the line from where it was let go of the chip starts, on screen, so it covers neither the port nor the part */
+const CHIP_BACK_PIXELS = 28;
+
+/**
+ * Material is decided on the connection. A connection with none selected has this beside it, at the point it was let go of if
+ * it's just been drawn: its length, then what fits best, first what meets the suggestion. It can be ignored, and goes
+ * with the selection. It never picks a size itself.
+ */
+const MaterialChip: React.FC = () => {
+	const cx = useCanvasCx();
+	const selection = useFeatureState(cx.$selection);
+	const scene = useFeatureState(cx.$scene);
+	const zoom = useFeatureState(cx.$zoom);
+	const gesture = useFeatureState(cx.$gesture);
+	const project = cx.project;
+	const analysis = useFeatureState(project.$analysis);
+	const packs = useFeatureState(project.$catalog);
+	const drop = useFeatureState(cx.$wireDrop);
+	const held = useFeatureState(cx.$heldMaterial);
+	const [isChoosing, setIsChoosing] = React.useState(false);
+	const chooseRef = React.useRef<HTMLButtonElement>(null);
+	const chipRef = React.useRef<HTMLDivElement>(null);
+	const [only] = selection;
+	const run = only?.kind === 'run' && selection.length === 1 ? scene?.runById.get(only.id) : null;
+
+	React.useLayoutEffect(() => {
+		const element = chipRef.current;
+		const stage = cx.dom.stage?.getBoundingClientRect();
+		if (element == null || stage == null) {
+			return;
+		}
+		element.style.translate = '';
+		const box = element.getBoundingClientRect();
+		const dx = box.right > stage.right - 8 ? stage.right - 8 - box.right : box.left < stage.left + 8 ? stage.left + 8 - box.left : 0;
+		const dy = box.bottom > stage.bottom - 8 ? stage.bottom - 8 - box.bottom : box.top < stage.top + 8 ? stage.top + 8 - box.top : 0;
+		if (dx !== 0 || dy !== 0) {
+			element.style.translate = `${String(dx)}px ${String(dy)}px`;
+		}
+	});
+
+	if (run == null || scene == null || run.run.materialId != null || gesture != null || held !== undefined) {
+		return null;
+	}
+	const fit = fitOfConnections(scene.project, analysis, [run.id]);
+	const choices = materialChoices(scene.project, packs, fit);
+	const offers = materialOffers(choices, fit);
+	const length = routeLength(run.drawn);
+	const back = CHIP_BACK_PIXELS / zoom;
+	const start = run.drawn[0];
+	const isDropAtStart = drop?.runId === run.id && start != null && Math.hypot(drop.point.x - start.x, drop.point.y - start.y) < 1;
+	const fromEnd = isDropAtStart ? Math.min(back, length / 2) : Math.max(length - back, length / 2);
+	const spot = pointAlong(run.drawn, fromEnd);
+	// It reaches back along the way the line came, away from the port it landed on
+	const landed = isDropAtStart ? run.drawn[0] : run.drawn.at(-1);
+	const reach = landed == null || Math.abs(landed.x - spot.x) < 1 ? '-50%' : landed.x > spot.x ? '-100%' : '0%';
+	const stopPress = (event: React.PointerEvent): void => {
+		event.stopPropagation();
+	};
+
+	return (
+		<div
+			className="bg-control shadow-float canvas-pop pointer-events-auto absolute top-0 left-0 flex h-[26px] items-center gap-0.5 rounded-lg pr-0.5 pl-2 whitespace-nowrap"
+			data-testid="material-chip"
+			onPointerDown={(event) => {
+				if (!cx.isPortAt(event.clientX, event.clientY)) {
+					event.stopPropagation();
+				}
+			}}
+			onPointerMove={stopPress}
+			onPointerUp={stopPress}
+			ref={chipRef}
+			style={{ transform: `translate(${String(spot.x * zoom)}px, ${String(spot.y * zoom - 12)}px) translate(${reach}, -100%)` }}
+		>
+			<span className="mono-tabular text-micro text-ink-2 mr-1" data-testid="material-chip-length">
+				{runLengthText(run)}
+			</span>
+			{offers.map((offer, index) => (
+				<button
+					className={cn('text-label flex h-[22px] items-center rounded-md px-1.5 font-medium', index === 0 && fit.suggested != null ? 'bg-accent text-on-accent' : 'text-ink hover:bg-hover active:bg-press')}
+					data-testid="material-offer"
+					key={offer.id}
+					onClick={() => {
+						chooseMaterial(project, packs, [run.id], offer.id);
+					}}
+					title={offer.label}
+					type="button"
+				>
+					{shortMaterialName(offer.label)}
+				</button>
+			))}
+			<button
+				className="text-label text-ink-2 hover:bg-hover hover:text-ink active:bg-press flex h-[22px] items-center rounded-md px-1.5"
+				data-testid="material-more"
+				onClick={() => {
+					setIsChoosing(!isChoosing);
+				}}
+				ref={chooseRef}
+				title="Choose what it's made of (M)"
+				type="button"
+			>
+				{offers.length > 0 ? 'More' : 'Choose'}
+			</button>
+			{isChoosing ? (
+				<MaterialMenu
+					align="start"
+					anchorRef={chooseRef}
+					onClose={() => {
+						setIsChoosing(false);
+					}}
+					runIds={[run.id]}
+				/>
+			) : null}
+		</div>
 	);
 };
 

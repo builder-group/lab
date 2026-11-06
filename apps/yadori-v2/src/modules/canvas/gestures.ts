@@ -300,6 +300,15 @@ export function createPointerRouter(cx: CanvasCx) {
 				start(new PanGesture(cx, pointer), 'pan');
 				return;
 			}
+			if (cx.add.$placing.value != null) {
+				if (event.button === 0) {
+					cx.add.movePlacing(event.clientX, event.clientY);
+					cx.add.place(pointer.isShift);
+				} else {
+					cx.add.cancelPlacing();
+				}
+				return;
+			}
 			// Ctrl+click is the Mac's right click, and the menu comes from its own event
 			if (event.button !== 0 || (event.ctrlKey && !event.metaKey)) {
 				return;
@@ -323,6 +332,10 @@ export function createPointerRouter(cx: CanvasCx) {
 			cx.lastPointer = pointer;
 			if (cx.gesture != null) {
 				cx.gesture.move(pointer);
+				return;
+			}
+			if (cx.add.$placing.value != null) {
+				cx.add.movePlacing(event.clientX, event.clientY);
 				return;
 			}
 			updateHover(cx, pointer);
@@ -351,6 +364,7 @@ export function createPointerRouter(cx: CanvasCx) {
 				cx.$hover.set(null);
 				cx.lastPointer = null;
 				cx.clearLiveRefusal();
+				cx.add.hidePlacing();
 			}
 			cx.$pointer.set(null);
 		},
@@ -1129,8 +1143,14 @@ class ConnectGesture implements TGesture {
 		this.cx.showRefusal(this.refused != null ? { x: pointer.world.x, y: pointer.world.y, text: this.refused.text, route: null, color: null } : null);
 	}
 
-	up(): void {
+	up(pointer: TPointerInfo): void {
 		const connect = this.cx.$connect.value;
+		// Let go of on empty canvas, it asks what it goes to, and the line stays where it is in the meantime
+		if (this.isDragging && this.target == null && this.refused == null && connect != null && this.cx.shell.$appearance.value.adding === 'panel') {
+			const box = this.cx.dom.stage?.getBoundingClientRect();
+			this.cx.add.open({ kind: 'wire', client: { x: pointer.screen.x + (box?.left ?? 0), y: pointer.screen.y + (box?.top ?? 0) }, from: this.from, roll: this.roll });
+			return;
+		}
 		this.cx.$connect.set(null);
 		this.cx.$landingRoll.set(null);
 		const scene = this.scene;
@@ -1174,6 +1194,7 @@ class ConnectGesture implements TGesture {
 			return;
 		}
 		this.cx.$settledRun.set(id);
+		this.cx.$wireDrop.set({ runId: id, point: b });
 		if (this.roll == null) {
 			this.cx.select([{ kind: 'run', id }]);
 		} else {
