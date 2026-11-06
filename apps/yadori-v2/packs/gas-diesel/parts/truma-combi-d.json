@@ -58,6 +58,11 @@
 					"value": "in",
 					"unit": null,
 					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
 				}
 			}
 		},
@@ -87,6 +92,11 @@
 					"value": "out",
 					"unit": null,
 					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
 				}
 			}
 		},
@@ -121,6 +131,11 @@
 					"value": "drain",
 					"unit": null,
 					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
 				}
 			}
 		},
@@ -311,6 +326,16 @@
 					"value": "Combi D 4 and D 6 list the same outer size. Weight is without peripherals. Installation needs more room.",
 					"unit": null,
 					"source": "TR-COMBI-D"
+				},
+				"maxPressure": {
+					"value": 2.8,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
+				},
+				"reliefPressure": {
+					"value": 4.5,
+					"unit": "bar",
+					"source": "TR-CAT-CD"
 				}
 			}
 		},
@@ -322,7 +347,11 @@
 					"unit": "V",
 					"source": "owner"
 				},
-				"ratedCurrent": null
+				"ratedCurrent": {
+					"value": 8.1,
+					"unit": "A",
+					"source": "TR-CAT-CD-A"
+				}
 			}
 		}
 	],
@@ -335,17 +364,33 @@
 	},
 	"priceHistory": [],
 	"sources": {
-		"owner": {
-			"title": "Owner's van diagram (FigJam board)",
-			"link": null,
-			"date": "2026-11-05",
-			"access": "private"
+		"TR-CAT-CD": {
+			"title": "Truma Dealer Catalog 2025, technical data Combi D 4 / D 4 E next generation: \"Maximum pressure when using a pressure pump for water Max. 2.8 bar\"; \"System pressure Max. 4.5 bar\"",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-CAT-CD-A": {
+			"title": "Truma Dealer Catalog 2025, technical data Combi D 4 / D 6: \"Heater + water container 0.4 – 8.1 A\" at 12 V, the upper value used",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		},
 		"TR-COMBI-D": {
 			"title": "Combi D 4 (next generation) product page, read through a search result, Truma",
 			"link": "https://www.truma.com/products/heating-systems/combi/combi-d-4-next-generation/",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
 		}
 	}
 }

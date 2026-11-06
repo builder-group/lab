@@ -272,6 +272,16 @@
 					"value": 1.82,
 					"unit": "m",
 					"source": "PEN-4008"
+				},
+				"shutOffTolerance": {
+					"value": 0.13,
+					"unit": "bar",
+					"source": "PEN-4008-tol"
+				},
+				"hasBuiltInCheckValve": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4008-chk"
 				}
 			}
 		},
@@ -305,6 +315,22 @@
 			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"PEN-4008-chk": {
+			"title": "SHURflo Revolution 4008-101-A65 [E65] data sheet, Rev. 04/16: \"Check Valve: (1-way operation) Prevents Reverse Flow\"",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"PEN-4008-tol": {
+			"title": "SHURflo Revolution 4008-101-A65 [E65] data sheet, Rev. 04/16: \"Shut-Off 55 PSI [3.8 Bar] ± 2 PSI [0.13 Bar]\"",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

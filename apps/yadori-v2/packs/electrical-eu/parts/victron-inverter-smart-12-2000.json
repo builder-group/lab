@@ -272,6 +272,16 @@
 					],
 					"unit": null,
 					"source": "V-SMT-M"
+				},
+				"efficiency": {
+					"value": 92,
+					"unit": "%",
+					"source": "V-SMT-eff"
+				},
+				"forbidsClosedConduit": {
+					"value": true,
+					"unit": null,
+					"source": "V-SMT-cond"
 				}
 			}
 		}
@@ -297,6 +307,22 @@
 			"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-SMT-cond": {
+			"title": "Inverter VE.Direct, Smart and SUN manual: \"Do not locate battery cables in a closed conduit\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-SMT-eff": {
+			"title": "Inverter Smart 1600VA-5000VA datasheet: \"Max. efficiency 12/ 24 /48 V 92 / 94 / 94 %\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-Smart-1600VA-5000VA-EN-.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }
