@@ -13,7 +13,7 @@ First run: 58 of 206 systems fully correct, 46.4 % of expectations. Most of that
 
 ## All systems
 
-5. **H07V2-K replaced with tri-rated cable, about 95 systems.** `size-c2` was right: my fixtures laid a single-insulated cable on surfaces by accident. Same 90 C, so no other number moves. `A-C2-SURF` and `A-C2-ENC` keep the rule judged.
+5. **H07V2-K replaced with tri-rated cable, 87 systems.** `size-c2` was right: my fixtures laid a single-insulated cable on surfaces by accident. Same 90 C, so no other number moves. `A-C2-SURF` and `A-C2-ENC` keep the rule judged.
 6. **MP-II cable facts moved to its DC ports.** The docs say a fact on a port wins, so a two-sided part can differ per side. `A-BOND-TABLE` keeps the whole-part form and fails, because a pack may write it that way.
 7. **Combi's rating pair removed.** I put Truma's 4.5 bar line requirement on the boiler, which replaced its 2.8 bar limit, and made `W-A02` and `W-B02` look like misses. `W-A30` keeps both facts, and fails, because a part stating both should get the stricter.
 8. **H07V-K given its standard, and a solar cable added.** Without a stated standard, `E-B18` could only answer not verified, which is correct for what it was told.
