@@ -376,19 +376,27 @@ test.describe('dashed parts', () => {
 
 	test('should have a name at working zoom, and a drawing that fills its box', async ({ page }) => {
 		await open(page, [{ id: 'box', part: 'mystery', x: 500, y: 600 }]);
-		await placeFromCatalog(page, [{ id: 'fuse', partId: 'electrical-eu/mega-fuse-60a', x: 900, y: 600 }]);
-		await atZoom(page, 0.4, 'fuse');
+		await placeFromCatalog(page, [
+			{ id: 'block', partId: 'electrical-eu/blade-fuse-block-12-way', x: 900, y: 600 },
+			{ id: 'fuse', partId: 'electrical-eu/mega-fuse-60a', x: 900, y: 300 }
+		]);
+		await atZoom(page, 0.4, 'block');
 		await expect(page.getByTestId('part-name').filter({ hasText: 'Mystery box' }).or(page.getByTestId('tiny-part-name').filter({ hasText: 'Mystery box' }))).toBeVisible();
-		await expect(page.getByTestId('part-name').filter({ hasText: /MEGA|Mega/ }).first()).toBeVisible();
+		await expect(page.getByTestId('part-name').filter({ hasText: 'Blade fuse block' })).toBeVisible();
+		// A fuse of known size is small here, and its name still reads
+		await expect(page.getByTestId('tiny-part-name').filter({ hasText: 'MEGA fuse 60 A' })).toBeVisible();
+		// And a short name fits whole, measured as it's drawn
+		const cut = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-testid=part-name],[data-testid=tiny-part-name]')].filter((one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight).map((one) => one.textContent));
+		expect(cut).toEqual([]);
 		// Flat drawings get a flat box, not a square one with a sliver in it
 		const size = await page.evaluate(() => {
-			const shape = window.__yadoriCanvas.$scene.value?.placementById.get('fuse')?.shape;
+			const shape = window.__yadoriCanvas.$scene.value?.placementById.get('block')?.shape;
 			return { width: shape?.width, height: shape?.height };
 		});
 		expect(size.height).toBeLessThan(size.width as number);
 		// Only up close is there room to say why it's dashed
 		await expect(page.getByText('size unknown')).toHaveCount(0);
-		await atZoom(page, 1, 'fuse');
+		await atZoom(page, 1, 'block');
 		await expect(page.getByText('size unknown').first()).toBeVisible();
 		// And what it costs, from where a part has room for it
 		await expect(page.getByTestId('part-under').filter({ hasText: '€' }).first()).toBeVisible();

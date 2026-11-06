@@ -259,7 +259,15 @@ export class CanvasCx {
 			}),
 			publishMenuState(this)
 		];
+		const schemeObserver = new MutationObserver(() => {
+			if (this.art.followScheme()) {
+				this.art.update(this.$zoom.value, this.visibleArtKeys());
+				this.$liveSymbols.set([...this.liveArts]);
+			}
+		});
+		schemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-scheme'] });
 		return () => {
+			schemeObserver.disconnect();
 			for (const stop of stops) {
 				stop();
 			}

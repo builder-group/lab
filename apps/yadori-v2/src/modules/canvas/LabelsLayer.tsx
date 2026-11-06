@@ -5,7 +5,7 @@ import { cn } from '@/lib';
 import { formatMoney } from '@/modules/inspector/format';
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
-import { layoutBoard, runLengthText, type TBoardLayout, type TFrameTag, type TMeasure, type TPartName, type TRunSize } from './board-layout';
+import { layoutBoard, NAME_LINE, runLengthText, type TBoardLayout, type TFrameTag, type TMeasure, type TPartName, type TRunSize } from './board-layout';
 import { useCanvasCx } from './CanvasProvider';
 import { portLayout } from './ports';
 import { nearestOnRoute, routeLength } from './routes';
@@ -79,7 +79,7 @@ function useLabel(key: string, x: number, y: number, worldWidth: number | null, 
 const EMPTY_LAYOUT: TBoardLayout = { names: new Map(), frames: new Map(), sizes: [] };
 
 const FONT_SIZES: Record<Parameters<TMeasure>[1], { size: string; family: string }> = {
-	name: { size: '500 11px', family: '--font-ui' },
+	name: { size: '500 12px', family: '--font-ui' },
 	frame: { size: '600 12px', family: '--font-ui' },
 	size: { size: '400 10px', family: '--font-mono' }
 };
@@ -88,7 +88,7 @@ const measured = new Map<string, number>();
 let measuring: CanvasRenderingContext2D | null = null;
 
 /** Text widths for laying out the board, without touching the page's layout */
-const measureText: TMeasure = (text, font) => {
+export const measureText: TMeasure = (text, font) => {
 	const key = `${font}:${text}`;
 	const known = measured.get(key);
 	if (known != null) {
@@ -106,7 +106,7 @@ const measureText: TMeasure = (text, font) => {
 };
 
 /** Where the board's text goes, worked out again when the drawing changes and when the camera has moved */
-function useBoardLayout(): TBoardLayout {
+export function useBoardLayout(): TBoardLayout {
 	const cx = useCanvasCx();
 	const scene = useFeatureState(cx.$scene);
 	const zoom = useFeatureState(cx.$zoom);
@@ -146,11 +146,11 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName }>(
 		return (
 			<div className="absolute top-0 left-0" ref={ref}>
 				<div
-					className={cn('absolute top-0 left-0 flex', name.width > (box?.width ?? 0) * zoom ? 'justify-center' : 'justify-start')}
+					className={cn('text-ui absolute top-0 left-0 flex', name.width > (box?.width ?? 0) * zoom ? 'justify-center' : 'justify-start')}
 					style={{ transform: `translate(${name.dx}px, ${name.dy - (isLifted ? 20 : 0)}px)`, width: name.width }}
 				>
 					<div
-						className={cn('text-label text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate', name.isOverLine && 'canvas-part-name')}
+						className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate', name.isOverLine && 'canvas-part-name')}
 						data-testid={name.isTiny ? 'tiny-part-name' : 'part-name'}
 					>
 						{name.text}
@@ -160,7 +160,7 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName }>(
 					<div
 						className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 flex gap-2 whitespace-nowrap"
 						data-testid="part-under"
-						style={{ transform: `translate(0, ${box.height * zoom + 3 + (name.dy > 0 && name.dx < box.width * zoom ? name.lines * 15 + 2 : 0)}px)` }}
+						style={{ transform: `translate(0, ${box.height * zoom + 3 + (name.dy > 0 && name.dx < box.width * zoom ? name.lines * NAME_LINE + 2 : 0)}px)` }}
 					>
 						{price != null ? <span>{formatMoney(price.amount, price.currency)}</span> : null}
 						{!shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM ? <span>size unknown</span> : null}

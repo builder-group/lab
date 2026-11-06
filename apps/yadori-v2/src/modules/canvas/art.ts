@@ -29,6 +29,32 @@ export const DETAIL_MIN_PIXELS = 40;
 /** On-screen width from which a part draws the live SVG */
 export const VECTOR_MIN_PIXELS = 220;
 
+/** How far a colour with no brightness lifts on a dark canvas, and how bright one may be before it's left as it is */
+const LIFT = 0.3;
+const LIFT_UNTIL = 0.5;
+
+/**
+ * Black housings and rubber would melt into a dark canvas, so in dark a drawing's darkest colours rise just enough to keep
+ * their edge, in the order they had. Everything from mid grey up is untouched, and in light nothing is.
+ */
+export function liftNearBlack(svg: string): string {
+	return svg.replace(/((?:fill|stroke|stop-color)=")#([0-9a-f]{6})"/gi, (match, attribute: string, hex: string) => {
+		const channels = [0, 2, 4].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255);
+		const [red = 0, green = 0, blue = 0] = channels.map((channel) => (channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4));
+		const lightness = (0.2126 * red + 0.7152 * green + 0.0722 * blue) ** (1 / 2.2);
+		if (lightness >= LIFT_UNTIL) {
+			return match;
+		}
+		const amount = LIFT * (1 - lightness / LIFT_UNTIL);
+		const lifted = channels.map((channel) => Math.round((channel + (1 - channel) * amount) * 255).toString(16).padStart(2, '0'));
+		return `${attribute}#${lifted.join('')}"`;
+	});
+}
+
+function isDarkScheme(): boolean {
+	return document.documentElement.dataset['scheme'] === 'dark';
+}
+
 /** A drawing is keyed by pack and path, so all placements of a part share one */
 export function artKey(part: TCore.ProjectPart): string | null {
 	return part.definition.art != null ? `${part.origin?.packId ?? part.definition.id}/${part.definition.art}` : null;
@@ -47,6 +73,8 @@ export function findArtSource(part: TCore.ProjectPart | { definition: TCore.Part
 
 export class ArtCache {
 	private readonly arts = new Map<string, TArt>();
+	private readonly sources = new Map<string, string>();
+	private isDark = isDarkScheme();
 	private readonly listeners = new Set<(art: TArt) => void>();
 	private queue: { art: TArt; size: number; isCoarse: boolean; bucket: string }[] = [];
 	private isWorking = false;
@@ -72,11 +100,26 @@ export class ArtCache {
 		if (existing != null) {
 			return existing;
 		}
-		const art = parseArt(key, source);
+		const art = parseArt(key, this.isDark ? liftNearBlack(source) : source);
 		if (art != null) {
 			this.arts.set(key, art);
+			this.sources.set(key, source);
 		}
 		return art;
+	}
+
+	/** Answers whether light or dark changed. Each drawing then shows what it has until its new raster is ready. */
+	followScheme(): boolean {
+		const isDark = isDarkScheme();
+		if (isDark === this.isDark) {
+			return false;
+		}
+		this.isDark = isDark;
+		for (const art of this.arts.values()) {
+			const source = this.sources.get(art.key) as string;
+			Object.assign(art, parseArt(art.key, isDark ? liftNearBlack(source) : source), { url: art.url });
+		}
+		return true;
 	}
 
 	/**

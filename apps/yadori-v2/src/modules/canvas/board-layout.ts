@@ -12,7 +12,7 @@ export type TMeasure = (text: string, font: 'name' | 'frame' | 'size') => number
 const NAME_ALL_ZOOM = 0.3;
 /** A part at least this wide on screen has room for a name at any zoom */
 const NAME_MIN_PIXELS = 40;
-const NAME_LINE = 15;
+export const NAME_LINE = 16;
 const NAME_GAP = 2;
 /** Narrower than this a name tells nothing */
 const NAME_LEAST_WIDTH = 54;
@@ -25,7 +25,7 @@ const BELOW_COST = 5;
 
 const MARK_ROOM = 7;
 
-const FRAME_TAG_HEIGHT = 20;
+export const FRAME_TAG_HEIGHT = 20;
 const FRAME_TAG_INSET = 5;
 
 /** No sizes on connections further out than this. Everything is too close together to read them. */
@@ -84,6 +84,28 @@ interface TSegment {
 	y1: number;
 	x2: number;
 	y2: number;
+}
+
+/** The boxes a board's text takes on screen, for anything else that has to keep off it */
+export function textBoxesOf(scene: TScene, zoom: number, layout: TBoardLayout): TBox[] {
+	const boxes: TBox[] = zoom >= NOTE_MIN_ZOOM ? scene.notes.map(({ note }) => {
+		const box = boxOfNote(scene, note);
+		return { x: box.x * zoom, y: box.y * zoom, width: box.width * zoom, height: box.height * zoom };
+	}) : [];
+	for (const { id, frame } of scene.frames) {
+		const tag = layout.frames.get(id);
+		if (tag != null) {
+			boxes.push({ x: frame.x * zoom + tag.dx, y: frame.y * zoom + tag.dy, width: tag.maxWidth, height: FRAME_TAG_HEIGHT });
+		}
+	}
+	for (const item of scene.placements) {
+		const name = layout.names.get(item.id);
+		if (name != null) {
+			const box = boxOfPlacement(scene, item);
+			boxes.push({ x: box.x * zoom + name.dx, y: box.y * zoom + name.dy, width: name.width, height: NAME_LINE * name.lines });
+		}
+	}
+	return boxes;
 }
 
 function touches(a: TBox, b: TBox): boolean {

@@ -324,6 +324,16 @@ test.describe('simulate on the canvas', () => {
 			return switches.filter((one) => values.some((value) => one.left < value.right && one.right > value.left && one.top < value.bottom && one.bottom > value.top)).length;
 		});
 		expect(overlaps).toBe(0);
+
+		// Readings give way to each other and to names, as any label on the board does
+		const collisions = await page.evaluate(() => {
+			const boxes = (selector: string): DOMRect[] => [...document.querySelectorAll(selector)].map((one) => one.getBoundingClientRect());
+			const touch = (a: DOMRect, b: DOMRect): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+			const values = boxes('[data-testid=simulate-value]');
+			const names = boxes('[data-testid=part-name],[data-testid=tiny-part-name]');
+			return values.filter((one, index) => values.slice(index + 1).some((other) => touch(one, other)) || names.some((name) => touch(one, name))).length;
+		});
+		expect(collisions).toBe(0);
 	});
 });
 

@@ -57,13 +57,17 @@ export class ProjectCx {
 	private readonly $saved = createState<TCore.Project | null>(this.$history.value.present);
 	readonly $isDirty = createComputed([this.$history, this.$saved], ([history, saved]) => history.present !== saved);
 
+	private firstPackLoad: ReturnType<THost['loadPacks']> | null = null;
+
 	constructor(private readonly host: THost) {
 		this.analyze();
 	}
 
 	mount(): () => void {
 		let isMounted = true;
-		void this.host.loadPacks().then(([isLoadOk, , loads]) => {
+		// Mounted again straight away, as React does in development, it's still the one read
+		this.firstPackLoad ??= this.host.loadPacks();
+		void this.firstPackLoad.then(([isLoadOk, , loads]) => {
 			if (isMounted && isLoadOk) {
 				this.setPackLoads(loads);
 			}
