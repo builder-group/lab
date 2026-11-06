@@ -10,19 +10,57 @@ export const commands = {
 	path: string,
 	text: string,
 } | null, ProjectFileError>(__TAURI_INVOKE("project_open")),
+	/**  Reads a file by its path, for an agent's `project.open`. The dialog is for a person. */
+	projectRead: (path: string) => typedError<string, ProjectFileError>(__TAURI_INVOKE("project_read", { path })),
 	projectSave: (path: string, text: string) => typedError<null, ProjectFileError>(__TAURI_INVOKE("project_save", { path, text })),
 	/**  Asks where to save and returns the path. Null when the person cancels. */
 	projectSaveAs: (suggestedName: string, text: string) => typedError<string | null, ProjectFileError>(__TAURI_INVOKE("project_save_as", { suggestedName, text })),
 	/**  Every pack folder as a JSON array of `PackLoad`. JSON text, so one set of generated types describes packs. */
 	packsLoad: () => typedError<string, string>(__TAURI_INVOKE("packs_load")),
+	mcpStatus: () => __TAURI_INVOKE<McpStatusDto>("mcp_status"),
+	/**  The front end listens now, so tool calls can reach it */
+	mcpFrontEndReady: () => __TAURI_INVOKE<void>("mcp_front_end_ready"),
+	/**  Answers a `McpRequestEvent` with `{ content, isError }` */
+	mcpRespond: (requestId: number, replyJson: string) => typedError<null, string>(__TAURI_INVOKE("mcp_respond", { requestId, replyJson })),
 };
 
 /** Events */
 export const events = {
+	mcpClientsEvent: makeEvent<McpClientsEvent>("mcp-clients-event"),
+	mcpNoticeEvent: makeEvent<McpNoticeEvent>("mcp-notice-event"),
+	mcpRequestEvent: makeEvent<McpRequestEvent>("mcp-request-event"),
 	menuCommandEvent: makeEvent<MenuCommandEvent>("menu-command-event"),
 };
 
 /* Types */
+/**  Which agents are connected changed. `clients` holds what each calls itself, one per connection. */
+export type McpClientsEvent = {
+	clients: string[],
+};
+
+/**  Something the Agent menu has to say, as native menus have nowhere to say it */
+export type McpNoticeEvent = {
+	text: string,
+	isError: boolean,
+};
+
+/**  A tool call for the front end to run. Answered with `mcp_respond`. */
+export type McpRequestEvent = {
+	requestId: number,
+	tool: string,
+	/**  JSON of the tool's arguments */
+	argumentsJson: string,
+	/**  What the agent calls itself */
+	client: string | null,
+};
+
+export type McpStatusDto = {
+	isEnabled: boolean,
+	isServing: boolean,
+	/**  What each connected agent calls itself */
+	clients: string[],
+};
+
 export type MenuCommandEvent = {
 	id: string,
 };

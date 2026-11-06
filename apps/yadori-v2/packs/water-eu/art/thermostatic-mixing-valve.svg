@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 110">
+	<defs>
+		<linearGradient id="thermostatic-mixing-valve-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+		<linearGradient id="thermostatic-mixing-valve-g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+		<linearGradient id="thermostatic-mixing-valve-g3" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3560A8"/><stop offset="0.5" stop-color="#ECECE8"/><stop offset="1" stop-color="#C8452F"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="47" y="76" width="26" height="34" fill="url(#thermostatic-mixing-valve-g2)"/>
+		<line x1="47.4" y1="97" x2="72.6" y2="97.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="47.4" y1="100" x2="72.6" y2="100.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="47.4" y1="103" x2="72.6" y2="103.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="47.4" y1="106" x2="72.6" y2="106.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<rect x="0" y="53" width="46" height="26" fill="url(#thermostatic-mixing-valve-g1)"/>
+		<line x1="1.5" y1="53.4" x2="2.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="4.5" y1="53.4" x2="5.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="7.5" y1="53.4" x2="8.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="10.5" y1="53.4" x2="11.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="13.5" y1="53.4" x2="14.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<rect x="74" y="53" width="46" height="26" fill="url(#thermostatic-mixing-valve-g1)"/>
+		<line x1="103.5" y1="53.4" x2="104.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="106.5" y1="53.4" x2="107.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="109.5" y1="53.4" x2="110.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="112.5" y1="53.4" x2="113.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<line x1="115.5" y1="53.4" x2="116.3" y2="78.6" stroke="#94722C" stroke-width="0.5" opacity="0.7" stroke-linecap="round"/>
+		<circle cx="60" cy="66" r="22" fill="#94722C"/>
+		<circle cx="60" cy="66" r="21" fill="#D9B45B"/>
+		<path d="M45 54A19 19 0 0 1 73 53" fill="none" stroke="#EBCE85" stroke-width="3.6" stroke-linecap="round"/>
+	</g>
+	<g id="knob">
+		<rect x="40" y="2" width="40" height="39.6" rx="3" fill="#2F2F2D"/>
+		<rect x="41" y="3" width="38" height="37.6" rx="2.6" fill="url(#thermostatic-mixing-valve-g3)"/>
+		<rect x="43" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="47.3" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="51.6" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="55.9" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="60.2" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="64.5" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="68.8" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="73.1" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="77.4" y="3" width="1.1" height="37.6" fill="#000000" opacity="0.13"/>
+		<rect x="48" y="41.6" width="24" height="6" fill="#B4B4AE"/>
+	</g>
+	<g id="detail">
+		<rect x="52" y="64" width="16" height="1" fill="#94722C" opacity="0.5"/>
+		<rect x="59.3" y="4" width="1.4" height="7" fill="#232322"/>
+	</g>
+</svg>

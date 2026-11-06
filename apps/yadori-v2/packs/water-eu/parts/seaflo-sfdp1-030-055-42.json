@@ -1,0 +1,274 @@
+{
+	"id": "water-eu/seaflo-sfdp1-030-055-42",
+	"name": "SEAFLO 42 Series SFDP1-030-055-42",
+	"brand": "SEAFLO",
+	"model": "42 Series SFDP1-030-055-42, 12 V",
+	"category": "pump",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.seaflo.com/index.php?m=home&c=View&a=index&aid=496"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.seaflo.com/index.php?m=home&c=View&a=index&aid=496"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/diaphragm-pump-seaflo.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "water",
+			"x": 47.5,
+			"y": 2,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "SF-42"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"connection": {
+					"value": "1/2 in-14 MNPT",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"threadSize": {
+					"value": "1/2 in-14",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"threadStandard": {
+					"value": "MNPT",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "SF-42"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "water",
+			"x": 47.5,
+			"y": 123,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "SF-42"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"connection": {
+					"value": "1/2 in-14 MNPT",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"family": {
+					"value": "thread",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"threadSize": {
+					"value": "1/2 in-14",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"threadStandard": {
+					"value": "MNPT",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"gender": {
+					"value": "male",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "SF-42"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 162,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "SF-42"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"connection": {
+					"value": "flying lead 16 AWG, 23.8 cm",
+					"unit": null,
+					"source": "SF-42"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 162,
+			"y": 122,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "SF-42"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"connection": {
+					"value": "flying lead 16 AWG, 23.8 cm",
+					"unit": null,
+					"source": "SF-42"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "pump",
+			"facts": {
+				"specs": {
+					"value": "12 V. 11.3 l/min nominal open, 10.8 l/min in the performance table. 3.9 A open, 7.0 A max. Shut-off 3.8 bar. Internal bypass. Suction lift 1.8 m. Max 60 C",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"minimumCable": {
+					"value": "Leads 16 AWG",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"weight": {
+					"value": "1.85 kg",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"maxFlow": {
+					"value": 11.3,
+					"unit": "L/min",
+					"source": "SF-42"
+				},
+				"shutOffPressure": {
+					"value": 3.8,
+					"unit": "bar",
+					"source": "SF-42"
+				},
+				"secondHandSize": {
+					"value": "125 x 111 x 202 mm",
+					"unit": null,
+					"source": "SF-2H"
+				},
+				"pumpType": {
+					"value": "pressure",
+					"unit": null,
+					"source": "SF-42"
+				},
+				"maxLiquidTemperature": {
+					"value": 60,
+					"unit": "degC",
+					"source": "SF-42"
+				},
+				"primeHeight": {
+					"value": 1.8,
+					"unit": "m",
+					"source": "SF-42"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "SF-42"
+				},
+				"ratedCurrent": {
+					"value": 7,
+					"unit": "A",
+					"source": "SF-42"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"SF-2H": {
+			"title": "SEAFLO 42 Series listing, dimensions seen only as a search-tool excerpt, Overton's (second-hand)",
+			"link": "https://overtons.com/seaflo-42-series-12v-3.0-gpm-variable-flow-water-pump-118493.html",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"SF-42": {
+			"title": "42 Series Diaphragm Pump (Short) product page, SEAFLO",
+			"link": "https://www.seaflo.com/index.php?m=home&c=View&a=index&aid=496",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

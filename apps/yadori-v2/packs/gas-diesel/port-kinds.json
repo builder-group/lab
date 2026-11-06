@@ -28,7 +28,10 @@
 			"domain": "gas",
 			"connectsTo": [
 				"gas"
-			]
+			],
+			"hue": 85,
+			"pattern": "hollow",
+			"icon": "flame"
 		},
 		{
 			"id": "diesel",
@@ -36,7 +39,10 @@
 			"domain": "diesel",
 			"connectsTo": [
 				"diesel"
-			]
+			],
+			"hue": 125,
+			"pattern": "hollow",
+			"icon": "fuel"
 		},
 		{
 			"id": "air",
@@ -44,7 +50,10 @@
 			"domain": "air",
 			"connectsTo": [
 				"air"
-			]
+			],
+			"hue": 190,
+			"pattern": "hollow",
+			"icon": "wind"
 		},
 		{
 			"id": "exhaust",
@@ -52,7 +61,10 @@
 			"domain": "exhaust",
 			"connectsTo": [
 				"exhaust"
-			]
+			],
+			"neutral": "dark",
+			"pattern": "hollow",
+			"icon": "exhaust"
 		}
 	]
 }

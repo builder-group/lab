@@ -1,0 +1,110 @@
+{
+	"id": "electrical-eu/solar-panel-200w-24v",
+	"name": "Solar panel 200W 24V",
+	"brand": null,
+	"model": null,
+	"category": "solar",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/solar-panel.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "pos",
+			"name": "+",
+			"kind": "dc-power",
+			"x": 200,
+			"y": 985,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "-",
+			"kind": "dc-power",
+			"x": 300,
+			"y": 985,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "owner"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": {
+					"value": "solar plug",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "solar-panel",
+			"facts": {
+				"nominalVoltageNote": {
+					"value": "24 V panel",
+					"unit": null,
+					"source": "owner"
+				},
+				"ratedPower": {
+					"value": 200,
+					"unit": "W",
+					"source": "owner"
+				},
+				"openCircuitVoltage": null,
+				"maxPowerVoltage": null,
+				"shortCircuitCurrent": null,
+				"maxPowerCurrent": null
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 190,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

@@ -29,8 +29,22 @@ export function createBrowserHost(options: TBrowserHostOptions = {}): THost {
 		async loadPacks() {
 			return loadPacksOverFetch(fetchFile);
 		},
-		onMenuCommand() {
-			return () => undefined;
+		// A browser has no menu bar, so the file shortcuts come from the keyboard
+		onMenuCommand(listener) {
+			const onKeyDown = (event: KeyboardEvent): void => {
+				if ((event.metaKey || event.ctrlKey) && !event.altKey) {
+					const key = event.key.toLowerCase();
+					const id = key === 's' ? (event.shiftKey ? 'project.save-as' : 'project.save') : key === 'o' && !event.shiftKey ? 'project.open' : null;
+					if (id != null) {
+						event.preventDefault();
+						listener(id);
+					}
+				}
+			};
+			globalThis.addEventListener('keydown', onKeyDown);
+			return () => {
+				globalThis.removeEventListener('keydown', onKeyDown);
+			};
 		}
 	};
 }

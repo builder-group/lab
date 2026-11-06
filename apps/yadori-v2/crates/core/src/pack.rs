@@ -73,6 +73,39 @@ pub struct PortKind {
     /// Kinds this one can join. One side listing the other is enough. A kind doesn't connect to itself unless it lists itself.
     #[serde(default)]
     pub connects_to: Vec<PortKindId>,
+    /// Hue in degrees. The app derives every colour from it, so any pack keeps its contrast and looks like one family.
+    #[serde(default)]
+    pub hue: Option<u16>,
+    /// `dark` or `mid`, for a kind drawn with no hue, such as a negative
+    #[serde(default)]
+    pub neutral: Option<String>,
+    /// `solid`, `dash`, `hollow` or `multi`. Solid when left out.
+    #[serde(default)]
+    pub pattern: Option<String>,
+    /// The name of a small glyph for this kind
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// A colour per value of one fact on the port, for a kind whose connections differ by it, such as polarity
+    #[serde(default)]
+    pub looks_by_fact: Option<LooksByFact>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LooksByFact {
+    /// The name of the fact on the port
+    pub fact: String,
+    pub looks: BTreeMap<String, KindColour>,
+}
+
+/// `hue` in degrees, or `neutral` as `dark` or `mid`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct KindColour {
+    #[serde(default)]
+    pub hue: Option<u16>,
+    #[serde(default)]
+    pub neutral: Option<String>,
 }
 
 /// `tables/*.json`

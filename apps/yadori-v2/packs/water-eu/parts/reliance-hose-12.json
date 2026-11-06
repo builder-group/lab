@@ -1,0 +1,70 @@
+{
+	"id": "water-eu/reliance-hose-12",
+	"name": "Reliance cold water hose 12 mm",
+	"brand": "Reliance",
+	"model": "Cold-water hose 12 mm, Reimo art. 65360; maker's code unknown",
+	"category": "hose",
+	"links": [
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/14370/kaltwasserschlauch-12mm-lfm"
+		}
+	],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/8a/ef/65360.jpg",
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [],
+		"facts": {
+			"innerDiameter": null,
+			"outerDiameter": null,
+			"nominalSize": {
+				"value": 12,
+				"unit": "mm",
+				"source": "RM-65360"
+			},
+			"isFlexible": {
+				"value": true,
+				"unit": null,
+				"source": "RM-65360"
+			},
+			"carries": {
+				"value": [
+					"water"
+				],
+				"unit": null,
+				"source": "RM-65360"
+			},
+			"ratings": null
+		}
+	},
+	"price": {
+		"amount": 2.3,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/14370/kaltwasserschlauch-12mm-lfm"
+	},
+	"priceHistory": [
+		{
+			"amount": 2.3,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/14370/kaltwasserschlauch-12mm-lfm",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-65360": {
+			"title": "Kaltwasserschlauch 12 mm lfm, art. 65360, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasseranlage-installation/14370/kaltwasserschlauch-12mm-lfm",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

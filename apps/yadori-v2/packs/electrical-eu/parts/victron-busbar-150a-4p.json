@@ -1,0 +1,184 @@
+{
+	"id": "electrical-eu/victron-busbar-150a-4p",
+	"name": "Victron Busbar 150A 4P",
+	"brand": "Victron Energy",
+	"model": "Busbar 150A 4P + PC cover, VBB115040020",
+	"category": "busbar",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Busbar-150-A-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/busbars"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 152.4,
+			"unit": "mm",
+			"source": "V-BB150-DD"
+		},
+		"height": {
+			"value": 31.8,
+			"unit": "mm",
+			"source": "V-BB150-DD"
+		},
+		"depth": {
+			"value": 34.8,
+			"unit": "mm",
+			"source": "V-BB150-DD"
+		}
+	},
+	"art": "art/busbar-150a-4p.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/459_902_20200907155057.png",
+	"ports": [
+		{
+			"id": "t1",
+			"name": "T1",
+			"kind": "dc-power",
+			"x": 24.60000000000001,
+			"y": 15.9,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 34.4 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB150-DD"
+				},
+				"connection": {
+					"value": "4 x 1/4 in stud (6.35 mm)",
+					"unit": null,
+					"source": "V-BB150-DD"
+				}
+			}
+		},
+		{
+			"id": "t2",
+			"name": "T2",
+			"kind": "dc-power",
+			"x": 59.00000000000001,
+			"y": 15.9,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 34.4 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB150-DD"
+				},
+				"connection": {
+					"value": "4 x 1/4 in stud (6.35 mm)",
+					"unit": null,
+					"source": "V-BB150-DD"
+				}
+			}
+		},
+		{
+			"id": "t3",
+			"name": "T3",
+			"kind": "dc-power",
+			"x": 93.4,
+			"y": 15.9,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 34.4 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB150-DD"
+				},
+				"connection": {
+					"value": "4 x 1/4 in stud (6.35 mm)",
+					"unit": null,
+					"source": "V-BB150-DD"
+				}
+			}
+		},
+		{
+			"id": "t4",
+			"name": "T4",
+			"kind": "dc-power",
+			"x": 127.8,
+			"y": 15.9,
+			"facts": {
+				"positionBasis": {
+					"value": "top face, in a row, 34.4 mm pitch, centred",
+					"unit": null,
+					"source": "V-BB150-DD"
+				},
+				"connection": {
+					"value": "4 x 1/4 in stud (6.35 mm)",
+					"unit": null,
+					"source": "V-BB150-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {
+				"specs": {
+					"value": "150 A. Max 70 V DC. Tin-plated copper strip 1.4 x 18 mm",
+					"unit": null,
+					"source": "V-BB150-DS"
+				},
+				"mounting": {
+					"value": "Surface. 2 x 5.4 mm holes, 132.5 mm apart, Ø 10 counterbore",
+					"unit": null,
+					"source": "V-BB150-DD"
+				},
+				"weight": {
+					"value": "0.2 kg",
+					"unit": null,
+					"source": "V-BB150-DS"
+				},
+				"note": {
+					"value": "Stud is labelled 0.25 in / 6.35 mm on the drawing",
+					"unit": null,
+					"source": "V-BB150-DS"
+				},
+				"rating": {
+					"value": 150,
+					"unit": "A",
+					"source": "V-BB150-DS"
+				},
+				"maxVoltage": {
+					"value": 70,
+					"unit": "V",
+					"source": "V-BB150-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 20.23,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 20.23,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-BB150-DD": {
+			"title": "Dimension drawing Busbar 150A 4P + PC cover, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Busbar-150A-4P-+PC-cover.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-BB150-DS": {
+			"title": "Busbar 150 A datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Busbar-150-A-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Whether wetted parts are approved for drinking water, when the document names nothing",
 		"standard": "KTW-BWGL and the maker",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "potable"
 	},
 	"wording": {
 		"title": "Whether wetted parts are approved for drinking water, when the document names nothing",

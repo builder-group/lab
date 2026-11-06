@@ -745,6 +745,14 @@ fn short_circuit_only(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
 }
 
 fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
+    // A device's maker means the fuse nearest it, which is the smallest on its way. A bigger one further up protects its own cable.
+    let mut nearest: BTreeMap<usize, f64> = BTreeMap::new();
+    for circuit in &state.circuits {
+        if let (Some((device_index, _)), Some((rating, _))) = (circuit.device, protection_rating(state, circuit)) {
+            let smallest = nearest.entry(device_index).or_insert(rating);
+            *smallest = smallest.min(rating);
+        }
+    }
     for circuit in &state.circuits {
         let Some((device_index, _)) = circuit.device else {
             continue;
@@ -761,6 +769,9 @@ fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
             output.missing_on_run("a fuse's rating isn't known", &circuit.run_id);
             continue;
         };
+        if nearest.get(&device_index).is_some_and(|smallest| rating > *smallest) {
+            continue;
+        }
         let max = limits.fuse_max.or(limits.fuse_value);
         let is_low = limits.fuse_min.is_some_and(|min| rating < min);
         let is_high = max.is_some_and(|max| rating > max);
@@ -903,7 +914,13 @@ fn voltage_drop(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
         let working = Working {
             inputs: vec![WorkingValue::number("current", ivd, "A"), WorkingValue::number("one-way length", length, "m"), WorkingValue::number("cross-section", area, "mm2"), WorkingValue::number("system voltage", nominal, "V")],
             method: "The loop resistance counts the length twice, at the cable's estimated temperature, plus the connections.".to_string(),
-            numbers: vec![WorkingValue::number("voltage drop", drop, "V"), WorkingValue::number("limit", limit, "V"), WorkingValue::number("conductor temperature", theta, "degC")],
+            numbers: vec![
+                WorkingValue::number("voltage drop", drop, "V"),
+                WorkingValue::number("limit", limit, "V"),
+                WorkingValue::number("conductor temperature", theta, "degC"),
+                WorkingValue::number("resistance", conditions.resistance_at(area, theta).unwrap_or(f64::NAN), "mOhm/m"),
+                WorkingValue::number("connections", conditions.contacts, "mOhm"),
+            ],
             deciding: Some(WorkingValue::number("voltage drop", drop, "V")),
             formula_id: Some("voltage-drop".to_string()),
             formula: Some(format!("ΔV = {} A × (2 × {} m × r + {} mΩ) / 1000 = {} V", one_decimal(ivd), number(length), number(conditions.contacts), number(drop))),
@@ -996,7 +1013,13 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 let working = Working {
                     inputs: cable_inputs(circuit, area).into_iter().chain([WorkingValue::number("fuse", rating, "A")]).collect(),
                     method: if test == "overload" { "A fuse only opens reliably above its rating. The cable has to survive that overload.".to_string() } else { "The fuse has to be the weakest part, so its rating can't exceed the cable's capacity.".to_string() },
-                    numbers: vec![WorkingValue::number("capacity here", capacity.iz, "A"), WorkingValue::number("fuse", rating, "A")],
+                    numbers: vec![
+                        WorkingValue::number("capacity here", capacity.iz, "A"),
+                        WorkingValue::number("fuse", rating, "A"),
+                        WorkingValue::number("opening factor", k2, "x"),
+                        WorkingValue::number("current that opens the fuse", k2 * rating, "A"),
+                        WorkingValue::number("overload the cable tolerates", 1.45 * capacity.iz, "A"),
+                    ],
                     deciding: Some(WorkingValue::number("capacity here", capacity.iz, "A")),
                     formula_id: Some("fuse-coordination".to_string()),
                     formula: Some(format!("{}; {formula}", capacity_formula(circuit, data, area, capacity.iz))),
@@ -1088,6 +1111,11 @@ fn far_end_fault(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut
             let working = Working {
                 inputs: vec![WorkingValue::number("voltage", voltage, "V"), WorkingValue::number("cross-section", area, "mm2"), WorkingValue::number("fuse", rating, "A"), WorkingValue::number("opens within 5 s at", multiple * rating, "A")],
                 method: "A short at the far end drives current through the whole loop of cable, at its hottest resistance.".to_string(),
+                numbers: vec![
+                    WorkingValue::number("opening multiple", multiple, "x"),
+                    WorkingValue::number("one-way length", circuit.input.length.unwrap_or(f64::NAN), "m"),
+                    WorkingValue::number("resistance", conditions.resistance_at(area, conditions.max_temperature).unwrap_or(f64::NAN), "mOhm/m"),
+                ],
                 deciding: Some(WorkingValue::number("fault current", far, "A")),
                 formula_id: Some("far-end-fault".to_string()),
                 formula: Some(format!("{} A < {} × {} A", one_decimal(far), number(multiple), number(rating))),

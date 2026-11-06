@@ -2,7 +2,7 @@
 
 A pack is a versioned folder of catalog parts, drawings, port kinds, tables, rules and Guide articles. Everything in it is data, so a pack adds parts, kinds of connection and rules without a code change. This page is for people and agents writing one.
 
-`yadori pack validate <folder>` checks a pack. It reports every problem at once, each with a named code and a path. `packs/core-sample` is a working example.
+`yadori pack validate <folder>` checks a pack. It reports every problem at once, each with a named code and a path. `packs/water-eu` is a small working example. To add one part to your own pack, use `yadori part import` or an agent's `add_part`: see [agents.md](agents.md).
 
 ```txt
 my-pack/
@@ -60,7 +60,7 @@ A part is a record with optional sections. Insulation has only a `unit` and a `p
 | `unit` | `piece`, `m`, `m2` or `kg`. `price` is per this unit. |
 | `body` | `{ width, height, depth }` as facts in `mm`, or null |
 | `art` | `art/name.svg`, or null |
-| `image`, `referenceImage` | A link to a photo, or null. A pack stores a link; only a person's project embeds images. |
+| `image`, `referenceImage` | A link to a photo, or null. A pack stores a link; only a person's project and their own pack folder embed images. |
 | `ports` | `{ id, name, kind, x, y, facts }`. `x` and `y` are millimetres from the body's top-left and must be inside the body when its size is known. |
 | `behaviours` | `{ type, facts }`, such as `battery` or `tank`. A type the core doesn't know is kept and reported as `not-verified`. |
 | `material` | For what you draw with: `{ kind, rollLengths, facts }`. `kind` is open, such as `cable` or `hose`. Empty `rollLengths` means cut to any length. |
@@ -96,7 +96,7 @@ Spell units as the core does: `mm`, `m`, `mm2`, `A`, `V`, `W`, `Ah`, `L`, `L/min
 
 ### Drawings
 
-An SVG in `art/`, simplified and flat, that makes the product recognisable and doesn't imitate a photo. Its view box is in millimetres, starts at `0 0`, and matches the body when the size is known; otherwise validation answers `art-view-box-mismatch`. It holds no port positions and no logos. It can't hold scripts, event handlers, or links and references that leave the drawing.
+An SVG in `art/`, simplified and flat, that makes the product recognisable and doesn't imitate a photo. Its view box is in millimetres, starts at `0 0`, and matches the body when the size is known; otherwise validation answers `art-view-box-mismatch`. It holds no port positions and no logos. It can't hold scripts, event handlers, or links and references that leave the drawing. `yadori pack validate` also holds it to the art guide in [design-language.md](design-language.md): allowed elements only, no text, no named logos, and shapes inside the view box and filling it.
 
 ## Tables
 
@@ -139,8 +139,50 @@ A rule is data on top of a fixed set of check types. A pack adds any rule of an 
 
 ## Guide
 
-Markdown articles on formulas and methods. A file's name is the stable formula or rule ID it explains, so `guide/voltage-drop.md` explains the formula ID `voltage-drop`. They work offline.
+Markdown articles on formulas and methods. A file's name is the stable formula or rule ID it explains, so `guide/voltage-drop.md` explains the formula ID `voltage-drop`. An article that explains no formula, such as `not-verified`, still has a stable ID of its own. IDs are unique across packs, because the first pack loaded wins. They work offline.
+
+Each article starts with front matter and a heading that matches its title:
+
+```md
+---
+id: fuse-margin
+title: Fuse margin
+summary: One sentence that says what the article is about.
+group: Fuses
+related:
+  - fuse-coordination
+placeholders:
+  designCurrent:
+    label: Design current
+    value: 30
+    unit: A
+    working: design current
+sources:
+  - title: Crafter body builder guideline
+    publisher: Volkswagen
+    link: https://example.com/guideline.pdf
+    date: 2024-11
+    access: public
+    reading: read-part
+---
+
+# Fuse margin
+```
+
+- `related` and `[text](guide:id)` links name other articles.
+- `{{designCurrent}}` in the body takes this project's number from the check's `Working` value named by `working`. It's all or nothing: if any value in the article is missing, the whole article stays on its example values, so an example never mixes real and made-up figures.
+- `access` is `public`, `registration`, `paid` or `private`. `reading` says how much of the source was read: `read`, `read-part`, `second-hand` or `not-read`. `link` and `date` can be `null`, and an unknown stays unknown.
+- Web links in the body must also be declared under `sources`. Articles in the group `About the app` may have no sources, and every other article needs at least one.
+- The wording never says a system is safe. The size a sizing result offers below the suggestion is the "minimum size".
+
+`guide-packs.test.ts` holds every bundled article to these rules, and checks that each formula and each rule's `guideId` has an article.
 
 ## In a project
 
 Adding a part to a project pins a copy of its definition with its `origin` (pack and version), and its drawing's text in `artSvg`, so the project opens without the pack. If the pack is gone, its port kinds and rules are too, and the affected checks answer `not-verified`.
+
+## How a kind and a material look
+
+A port kind can say how its connections are drawn, and the app derives every colour, so any pack looks like one family: `hue` in degrees, or `neutral` as `dark` or `mid`, `pattern` as `solid`, `dash`, `hollow` or `multi`, and `icon`. A kind with none of these draws in a mid grey.
+
+A material can name its own look with the facts `hue`, `neutral`, `pattern`, and `hues` for the conductors of a multi-core cable. With none of them it takes the look of the first kind in its `carries` fact, and on the canvas the look of what it joins. `carries` also says which ports light up with the roll in hand. `outerDiameter` in millimetres sets its width close up. A port's `polarity` fact colours it and its connection when the kind has no colour of its own.

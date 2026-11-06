@@ -8,7 +8,7 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 - **Mood candidates:** drafting table, tool crib, proof room, chalk, hangar.
 - **Mood chosen:** proof room, where a printer checks a white proof on a grey bench with a blue pencil. A drafting table was the first instinct, and it pulls towards blueprint cliches.
 - **Palette:** bench `#EEEEEB`, canvas `#FFFFFF`, panel `#F7F7F5`, ink `#191917`, proof blue `#2B62F0`, line `#DFDFDA`.
-- **Type:** Hanken Grotesk for interface and reading, DM Mono for every number and unit. Both are open licence and bundled, so the app works offline.
+- **Type:** the system font for interface and reading, and the system mono for every number and unit, so it reads as a Mac app and works offline.
 - **Direction:** quiet grey tools around a white canvas with millimetre rulers. Colour belongs to connections and rolls, so the drawing is the loudest thing on screen. The fun comes from rolls and motion, not decoration.
 
 ### Directions considered
@@ -40,7 +40,9 @@ Exact values live in [design-tokens.css](design-tokens.css). Words follow [words
 | `--color-control` | `#FDFDFC` | Raised control faces, popovers |
 | `--color-line` / `--color-line-strong` | `#DFDFDA` / `#C9C9C3` | Hairlines / frames and control outlines |
 | `--color-ink` / `-2` / `-3` | `#191917` / `#5C5C57` / `#7D7D77` | Text. Ink 3 is only for rulers, placeholders and disabled text. |
-| `--color-proof` / `-tint` | `#2B62F0` / `#E7EEFE` | Selection and focus / selected row. Never a status or a kind. |
+| `--color-accent` / `-strong` / `-tint` | `#FFCC00` / `#A67C00` / `#FFF3BF` | Filled controls and focus / accent as text / selected row. Never a status or a kind. |
+| `--color-selection` / `-halo` | `#D69E00` / yellow at 34% | What marks a selected thing on the canvas: a ring with a soft halo, so it holds against brass and white alike. |
+| `--color-guide` | `#E0452F` | Alignment guides and spacing marks |
 | `--color-error` | `#CF2E1C` | Error dot |
 | `--color-warning` | `#A86F00` | Warning square |
 | `--color-ok` | `#2A7F4B` | Only the agent-connected dot. Never a safety verdict. |
@@ -62,7 +64,7 @@ A pack gives each kind `{ id, name, hue | neutral, pattern, icon }`. The app der
 
 The base pack's hues: positive 28, AC 55, gas 85, diesel 125, air 190, fresh water 235, data 300. A kind the app has never seen behaves the same. A domain with no analysis module draws and counts normally, and its checks answer "not verified".
 
-Line width follows the material's real outer diameter on the canvas scale, with a minimum of 1.5 px on screen. An undecided connection is a thin round-dotted line in its kind's colour.
+Lines stay thin at normal zoom, 2 px on screen, and grow to the material's real outer diameter close up. An undecided connection is a thin round-dotted line in its kind's colour.
 
 ### Type
 
@@ -78,7 +80,7 @@ Line width follows the material's real outer diameter on the canvas scale, with 
 | value | 32 / 36 | 600, -0.02em | The one value at the top of a right panel |
 | display | 44 / 46 | 600, -0.025em | Empty states only |
 
-Numbers and units are always DM Mono, right aligned in columns. Sentence case everywhere. No text below 10 px.
+Numbers and units are always the system mono, right aligned in columns. Sentence case everywhere. No text below 10 px.
 
 ### Spacing, radius, elevation
 
@@ -108,8 +110,9 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 ## Components
 
 - **Canvas switch.** Tabs in the title bar: `Parts list`, then one tab per canvas. No menu and no sidebar. A `+` appears only once more than one canvas kind exists. Cmd+1 is the Parts list, Cmd+2 onward are canvases.
-- **Tool rail.** Select, Hand, Frame, Note, then the rolls. A selected tool is a raised control.
-- **Roll.** A 34 px disc. The ring shows what is left in the material's colour, with the remaining metres below. The undecided roll is a dashed ring. Hollow materials show a white bore in the ring. A multi-core roll shows two concentric rings.
+- **Tool rail.** Select, Hand, Frame, Note. A selected tool is a raised control.
+- **Roll tray.** Floats at the bottom middle of the canvas, FigJam style, with the undecided roll, then the project's rolls, then `+` to the Catalog. Rolls are physical things sitting directly above the work.
+- **Roll.** A 34 px flanged spool. The wound part thins as it empties, in the material's colour, with the remaining metres below, and a mark on the hub turns as it unspools. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
 - **Left panel.** A segmented control, Parts and Catalog. Parts is grouped as Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
 - **Check pin.** A named pill on the thing it concerns, on connections as well as parts. Not verified collapses to a small ring until hover or zoom. Pins hide while dragging and simulating.
 - **Tooltip and hint.** Ink pills. One hint at a time, only during a gesture.
@@ -133,7 +136,7 @@ One calm scrolling column. No tabs, no accordions, no coloured status cards. The
 
 ### Guide
 
-A calm reference, never a support desk. The article opens beside the canvas at 456 px and leaves the canvas visible. A breadcrumb says where you are. The formula is set large in mono, followed by a framed "In your project" block with real numbers, then a plain explanation and its sources, with the formula, rule and pack IDs in small mono at the foot. It is stored offline. `Guide` in the title bar opens it from anywhere.
+A calm reference, never a support desk. The article opens beside the canvas at 456 px and leaves the canvas visible. A breadcrumb says where you are. The formula is set large in mono, followed by a framed "In your project" block with real numbers, then a plain explanation and its sources, with the formula, rule and pack IDs in small mono at the foot. An article's worked example uses this project's numbers only when every one of them is known, and otherwise says its numbers are an example. It is stored offline. `Guide` in the title bar opens it from anywhere.
 
 ### Checks
 
@@ -155,6 +158,8 @@ The project's overview, a table in the spirit of Notion and Linear. Rows are qui
 - **Fast entry:** the last row of each group is `Type a part name to add`. Enter adds the line, with the group's status and category. `Add from Catalog` sits at the right of the toolbar.
 - **Peek panel:** Enter or a click opens it beside the table at 440 px, and the table stays usable. Drawing and reference photo, status, quantity and price, datasheet and shop, facts with sources, price history only when history exists, and where it is used.
 - **Empty:** "Nothing on the list yet." with the name field already focused, Add from Catalog, and a pointer to the canvas.
+- **Keyboard:** the grid holds focus and the cursor is state, so nothing waits on focus moving between cells. Arrows move, Tab goes to the next value and wraps to the next row, and typing replaces the value under the cursor. Enter keeps the value and goes down, as in a spreadsheet, and Esc cancels. Outside an edit, Enter opens the peek, which then follows the cursor, and Esc steps back through selection, peek and cursor. On the status cell, 1, 2, 3 or the first letter set it and Space opens the menu. Option+1, 2, 3 set the status from any cell, for the whole selection as one Undo step. Shift+arrows and Cmd+click select, Backspace removes what isn't placed, `/` filters and `+` goes to the name field. The ring around a cell shows only for someone using the keyboard.
+- **What was paid:** the total is quantity times price until a line is bought. Then the total cell takes what was paid in all, and until it does the total stays dotted and the budget counts it as not entered.
 
 ## Part looks
 
@@ -191,7 +196,7 @@ These follow Figma and Paper, so nothing needs learning.
 | T | Note |
 | Shift+1 | Zoom to fit |
 | Shift+2 | Zoom to selection |
-| Cmd+0 | 100%, one screen pixel per millimetre |
+| Cmd+0, Shift+0 | 100%, one screen pixel per millimetre |
 | Cmd+Plus, Cmd+Minus, pinch, Cmd+scroll | Zoom |
 | Cmd+G, Cmd+Shift+G | Group, ungroup |
 | Cmd+Alt+G | Frame the selection |
@@ -221,7 +226,7 @@ Yadori's own keys:
 
 - Dragging empty canvas draws a marquee. Space or H pans. Shift+click adds to a selection. Multi-drag moves the group as one.
 - A dropped part inside a frame belongs to it. Frames nest and groups nest, as in Figma.
-- Parts snap to a 10 mm grid and to alignment guides, shown in proof blue. Cmd held while dragging frees it to 1 mm.
+- Parts snap to alignment guides, to equal spacing with the space marked, and otherwise to a 10 mm grid. Ports also line up with the far ends of their wires. Cmd held while dragging frees it to 1 mm, and Shift keeps it to one axis. Modifiers act at once, also in the middle of a drag.
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
 - A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
 
@@ -231,7 +236,7 @@ There are two ways to draw, and neither needs a size first.
 
 **Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port. The connection starts undecided, and a suggestion chip appears as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
 
-**Roll it out.** Pick up a roll with a click or R. The roll becomes the cursor, and ports light as above. Press on a port and drag. As you drag:
+**Roll it out.** Pick up a roll with a click or R. The roll rides just below the pointer, so the port stays in view, and ports light as above. Press on a port and drag. As you drag:
 
 - the roll spins and unspools, one turn for every 200 mm of drawn length,
 - the line grows from the roll in the material's real width,
@@ -255,7 +260,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 | --- | --- |
 | Hover a port | Grows from 8 to 9 px, name in a tooltip |
 | Drag starts on a port | Others dim in 90 ms, compatible stay lit |
-| Snap to a port | Halo of the kind's tint, settle, optional tick |
+| Snap to a port | Halo of the kind's tint, settle, optional tick, off by default and set in the shortcuts list |
 | Roll draws | Roll spins, length ticks, ring empties |
 | Roll runs out | The ring empties fully, a fresh roll drops into the rail with a 420 ms landing, the Parts panel row highlights, and a popover explains why. Undo is one step. |
 | Part lands | 220 ms settle, row moves from Not placed to Placed |
@@ -268,7 +273,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Simulate
 
-A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches and shows the total draw at the top. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`.
+A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches, and switches that can be opened. A network that has no readings says so plainly at the top, with why. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`.
 
 ### Opening a project
 
@@ -369,6 +374,6 @@ Viewed at about 120 px wide, a person who knows the product should name it. Zoom
 | Choice | Alternative | Why not now |
 | --- | --- | --- |
 | Tabs in the title bar for canvases | A canvas menu, a left sidebar | Both add chrome for what is two tabs today |
-| Rolls on the tool rail | A floating tray at the bottom | The owner set tools on the left |
+| Rolls in a floating tray | Rolls on the tool rail | Tried both in the real app. In the rail they are cramped at 28 px with lengths that wrap, and far from the work. Tools stay on the left. A development-only switch keeps the rail to compare. |
 | Checks list in the right slot | Under the left panel | Checks point at the canvas, so the right slot keeps them beside it without changing the left panel |
 | One true-scale canvas | Schematic first, simplified until placed in a real-size frame | An open decision for the owner. True scale is recommended because it is one drawing, shows what fits and gives a length from the drawing. It has not yet been tested with connections. |

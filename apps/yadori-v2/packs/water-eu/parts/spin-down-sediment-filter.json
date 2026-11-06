@@ -1,0 +1,129 @@
+{
+	"id": "water-eu/spin-down-sediment-filter",
+	"name": "Spin-down sediment filter",
+	"brand": null,
+	"model": null,
+	"category": "filter",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/spin-down-filter.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "IN",
+			"kind": "water",
+			"x": 2,
+			"y": 14,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "OUT",
+			"kind": "water",
+			"x": 78,
+			"y": 14,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "flush",
+			"name": "Flush",
+			"kind": "water",
+			"x": 40,
+			"y": 166,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "filter",
+			"facts": {}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 21,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

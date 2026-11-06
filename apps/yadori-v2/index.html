@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Yadori</title>
+		<link rel="icon" href="data:," />
+    <script>
+      // Before the first paint, so a dark window never flashes light
+      if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.scheme = 'dark';
+    </script>
   </head>
 
   <body>

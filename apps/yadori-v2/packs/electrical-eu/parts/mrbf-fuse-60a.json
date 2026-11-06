@@ -1,0 +1,88 @@
+{
+	"id": "electrical-eu/mrbf-fuse-60a",
+	"name": "MRBF fuse 60 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mrbf-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 13,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 27,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 60,
+					"unit": "A",
+					"source": "owner"
+				},
+				"family": {
+					"value": "mrbf",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 12,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

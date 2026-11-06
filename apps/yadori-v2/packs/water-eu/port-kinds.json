@@ -13,7 +13,24 @@
 			"domain": "water",
 			"connectsTo": [
 				"water"
-			]
+			],
+			"hue": 235,
+			"pattern": "hollow",
+			"icon": "drop",
+			"looksByFact": {
+				"fact": "medium",
+				"looks": {
+					"potable-cold": {
+						"hue": 235
+					},
+					"potable-hot": {
+						"hue": 15
+					},
+					"grey": {
+						"neutral": "mid"
+					}
+				}
+			}
 		}
 	]
 }

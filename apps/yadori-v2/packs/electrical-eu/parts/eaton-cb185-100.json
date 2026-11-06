@@ -1,0 +1,143 @@
+{
+	"id": "electrical-eu/eaton-cb185-100",
+	"name": "Eaton CB185-100",
+	"brand": "Eaton Bussmann",
+	"model": "CB185-100, surface-mount breaker, 100 A",
+	"category": "breaker",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.zoro.com/bussmann-automotive-circuit-breaker-cb185-100a-cb185-100/i/G2476984/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 48.26,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"height": {
+			"value": 73.66,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"depth": {
+			"value": 42.67,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		}
+	},
+	"art": "art/eaton-cb185-100.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "line",
+			"name": "LINE",
+			"kind": "dc-power",
+			"x": 12.5476,
+			"y": 8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"connection": {
+					"value": "1/4 in-28 stud second-hand",
+					"unit": null,
+					"source": "EA-CB185"
+				}
+			}
+		},
+		{
+			"id": "load",
+			"name": "LOAD",
+			"kind": "dc-power",
+			"x": 35.712399999999995,
+			"y": 8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"connection": {
+					"value": "1/4 in-28 stud second-hand",
+					"unit": null,
+					"source": "EA-CB185"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"specs": {
+					"value": "100 A. Voltage given as 42 V DC or 48 V DC depending on the listing; interrupting 3 kA at 48 V DC, second-hand",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"protection": {
+					"value": "itself a breaker",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"mounting": {
+					"value": "Bolt-on; the same listing says plug-in, so it is unconfirmed",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"note": {
+					"value": "The size is second-hand and must not be drawn as true scale before confirmation",
+					"unit": null,
+					"source": "EA-CB185"
+				},
+				"rating": {
+					"value": 100,
+					"unit": "A",
+					"source": "EA-CB185"
+				},
+				"maxVoltage": {
+					"value": 48,
+					"unit": "V",
+					"source": "EA-CB185"
+				},
+				"interruptRating": {
+					"value": 3000,
+					"unit": "A",
+					"source": "EA-CB185"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"EA-CB185": {
+			"title": "CB185-100 distributor listing, seen only as a search-tool excerpt; Eaton datasheet not found, Zoro, about Eaton Bussmann (second-hand)",
+			"link": "https://www.zoro.com/bussmann-automotive-circuit-breaker-cb185-100a-cb185-100/i/G2476984/",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"EA-CB185-E": {
+			"title": "CB185-100 product page, specifications, read through a search result, Eaton",
+			"link": "https://www.eaton.com/us/en-us/skuPage.CB185-100.html",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

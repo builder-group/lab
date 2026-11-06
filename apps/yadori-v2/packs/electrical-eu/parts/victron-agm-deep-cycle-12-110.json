@@ -1,0 +1,150 @@
+{
+	"id": "electrical-eu/victron-agm-deep-cycle-12-110",
+	"name": "Victron AGM Deep Cycle 12V/110Ah",
+	"brand": "Victron Energy",
+	"model": "AGM Deep Cycle 12V/110Ah, BAT412101084",
+	"category": "battery",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-GEL-and-AGM-Batteries-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/batteries/gel-and-agm-batteries"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 330,
+			"unit": "mm",
+			"source": "V-GEL-DS"
+		},
+		"height": {
+			"value": 220,
+			"unit": "mm",
+			"source": "V-GEL-DS"
+		},
+		"depth": {
+			"value": 171,
+			"unit": "mm",
+			"source": "V-GEL-DS"
+		}
+	},
+	"art": "art/agm-deep-cycle-110.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/173_123_20170712114211.png",
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 33,
+			"y": 2,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-GEL-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-GEL-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-GEL-DS"
+				}
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 297,
+			"y": 2,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-GEL-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-GEL-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-GEL-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"specs": {
+					"value": "12 V, 110 Ah. CCA 500, reserve capacity 170, read as the table's last two columns",
+					"unit": null,
+					"source": "V-GEL-DS"
+				},
+				"weight": {
+					"value": "32 kg",
+					"unit": null,
+					"source": "V-GEL-DS"
+				},
+				"note": {
+					"value": "An M8 variant, BAT412101085, is on the product page",
+					"unit": null,
+					"source": "V-GEL-DS"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-GEL-DS"
+				},
+				"capacity": {
+					"value": 110,
+					"unit": "Ah",
+					"source": "V-GEL-DS"
+				},
+				"chemistry": {
+					"value": "agm",
+					"unit": null,
+					"source": "V-GEL-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 303.45,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 303.45,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-GEL-DS": {
+			"title": "GEL and AGM batteries datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-GEL-and-AGM-Batteries-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

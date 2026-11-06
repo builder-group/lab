@@ -1,0 +1,69 @@
+{
+	"id": "water-eu/barb-hose-10",
+	"name": "Reinforced hose 10 mm for barbs",
+	"brand": null,
+	"model": null,
+	"category": "hose",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "hose",
+		"rollLengths": [
+			10,
+			25
+		],
+		"facts": {
+			"innerDiameter": {
+				"value": 10,
+				"unit": "mm",
+				"source": "catalog"
+			},
+			"outerDiameter": null,
+			"bore": {
+				"value": 10,
+				"unit": "mm",
+				"source": "catalog"
+			},
+			"isFlexible": {
+				"value": true,
+				"unit": null,
+				"source": "catalog"
+			},
+			"carries": {
+				"value": [
+					"water"
+				],
+				"unit": null,
+				"source": "catalog"
+			},
+			"ratings": null,
+			"rollLengthsBasis": {
+				"value": "Assumed for a van build. No seller's length was confirmed.",
+				"unit": null,
+				"source": "roll-lengths"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Named by its bore, which the barbs on these parts take. No product is confirmed.",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"roll-lengths": {
+			"title": "Assumed for a van build. No seller's length was confirmed.",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

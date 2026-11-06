@@ -1,0 +1,313 @@
+{
+	"id": "gas-diesel/truma-therme",
+	"name": "Truma Therme",
+	"brand": "Truma",
+	"model": "Therme, 42014-01",
+	"category": "boiler",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.truma.com/products/water-systems/therme/therme/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 370,
+			"unit": "mm",
+			"source": "TR-CAT"
+		},
+		"height": {
+			"value": 230,
+			"unit": "mm",
+			"source": "TR-CAT"
+		},
+		"depth": {
+			"value": 220,
+			"unit": "mm",
+			"source": "TR-CAT"
+		}
+	},
+	"art": "art/truma-therme.svg",
+	"image": null,
+	"referenceImage": "https://www.truma.com/wp-content/uploads/truma-water-systems-therme-01-2400x2400-1.webp",
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "water",
+			"x": 184.1,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"maxPressure": {
+					"value": 1.2,
+					"unit": "bar",
+					"source": "TR-THERME"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "hot-out",
+			"name": "Hot out",
+			"kind": "water",
+			"x": 221.1,
+			"y": 6,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"maxPressure": {
+					"value": 1.2,
+					"unit": "bar",
+					"source": "TR-THERME"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "warm-air-in",
+			"name": "Warm air in",
+			"kind": "air",
+			"x": 8,
+			"y": 105.80000000000001,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "through the unit",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "duct UeR 65",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "warm-air-out",
+			"name": "Warm air out",
+			"kind": "air",
+			"x": 362,
+			"y": 105.80000000000001,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "through the unit",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "duct UeR 65",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "mains-l",
+			"name": "Mains L",
+			"kind": "ac-power",
+			"x": 330.0,
+			"y": 195.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "230 V; connector unknown",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"id": "mains-n",
+			"name": "Mains N",
+			"kind": "ac-power",
+			"x": 336.0,
+			"y": 195.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"connection": {
+					"value": "230 V; connector unknown",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "TR-CAT"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "boiler",
+			"facts": {
+				"specs": {
+					"value": "5 l. 300 W at 230 V, 1.3 A. Thermostat limit 65 C. Pump pressure max 1.2 bar. 15 to 60 C in about 50 min",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"protection": {
+					"value": "Drain valve TB 10 / 1.5 bar needed with a city water connection",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"mounting": {
+					"value": "Near the heater; warm-air duct through the unit. Hole pattern unknown",
+					"unit": null,
+					"source": "TR-THERME"
+				},
+				"weight": {
+					"value": "2 kg empty",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"note": {
+					"value": "Every pump recorded here shuts off above this 1.2 bar limit. Candidate check for the orchestrator",
+					"unit": null,
+					"source": "TR-CAT"
+				},
+				"capacity": {
+					"value": 5,
+					"unit": "L",
+					"source": "TR-CAT"
+				},
+				"maxPressure": {
+					"value": 1.2,
+					"unit": "bar",
+					"source": "TR-CAT"
+				},
+				"maxTemperature": {
+					"value": 65,
+					"unit": "degC",
+					"source": "TR-CAT"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "TR-CAT"
+				},
+				"ratedPower": {
+					"value": 300,
+					"unit": "W",
+					"source": "TR-CAT"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"TR-CAT": {
+			"title": "Truma Dealer Catalog 2025, 01/2025",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"TR-THERME": {
+			"title": "Therme product page, Truma",
+			"link": "https://www.truma.com/products/water-systems/therme/therme/",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

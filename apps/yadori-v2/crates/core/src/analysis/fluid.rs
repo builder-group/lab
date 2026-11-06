@@ -4,7 +4,7 @@
 
 use super::modules::{check_params, AnalysisModule, BehaviourSpec, CheckType, FactSpec, ModuleOutput, ModuleResults};
 use super::structure::{domains_in_use, render};
-use super::{AnalysisContext, DeviceState, Finding, NetworkState, NetworkStatus, RunReading, Severity, Working, WorkingValue};
+use super::{AnalysisContext, DeviceControl, DeviceState, Finding, NetworkState, NetworkStatus, RunReading, Severity, Working, WorkingValue};
 use crate::fact::{flag_of, known, text_of, value_of, Fact, FactValue, Facts};
 use crate::ids::{PlacementId, RunId};
 use crate::pack::Rule;
@@ -549,6 +549,7 @@ fn write_flows(cx: &AnalysisContext, model: &Model, worst: &[Option<Worst>], out
             run_id: hose.run_id.clone(),
             name: "worstPressure".to_string(),
             value,
+            is_moving: false,
             is_estimate: pressure.is_some_and(|worst| !worst.is_tolerance_known),
         });
     }
@@ -562,6 +563,8 @@ fn write_flows(cx: &AnalysisContext, model: &Model, worst: &[Option<Worst>], out
             placement_id: device.placement_id.clone(),
             behaviour_type: "pump".to_string(),
             state: if is_on { "on".to_string() } else { "off".to_string() },
+            control: Some(DeviceControl::On),
+            has_acted: false,
         });
     }
     for device in model.devices.iter().filter(|device| device.kind == Kind::Outlet) {
@@ -569,10 +572,12 @@ fn write_flows(cx: &AnalysisContext, model: &Model, worst: &[Option<Worst>], out
             placement_id: device.placement_id.clone(),
             behaviour_type: "outlet".to_string(),
             state: if on.contains(device.placement_id) { "open".to_string() } else { "closed".to_string() },
+            control: Some(DeviceControl::On),
+            has_acted: false,
         });
     }
     for (run_id, value) in flow_by_run {
-        output.results.flows.runs.push(RunReading { run_id: run_id.clone(), name: "flow".to_string(), value, is_estimate: false });
+        output.results.flows.runs.push(RunReading { run_id: run_id.clone(), name: "flow".to_string(), value, is_moving: true, is_estimate: false });
     }
 }
 

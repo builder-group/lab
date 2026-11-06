@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 482 92">
+	<defs>
+		<linearGradient id="votronic-smi-1700-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EFEFEC"/><stop offset="0.2" stop-color="#DCDCD8"/><stop offset="1" stop-color="#BDBDB8"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="83.72" width="482" height="8.28" rx="1.2" fill="#B4B4AE"/>
+		<rect x="24.1" y="0" width="433.8" height="84.72" rx="2" fill="#8F8F89"/>
+		<rect x="24.7" y="0.5" width="432.6" height="83.72" rx="1.6" fill="url(#votronic-smi-1700-g1)"/>
+		<circle cx="12.05" cy="87.86" r="2.15" fill="#2F2F2D"/>
+		<circle cx="469.95" cy="87.86" r="2.15" fill="#2F2F2D"/>
+	</g>
+	<g id="vents">
+		<rect x="43.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="47.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="51.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="55.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="59.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="63.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="67.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="71.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="75.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="79.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="83.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="87.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="91.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="95.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="99.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="103.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="107.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="111.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="115.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="119.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="123.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="127.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="131.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="135.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="139.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="143.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="147.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="151.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="155.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="159.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="163.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="167.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="171.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="175.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="179.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="183.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="187.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<rect x="191.38" y="9.2" width="2" height="31.28" rx="0.8" fill="#2F2F2D"/>
+		<circle cx="202.44" cy="31.28" r="22.08" fill="#2F2F2D"/>
+		<circle cx="202.44" cy="31.28" r="18.55" fill="#4A4A47"/>
+		<line x1="202.44" y1="31.28" x2="218.82" y2="36.6" stroke="#62625E" stroke-width="3.09" stroke-linecap="round"/>
+		<line x1="202.44" y1="31.28" x2="206.02" y2="48.13" stroke="#62625E" stroke-width="3.09" stroke-linecap="round"/>
+		<line x1="202.44" y1="31.28" x2="189.64" y2="42.8" stroke="#62625E" stroke-width="3.09" stroke-linecap="round"/>
+		<line x1="202.44" y1="31.28" x2="186.06" y2="25.96" stroke="#62625E" stroke-width="3.09" stroke-linecap="round"/>
+		<line x1="202.44" y1="31.28" x2="198.86" y2="14.43" stroke="#62625E" stroke-width="3.09" stroke-linecap="round"/>
+		<line x1="202.44" y1="31.28" x2="215.24" y2="19.76" stroke="#62625E" stroke-width="3.09" stroke-linecap="round"/>
+		<circle cx="202.44" cy="31.28" r="5.3" fill="#62625E"/>
+	</g>
+	<g id="plate">
+		<rect x="269.92" y="9.2" width="163.88" height="20.24" rx="1" fill="#F7F7F5"/>
+		<rect x="271.32" y="11.96" width="67.48" height="4.6" rx="0.5" fill="#C8452F"/>
+		<rect x="271.32" y="19.32" width="134.96" height="2.3" rx="1.15" fill="#62625E"/>
+		<rect x="271.32" y="23.46" width="96.4" height="2.3" rx="1.15" fill="#62625E"/>
+	</g>
+	<g id="terminals">
+		<rect x="38.56" y="49.68" width="404.88" height="33.04" rx="1.2" fill="#2F2F2D"/>
+		<rect x="40.97" y="50.08" width="400.06" height="32.24" rx="1" fill="#4A4A47"/>
+		<circle cx="80.74" cy="66.2" r="11.23" fill="#8F8F89"/>
+		<circle cx="80.74" cy="66.2" r="9.44" fill="#D6D6D2"/>
+		<line x1="74.42" y1="63.26" x2="87.05" y2="69.14" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<line x1="83.68" y1="59.89" x2="77.79" y2="72.51" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<circle cx="145.81" cy="66.2" r="11.23" fill="#8F8F89"/>
+		<circle cx="145.81" cy="66.2" r="9.44" fill="#D6D6D2"/>
+		<line x1="141.91" y1="60.43" x2="149.7" y2="71.97" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<line x1="151.58" y1="62.31" x2="140.03" y2="70.09" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<circle cx="210.88" cy="66.2" r="11.23" fill="#8F8F89"/>
+		<circle cx="210.88" cy="66.2" r="9.44" fill="#D6D6D2"/>
+		<line x1="210.51" y1="59.24" x2="211.24" y2="73.16" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<line x1="217.83" y1="65.84" x2="203.92" y2="66.56" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<circle cx="275.95" cy="66.2" r="11.23" fill="#8F8F89"/>
+		<circle cx="275.95" cy="66.2" r="9.44" fill="#D6D6D2"/>
+		<line x1="279.21" y1="60.05" x2="272.68" y2="72.35" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<line x1="282.09" y1="69.47" x2="269.8" y2="62.93" stroke="#8F8F89" stroke-width="2.92" stroke-linecap="round"/>
+		<circle cx="332.58" cy="66.2" r="7.27" fill="#232322"/>
+		<circle cx="332.58" cy="66.2" r="6.11" fill="#B4B4AE"/>
+		<line x1="328.68" y1="63.95" x2="336.48" y2="68.45" stroke="#232322" stroke-width="1.89" stroke-linecap="round"/>
+		<circle cx="375.96" cy="66.2" r="7.27" fill="#232322"/>
+		<circle cx="375.96" cy="66.2" r="6.11" fill="#B4B4AE"/>
+		<line x1="374.42" y1="61.97" x2="377.5" y2="70.43" stroke="#232322" stroke-width="1.89" stroke-linecap="round"/>
+		<circle cx="419.34" cy="66.2" r="7.27" fill="#232322"/>
+		<circle cx="419.34" cy="66.2" r="6.11" fill="#B4B4AE"/>
+		<line x1="420.88" y1="61.97" x2="417.8" y2="70.43" stroke="#232322" stroke-width="1.89" stroke-linecap="round"/>
+	</g>
+	<g id="detail">
+		<circle cx="289.2" cy="38.64" r="2.02" fill="#57C26A"/>
+		<circle cx="288.63" cy="38.03" r="0.61" fill="#FFFFFF" opacity="0.75"/>
+		<circle cx="308.48" cy="38.64" r="2.02" fill="#F0A63A"/>
+		<circle cx="307.91" cy="38.03" r="0.61" fill="#FFFFFF" opacity="0.75"/>
+		<rect x="33.74" y="84.32" width="414.52" height="0.4" fill="#8F8F89" opacity="0.6"/>
+	</g>
+</svg>

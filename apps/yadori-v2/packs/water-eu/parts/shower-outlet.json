@@ -1,0 +1,101 @@
+{
+	"id": "water-eu/shower-outlet",
+	"name": "Shower outlet",
+	"brand": null,
+	"model": null,
+	"category": "outlet",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/shower-outlet.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "In",
+			"kind": "water",
+			"x": 2,
+			"y": 38.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "Hose",
+			"kind": "water",
+			"x": 136,
+			"y": 38.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "outlet",
+			"facts": {
+				"use": {
+					"value": "Owner uses one indoors at the door and one outdoors at the garage",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 80,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

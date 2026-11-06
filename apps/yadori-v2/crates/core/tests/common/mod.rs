@@ -40,7 +40,7 @@ pub fn read_pack_files(folder: &Path) -> PackFiles {
 }
 
 pub fn sample_pack() -> Pack {
-    return build_pack(&read_pack_files(&app_root().join("packs/core-sample"))).unwrap();
+    return build_pack(&read_pack_files(&app_root().join("crates/core/tests/packs/core-sample"))).unwrap();
 }
 
 pub fn electrical_pack() -> Pack {

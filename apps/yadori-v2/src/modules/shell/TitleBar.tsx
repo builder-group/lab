@@ -1,0 +1,288 @@
+import { useFeatureState } from 'feature-react/state';
+import React from 'react';
+import { host } from '@/environment/host';
+import { cn } from '@/lib';
+import { useProjectCx } from '@/modules/project';
+import { IconPlay, IconPlus, IconSidebar, IconStop } from './icons';
+import { useShellCx } from './ShellProvider';
+
+/** Compact, like Finder: the canvas switch on the left, then Checks, Simulate, Guide and Agent on the right */
+export const TitleBar: React.FC<TTitleBarProps> = (props) => {
+	const { isSidebarOpen } = props;
+	const shell = useShellCx();
+
+	return (
+		<header
+			className="bg-bench border-line flex shrink-0 items-center gap-1 border-b pr-2"
+			data-tauri-drag-region
+			data-testid="title-bar"
+			style={{ height: 'var(--size-title-bar)', paddingLeft: isSidebarOpen ? 8 : host.kind === 'tauri' ? 80 : 8 }}
+		>
+			{!isSidebarOpen ? (
+				<button
+					aria-label="Show sidebar"
+					className="text-ink-2 hover:bg-hover active:bg-press mr-1 grid size-6 place-items-center rounded-sm"
+					onClick={() => {
+						shell.showSidebarTab(shell.$sidebarTab.value);
+						shell.$isSidebarOpen.set(true);
+					}}
+					title="Show sidebar"
+					type="button"
+				>
+					<IconSidebar />
+				</button>
+			) : null}
+			<CanvasTabs />
+			<div
+				className="h-full min-w-4 flex-1"
+				data-tauri-drag-region
+			/>
+			<ChecksButton />
+			<SimulateButton />
+			<TitleButton
+				isActive={useFeatureState(shell.$rightPanel)?.kind === 'guide'}
+				label="Guide"
+				onClick={() => {
+					shell.toggleRight({ kind: 'guide', articleId: null });
+				}}
+			/>
+			<AgentButton />
+		</header>
+	);
+};
+
+interface TTitleBarProps {
+	isSidebarOpen: boolean;
+}
+
+/** `Parts list`, then one tab per canvas. A part dragged over a canvas tab opens it after a moment, with the part in hand. */
+const CanvasTabs: React.FC = () => {
+	const shell = useShellCx();
+	const project = useProjectCx();
+	const view = useFeatureState(shell.$view);
+	const canvases = useFeatureState(project.$document).canvases;
+	const [renamingId, setRenamingId] = React.useState<string | null>(null);
+
+	const addCanvas = (): void => {
+		const id = `canvas-${crypto.randomUUID().slice(0, 8)}`;
+		const [isAddOk] = project.run('canvas.add', { id, name: `Canvas ${canvases.length + 1}` });
+		if (isAddOk) {
+			shell.showCanvas(id);
+		}
+	};
+
+	return (
+		<div
+			className="flex items-center gap-0.5"
+			role="tablist"
+		>
+			<Tab
+				isSelected={view?.type === 'parts-list'}
+				label="Parts list"
+				onSelect={() => {
+					shell.showPartsList();
+				}}
+			/>
+			{canvases.map((canvas) =>
+				renamingId === canvas.id ? (
+					<input
+						autoFocus
+						className="bg-control text-ui shadow-control h-6 w-28 rounded-sm px-2 font-medium outline-none"
+						defaultValue={canvas.name}
+						key={canvas.id}
+						onBlur={(event) => {
+							project.run('canvas.rename', { id: canvas.id, name: event.currentTarget.value });
+							setRenamingId(null);
+						}}
+						onFocus={(event) => {
+							event.currentTarget.select();
+						}}
+						onKeyDown={(event) => {
+							event.stopPropagation();
+							if (event.key === 'Enter') {
+								event.currentTarget.blur();
+							} else if (event.key === 'Escape') {
+								setRenamingId(null);
+							}
+						}}
+					/>
+				) : (
+					<Tab
+						canvasId={canvas.id}
+						isSelected={view?.type === 'canvas' && view.canvasId === canvas.id}
+						key={canvas.id}
+						label={canvas.name}
+						onRename={() => {
+							setRenamingId(canvas.id);
+						}}
+						onSelect={() => {
+							shell.showCanvas(canvas.id);
+						}}
+					/>
+				)
+			)}
+			<button
+				aria-label="Add a canvas"
+				className="text-ink-3 hover:text-ink hover:bg-hover active:bg-press ml-0.5 grid size-6 place-items-center rounded-sm"
+				data-testid="canvas-add"
+				onClick={addCanvas}
+				title="Add a canvas"
+				type="button"
+			>
+				<IconPlus size={14} />
+			</button>
+		</div>
+	);
+};
+
+const Tab: React.FC<TTabProps> = (props) => {
+	const { label, isSelected, onSelect, onRename, canvasId } = props;
+	const shell = useShellCx();
+	const holdTimerRef = React.useRef<number | null>(null);
+
+	const onPointerEnter = (): void => {
+		if (shell.drag.$drag.value == null || canvasId == null || holdTimerRef.current != null) {
+			return;
+		}
+		holdTimerRef.current = window.setTimeout(() => {
+			holdTimerRef.current = null;
+			shell.showCanvas(canvasId);
+		}, 450);
+	};
+	const onPointerLeave = (): void => {
+		if (holdTimerRef.current != null) {
+			window.clearTimeout(holdTimerRef.current);
+			holdTimerRef.current = null;
+		}
+	};
+
+	return (
+		<button
+			aria-selected={isSelected}
+			className={cn(
+				'text-ui h-6 max-w-40 truncate rounded-sm px-2 transition-colors [transition-duration:var(--duration-instant)]',
+				isSelected ? 'bg-control text-ink shadow-segment font-medium' : 'text-ink-2 hover:bg-hover hover:text-ink'
+			)}
+			data-testid={canvasId != null ? `canvas-tab-${canvasId}` : 'parts-list-tab'}
+			onClick={onSelect}
+			onDoubleClick={onRename}
+			onPointerEnter={onPointerEnter}
+			onPointerLeave={onPointerLeave}
+			role="tab"
+			title={onRename != null ? 'Double-click to rename' : undefined}
+			type="button"
+		>
+			{label}
+		</button>
+	);
+};
+
+interface TTabProps {
+	label: string;
+	isSelected: boolean;
+	onSelect: () => void;
+	onRename?: () => void;
+	canvasId?: string;
+}
+
+/** The count shows the three severities. Quiet when there's nothing to say. */
+const ChecksButton: React.FC = () => {
+	const shell = useShellCx();
+	const project = useProjectCx();
+	const analysis = useFeatureState(project.$analysis);
+	const panel = useFeatureState(shell.$rightPanel);
+
+	const open = (analysis?.findings ?? []).filter((finding) => !finding.isDismissed);
+	const errors = open.filter((finding) => finding.severity === 'error').length;
+	const warnings = open.filter((finding) => finding.severity === 'warning').length;
+	const notVerified = open.filter((finding) => finding.severity === 'not-verified').length;
+
+	return (
+		<TitleButton
+			isActive={panel?.kind === 'checks'}
+			onClick={() => {
+				shell.toggleRight({ kind: 'checks', instanceKey: null });
+			}}
+			testId="checks-button"
+		>
+			<span>Checks</span>
+			{errors > 0 ? <Count value={errors}><span className="bg-error size-2 rounded-full" /></Count> : null}
+			{warnings > 0 ? <Count value={warnings}><span className="bg-warning size-2 rounded-[2px]" /></Count> : null}
+			{notVerified > 0 ? <Count value={notVerified}><span className="border-not-verified size-2 rounded-full border border-dashed" /></Count> : null}
+		</TitleButton>
+	);
+};
+
+const Count: React.FC<{ value: number; children: React.ReactNode }> = (props) => {
+	const { value, children } = props;
+
+	return (
+		<span className="text-micro text-ink-2 mono-tabular flex items-center gap-1">
+			{children}
+			{value}
+		</span>
+	);
+};
+
+const SimulateButton: React.FC = () => {
+	const shell = useShellCx();
+	const isSimulating = useFeatureState(shell.$isSimulating);
+
+	return (
+		<TitleButton
+			isActive={isSimulating}
+			onClick={() => {
+				shell.toggleSimulate();
+			}}
+			testId="simulate-button"
+		>
+			{isSimulating ? <IconStop size={12} /> : <IconPlay size={12} />}
+			<span>{isSimulating ? 'Stop' : 'Simulate'}</span>
+		</TitleButton>
+	);
+};
+
+const AgentButton: React.FC = () => {
+	const shell = useShellCx();
+	const isConnected = useFeatureState(shell.$isAgentConnected);
+	const panel = useFeatureState(shell.$rightPanel);
+
+	return (
+		<TitleButton
+			isActive={panel?.kind === 'agent'}
+			onClick={() => {
+				shell.toggleRight({ kind: 'agent' });
+			}}
+		>
+			<span className={cn('size-1.5 rounded-full', isConnected ? 'bg-ok' : 'border-ink-3 border')} />
+			<span>Agent</span>
+		</TitleButton>
+	);
+};
+
+const TitleButton: React.FC<TTitleButtonProps> = (props) => {
+	const { label, isActive, onClick, testId, children } = props;
+
+	return (
+		<button
+			aria-pressed={isActive}
+			className={cn(
+				'text-ui flex h-6 items-center gap-1.5 rounded-sm px-2 transition-colors [transition-duration:var(--duration-instant)]',
+				isActive ? 'bg-control text-ink shadow-segment' : 'text-ink-2 hover:bg-hover hover:text-ink active:bg-press'
+			)}
+			data-testid={testId}
+			onClick={onClick}
+			type="button"
+		>
+			{label ?? children}
+		</button>
+	);
+};
+
+interface TTitleButtonProps {
+	label?: string;
+	isActive: boolean;
+	onClick: () => void;
+	testId?: string;
+	children?: React.ReactNode;
+}

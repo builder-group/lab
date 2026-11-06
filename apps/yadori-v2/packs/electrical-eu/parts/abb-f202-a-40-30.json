@@ -1,0 +1,220 @@
+{
+	"id": "electrical-eu/abb-f202-a-40-30",
+	"name": "ABB F202 A-40/0.03",
+	"brand": "ABB",
+	"model": "F202 A-40/0.03, 2CSF202101R1400",
+	"category": "RCD",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://media.distrelec.com/Web/Downloads/_t/ds/F202A-4003_eng_tds.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 35,
+			"unit": "mm",
+			"source": "ABB-F202"
+		},
+		"height": {
+			"value": 85,
+			"unit": "mm",
+			"source": "ABB-F202"
+		},
+		"depth": {
+			"value": 69,
+			"unit": "mm",
+			"source": "ABB-F202"
+		}
+	},
+	"art": "art/din-rcd-2p.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "l-in",
+			"name": "L in",
+			"kind": "ac-power",
+			"x": 8.75,
+			"y": 7.65,
+			"facts": {
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "ABB-F202"
+				}
+			}
+		},
+		{
+			"id": "n-in",
+			"name": "N in",
+			"kind": "ac-power",
+			"x": 26.25,
+			"y": 7.65,
+			"facts": {
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionBasis": {
+					"value": "right pole",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "ABB-F202"
+				}
+			}
+		},
+		{
+			"id": "l-out",
+			"name": "L out",
+			"kind": "ac-power",
+			"x": 8.75,
+			"y": 77.35,
+			"facts": {
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "ABB-F202"
+				}
+			}
+		},
+		{
+			"id": "n-out",
+			"name": "N out",
+			"kind": "ac-power",
+			"x": 26.25,
+			"y": 77.35,
+			"facts": {
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"positionBasis": {
+					"value": "right pole",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "ABB-F202"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "rcd",
+			"facts": {
+				"specs": {
+					"value": "RCCB, 2 pole, 40 A, 30 mA, type A. 230 V AC operating, 50-60 Hz. Loss 2.4 W per pole. IEC/EN 61008",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"mounting": {
+					"value": "Listed under modular DIN rail products; rail type unknown",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"weight": {
+					"value": "0.2 kg",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"note": {
+					"value": "Neutral terminal on the right",
+					"unit": null,
+					"source": "ABB-F202"
+				},
+				"rating": {
+					"value": 40,
+					"unit": "A",
+					"source": "ABB-F202"
+				},
+				"residualCurrent": {
+					"value": 30,
+					"unit": "mA",
+					"source": "ABB-F202"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"ABB-F202": {
+			"title": "F202 A-40/0,03 technical data sheet, third-party copy, ABB, hosted by Distrelec",
+			"link": "https://media.distrelec.com/Web/Downloads/_t/ds/F202A-4003_eng_tds.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

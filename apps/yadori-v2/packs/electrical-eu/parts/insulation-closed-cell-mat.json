@@ -1,0 +1,19 @@
+{
+	"id": "electrical-eu/insulation-closed-cell-mat",
+	"name": "Closed-cell insulation mat",
+	"brand": null,
+	"model": null,
+	"category": "insulation",
+	"links": [],
+	"unit": "m2",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {}
+}

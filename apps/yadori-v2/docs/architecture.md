@@ -21,8 +21,8 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 - `parts`: everything in this project, keyed by ID. Each holds a pinned copy of its definition, so a project opens without its pack, plus `origin` (pack and version), `extraQuantity`, and purchase facts: status `needed | ordered | bought`, and price paid. A part with no placement, such as insulation, appears only in the parts list.
 - `canvases`: the project's editors, each `{ id, name, kind }`. The first kind is `connections`, for anything wired or piped. The parts list belongs to the project and spans all canvases, so a later kind, such as an extrusion editor, adds a canvas and not a new parts list.
 - `placements`: a part on a canvas, in millimetres. `canvasId`, `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`. `x` and `y` are canvas coordinates, also inside a frame. A part's quantity counts its placements across all canvases.
-- `frames`: named rectangles on a canvas that contain placements. `canvasId`, `name`, `x`, `y`, `width`, `height`, `groupId`. `isRealSize` says drawn distances inside it mean real distances.
-- `groups`: named sets of placements and frames. Membership is the `groupId` on each member.
+- `frames`: named rectangles on a canvas that contain placements. `canvasId`, `name`, `x`, `y`, `width`, `height`, `groupId`, and `parentId` for the frame it sits in. `isRealSize` says drawn distances inside it mean real distances.
+- `groups`: named sets of placements and frames, with `parentId` for the group it sits in. Membership is the `groupId` on each member.
 - `runs`: one physical cable or hose on a canvas. `canvasId`, `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
 - `joints`: two ports joined with no cable, such as a fuse bolted to a battery terminal.
 - `notes`: text on a canvas, with its `canvasId`.
@@ -43,7 +43,7 @@ Every fact can be unknown, and unknown is never a default number. A part's look 
 | Image, no size | A dashed box of a fixed marked size with the image inside and "size unknown" | Not real |
 | Neither | A dashed box of a fixed marked size with the name and "size unknown" | Not real |
 
-A dashed box never passes as real scale, and any measurement touching it is not verified. A part can keep a `referenceImage`, the photo its drawing was made from, shown beside the drawing in the right panel so it can be compared. Images are stored with the part: a person's own images are embedded in the project file, and a pack's parts store a link. Totals say when they are incomplete. Length-based checks answer "not verified" until a length is confirmed, even though the drawn length is used for the materials estimate.
+A dashed box never passes as real scale, and any measurement touching it is not verified. A part can keep a `referenceImage`, the photo its drawing was made from, shown beside the drawing in the right panel so it can be compared. Images are stored with the part: a person's own images are embedded in the project file, and a pack's parts store a link. Totals say when they are incomplete. A drawn length is always an estimate, measured from the route anywhere on the canvas. Length-based checks answer "not verified" until a length is confirmed, even though the drawn length is used for the materials estimate.
 
 ## Part definitions
 
@@ -93,17 +93,23 @@ The wording never says a system is safe. The app says to have a qualified person
 
 ## Editing
 
-All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; dragging from the catalog runs both as one edit. A drag is a gesture: its commands make one Undo step, and analysis waits for the end.
+All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; dragging from the catalog runs both as one edit. A part added to the list alone asks for one with `extraQuantity`, and placing it takes one from there, so the quantity doesn't grow. `part.edit` changes what's known about a part in this project, such as its name, price or size. A drag is a gesture: its commands make one Undo step, and analysis waits for the end.
 
 ## Canvas
 
-SVG in the DOM, with one transformed world group. Drawings are reused with `<use>`, panning and zooming only change the transform, and a drag updates only what moved until it ends. **Why SVG:** the scene is hundreds of parts, not tens of thousands, text and drawings stay crisp at any zoom, and hit testing and accessibility come free. Target: 60 fps panning with 500 placements and 1,000 runs.
+SVG in the DOM, with one transformed world group in millimetres. **Why SVG:** the scene is hundreds of parts, not tens of thousands, and text and drawings stay crisp at any zoom. Target: 60 fps panning with 500 placements and 1,000 runs, with real drawings.
 
-A wire is drawn with a roll: pick a roll in the tray, press on a port and release on another. The neutral "undecided" roll covers choosing material later. Routes are orthogonal with draggable bends.
+- **Three layers, one camera.** The drawing, an overlay for selection, ports and guides, and an HTML layer for labels and pins. The last two work in millimetres times zoom, so they keep one size on screen and panning never renders them.
+- **Pointer events land on the stage** and are hit tested by geometry, with ports first. The browser never hit tests the drawing.
+- **Drawings are rasters** per zoom bucket, one per drawing and made when idle, because a drawing has up to a few hundred shapes. Below 40 px wide the raster leaves out `detail`. Parts over 220 px wide on screen and in view also draw the live SVG.
+- **A heavy view moves as one composited layer.** Above 240 things to redraw, panning and zooming move the layer, which extends past the viewport, and it is redrawn when the camera rests or runs past what it covers. Fewer than that, it redraws every frame and stays crisp.
+- **A drag updates only what moved** directly in the DOM, and commits as one Undo step at the end.
+
+Connections are drawn directly from port to port, or with a roll from the tray. The undecided roll covers choosing material later. Routes are square with draggable bends, and only the segment at a moved port stretches. Everything is in `src/modules/canvas`, and `src/modules/shell` owns the window and the part drag contract.
 
 ## Agents
 
-`yadori` is one binary. With no arguments it opens the app. `yadori check <file> --json`, `yadori suggest`, and `yadori pack validate <dir>` run headless, and exit with 0 when fine, 1 when the file has problems (an open `error` finding, or an invalid pack) and 2 when they couldn't run. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so edits appear live and undo. It has a small fixed set of tools; a new command needs no new tool. `get_guide` serves built-in guides, including how to add a part from a pasted link: read the page and datasheet, draw the SVG to the art guide, set dimensions and ports, mark anything unconfirmed as unknown, and submit it to the user's pack. Validation rejects a part whose drawing does not match its body.
+`yadori` is one binary. With no arguments it opens the app. `yadori check <file> --json`, `suggest`, `simulate`, `materials`, `yadori pack validate <dir>`, `yadori part validate <file>` and `yadori part import <dir>` run headless, and exit with 0 when fine, 1 when the file has problems (an open `error` finding, or an invalid pack or part) and 2 when they couldn't run. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so edits appear live and undo. It has a small fixed set of tools; a new command needs no new tool. `get_guide` serves built-in guides, including how to add a part from a pasted link: read the page and datasheet, draw the SVG to the art guide, set dimensions and ports, mark anything unconfirmed as unknown, and submit it to the user's pack. Validation rejects a part whose drawing does not match its body. [agents.md](agents.md) has the details.
 
 ## Layout of the repository
 

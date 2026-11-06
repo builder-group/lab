@@ -1,0 +1,104 @@
+{
+	"id": "electrical-eu/mrbf-terminal-fuse-holder-dual",
+	"name": "MRBF dual terminal fuse block",
+	"brand": null,
+	"model": null,
+	"category": "fuse-holder",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mrbf-terminal-dual.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "battery",
+			"name": "Battery stud",
+			"kind": "dc-power",
+			"x": 7.840000000000001,
+			"y": 22.32,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "load-1",
+			"name": "Load stud 1",
+			"kind": "dc-power",
+			"x": 19.040000000000003,
+			"y": 22.32,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "load-2",
+			"name": "Load stud 2",
+			"kind": "dc-power",
+			"x": 30.240000000000002,
+			"y": 22.32,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": null,
+				"range": {
+					"value": "30-300 A",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 12,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

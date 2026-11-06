@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Flushing, stagnation and disinfection",
 		"standard": "TrinkwV and DVGW W 291 guidance",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "potable"
 	},
 	"wording": {
 		"title": "Flushing, stagnation and disinfection",

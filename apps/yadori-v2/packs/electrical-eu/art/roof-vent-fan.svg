@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+	<defs>
+		<linearGradient id="roof-vent-fan-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4C4F"/><stop offset="0.5" stop-color="#6A6C6F"/><stop offset="1" stop-color="#3C3E41"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="27.6" width="420" height="404.8" rx="8" fill="#BDBDB8"/>
+		<rect x="2" y="29.6" width="416" height="400.8" rx="6" fill="#E4E4E0"/>
+		<circle cx="14" cy="46" r="4.4" fill="#6E6E6A"/>
+		<circle cx="14" cy="46" r="3.7" fill="#B8B8B3"/>
+		<line x1="11.77" y1="44.44" x2="16.23" y2="47.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<line x1="15.56" y1="43.77" x2="12.44" y2="48.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<circle cx="406" cy="46" r="4.4" fill="#6E6E6A"/>
+		<circle cx="406" cy="46" r="3.7" fill="#B8B8B3"/>
+		<line x1="403.77" y1="44.44" x2="408.23" y2="47.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<line x1="407.56" y1="43.77" x2="404.44" y2="48.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<circle cx="14" cy="414" r="4.4" fill="#6E6E6A"/>
+		<circle cx="14" cy="414" r="3.7" fill="#B8B8B3"/>
+		<line x1="11.77" y1="412.44" x2="16.23" y2="415.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<line x1="15.56" y1="411.77" x2="12.44" y2="416.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<circle cx="406" cy="414" r="4.4" fill="#6E6E6A"/>
+		<circle cx="406" cy="414" r="3.7" fill="#B8B8B3"/>
+		<line x1="403.77" y1="412.44" x2="408.23" y2="415.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<line x1="407.56" y1="411.77" x2="404.44" y2="416.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+	</g>
+	<g id="fan">
+		<circle cx="210" cy="230" r="151.2" fill="#6D6F72"/>
+		<circle cx="210" cy="230" r="142.8" fill="#3E4043"/>
+		<path d="M210 230L343.09 248.7Q339.06 266.7 327.03 276.69Z" fill="#7F8285"/>
+		<path d="M210 230L306.68 323.36Q295.96 333.96 277.23 336.56Z" fill="#7F8285"/>
+		<path d="M210 230L233.34 362.36Q221.55 363.04 201.76 355.73Z" fill="#7F8285"/>
+		<path d="M210 230L151.08 350.8Q144.26 342.84 129.43 326.87Z" fill="#7F8285"/>
+		<path d="M210 230L91.33 293.1Q93.6 281.06 87.88 261.01Z" fill="#7F8285"/>
+		<path d="M210 230L76.91 211.3Q88.94 201.3 92.97 183.31Z" fill="#7F8285"/>
+		<path d="M210 230L113.32 136.64Q132.04 134.04 142.77 123.44Z" fill="#7F8285"/>
+		<path d="M210 230L186.66 97.64Q206.45 104.96 218.24 104.27Z" fill="#7F8285"/>
+		<path d="M210 230L268.92 109.2Q283.74 125.16 290.57 133.13Z" fill="#7F8285"/>
+		<path d="M210 230L328.67 166.9Q334.4 186.94 332.12 198.99Z" fill="#7F8285"/>
+		<circle cx="210" cy="230" r="25.2" fill="#26272A"/>
+		<circle cx="210" cy="230" r="12.6" fill="#55575B"/>
+	</g>
+	<g id="dome">
+		<path d="M29.4 101.2Q29.4 9.2 210 9.2Q390.6 9.2 390.6 101.2L403.2 368Q403.2 414 352.8 414H67.2Q16.8 414 16.8 368Z" fill="url(#roof-vent-fan-g1)" opacity="0.58"/>
+		<path d="M63 55.2Q126 23 210 23L184.8 69Q109.2 73.6 50.4 119.6Z" fill="#FFFFFF" opacity="0.22"/>
+		<path d="M29.4 101.2Q29.4 9.2 210 9.2Q390.6 9.2 390.6 101.2L403.2 368Q403.2 414 352.8 414H67.2Q16.8 414 16.8 368Z" fill="none" stroke="#2C2E30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+	</g>
+	<g id="detail">
+		<rect x="84" y="395.6" width="252" height="1.6" rx="0.8" fill="#2C2E30" opacity="0.5"/>
+		<rect x="84" y="381.8" width="252" height="1.6" rx="0.8" fill="#2C2E30" opacity="0.5"/>
+		<rect x="159.6" y="418.6" width="100.8" height="8.28" rx="2" fill="#7A7A76"/>
+	</g>
+</svg>

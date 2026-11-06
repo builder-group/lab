@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Bonding of accessible structural metal",
 		"standard": "HD 60364-7-721, 721.411.3.1.2 (read second-hand only)",
-		"domain": "ac-power"
+		"domain": "ac-power",
+		"guideId": "earthing"
 	},
 	"wording": {
 		"title": "Bonding of accessible structural metal",

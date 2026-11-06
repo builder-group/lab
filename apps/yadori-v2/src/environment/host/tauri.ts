@@ -1,7 +1,7 @@
 import { Err, Ok, t, tAsync } from 'tuple-result';
 import type { TCore } from '@/environment/core';
 import { specta } from '@/environment/specta';
-import type { THost, THostError, TMenuCommandId } from './types';
+import type { TAgentBridge, TAgentToolCall, THost, THostError, TMenuCommandId } from './types';
 
 export function createTauriHost(): THost {
 	return {
@@ -30,27 +30,75 @@ export function createTauriHost(): THost {
 			return Ok(parsed);
 		},
 		onMenuCommand(listener) {
-			let isStopped = false;
-			let stop: (() => void) | null = null;
-			void tAsync(
+			return listenUntilStopped(
 				specta.events.menuCommandEvent.listen((event) => {
 					listener(event.payload.id as TMenuCommandId);
 				})
-			).then(([isListeningOk, , unlisten]) => {
-				if (!isListeningOk) {
-					return;
-				}
-				if (isStopped) {
-					unlisten();
-				} else {
-					stop = unlisten;
-				}
+			);
+		},
+		agent: createAgentBridge()
+	};
+}
+
+function createAgentBridge(): TAgentBridge {
+	return {
+		onToolCall(listener) {
+			const listening = specta.events.mcpRequestEvent.listen((event) => {
+				const { requestId, tool, argumentsJson, client } = event.payload;
+				listener({ requestId, tool, arguments: parseArguments(argumentsJson), client } satisfies TAgentToolCall);
 			});
-			return () => {
-				isStopped = true;
-				stop?.();
-			};
+			return listenUntilStopped(listening, () => void specta.commands.mcpFrontEndReady());
+		},
+		async respond(requestId, reply) {
+			await specta.commands.mcpRespond(requestId, JSON.stringify(reply));
+		},
+		onClients(listener) {
+			return listenUntilStopped(
+				specta.events.mcpClientsEvent.listen((event) => {
+					listener(event.payload.clients);
+				})
+			);
+		},
+		async clients() {
+			return (await specta.commands.mcpStatus()).clients;
+		},
+		onNotice(listener) {
+			return listenUntilStopped(
+				specta.events.mcpNoticeEvent.listen((event) => {
+					listener(event.payload);
+				})
+			);
+		},
+		async readProject(path) {
+			const result = await specta.commands.projectRead(path);
+			return result.status === 'ok' ? Ok({ path, text: result.data }) : Err(fileError(result.error));
 		}
+	};
+}
+
+function parseArguments(json: string): unknown {
+	const [isParsedOk, , parsed] = t(() => JSON.parse(json) as unknown);
+	return isParsedOk ? parsed : {};
+}
+
+/** Tauri's listen is async, and a listener can be stopped before it has started */
+function listenUntilStopped(listening: Promise<() => void>, onListening?: () => void): () => void {
+	let isStopped = false;
+	let stop: (() => void) | null = null;
+	void tAsync(listening).then(([isListeningOk, , unlisten]) => {
+		if (!isListeningOk) {
+			return;
+		}
+		if (isStopped) {
+			unlisten();
+			return;
+		}
+		stop = unlisten;
+		onListening?.();
+	});
+	return () => {
+		isStopped = true;
+		stop?.();
 	};
 }
 

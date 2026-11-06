@@ -301,6 +301,37 @@ fn two_batteries_in_parallel_with_different_voltages_mismatch() {
 }
 
 #[test]
+fn a_12_8_v_battery_and_a_12_v_inverter_are_one_system() {
+    let mut system = System::new();
+    let inverter = part("inverter", "inverter-charger", json!({ "nominalVoltage": fact(12.0, "V"), "continuousPower": fact(800.0, "W") }), &[("pos", "positive", Some("dc")), ("neg", "negative", Some("dc"))]);
+    system.place("bat", battery(12.8, 5.0)).place("inv", inverter);
+    system.wire("feed", 25.0, 1.0, ("bat", "pos"), ("inv", "pos"));
+    system.wire("back", 25.0, 1.0, ("inv", "neg"), ("bat", "neg"));
+    assert!(!has(&system.analyze(), "elec-bank-mismatch", Severity::Error));
+}
+
+#[test]
+fn a_run_takes_its_polarity_from_what_it_reaches_through_a_fuse() {
+    let system = simple(load(5.0), 4.0, 1.0);
+    let analysis = system.analyze();
+    let polarity = |run_id: &str| analysis.flows.runs.iter().find(|reading| reading.run_id.as_str() == run_id && reading.name == "polarity").map(|reading| reading.value.clone());
+    assert_eq!(polarity("feed").unwrap().details().unwrap().value, FactValue::Text("positive".to_string()));
+    assert_eq!(polarity("back").unwrap().details().unwrap().value, FactValue::Text("negative".to_string()));
+}
+
+#[test]
+fn only_what_travels_is_marked_as_moving_and_only_what_can_be_operated_has_a_control() {
+    let mut system = simple(load(5.0), 4.0, 1.0);
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    assert!(analysis.flows.runs.iter().all(|reading| reading.is_moving == (reading.name == "current")));
+    let control = |id: &str| analysis.flows.devices.iter().find(|device| device.placement_id.as_str() == id).unwrap().control;
+    assert_eq!(control("l"), Some(yadori_core::analysis::DeviceControl::On));
+    assert_eq!(control("f"), None);
+    assert_eq!(control("bat"), None);
+}
+
+#[test]
 fn a_device_wired_backwards_is_reversed_polarity() {
     let mut system = System::new();
     system.place("bat", battery(12.8, 5.0)).place("l", load(5.0));

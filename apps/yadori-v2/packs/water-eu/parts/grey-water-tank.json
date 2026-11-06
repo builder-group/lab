@@ -1,0 +1,132 @@
+{
+	"id": "water-eu/grey-water-tank",
+	"name": "Grey water tank",
+	"brand": null,
+	"model": null,
+	"category": "tank",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/grey-water-tank.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-1",
+			"name": "Inlet 1",
+			"kind": "water",
+			"x": 132,
+			"y": 10,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "in-2",
+			"name": "Inlet 2",
+			"kind": "water",
+			"x": 426,
+			"y": 28,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		},
+		{
+			"id": "drain",
+			"name": "Drain",
+			"kind": "water",
+			"x": 300,
+			"y": 290,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "owner"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "owner"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "owner"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "tank",
+			"facts": {
+				"capacity": null,
+				"contents": {
+					"value": "grey",
+					"unit": null,
+					"source": "owner"
+				},
+				"fullLevelHeight": null
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		}
+	}
+}

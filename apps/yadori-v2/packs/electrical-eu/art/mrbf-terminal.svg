@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 56 36">
+	<g id="body">
+		<rect x="0" y="14.32" width="41.44" height="16" rx="2" fill="#2F2F2D"/>
+		<rect x="0.5" y="14.92" width="40.44" height="14.4" rx="1.6" fill="#4A4A47"/>
+	</g>
+	<g id="terminals">
+		<rect x="3" y="17.72" width="35.44" height="9.2" rx="0.6" fill="#B4B4AE"/>
+		<rect x="3" y="17.72" width="35.44" height="6.6" rx="0.6" fill="#D6D6D2"/>
+		<circle cx="10.08" cy="22.32" r="6" fill="#B4B4AE"/>
+		<circle cx="10.08" cy="22.32" r="5.4" fill="#D6D6D2"/>
+		<path d="M14.56 25.07 10.23 27.57 5.9 25.07 5.9 20.07 10.23 17.57 14.56 20.07Z" fill="#8F8F89"/>
+		<path d="M14.41 24.82 10.08 27.32 5.75 24.82 5.75 19.82 10.08 17.32 14.41 19.82Z" fill="#D6D6D2"/>
+		<path d="M14.41 19.82 14.41 24.82 10.08 27.32 12.83 22.32Z" fill="#B4B4AE"/>
+		<circle cx="10.08" cy="22.32" r="3.3" fill="#B4B4AE"/>
+		<circle cx="10.08" cy="22.32" r="2.8" fill="#ECECE8"/>
+		<circle cx="10.08" cy="22.32" r="2.1" fill="#D6D6D2"/>
+		<circle cx="9.38" cy="21.52" r="0.7" fill="#FFFFFF" opacity="0.8"/>
+		<circle cx="28" cy="22.32" r="6" fill="#B4B4AE"/>
+		<circle cx="28" cy="22.32" r="5.4" fill="#D6D6D2"/>
+		<path d="M32.48 25.07 28.15 27.57 23.82 25.07 23.82 20.07 28.15 17.57 32.48 20.07Z" fill="#8F8F89"/>
+		<path d="M32.33 24.82 28 27.32 23.67 24.82 23.67 19.82 28 17.32 32.33 19.82Z" fill="#D6D6D2"/>
+		<path d="M32.33 19.82 32.33 24.82 28 27.32 30.75 22.32Z" fill="#B4B4AE"/>
+		<circle cx="28" cy="22.32" r="3.3" fill="#B4B4AE"/>
+		<circle cx="28" cy="22.32" r="2.8" fill="#ECECE8"/>
+		<circle cx="28" cy="22.32" r="2.1" fill="#D6D6D2"/>
+		<circle cx="27.3" cy="21.52" r="0.7" fill="#FFFFFF" opacity="0.8"/>
+	</g>
+	<g id="cover">
+		<path d="M36.96 29.32L43.68 1.44Q48.16 0 53.2 1.8L56 12.24L45.92 29.32Z" fill="#A23522"/>
+		<path d="M38.64 27.32L44.24 2.88Q48.16 1.44 52.08 3.24L54.32 12.24L45.36 27.32Z" fill="#C8452F"/>
+		<path d="M43.12 10.8L45.36 3.6L48.16 3.24L46.48 12.24Z" fill="#DC6A55" opacity="0.8"/>
+	</g>
+	<g id="detail">
+		<rect x="5" y="25.12" width="31.44" height="0.5" fill="#8F8F89" opacity="0.7"/>
+		<circle cx="10.08" cy="22.32" r="0.6" fill="#8F8F89"/>
+		<circle cx="28" cy="22.32" r="0.6" fill="#8F8F89"/>
+	</g>
+</svg>

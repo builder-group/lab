@@ -1,0 +1,65 @@
+{
+	"id": "electrical-eu/ac-cable-3g-2-5",
+	"name": "AC cable 3G2.5",
+	"brand": null,
+	"model": null,
+	"category": "cable",
+	"links": [],
+	"unit": "m",
+	"body": null,
+	"art": null,
+	"image": null,
+	"referenceImage": null,
+	"ports": [],
+	"behaviours": [],
+	"material": {
+		"kind": "cable",
+		"rollLengths": [
+			10,
+			25
+		],
+		"facts": {
+			"crossSection": {
+				"value": 2.5,
+				"unit": "mm2",
+				"source": "catalog"
+			},
+			"cableType": null,
+			"maxTemperature": null,
+			"cores": {
+				"value": 3,
+				"unit": null,
+				"source": "catalog"
+			},
+			"outerDiameter": null,
+			"carries": {
+				"value": [
+					"ac-power"
+				],
+				"unit": null,
+				"source": "catalog"
+			},
+			"rollLengthsBasis": {
+				"value": "Assumed for a van build. Shops list this in 100 m rings.",
+				"unit": null,
+				"source": "roll-lengths"
+			}
+		}
+	},
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"catalog": {
+			"title": "Named by its size. No product is confirmed.",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"roll-lengths": {
+			"title": "Assumed for a van build. Shops list this in 100 m rings.",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

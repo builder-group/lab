@@ -1,0 +1,205 @@
+import type { TCore } from '@/environment/core';
+import { formatFactValue, humanise } from './format';
+
+/** What the panels read from analysis results, in one place. The field names are the core's. */
+
+export type TSourceView = TCore.Source;
+
+export interface TWorkingView {
+	inputs: TCore.WorkingValue[];
+	method: string;
+	/** The formula with this project's numbers in it */
+	formula: string | null;
+	formulaId: string | null;
+	numbers: TCore.WorkingValue[];
+	/** The number the short answer quotes */
+	deciding: TCore.WorkingValue | null;
+	/** The test that decided, when several tests ran */
+	decidingTest: string | null;
+	assumptions: string[];
+}
+
+export interface TSizingTest {
+	label: string;
+	value: string;
+	isDeciding: boolean;
+}
+
+export interface TSizingView {
+	suggested: string | null;
+	minimumSize: string | null;
+	/** Why there is no size, when there isn't one */
+	reason: string | null;
+	perTest: TSizingTest[];
+	flags: string[];
+	assumptions: string[];
+	alternatives: string[];
+	guidance: string[];
+}
+
+export interface TFindingView {
+	ruleId: string;
+	instanceKey: string;
+	severity: TCore.Severity;
+	title: string;
+	summary: string;
+	working: TWorkingView;
+	source: TSourceView | null;
+	guideId: string | null;
+	fix: TCore.Fix | null;
+	placementIds: string[];
+	runIds: string[];
+	isDismissed: boolean;
+}
+
+export interface TSuggestionView {
+	ruleId: string;
+	instanceKey: string;
+	kind: string;
+	runId: string | null;
+	placementId: string | null;
+	value: TCore.Fact<TCore.FactValue>;
+	summary: string | null;
+	working: TWorkingView;
+	source: TSourceView | null;
+	guideId: string | null;
+	fix: TCore.Fix | null;
+	isHandPicked: boolean;
+	sizing: TSizingView | null;
+}
+
+export interface TNotCovered {
+	id: string;
+	what: string;
+	standard: string | null;
+	domain: string | null;
+	guideId: string | null;
+	source: TSourceView | null;
+}
+
+export interface TReadingView {
+	name: string;
+	value: TCore.Fact<TCore.FactValue>;
+	isEstimate: boolean;
+}
+
+export function sourceView(source: TCore.Source | null): TSourceView | null {
+	return source;
+}
+
+export function workingView(working: TCore.Working): TWorkingView {
+	return {
+		inputs: working.inputs,
+		method: working.method,
+		formula: working.formula,
+		formulaId: working.formulaId,
+		numbers: working.numbers,
+		deciding: working.deciding,
+		decidingTest: working.decidingTest,
+		assumptions: working.assumptions
+	};
+}
+
+export function findingView(finding: TCore.Finding): TFindingView {
+	return {
+		ruleId: finding.ruleId,
+		instanceKey: finding.instanceKey,
+		severity: finding.severity,
+		title: finding.title,
+		summary: finding.summary,
+		working: workingView(finding.working),
+		source: finding.source,
+		guideId: finding.guideId ?? finding.working.formulaId,
+		fix: finding.fix,
+		placementIds: finding.placementIds,
+		runIds: finding.runIds,
+		isDismissed: finding.isDismissed
+	};
+}
+
+function sizeText(value: number | null, unit: string | null): string | null {
+	return value != null ? formatFactValue(value, unit) : null;
+}
+
+/** The core's per-test result for a size. Its numbers are in the unit of the suggestion's value. */
+function sizingView(sizing: TCore.CircuitSizing | null, unit: string | null): TSizingView | null {
+	if (sizing == null) {
+		return null;
+	}
+	return {
+		suggested: sizeText(sizing.suggested, unit),
+		minimumSize: sizeText(sizing.minimumSize, unit),
+		reason: sizing.reason,
+		perTest: sizing.perTest.map((test) => ({
+			label: humanise(test.test),
+			value: sizeText(test.size, unit) ?? humanise(test.answer),
+			isDeciding: sizing.deciding.includes(test.test)
+		})),
+		flags: sizing.flags.map((flag) => (flag.includes(' ') ? flag : humanise(flag))),
+		assumptions: sizing.assumptions.map((assumption) => assumption.text),
+		alternatives: sizing.alternatives.map((alternative) => `${alternative.label}: ${sizeText(alternative.size, unit) ?? ''}`),
+		guidance: sizing.guidance
+	};
+}
+
+export function suggestionView(suggestion: TCore.Suggestion): TSuggestionView {
+	return {
+		ruleId: suggestion.ruleId,
+		instanceKey: suggestion.instanceKey,
+		kind: suggestion.kind,
+		runId: suggestion.runId,
+		placementId: suggestion.placementId,
+		value: suggestion.value,
+		summary: suggestion.summary,
+		working: workingView(suggestion.working),
+		source: suggestion.source,
+		guideId: suggestion.guideId ?? suggestion.working.formulaId,
+		fix: suggestion.fix,
+		isHandPicked: suggestion.isHandPicked,
+		sizing: sizingView(suggestion.sizing, suggestion.value?.unit ?? null)
+	};
+}
+
+export function notCoveredList(analysis: TCore.Analysis | null): TNotCovered[] {
+	return analysis?.notCovered ?? [];
+}
+
+/** A reading of what flows, marked when it rests on a length nobody has confirmed */
+export function readingView(reading: TCore.RunReading): TReadingView {
+	return { name: reading.name, value: reading.value, isEstimate: reading.isEstimate };
+}
+
+export interface TDeviceView {
+	placementId: string;
+	state: string;
+	/** How a scenario switches it: `on` with `scenario.setOn`, `open` with `scenario.setOpen`, or null when it can't be */
+	control: TCore.DeviceControl | null;
+}
+
+/** The devices the core solved, and how each is switched */
+export function deviceViews(analysis: TCore.Analysis | null): TDeviceView[] {
+	return (analysis?.flows.devices ?? []).map((device) => ({ placementId: device.placementId, state: device.state, control: device.control }));
+}
+
+export interface TNetworkView {
+	id: string;
+	domain: string;
+	/** `solved`, `no-supply`, `not-converged` or `not-verified`. Only a solved network has readings. */
+	status: TCore.NetworkStatus;
+	assumptions: string[];
+	placementIds: string[];
+}
+
+export function networkViews(analysis: TCore.Analysis | null): TNetworkView[] {
+	return analysis?.flows.networks ?? [];
+}
+
+/** The severities in the order the checks list and its chips show them */
+export const SEVERITY_ORDER: TCore.Severity[] = ['error', 'warning', 'not-verified', 'info'];
+
+export const SEVERITY_LABEL: Record<TCore.Severity, string> = {
+	error: 'Errors',
+	warning: 'Warnings',
+	'not-verified': 'Not verified',
+	info: 'Notes'
+};

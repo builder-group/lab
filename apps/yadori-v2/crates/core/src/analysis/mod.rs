@@ -50,6 +50,8 @@ pub struct NotCovered {
     pub what: String,
     pub standard: String,
     pub domain: Option<DomainId>,
+    /// The Guide article on it, when there is one
+    pub guide_id: Option<String>,
     pub source: Source,
 }
 
@@ -74,6 +76,14 @@ pub struct Finding {
     pub is_dismissed: bool,
 }
 
+/// A rule's title names the problem. When it couldn't be checked, the title must not read as if the problem was found.
+fn unverified_title(title: &str) -> String {
+    let mut letters = title.chars();
+    let first = letters.next().map(|letter| letter.to_ascii_lowercase()).unwrap_or_default();
+    let is_acronym = letters.next().is_some_and(char::is_uppercase);
+    return if is_acronym { format!("Not checked: {title}") } else { format!("Not checked: {first}{}", &title[1..]) };
+}
+
 impl Finding {
     /// A finding of a pack rule. Its key is the rule ID plus what it's about, so a dismissal stays with the same problem.
     pub fn of_rule(rule: &Rule, about: &str, severity: Severity, summary: String, working: Working) -> Self {
@@ -81,7 +91,7 @@ impl Finding {
             rule_id: rule.id.clone(),
             instance_key: format!("{}:{about}", rule.id),
             severity,
-            title: rule.wording.title.clone(),
+            title: if severity == Severity::NotVerified { unverified_title(&rule.wording.title) } else { rule.wording.title.clone() },
             summary,
             working,
             source: Some(rule.source.clone()),
@@ -272,6 +282,8 @@ pub struct RunReading {
     pub run_id: RunId,
     pub name: String,
     pub value: Fact<FactValue>,
+    /// This reading is what travels along the connection, such as a current, so the canvas animates by it
+    pub is_moving: bool,
     /// It rests on something unknown, so it's an estimate. A known reading of a solved network is otherwise exact to the model.
     pub is_estimate: bool,
 }
@@ -291,6 +303,19 @@ pub struct DeviceState {
     pub placement_id: PlacementId,
     pub behaviour_type: String,
     pub state: String,
+    /// How a person operates it in a scenario, or null when they can't
+    pub control: Option<DeviceControl>,
+    /// It acted on its own and has to be dealt with, such as a blown fuse
+    pub has_acted: bool,
+}
+
+/// `on` goes through `scenario.on`, for what's turned on or made available. `open` goes through `scenario.open`, for what
+/// breaks a connection when opened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase")]
+pub enum DeviceControl {
+    On,
+    Open,
 }
 
 /// What every module and check type reads

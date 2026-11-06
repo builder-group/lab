@@ -1,6 +1,7 @@
 use super::part::{validate_part, PartHome};
 use super::{parse_strict, Issues, ValidationCode, ValidationIssue};
-use crate::project::{Placement, PortRef, Project, Run, PROJECT_FORMAT};
+use crate::ids::{FrameId, GroupId};
+use crate::project::{Frame, Group, Placement, PortRef, Project, Run, PROJECT_FORMAT};
 use crate::part::StockUnit;
 use std::collections::HashSet;
 
@@ -130,9 +131,54 @@ fn frames_and_groups(project: &Project, issues: &mut Issues) {
                 issues.add(ValidationCode::UnknownGroup, format!("{path}.groupId"), format!("group `{group_id}` doesn't exist"));
             }
         }
+        frame_parent(project, id, frame, &path, issues);
     }
     for (id, group) in &project.groups {
         issues.text(&group.name, format!("groups.{id}.name"));
+        group_parent(project, id, group, issues);
+    }
+}
+
+fn frame_parent(project: &Project, id: &FrameId, frame: &Frame, path: &str, issues: &mut Issues) {
+    let Some(parent_id) = &frame.parent_id else {
+        return;
+    };
+    match project.frames.get(parent_id) {
+        None => issues.add(ValidationCode::UnknownFrame, format!("{path}.parentId"), format!("frame `{parent_id}` doesn't exist")),
+        Some(parent) if parent.canvas_id != frame.canvas_id => {
+            issues.add(ValidationCode::FrameOnOtherCanvas, format!("{path}.parentId"), format!("frame `{parent_id}` is on another canvas"));
+        }
+        Some(_) => {}
+    }
+    let mut seen = vec![id];
+    let mut next = frame.parent_id.as_ref();
+    while let Some(ancestor) = next {
+        if seen.contains(&ancestor) {
+            issues.add(ValidationCode::UnknownFrame, format!("{path}.parentId"), "a frame can't sit inside itself");
+            return;
+        }
+        seen.push(ancestor);
+        next = project.frames.get(ancestor).and_then(|parent| parent.parent_id.as_ref());
+    }
+}
+
+fn group_parent(project: &Project, id: &GroupId, group: &Group, issues: &mut Issues) {
+    let path = format!("groups.{id}.parentId");
+    let Some(parent_id) = &group.parent_id else {
+        return;
+    };
+    if !project.groups.contains_key(parent_id) {
+        issues.add(ValidationCode::UnknownGroup, path.clone(), format!("group `{parent_id}` doesn't exist"));
+    }
+    let mut seen = vec![id];
+    let mut next = group.parent_id.as_ref();
+    while let Some(ancestor) = next {
+        if seen.contains(&ancestor) {
+            issues.add(ValidationCode::UnknownGroup, path, "a group can't sit inside itself");
+            return;
+        }
+        seen.push(ancestor);
+        next = project.groups.get(ancestor).and_then(|parent| parent.parent_id.as_ref());
     }
 }
 

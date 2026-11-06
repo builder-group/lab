@@ -1,0 +1,65 @@
+{
+	"id": "victron-smartshunt-500a",
+	"name": "Victron SmartShunt 500 A",
+	"brand": "Victron Energy",
+	"model": "SmartShunt 500 A",
+	"category": "monitoring",
+	"unit": "piece",
+	"body": {
+		"width": { "value": 120, "unit": "mm", "source": "datasheet" },
+		"height": { "value": 46, "unit": "mm", "source": "datasheet" },
+		"depth": { "value": 54, "unit": "mm", "source": "datasheet" }
+	},
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "battery",
+			"name": "Battery side",
+			"kind": "dc-power",
+			"x": 13,
+			"y": 23,
+			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" }, "polarity": { "value": "negative", "unit": null, "source": "datasheet" } }
+		},
+		{
+			"id": "system",
+			"name": "System side",
+			"kind": "dc-power",
+			"x": 107,
+			"y": 23,
+			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" }, "polarity": { "value": "negative", "unit": null, "source": "datasheet" } }
+		},
+		{
+			"id": "supply",
+			"name": "Supply",
+			"kind": "dc-power",
+			"x": 36,
+			"y": 40,
+			"facts": { "voltageRange": { "value": { "min": 6.5, "max": 70 }, "unit": "V", "source": "datasheet" }, "polarity": { "value": "positive", "unit": null, "source": "datasheet" } }
+		},
+		{
+			"id": "ve-direct",
+			"name": "VE.Direct",
+			"kind": "ve-direct",
+			"x": 84,
+			"y": 40,
+			"facts": {}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "shunt",
+			"facts": { "ratedCurrent": { "value": 500, "unit": "A", "source": "datasheet" } }
+		}
+	],
+	"material": null,
+	"price": null,
+	"sources": {
+		"datasheet": {
+			"title": "SmartShunt 300 A / 500 A / 1000 A / 2000 A datasheet",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartShunt-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

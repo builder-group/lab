@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 84">
+	<defs>
+		<linearGradient id="foot-check-valve-g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B8923E"/><stop offset="0.1" stop-color="#D9B45B"/><stop offset="0.26" stop-color="#EBCE85"/><stop offset="0.34" stop-color="#FFF6DC"/><stop offset="0.42" stop-color="#EBCE85"/><stop offset="0.56" stop-color="#D9B45B"/><stop offset="0.82" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="7" y="0" width="26" height="10.08" fill="url(#foot-check-valve-g1)"/>
+		<line x1="7.5" y1="1.6" x2="32.5" y2="2" stroke="#94722C" stroke-width="0.36" opacity="0.7" stroke-linecap="round"/>
+		<line x1="7.5" y1="3.8" x2="32.5" y2="4.2" stroke="#94722C" stroke-width="0.36" opacity="0.7" stroke-linecap="round"/>
+		<line x1="7.5" y1="6" x2="32.5" y2="6.4" stroke="#94722C" stroke-width="0.36" opacity="0.7" stroke-linecap="round"/>
+		<line x1="7.5" y1="8.2" x2="32.5" y2="8.6" stroke="#94722C" stroke-width="0.36" opacity="0.7" stroke-linecap="round"/>
+		<path d="M5 10.08L1 16.8V38.64L4 43.68H36L39 38.64V16.8L35 10.08Z" fill="url(#foot-check-valve-g1)"/>
+		<rect x="1" y="16.8" width="38" height="0.5" fill="#94722C" opacity="0.7"/>
+		<rect x="1" y="38.64" width="38" height="0.5" fill="#94722C" opacity="0.7"/>
+	</g>
+	<g id="mesh">
+		<rect x="6" y="43.68" width="28" height="36.96" rx="1" fill="#C5C7C4"/>
+		<line x1="6" y1="46.76" x2="34" y2="46.76" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="49.84" x2="34" y2="49.84" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="52.92" x2="34" y2="52.92" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="56" x2="34" y2="56" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="59.08" x2="34" y2="59.08" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="62.16" x2="34" y2="62.16" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="65.24" x2="34" y2="65.24" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="68.32" x2="34" y2="68.32" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="71.4" x2="34" y2="71.4" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="74.48" x2="34" y2="74.48" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="6" y1="77.56" x2="34" y2="77.56" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="9.11" y1="43.68" x2="9.11" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="12.22" y1="43.68" x2="12.22" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="15.33" y1="43.68" x2="15.33" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="18.44" y1="43.68" x2="18.44" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="21.56" y1="43.68" x2="21.56" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="24.67" y1="43.68" x2="24.67" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="27.78" y1="43.68" x2="27.78" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<line x1="30.89" y1="43.68" x2="30.89" y2="80.64" stroke="#8F8F89" stroke-width="0.3" stroke-linecap="round"/>
+		<rect x="5" y="80.64" width="30" height="3.36" rx="0.7" fill="#B4B4AE"/>
+		<rect x="5" y="42" width="30" height="2" fill="#B4B4AE"/>
+	</g>
+	<g id="detail">
+		<rect x="28" y="43.68" width="6" height="36.96" fill="#7D7F7C" opacity="0.25"/>
+		<rect x="8" y="43.68" width="3" height="36.96" fill="#FFFFFF" opacity="0.35"/>
+	</g>
+</svg>

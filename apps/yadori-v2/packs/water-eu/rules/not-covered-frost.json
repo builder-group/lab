@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Frost protection beyond drain valves at low points",
 		"standard": "Each boiler maker's manual",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "frost"
 	},
 	"wording": {
 		"title": "Frost protection beyond drain valves at low points",

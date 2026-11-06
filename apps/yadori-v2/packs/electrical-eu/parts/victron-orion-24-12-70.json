@@ -1,0 +1,180 @@
+{
+	"id": "electrical-eu/victron-orion-24-12-70",
+	"name": "Victron Orion 24/12-70",
+	"brand": "Victron Energy",
+	"model": "Orion 24/12-70",
+	"category": "DC-DC converter",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-DC-DC-converters-high-power,-non-isolated-latest-models-EN.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 195,
+			"unit": "mm",
+			"source": "V-ORION-DS"
+		},
+		"height": {
+			"value": 88,
+			"unit": "mm",
+			"source": "V-ORION-DS"
+		},
+		"depth": {
+			"value": 65,
+			"unit": "mm",
+			"source": "V-ORION-DS"
+		}
+	},
+	"art": "art/orion-24-12-70.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-pos",
+			"name": "IN+",
+			"kind": "dc-power",
+			"x": 10.725000000000001,
+			"y": 27.28,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"connection": null,
+				"side": {
+					"value": "input",
+					"unit": null,
+					"source": "V-ORION-DS"
+				}
+			}
+		},
+		{
+			"id": "common-neg",
+			"name": "Common -",
+			"kind": "dc-power",
+			"x": 10.725000000000001,
+			"y": 44.0,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "out-pos",
+			"name": "OUT+",
+			"kind": "dc-power",
+			"x": 10.725000000000001,
+			"y": 60.72,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "V-ORION-DS"
+				},
+				"connection": null,
+				"side": {
+					"value": "output",
+					"unit": null,
+					"source": "V-ORION-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "converter",
+			"facts": {
+				"outputCurrent": {
+					"value": 70,
+					"unit": "A",
+					"source": "owner"
+				},
+				"weight": {
+					"value": 0.9,
+					"unit": "kg",
+					"source": "V-ORION-DS"
+				},
+				"inputNominalVoltage": {
+					"value": 24,
+					"unit": "V",
+					"source": "owner"
+				},
+				"outputNominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"inputVoltageMin": {
+					"value": 18,
+					"unit": "V",
+					"source": "V-ORION-DS"
+				},
+				"inputVoltageMax": {
+					"value": 35,
+					"unit": "V",
+					"source": "V-ORION-DS"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 120,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"V-ORION-DS": {
+			"title": "Orion DC-DC converters high power, non-isolated, datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-DC-DC-converters-high-power,-non-isolated-latest-models-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

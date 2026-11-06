@@ -1,0 +1,351 @@
+{
+	"id": "gas-diesel/truma-combi-d",
+	"name": "Truma Combi D",
+	"brand": "Truma",
+	"model": "Combi D 4",
+	"category": "boiler",
+	"links": [
+		{
+			"title": "Product page",
+			"url": "https://www.truma.com/products/heating-systems/combi/combi-d-4-next-generation/"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 510,
+			"unit": "mm",
+			"source": "TR-COMBI-D"
+		},
+		"height": {
+			"value": 300,
+			"unit": "mm",
+			"source": "TR-COMBI-D"
+		},
+		"depth": {
+			"value": 450,
+			"unit": "mm",
+			"source": "TR-COMBI-D"
+		}
+	},
+	"art": "art/diesel-combi-heater.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "cold-in",
+			"name": "Cold in",
+			"kind": "water",
+			"x": 153.0,
+			"y": 271.875,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "hot-out",
+			"name": "Hot out",
+			"kind": "water",
+			"x": 214.20000000000002,
+			"y": 271.875,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "drain",
+			"name": "Frost drain",
+			"kind": "water",
+			"x": 275.4,
+			"y": 271.875,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"medium": {
+					"value": "potable-hot",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "diesel",
+			"name": "Diesel",
+			"kind": "diesel",
+			"x": 469.2,
+			"y": 262.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "exhaust",
+			"name": "Exhaust",
+			"kind": "exhaust",
+			"x": 489.6,
+			"y": 140.625,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "combustion-air",
+			"name": "Combustion air",
+			"kind": "air",
+			"x": 489.6,
+			"y": 178.125,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "air-out-1",
+			"name": "Warm air 1",
+			"kind": "air",
+			"x": 5.1,
+			"y": 105.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "air-out-2",
+			"name": "Warm air 2",
+			"kind": "air",
+			"x": 5.1,
+			"y": 195.0,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "pos",
+			"name": "12 V +",
+			"kind": "dc-power",
+			"x": 321.3,
+			"y": 93.75,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"id": "neg",
+			"name": "12 V -",
+			"kind": "dc-power",
+			"x": 336.6,
+			"y": 110.625,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "TR-COMBI-D"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "boiler",
+			"facts": {
+				"capacity": {
+					"value": 10,
+					"unit": "L",
+					"source": "TR-COMBI-D"
+				},
+				"weight": {
+					"value": 14.8,
+					"unit": "kg",
+					"source": "TR-COMBI-D"
+				},
+				"note": {
+					"value": "Combi D 4 and D 6 list the same outer size. Weight is without peripherals. Installation needs more room.",
+					"unit": null,
+					"source": "TR-COMBI-D"
+				}
+			}
+		},
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "owner"
+				},
+				"ratedCurrent": null
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 3100,
+		"currency": "EUR",
+		"date": null,
+		"link": null
+	},
+	"priceHistory": [],
+	"sources": {
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
+		},
+		"TR-COMBI-D": {
+			"title": "Combi D 4 (next generation) product page, read through a search result, Truma",
+			"link": "https://www.truma.com/products/heating-systems/combi/combi-d-4-next-generation/",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

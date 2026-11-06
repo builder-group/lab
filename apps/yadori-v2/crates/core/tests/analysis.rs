@@ -350,7 +350,7 @@ fn the_analysis_gives_each_part_its_look() {
 
 #[test]
 fn analysis_of_the_sample_project_is_deterministic() {
-    let text = std::fs::read_to_string(app_root().join("fixtures/sample-van.yadori")).unwrap();
+    let text = std::fs::read_to_string(app_root().join("crates/core/tests/fixtures/sample-van.yadori")).unwrap();
     let project = yadori_core::parse_project(&text).unwrap();
     let first = analyze(&project, &[sample_pack()]);
     let second = analyze(&project, &[sample_pack()]);

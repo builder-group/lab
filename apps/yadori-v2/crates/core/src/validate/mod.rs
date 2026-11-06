@@ -6,7 +6,7 @@ mod pack;
 mod part;
 mod project;
 
-pub use pack::{build_pack, settle_pack_loads, validate_catalog, PackLoad, PackLoadOrigin};
+pub use pack::{build_pack, build_user_pack, settle_pack_loads, validate_catalog, PackLoad, PackLoadOrigin};
 pub use project::{parse_project, validate_project};
 
 /// Checks one definition as it would sit in a project, for a command adding it to the parts list

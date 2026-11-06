@@ -113,10 +113,20 @@ export type CurrencyTotal = {
 	bought: number,
 };
 
+/**
+ *  `on` goes through `scenario.on`, for what's turned on or made available. `open` goes through `scenario.open`, for what
+ *  breaks a connection when opened.
+ */
+export type DeviceControl = "on" | "open";
+
 export type DeviceState = {
 	placementId: PlacementId,
 	behaviourType: string,
 	state: string,
+	/**  How a person operates it in a scenario, or null when they can't */
+	control: DeviceControl | null,
+	/**  It acted on its own and has to be dealt with, such as a blown fuse */
+	hasActed: boolean,
 };
 
 /**  A family of connections, such as a communication bus or a diesel line */
@@ -191,6 +201,8 @@ export type Frame = {
 	/**  Drawn distances inside this frame mean real distances */
 	isRealSize: boolean,
 	groupId: GroupId | null,
+	/**  The frame this one sits in. Frames nest. */
+	parentId?: FrameId | null,
 };
 
 export type FrameId = string;
@@ -205,6 +217,8 @@ export type FuseChoice = {
 /**  Membership lives on the placements and frames, so it has one source of truth */
 export type Group = {
 	name: string,
+	/**  The group this one sits in. Groups nest. */
+	parentId?: GroupId | null,
 };
 
 export type GroupId = string;
@@ -217,6 +231,12 @@ export type Joint = {
 
 export type JointId = string;
 
+/**  `hue` in degrees, or `neutral` as `dark` or `mid` */
+export type KindColour = {
+	hue?: number | null,
+	neutral?: string | null,
+};
+
 export type KnownFact<T> = {
 	value: T,
 	unit: string | null,
@@ -228,6 +248,12 @@ export type LengthStatus = "drawn" | "confirmed";
 export type Link = {
 	title: string,
 	url: string,
+};
+
+export type LooksByFact = {
+	/**  The name of the fact on the port */
+	fact: string,
+	looks: { [key in string]: KindColour },
 };
 
 /**  What you draw with. `kind` is open, such as `cable` or `hose`. */
@@ -292,6 +318,8 @@ export type NotCovered = {
 	what: string,
 	standard: string,
 	domain: DomainId | null,
+	/**  The Guide article on it, when there is one */
+	guideId: string | null,
 	source: Source,
 };
 
@@ -469,6 +497,16 @@ export type PortKind = {
 	domain: DomainId,
 	/**  Kinds this one can join. One side listing the other is enough. A kind doesn't connect to itself unless it lists itself. */
 	connectsTo?: PortKindId[],
+	/**  Hue in degrees. The app derives every colour from it, so any pack keeps its contrast and looks like one family. */
+	hue?: number | null,
+	/**  `dark` or `mid`, for a kind drawn with no hue, such as a negative */
+	neutral?: string | null,
+	/**  `solid`, `dash`, `hollow` or `multi`. Solid when left out. */
+	pattern?: string | null,
+	/**  The name of a small glyph for this kind */
+	icon?: string | null,
+	/**  A colour per value of one fact on the port, for a kind whose connections differ by it, such as polarity */
+	looksByFact?: LooksByFact | null,
 };
 
 export type PortKindId = string;
@@ -586,7 +624,10 @@ export type Run = {
 
 export type RunId = string;
 
-/**  `metres` is null when nothing says how long the run really is, such as a route outside a real-size frame */
+/**
+ *  `metres` is null when nothing says how long the run is, such as a connection with no route yet. A `drawn` length is
+ *  measured on the canvas and always an estimate: length-based checks use only a `confirmed` one.
+ */
 export type RunLength = {
 	metres: Metres | null,
 	status: LengthStatus,
@@ -596,6 +637,8 @@ export type RunReading = {
 	runId: RunId,
 	name: string,
 	value: Fact<FactValue>,
+	/**  This reading is what travels along the connection, such as a current, so the canvas animates by it */
+	isMoving: boolean,
 	/**  It rests on something unknown, so it's an estimate. A known reading of a solved network is otherwise exact to the model. */
 	isEstimate: boolean,
 };

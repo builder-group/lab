@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Water line routing: the fall to a drain valve, a boiler's valve hose length, distance from a heater and warm-air duct, and bend radius",
 		"standard": "Truma manuals, John Guest data",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "drains"
 	},
 	"wording": {
 		"title": "Water line routing: the fall to a drain valve, a boiler's valve hose length, distance from a heater and warm-air duct, and bend radius",

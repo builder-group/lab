@@ -1,0 +1,131 @@
+{
+	"id": "electrical-eu/victron-fuse-holder-mega",
+	"name": "Victron Fuse holder for MEGA-fuse",
+	"brand": "Victron Energy",
+	"model": "Fuse holder for MEGA-fuse, CIP000100001",
+	"category": "fuse-holder",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/dc-distribution-systems/fuses-and-fuse-holders"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 126,
+			"unit": "mm",
+			"source": "V-FHMEGA-DD"
+		},
+		"height": {
+			"value": 37,
+			"unit": "mm",
+			"source": "V-FHMEGA-DD"
+		},
+		"depth": {
+			"value": 43.4,
+			"unit": "mm",
+			"source": "V-FHMEGA-DD"
+		}
+	},
+	"art": "art/fuse-holder-mega.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/cat-091111mega%20fuse%20holder.png",
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 37.6,
+			"y": 18.5,
+			"facts": {
+				"positionBasis": {
+					"value": "top, 50.8 mm between studs, 21.6 mm from the 94 mm body's end, centred across the width",
+					"unit": null,
+					"source": "V-FHMEGA-DD"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-FHMEGA-DD"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 88.4,
+			"y": 18.5,
+			"facts": {
+				"positionBasis": {
+					"value": "top, second stud",
+					"unit": null,
+					"source": "V-FHMEGA-DD"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "V-FHMEGA-DD"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "busbar",
+			"facts": {
+				"specs": {
+					"value": "Ratings not given in the datasheet read",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"protection": {
+					"value": "Holds MEGA fuses",
+					"unit": null,
+					"source": "V-FUSE-DS"
+				},
+				"mounting": {
+					"value": "Surface. 2 slots R3 x 6 mm in end lugs",
+					"unit": null,
+					"source": "V-FHMEGA-DD"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 12.14,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 12.14,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-FHMEGA-DD": {
+			"title": "Dimension drawing fuse holder for MEGA-fuse CIP000100001, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Fuse-holder-for-MEGA-fuse.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-FUSE-DS": {
+			"title": "MIDI, MEGA and ANL fuses and fuse holders datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

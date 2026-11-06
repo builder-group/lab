@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Supply cord size against the standard's table",
 		"standard": "Table 721.1 of DIN VDE 0100-721 (paid, not read)",
-		"domain": "ac-power"
+		"domain": "ac-power",
+		"guideId": "shore-power"
 	},
 	"wording": {
 		"title": "Supply cord size against the standard's table",

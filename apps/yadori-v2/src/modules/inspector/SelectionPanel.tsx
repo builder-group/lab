@@ -1,0 +1,1072 @@
+import { useFeatureState } from 'feature-react/state';
+import React from 'react';
+import type { TCore } from '@/environment/core';
+import { keySpec } from '@/modules/catalog/catalog-search';
+import { connectionName, jointName, placementName, portName } from '@/modules/parts/part-names';
+import { FactsTable, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
+import { RollBars } from '@/modules/parts/RollPlan';
+import { addFromCatalogCommands, useProjectCx } from '@/modules/project';
+import { catalogParts } from '@/modules/project/catalog';
+import { useShellCx } from '@/modules/shell';
+import { findingView, readingView, suggestionView, type TFindingView, type TSuggestionView } from './analysis-fields';
+import { Explained, type TExplanation } from './Explain';
+import { formatFactValue, formatMetres, formatMoney, formatNumber, formatSize, humanise, parseNumberInput } from './format';
+import { ControlButton, FactRow, MenuList, PanelSection, Popover, SeverityGlyph, TextButton, TextField } from './kit';
+import { usePanels } from './PanelsProvider';
+import type { TCanvasRef } from './canvas-api';
+
+/** One calm scrolling column for whatever is selected, with no tabs. Fine when fine: what has nothing to say isn't shown. */
+export const SelectionPanel: React.FC = () => {
+	const { canvas } = usePanels();
+	const selection = useFeatureState(canvas.$selection);
+	const heldMaterial = useFeatureState(canvas.$heldMaterial);
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+
+	const live = selection.filter((ref) => exists(document, ref));
+	const first = live[0];
+	if (first == null) {
+		return heldMaterial != null && document.parts[heldMaterial] != null ? (
+			<div
+				className="pb-6"
+				data-testid="selection-panel"
+			>
+				<RollSelected materialId={heldMaterial} />
+			</div>
+		) : null;
+	}
+
+	return (
+		<div
+			className="pb-6"
+			data-testid="selection-panel"
+		>
+			{live.length > 1 ? <ManySelected refs={live} /> : <OneSelected item={first} />}
+		</div>
+	);
+};
+
+function exists(project: TCore.Project, ref: TCanvasRef): boolean {
+	switch (ref.kind) {
+		case 'placement':
+			return project.placements[ref.id] != null;
+		case 'frame':
+			return project.frames[ref.id] != null;
+		case 'run':
+			return project.runs[ref.id] != null;
+		case 'joint':
+			return project.joints[ref.id] != null;
+		case 'note':
+			return project.notes[ref.id] != null;
+	}
+}
+
+const OneSelected: React.FC<{ item: TCanvasRef }> = (props) => {
+	const { item } = props;
+
+	switch (item.kind) {
+		case 'placement':
+			return <PartSelected placementId={item.id} />;
+		case 'run':
+			return (
+				<ConnectionSelected
+					key={item.id}
+					runId={item.id}
+				/>
+			);
+		case 'frame':
+			return <FrameSelected frameId={item.id} />;
+		case 'note':
+			return <NoteSelected noteId={item.id} />;
+		case 'joint':
+			return <JointSelected jointId={item.id} />;
+	}
+};
+
+// MARK: - Checks on a thing
+
+function useThingFindings(placementIds: string[], runIds: string[]): TFindingView[] {
+	const project = useProjectCx();
+	const analysis = useFeatureState(project.$analysis);
+	return (analysis?.findings ?? [])
+		.filter((finding) => !finding.isDismissed && (finding.placementIds.some((id) => placementIds.includes(id)) || finding.runIds.some((id) => runIds.includes(id))))
+		.map(findingView);
+}
+
+/** The checks that concern this thing. Nothing when there's nothing to say, and never a word that it's fine. */
+const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
+	const { findings } = props;
+	const shell = useShellCx();
+	if (!findings.length) {
+		return null;
+	}
+
+	return (
+		<PanelSection testId="thing-findings">
+			{findings.map((finding) => (
+				<button
+					className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-start gap-2 rounded-sm px-1 text-left [&>[role=img]]:mt-[7px]"
+					key={finding.instanceKey}
+					onClick={() => {
+						shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
+					}}
+					type="button"
+				>
+					<SeverityGlyph severity={finding.severity} />
+					<span className="min-w-0 flex-1 py-[3px]">{finding.title}</span>
+				</button>
+			))}
+		</PanelSection>
+	);
+};
+
+// MARK: - Part
+
+const PartSelected: React.FC<{ placementId: string }> = (props) => {
+	const { placementId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const analysis = useFeatureState(project.$analysis);
+	const findings = useThingFindings([placementId], []);
+
+	const placement = document.placements[placementId];
+	const part = placement != null ? document.parts[placement.partId] : null;
+	if (placement == null || part == null) {
+		return null;
+	}
+	const { definition } = part;
+	// A part can be asked of by several connections, and they usually agree
+	const suggestions = (analysis?.suggestions ?? [])
+		.filter((suggestion, index, all) => suggestion.placementId === placementId && all.findIndex((other) => other.placementId === placementId && other.kind === suggestion.kind && other.value?.value === suggestion.value?.value) === index)
+		.map(suggestionView);
+
+	return (
+		<>
+			<div className="px-4 pt-3 pb-3">
+				<PartHeading definition={definition} />
+			</div>
+			<div className="px-4 pb-3">
+				<PartFigures
+					definition={definition}
+					origin={part.origin}
+					height={92}
+				/>
+			</div>
+			<ThingFindings findings={findings} />
+			{suggestions.map((suggestion) => (
+				<PanelSection key={suggestion.instanceKey}>
+					<SuggestionRow suggestion={suggestion} />
+				</PanelSection>
+			))}
+			<PanelSection>
+				<PartPurchase partId={placement.partId} />
+				<div className="mt-2">
+					<PartLinks definition={definition} />
+				</div>
+			</PanelSection>
+			{definition.body == null || !isSizeKnown(definition) ? (
+				<PanelSection title="Size">
+					<SizeUnknown
+						definition={definition}
+						partId={placement.partId}
+					/>
+				</PanelSection>
+			) : null}
+			{(definition.behaviours ?? []).length > 0 || definition.material != null || isSizeKnown(definition) ? (
+				<PanelSection title="Facts">
+					<FactsTable
+						definition={definition}
+						limit={6}
+						partId={placement.partId}
+						showsSources={false}
+					/>
+				</PanelSection>
+			) : null}
+			<PortsList definition={definition} />
+			<PlacementLabel placementId={placementId} />
+		</>
+	);
+};
+
+function isSizeKnown(definition: TCore.PartDefinition): boolean {
+	return formatSize(definition.body) != null;
+}
+
+const PlacementLabel: React.FC<{ placementId: string }> = (props) => {
+	const { placementId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const placement = document.placements[placementId];
+	const [text, setText] = React.useState(placement?.label ?? '');
+	const [seen, setSeen] = React.useState(placement?.label ?? '');
+	if ((placement?.label ?? '') !== seen) {
+		setSeen(placement?.label ?? '');
+		setText(placement?.label ?? '');
+	}
+
+	const commit = (): void => {
+		const trimmed = text.trim();
+		if (trimmed !== (placement?.label ?? '')) {
+			project.run('placement.update', { id: placementId, label: trimmed !== '' ? trimmed : null });
+		}
+	};
+
+	return (
+		<PanelSection title="Label">
+			<TextField
+				aria-label="Label on the canvas"
+				onBlur={commit}
+				onChange={(event) => {
+					setText(event.target.value);
+				}}
+				onKeyDown={(event) => {
+					event.stopPropagation();
+					if (event.key === 'Enter') {
+						commit();
+						event.currentTarget.blur();
+					}
+				}}
+				placeholder="Its name on the canvas"
+				value={text}
+			/>
+		</PanelSection>
+	);
+};
+
+// MARK: - Connection
+
+const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
+	const { runId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const analysis = useFeatureState(project.$analysis);
+	const findings = useThingFindings([], [runId]);
+	const shell = useShellCx();
+	const isSimulating = useFeatureState(shell.$isSimulating);
+
+	const run = document.runs[runId];
+	if (run == null) {
+		return null;
+	}
+	const material = run.materialId != null ? document.parts[run.materialId] : null;
+	const suggestions = (analysis?.suggestions ?? []).filter((suggestion) => suggestion.runId === runId).map(suggestionView);
+	// The one that chooses the material speaks for the connection. A pack's kinds are data, so this reads what the fix does.
+	const primary = suggestions.find((suggestion) => suggestion.fix?.commands.some((command) => command.name === 'run.setMaterial')) ?? suggestions[0];
+	const others = suggestions.filter((suggestion) => suggestion !== primary);
+	const about = connectionName(document, runId);
+	const readings = (analysis?.flows.runs ?? []).filter((reading) => reading.runId === runId).map(readingView);
+
+	const materialValue = material != null ? keySpec(material.definition) : null;
+	const hero = materialValue ?? (primary?.value != null ? formatFactValue(primary.value.value, primary.value.unit) : null);
+	const heroExplanation: TExplanation | null = primary?.summary != null ? { summary: primary.summary, working: primary.working, source: primary.source, guideId: primary.guideId, sizing: primary.sizing, about } : null;
+	const kindName = material?.definition.material != null ? humanise(material.definition.material.kind) : 'Connection';
+
+	const suggestionLine =
+		material == null && primary != null ? (
+			<div className="mt-2 flex items-center gap-2">
+				{primary.fix != null ? (
+					<ControlButton
+						data-testid="accept-suggestion"
+						isPrimary
+						onClick={() => {
+							project.runAll(primary.fix?.commands ?? []);
+						}}
+					>
+						{primary.fix.label}
+					</ControlButton>
+				) : null}
+				<span className="text-ui text-ink-2">Suggested</span>
+			</div>
+		) : material != null && primary?.isHandPicked === true && primary.value != null ? (
+			<div className="text-ui text-ink-2 mt-1.5">
+				Suggested <span className="mono-tabular text-ink">{formatFactValue(primary.value.value, primary.value.unit)}</span> beside your choice
+			</div>
+		) : null;
+
+	return (
+		<>
+			<div className="px-4 pt-3 pb-3">
+				<div
+					className="text-ui text-ink-2"
+					data-testid="connection-ends"
+				>
+					{kindName}, {about}
+				</div>
+				<div className="mt-1.5">
+					{hero != null ? (
+						<Explained
+							explanation={heroExplanation}
+							testId="connection-value"
+							value={hero}
+							variant="hero"
+						>
+							{suggestionLine}
+						</Explained>
+					) : (
+						<div className="text-title text-ink font-semibold">Undecided</div>
+					)}
+				</div>
+			</div>
+			<ThingFindings findings={findings} />
+			<PanelSection>
+				<MaterialRow run={run} runId={runId} />
+				<LengthRow run={run} runId={runId} />
+				<RollRow materialId={run.materialId} runId={runId} />
+				{others.map((suggestion) => (
+					<SuggestionRow
+						key={suggestion.instanceKey}
+						suggestion={suggestion}
+					/>
+				))}
+			</PanelSection>
+			{isSimulating && readings.length > 0 ? (
+				<PanelSection title="Now">
+					{readings.map((reading) => (
+						<FactRow
+							key={reading.name}
+							label={reading.name}
+							value={
+								<>
+									{reading.isEstimate ? '≈ ' : ''}
+									{reading.value != null ? formatFactValue(reading.value.value, reading.value.unit) : <span className="text-ink-3">unknown</span>}
+								</>
+							}
+						/>
+					))}
+				</PanelSection>
+			) : null}
+			<ConditionsSection run={run} runId={runId} />
+		</>
+	);
+};
+
+/** A proposed value with its accept button, for anything beside the main value, such as a rating */
+const SuggestionRow: React.FC<{ suggestion: TSuggestionView }> = (props) => {
+	const { suggestion } = props;
+	const project = useProjectCx();
+	const explanation: TExplanation | null = suggestion.summary != null ? { summary: suggestion.summary, working: suggestion.working, source: suggestion.source, guideId: suggestion.guideId, sizing: suggestion.sizing } : null;
+
+	return (
+		<Explained
+			aside={
+				suggestion.fix != null ? (
+					<ControlButton
+						onClick={() => {
+							project.runAll(suggestion.fix?.commands ?? []);
+						}}
+						title={suggestion.fix.label}
+					>
+						Use
+					</ControlButton>
+				) : null
+			}
+			explanation={explanation}
+			label={humanise(suggestion.kind)}
+			testId="suggestion-row"
+			value={suggestion.value != null ? formatFactValue(suggestion.value.value, suggestion.value.unit) : 'not verified'}
+		/>
+	);
+};
+
+const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
+	const { runId, run } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const packs = useFeatureState(project.$catalog);
+	const [isOpen, setIsOpen] = React.useState(false);
+	const [filter, setFilter] = React.useState('');
+	const ref = React.useRef<HTMLButtonElement>(null);
+
+	const current = run.materialId != null ? document.parts[run.materialId] : null;
+	const onList = Object.entries(document.parts).filter(([, part]) => part.definition.material != null);
+	const fromCatalog = catalogParts(packs).filter(({ pack, part }) => part.material != null && !onList.some(([, listed]) => listed.origin?.packId === pack.manifest.id && listed.definition.id === part.id));
+	const words = filter.trim().toLowerCase();
+	const items = [
+		...onList.map(([id, part]) => ({ id: `list:${id}`, label: part.definition.name })),
+		...fromCatalog.map(({ pack, part }) => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name }))
+	].filter((item) => words === '' || item.label.toLowerCase().includes(words));
+
+	const pick = (id: string): void => {
+		setIsOpen(false);
+		setFilter('');
+		if (id === 'none') {
+			project.run('run.setMaterial', { id: runId, materialId: null });
+		} else if (id.startsWith('list:')) {
+			project.run('run.setMaterial', { id: runId, materialId: id.slice('list:'.length) });
+		} else {
+			const [, packId, partId] = /^catalog:([^:]+):(.*)$/.exec(id) ?? [];
+			const entry = fromCatalog.find(({ pack, part }) => pack.manifest.id === packId && part.id === partId);
+			if (entry != null) {
+				const { partId: listId, commands } = addFromCatalogCommands(document, entry.pack, entry.part);
+				// Drawing with it says how much is needed, so nothing extra is wanted on top
+				project.runAll([...commands, { name: 'part.setExtraQuantity', input: { id: listId, extraQuantity: 0 } }, { name: 'run.setMaterial', input: { id: runId, materialId: listId } }]);
+			}
+		}
+	};
+
+	return (
+		<div className="text-ui flex min-h-[24px] items-center justify-between gap-3 py-[3px]">
+			<span className="text-ink-2 shrink-0">Material</span>
+			<button
+				aria-expanded={isOpen}
+				className="text-ink hover:bg-hover -mx-1 min-w-0 truncate rounded-sm px-1 text-right"
+				data-testid="material-button"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				ref={ref}
+				type="button"
+			>
+				{current?.definition.name ?? <span className="text-ink-2">Choose</span>}
+			</button>
+			{isOpen ? (
+				<Popover
+					align="end"
+					anchorRef={ref}
+					label="Material"
+					onClose={() => {
+						setIsOpen(false);
+					}}
+					testId="material-menu"
+					width={240}
+				>
+					{onList.length + fromCatalog.length > 8 ? (
+						<div className="p-1.5 pb-0">
+							<TextField
+								autoFocus
+								onChange={(event) => {
+									setFilter(event.target.value);
+								}}
+								onKeyDown={(event) => {
+									event.stopPropagation();
+								}}
+								placeholder="Find a material"
+								value={filter}
+							/>
+						</div>
+					) : null}
+					<div className="max-h-[280px] overflow-y-auto">
+						<MenuList
+							items={[...(run.materialId != null ? [{ id: 'none', label: 'Undecided' }] : []), ...items]}
+							label="Material"
+							onPick={pick}
+							selected={run.materialId != null ? `list:${run.materialId}` : null}
+						/>
+					</div>
+				</Popover>
+			) : null}
+		</div>
+	);
+};
+
+const LENGTH_ESTIMATE = "Drawn on the canvas, not measured. It's used for the materials estimate, and checks that depend on length wait until you confirm it.";
+
+const LengthRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
+	const { runId, run } = props;
+	const project = useProjectCx();
+	const [isEditing, setIsEditing] = React.useState(false);
+	const { metres, status } = run.length;
+
+	const confirmAt = (text: string): void => {
+		const value = parseNumberInput(text);
+		if (value != null) {
+			project.run('run.confirmLength', { id: runId, metres: value });
+		}
+		setIsEditing(false);
+	};
+
+	const field = (
+		<input
+			aria-label="Real length in metres"
+			autoFocus
+			className="bg-control border-accent-strong mono-tabular text-ui text-ink h-[22px] w-[72px] rounded-sm border px-1 text-right outline-none!"
+			data-testid="length-input"
+			defaultValue={metres != null ? formatNumber(metres, 2) : ''}
+			onBlur={(event) => {
+				confirmAt(event.target.value);
+			}}
+			onFocus={(event) => {
+				event.target.select();
+			}}
+			onKeyDown={(event) => {
+				event.stopPropagation();
+				if (event.key === 'Enter') {
+					confirmAt(event.currentTarget.value);
+				} else if (event.key === 'Escape') {
+					setIsEditing(false);
+				}
+			}}
+			placeholder="m"
+		/>
+	);
+
+	if (isEditing) {
+		return (
+			<div className="text-ui flex min-h-[24px] items-center justify-between py-[3px]">
+				<span className="text-ink-2">Length</span>
+				{field}
+			</div>
+		);
+	}
+
+	if (metres == null) {
+		return (
+			<div className="text-ui flex min-h-[24px] items-center justify-between py-[3px]">
+				<span className="text-ink-2">Length</span>
+				<button
+					className="mono-tabular text-ink-2 hover:bg-hover -mx-1 rounded-sm px-1"
+					data-testid="length-add"
+					onClick={() => {
+						setIsEditing(true);
+					}}
+					type="button"
+				>
+					Type it
+				</button>
+			</div>
+		);
+	}
+
+	return (
+		<Explained
+			aside={
+				status === 'drawn' ? (
+					<ControlButton
+						data-testid="confirm-length"
+						onClick={() => {
+							project.run('run.confirmLength', { id: runId, metres });
+						}}
+						title="Say this drawn length is the real one"
+					>
+						Confirm
+					</ControlButton>
+				) : (
+					<TextButton
+						data-testid="unconfirm-length"
+						onClick={() => {
+							project.run('run.unconfirmLength', { id: runId });
+						}}
+						title="Go back to the length drawn on the canvas"
+					>
+						Use drawn
+					</TextButton>
+				)
+			}
+			explanation={status === 'drawn' ? { summary: LENGTH_ESTIMATE } : null}
+			label="Length"
+			testId="length-row"
+			value={
+				<button
+					aria-label="Change length"
+					className="hover:bg-hover -mx-1 rounded-sm px-1"
+					data-testid="length-value"
+					onClick={() => {
+						setIsEditing(true);
+					}}
+					type="button"
+				>
+					{status === 'drawn' ? <span className="text-ink-2">≈ </span> : null}
+					{formatNumber(metres, 2)} m{status === 'drawn' ? <span className="text-ink-2"> estimate</span> : <span className="text-ink-2"> confirmed</span>}
+				</button>
+			}
+		/>
+	);
+};
+
+const RollRow: React.FC<{ runId: string; materialId: string | null }> = (props) => {
+	const { runId, materialId } = props;
+	const project = useProjectCx();
+	const analysis = useFeatureState(project.$analysis);
+	const [isOpen, setIsOpen] = React.useState(false);
+	const plan = analysis?.materials.rollPlans.find((candidate) => candidate.materialId === materialId);
+	if (plan == null || materialId == null) {
+		return null;
+	}
+	const index = plan.rolls.findIndex((roll) => roll.runs.some((run) => run.runId === runId));
+	const roll = plan.rolls[index];
+	if (roll == null) {
+		return plan.unplanned.some((run) => run.runId === runId) ? (
+			<FactRow
+				isMono={false}
+				label="Roll"
+				value={<span className="text-ink-2">Not on a roll</span>}
+			/>
+		) : null;
+	}
+
+	return (
+		<>
+			<div className="text-ui flex min-h-[24px] items-center justify-between py-[3px]">
+				<span className="text-ink-2">Roll</span>
+				<button
+					aria-expanded={isOpen}
+					className="mono-tabular text-ink hover:bg-hover -mx-1 rounded-sm px-1"
+					data-testid="roll-link"
+					onClick={() => {
+						setIsOpen(!isOpen);
+					}}
+					type="button"
+				>
+					{index + 1} of {plan.rolls.length}, {formatMetres(roll.leftover)} left
+				</button>
+			</div>
+			{isOpen ? (
+				<div className="border-line my-1.5 border-y py-1.5">
+					<RollDetails materialId={materialId} />
+				</div>
+			) : null}
+		</>
+	);
+};
+
+/** Tucked away until asked for. Conditions are a pack's facts, so they show by their own names. */
+const ConditionsSection: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
+	const { runId, run } = props;
+	const project = useProjectCx();
+	const [isOpen, setIsOpen] = React.useState(false);
+	const [name, setName] = React.useState('');
+	const [value, setValue] = React.useState('');
+	const conditions = run.conditions ?? {};
+	const entries = Object.entries(conditions);
+
+	const add = (): void => {
+		const key = name.trim();
+		if (key === '' || value.trim() === '') {
+			return;
+		}
+		const number = parseNumberInput(value);
+		project.run('run.setConditions', { id: runId, conditions: { ...conditions, [key]: { value: number ?? value.trim(), unit: null, source: null } } });
+		setName('');
+		setValue('');
+	};
+
+	return (
+		<PanelSection>
+			<button
+				aria-expanded={isOpen}
+				className="text-ui text-ink-2 hover:text-ink flex w-full items-center justify-between"
+				data-testid="conditions-toggle"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				type="button"
+			>
+				<span>Conditions and spare length</span>
+				<span className="mono-tabular">{entries.length > 0 || run.extraMetres > 0 ? entries.length + (run.extraMetres > 0 ? 1 : 0) : ''}</span>
+			</button>
+			{isOpen ? (
+				<div className="mt-2 flex flex-col gap-1.5">
+					<div className="text-ui flex min-h-[24px] items-center justify-between">
+						<span className="text-ink-2">Spare on the roll</span>
+						<input
+							aria-label="Spare metres on the roll"
+							className="bg-control border-line-strong focus:border-accent-strong mono-tabular text-ui text-ink h-[22px] w-[72px] rounded-sm border px-1 text-right outline-none!"
+							defaultValue={run.extraMetres > 0 ? String(run.extraMetres) : ''}
+							onBlur={(event) => {
+								const metres = parseNumberInput(event.target.value) ?? 0;
+								if (metres !== run.extraMetres) {
+									project.run('run.setExtraMetres', { id: runId, extraMetres: metres });
+								}
+							}}
+							onKeyDown={(event) => {
+								event.stopPropagation();
+							}}
+							placeholder="0 m"
+						/>
+					</div>
+					{entries.map(([key, fact]) => (
+						<FactRow
+							aside={
+								<button
+									aria-label={`Remove ${humanise(key)}`}
+									className="text-ink-2 hover:text-ink"
+									onClick={() => {
+										const rest = Object.fromEntries(entries.filter(([other]) => other !== key));
+										project.run('run.setConditions', { id: runId, conditions: Object.keys(rest).length > 0 ? rest : null });
+									}}
+									type="button"
+								>
+									×
+								</button>
+							}
+							key={key}
+							label={humanise(key)}
+							value={fact != null ? formatFactValue(fact.value, fact.unit) : 'unknown'}
+						/>
+					))}
+					<div className="grid grid-cols-[1fr_72px_auto] gap-1.5">
+						<TextField
+							aria-label="Condition"
+							onChange={(event) => {
+								setName(event.target.value);
+							}}
+							onKeyDown={(event) => {
+								event.stopPropagation();
+							}}
+							placeholder="Condition"
+							value={name}
+						/>
+						<TextField
+							aria-label="Value"
+							onChange={(event) => {
+								setValue(event.target.value);
+							}}
+							onKeyDown={(event) => {
+								event.stopPropagation();
+								if (event.key === 'Enter') {
+									add();
+								}
+							}}
+							placeholder="Value"
+							value={value}
+						/>
+						<ControlButton onClick={add}>Add</ControlButton>
+					</div>
+				</div>
+			) : null}
+		</PanelSection>
+	);
+};
+
+// MARK: - Frame, note, joint
+
+const FrameSelected: React.FC<{ frameId: string }> = (props) => {
+	const { frameId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const frame = document.frames[frameId];
+	if (frame == null) {
+		return null;
+	}
+	const inside = Object.values(document.placements).filter((placement) => placement.frameId === frameId);
+	const group = frame.groupId != null ? document.groups[frame.groupId] : null;
+
+	return (
+		<>
+			<div className="px-4 pt-3 pb-3">
+				<NameField
+					label="Frame name"
+					onCommit={(name) => {
+						project.run('frame.update', { id: frameId, name });
+					}}
+					value={frame.name}
+				/>
+				<div className="text-ui text-ink-2 mt-1">{inside.length === 1 ? '1 part' : `${String(inside.length)} parts`}</div>
+			</div>
+			<PanelSection>
+				<FactRow
+					label="Size"
+					value={`${formatNumber(frame.width)} × ${formatNumber(frame.height)} mm`}
+				/>
+				<label className="text-ui flex min-h-[24px] items-center justify-between py-[3px]">
+					<span className="text-ink-2">Real size</span>
+					<input
+						aria-label="Real size"
+						checked={frame.isRealSize}
+						className="accent-[var(--color-accent-strong)]"
+						data-testid="frame-real-size"
+						onChange={(event) => {
+							project.run('frame.update', { id: frameId, isRealSize: event.target.checked });
+						}}
+						type="checkbox"
+					/>
+				</label>
+				<p className="text-ui text-ink-2 mt-1">{frame.isRealSize ? 'Distances drawn in this frame are real distances, so lengths inside it are estimates to confirm.' : 'Drawn distances mean nothing here, so lengths stay unknown until typed.'}</p>
+				{group != null ? (
+					<FactRow
+						isMono={false}
+						label="Group"
+						value={group.name}
+					/>
+				) : null}
+			</PanelSection>
+			<CostOf
+				partIds={inside.map((placement) => placement.partId)}
+				title="In this frame"
+			/>
+		</>
+	);
+};
+
+const NoteSelected: React.FC<{ noteId: string }> = (props) => {
+	const { noteId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const note = document.notes[noteId];
+	const [text, setText] = React.useState(note?.text ?? '');
+	if (note == null) {
+		return null;
+	}
+
+	return (
+		<div className="px-4 pt-3">
+			<h2 className="text-title text-ink mb-2 font-semibold">Note</h2>
+			<textarea
+				aria-label="Note text"
+				className="bg-control border-line-strong focus:border-accent-strong text-body text-ink min-h-[96px] w-full resize-y rounded-md border p-2 outline-none!"
+				data-testid="note-text"
+				onBlur={() => {
+					if (text !== note.text) {
+						project.run('note.update', { id: noteId, text });
+					}
+				}}
+				onChange={(event) => {
+					setText(event.target.value);
+				}}
+				onKeyDown={(event) => {
+					event.stopPropagation();
+				}}
+				value={text}
+			/>
+		</div>
+	);
+};
+
+const JointSelected: React.FC<{ jointId: string }> = (props) => {
+	const { jointId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const joint = document.joints[jointId];
+	if (joint == null) {
+		return null;
+	}
+
+	return (
+		<>
+			<div className="px-4 pt-3 pb-3">
+				<div className="text-ui text-ink-2">Joined with no cable</div>
+				<h2 className="text-title text-ink mt-1 font-semibold">{jointName(document, jointId)}</h2>
+			</div>
+			<PanelSection>
+				<FactRow
+					isMono={false}
+					label={placementName(document, joint.a.placementId)}
+					value={<span className="text-ink-2">{portName(document, joint.a)}</span>}
+				/>
+				<FactRow
+					isMono={false}
+					label={placementName(document, joint.b.placementId)}
+					value={<span className="text-ink-2">{portName(document, joint.b)}</span>}
+				/>
+			</PanelSection>
+		</>
+	);
+};
+
+const NameField: React.FC<{ value: string; label: string; onCommit: (name: string) => void }> = (props) => {
+	const { value, label, onCommit } = props;
+	const [text, setText] = React.useState(value);
+	const [seen, setSeen] = React.useState(value);
+	if (value !== seen) {
+		setSeen(value);
+		setText(value);
+	}
+
+	const commit = (): void => {
+		const trimmed = text.trim();
+		if (trimmed !== '' && trimmed !== value) {
+			onCommit(trimmed);
+		} else {
+			setText(value);
+		}
+	};
+
+	return (
+		<input
+			aria-label={label}
+			className="text-title text-ink hover:border-line focus:border-accent-strong -mx-1 w-[calc(100%+8px)] rounded-sm border border-transparent bg-transparent px-1 font-semibold tracking-[var(--tracking-title)] outline-none!"
+			data-testid="name-field"
+			onBlur={commit}
+			onChange={(event) => {
+				setText(event.target.value);
+			}}
+			onKeyDown={(event) => {
+				event.stopPropagation();
+				if (event.key === 'Enter') {
+					event.currentTarget.blur();
+				}
+			}}
+			value={text}
+		/>
+	);
+};
+
+// MARK: - Several
+
+/** What several things add up to, and if they share a group, the group's name */
+const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
+	const { refs } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const findings = useThingFindings(
+		refs.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])),
+		refs.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : []))
+	);
+
+	const placements = refs.flatMap((ref) => (ref.kind === 'placement' ? [document.placements[ref.id]] : []));
+	const frames = refs.flatMap((ref) => (ref.kind === 'frame' ? [document.frames[ref.id]] : []));
+	const groupIds = new Set([...placements, ...frames].map((item) => item?.groupId ?? null));
+	const onlyGroupId = groupIds.size === 1 ? [...groupIds][0] : null;
+	const group = onlyGroupId != null ? document.groups[onlyGroupId] : null;
+
+	const counts = new Map<string, number>();
+	for (const ref of refs) {
+		const label = KIND_LABEL[ref.kind];
+		counts.set(label, (counts.get(label) ?? 0) + 1);
+	}
+
+	return (
+		<>
+			<div className="px-4 pt-3 pb-3">
+				{group != null && onlyGroupId != null ? (
+					<NameField
+						label="Group name"
+						onCommit={(name) => {
+							project.run('group.rename', { id: onlyGroupId, name });
+						}}
+						value={group.name}
+					/>
+				) : (
+					<h2 className="text-title text-ink font-semibold tracking-[var(--tracking-title)]">{refs.length} selected</h2>
+				)}
+				<div
+					className="text-ui text-ink-2 mt-1"
+					data-testid="selection-counts"
+				>
+					{[...counts.entries()].map(([label, count]) => `${String(count)} ${count === 1 ? label : `${label}s`}`).join(', ')}
+				</div>
+			</div>
+			<ThingFindings findings={findings} />
+			<CostOf
+				partIds={placements.flatMap((placement) => (placement != null ? [placement.partId] : []))}
+				title="Parts"
+			/>
+		</>
+	);
+};
+
+const KIND_LABEL: Record<TCanvasRef['kind'], string> = { placement: 'part', frame: 'frame', run: 'connection', joint: 'joint', note: 'note' };
+
+/** The list price of what's selected, per currency, and honest about what has no price */
+const CostOf: React.FC<{ partIds: string[]; title: string }> = (props) => {
+	const { partIds, title } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	if (!partIds.length) {
+		return null;
+	}
+	const cents = new Map<string, number>();
+	let unpriced = 0;
+	for (const partId of partIds) {
+		const price = document.parts[partId]?.definition.price;
+		if (price == null) {
+			unpriced += 1;
+		} else {
+			cents.set(price.currency, (cents.get(price.currency) ?? 0) + Math.round(price.amount * 100));
+		}
+	}
+
+	return (
+		<PanelSection title={title}>
+			{[...cents.entries()].map(([currency, amount]) => (
+				<FactRow
+					key={currency}
+					label="List price"
+					value={formatMoney(amount / 100, currency, true)}
+				/>
+			))}
+			{unpriced > 0 ? (
+				<FactRow
+					label="No price"
+					value={String(unpriced)}
+				/>
+			) : null}
+		</PanelSection>
+	);
+};
+
+// MARK: - Roll
+
+/** A material picked up as a roll: how much is left, and which connections it feeds */
+const RollSelected: React.FC<{ materialId: string }> = (props) => {
+	const { materialId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const part = document.parts[materialId];
+	if (part == null) {
+		return null;
+	}
+
+	return (
+		<>
+			<div className="px-4 pt-3 pb-3">
+				<PartHeading definition={part.definition} />
+			</div>
+			<PanelSection>
+				<RollDetails materialId={materialId} />
+			</PanelSection>
+		</>
+	);
+};
+
+const RollDetails: React.FC<{ materialId: string }> = (props) => {
+	const { materialId } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const analysis = useFeatureState(project.$analysis);
+	const { canvas } = usePanels();
+
+	const part = document.parts[materialId];
+	const plan = analysis?.materials.rollPlans.find((candidate) => candidate.materialId === materialId);
+	const lastRoll = plan?.rolls[plan.rolls.length - 1];
+	const longest = Math.max(1, ...(plan?.rolls.map((roll) => roll.length) ?? [1]));
+	const runs = Object.entries(document.runs).filter(([, run]) => run.materialId === materialId);
+	const fullRoll = part?.definition.material?.rollLengths?.[0];
+	const estimate = plan?.isEstimate === true ? '≈ ' : '';
+
+	return (
+		<div data-testid="roll-details">
+			<FactRow
+				label="Left on the last roll"
+				testId="roll-left"
+				value={lastRoll != null ? `${estimate}${formatMetres(lastRoll.leftover)}` : fullRoll != null ? formatMetres(fullRoll) : 'cut to length'}
+			/>
+			{plan != null ? (
+				<FactRow
+					label="Rolls needed"
+					value={`${estimate}${String(plan.rolls.length)}`}
+				/>
+			) : null}
+			{plan != null ? (
+				<div className="my-2">
+					<RollBars
+						document={document}
+						focusRun={(runId) => {
+							canvas.focusItems([{ kind: 'run', id: runId }]);
+						}}
+						longest={longest}
+						plan={plan}
+					/>
+				</div>
+			) : null}
+			{runs.length > 0 ? (
+				<div data-testid="roll-runs">
+					<h4 className="text-ui text-ink mt-2 mb-0.5 font-semibold">Feeding</h4>
+					{runs.map(([id, run]) => (
+						<button
+							className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-center justify-between gap-3 rounded-sm px-1 text-left"
+							key={id}
+							onClick={() => {
+								canvas.focusItems([{ kind: 'run', id }]);
+							}}
+							type="button"
+						>
+							<span className="min-w-0 truncate">{connectionName(document, id)}</span>
+							<span className="mono-tabular text-ink-2 shrink-0">{run.length.metres != null ? formatMetres(run.length.metres) : 'unknown'}</span>
+						</button>
+					))}
+				</div>
+			) : null}
+		</div>
+	);
+};

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 950 915">
+	<defs>
+		<linearGradient id="tank-reimo-grey-93-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6F6F3"/><stop offset="0.1" stop-color="#ECECE8"/><stop offset="0.8" stop-color="#ECECE8"/><stop offset="1" stop-color="#CFCFCA"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="0" width="950" height="915" rx="26" fill="#ACACA6"/>
+		<rect x="5" y="4" width="940" height="903" rx="22" fill="url(#tank-reimo-grey-93-g1)"/>
+		<rect x="24" y="22" width="902" height="865" rx="16" fill="#CFCFCA"/>
+		<rect x="28" y="26" width="894" height="855" rx="13" fill="url(#tank-reimo-grey-93-g1)"/>
+		<rect x="44" y="34" width="862" height="12" rx="6" fill="#F6F6F3"/>
+		<rect x="60" y="60" width="140" height="170" rx="8" fill="#ACACA6"/>
+		<rect x="66" y="68" width="128" height="156" rx="6" fill="#DCDCD6"/>
+		<rect x="66" y="68" width="128" height="10" rx="4" fill="#C2C2BC"/>
+		<rect x="750" y="60" width="140" height="170" rx="8" fill="#ACACA6"/>
+		<rect x="756" y="68" width="128" height="156" rx="6" fill="#DCDCD6"/>
+		<rect x="756" y="68" width="128" height="10" rx="4" fill="#C2C2BC"/>
+		<rect x="60" y="685" width="140" height="170" rx="8" fill="#ACACA6"/>
+		<rect x="66" y="693" width="128" height="156" rx="6" fill="#DCDCD6"/>
+		<rect x="66" y="693" width="128" height="10" rx="4" fill="#C2C2BC"/>
+		<rect x="750" y="685" width="140" height="170" rx="8" fill="#ACACA6"/>
+		<rect x="756" y="693" width="128" height="156" rx="6" fill="#DCDCD6"/>
+		<rect x="756" y="693" width="128" height="10" rx="4" fill="#C2C2BC"/>
+		<circle cx="475" cy="256.2" r="64" fill="#ACACA6"/>
+		<circle cx="475" cy="256.2" r="56" fill="#D4D4CE"/>
+		<circle cx="475" cy="262.2" r="50" fill="#E9E9E4"/>
+		<circle cx="475" cy="658.8" r="64" fill="#ACACA6"/>
+		<circle cx="475" cy="658.8" r="56" fill="#D4D4CE"/>
+		<circle cx="475" cy="664.8" r="50" fill="#E9E9E4"/>
+	</g>
+	<g id="ribs">
+		<rect x="76" y="430.05" width="95" height="14" rx="7" fill="#ACACA6"/>
+		<rect x="779" y="430.05" width="95" height="14" rx="7" fill="#ACACA6"/>
+	</g>
+	<g id="caps">
+		<circle cx="285" cy="457.5" r="96" fill="#CFCFCA"/>
+		<circle cx="285" cy="457.5" r="88" fill="#8E2A1B"/>
+		<circle cx="285" cy="457.5" r="78" fill="#C8452F"/>
+		<circle cx="285" cy="457.5" r="34" fill="#8E2A1B"/>
+		<line x1="285" y1="479.5" x2="285" y2="525.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="265.95" y1="446.5" x2="226.11" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="304.05" y1="446.5" x2="343.89" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<circle cx="665" cy="457.5" r="96" fill="#CFCFCA"/>
+		<circle cx="665" cy="457.5" r="88" fill="#8E2A1B"/>
+		<circle cx="665" cy="457.5" r="78" fill="#C8452F"/>
+		<circle cx="665" cy="457.5" r="34" fill="#8E2A1B"/>
+		<line x1="665" y1="479.5" x2="665" y2="525.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="645.95" y1="446.5" x2="606.11" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+		<line x1="684.05" y1="446.5" x2="723.89" y2="423.5" stroke="#8E2A1B" stroke-width="14" stroke-linecap="round"/>
+	</g>
+	<g id="detail">
+		<rect x="361" y="64.05" width="228" height="8" rx="4" fill="#ACACA6"/>
+		<rect x="361" y="832.65" width="228" height="8" rx="4" fill="#ACACA6"/>
+	</g>
+</svg>

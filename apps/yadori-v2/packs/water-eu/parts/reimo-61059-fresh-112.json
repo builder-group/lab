@@ -1,0 +1,181 @@
+{
+	"id": "water-eu/reimo-61059-fresh-112",
+	"name": "Reimo fresh water tank Ducato 112 l",
+	"brand": "Reimo (shop label)",
+	"model": "Frischwassertank Ducato from 2018, 112 l, art. 61059",
+	"category": "tank",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/39125/frischwassertank-fuer-kastenwagen-fiat-ducato-und-baugleiche-ab-2018-112-l"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/39125/frischwassertank-fuer-kastenwagen-fiat-ducato-und-baugleiche-ab-2018-112-l"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 1250,
+			"unit": "mm",
+			"source": "RM-61059"
+		},
+		"height": {
+			"value": 670,
+			"unit": "mm",
+			"source": "RM-61059"
+		},
+		"depth": {
+			"value": 290,
+			"unit": "mm",
+			"source": "RM-61059"
+		}
+	},
+	"art": "art/tank-reimo-arch-112.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/7d/bf/61059.jpg",
+	"ports": [
+		{
+			"id": "drain",
+			"name": "Drain",
+			"kind": "water",
+			"x": 687.5,
+			"y": 649.9,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"positionBasis": {
+					"value": "bottom",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"connection": {
+					"value": "stub, printed length 9 cm, Ø 25 cm",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"purpose": {
+					"value": "drain",
+					"unit": null,
+					"source": "RM-61059"
+				}
+			}
+		},
+		{
+			"id": "fill",
+			"name": "Fill",
+			"kind": "water",
+			"x": 350.00000000000006,
+			"y": 33.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"positionBasis": {
+					"value": "top",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"connection": {
+					"value": "flange, printed Ø 40 cm",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"medium": {
+					"value": "potable-cold",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"purpose": {
+					"value": "inlet",
+					"unit": null,
+					"source": "RM-61059"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "tank",
+			"facts": {
+				"specs": {
+					"value": "112 l fresh water",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"mounting": {
+					"value": "Rear right wheel arch; Ducato, Boxer, Jumper from 2018",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"weight": {
+					"value": "8 kg",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"note": {
+					"value": "The source gives the drain as length 9 cm, diameter 25 cm and the fill flange as 40 cm. These look like a unit slip for mm and are recorded as printed",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"capacity": {
+					"value": 112,
+					"unit": "L",
+					"source": "RM-61059"
+				},
+				"contents": {
+					"value": "fresh",
+					"unit": null,
+					"source": "RM-61059"
+				},
+				"fullLevelHeight": null
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 319.0,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/39125/frischwassertank-fuer-kastenwagen-fiat-ducato-und-baugleiche-ab-2018-112-l"
+	},
+	"priceHistory": [
+		{
+			"amount": 319.0,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/39125/frischwassertank-fuer-kastenwagen-fiat-ducato-und-baugleiche-ab-2018-112-l",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-61059": {
+			"title": "Frischwassertank Ducato ab 2018 112 l, art. 61059, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/39125/frischwassertank-fuer-kastenwagen-fiat-ducato-und-baugleiche-ab-2018-112-l",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

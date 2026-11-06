@@ -65,5 +65,5 @@ export interface TCommandCall {
 
 /** The names, descriptions and JSON schemas of every command, so an agent can use a new command with no new tool */
 export function describeCommands(): { name: string; description: string; inputSchema: unknown }[] {
-	return [...projectCommands.values()].map(({ name, description, schema }) => ({ name, description, inputSchema: z.toJSONSchema(schema) }));
+	return [...projectCommands.values()].map(({ name, description, schema }) => ({ name, description, inputSchema: z.toJSONSchema(schema, { io: 'input' }) }));
 }

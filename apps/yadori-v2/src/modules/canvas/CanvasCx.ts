@@ -1,33 +1,1142 @@
 import { createState } from 'feature-state';
+import type { TCore } from '@/environment/core';
+import { host, type TMenuCommandId } from '@/environment/host';
+import { originOf, pinnedDefinition, portKindsOf, type ProjectCx } from '@/modules/project';
+import type { ShellCx, TPartDrag, TPartDropTarget } from '@/modules/shell';
+import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
+import { boxesTouch, clampZoom, fitted, screenToWorld, unionBox, zoomedAt, type TBox, type TCamera, type TPoint } from './camera';
+import {
+	clipOf,
+	deleteCommands,
+	findSplice,
+	frameSelectionCommands,
+	groupCommands,
+	moveCommands,
+	moveSetIsEmpty,
+	moveSetOf,
+	newId,
+	pasteCommands,
+	rotateCommands,
+	spliceCommands,
+	ungroupCommands,
+	type TClip,
+	type TSplice
+} from './edits';
+import { partShape } from './geometry';
+import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
+import { rollsOf, type TRoll } from './rolls';
+import { fitRoute, routeBox, routePath } from './routes';
+import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
+import { SceneDom } from './scene-dom';
+import type { TGapMark, TGuide } from './snap';
 
-/** Screen pixels per millimetre, and where the canvas origin sits on screen */
-export interface TCamera {
-	x: number;
-	y: number;
-	zoom: number;
+export type TTool = 'select' | 'hand' | 'frame' | 'note';
+
+export type TGestureKind = 'pan' | 'marquee' | 'move' | 'connect' | 'reshape' | 'frame-draw' | 'frame-resize';
+
+/** What the connection being drawn looks like right now */
+export interface TConnectPreview {
+	from: TCore.PortRef;
+	route: TPoint[];
+	target: TCore.PortRef | null;
+	/** `placementId:portId` of every port that can connect */
+	lit: Set<string>;
+	roll: TRoll | null;
+	/** Drawn length in millimetres */
+	drawn: number;
+	cursor: TPoint;
 }
 
-const MIN_ZOOM = 0.02;
-const MAX_ZOOM = 20;
+export interface TDropGhost {
+	definition: TCore.PartDefinition;
+	x: number;
+	y: number;
+	splice: TSplice | null;
+}
 
-/** Camera state. It lives outside the document, so it never enters Undo. */
+export interface TNotice {
+	id: number;
+	title: string;
+	body: string;
+	canUndo: boolean;
+}
+
+export type TEditing = { kind: 'frame'; id: string } | { kind: 'note'; id: string } | { kind: 'new-note'; x: number; y: number };
+
+const GRID = 10;
+
+/** The canvas a selected thing sits on */
+function canvasIdOf(project: TCore.Project, ref: TItemRef): string | null {
+	switch (ref.kind) {
+		case 'placement':
+			return project.placements[ref.id]?.canvasId ?? null;
+		case 'frame':
+			return project.frames[ref.id]?.canvasId ?? null;
+		case 'run':
+			return project.runs[ref.id]?.canvasId ?? null;
+		case 'note':
+			return project.notes[ref.id]?.canvasId ?? null;
+		case 'joint': {
+			const joint = project.joints[ref.id];
+			return joint != null ? (project.placements[joint.a.placementId]?.canvasId ?? null) : null;
+		}
+	}
+}
+
+/** With more than this to redraw, the drawing moves as one composited layer */
+const HEAVY_ITEMS = 240;
+
+/**
+ * Owns everything about editing a canvas that isn't the document: camera, tool, selection and the gesture in progress.
+ * None of it enters Undo. Panels use `$selection`, `select`, `focusItems` and `focusFinding`.
+ */
 export class CanvasCx {
-	readonly $camera = createState<TCamera>({ x: 40, y: 40, zoom: 0.25 });
+	readonly $camera = createState<TCamera>({ x: 80, y: 80, zoom: 0.5 });
+	/** Only changes when the zoom does, so what stays one size on screen renders no more than it must */
+	readonly $zoom = createState(0.5);
+	readonly $viewport = createState<{ width: number; height: number }>({ width: 0, height: 0 });
+	readonly $tool = createState<TTool>('select');
+	/** The roll in hand, by its material. Undefined when nothing is picked up, null for the undecided roll. */
+	readonly $heldMaterial = createState<string | null | undefined>(undefined);
+	readonly $selection = createState<TItemRef[]>([]);
+	readonly $hover = createState<THit | null>(null);
+	readonly $scene = createState<TScene | null>(null);
+	readonly $rolls = createState<TRoll[]>([]);
+	readonly $gesture = createState<TGestureKind | null>(null);
+	readonly $guides = createState<{ guides: TGuide[]; gaps: TGapMark[] }>({ guides: [], gaps: [] });
+	readonly $marquee = createState<TBox | null>(null);
+	readonly $frameDraft = createState<TBox | null>(null);
+	readonly $frameTarget = createState<string | null>(null);
+	readonly $connect = createState<TConnectPreview | null>(null);
+	readonly $dropGhost = createState<TDropGhost | null>(null);
+	readonly $splice = createState<TSplice | null>(null);
+	/** A route being reshaped, drawn in place of the selected one */
+	readonly $routeDraft = createState<{ runId: string; route: TPoint[] } | null>(null);
+	readonly $notice = createState<TNotice | null>(null);
+	readonly $editing = createState<TEditing | null>(null);
+	/** Where the pointer is on the stage, while a roll is in hand */
+	readonly $pointer = createState<TPoint | null>(null);
+	/** One hint at a time, only during a gesture */
+	readonly $hint = createState<string | null>(null);
+	/** A material whose fresh roll is landing in the tray */
+	readonly $landingRoll = createState<string | null>(null);
+	/** A joint about to form, where two ports touch */
+	readonly $jointSnap = createState<TPoint | null>(null);
+	readonly $isSoundOn = createState(false);
+	readonly $isHelpOpen = createState(false);
+	readonly $isSpaceHeld = createState(false);
+	/** How far the selection has moved in the drag in progress, so its outline follows */
+	readonly $moveOffset = createState<{ dx: number; dy: number } | null>(null);
+	/** A frame being resized, drawn in place of the selected one */
+	readonly $frameResize = createState<{ id: string; box: TBox } | null>(null);
+	/** The connection just drawn, which settles once */
+	readonly $settledRun = createState<string | null>(null);
+
+	readonly dom = new SceneDom();
+	readonly art = new ArtCache();
+
+	gesture: TGesture | null = null;
+	lastPointer: TPointerInfo | null = null;
+	private lastRollId: string | null | undefined = undefined;
+	private cameras = new Map<string, TCamera>();
+	private canvasId: string | null = null;
+	private runFactsKey = '';
+	private settleTimer: number | null = null;
+	private cameraFrame: number | null = null;
+	private clip: TClip | null = null;
+	private pasteCount = 0;
+	private nudgeTimer: number | null = null;
+	private edgePanFrame: number | null = null;
+	private noticeTimer: number | null = null;
+
+	readonly router = createPointerRouter(this);
+
+	constructor(
+		readonly project: ProjectCx,
+		readonly shell: ShellCx
+	) {}
+
+	mount(): () => void {
+		this.rebuild();
+		const stops = [
+			this.project.$document.listen(() => {
+				this.rebuild();
+			}),
+			this.project.$catalog.listen(() => {
+				this.rebuild();
+			}),
+			this.project.$analysis.listen(({ value }) => {
+				// A connection's colour can rest on the analysis
+				if (JSON.stringify([...runFactsOf(value)]) !== this.runFactsKey) {
+					this.rebuild();
+				} else {
+					this.updateRolls();
+				}
+			}),
+			this.shell.$view.listen(() => {
+				this.rebuild();
+			}),
+			this.$heldMaterial.listen(() => {
+				this.reportSelection();
+			}),
+			this.art.onChange((art) => {
+				const world = this.dom.world;
+				if (world != null && art.url != null) {
+					for (const image of world.querySelectorAll(`image[data-art="${CSS.escape(art.key)}"]`)) {
+						image.setAttribute('href', art.url);
+					}
+				}
+			}),
+			this.shell.drag.setTarget(this.dropTarget),
+			host.onMenuCommand((id) => {
+				this.runMenuCommand(id);
+			})
+		];
+		return () => {
+			for (const stop of stops) {
+				stop();
+			}
+		};
+	}
+
+	/** Native menu items that act on the canvas. Those for files and Undo belong to the project. */
+	private runMenuCommand(id: TMenuCommandId): void {
+		const actions: Partial<Record<TMenuCommandId, () => void>> = {
+			'edit.select-all': () => {
+				const active = document.activeElement;
+				if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+					active.select();
+				} else {
+					this.selectAll();
+				}
+			},
+			'edit.duplicate': () => {
+				this.duplicateSelection();
+			},
+			'edit.group': () => {
+				this.groupSelection();
+			},
+			'edit.ungroup': () => {
+				this.ungroupSelection();
+			},
+			'edit.frame-selection': () => {
+				this.frameSelection();
+			},
+			'view.zoom-in': () => {
+				this.zoomBy(1.5);
+			},
+			'view.zoom-out': () => {
+				this.zoomBy(1 / 1.5);
+			},
+			'view.zoom-100': () => {
+				this.zoomTo100();
+			},
+			'view.zoom-fit': () => {
+				this.zoomToFit();
+			},
+			'view.zoom-selection': () => {
+				this.zoomToSelection();
+			},
+			'view.hide-panels': () => {
+				this.shell.togglePanels();
+			},
+			'view.checks': () => {
+				this.shell.toggleRight({ kind: 'checks', instanceKey: null });
+			},
+			'view.simulate': () => {
+				this.shell.toggleSimulate();
+			},
+			'help.shortcuts': () => {
+				this.$isHelpOpen.set(!this.$isHelpOpen.value);
+			},
+			'help.guide': () => {
+				this.shell.openRight({ kind: 'guide', articleId: null });
+			}
+		};
+		actions[id]?.();
+	}
+
+	// MARK: - Scene
+
+	get scene(): TScene | null {
+		return this.$scene.value;
+	}
+
+	private rebuild(): void {
+		const view = this.shell.$view.value;
+		const canvasId = view?.type === 'canvas' ? view.canvasId : null;
+		if (canvasId !== this.canvasId) {
+			this.switchCanvas(canvasId);
+		}
+		if (canvasId == null) {
+			this.$scene.set(null);
+			return;
+		}
+		const project = this.project.$document.value;
+		const runFacts = runFactsOf(this.project.$analysis.value);
+		this.runFactsKey = JSON.stringify([...runFacts]);
+		const scene = buildScene(project, canvasId, portKindsOf(this.project.$catalog.value), this.$zoom.value, runFacts);
+		this.$scene.set(scene);
+		this.updateHeaviness();
+		this.prepareArt(scene);
+		this.updateRolls();
+		this.pruneSelection(scene);
+	}
+
+	private switchCanvas(canvasId: string | null): void {
+		if (this.canvasId != null) {
+			this.cameras.set(this.canvasId, this.$camera.value);
+		}
+		this.canvasId = canvasId;
+		this.select([]);
+		if (canvasId == null) {
+			return;
+		}
+		const camera = this.cameras.get(canvasId);
+		if (camera != null) {
+			this.setCamera(camera);
+		} else {
+			this.hasPendingFit = true;
+		}
+	}
+
+	/** A canvas seen for the first time frames what's on it */
+	private hasPendingFit = false;
+
+	takePendingFit(): boolean {
+		const isPending = this.hasPendingFit;
+		this.hasPendingFit = false;
+		return isPending;
+	}
+
+	private prepareArt(scene: TScene): void {
+		const packs = this.project.$catalog.value;
+		for (const item of scene.placements) {
+			const part = scene.project.parts[item.placement.partId];
+			const key = part != null ? artKey(part) : null;
+			if (part != null && key != null && this.art.get(key) == null) {
+				const source = findArtSource(part, packs);
+				if (source != null) {
+					this.art.ensure(key, source);
+				}
+			}
+		}
+		this.art.update(this.$zoom.value, this.visibleArtKeys());
+	}
+
+	private visibleArtKeys(): Set<string> {
+		const keys = new Set<string>();
+		const scene = this.scene;
+		if (scene == null) {
+			return keys;
+		}
+		const view = this.visibleWorldBox();
+		for (const item of scene.placements) {
+			if (boxesTouch(boxOfPlacement(scene, item), view)) {
+				const part = scene.project.parts[item.placement.partId];
+				const key = part != null ? artKey(part) : null;
+				if (key != null) {
+					keys.add(key);
+				}
+			}
+		}
+		return keys;
+	}
+
+	private updateRolls(): void {
+		this.$rolls.set(rollsOf(this.project.$document.value, this.project.$analysis.value, portKindsOf(this.project.$catalog.value)));
+	}
+
+	private pruneSelection(scene: TScene): void {
+		const selection = this.$selection.value;
+		const kept = selection.filter((ref) => boxOfItem(scene, ref) != null);
+		if (kept.length !== selection.length) {
+			this.select(kept);
+		}
+	}
+
+	// MARK: - Camera
+
+	setCamera(camera: TCamera): void {
+		this.$camera.set(camera);
+		this.drawAt(this.dom.applyCamera(camera));
+		this.scheduleSettle();
+		if (this.gesture != null && this.lastPointer != null) {
+			this.gesture.move(this.withWorld(this.lastPointer));
+		}
+	}
+
+	/** Everything that follows the zoom the drawing is drawn at, which lags the camera while a heavy view moves */
+	private drawAt(zoom: number): void {
+		if (zoom !== this.$zoom.value) {
+			this.$zoom.set(zoom);
+			this.onZoomChanged(zoom);
+		}
+	}
+
+	withWorld(pointer: TPointerInfo): TPointerInfo {
+		return { ...pointer, world: screenToWorld(this.$camera.value, pointer.screen) };
+	}
+
+	private onZoomChanged(zoom: number): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		scene.zoom = zoom;
+		for (const item of scene.placements) {
+			if (!item.shape.isTrueScale) {
+				this.dom.setPlacement(item.id, item.placement, scene);
+			}
+		}
+		for (const run of scene.runs) {
+			const conductor = run.run.conductors[0];
+			if (run.touchesDashed && conductor != null) {
+				const a = anchorOf(scene, conductor.a);
+				const b = anchorOf(scene, conductor.b);
+				if (a != null && b != null) {
+					run.route = fitRoute(run.run.route, a, b);
+					run.box = routeBox(run.route);
+					this.dom.setRoutePath(run.id, routePath(run.route));
+				}
+			}
+		}
+	}
+
+	private scheduleSettle(): void {
+		if (this.settleTimer != null) {
+			window.clearTimeout(this.settleTimer);
+		}
+		this.settleTimer = window.setTimeout(() => {
+			this.settleTimer = null;
+			this.settle();
+		}, 140);
+	}
+
+	/** Once the camera rests: rasters for this zoom, and the live drawing for parts large on screen */
+	private settle(): void {
+		this.updateHeaviness();
+		this.drawAt(this.dom.applyCamera(this.$camera.value, true));
+		this.art.update(this.$zoom.value, this.visibleArtKeys());
+		this.updateLiveDrawings();
+	}
+
+	/** How much there is decides how the drawing moves */
+	private updateHeaviness(): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		const view = this.visibleWorldBox();
+		let visible = 0;
+		for (const item of scene.placements) {
+			if (boxesTouch(boxOfPlacement(scene, item), view)) {
+				visible += 1;
+			}
+		}
+		for (const run of scene.runs) {
+			if (boxesTouch(run.box, view)) {
+				visible += 1;
+			}
+		}
+		this.dom.setHeaviness(visible > HEAVY_ITEMS, scene.placements.length + scene.runs.length > HEAVY_ITEMS);
+	}
+
+	updateLiveDrawings(): void {
+		const scene = this.scene;
+		const world = this.dom.world;
+		if (scene == null || world == null) {
+			return;
+		}
+		const view = this.visibleWorldBox();
+		for (const item of scene.placements) {
+			const part = scene.project.parts[item.placement.partId];
+			const key = part != null ? artKey(part) : null;
+			const art = key != null ? this.art.get(key) : null;
+			if (art == null) {
+				continue;
+			}
+			const box = boxOfPlacement(scene, item);
+			const isLarge = item.shape.isTrueScale && item.shape.width * scene.zoom >= VECTOR_MIN_PIXELS;
+			const shouldBeLive = isLarge && boxesTouch(box, view);
+			if (!shouldBeLive && !this.livePlacements.has(item.id)) {
+				continue;
+			}
+			const holder = this.dom.placementElement(item.id)?.querySelector<SVGGElement>('[data-live]');
+			if (holder == null) {
+				continue;
+			}
+			const isLive = holder.childElementCount > 0;
+			if (shouldBeLive) {
+				this.livePlacements.add(item.id);
+			} else {
+				this.livePlacements.delete(item.id);
+			}
+			if (shouldBeLive && !isLive) {
+				const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+				use.setAttribute('href', `#${art.symbolId}`);
+				use.setAttribute('width', String(item.shape.width));
+				use.setAttribute('height', String(item.shape.height));
+				holder.append(use);
+				this.liveArts.add(art.key);
+			} else if (!shouldBeLive && isLive) {
+				holder.replaceChildren();
+			}
+		}
+		if (this.liveArts.size !== this.$liveSymbols.value.length) {
+			this.$liveSymbols.set([...this.liveArts]);
+		}
+	}
+
+	private readonly liveArts = new Set<string>();
+	private readonly livePlacements = new Set<string>();
+	/** Drawings with a live symbol in the document */
+	readonly $liveSymbols = createState<string[]>([]);
+
+	visibleWorldBox(): TBox {
+		const { x, y, zoom } = this.$camera.value;
+		const { width, height } = this.$viewport.value;
+		return { x: -x / zoom, y: -y / zoom, width: width / zoom, height: height / zoom };
+	}
 
 	panBy(dx: number, dy: number): void {
 		const { x, y, zoom } = this.$camera.value;
-		this.$camera.set({ x: x + dx, y: y + dy, zoom });
+		this.cancelCameraAnimation();
+		this.setCamera({ x: x + dx, y: y + dy, zoom });
 	}
 
-	/** Keeps the canvas point under `screenX`, `screenY` where it is */
-	zoomAt(screenX: number, screenY: number, factor: number): void {
-		const { x, y, zoom } = this.$camera.value;
-		const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom * factor));
-		const scale = nextZoom / zoom;
-		this.$camera.set({ x: screenX - (screenX - x) * scale, y: screenY - (screenY - y) * scale, zoom: nextZoom });
+	/** Keeps the canvas point under `screen` where it is */
+	zoomAt(screen: TPoint, factor: number): void {
+		const camera = this.$camera.value;
+		this.cancelCameraAnimation();
+		this.setCamera(zoomedAt(camera, screen, camera.zoom * factor));
+	}
+
+	zoomBy(factor: number): void {
+		const { width, height } = this.$viewport.value;
+		const camera = this.$camera.value;
+		this.animateCamera(zoomedAt(camera, { x: width / 2, y: height / 2 }, clampZoom(camera.zoom * factor)));
+	}
+
+	zoomTo100(): void {
+		const { width, height } = this.$viewport.value;
+		this.animateCamera(zoomedAt(this.$camera.value, { x: width / 2, y: height / 2 }, 1));
+	}
+
+	/** Leaves room for the rulers and the tray */
+	private fitViewport(): TBox {
+		const { width, height } = this.$viewport.value;
+		const inset = 48;
+		return { x: inset + 18, y: inset + 18, width: Math.max(width - inset * 2 - 18, 40), height: Math.max(height - inset * 2 - 66, 40) };
+	}
+
+	zoomToFit(isAnimated = true): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		const box = this.boxOfEverything(scene);
+		if (box == null) {
+			this.setCamera({ x: 80, y: 80, zoom: 0.5 });
+			return;
+		}
+		const target = fitted(box, this.fitViewport(), 2);
+		if (isAnimated) {
+			this.animateCamera(target);
+		} else {
+			this.setCamera(target);
+		}
+	}
+
+	zoomToSelection(): void {
+		const box = this.selectionBox();
+		if (box != null) {
+			this.animateCamera(fitted(box, this.fitViewport(), 4));
+		}
+	}
+
+	private boxOfEverything(scene: TScene): TBox | null {
+		const boxes: TBox[] = [
+			...scene.placements.map((item) => boxOfPlacement(scene, item)),
+			...scene.frames.map(({ frame }) => ({ x: frame.x, y: frame.y, width: frame.width, height: frame.height })),
+			...scene.runs.map((run) => run.box)
+		];
+		return unionBox(boxes);
+	}
+
+	animateCamera(target: TCamera): void {
+		this.cancelCameraAnimation();
+		const start = this.$camera.value;
+		const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		if (isReduced) {
+			this.setCamera(target);
+			return;
+		}
+		const startedAt = performance.now();
+		const duration = 320;
+		const step = (now: number): void => {
+			const t = Math.min(1, (now - startedAt) / duration);
+			const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+			const zoom = Math.exp(Math.log(start.zoom) + (Math.log(target.zoom) - Math.log(start.zoom)) * eased);
+			// Interpolating in zoom's own scale keeps the motion even, with the view's middle travelling straight
+			const zoomT = start.zoom === target.zoom ? eased : (1 / zoom - 1 / start.zoom) / (1 / target.zoom - 1 / start.zoom);
+			const startWorld = { x: -start.x / start.zoom, y: -start.y / start.zoom };
+			const targetWorld = { x: -target.x / target.zoom, y: -target.y / target.zoom };
+			const x = startWorld.x + (targetWorld.x - startWorld.x) * zoomT;
+			const y = startWorld.y + (targetWorld.y - startWorld.y) * zoomT;
+			this.setCamera({ x: -x * zoom, y: -y * zoom, zoom });
+			this.cameraFrame = t < 1 ? requestAnimationFrame(step) : null;
+		};
+		this.cameraFrame = requestAnimationFrame(step);
+	}
+
+	private cancelCameraAnimation(): void {
+		if (this.cameraFrame != null) {
+			cancelAnimationFrame(this.cameraFrame);
+			this.cameraFrame = null;
+		}
+	}
+
+	setViewport(width: number, height: number): void {
+		this.$viewport.set({ width, height });
+		this.dom.setViewport(width, height);
+		this.drawAt(this.dom.applyCamera(this.$camera.value, true));
+	}
+
+	// MARK: - Selection
+
+	select(refs: TItemRef[]): void {
+		this.$selection.set(refs);
+		this.reportSelection();
+	}
+
+	/** A roll in hand opens its panel just as a selection does */
+	private reportSelection(): void {
+		this.shell.$hasSelection.set(this.$selection.value.length > 0 || this.$heldMaterial.value != null);
+	}
+
+	isSelected(ref: TItemRef): boolean {
+		return this.$selection.value.some((one) => one.kind === ref.kind && one.id === ref.id);
+	}
+
+	/** A click on a group's member takes the whole group, and Cmd reaches through to the member */
+	expandToGroup(ref: TItemRef, isDeep: boolean): TItemRef[] {
+		const scene = this.scene;
+		if (scene == null || isDeep) {
+			return [ref];
+		}
+		const top = topGroup(scene.project, groupOfItem(scene, ref));
+		return top != null ? groupMembers(scene, top) : [ref];
+	}
+
+	selectAll(): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		this.select([
+			...scene.placements.map((item): TItemRef => ({ kind: 'placement', id: item.id })),
+			...scene.frames.filter(({ frame }) => frame.parentId == null).map(({ id }): TItemRef => ({ kind: 'frame', id })),
+			...scene.runs.map((run): TItemRef => ({ kind: 'run', id: run.id })),
+			...scene.notes.map(({ id }): TItemRef => ({ kind: 'note', id }))
+		]);
+	}
+
+	selectionBox(selection: TItemRef[] = this.$selection.value): TBox | null {
+		const scene = this.scene;
+		if (scene == null) {
+			return null;
+		}
+		return unionBox(selection.flatMap((ref) => boxOfItem(scene, ref) ?? []));
+	}
+
+	/** Pans to things and selects them */
+	focusItems(refs: TItemRef[]): void {
+		this.showCanvasOf(refs);
+		this.select(refs);
+		const box = this.selectionBox(refs);
+		if (box == null) {
+			return;
+		}
+		const view = this.visibleWorldBox();
+		const margin = 80 / this.$camera.value.zoom;
+		const isInView = box.x >= view.x + margin && box.y >= view.y + margin && box.x + box.width <= view.x + view.width - margin && box.y + box.height <= view.y + view.height - margin;
+		if (!isInView) {
+			const { width, height } = this.$viewport.value;
+			const { zoom } = this.$camera.value;
+			this.animateCamera({ zoom, x: width / 2 - (box.x + box.width / 2) * zoom, y: height / 2 - (box.y + box.height / 2) * zoom });
+		}
+	}
+
+	/** Pans to the problem, selects what it concerns and opens it in the right slot */
+	focusFinding(finding: Pick<TCore.Finding, 'instanceKey' | 'placementIds' | 'runIds'>): void {
+		const refs: TItemRef[] = [
+			...finding.placementIds.map((id): TItemRef => ({ kind: 'placement', id })),
+			...finding.runIds.map((id): TItemRef => ({ kind: 'run', id }))
+		];
+		this.focusItems(refs);
+		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
+	}
+
+	private showCanvasOf(refs: TItemRef[]): void {
+		const project = this.project.$document.value;
+		const canvasId = refs.map((ref) => canvasIdOf(project, ref)).find((id) => id != null);
+		if (canvasId != null && canvasId !== this.canvasId) {
+			this.shell.showCanvas(canvasId);
+		}
+	}
+
+	// MARK: - Tools and rolls
+
+	setTool(tool: TTool): void {
+		this.putRollDown();
+		this.$tool.set(tool);
+	}
+
+	pickUpRoll(materialId: string | null): void {
+		this.$tool.set('select');
+		this.$heldMaterial.set(materialId);
+		this.lastRollId = materialId;
+		this.$hint.set('Press on a port and drag. Esc puts the roll down.');
+	}
+
+	pickUpLastRoll(): void {
+		this.pickUpRoll(this.lastRollId ?? null);
+	}
+
+	putRollDown(): void {
+		if (this.$heldMaterial.value !== undefined) {
+			this.$heldMaterial.set(undefined);
+			this.$pointer.set(null);
+			this.$hint.set(null);
+		}
+	}
+
+	heldRoll(): TRoll | null {
+		const held = this.$heldMaterial.value;
+		return held === undefined ? null : (this.$rolls.value.find((roll) => roll.materialId === held) ?? null);
+	}
+
+	showNotice(notice: Omit<TNotice, 'id'>): void {
+		if (this.noticeTimer != null) {
+			window.clearTimeout(this.noticeTimer);
+		}
+		this.$notice.set({ ...notice, id: Date.now() });
+		this.noticeTimer = window.setTimeout(() => {
+			this.$notice.set(null);
+		}, 8000);
+	}
+
+	playTick(): void {
+		if (this.$isSoundOn.value) {
+			playSoftTick();
+		}
+	}
+
+	// MARK: - Edits
+
+	private flushNudge(): void {
+		if (this.nudgeTimer != null) {
+			window.clearTimeout(this.nudgeTimer);
+			this.nudgeTimer = null;
+			this.project.commitGesture();
+		}
+	}
+
+	undo(): void {
+		this.flushNudge();
+		this.project.undo();
+	}
+
+	redo(): void {
+		this.flushNudge();
+		this.project.redo();
+	}
+
+	deleteSelection(): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		this.flushNudge();
+		const commands = deleteCommands(scene, this.$selection.value);
+		if (commands.length > 0) {
+			this.project.runAll(commands);
+			this.select([]);
+		}
+	}
+
+	/** Held arrows coalesce into one Undo step, and analysis waits until they stop */
+	nudge(dx: number, dy: number): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		const set = moveSetOf(scene, this.$selection.value);
+		if (moveSetIsEmpty(set)) {
+			return;
+		}
+		if (this.nudgeTimer == null) {
+			this.project.beginGesture();
+		} else {
+			window.clearTimeout(this.nudgeTimer);
+		}
+		this.project.runAll(moveCommands(scene, set, dx, dy));
+		this.nudgeTimer = window.setTimeout(() => {
+			this.nudgeTimer = null;
+			this.project.commitGesture();
+		}, 450);
+	}
+
+	rotateSelection(turns: 1 | 3): void {
+		const scene = this.scene;
+		if (scene != null) {
+			this.flushNudge();
+			const commands = rotateCommands(scene, this.$selection.value, turns);
+			if (commands.length > 0) {
+				this.project.runAll(commands);
+			}
+		}
+	}
+
+	groupSelection(): void {
+		const scene = this.scene;
+		const grouped = scene != null ? groupCommands(scene, this.$selection.value) : null;
+		if (grouped != null) {
+			this.project.runAll(grouped.commands);
+		}
+	}
+
+	ungroupSelection(): void {
+		const scene = this.scene;
+		if (scene != null) {
+			const commands = ungroupCommands(scene, this.$selection.value);
+			if (commands.length > 0) {
+				this.project.runAll(commands);
+			}
+		}
+	}
+
+	frameSelection(): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		const selection = this.$selection.value;
+		const boxes = selection.flatMap((ref) => boxOfItem(scene, ref) ?? []);
+		const framed = frameSelectionCommands(scene, selection, boxes, `Frame ${scene.frames.length + 1}`);
+		if (framed != null) {
+			this.project.runAll(framed.commands);
+			this.select([{ kind: 'frame', id: framed.id }]);
+		}
+	}
+
+	duplicateSelection(): void {
+		const scene = this.scene;
+		const box = this.selectionBox();
+		if (scene == null || box == null) {
+			return;
+		}
+		this.flushNudge();
+		const clip = clipOf(scene, moveSetOf(scene, this.$selection.value), box);
+		const { commands, refs } = pasteCommands(scene.project, clip, scene.canvasId, 20, 20);
+		const [isDuplicateOk] = this.project.runAll(commands);
+		if (isDuplicateOk) {
+			this.select(refs);
+		}
+	}
+
+	copySelection(): TClip | null {
+		const scene = this.scene;
+		const box = this.selectionBox();
+		if (scene == null || box == null) {
+			return null;
+		}
+		this.clip = clipOf(scene, moveSetOf(scene, this.$selection.value), box);
+		this.pasteCount = 0;
+		return this.clip;
+	}
+
+	paste(clip: TClip | null = this.clip): void {
+		const scene = this.scene;
+		if (scene == null || clip == null) {
+			return;
+		}
+		this.pasteCount += 1;
+		const view = this.visibleWorldBox();
+		const isOriginalInView = boxesTouch(clip.box, view);
+		const dx = isOriginalInView ? 20 * this.pasteCount : view.x + view.width / 2 - clip.box.x - clip.box.width / 2;
+		const dy = isOriginalInView ? 20 * this.pasteCount : view.y + view.height / 2 - clip.box.y - clip.box.height / 2;
+		const { commands, refs } = pasteCommands(scene.project, clip, scene.canvasId, Math.round(dx / GRID) * GRID, Math.round(dy / GRID) * GRID);
+		const [isPasteOk] = this.project.runAll(commands);
+		if (isPasteOk) {
+			this.select(refs);
+		}
+	}
+
+	/** Moves selection to the next or previous thing, for keyboard use */
+	selectNext(direction: 1 | -1): void {
+		const scene = this.scene;
+		if (scene == null || scene.placements.length === 0) {
+			return;
+		}
+		const current = this.$selection.value[0];
+		const index = current?.kind === 'placement' ? scene.placements.findIndex((item) => item.id === current.id) : -1;
+		const next = scene.placements[(index + direction + scene.placements.length) % scene.placements.length];
+		if (next != null) {
+			this.focusItems([{ kind: 'placement', id: next.id }]);
+		}
+	}
+
+	/** Into a frame or group, as Enter does in Figma */
+	selectIn(): void {
+		const scene = this.scene;
+		const selection = this.$selection.value;
+		const first = selection[0];
+		if (scene == null || first == null) {
+			return;
+		}
+		if (selection.length === 1 && first.kind === 'frame') {
+			const children: TItemRef[] = [
+				...scene.placements.filter((item) => item.placement.frameId === first.id).map((item): TItemRef => ({ kind: 'placement', id: item.id })),
+				...scene.frames.filter(({ frame }) => frame.parentId === first.id).map(({ id }): TItemRef => ({ kind: 'frame', id }))
+			];
+			if (children.length > 0) {
+				this.select(children);
+			}
+			return;
+		}
+		if (selection.length > 1 && groupOfItem(scene, first) != null) {
+			this.select([first]);
+		}
+	}
+
+	/** Out to the group or frame that holds the selection */
+	selectOut(): void {
+		const scene = this.scene;
+		const first = this.$selection.value[0];
+		if (scene == null || first == null) {
+			return;
+		}
+		const groupId = groupOfItem(scene, first);
+		const top = topGroup(scene.project, groupId);
+		if (top != null && this.$selection.value.length === 1) {
+			this.select(groupMembers(scene, top));
+			return;
+		}
+		const frameId = first.kind === 'placement' ? scene.placementById.get(first.id)?.placement.frameId : first.kind === 'frame' ? scene.project.frames[first.id]?.parentId : null;
+		if (frameId != null) {
+			this.select([{ kind: 'frame', id: frameId }]);
+		}
+	}
+
+	// MARK: - Notes and frames
+
+	commitEditing(text: string | null): void {
+		const editing = this.$editing.value;
+		this.$editing.set(null);
+		if (editing == null || text == null) {
+			return;
+		}
+		const trimmed = text.trim();
+		if (editing.kind === 'new-note') {
+			if (trimmed.length > 0 && this.canvasId != null) {
+				const id = newId('note');
+				this.project.run('note.add', { id, canvasId: this.canvasId, x: editing.x, y: editing.y, text: trimmed });
+				this.select([{ kind: 'note', id }]);
+			}
+		} else if (editing.kind === 'note') {
+			if (trimmed.length > 0) {
+				this.project.run('note.update', { id: editing.id, text: trimmed });
+			} else {
+				this.project.run('note.remove', { id: editing.id });
+			}
+		} else if (trimmed.length > 0) {
+			this.project.run('frame.update', { id: editing.id, name: trimmed });
+		}
+	}
+
+	// MARK: - Dropping parts
+
+	private readonly dropTarget: TPartDropTarget = {
+		contains: (x, y) => {
+			const stage = this.dom.stage;
+			if (stage == null || this.scene == null) {
+				return false;
+			}
+			const box = stage.getBoundingClientRect();
+			return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+		},
+		over: (drag) => {
+			this.updateDropGhost(drag);
+		},
+		leave: () => {
+			this.$dropGhost.set(null);
+			this.previewSplice(null);
+		},
+		drop: (drag) => {
+			this.dropPart(drag);
+		}
+	};
+
+	private ghostPlacement(drag: TPartDrag): { x: number; y: number; box: TBox } | null {
+		const scene = this.scene;
+		const stage = this.dom.stage;
+		if (scene == null || stage == null) {
+			return null;
+		}
+		const rect = stage.getBoundingClientRect();
+		const world = screenToWorld(this.$camera.value, { x: drag.x - rect.left, y: drag.y - rect.top });
+		const shape = partShape(drag.definition);
+		const scale = shape.isTrueScale ? 1 : 1 / scene.zoom;
+		const width = shape.width * scale;
+		const height = shape.height * scale;
+		const x = Math.round((world.x - width / 2) / GRID) * GRID;
+		const y = Math.round((world.y - height / 2) / GRID) * GRID;
+		return { x, y, box: { x, y, width, height } };
+	}
+
+	private updateDropGhost(drag: TPartDrag): void {
+		const scene = this.scene;
+		const spot = this.ghostPlacement(drag);
+		if (scene == null || spot == null) {
+			return;
+		}
+		if (drag.payload.type === 'catalog-part' && this.$dropGhost.value == null) {
+			const part = { definition: drag.definition, origin: { packId: drag.payload.pack.manifest.id, version: drag.payload.pack.manifest.version } };
+			const key = artKey({ ...part, extraQuantity: 0, purchase: { status: 'needed', pricePaid: null } });
+			const source = findArtSource(part, this.project.$catalog.value);
+			if (key != null && source != null) {
+				this.art.ensure(key, source);
+				this.art.update(this.$zoom.value, new Set([key]));
+			}
+		}
+		const splice = findSplice(scene, drag.definition, spot.box, new Set());
+		this.previewSplice(splice, spot.box);
+		this.$dropGhost.set({ definition: drag.definition, x: splice?.x ?? spot.x, y: splice?.y ?? spot.y, splice });
+		this.$frameTarget.set(frameAt(scene, { x: spot.box.x + spot.box.width / 2, y: spot.box.y + spot.box.height / 2 }));
+	}
+
+	/** Opens a gap in the wire where a part would land */
+	previewSplice(splice: TSplice | null, box?: TBox): void {
+		const scene = this.scene;
+		const previous = this.$splice.value;
+		if (previous != null && scene != null && previous.runId !== splice?.runId) {
+			const run = scene.runById.get(previous.runId);
+			if (run != null) {
+				this.dom.setRoute(run, run.route);
+			}
+		}
+		this.$splice.set(splice);
+		if (splice != null && box != null && scene != null) {
+			const run = scene.runById.get(splice.runId);
+			if (run != null) {
+				this.dom.setRoutePath(run.id, gappedPath(run.route, splice, box));
+			}
+		}
+	}
+
+	private dropPart(drag: TPartDrag): void {
+		const scene = this.scene;
+		const spot = this.ghostPlacement(drag);
+		const ghost = this.$dropGhost.value;
+		this.$dropGhost.set(null);
+		this.$frameTarget.set(null);
+		if (scene == null || spot == null) {
+			this.$splice.set(null);
+			return;
+		}
+		const splice = ghost?.splice ?? null;
+		this.$splice.set(null);
+		const { payload, definition } = drag;
+		const partId = payload.type === 'list-part' ? payload.partId : definition.id;
+		const id = newId('placement');
+		const x = splice?.x ?? spot.x;
+		const y = splice?.y ?? spot.y;
+		const frameId = frameAt(scene, { x: spot.box.x + spot.box.width / 2, y: spot.box.y + spot.box.height / 2 });
+		const commands: { name: string; input: unknown }[] = [];
+		if (payload.type === 'catalog-part' && scene.project.parts[partId] == null) {
+			commands.push({ name: 'part.add', input: { id: partId, definition: pinnedDefinition(payload.pack, definition), origin: originOf(payload.pack) } });
+		}
+		commands.push({ name: 'placement.add', input: { id, canvasId: scene.canvasId, partId, x, y, frameId } });
+		if (splice != null) {
+			const placement: TCore.Placement = { canvasId: scene.canvasId, partId, x, y, rotation: 0, frameId, groupId: null, label: null };
+			commands.push(...spliceCommands(scene, splice, id, placement, definition));
+		}
+		const [isDropOk] = this.project.runAll(commands);
+		if (isDropOk) {
+			this.select([{ kind: 'placement', id }]);
+			this.$landed.set(id);
+		} else if (splice != null) {
+			const run = scene.runById.get(splice.runId);
+			if (run != null) {
+				this.dom.setRoute(run, run.route);
+			}
+		}
+	}
+
+	/** The placement that just landed, which settles once */
+	readonly $landed = createState<string | null>(null);
+
+	// MARK: - Edge panning
+
+	/** While dragging near the stage's edge, the canvas slides so the drag can go on */
+	startEdgePan(): void {
+		if (this.edgePanFrame != null) {
+			return;
+		}
+		const step = (): void => {
+			const pointer = this.lastPointer;
+			if (this.gesture == null || pointer == null) {
+				this.edgePanFrame = null;
+				return;
+			}
+			const { width, height } = this.$viewport.value;
+			const zone = 28;
+			const speed = (distance: number): number => (distance < zone ? (Math.min(zone - distance, zone) / zone) * 14 : 0);
+			const dx = speed(pointer.screen.x - 18) - speed(width - pointer.screen.x);
+			const dy = speed(pointer.screen.y - 18) - speed(height - pointer.screen.y);
+			if ((dx !== 0 || dy !== 0) && this.$gesture.value !== 'pan') {
+				this.panBy(dx, dy);
+			}
+			this.edgePanFrame = requestAnimationFrame(step);
+		};
+		this.edgePanFrame = requestAnimationFrame(step);
 	}
 }
 
-export function cameraTransform(camera: TCamera): string {
-	return `translate(${camera.x} ${camera.y}) scale(${camera.zoom})`;
+function gappedPath(route: TPoint[], splice: TSplice, box: TBox): string {
+	const before = [...route.slice(0, splice.segment + 1), clampOut(splice.cut, route[splice.segment] as TPoint, box)];
+	const after = [clampOut(splice.cut, route[splice.segment + 1] as TPoint, box), ...route.slice(splice.segment + 1)];
+	return `${routePath(before)}${routePath(after)}`;
+}
+
+/** The point on the box's edge between the cut and where the wire comes from */
+function clampOut(cut: TPoint, toward: TPoint, box: TBox): TPoint {
+	const margin = 4;
+	if (toward.x < cut.x) {
+		return { x: box.x - margin, y: cut.y };
+	}
+	if (toward.x > cut.x) {
+		return { x: box.x + box.width + margin, y: cut.y };
+	}
+	if (toward.y < cut.y) {
+		return { x: cut.x, y: box.y - margin };
+	}
+	return { x: cut.x, y: box.y + box.height + margin };
+}
+
+let audioContext: AudioContext | null = null;
+
+function playSoftTick(): void {
+	audioContext ??= new AudioContext();
+	const context = audioContext;
+	const oscillator = context.createOscillator();
+	const gain = context.createGain();
+	oscillator.frequency.value = 1800;
+	gain.gain.setValueAtTime(0.04, context.currentTime);
+	gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.05);
+	oscillator.connect(gain).connect(context.destination);
+	oscillator.start();
+	oscillator.stop(context.currentTime + 0.05);
 }

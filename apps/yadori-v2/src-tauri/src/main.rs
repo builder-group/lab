@@ -15,8 +15,14 @@ fn main() {
             return;
         }
         Some("check") => yadori_v2_lib::cli::check(&args[1..]),
+        Some("suggest") => yadori_v2_lib::cli::suggest(&args[1..]),
+        Some("simulate") => yadori_v2_lib::cli::simulate(&args[1..]),
+        Some("materials") => yadori_v2_lib::cli::materials(&args[1..]),
         Some("pack") => yadori_v2_lib::cli::pack(&args[1..]),
+        Some("part") => yadori_v2_lib::cli::part(&args[1..]),
         Some("mcp") => yadori_v2_lib::cli::mcp(),
+        Some("--help" | "-h" | "help") => yadori_v2_lib::cli::help(),
+        Some("--version" | "-V") => yadori_v2_lib::cli::version(),
         Some(_) => yadori_v2_lib::cli::usage(),
     };
     std::process::exit(code);

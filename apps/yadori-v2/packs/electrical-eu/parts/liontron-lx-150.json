@@ -1,0 +1,167 @@
+{
+	"id": "electrical-eu/liontron-lx-150",
+	"name": "Liontron LX 12.8V/150Ah",
+	"brand": "Liontron",
+	"model": "LiFePO4 Smart BMS LX 12.8V 150Ah, LISMART12150LX",
+	"category": "battery",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://greenakku.de/media/58/cf/a7/1748797671/LISMART12150LX.pdf"
+		}
+	],
+	"unit": "piece",
+	"body": null,
+	"art": "art/liontron-lx-150.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "b-pos",
+			"name": "B+",
+			"kind": "dc-power",
+			"x": 52,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "LT-150"
+				},
+				"positionBasis": {
+					"value": "top, left side per the datasheet's pole arrangement; offset 18 mm in the datasheet sketch, axis not confirmed",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "LT-150"
+				}
+			}
+		},
+		{
+			"id": "b-neg",
+			"name": "B-",
+			"kind": "dc-power",
+			"x": 296,
+			"y": 3,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "LT-150"
+				},
+				"positionBasis": {
+					"value": "top; position unknown",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"connection": {
+					"value": "stud M8",
+					"unit": null,
+					"source": "LT-150"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "battery",
+			"facts": {
+				"specs": {
+					"value": "12.8 V, 150 Ah, 1920 Wh. Working range 11.0-14.6 V. Charge max 150 A, recommended max 75 A. Continuous discharge 150 A; peak 200 A per flyer. Charge end 14.2-14.6 V. Charge -5 to +65 C, discharge -25 to +65 C. IP65. Integrated BMS. Parallel allowed, series not allowed",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"weight": {
+					"value": "19.35 kg per datasheet; 19.9 kg per flyer",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"note": {
+					"value": "The two sizes must not be merged. The flyer presents this size as an under-seat battery",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"wireless": {
+					"value": "Bluetooth 4.0",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"nominalVoltage": {
+					"value": 12.8,
+					"unit": "V",
+					"source": "LT-150"
+				},
+				"capacity": {
+					"value": 150,
+					"unit": "Ah",
+					"source": "LT-150"
+				},
+				"sizeDatasheet": {
+					"value": "348 x 170 x 261 mm",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"sizeFlyer": {
+					"value": "351 x 280 x 186 mm",
+					"unit": null,
+					"source": "LT-OV"
+				},
+				"chemistry": {
+					"value": "lfp",
+					"unit": null,
+					"source": "LT-150"
+				},
+				"lowVoltage": {
+					"value": 11,
+					"unit": "V",
+					"source": "LT-150"
+				},
+				"maxDischargeCurrent": {
+					"value": 150,
+					"unit": "A",
+					"source": "LT-150"
+				},
+				"maxChargeCurrent": {
+					"value": 150,
+					"unit": "A",
+					"source": "LT-150"
+				},
+				"maxSeries": {
+					"value": 1,
+					"unit": null,
+					"source": "LT-150"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"LT-150": {
+			"title": "Datenblatt LiFePO4 Smart BMS 12,8V 150Ah, manufacturer PDF on a reseller's server, Liontron GmbH & Co. KG, hosted by greenakku.de",
+			"link": "https://greenakku.de/media/58/cf/a7/1748797671/LISMART12150LX.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"LT-OV": {
+			"title": "Uebersicht LX Smart Serie 12V 2025 DE, manufacturer flyer on a reseller's server, Liontron, hosted by batterie24.de, 2025",
+			"link": "https://batterie24.de/media/5f/22/b2/1752042885/23231_Uebersicht_LX_Smart_Serie_12V_2025_DE.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

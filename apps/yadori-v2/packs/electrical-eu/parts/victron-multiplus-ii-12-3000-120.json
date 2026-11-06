@@ -1,0 +1,651 @@
+{
+	"id": "electrical-eu/victron-multiplus-ii-12-3000-120",
+	"name": "Victron MultiPlus-II 12/3000/120-32",
+	"brand": "Victron Energy",
+	"model": "MultiPlus-II 12/3000/120-32 230V, PMP122305010",
+	"category": "inverter-charger",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/inverters-chargers/multiplus-ii"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 275.4,
+			"unit": "mm",
+			"source": "V-MP2-DD"
+		},
+		"height": {
+			"value": 545.9,
+			"unit": "mm",
+			"source": "V-MP2-DD"
+		},
+		"depth": {
+			"value": 147.2,
+			"unit": "mm",
+			"source": "V-MP2-DD"
+		}
+	},
+	"art": "art/multiplus-ii-12-3000-120.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/MultiPlus-II_nw.png",
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 59.21099999999999,
+			"y": 507.599656,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom face, H in the manual's connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "stud M8, 12 Nm",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 95.01299999999999,
+			"y": 507.599656,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom face, I in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "stud M8, 12 Nm",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-in-l",
+			"name": "AC-in L",
+			"kind": "ac-power",
+			"x": 208.8285,
+			"y": 501.9244796,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom, C in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-in-n",
+			"name": "AC-in N",
+			"kind": "ac-power",
+			"x": 214.8285,
+			"y": 501.9244796,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom, C in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-1-l",
+			"name": "AC-out-1 L",
+			"kind": "ac-power",
+			"x": 141.8145,
+			"y": 501.9244796,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom, A in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-1-n",
+			"name": "AC-out-1 N",
+			"kind": "ac-power",
+			"x": 147.8145,
+			"y": 501.9244796,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom, A in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L, up to 13 mm2",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-2-l",
+			"name": "AC-out-2 L",
+			"kind": "ac-power",
+			"x": 175.32150000000001,
+			"y": 501.9244796,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom, B in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "ac-out-2-n",
+			"name": "AC-out-2 N",
+			"kind": "ac-power",
+			"x": 181.32150000000001,
+			"y": 501.9244796,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "bottom, B in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "screw terminals N, PE, L",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "chassis-earth",
+			"x": 40.425,
+			"y": 489.4838,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "F in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "stud M6",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "starter",
+			"name": "Starter",
+			"kind": "dc-power",
+			"x": 182.50987500000002,
+			"y": 521.159812,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "G in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "trickle-charge terminal",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"side": {
+					"value": "starter",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "vebus",
+			"name": "VE.Bus",
+			"kind": "ve-bus",
+			"x": 133.561,
+			"y": 521.159812,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "L in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "2 x RJ45",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "remote",
+			"name": "Remote",
+			"kind": "signal-wire",
+			"x": 199.263375,
+			"y": 521.159812,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "K in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "terminal; short to switch on",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "current-sensor",
+			"name": "Current sensor",
+			"kind": "signal-wire",
+			"x": 211.82850000000002,
+			"y": 521.159812,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "M in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "INT, COM, EXT terminals",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		},
+		{
+			"id": "alarm",
+			"name": "Alarm",
+			"kind": "signal-wire",
+			"x": 224.39362500000001,
+			"y": 521.159812,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"positionBasis": {
+					"value": "D in the connection overview",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"connection": {
+					"value": "NO, NC, COM terminals",
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"specs": {
+					"value": "12 V, 9.5-17 V DC. 3000 VA, 2400 W at 25 C, 2200 W at 40 C, 1700 W at 65 C, peak 5500 W. Transfer switch and AC input 32 A. Charge 120 A. Zero load 13 W, AES 9 W, Search 3 W. IP22",
+					"unit": null,
+					"source": "V-MP2-DS"
+				},
+				"minimumCable": {
+					"value": "2 x 50 mm2 at 0-5 m; 2 x 70 mm2 at 5-10 m; 90 C copper. Battery 400-1200 Ah",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"protection": {
+					"value": "DC fuse 400 A. AC input breaker 32 A",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"mounting": {
+					"value": "Wall. 4 x 6 mm rear holes, 175 x 445 mm; top bracket 3 x 6.2 mm, 87.5 mm spacing",
+					"unit": null,
+					"source": "V-MP2-DD"
+				},
+				"weight": {
+					"value": "20 kg",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"note": {
+					"value": "The 24 V and 48 V versions of the same family are smaller at 499 x 268 x 141 mm, so size belongs to the voltage variant",
+					"unit": null,
+					"source": "V-MP2-M"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"continuousPower": {
+					"value": 2400,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"chargeCurrent": {
+					"value": 120,
+					"unit": "A",
+					"source": "V-MP2-DS"
+				},
+				"acVoltage": {
+					"value": 230,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"inputVoltageMin": {
+					"value": 9.5,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-MP2-DS"
+				},
+				"continuousApparentPower": {
+					"value": 3000,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"peakPower": {
+					"value": 5500,
+					"unit": "W",
+					"source": "V-MP2-DS"
+				},
+				"minBatteryCapacity": {
+					"value": 400,
+					"unit": "Ah",
+					"source": "V-MP2-M"
+				},
+				"recommendedFuse": {
+					"value": 400,
+					"unit": "A",
+					"source": "V-MP2-M"
+				},
+				"maxAcInputProtection": {
+					"value": 32,
+					"unit": "A",
+					"source": "V-MP2-M"
+				},
+				"requiredCableTemperature": {
+					"value": 90,
+					"unit": "degC",
+					"source": "V-MP2-M"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 5,
+							"area": 50,
+							"parallel": 2
+						},
+						{
+							"maxLength": 10,
+							"area": 70,
+							"parallel": 2
+						}
+					],
+					"unit": null,
+					"source": "V-MP2-M"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 1129.85,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 1129.85,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-MP2-DD": {
+			"title": "Dimension drawing MultiPlus-II 12/3000/120-32 230V, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II-12V-3000VA-230Vac.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-MP2-DS": {
+			"title": "MultiPlus-II inverter/charger datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-II-inverter-charger-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-MP2-M": {
+			"title": "MultiPlus-II 230V manual, Victron Energy, Rev 14, 07/2026",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

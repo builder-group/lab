@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Hose clamps on connections, and whether potable and non-potable lines are marked apart",
 		"standard": "Truma manuals, TrinkwV section 13",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "fittings"
 	},
 	"wording": {
 		"title": "Hose clamps on connections, and whether potable and non-potable lines are marked apart",

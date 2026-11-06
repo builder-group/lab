@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 44">
+	<defs>
+		<linearGradient id="uniquick-tank-fitting-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#233C8A"/><stop offset="0.2" stop-color="#5A78D2"/><stop offset="0.45" stop-color="#2F4FB0"/><stop offset="1" stop-color="#1D2F70"/></linearGradient>
+		<linearGradient id="uniquick-tank-fitting-g2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B8923E"/><stop offset="0.05" stop-color="#D9B45B"/><stop offset="0.2" stop-color="#EBCE85"/><stop offset="0.31" stop-color="#D9B45B"/><stop offset="0.32" stop-color="#B8923E"/><stop offset="0.34" stop-color="#EBCE85"/><stop offset="0.66" stop-color="#D9B45B"/><stop offset="0.68" stop-color="#94722C"/><stop offset="0.7" stop-color="#B8923E"/><stop offset="1" stop-color="#94722C"/></linearGradient>
+	</defs>
+	<g id="body">
+		<rect x="0" y="15" width="45.6" height="14" rx="1" fill="url(#uniquick-tank-fitting-g1)"/>
+		<rect x="72" y="15" width="48" height="14" rx="1" fill="url(#uniquick-tank-fitting-g1)"/>
+		<rect x="43.2" y="11" width="28.8" height="22" rx="1" fill="url(#uniquick-tank-fitting-g1)"/>
+		<rect x="48" y="11" width="1" height="22" fill="#1D2F70" opacity="0.8"/>
+		<rect x="52.8" y="11" width="1" height="22" fill="#1D2F70" opacity="0.8"/>
+		<rect x="57.6" y="11" width="1" height="22" fill="#1D2F70" opacity="0.8"/>
+	</g>
+	<g id="nut">
+		<path d="M60 5.2L61.2 4H69.6L70.8 5.2V38.8L69.6 40H61.2L60 38.8Z" fill="url(#uniquick-tank-fitting-g2)"/>
+		<rect x="59.85" y="5.2" width="0.4" height="33.6" fill="#94722C" opacity="0.7"/>
+		<rect x="70.55" y="5.2" width="0.4" height="33.6" fill="#94722C" opacity="0.7"/>
+		<rect x="70.8" y="1" width="4.2" height="42" rx="1.2" fill="#2F2F2D"/>
+		<rect x="71.4" y="2" width="1.4" height="40" rx="0.7" fill="#62625E"/>
+	</g>
+	<g id="detail">
+		<ellipse cx="1.2" cy="22" rx="1" ry="3.6" fill="#1D2F70"/>
+		<ellipse cx="118.8" cy="22" rx="1" ry="3.6" fill="#1D2F70"/>
+		<rect x="2" y="16.6" width="40.8" height="0.8" fill="#FFFFFF" opacity="0.3"/>
+		<rect x="76.8" y="16.6" width="40.8" height="0.8" fill="#FFFFFF" opacity="0.3"/>
+	</g>
+</svg>

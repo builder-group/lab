@@ -57,6 +57,16 @@ describe('applyCommand function', () => {
 		expect(error.issues?.map((issue) => issue.path)).toContain('x');
 	});
 
+	it('should state a fact on a part in this project and take it back', () => {
+		const pack = samplePack();
+		const definition = { ...partOf(pack, 'core-sample/cable'), behaviours: [{ type: 'fuse', facts: { rating: null } }] };
+		const stated = edit(emptyProject(), ['part.add', { id: 'fuse', definition }], ['part.setFact', { id: 'fuse', behaviour: 'fuse', name: 'rating', value: 15, unit: 'A' }]);
+		expect(stated.parts['fuse']?.definition.behaviours?.[0]?.facts?.['rating']).toEqual({ value: 15, unit: 'A', source: null });
+		const cleared = edit(stated, ['part.setFact', { id: 'fuse', behaviour: 'fuse', name: 'rating', value: null }]);
+		expect(cleared.parts['fuse']?.definition.behaviours?.[0]?.facts?.['rating']).toBeNull();
+		expect(failure(stated, 'part.setFact', { id: 'fuse', behaviour: 'pump', name: 'rating', value: 1 }).code).toBe('not-found');
+	});
+
 	it('should give broken references a named error and change nothing', () => {
 		const project = emptyProject();
 		expect(failure(project, 'placement.add', { id: 'p', canvasId: CANVAS, partId: 'ghost', x: 0, y: 0 }).code).toBe('not-found');
@@ -164,32 +174,28 @@ describe('canvases', () => {
 });
 
 describe('runs and lengths', () => {
-	const realFrame = { id: 'bay', canvasId: CANVAS, name: 'Bay', x: -10, y: -10, width: 5000, height: 1000, isRealSize: true };
 	const route = [
 		{ x: 0, y: 0 },
 		{ x: 3000, y: 0 }
 	];
 
-	it('should start undecided, with the length drawn inside a real-size frame', () => {
-		const project = edit(projectWithBatteries(), ['frame.add', realFrame], ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+	it('should start undecided, with the length drawn as an estimate at once', () => {
+		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
 		expect(project.runs['r']?.materialId).toBeNull();
 		expect(project.runs['r']?.length).toEqual({ metres: 3, status: 'drawn' });
 	});
 
-	it('should leave the length unknown outside a real-size frame', () => {
-		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
-		expect(project.runs['r']?.length.metres).toBeNull();
+	it('should leave the length unknown with no route to measure', () => {
+		const project = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, conductors: [POSITIVES] }]);
+		expect(project.runs['r']?.length).toEqual({ metres: null, status: 'drawn' });
 	});
 
-	it('should follow the frame while drawn and keep a confirmed length', () => {
-		const drawn = edit(projectWithBatteries(), ['frame.add', realFrame], ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
-		const notReal = edit(drawn, ['frame.update', { id: 'bay', isRealSize: false }]);
-		expect(notReal.runs['r']?.length.metres).toBeNull();
-
-		const confirmed = edit(drawn, ['run.confirmLength', { id: 'r', metres: 4.2 }], ['frame.remove', { id: 'bay' }]);
+	it('should keep a confirmed length when the route changes, and go back to the drawn one', () => {
+		const drawn = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		const confirmed = edit(drawn, ['run.confirmLength', { id: 'r', metres: 4.2 }], ['run.setRoute', { id: 'r', route: [{ x: 0, y: 0 }, { x: 1000, y: 0 }] }]);
 		expect(confirmed.runs['r']?.length).toEqual({ metres: 4.2, status: 'confirmed' });
 		const back = edit(confirmed, ['run.unconfirmLength', { id: 'r' }]);
-		expect(back.runs['r']?.length).toEqual({ metres: null, status: 'drawn' });
+		expect(back.runs['r']?.length).toEqual({ metres: 1, status: 'drawn' });
 	});
 
 	it('should accept only a material as a run material', () => {
@@ -315,5 +321,35 @@ describe('a domain the code has never heard of', () => {
 		const severityOf = (ruleId: string) => analysis?.findings.find((finding) => finding.ruleId === ruleId)?.severity;
 		expect(severityOf('can-bus-test.compatibility')).toBe('warning');
 		expect(severityOf('core.domain-not-analysed')).toBe('not-verified');
+	});
+
+	describe('part.edit command', () => {
+		it('should change only the fields given, keeping an unset one', () => {
+			const project = edit(projectWithBatteries(), ['part.edit', { id: 'battery', name: 'House battery', category: 'power' }]);
+			const { definition } = project.parts['battery'] as TCore.ProjectPart;
+			expect(definition.name).toBe('House battery');
+			expect(definition.category).toBe('power');
+			expect(definition.brand).toBeNull();
+		});
+
+		it('should clear a price with null and refuse a bad one', () => {
+			const project = edit(projectWithBatteries(), ['part.edit', { id: 'battery', price: null }]);
+			expect(project.parts['battery']?.definition.price).toBeNull();
+			expect(failure(project, 'part.edit', { id: 'battery', price: { amount: -1, currency: 'EUR', date: null, link: null } }).code).toBe('invalid-input');
+		});
+
+		it('should refuse a size that leaves a port outside the body', () => {
+			const fact = (value: number) => ({ value, unit: 'mm', source: null });
+			expect(failure(projectWithBatteries(), 'part.edit', { id: 'battery', body: { width: fact(1), height: fact(1), depth: null } }).code).toBe('invalid-input');
+		});
+	});
+
+	describe('placement.add command', () => {
+		it('should take from what the list still wants, so quantity does not grow', () => {
+			const project = edit(projectWithBatteries(), ['part.setExtraQuantity', { id: 'battery', extraQuantity: 2 }], ['placement.add', { id: 'c', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 }]);
+			expect(project.parts['battery']?.extraQuantity).toBe(1);
+			const next = edit(project, ['placement.add', { id: 'd', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 }], ['placement.add', { id: 'e', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 }]);
+			expect(next.parts['battery']?.extraQuantity).toBe(0);
+		});
 	});
 });

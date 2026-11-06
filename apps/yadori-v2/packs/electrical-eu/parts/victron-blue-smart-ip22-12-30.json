@@ -1,0 +1,301 @@
+{
+	"id": "electrical-eu/victron-blue-smart-ip22-12-30",
+	"name": "Victron Blue Smart IP22 12/30",
+	"brand": "Victron Energy",
+	"model": "Blue Smart IP22 Charger 12/30(1) 230V CEE 7/7, BPC123047002",
+	"category": "charger",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Blue-Smart-IP22-Charger-230-VAC-EN.pdf"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.victronenergy.com/chargers/blue-smart-ip22-charger"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 110.4,
+			"unit": "mm",
+			"source": "V-IP22-DD"
+		},
+		"height": {
+			"value": 235.9,
+			"unit": "mm",
+			"source": "V-IP22-DD"
+		},
+		"depth": {
+			"value": 65,
+			"unit": "mm",
+			"source": "V-IP22-DD"
+		}
+	},
+	"art": "art/blue-smart-ip22.svg",
+	"image": null,
+	"referenceImage": "https://www.victronenergy.com/upload/products/362_287_20200706153156.png",
+	"ports": [
+		{
+			"id": "dc-pos",
+			"name": "DC+",
+			"kind": "dc-power",
+			"x": 36.432,
+			"y": 208.874,
+			"facts": {
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"positionBasis": {
+					"value": "end face, terminal cover; exact offset not dimensioned",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2, 2.4 Nm",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-IP22-DS"
+				}
+			}
+		},
+		{
+			"id": "dc-neg",
+			"name": "DC-",
+			"kind": "dc-power",
+			"x": 73.968,
+			"y": 208.874,
+			"facts": {
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"positionBasis": {
+					"value": "same end",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"connection": {
+					"value": "screw terminal up to 16 mm2, 2.4 Nm",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "dc",
+					"unit": null,
+					"source": "V-IP22-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-in-l",
+			"name": "AC-in L",
+			"kind": "ac-power",
+			"x": 52.2,
+			"y": 233.9,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"positionBasis": {
+					"value": "end face",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"connection": {
+					"value": "flying cable 1.5 m with CEE 7/7 plug",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-IP22-DS"
+				}
+			}
+		},
+		{
+			"id": "ac-in-n",
+			"name": "AC-in N",
+			"kind": "ac-power",
+			"x": 58.2,
+			"y": 233.9,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"positionBasis": {
+					"value": "end face",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"connection": {
+					"value": "flying cable 1.5 m with CEE 7/7 plug",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"pole": {
+					"value": "N",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "V-IP22-DS"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "inverter-charger",
+			"facts": {
+				"specs": {
+					"value": "12 V, 30 A; 15 A in night or low mode. 180-265 V AC, 45-65 Hz. Absorption 14.4 V, Li-ion 14.2 V; float 13.8 V, Li-ion 13.5 V. Efficiency 93 %. No load 0.5 W. IP22. -40 to +60 C, full output up to 40 C",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"minimumCable": {
+					"value": "10 mm2 under 1.5 m; 10 mm2 at 1.5-3 m; 16 mm2 at 3-4.5 m; 4.5-6 m not recommended. Terminal up to 16 mm2",
+					"unit": null,
+					"source": "V-IP22-M"
+				},
+				"protection": {
+					"value": "Inline fuse or breaker near the battery, suitably rated; value not found in the sections read",
+					"unit": null,
+					"source": "V-IP22-M"
+				},
+				"mounting": {
+					"value": "Wall or surface. 4 x 5.5 mm holes, 78.2 x 226.8 mm",
+					"unit": null,
+					"source": "V-IP22-DD"
+				},
+				"weight": {
+					"value": "1.3 kg",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"wireless": {
+					"value": "built in",
+					"unit": null,
+					"source": "V-IP22-DS"
+				},
+				"nominalVoltage": {
+					"value": 12,
+					"unit": "V",
+					"source": "V-IP22-DS"
+				},
+				"chargeCurrent": {
+					"value": 30,
+					"unit": "A",
+					"source": "V-IP22-DS"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-IP22-DS"
+				},
+				"efficiency": {
+					"value": 93,
+					"unit": "%",
+					"source": "V-IP22-DS"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 1.5,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 3,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 4.5,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-IP22-M"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 178.02,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": null
+	},
+	"priceHistory": [
+		{
+			"amount": 178.02,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Offgridtec",
+			"link": null,
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"V-IP22-DD": {
+			"title": "Dimension drawing Blue Smart IP22, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/DimensionDrawing-BSC-IP22.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-IP22-DS": {
+			"title": "Blue Smart IP22 Charger 230 VAC datasheet, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Blue-Smart-IP22-Charger-230-VAC-EN.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"V-IP22-M": {
+			"title": "Blue Smart IP22 Charger 230V manual, Victron Energy",
+			"link": "https://www.victronenergy.com/upload/documents/Blue_Smart_IP22_Charger_230V_manual/181363-Blue_Smart_Charger-pdf-en.pdf",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

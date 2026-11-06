@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 202 125">
+	<defs>
+		<linearGradient id="diaphragm-pump-seaflo-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232324"/><stop offset="0.2" stop-color="#3A3B3D"/><stop offset="0.33" stop-color="#6A6B6E"/><stop offset="0.5" stop-color="#3A3B3D"/><stop offset="1" stop-color="#1E1E1F"/></linearGradient>
+		<linearGradient id="diaphragm-pump-seaflo-g2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2F2F2D"/><stop offset="0.1" stop-color="#4A4A47"/><stop offset="0.26" stop-color="#62625E"/><stop offset="0.34" stop-color="#62625E"/><stop offset="0.42" stop-color="#62625E"/><stop offset="0.56" stop-color="#4A4A47"/><stop offset="0.82" stop-color="#2F2F2D"/><stop offset="1" stop-color="#232322"/></linearGradient>
+	</defs>
+	<g id="feet">
+		<rect x="92.5" y="10" width="22.5" height="15" rx="2" fill="#232322"/>
+		<circle cx="103.75" cy="17.5" r="3" fill="#8F8F89"/>
+		<rect x="92.5" y="100" width="22.5" height="15" rx="2" fill="#232322"/>
+		<circle cx="103.75" cy="107.5" r="3" fill="#8F8F89"/>
+		<rect x="164.5" y="10" width="22.5" height="15" rx="2" fill="#232322"/>
+		<circle cx="175.75" cy="17.5" r="3" fill="#8F8F89"/>
+		<rect x="164.5" y="100" width="22.5" height="15" rx="2" fill="#232322"/>
+		<circle cx="175.75" cy="107.5" r="3" fill="#8F8F89"/>
+	</g>
+	<g id="motor">
+		<rect x="82.5" y="25" width="115.5" height="75" rx="3" fill="url(#diaphragm-pump-seaflo-g1)"/>
+		<rect x="190" y="32.5" width="12" height="60" rx="3" fill="#232324"/>
+		<rect x="90.5" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="99.18" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="107.86" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="116.55" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="125.23" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="133.91" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="142.59" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="151.27" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="159.95" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="168.64" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+		<rect x="177.32" y="25" width="2.2" height="75" fill="#161615" opacity="0.55"/>
+	</g>
+	<g id="ports">
+		<rect x="37.5" y="0" width="20" height="30" fill="url(#diaphragm-pump-seaflo-g2)"/>
+		<rect x="33.75" y="0" width="27.5" height="12.5" rx="1" fill="url(#diaphragm-pump-seaflo-g2)"/>
+		<line x1="35" y1="2" x2="60" y2="2.8" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="35" y1="5" x2="60" y2="5.8" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="35" y1="8" x2="60" y2="8.8" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<rect x="37.5" y="95" width="20" height="30" fill="url(#diaphragm-pump-seaflo-g2)"/>
+		<rect x="33.75" y="112.5" width="27.5" height="12.5" rx="1" fill="url(#diaphragm-pump-seaflo-g2)"/>
+		<line x1="35" y1="114.5" x2="60" y2="115.3" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="35" y1="117.5" x2="60" y2="118.3" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+		<line x1="35" y1="120.5" x2="60" y2="121.3" stroke="#232322" stroke-width="0.7" stroke-linecap="round"/>
+	</g>
+	<g id="head">
+		<circle cx="47.5" cy="62.5" r="42.5" fill="#232322"/>
+		<circle cx="47.5" cy="62.5" r="40" fill="#2F4A7E"/>
+		<circle cx="47.5" cy="62.5" r="27.5" fill="#4C6AA4"/>
+		<circle cx="47.5" cy="62.5" r="12.5" fill="#2F4A7E"/>
+		<circle cx="74.8" cy="82.34" r="3.75" fill="#232322"/>
+		<circle cx="74.8" cy="82.34" r="3.15" fill="#B4B4AE"/>
+		<line x1="72.9" y1="81" x2="76.71" y2="83.67" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<line x1="76.14" y1="80.43" x2="73.47" y2="84.24" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<circle cx="37.07" cy="94.6" r="3.75" fill="#232322"/>
+		<circle cx="37.07" cy="94.6" r="3.15" fill="#B4B4AE"/>
+		<line x1="35.17" y1="93.26" x2="38.98" y2="95.93" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<line x1="38.4" y1="92.69" x2="35.74" y2="96.5" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<circle cx="13.75" cy="62.5" r="3.75" fill="#232322"/>
+		<circle cx="13.75" cy="62.5" r="3.15" fill="#B4B4AE"/>
+		<line x1="11.85" y1="61.17" x2="15.65" y2="63.83" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<line x1="15.08" y1="60.6" x2="12.42" y2="64.4" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<circle cx="37.07" cy="30.4" r="3.75" fill="#232322"/>
+		<circle cx="37.07" cy="30.4" r="3.15" fill="#B4B4AE"/>
+		<line x1="35.17" y1="29.07" x2="38.98" y2="31.74" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<line x1="38.4" y1="28.5" x2="35.74" y2="32.31" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<circle cx="74.8" cy="42.66" r="3.75" fill="#232322"/>
+		<circle cx="74.8" cy="42.66" r="3.15" fill="#B4B4AE"/>
+		<line x1="72.9" y1="41.33" x2="76.71" y2="44" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+		<line x1="76.14" y1="40.76" x2="73.47" y2="44.57" stroke="#232322" stroke-width="0.98" stroke-linecap="round"/>
+	</g>
+	<g id="switch">
+		<rect x="0.5" y="47.5" width="12.5" height="30" rx="1.4" fill="#232322"/>
+		<circle cx="8.75" cy="62.5" r="4.5" fill="#B4B4AE"/>
+	</g>
+	<g id="leads">
+		<path d="M194 56.25C200 25 182 7.5 162 3" fill="none" stroke="#2F2F2D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+		<path d="M194 68.75C200 100 182 117.5 162 122" fill="none" stroke="#C8452F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+	</g>
+	<g id="detail">
+		<rect x="92.5" y="52.5" width="48.48" height="17.5" rx="1" fill="#E2E2DE"/>
+		<rect x="95.5" y="56.25" width="32.32" height="1.2" rx="0.6" fill="#62625E"/>
+		<rect x="95.5" y="58.85" width="20.2" height="1.2" rx="0.6" fill="#62625E"/>
+		<path d="M25 55A23.75 23.75 0 0 1 43.75 38.75" fill="none" stroke="#7A7B7E" stroke-width="1" stroke-linecap="round"/>
+	</g>
+</svg>

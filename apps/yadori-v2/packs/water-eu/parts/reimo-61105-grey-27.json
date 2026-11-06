@@ -1,0 +1,191 @@
+{
+	"id": "water-eu/reimo-61105-grey-27",
+	"name": "Reimo grey water tank T5/T6 27 l",
+	"brand": "Reimo",
+	"model": "Abwassertank T5/T6 driver side, 27 l, art. 61105",
+	"category": "tank",
+	"links": [
+		{
+			"title": "Datasheet",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13397/27-l-reimo-abwassertank-fahrerseite-fuer-vw-t5/t6"
+		},
+		{
+			"title": "Product page",
+			"url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13397/27-l-reimo-abwassertank-fahrerseite-fuer-vw-t5/t6"
+		}
+	],
+	"unit": "piece",
+	"body": {
+		"width": {
+			"value": 940,
+			"unit": "mm",
+			"source": "RM-61105"
+		},
+		"height": {
+			"value": 560,
+			"unit": "mm",
+			"source": "RM-61105"
+		},
+		"depth": {
+			"value": 74,
+			"unit": "mm",
+			"source": "RM-61105"
+		}
+	},
+	"art": "art/tank-reimo-grey-27.svg",
+	"image": null,
+	"referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/9f/1b/61105.jpg",
+	"ports": [
+		{
+			"id": "stub-10",
+			"name": "Stub 10",
+			"kind": "water",
+			"x": 840,
+			"y": 552,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"connection": {
+					"value": "hose barb for 10 mm hose",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"size": {
+					"value": 10,
+					"unit": "mm",
+					"source": "RM-61105"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61105"
+				}
+			}
+		},
+		{
+			"id": "stub-25",
+			"name": "Stub 25",
+			"kind": "water",
+			"x": 770,
+			"y": 552,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"connection": {
+					"value": "hose barb for 25 mm hose",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"family": {
+					"value": "barb",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"sizeBasis": {
+					"value": "outer-diameter",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"size": {
+					"value": 25,
+					"unit": "mm",
+					"source": "RM-61105"
+				},
+				"medium": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61105"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "tank",
+			"facts": {
+				"specs": {
+					"value": "27 l grey water",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"mounting": {
+					"value": "Inside, behind the driver's door; a cross member must be removed",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"weight": {
+					"value": "4.5 kg",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"note": {
+					"value": "Follows the body curve, so a flat box is only a rough stand-in",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"capacity": {
+					"value": 27,
+					"unit": "L",
+					"source": "RM-61105"
+				},
+				"contents": {
+					"value": "grey",
+					"unit": null,
+					"source": "RM-61105"
+				},
+				"fullLevelHeight": null
+			}
+		}
+	],
+	"material": null,
+	"price": {
+		"amount": 182.5,
+		"currency": "EUR",
+		"date": "2026-11-05",
+		"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13397/27-l-reimo-abwassertank-fahrerseite-fuer-vw-t5/t6"
+	},
+	"priceHistory": [
+		{
+			"amount": 182.5,
+			"currency": "EUR",
+			"date": "2026-11-05",
+			"seller": "Reimo",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13397/27-l-reimo-abwassertank-fahrerseite-fuer-vw-t5/t6",
+			"recordedBy": "research"
+		}
+	],
+	"sources": {
+		"RM-61105": {
+			"title": "Abwassertank T5/T6 27 l, art. 61105, Reimo shop (second-hand)",
+			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/13397/27-l-reimo-abwassertank-fahrerseite-fuer-vw-t5/t6",
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

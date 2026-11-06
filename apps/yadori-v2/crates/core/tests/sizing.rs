@@ -719,3 +719,12 @@ fn the_short_circuit_constant_reproduces_the_published_values() {
     close(adiabatic_k(70.0, 150.0), 109.0, 0.5);
     close(adiabatic_k(90.0, 150.0), 93.0, 0.5);
 }
+
+#[test]
+fn a_device_fuse_smaller_than_the_family_comes_keeps_the_family_and_says_so() {
+    let mut input = circuit(CircuitClass::General, 12.0, 6.8, 6.8, 1.0, Installation::FreeAir, 70.0, "mega-32");
+    input.device.fuse_max = Some(10.0);
+    let result = size_circuit(&input, &data());
+    assert_eq!(rating(&result), 40.0);
+    assert!(result.has_flag("device-fuse-not-in-family"));
+}

@@ -1,0 +1,332 @@
+{
+	"format": "yadori.project/1",
+	"parts": {
+		"battery": {
+			"definition": {
+				"id": "core-sample/battery",
+				"name": "Sample 12 V battery",
+				"brand": null,
+				"model": null,
+				"category": "storage",
+				"links": [],
+				"unit": "piece",
+				"body": {
+					"width": {
+						"value": 300,
+						"unit": "mm",
+						"source": "sample"
+					},
+					"height": {
+						"value": 200,
+						"unit": "mm",
+						"source": "sample"
+					},
+					"depth": null
+				},
+				"art": "art/battery.svg",
+				"image": null,
+				"referenceImage": null,
+				"ports": [
+					{
+						"id": "positive",
+						"name": "Positive",
+						"kind": "dc-positive",
+						"x": 250,
+						"y": 10,
+						"facts": {
+							"studSize": {
+								"value": "M8",
+								"unit": null,
+								"source": "sample"
+							}
+						}
+					},
+					{
+						"id": "negative",
+						"name": "Negative",
+						"kind": "dc-negative",
+						"x": 50,
+						"y": 10,
+						"facts": {
+							"studSize": null
+						}
+					}
+				],
+				"behaviours": [
+					{
+						"type": "battery",
+						"facts": {
+							"nominalVoltage": {
+								"value": 12,
+								"unit": "V",
+								"source": "sample"
+							},
+							"capacity": null
+						}
+					}
+				],
+				"material": null,
+				"price": {
+					"amount": 250,
+					"currency": "EUR",
+					"date": "2026-01-01",
+					"link": null
+				},
+				"priceHistory": [],
+				"sources": {
+					"sample": {
+						"title": "Illustrative sample data, not a real product",
+						"link": null,
+						"date": null,
+						"access": "public",
+						"reading": null,
+						"kind": null
+					}
+				},
+				"artSvg": null
+			},
+			"origin": {
+				"packId": "core-sample",
+				"version": "0.1.0"
+			},
+			"extraQuantity": 0,
+			"purchase": {
+				"status": "needed",
+				"pricePaid": null
+			}
+		},
+		"cable": {
+			"definition": {
+				"id": "core-sample/cable",
+				"name": "Sample cable",
+				"brand": null,
+				"model": null,
+				"category": "cable",
+				"links": [],
+				"unit": "piece",
+				"body": null,
+				"art": null,
+				"image": null,
+				"referenceImage": null,
+				"ports": [],
+				"behaviours": [],
+				"material": {
+					"kind": "cable",
+					"rollLengths": [
+						10
+					],
+					"facts": {
+						"crossSection": {
+							"value": 6,
+							"unit": "mm2",
+							"source": "sample"
+						}
+					}
+				},
+				"price": {
+					"amount": 30,
+					"currency": "EUR",
+					"date": "2026-01-01",
+					"link": null
+				},
+				"priceHistory": [],
+				"sources": {
+					"sample": {
+						"title": "Illustrative sample data, not a real product",
+						"link": null,
+						"date": null,
+						"access": "public",
+						"reading": null,
+						"kind": null
+					}
+				},
+				"artSvg": null
+			},
+			"origin": {
+				"packId": "core-sample",
+				"version": "0.1.0"
+			},
+			"extraQuantity": 0,
+			"purchase": {
+				"status": "needed",
+				"pricePaid": null
+			}
+		}
+	},
+	"canvases": [
+		{
+			"id": "canvas-1",
+			"name": "Connections",
+			"kind": "connections"
+		}
+	],
+	"placements": {
+		"battery-a": {
+			"canvasId": "canvas-1",
+			"partId": "battery",
+			"x": 0,
+			"y": 0,
+			"rotation": 0,
+			"frameId": "bay",
+			"groupId": null,
+			"label": "Starter"
+		},
+		"battery-b": {
+			"canvasId": "canvas-1",
+			"partId": "battery",
+			"x": 1000,
+			"y": 0,
+			"rotation": 0,
+			"frameId": "bay",
+			"groupId": null,
+			"label": "House"
+		},
+		"battery-c": {
+			"canvasId": "canvas-1",
+			"partId": "battery",
+			"x": 2000,
+			"y": 0,
+			"rotation": 0,
+			"frameId": "bay",
+			"groupId": null,
+			"label": "Spare"
+		}
+	},
+	"frames": {
+		"bay": {
+			"canvasId": "canvas-1",
+			"name": "Battery bay",
+			"x": -100,
+			"y": -100,
+			"width": 3000,
+			"height": 1000,
+			"isRealSize": true,
+			"groupId": null,
+			"parentId": null
+		}
+	},
+	"groups": {},
+	"runs": {
+		"positive-link": {
+			"canvasId": "canvas-1",
+			"materialId": "cable",
+			"route": [
+				{
+					"x": 250,
+					"y": 10
+				},
+				{
+					"x": 1250,
+					"y": 10
+				}
+			],
+			"length": {
+				"metres": 6,
+				"status": "confirmed"
+			},
+			"extraMetres": 0,
+			"conductors": [
+				{
+					"a": {
+						"placementId": "battery-a",
+						"portId": "positive"
+					},
+					"b": {
+						"placementId": "battery-b",
+						"portId": "positive"
+					}
+				}
+			],
+			"conditions": null
+		},
+		"negative-link": {
+			"canvasId": "canvas-1",
+			"materialId": "cable",
+			"route": [
+				{
+					"x": 50,
+					"y": 10
+				},
+				{
+					"x": 1050,
+					"y": 10
+				}
+			],
+			"length": {
+				"metres": 6,
+				"status": "confirmed"
+			},
+			"extraMetres": 0,
+			"conductors": [
+				{
+					"a": {
+						"placementId": "battery-a",
+						"portId": "negative"
+					},
+					"b": {
+						"placementId": "battery-b",
+						"portId": "negative"
+					}
+				}
+			],
+			"conditions": null
+		},
+		"spare-link": {
+			"canvasId": "canvas-1",
+			"materialId": "cable",
+			"route": [
+				{
+					"x": 1250,
+					"y": 10
+				},
+				{
+					"x": 2250,
+					"y": 10
+				}
+			],
+			"length": {
+				"metres": 6,
+				"status": "drawn"
+			},
+			"extraMetres": 0,
+			"conductors": [
+				{
+					"a": {
+						"placementId": "battery-b",
+						"portId": "positive"
+					},
+					"b": {
+						"placementId": "battery-c",
+						"portId": "positive"
+					}
+				}
+			],
+			"conditions": null
+		}
+	},
+	"joints": {
+		"wrong-joint": {
+			"a": {
+				"placementId": "battery-b",
+				"portId": "negative"
+			},
+			"b": {
+				"placementId": "battery-c",
+				"portId": "positive"
+			}
+		}
+	},
+	"notes": {
+		"note-1": {
+			"canvasId": "canvas-1",
+			"x": 0,
+			"y": -60,
+			"text": "Sample project"
+		}
+	},
+	"scenario": {
+		"on": [],
+		"open": []
+	},
+	"dismissed": []
+}

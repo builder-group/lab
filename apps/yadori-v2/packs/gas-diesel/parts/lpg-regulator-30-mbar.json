@@ -1,0 +1,91 @@
+{
+	"id": "gas-diesel/lpg-regulator-30-mbar",
+	"name": "LPG regulator 30 mbar",
+	"brand": null,
+	"model": null,
+	"category": "gas",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/lpg-regulator.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in",
+			"name": "Inlet",
+			"kind": "gas",
+			"x": 2,
+			"y": 41,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "pressure"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "pressure"
+				},
+				"flowDirection": {
+					"value": "in",
+					"unit": null,
+					"source": "pressure"
+				}
+			}
+		},
+		{
+			"id": "out",
+			"name": "Outlet",
+			"kind": "gas",
+			"x": 47,
+			"y": 88,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "pressure"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "pressure"
+				},
+				"flowDirection": {
+					"value": "out",
+					"unit": null,
+					"source": "pressure"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "gas-regulator",
+			"facts": {
+				"note": {
+					"value": "Fixed 30 mbar, to DIN EN 16129 in Germany. Have gas work inspected.",
+					"unit": null,
+					"source": "pressure"
+				},
+				"outletPressure": {
+					"value": 0.03,
+					"unit": "bar",
+					"source": "pressure"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"pressure": {
+			"title": "Vehicle LPG working pressure, older extract and Truma Combi manual, from the water and gas research (second-hand)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "public"
+		}
+	}
+}

@@ -14,7 +14,8 @@
 	"params": {
 		"what": "Which backflow device type each fluid category needs",
 		"standard": "EN 1717 section 5 and annex A (paid, not read)",
-		"domain": "water"
+		"domain": "water",
+		"guideId": "check-valves"
 	},
 	"wording": {
 		"title": "Which backflow device type each fluid category needs",
