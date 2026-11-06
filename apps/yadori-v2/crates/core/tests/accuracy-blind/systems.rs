@@ -16,12 +16,18 @@ pub fn blind_dir() -> PathBuf {
 }
 
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
-    let text = fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    return serde_json::from_str(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    let text =
+        fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    return serde_json::from_str(&text)
+        .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
 }
 
 pub fn load_cases() -> Vec<Case> {
-    let mut paths: Vec<PathBuf> = fs::read_dir(blind_dir().join("cases")).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.extension().is_some_and(|e| e == "json")).collect();
+    let mut paths: Vec<PathBuf> = fs::read_dir(blind_dir().join("cases"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|e| e == "json"))
+        .collect();
     paths.sort();
     let mut cases = Vec::new();
     for path in paths {
@@ -48,7 +54,9 @@ fn pack_files(dir: &Path, sub: &str) -> Vec<PackFile> {
 }
 
 pub fn load_pack(name: &str) -> Pack {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs").join(name);
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packs")
+        .join(name);
     let files = PackFiles {
         pack: fs::read_to_string(dir.join("pack.json")).unwrap(),
         port_kinds: fs::read_to_string(dir.join("port-kinds.json")).unwrap(),
@@ -100,12 +108,17 @@ fn conditions_for(run: &RunSpec) -> Value {
 }
 
 fn port_ref(spec: &str) -> Value {
-    let (placement, port) = spec.split_once('.').unwrap_or_else(|| panic!("`{spec}` should be placement.port"));
+    let (placement, port) = spec
+        .split_once('.')
+        .unwrap_or_else(|| panic!("`{spec}` should be placement.port"));
     return json!({ "placementId": placement, "portId": port });
 }
 
 fn project_part(id: &str, catalog: &Catalog) -> Result<Value, String> {
-    let (definition, origin) = catalog.parts.get(id).ok_or_else(|| format!("no catalog part `{id}`"))?;
+    let (definition, origin) = catalog
+        .parts
+        .get(id)
+        .ok_or_else(|| format!("no catalog part `{id}`"))?;
     return Ok(json!({
         "definition": definition,
         "origin": origin,
@@ -159,7 +172,10 @@ fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
 
     let mut joints = Map::new();
     for (index, [a, b]) in case.system.joints.iter().enumerate() {
-        joints.insert(format!("j{}", index + 1), json!({ "a": port_ref(a), "b": port_ref(b) }));
+        joints.insert(
+            format!("j{}", index + 1),
+            json!({ "a": port_ref(a), "b": port_ref(b) }),
+        );
     }
 
     return Ok(json!({
@@ -180,7 +196,10 @@ fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
 pub fn project(case: &Case, catalog: &Catalog) -> Result<Project, String> {
     let value = project_json(case, catalog)?;
     return yadori_core::parse_project(&value.to_string()).map_err(|issues| {
-        let lines: Vec<String> = issues.iter().map(|issue| format!("{}: {}", issue.path, issue.message)).collect();
+        let lines: Vec<String> = issues
+            .iter()
+            .map(|issue| format!("{}: {}", issue.path, issue.message))
+            .collect();
         return lines.join("; ");
     });
 }

@@ -9,8 +9,11 @@ mod judge;
 mod model;
 mod systems;
 
-use judge::{describe, failure_name, gives_value, identity, in_topic, judge, names_any, rank, severity_is_right, text, Failure, Outcome, ALL_FAILURES};
-use model::{Case, Flag, Quiet, Tolerate, Topics};
+use judge::{
+    describe, failure_name, gives_value, identity, in_topic, judge, names_any, rank,
+    severity_is_right, text, Failure, Outcome, ALL_FAILURES,
+};
+use model::{Case, Flag, Quiet, Tolerate, Topic, Topics};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,7 +22,13 @@ use std::fs;
 use systems::{blind_dir, load_cases, load_catalog, load_pack, project, read_json, Catalog, PACKS};
 use yadori_core::{analyze, Pack};
 
-const GROUPS: [&str; 5] = ["with", "without", "known-good", "adversarial", "missing-data"];
+const GROUPS: [&str; 5] = [
+    "with",
+    "without",
+    "known-good",
+    "adversarial",
+    "missing-data",
+];
 
 fn load_all() -> (Vec<Pack>, Catalog, Vec<Case>, Topics) {
     let packs: Vec<Pack> = PACKS.iter().map(|name| load_pack(name)).collect();
@@ -41,10 +50,16 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
         let Some((placement, port)) = spec.split_once('.') else {
             return false;
         };
-        let Some((definition, _)) = system.parts.get(placement).and_then(|part| catalog.parts.get(part)) else {
+        let Some((definition, _)) = system
+            .parts
+            .get(placement)
+            .and_then(|part| catalog.parts.get(part))
+        else {
             return false;
         };
-        return definition["ports"].as_array().is_some_and(|ports| ports.iter().any(|known| known["id"].as_str() == Some(port)));
+        return definition["ports"]
+            .as_array()
+            .is_some_and(|ports| ports.iter().any(|known| known["id"].as_str() == Some(port)));
     };
     let mut specs: Vec<&String> = Vec::new();
     for joint in &system.joints {
@@ -61,7 +76,11 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
             specs.extend(pair.iter());
         }
         if let Some(material) = &run.cable {
-            if !catalog.parts.get(material).is_some_and(|(definition, _)| !definition["material"].is_null()) {
+            if !catalog
+                .parts
+                .get(material)
+                .is_some_and(|(definition, _)| !definition["material"].is_null())
+            {
                 problems.push(format!("`{material}` isn't a catalog material"));
             }
         }
@@ -71,7 +90,8 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
             problems.push(format!("no port `{spec}`"));
         }
     }
-    let known_subject = |subject: &String| system.parts.contains_key(subject) || run_ids.contains(subject);
+    let known_subject =
+        |subject: &String| system.parts.contains_key(subject) || run_ids.contains(subject);
     for name in system.on.iter().chain(&system.open) {
         if !system.parts.contains_key(name) {
             problems.push(format!("scenario names `{name}`, not a placement"));
@@ -86,7 +106,10 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
             problems.push(format!("flag {} names no subject", flag.topic));
         }
         for subject in flag.on.iter().filter(|s| !known_subject(s)) {
-            problems.push(format!("flag {} names `{subject}`, not in the system", flag.topic));
+            problems.push(format!(
+                "flag {} names `{subject}`, not in the system",
+                flag.topic
+            ));
         }
         let words = flag.quote.split_whitespace().count();
         if words == 0 || words >= 15 {
@@ -104,7 +127,10 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
     }
     for quiet in e.quiet.iter().chain(&e.not_verified) {
         for subject in quiet.on.iter().filter(|s| !known_subject(s)) {
-            problems.push(format!("expectation on {} names `{subject}`, not in the system", quiet.topic));
+            problems.push(format!(
+                "expectation on {} names `{subject}`, not in the system",
+                quiet.topic
+            ));
         }
         if !topics.contains_key(&quiet.topic) {
             problems.push(format!("no topic `{}`", quiet.topic));
@@ -120,7 +146,10 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
     }
     for not_verified in &e.not_verified {
         if not_verified.on.is_empty() {
-            problems.push(format!("not verified on {} names no subject", not_verified.topic));
+            problems.push(format!(
+                "not verified on {} names no subject",
+                not_verified.topic
+            ));
         }
     }
     return problems;
@@ -143,36 +172,86 @@ fn the_cases_are_sound() {
         }
     }
     let count = |group: &str| cases.iter().filter(|c| c.group == group).count();
-    assert!(count("with") >= 35 && count("with") == count("without"), "pairs: {} with, {} without", count("with"), count("without"));
+    assert!(
+        count("with") >= 35 && count("with") == count("without"),
+        "pairs: {} with, {} without",
+        count("with"),
+        count("without")
+    );
     for case in cases.iter().filter(|c| c.group == "with") {
-        let pair = case.pair.as_deref().unwrap_or_else(|| panic!("{}: no pair", case.id));
-        let other = cases.iter().find(|c| c.group == "without" && c.pair.as_deref() == Some(pair)).unwrap_or_else(|| panic!("{pair}: no without"));
+        let pair = case
+            .pair
+            .as_deref()
+            .unwrap_or_else(|| panic!("{}: no pair", case.id));
+        let other = cases
+            .iter()
+            .find(|c| c.group == "without" && c.pair.as_deref() == Some(pair))
+            .unwrap_or_else(|| panic!("{pair}: no without"));
         for flag in &case.expected.flag {
             if !other.expected.quiet.iter().any(|q| q.topic == flag.topic) {
-                problems.push(format!("{pair}: `without` doesn't expect {} quiet", flag.topic));
+                problems.push(format!(
+                    "{pair}: `without` doesn't expect {} quiet",
+                    flag.topic
+                ));
             }
         }
     }
-    assert!(count("known-good") >= 10, "{} good systems", count("known-good"));
-    let large = cases.iter().filter(|c| c.group == "known-good" && c.system.parts.len() >= 12).count();
+    assert!(
+        count("known-good") >= 10,
+        "{} good systems",
+        count("known-good")
+    );
+    let large = cases
+        .iter()
+        .filter(|c| c.group == "known-good" && c.system.parts.len() >= 12)
+        .count();
     assert!(large >= 5, "{large} large good systems");
     for case in cases.iter().filter(|c| c.group == "known-good") {
         let parts = case.system.parts.len();
         assert!((5..=30).contains(&parts), "{}: {parts} parts", case.id);
     }
-    assert!(count("adversarial") >= 10, "{} adversarial", count("adversarial"));
-    assert!(count("missing-data") >= 8, "{} missing data", count("missing-data"));
+    assert!(
+        count("adversarial") >= 10,
+        "{} adversarial",
+        count("adversarial")
+    );
+    assert!(
+        count("missing-data") >= 8,
+        "{} missing data",
+        count("missing-data")
+    );
     let flags: Vec<&Flag> = cases.iter().flat_map(|c| &c.expected.flag).collect();
     let valued = flags.iter().filter(|f| f.value.is_some()).count();
-    assert!(valued * 100 >= flags.len() * 40, "{valued} of {} flags check a figure", flags.len());
-    assert!(problems.is_empty(), "{} problems:\n{}", problems.len(), problems.join("\n"));
+    assert!(
+        valued * 100 >= flags.len() * 40,
+        "{valued} of {} flags check a figure",
+        flags.len()
+    );
+    assert!(
+        problems.is_empty(),
+        "{} problems:\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
 }
 
 #[test]
 fn every_system_loads() {
     let (_, catalog, cases, _) = load_all();
-    let problems: Vec<String> = cases.iter().filter_map(|case| project(case, &catalog).err().map(|problem| format!("{}: {problem}", case.id))).collect();
-    assert!(problems.is_empty(), "{} systems don't load:\n{}", problems.len(), problems.join("\n"));
+    let problems: Vec<String> = cases
+        .iter()
+        .filter_map(|case| {
+            project(case, &catalog)
+                .err()
+                .map(|problem| format!("{}: {problem}", case.id))
+        })
+        .collect();
+    assert!(
+        problems.is_empty(),
+        "{} systems don't load:\n{}",
+        problems.len(),
+        problems.join("\n")
+    );
 }
 
 fn one_line(text: &str) -> String {
@@ -197,11 +276,22 @@ struct Scored {
     outcomes: Vec<Outcome>,
 }
 
-fn pair_shared(cases: &[Case], analyses: &BTreeMap<String, Value>) -> BTreeMap<String, BTreeSet<String>> {
+fn pair_shared(
+    cases: &[Case],
+    analyses: &BTreeMap<String, Value>,
+) -> BTreeMap<String, BTreeSet<String>> {
     let mut shared = BTreeMap::new();
     for case in cases.iter().filter(|c| c.group == "with") {
-        let other = cases.iter().find(|c| c.group == "without" && c.pair == case.pair).expect("a pair");
-        let set: BTreeSet<String> = analyses[&other.id]["findings"].as_array().into_iter().flatten().map(identity).collect();
+        let other = cases
+            .iter()
+            .find(|c| c.group == "without" && c.pair == case.pair)
+            .expect("a pair");
+        let set: BTreeSet<String> = analyses[&other.id]["findings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(identity)
+            .collect();
         shared.insert(case.id.clone(), set);
     }
     return shared;
@@ -210,7 +300,18 @@ fn pair_shared(cases: &[Case], analyses: &BTreeMap<String, Value>) -> BTreeMap<S
 fn score(cases: &[Case], topics: &Topics, analyses: &BTreeMap<String, Value>) -> Vec<Scored> {
     let shared = pair_shared(cases, analyses);
     let none = BTreeSet::new();
-    return cases.iter().map(|case| Scored { case: case.clone(), outcomes: judge(case, topics, &analyses[&case.id], shared.get(&case.id).unwrap_or(&none)) }).collect();
+    return cases
+        .iter()
+        .map(|case| Scored {
+            case: case.clone(),
+            outcomes: judge(
+                case,
+                topics,
+                &analyses[&case.id],
+                shared.get(&case.id).unwrap_or(&none),
+            ),
+        })
+        .collect();
 }
 
 #[derive(Default, Clone)]
@@ -226,7 +327,10 @@ struct Tally {
 
 fn tally(scored: &[Scored], analyses: &BTreeMap<String, Value>, group: Option<&str>) -> Tally {
     let mut t = Tally::default();
-    for s in scored.iter().filter(|s| group.is_none_or(|g| s.case.group == g)) {
+    for s in scored
+        .iter()
+        .filter(|s| group.is_none_or(|g| s.case.group == g))
+    {
         t.systems += 1;
         if s.outcomes.iter().all(|o| o.failure.is_none()) {
             t.fully += 1;
@@ -244,7 +348,12 @@ fn tally(scored: &[Scored], analyses: &BTreeMap<String, Value>, group: Option<&s
                 *t.by_failure.entry(failure).or_default() += 1;
             }
         }
-        t.not_verified_findings += analyses[&s.case.id]["findings"].as_array().into_iter().flatten().filter(|f| text(f, "severity") == "not-verified").count();
+        t.not_verified_findings += analyses[&s.case.id]["findings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|f| text(f, "severity") == "not-verified")
+            .count();
     }
     return t;
 }
@@ -252,7 +361,12 @@ fn tally(scored: &[Scored], analyses: &BTreeMap<String, Value>, group: Option<&s
 fn tally_table(out: &mut String, title: &str, columns: &[(String, Tally)]) {
     let _ = writeln!(out, "\n### {title}\n");
     let heads: Vec<&str> = columns.iter().map(|(name, _)| name.as_str()).collect();
-    let _ = writeln!(out, "| Measure | {} |\n| --- |{}", heads.join(" | "), " --- |".repeat(columns.len()));
+    let _ = writeln!(
+        out,
+        "| Measure | {} |\n| --- |{}",
+        heads.join(" | "),
+        " --- |".repeat(columns.len())
+    );
     let row = |out: &mut String, name: &str, pick: &dyn Fn(&Tally) -> usize| {
         let cells: Vec<String> = columns.iter().map(|(_, t)| pick(t).to_string()).collect();
         let _ = writeln!(out, "| {name} | {} |", cells.join(" | "));
@@ -262,10 +376,18 @@ fn tally_table(out: &mut String, title: &str, columns: &[(String, Tally)]) {
     row(out, "Expectations written", &|t| t.written);
     row(out, "Expectations correct", &|t| t.correct);
     for failure in ALL_FAILURES {
-        row(out, failure_name(failure), &|t| t.by_failure.get(&failure).copied().unwrap_or(0));
+        row(out, failure_name(failure), &|t| {
+            t.by_failure.get(&failure).copied().unwrap_or(0)
+        });
     }
-    row(out, "of the false alarms, findings no expectation named", &|t| t.unexpected);
-    row(out, "Not-verified findings, all", &|t| t.not_verified_findings);
+    row(
+        out,
+        "of the false alarms, findings no expectation named",
+        &|t| t.unexpected,
+    );
+    row(out, "Not-verified findings, all", &|t| {
+        t.not_verified_findings
+    });
 }
 
 struct PairScore {
@@ -279,29 +401,68 @@ struct PairScore {
     extra_without: Vec<String>,
 }
 
-fn differential(cases: &[Case], topics: &Topics, analyses: &BTreeMap<String, Value>) -> Vec<PairScore> {
+fn differential(
+    cases: &[Case],
+    topics: &Topics,
+    analyses: &BTreeMap<String, Value>,
+) -> Vec<PairScore> {
     let mut scores = Vec::new();
     let empty = Vec::new();
     for case in cases.iter().filter(|c| c.group == "with") {
-        let other = cases.iter().find(|c| c.group == "without" && c.pair == case.pair).expect("a pair");
+        let other = cases
+            .iter()
+            .find(|c| c.group == "without" && c.pair == case.pair)
+            .expect("a pair");
         let with = analyses[&case.id]["findings"].as_array().unwrap_or(&empty);
         let without = analyses[&other.id]["findings"].as_array().unwrap_or(&empty);
-        let (mut appears, mut subject, mut severity, mut value, mut absent) = (true, true, true, true, true);
+        let (mut appears, mut subject, mut severity, mut value, mut absent) =
+            (true, true, true, true, true);
         for flag in &case.expected.flag {
             let topic = &topics[&flag.topic];
             let answered = |f: &&Value| rank(&text(f, "severity")) > 0 && in_topic(topic, f);
             appears &= with.iter().any(|f| answered(&f));
             subject &= with.iter().any(|f| answered(&f) && names_any(f, &flag.on));
-            severity &= with.iter().any(|f| answered(&f) && names_any(f, &flag.on) && severity_is_right(flag, &text(f, "severity")));
+            severity &= with.iter().any(|f| {
+                answered(&f)
+                    && names_any(f, &flag.on)
+                    && severity_is_right(flag, &text(f, "severity"))
+            });
             if let Some(v) = flag.value {
                 let tol = flag.tol.unwrap_or(v.abs() * 0.02);
-                value &= with.iter().any(|f| answered(&f) && names_any(f, &flag.on) && gives_value(f, v, tol));
+                value &= with
+                    .iter()
+                    .any(|f| answered(&f) && names_any(f, &flag.on) && gives_value(f, v, tol));
             }
-            absent &= !without.iter().any(|f| answered(&f) && names_any(f, &flag.on));
+            absent &= !without
+                .iter()
+                .any(|f| answered(&f) && names_any(f, &flag.on));
         }
-        let loud = |list: &Vec<Value>| -> BTreeMap<String, String> { list.iter().filter(|f| rank(&text(f, "severity")) >= 2).map(|f| (identity(f), format!("{} `{}` {} {}", text(f, "severity"), text(f, "ruleId"), f["placementIds"], f["runIds"]))).collect() };
+        let loud = |list: &Vec<Value>| -> BTreeMap<String, String> {
+            list.iter()
+                .filter(|f| rank(&text(f, "severity")) >= 2)
+                .map(|f| {
+                    (
+                        identity(f),
+                        format!(
+                            "{} `{}` {} {}",
+                            text(f, "severity"),
+                            text(f, "ruleId"),
+                            f["placementIds"],
+                            f["runIds"]
+                        ),
+                    )
+                })
+                .collect()
+        };
         let (a, b) = (loud(with), loud(without));
-        let is_expected = |f: &String| case.expected.flag.iter().any(|flag| topics[&flag.topic].rule_ids.iter().any(|id| f.starts_with(&format!("{id}|"))));
+        let is_expected = |f: &String| {
+            case.expected.flag.iter().any(|flag| {
+                topics[&flag.topic]
+                    .rule_ids
+                    .iter()
+                    .any(|id| f.starts_with(&format!("{id}|")))
+            })
+        };
         scores.push(PairScore {
             pair: case.pair.clone().unwrap_or_default(),
             appears,
@@ -309,8 +470,16 @@ fn differential(cases: &[Case], topics: &Topics, analyses: &BTreeMap<String, Val
             severity,
             value,
             absent,
-            extra_with: a.iter().filter(|(k, _)| !b.contains_key(*k) && !is_expected(k)).map(|(_, v)| v.clone()).collect(),
-            extra_without: b.iter().filter(|(k, _)| !a.contains_key(*k)).map(|(_, v)| v.clone()).collect(),
+            extra_with: a
+                .iter()
+                .filter(|(k, _)| !b.contains_key(*k) && !is_expected(k))
+                .map(|(_, v)| v.clone())
+                .collect(),
+            extra_without: b
+                .iter()
+                .filter(|(k, _)| !a.contains_key(*k))
+                .map(|(_, v)| v.clone())
+                .collect(),
         });
     }
     return scores;
@@ -321,14 +490,28 @@ fn yes(value: bool) -> &'static str {
 }
 
 fn render_differential(out: &mut String, scores: &[PairScore]) {
-    let all = scores.iter().filter(|s| s.appears && s.subject && s.severity && s.value && s.absent).count();
+    let all = scores
+        .iter()
+        .filter(|s| s.appears && s.subject && s.severity && s.value && s.absent)
+        .count();
     let _ = writeln!(out, "\n## Differential score, fault by fault\n");
     let _ = writeln!(out, "Pairs: {}. Fully right (found, right subject, right severity, figure given, absent without the fault): {all}.\n", scores.len());
     let c = |f: &dyn Fn(&PairScore) -> bool| scores.iter().filter(|s| f(s)).count();
     let _ = writeln!(out, "- Finding appears with the fault: {}\n- On the right subject: {}\n- At the right severity: {}\n- Gives the figure: {}\n- Absent without the fault: {}\n", c(&|s| s.appears), c(&|s| s.subject), c(&|s| s.severity), c(&|s| s.value), c(&|s| s.absent));
     let _ = writeln!(out, "| Pair | Appears | Subject | Severity | Figure | Absent without | Other errors and warnings only with | Other errors and warnings only without |\n| --- | --- | --- | --- | --- | --- | --- | --- |");
     for s in scores {
-        let _ = writeln!(out, "| {} | {} | {} | {} | {} | {} | {} | {} |", s.pair, yes(s.appears), yes(s.subject), yes(s.severity), yes(s.value), yes(s.absent), one_line(&s.extra_with.join("; ")), one_line(&s.extra_without.join("; ")));
+        let _ = writeln!(
+            out,
+            "| {} | {} | {} | {} | {} | {} | {} | {} |",
+            s.pair,
+            yes(s.appears),
+            yes(s.subject),
+            yes(s.severity),
+            yes(s.value),
+            yes(s.absent),
+            one_line(&s.extra_with.join("; ")),
+            one_line(&s.extra_without.join("; "))
+        );
     }
 }
 
@@ -336,8 +519,12 @@ fn run_checks(packs: &[Pack], catalog: &Catalog, cases: &[Case]) -> BTreeMap<Str
     return cases
         .iter()
         .map(|case| {
-            let project = project(case, catalog).unwrap_or_else(|problem| panic!("{}: {problem}", case.id));
-            return (case.id.clone(), serde_json::to_value(analyze(&project, packs)).unwrap());
+            let project =
+                project(case, catalog).unwrap_or_else(|problem| panic!("{}: {problem}", case.id));
+            return (
+                case.id.clone(),
+                serde_json::to_value(analyze(&project, packs)).unwrap(),
+            );
         })
         .collect();
 }
@@ -345,7 +532,12 @@ fn run_checks(packs: &[Pack], catalog: &Catalog, cases: &[Case]) -> BTreeMap<Str
 fn every_rule(packs: &[Pack]) -> Vec<String> {
     let mut ids = BTreeSet::new();
     for pack in packs {
-        for rule in serde_json::to_value(&pack.rules).unwrap().as_array().into_iter().flatten() {
+        for rule in serde_json::to_value(&pack.rules)
+            .unwrap()
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
             ids.insert(text(rule, "id"));
         }
     }
@@ -364,43 +556,93 @@ fn render_failures(out: &mut String, scored: &[Scored]) {
     let outcomes: Vec<&Outcome> = scored.iter().flat_map(|s| s.outcomes.iter()).collect();
     let _ = writeln!(out, "\n## Every failure\n");
     for failure in ALL_FAILURES {
-        let list: Vec<&&Outcome> = outcomes.iter().filter(|o| o.failure == Some(failure)).collect();
+        let list: Vec<&&Outcome> = outcomes
+            .iter()
+            .filter(|o| o.failure == Some(failure))
+            .collect();
         if list.is_empty() {
             continue;
         }
         let _ = writeln!(out, "### {} ({})\n", failure_name(failure), list.len());
         for outcome in list {
-            let _ = writeln!(out, "- `{}`\n  - expected: {}\n  - answered: {}\n  - why: {}\n  - source: {}", outcome.key, outcome.expected, one_line(&outcome.actual), one_line(&outcome.why), outcome.source);
+            let _ = writeln!(
+                out,
+                "- `{}`\n  - expected: {}\n  - answered: {}\n  - why: {}\n  - source: {}",
+                outcome.key,
+                outcome.expected,
+                one_line(&outcome.actual),
+                one_line(&outcome.why),
+                outcome.source
+            );
         }
         let _ = writeln!(out);
     }
 }
 
-fn render_first_run(cases: &[Case], topics: &Topics, packs: &[Pack], analyses: &BTreeMap<String, Value>) -> String {
+fn render_first_run(
+    cases: &[Case],
+    topics: &Topics,
+    packs: &[Pack],
+    analyses: &BTreeMap<String, Value>,
+) -> String {
     let scored = score(cases, topics, analyses);
     let mut out = String::new();
     let _ = writeln!(out, "# First run\n\nWritten by the runner, unedited. Topics: `topics.json`. Nothing here has been classified.");
     let mapped = topics.values().filter(|t| !t.rule_ids.is_empty()).count();
-    let _ = writeln!(out, "\nTopics {}, mapped to a rule {mapped}, unmapped {} (an unmapped topic finds nothing).", topics.len(), topics.len() - mapped);
+    let _ = writeln!(
+        out,
+        "\nTopics {}, mapped to a rule {mapped}, unmapped {} (an unmapped topic finds nothing).",
+        topics.len(),
+        topics.len() - mapped
+    );
 
     let _ = writeln!(out, "\n## The checks, by group");
     tally_table(&mut out, "The checks", &group_columns(&scored, analyses));
 
     let rule_ids = every_rule(packs);
-    let nulls: BTreeMap<String, Value> = cases.iter().map(|c| (c.id.clone(), null_answer())).collect();
-    let unverified: BTreeMap<String, Value> = cases.iter().map(|c| (c.id.clone(), all_unverified_answer(c, &rule_ids))).collect();
+    let nulls: BTreeMap<String, Value> = cases
+        .iter()
+        .map(|c| (c.id.clone(), null_answer()))
+        .collect();
+    let unverified: BTreeMap<String, Value> = cases
+        .iter()
+        .map(|c| (c.id.clone(), all_unverified_answer(c, &rule_ids)))
+        .collect();
     let null_scored = score(cases, topics, &nulls);
     let unverified_scored = score(cases, topics, &unverified);
     let _ = writeln!(out, "\n## Baselines");
-    tally_table(&mut out, "A checker that returns nothing", &group_columns(&null_scored, &nulls));
-    tally_table(&mut out, "A checker that answers not verified on everything", &group_columns(&unverified_scored, &unverified));
+    tally_table(
+        &mut out,
+        "A checker that returns nothing",
+        &group_columns(&null_scored, &nulls),
+    );
+    tally_table(
+        &mut out,
+        "A checker that answers not verified on everything",
+        &group_columns(&unverified_scored, &unverified),
+    );
 
     render_differential(&mut out, &differential(cases, topics, analyses));
 
     let _ = writeln!(out, "\n## Errors and warnings on the known-good systems\n");
     for case in cases.iter().filter(|c| c.group == "known-good") {
-        let loud: Vec<&Value> = analyses[&case.id]["findings"].as_array().into_iter().flatten().filter(|f| rank(&text(f, "severity")) >= 2).collect();
-        let _ = writeln!(out, "- `{}` ({} parts): {}", case.id, case.system.parts.len(), if loud.is_empty() { "none".to_string() } else { format!("{}", loud.len()) });
+        let loud: Vec<&Value> = analyses[&case.id]["findings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|f| rank(&text(f, "severity")) >= 2)
+            .collect();
+        let _ = writeln!(
+            out,
+            "- `{}` ({} parts): {}",
+            case.id,
+            case.system.parts.len(),
+            if loud.is_empty() {
+                "none".to_string()
+            } else {
+                format!("{}", loud.len())
+            }
+        );
         for finding in loud {
             let _ = writeln!(out, "  - {}", one_line(&describe(finding)));
         }
@@ -411,13 +653,31 @@ fn render_first_run(cases: &[Case], topics: &Topics, packs: &[Pack], analyses: &
     let _ = writeln!(out, "## Each system\n");
     for s in &scored {
         let correct = s.outcomes.iter().filter(|o| o.failure.is_none()).count();
-        let _ = writeln!(out, "### {} ({}, {correct}/{})\n\n{}\n", s.case.id, s.case.group, s.outcomes.len(), s.case.title);
+        let _ = writeln!(
+            out,
+            "### {} ({}, {correct}/{})\n\n{}\n",
+            s.case.id,
+            s.case.group,
+            s.outcomes.len(),
+            s.case.title
+        );
         for outcome in &s.outcomes {
-            let mark = outcome.failure.map_or("ok".to_string(), |failure| failure_name(failure).to_uppercase());
-            let _ = writeln!(out, "- {mark}: {} -> {}", outcome.expected, one_line(&outcome.actual));
+            let mark = outcome.failure.map_or("ok".to_string(), |failure| {
+                failure_name(failure).to_uppercase()
+            });
+            let _ = writeln!(
+                out,
+                "- {mark}: {} -> {}",
+                outcome.expected,
+                one_line(&outcome.actual)
+            );
         }
         let _ = writeln!(out, "\nAll findings:\n");
-        for finding in analyses[&s.case.id]["findings"].as_array().into_iter().flatten() {
+        for finding in analyses[&s.case.id]["findings"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
             let _ = writeln!(out, "- {}", one_line(&describe(finding)));
         }
         let _ = writeln!(out);
@@ -430,7 +690,10 @@ fn render_first_run(cases: &[Case], topics: &Topics, packs: &[Pack], analyses: &
 #[ignore = "runs the checks and writes first-run.md"]
 fn write_first_run() {
     let path = blind_dir().join("first-run.md");
-    assert!(!path.exists(), "first-run.md exists, and a first run happens once");
+    assert!(
+        !path.exists(),
+        "first-run.md exists, and a first run happens once"
+    );
     let (packs, catalog, cases, topics) = load_all();
     let analyses = run_checks(&packs, &catalog, &cases);
     fs::write(path, render_first_run(&cases, &topics, &packs, &analyses)).unwrap();
@@ -442,7 +705,7 @@ fn write_first_run() {
 struct Correction {
     /// A case ID, or `*` for all of them
     case: String,
-    /// `remove-flag`, `remove-quiet`, `remove-unverified`, `remove-number`, `tolerate`, `severity`, `on`, `value` or `map`
+    /// `remove-flag`, `remove-quiet`, `remove-unverified`, `remove-number`, `reading-run`, `tolerate`, `severity`, `on`, `value` or `map`
     op: String,
     /// The topic, or for `remove-number` the reading
     topic: String,
@@ -465,7 +728,10 @@ struct Correction {
 }
 
 fn apply(case: &mut Case, corrections: &[Correction]) {
-    for c in corrections.iter().filter(|c| c.case == "*" || c.case == case.id) {
+    for c in corrections
+        .iter()
+        .filter(|c| c.case == "*" || c.case == case.id)
+    {
         let e = &mut case.expected;
         let flag = e.flag.iter_mut().find(|f| f.topic == c.topic);
         match c.op.as_str() {
@@ -473,7 +739,10 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
             "remove-quiet" => e.quiet.retain(|q: &Quiet| q.topic != c.topic),
             "remove-unverified" => e.not_verified.retain(|q: &Quiet| q.topic != c.topic),
             "remove-number" => e.numbers.retain(|n| n.reading != c.topic),
-            "tolerate" => e.tolerate.push(Tolerate { topic: c.topic.clone(), why: c.quote.clone() }),
+            "tolerate" => e.tolerate.push(Tolerate {
+                topic: c.topic.clone(),
+                why: c.quote.clone(),
+            }),
             "severity" => {
                 let flag = flag.unwrap_or_else(|| panic!("{}: no flag {}", case.id, c.topic));
                 if let Some(severity) = &c.severity {
@@ -483,7 +752,27 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
                     flag.also_right = also.clone();
                 }
             }
-            "on" => flag.unwrap_or_else(|| panic!("{}: no flag {}", case.id, c.topic)).on = c.on.clone().expect("subjects"),
+            "on" => {
+                let on = c.on.clone().expect("subjects");
+                if let Some(flag) = flag {
+                    flag.on = on;
+                } else {
+                    e.quiet
+                        .iter_mut()
+                        .find(|q| q.topic == c.topic)
+                        .unwrap_or_else(|| panic!("{}: no {}", case.id, c.topic))
+                        .on = on;
+                }
+            }
+            "reading-run" => {
+                let check = e
+                    .numbers
+                    .iter_mut()
+                    .find(|n| n.reading == c.topic)
+                    .unwrap_or_else(|| panic!("{}: no reading {}", case.id, c.topic));
+                check.runs = c.on.clone().expect("runs");
+                check.port = None;
+            }
             "value" => {
                 let flag = flag.unwrap_or_else(|| panic!("{}: no flag {}", case.id, c.topic));
                 flag.value = c.value;
@@ -502,12 +791,25 @@ fn write_corrected_run() {
     let (packs, catalog, cases, topics) = load_all();
     let corrections: Vec<Correction> = read_json(&blind_dir().join("corrections.json"));
     for c in &corrections {
-        assert!(!c.quote.is_empty() && c.quote.split_whitespace().count() < 15 && !c.source.is_empty(), "a correction needs source wording: {}/{}", c.case, c.topic);
+        assert!(
+            !c.quote.is_empty() && c.quote.split_whitespace().count() < 15 && !c.source.is_empty(),
+            "a correction needs source wording: {}/{}",
+            c.case,
+            c.topic
+        );
     }
     let analyses = run_checks(&packs, &catalog, &cases);
     let mut fixed_topics = topics.clone();
     for c in corrections.iter().filter(|c| c.op == "map") {
-        fixed_topics.get_mut(&c.topic).unwrap_or_else(|| panic!("no topic {}", c.topic)).rule_ids.push(c.rule_id.clone().expect("a rule"));
+        let topic = fixed_topics
+            .entry(c.topic.clone())
+            .or_insert_with(|| Topic {
+                what: c.quote.clone(),
+                rule_ids: Vec::new(),
+                sizing_answers: false,
+                note: None,
+            });
+        topic.rule_ids.push(c.rule_id.clone().expect("a rule"));
     }
     let mut fixed_cases = cases.clone();
     for case in &mut fixed_cases {
@@ -520,16 +822,28 @@ fn write_corrected_run() {
     let _ = writeln!(out, "# Corrected run\n\nWritten by the runner. `First run` judges with the expected answers as committed before the checks ran. `Corrected` takes out the {} entries in `corrections.json`, each with source wording. `first-run.md` is never changed.", corrections.len());
     let mut columns = Vec::new();
     columns.push(("First run, all".to_string(), tally(&first, &analyses, None)));
-    columns.push(("Corrected, all".to_string(), tally(&corrected, &analyses, None)));
+    columns.push((
+        "Corrected, all".to_string(),
+        tally(&corrected, &analyses, None),
+    ));
     for group in GROUPS {
-        columns.push((format!("First, {group}"), tally(&first, &analyses, Some(group))));
-        columns.push((format!("Corrected, {group}"), tally(&corrected, &analyses, Some(group))));
+        columns.push((
+            format!("First, {group}"),
+            tally(&first, &analyses, Some(group)),
+        ));
+        columns.push((
+            format!("Corrected, {group}"),
+            tally(&corrected, &analyses, Some(group)),
+        ));
     }
     tally_table(&mut out, "Both columns", &columns);
     let _ = writeln!(out, "\n## Differential, first run");
     render_differential(&mut out, &differential(&cases, &topics, &analyses));
     let _ = writeln!(out, "\n## Differential, corrected");
-    render_differential(&mut out, &differential(&fixed_cases, &fixed_topics, &analyses));
+    render_differential(
+        &mut out,
+        &differential(&fixed_cases, &fixed_topics, &analyses),
+    );
     let _ = writeln!(out, "\n## What remains failing after corrections");
     render_failures(&mut out, &corrected);
     fs::write(blind_dir().join("corrected-run.md"), out).unwrap();
