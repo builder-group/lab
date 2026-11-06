@@ -1,0 +1,520 @@
+{
+ "no-fuse": {
+  "what": "A live branch from a battery has no fuse in its positive",
+  "keywords": [
+   "no fuse",
+   "unfused",
+   "not fused",
+   "without a fuse",
+   "isn't fused",
+   "needs a fuse",
+   "has no fuse",
+   "no protection"
+  ]
+ },
+ "battery-string-fuse": {
+  "what": "Batteries in parallel each need their own fuse",
+  "keywords": [
+   "string-fuse",
+   "string fuse",
+   "each battery",
+   "per battery",
+   "own fuse",
+   "each string"
+  ]
+ },
+ "too-many-in-series": {
+  "what": "More batteries in series than the maker allows",
+  "keywords": [
+   "series-limit",
+   "series limit",
+   "in series than",
+   "batteries in series"
+  ]
+ },
+ "series-mismatch": {
+  "what": "Unequal batteries in one series string",
+  "keywords": [
+   "series-match",
+   "series match",
+   "mismatch in the series",
+   "unequal",
+   "in one series string",
+   "not match"
+  ]
+ },
+ "bank-voltage-mismatch": {
+  "what": "Batteries of different voltage or type joined in parallel",
+  "keywords": [
+   "bank-voltage",
+   "bank voltage",
+   "different voltage",
+   "voltages differ",
+   "different chemistr",
+   "mixed bank",
+   "mixes"
+  ]
+ },
+ "midpoint-tap": {
+  "what": "A load tapped from the midpoint of a series string",
+  "keywords": [
+   "midpoint",
+   "mid-point"
+  ]
+ },
+ "reversed-polarity": {
+  "what": "Positive joined to negative on a device",
+  "keywords": [
+   "reversed",
+   "polarity"
+  ]
+ },
+ "dead-short": {
+  "what": "A battery short-circuited by the wiring",
+  "keywords": [
+   "source-short",
+   "dead short",
+   "shorted",
+   "short across",
+   "short between",
+   "shorts "
+  ]
+ },
+ "device-voltage": {
+  "what": "A device on a supply outside its range",
+  "keywords": [
+   "device-voltage",
+   "device voltage",
+   "outside its",
+   "voltage range",
+   "input range",
+   "doesn't suit"
+  ]
+ },
+ "dc-above-48v": {
+  "what": "The system voltage is above the 48 V limit",
+  "keywords": [
+   "system-dc-voltage",
+   "above 48",
+   "over 48",
+   "48 v"
+  ]
+ },
+ "interrupt": {
+  "what": "A fuse must interrupt the prospective fault current",
+  "keywords": [
+   "interrupt"
+  ]
+ },
+ "fuse-voltage": {
+  "what": "A fuse is rated below the system voltage",
+  "keywords": [
+   "fuse-voltage",
+   "fuse voltage",
+   "fuse is rated",
+   "rated for only",
+   "volt rating"
+  ]
+ },
+ "short-circuit-only": {
+  "what": "A short-circuit-only fuse is the only overload protection",
+  "keywords": [
+   "short-circuit-only",
+   "short circuit only",
+   "short-circuit only",
+   "only protects against short"
+  ]
+ },
+ "fuse-range": {
+  "what": "A fuse is outside what the device maker gives",
+  "keywords": [
+   "fuse-range",
+   "device-fuse",
+   "outside the range",
+   "fuse range",
+   "recommended fuse",
+   "above the maker",
+   "maker's fuse",
+   "maker gives"
+  ]
+ },
+ "fuse-distance": {
+  "what": "A fuse is too far from the battery",
+  "keywords": [
+   "fuse-distance",
+   "fuse distance",
+   "far from",
+   "from the battery"
+  ]
+ },
+ "cable-overload": {
+  "what": "A cable carries more than its capacity",
+  "keywords": [
+   "cable-current",
+   "cable current",
+   "more than it",
+   "current capacity",
+   "can carry",
+   "carries"
+  ]
+ },
+ "voltage-drop": {
+  "what": "Voltage drop over the limit",
+  "keywords": [
+   "voltage-drop",
+   "voltage drop"
+  ]
+ },
+ "fuse-coordination": {
+  "what": "A fuse doesn't protect its cable",
+  "keywords": [
+   "coordination",
+   "protect the cable",
+   "protects the cable",
+   "fuse-margin",
+   "bigger than the cable",
+   "larger than the cable"
+  ]
+ },
+ "device-cable-table": {
+  "what": "A cable is smaller than the device maker's table",
+  "keywords": [
+   "cable-minimum",
+   "device-cable",
+   "maker-table",
+   "maker's table",
+   "minimum cable",
+   "cable table",
+   "smaller than the"
+  ]
+ },
+ "terminal-limit": {
+  "what": "A cable is larger than the device's terminal takes",
+  "keywords": [
+   "terminal"
+  ]
+ },
+ "cable-insulation": {
+  "what": "A cable's insulation temperature is below what the device asks",
+  "keywords": [
+   "cable-insulation",
+   "insulation",
+   "cable-temperature",
+   "cable temperature"
+  ]
+ },
+ "discharge-limit": {
+  "what": "Loads draw more than the battery may discharge",
+  "keywords": [
+   "discharge"
+  ]
+ },
+ "charge-limit": {
+  "what": "Chargers push more than the battery may take",
+  "keywords": [
+   "charge-limit",
+   "charge current",
+   "charging current",
+   "charge limit",
+   "device-limit-charge",
+   "maximum charge"
+  ]
+ },
+ "battery-capacity": {
+  "what": "The bank is smaller than the device asks",
+  "keywords": [
+   "battery-capacity",
+   "battery capacity",
+   "minimum battery",
+   "bank is smaller",
+   "capacity"
+  ]
+ },
+ "main-cable-area": {
+  "what": "A system cable is smaller than the strings feeding it",
+  "keywords": [
+   "main-cable",
+   "main cable",
+   "system cable"
+  ]
+ },
+ "pv-voc": {
+  "what": "Array open-circuit voltage against the controller",
+  "keywords": [
+   "pv-voc",
+   "open-circuit",
+   "open circuit",
+   "voc"
+  ]
+ },
+ "pv-isc": {
+  "what": "Array short-circuit current against the controller",
+  "keywords": [
+   "pv-isc",
+   "array current",
+   "isc"
+  ]
+ },
+ "pv-cable-standard": {
+  "what": "An exterior PV cable is not to EN 50618",
+  "keywords": [
+   "material-standard",
+   "50618"
+  ]
+ },
+ "rcd": {
+  "what": "An RCD is missing from an AC path",
+  "keywords": [
+   "rcd",
+   "residual"
+  ]
+ },
+ "ac-breaker": {
+  "what": "A breaker is missing from an AC path",
+  "keywords": [
+   "breaker in",
+   "ac-breaker",
+   "required-breaker",
+   "no breaker",
+   "mcb"
+  ]
+ },
+ "earth-bond": {
+  "what": "A device case or inlet is not bonded to chassis",
+  "keywords": [
+   "earth",
+   "bond",
+   "required-earth"
+  ]
+ },
+ "ac-input": {
+  "what": "An inverter-charger's AC input protection",
+  "keywords": [
+   "ac-input",
+   "mains input",
+   "input protection",
+   "ac input"
+  ]
+ },
+ "bms": {
+  "what": "A battery that needs a BMS has none",
+  "keywords": [
+   "bms",
+   "battery management"
+  ]
+ },
+ "alternator-lfp": {
+  "what": "A lithium battery directly on an alternator",
+  "keywords": [
+   "alternator"
+  ]
+ },
+ "shared-inverter-fuse": {
+  "what": "Two inverters on one fuse",
+  "keywords": [
+   "shared-inverter",
+   "share",
+   "one fuse",
+   "same fuse"
+  ]
+ },
+ "parallel-conductors": {
+  "what": "Parallel conductors differ in size or length",
+  "keywords": [
+   "parallel-conductor",
+   "parallel conductors",
+   "parallel cables",
+   "conductors in parallel"
+  ]
+ },
+ "mixed-voltage-run": {
+  "what": "One cable carries two voltages",
+  "keywords": [
+   "mixed-voltage",
+   "mixed voltage",
+   "two voltages",
+   "different voltages"
+  ]
+ },
+ "port-kind": {
+  "what": "Two ports that physically can't join",
+  "keywords": [
+   "port-kind",
+   "port kind",
+   "don't connect",
+   "don't fit",
+   "kinds"
+  ]
+ },
+ "pressure-limit": {
+  "what": "Pressure over a part's limit",
+  "keywords": [
+   "pressure-limit",
+   "pressure limit",
+   "pressure"
+  ]
+ },
+ "hose-temperature": {
+  "what": "A hose rated below the water that reaches it",
+  "keywords": [
+   "hose-temperature",
+   "hose temperature",
+   "rated below"
+  ]
+ },
+ "check-valve-forbidden": {
+  "what": "A check valve where the heater maker forbids one",
+  "keywords": [
+   "forbid",
+   "check-valve-forbid",
+   "must not have a check",
+   "no check valve between"
+  ]
+ },
+ "mains-reducer": {
+  "what": "A mains inlet feeds a heater or outlet without a reducer",
+  "keywords": [
+   "reducer",
+   "mains-needs"
+  ]
+ },
+ "mains-backflow": {
+  "what": "A mains inlet has no backflow device",
+  "keywords": [
+   "backflow",
+   "mains-needs"
+  ]
+ },
+ "pump-inlet": {
+  "what": "Pressure at a pump's inlet",
+  "keywords": [
+   "pump-inlet",
+   "pump inlet",
+   "inlet limit",
+   "inlet pressure"
+  ]
+ },
+ "pump-liquid": {
+  "what": "Water hotter than a pump takes",
+  "keywords": [
+   "pump-liquid",
+   "liquid"
+  ]
+ },
+ "pump-flexible": {
+  "what": "A pump needs flexible hose at its ports",
+  "keywords": [
+   "pump-installation",
+   "flexible"
+  ]
+ },
+ "potable-separation": {
+  "what": "Drinking water joined to grey water",
+  "keywords": [
+   "potable-separation",
+   "potable separation",
+   "grey",
+   "non-potable",
+   "drinking"
+  ]
+ },
+ "potable-hose": {
+  "what": "A hose on drinking water has no certificate",
+  "keywords": [
+   "potable-hose",
+   "potable hose",
+   "certificate"
+  ]
+ },
+ "drain-fall": {
+  "what": "A drain line must fall to the tank",
+  "keywords": [
+   "drain-fall",
+   "drain fall",
+   "fall ",
+   "falls"
+  ]
+ },
+ "grey-inlet-height": {
+  "what": "A grey tank inlet above its full level",
+  "keywords": [
+   "grey-inlet",
+   "inlet height",
+   "full level"
+  ]
+ },
+ "tank-vent": {
+  "what": "A tank has an air path",
+  "keywords": [
+   "tank-vent",
+   "tank vent",
+   "vent"
+  ]
+ },
+ "heated-relief": {
+  "what": "A heated volume closed in with no relief path",
+  "keywords": [
+   "heated-volume",
+   "relief",
+   "closed in",
+   "closed-in"
+  ]
+ },
+ "fixture-trap": {
+  "what": "A fixture draining to a tank has a trap",
+  "keywords": [
+   "fixture-trap",
+   "trap"
+  ]
+ },
+ "low-point": {
+  "what": "A section of water has a low point with no drain",
+  "keywords": [
+   "low-point",
+   "low point"
+  ]
+ },
+ "switched-taps": {
+  "what": "A heater that asks for switched taps",
+  "keywords": [
+   "switched-taps",
+   "switched tap",
+   "switch"
+  ]
+ },
+ "dead-end": {
+  "what": "A capped branch with no outlet",
+  "keywords": [
+   "dead-end",
+   "dead end",
+   "dead leg"
+  ]
+ },
+ "port-size-mismatch": {
+  "what": "A port and what joins it differ in size or system",
+  "keywords": [
+   "fluid-port",
+   "port-match",
+   "size",
+   "system",
+   "don't match",
+   "doesn't match",
+   "fit"
+  ]
+ },
+ "gas-not-checked": {
+  "what": "Gas work is outside the checks and says so",
+  "keywords": [
+   "gas",
+   "lpg",
+   "60"
+  ]
+ },
+ "fuel-not-analysed": {
+  "what": "A diesel or gas line that the checks do not analyse",
+  "keywords": [
+   "domain",
+   "analys"
+  ]
+ }
+}
