@@ -23,6 +23,16 @@ function keepFocusOnPress(event: MouseEvent): void {
 	}
 }
 
+/**
+ * A web view's own right-click menu offers Reload, which would drop a project with no question asked. A field keeps its Cut, Copy
+ * and Paste, and what has its own menu opens that.
+ */
+function keepWebMenuAway(event: MouseEvent): void {
+	if (!(event.target instanceof Element && isTextField(event.target))) {
+		event.preventDefault();
+	}
+}
+
 /** A name that's cut off says itself in full, soon after the pointer rests on it, wherever it is in the window */
 export const PointerManners: React.FC = () => {
 	const [tip, setTip] = React.useState<{ text: string; x: number; y: number } | null>(null);
@@ -60,10 +70,12 @@ export const PointerManners: React.FC = () => {
 		};
 
 		window.addEventListener('mousedown', keepFocusOnPress, true);
+		window.addEventListener('contextmenu', keepWebMenuAway);
 		window.addEventListener('pointerover', onOver);
 		window.addEventListener('pointerdown', onPress, true);
 		return () => {
 			window.removeEventListener('mousedown', keepFocusOnPress, true);
+			window.removeEventListener('contextmenu', keepWebMenuAway);
 			window.removeEventListener('pointerover', onOver);
 			window.removeEventListener('pointerdown', onPress, true);
 			if (timer != null) {

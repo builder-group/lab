@@ -193,12 +193,11 @@ const EmptyHint: React.FC = () => {
 	const scene = useFeatureState(cx.$scene);
 	const drop = useFeatureState(cx.$dropGhost);
 	const isAdding = useFeatureState(cx.add.$origin) != null;
+	// An empty canvas in a project with work in it is that canvas's to fill, and no place to offer another project
+	const isBlank = useFeatureState(cx.project.$isBlank);
 	if (scene == null || scene.placements.length > 0 || scene.frames.length > 0 || scene.notes.length > 0 || drop != null) {
 		return null;
 	}
-	const startFromExample = (): void => {
-		cx.project.load(exampleProject, null);
-	};
 
 	return (
 		<div className={cn('pointer-events-none absolute inset-0 grid place-items-center transition-opacity [transition-duration:var(--duration-fast)]', isAdding && 'opacity-0')} data-testid="empty-hint">
@@ -217,17 +216,21 @@ const EmptyHint: React.FC = () => {
 					<IconPlus size={14} />
 					Add a part
 				</button>
-				<button
-					className="text-ink-2 hover:text-ink text-ui pointer-events-auto underline decoration-[0.5px] underline-offset-2"
-					data-testid="start-from-example"
-					onClick={startFromExample}
-					onPointerDown={(event) => {
-						event.stopPropagation();
-					}}
-					type="button"
-				>
-					Start from an example
-				</button>
+				{isBlank ? (
+					<button
+						className="text-ink-2 hover:text-ink text-ui pointer-events-auto underline decoration-[0.5px] underline-offset-2"
+						data-testid="start-from-example"
+						onClick={() => {
+							cx.project.startFromExample(exampleProject);
+						}}
+						onPointerDown={(event) => {
+							event.stopPropagation();
+						}}
+						type="button"
+					>
+						Start from an example
+					</button>
+				) : null}
 			</div>
 		</div>
 	);
