@@ -108,7 +108,7 @@ function escape(cx: CanvasCx): boolean {
 	return true;
 }
 
-/** Option and a letter arranges, as in Figma. The code, as Option turns the letter into another character. */
+/** Option and a letter arranges. It reads the code, as Option turns the letter into another character. */
 function arrangeByKey(cx: CanvasCx, code: string, isControl: boolean): boolean {
 	if (isControl) {
 		if (code === 'KeyH' || code === 'KeyV') {

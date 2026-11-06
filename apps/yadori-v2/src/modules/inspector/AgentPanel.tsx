@@ -6,7 +6,10 @@ import { CopyButton, PanelSection } from './kit';
 
 const CONFIG = `{
   "mcpServers": {
-    "yadori": { "command": "yadori", "args": ["mcp"] }
+    "yadori": {
+      "command": "yadori",
+      "args": ["mcp"]
+    }
   }
 }`;
 

@@ -160,7 +160,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 					data-testid="fix-applied"
 					role="status"
 				>
-					<span className="min-w-0">{applied.label}. The checks ran again on the result.</span>
+					<span className="min-w-0">Applied: {applied.label}. The checks ran again.</span>
 					<TextButton
 						data-testid="fix-undo"
 						onClick={() => {

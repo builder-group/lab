@@ -132,8 +132,17 @@ fn protection_fixes(cx: &AnalysisContext, state: &State, run_id: &RunId, is_a_to
         }
     }
     let most = circuit.and_then(|circuit| capacity_of(state, circuit)).map_or(f64::INFINITY, |capacity| capacity.iz);
-    let least = circuit.and_then(|circuit| circuit.ib).unwrap_or(0.0);
-    let mut parts = candidates(cx, |definition| fits(definition) && rating_of(definition).is_some_and(|rating| rating >= least && rating <= most));
+    // What it draws being known, the smallest that gives it its family's margin is a sensible start
+    if let Some(ib) = circuit.and_then(|circuit| circuit.ib) {
+        let data = state.data.as_ref().ok();
+        let margin_of = |definition: &PartDefinition| family_of(definition).and_then(|family| data.and_then(|data| data.family(family))).map_or(1.0, |family| family.margin);
+        let mut parts = candidates(cx, |definition| fits(definition) && rating_of(definition).is_some_and(|rating| rating >= margin_of(definition) * ib - 1e-9 && rating <= most + 1e-9));
+        parts.sort_by(|a, b| rating_of(a.definition).unwrap_or(0.0).total_cmp(&rating_of(b.definition).unwrap_or(0.0)));
+        if let Some(fix) = parts.first().and_then(|candidate| insert_fix(cx, candidate, run_id, is_a_to_b)) {
+            return vec![fix];
+        }
+    }
+    let mut parts = candidates(cx, |definition| fits(definition) && rating_of(definition).is_some_and(|rating| rating <= most));
     parts.sort_by(|a, b| rating_of(a.definition).unwrap_or(0.0).total_cmp(&rating_of(b.definition).unwrap_or(0.0)));
     parts.dedup_by_key(|candidate| rating_of(candidate.definition).map(f64::to_bits));
     let step = (parts.len() / CHOICES).max(1);
@@ -188,7 +197,9 @@ fn branch_of(state: &State, finding: &Finding) -> Option<(RunId, bool)> {
         if wire.run.conductors.len() == 1 {
             chosen = Some((wire.run_id.clone(), model.hard[wire.a] == far));
         }
-        if wires_at(model, far).len() > 2 {
+        // Where things share out, past that it isn't this device's own any more
+        let is_shared = wires_at(model, far).len() > 2 || [wire.a, wire.b].iter().any(|&port| model.hard[port] == far && model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Busbar));
+        if is_shared {
             break;
         }
         at = far;

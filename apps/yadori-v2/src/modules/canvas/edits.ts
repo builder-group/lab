@@ -631,7 +631,7 @@ function moveEachCommands(scene: TScene, moves: { refs: TItemRef[]; dx: number; 
 	return commands;
 }
 
-/** Lines things up along one edge of what's selected, as in Figma: the outermost one stays where it is */
+/** Lines things up along one edge of what's selected: the outermost one stays where it is */
 export function alignCommands(scene: TScene, selection: TItemRef[], edge: TAlignEdge): TCommandCall[] {
 	const units = arrangeUnits(scene, selection);
 	const whole = unionBox(units.map((unit) => unit.box));

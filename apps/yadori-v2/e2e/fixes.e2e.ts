@@ -124,6 +124,30 @@ test.describe('one press on a check', () => {
 		await expect(panel.getByTestId('fix-applied')).toHaveCount(0);
 	});
 
+	test('should offer only presses that run, each undoing to where it started', async ({ page }) => {
+		await openManyFindings(page);
+		const report = await page.evaluate(() => {
+			const hook = window.__yadori;
+			const before = JSON.stringify(hook.document());
+			const fixes = (hook.analysis()?.findings ?? []).flatMap((finding) => [finding.fix, ...(finding.choices ?? [])].flatMap((fix) => (fix != null ? [{ rule: finding.ruleId, fix }] : [])));
+			const failed: string[] = [];
+			for (const { rule, fix } of fixes) {
+				const [isOk, error] = hook.runAll(fix.commands);
+				if (!isOk) {
+					failed.push(`${rule}: ${fix.label}: ${JSON.stringify(error)}`);
+					continue;
+				}
+				hook.undo();
+				if (JSON.stringify(hook.document()) !== before) {
+					failed.push(`${rule}: ${fix.label}: undo left something behind`);
+				}
+			}
+			return { count: fixes.length, failed };
+		});
+		expect(report.failed).toEqual([]);
+		expect(report.count).toBeGreaterThan(0);
+	});
+
 	test('should say what to do where no press can settle it, in a sentence, with rows named by their places', async ({ page }) => {
 		await openManyFindings(page);
 		await page.keyboard.press('c');
