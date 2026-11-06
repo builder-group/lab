@@ -1716,7 +1716,8 @@ fn a_fix_only_names_commands_and_things_that_exist() {
     let known = ["run.setMaterial", "run.insertPart", "placement.setPart", "part.add", "part.setFact", "run.setConditions"];
     let mut fixes = 0;
     for (id, _, project) in &setup.systems {
-        let value = serde_json::to_value(analyze(project, &setup.packs)).unwrap();
+        let parsed: yadori_core::Project = serde_json::from_value(project.clone()).unwrap();
+        let value = serde_json::to_value(analyze(&parsed, &setup.packs)).unwrap();
         for finding in value["findings"].as_array().unwrap() {
             let one = finding["fix"].as_object().map(|_| &finding["fix"]);
             for fix in one.into_iter().chain(finding["choices"].as_array().into_iter().flatten()) {
@@ -1726,7 +1727,7 @@ fn a_fix_only_names_commands_and_things_that_exist() {
                     assert!(known.contains(&name), "{id}: {name} isn't a command a fix can use");
                     if name == "run.insertPart" {
                         let run = command["input"]["id"].as_str().unwrap();
-                        assert!(project.runs.keys().any(|key| key.as_str() == run), "{id}: no connection {run}");
+                        assert!(project["runs"].get(run).is_some(), "{id}: no connection {run}");
                         assert_ne!(command["input"]["portA"], command["input"]["portB"], "{id}: one port can't be both sides");
                     }
                 }

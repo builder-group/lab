@@ -62,7 +62,7 @@ const Breadcrumb: React.FC<{ article: TGuideArticle | null; requestedId: string 
 				</button>
 			) : null}
 			<button
-				className="text-ink hover:underline font-medium"
+				className="text-left text-ink hover:underline font-medium"
 				onClick={() => {
 					guide.open(null);
 				}}
@@ -440,7 +440,7 @@ const Inlines: React.FC<{ inlines: TInline[] }> = (props) => {
 					case 'link':
 						return inline.href.startsWith('guide:') ? (
 							<button
-								className="text-ink underline underline-offset-2"
+								className="text-left text-ink underline underline-offset-2"
 								key={key}
 								onClick={() => {
 									guide.open(inline.href.slice('guide:'.length));

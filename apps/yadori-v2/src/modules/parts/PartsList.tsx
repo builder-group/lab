@@ -23,6 +23,7 @@ export const PartsList: React.FC = () => {
 	// A line about what was just done means nothing on another project
 	React.useEffect(() => {
 		partsList.$hint.set(null);
+		partsList.$selected.set(new Set());
 	}, [partsList, filePath]);
 
 	if (!rows.length) {

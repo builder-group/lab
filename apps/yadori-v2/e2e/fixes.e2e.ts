@@ -282,3 +282,71 @@ test.describe('search', () => {
 		expect(pumps.search(/water pump/i)).toBeLessThan(pumps.search(/diesel dosing/i));
 	});
 });
+
+test.describe('small things that were wrong', () => {
+	test('should not mark a project Edited for trying a switch in Simulate', async ({ page }) => {
+		await openExample(page);
+		await expect.poll(() => page.title()).not.toContain('Edited');
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			const [id] = Object.keys(hook.document().placements);
+			hook.run('scenario.setOn', { placementId: id, isOn: true });
+		});
+		expect(await page.title()).not.toContain('Edited');
+		await page.evaluate(() => {
+			window.__yadori.run('note.add', { id: 'a-note', canvasId: window.__yadori.document().canvases[0]?.id, x: 0, y: 0, text: 'Hello' });
+		});
+		await expect.poll(() => page.title()).toContain('Edited');
+	});
+
+	test('should not keep a line about the last project on the next one', async ({ page }) => {
+		await openExample(page);
+		await page.keyboard.press('ControlOrMeta+1');
+		await page.getByTestId('part-row').first().getByTestId('cell-name').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.type('zzz');
+		await expect(page.getByTestId('table-hint')).toBeVisible();
+		await page.evaluate((text) => window.__yadori.load(text, '/another/project.yadori'), readFileSync('fixtures/example-van.yadori', 'utf8'));
+		await expect(page.getByTestId('table-hint').filter({ hasText: 'No part starts' })).toHaveCount(0);
+	});
+
+	test('should say a cut-off name in full soon after the pointer rests on it', async ({ page }) => {
+		await openExample(page);
+		const cut = await page.evaluate(() => {
+			const element = [...window.document.querySelectorAll('[data-testid="parts-panel"] .truncate')].find((one) => one.scrollWidth > one.clientWidth);
+			const box = element?.getBoundingClientRect();
+			return box != null ? { x: box.x + box.width / 2, y: box.y + box.height / 2, text: element?.textContent } : null;
+		});
+		expect(cut).not.toBeNull();
+		await page.mouse.move(cut?.x ?? 0, cut?.y ?? 0);
+		await expect(page.getByTestId('name-tip')).toHaveText(cut?.text ?? '', { timeout: 800 });
+	});
+});
+
+test.describe('the parts list by keyboard', () => {
+	test('should open Group and Filter from the keys and from the palette', async ({ page }) => {
+		await openExample(page);
+		await page.keyboard.press('ControlOrMeta+1');
+		await page.getByTestId('part-row').first().getByTestId('cell-name').click();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Alt+KeyG');
+		await expect(page.getByRole('listbox', { name: 'Group by' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('ControlOrMeta+k');
+		await page.getByTestId('command-palette-input').fill('filter the parts');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: /filter|find/i }).first()).toBeVisible();
+	});
+
+	test('should find a part from a letter in the Total column', async ({ page }) => {
+		await openExample(page);
+		await page.keyboard.press('ControlOrMeta+1');
+		const name = (await page.getByTestId('part-row').last().getByTestId('cell-name').innerText()).trim();
+		await page.getByTestId('part-row').first().getByTestId('cell-total').click();
+		await page.keyboard.press('Escape');
+		await page.getByTestId('part-row').first().getByTestId('cell-total').click();
+		await page.keyboard.type(name.slice(0, 2).toLowerCase());
+		await expect(page.getByTestId('table-hint').filter({ hasText: 'The total comes from' })).toHaveCount(0);
+		await expect(page.getByTestId('cell-editor')).toHaveCount(0);
+	});
+});

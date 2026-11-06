@@ -115,9 +115,9 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 
 	const questionRow = (question: TQuestion): React.ReactElement => (
 		<QuestionRow
+			key={question.key}
 			{...rowProps}
 			isExpanded={expanded.has(question.key)}
-			key={question.key}
 			onToggle={() => {
 				toggle(question.key);
 			}}

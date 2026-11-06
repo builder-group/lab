@@ -607,7 +607,7 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
     }
     let formula = values.and_then(|values| {
         let drop = values.voltage_drop?;
-        return Some(format!("Capacity = {} A, with {:.3} for heat and {:.2} for bundling. Voltage drop = {:.3} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));
+        return Some(format!("Capacity = {} A, with {:.2} for heat and {:.2} for bundling. Voltage drop = {:.2} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));
     });
     let assumptions: Vec<String> = sizing.assumptions.iter().map(|assumption| assumption.text.clone()).collect();
 

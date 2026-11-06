@@ -164,7 +164,7 @@ export function suggestionView(suggestion: TCore.Suggestion): TSuggestionView {
 		runId: suggestion.runId,
 		placementId: suggestion.placementId,
 		value: suggestion.value,
-		summary: suggestion.summary,
+		summary: roundFiguresInText(suggestion.summary),
 		working: workingView(suggestion.working),
 		source: suggestion.source,
 		guideId: suggestion.guideId ?? suggestion.working.formulaId,
