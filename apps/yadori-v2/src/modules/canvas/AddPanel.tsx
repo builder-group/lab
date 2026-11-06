@@ -496,7 +496,7 @@ const Tile: React.FC<TTileProps> = (props) => {
 			title={entry != null ? (entry.part.brand != null ? `${entry.part.brand} ${entry.part.name}` : entry.part.name) : undefined}
 		>
 			<div className={cn('grid shrink-0 place-items-center', isShelf ? 'h-[44px]' : 'h-[64px]')}>{sample != null ? <TileDrawing entry={sample} isSmall={isShelf} /> : null}</div>
-			<div className={cn('text-ui text-ink mt-1 leading-[15px]', isShelf ? 'truncate text-center' : 'line-clamp-2')}>{name}</div>
+			<div className={cn('text-ink mt-1 leading-[15px]', isShelf ? 'text-label -mx-1 truncate text-center' : 'text-ui line-clamp-2')}>{name}</div>
 			{under != null ? <div className={cn('mono-tabular text-micro text-ink-2 mt-0.5 truncate', isShelf && 'text-center')}>{under}</div> : null}
 			{isListed ? (
 				<span aria-label="On the parts list" className="text-ink-2 text-micro absolute top-1 left-1.5" title="On the parts list">

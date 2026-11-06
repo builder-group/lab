@@ -79,7 +79,7 @@ export const NextStep: React.FC = () => {
 	return (
 		<div
 			className="text-ui text-ink-2 bg-canvas/85 canvas-pop pointer-events-none absolute left-1/2 max-w-[calc(100%-48px)] -translate-x-1/2 rounded-sm px-2 py-0.5 text-center transition-opacity [transition-duration:var(--duration-fast)]"
-			style={{ bottom: hasAddPanel ? 18 : 76 }}
+			style={{ bottom: hasAddPanel ? 48 : 76 }}
 			data-step={step}
 			data-testid="next-step"
 			ref={clearRef}

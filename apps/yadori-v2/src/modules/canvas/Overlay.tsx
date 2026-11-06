@@ -34,6 +34,7 @@ export const Overlay: React.FC = () => {
 			<FrameTarget />
 			<TinyLocators />
 			<FlowMarks />
+			<UndecidedMarks />
 			<HoverOutline />
 			<SelectionMarks />
 			<SpliceMark />
@@ -184,6 +185,47 @@ const FlowMarks: React.FC = () => {
 						<path d="M-3.5 -4 3.5 0 -3.5 4Z" fill={run.look.color} stroke="var(--color-canvas)" strokeLinejoin="round" strokeWidth={0.75} />
 					</g>
 				];
+			})}
+		</g>
+	);
+};
+
+/** How long a stretch has to be, on screen, to take the mark that a connection isn't finished */
+const UNDECIDED_STRETCH_PIXELS = 40;
+
+/**
+ * An undecided connection is a thin plain line with no size on it. So that it can't pass for a finished thin one, the longest
+ * stretch carries a small open ring, where a finished connection has its size.
+ */
+const UndecidedMarks: React.FC = () => {
+	const cx = useCanvasCx();
+	const zoom = useFeatureState(cx.$zoom);
+	const scene = useFeatureState(cx.$scene);
+	const gesture = useFeatureState(cx.$gesture);
+	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
+	if (!hasAddPanel || scene == null || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
+		return null;
+	}
+
+	return (
+		<g data-testid="undecided-marks" pointerEvents="none">
+			{scene.runs.flatMap((run) => {
+				if (!run.isUndecided) {
+					return [];
+				}
+				let best: { a: TPoint; b: TPoint; length: number } | null = null;
+				for (let index = 0; index < run.drawn.length - 1; index++) {
+					const a = run.drawn[index] as TPoint;
+					const b = run.drawn[index + 1] as TPoint;
+					const length = Math.hypot(a.x - b.x, a.y - b.y);
+					if (best == null || length > best.length) {
+						best = { a, b, length };
+					}
+				}
+				if (best == null || best.length * zoom < UNDECIDED_STRETCH_PIXELS) {
+					return [];
+				}
+				return [<circle cx={((best.a.x + best.b.x) / 2) * zoom} cy={((best.a.y + best.b.y) / 2) * zoom} data-undecided={run.id} fill="var(--color-canvas)" key={run.id} r={3} stroke={run.look.color} strokeWidth={1.25} />];
 			})}
 		</g>
 	);

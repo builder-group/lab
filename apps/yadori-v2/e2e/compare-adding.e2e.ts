@@ -249,11 +249,21 @@ async function runPoint(page: Page, id: string): Promise<TPoint> {
 	return page.evaluate((runId) => {
 		const cx = window.__yadoriCanvas;
 		const run = cx.scene?.runById.get(runId);
-		const a = run?.drawn[1] ?? { x: 0, y: 0 };
-		const b = run?.drawn[2] ?? a;
+		// Along its longest stretch, away from the middle where a check's mark can sit
+		const points = run?.drawn ?? [];
+		let a = points[0] ?? { x: 0, y: 0 };
+		let b = points[1] ?? a;
+		for (let index = 0; index + 1 < points.length; index += 1) {
+			const from = points[index] as { x: number; y: number };
+			const to = points[index + 1] as { x: number; y: number };
+			if (Math.hypot(to.x - from.x, to.y - from.y) > Math.hypot(b.x - a.x, b.y - a.y)) {
+				a = from;
+				b = to;
+			}
+		}
 		const camera = cx.$camera.value;
 		const box = (document.querySelector('[data-testid=canvas]') as HTMLElement).getBoundingClientRect();
-		return { x: box.x + camera.x + ((a.x + b.x) / 2) * camera.zoom, y: box.y + camera.y + ((a.y + b.y) / 2) * camera.zoom };
+		return { x: box.x + camera.x + (a.x + (b.x - a.x) * 0.3) * camera.zoom, y: box.y + camera.y + (a.y + (b.y - a.y) * 0.3) * camera.zoom };
 	}, id);
 }
 
@@ -312,10 +322,18 @@ const walks: { name: string; run: (page: Page, version: TVersion, hands: Hands) 
 				await hands.press(page.getByTestId('add-button'));
 				const shelf = page.getByTestId('add-shelf').filter({ hasText: 'Monitor' });
 				const panel = await page.getByTestId('add-panel').boundingBox();
-				for (let scrolled = 0; scrolled < 20 && !(await shelf.isVisible()); scrolled += 1) {
+				const isInView = async (): Promise<boolean> => {
+					const box = (await shelf.count()) > 0 ? await shelf.boundingBox() : null;
+					return box != null && panel != null && box.y + box.height <= panel.y + panel.height;
+				};
+				for (let scrolled = 0; scrolled < 20 && !(await isInView()); scrolled += 1) {
 					await hands.wheel({ x: (panel?.x ?? 0) + 100, y: (panel?.y ?? 0) + 200 }, 400);
 				}
 				await hands.press(shelf);
+				await expect(page.getByTestId('add-result').or(page.getByTestId('add-family')).first()).toBeVisible();
+				if ((await page.getByTestId('add-result').count()) === 0) {
+					await hands.press(page.getByTestId('add-family').first());
+				}
 				await hands.dragFrom(page.getByTestId('add-result').first(), spot);
 			} else {
 				await hands.press(page.getByRole('tab', { name: 'Catalog' }));
@@ -358,6 +376,7 @@ const walks: { name: string; run: (page: Page, version: TVersion, hands: Hands) 
 				} else {
 					await hands.press(page.getByTestId('material-button'));
 				}
+				await expect(page.getByTestId('material-menu').getByRole('textbox')).toBeFocused();
 				await hands.type(sizes[index] as string);
 				await hands.key('Enter');
 				await page.keyboard.press('Escape');
@@ -409,12 +428,14 @@ const walks: { name: string; run: (page: Page, version: TVersion, hands: Hands) 
 					await hands.pressAt(await runPoint(page, id), index > 0 ? 'Shift' : undefined);
 				}
 				await hands.key('m');
+				await expect(page.getByTestId('material-menu').getByRole('textbox')).toBeFocused();
 				await hands.type('H07V-K 25');
 				await hands.key('Enter');
 			} else {
 				for (const id of runs) {
 					await hands.pressAt(await runPoint(page, id));
 					await hands.press(page.getByTestId('material-button'));
+					await expect(page.getByTestId('material-menu').getByRole('textbox')).toBeFocused();
 					await hands.type('H07V-K 25');
 					await hands.key('Enter');
 				}
@@ -580,8 +601,9 @@ async function reachStage(page: Page, version: TVersion, stage: (typeof STAGES)[
 	if (stage === 'real-project') {
 		await page.evaluate((text) => {
 			window.__yadori.load(text);
-			window.__yadoriCanvas.zoomToFit(false);
 		}, readFileSync(REAL_PROJECT, 'utf8'));
+		await page.waitForTimeout(300);
+		await page.keyboard.press('Shift+1');
 		await page.waitForTimeout(1200);
 		return;
 	}
@@ -695,12 +717,101 @@ test.describe('two ways of adding and connecting', () => {
 						}).catch(() => undefined);
 						await open(page, version, scheme);
 						await reachStage(page, version, stage);
+						// Out of the way, as what's under the pointer has a tip that says more than what's at rest
+						await page.mouse.move(size.width - 3, 40);
+						await page.waitForTimeout(250);
 						found[stage] = await census(page);
 						await page.screenshot({ path: join(OUT, `${version}-${stage}-${String(size.width)}-${scheme}.png`) });
 					}
 					writeFileSync(join(OUT, `census-${version}-${String(size.width)}-${scheme}.json`), JSON.stringify(found, null, 2));
 				});
 			}
+		}
+	}
+
+	for (const size of [{ width: 1440, height: 900 }, { width: 1100, height: 700 }]) {
+		for (const scheme of ['light', 'dark'] as const) {
+			test(`should capture the moments of adding and connecting: ${String(size.width)} ${scheme}`, async ({ page }) => {
+				const name = (moment: string): string => join(OUT, `moment-${moment}-${String(size.width)}-${scheme}.png`);
+				await page.setViewportSize(size);
+				await open(page, 'panel', scheme);
+				await page.keyboard.press('a');
+				await page.waitForTimeout(200);
+				await page.screenshot({ path: name('panel') });
+				await page.getByTestId('add-search').fill('fuse');
+				await page.waitForTimeout(200);
+				await page.screenshot({ path: name('search') });
+				await page.getByTestId('add-search').fill('lifepo4 12.8v/100ah');
+				await page.keyboard.press('Enter');
+				const spot = await stagePoint(page, 0.25, 0.7);
+				await page.mouse.move(spot.x, spot.y, { steps: 3 });
+				await page.waitForTimeout(200);
+				await page.screenshot({ path: name('ghost') });
+				await page.mouse.down();
+				await page.mouse.up();
+				await page.waitForTimeout(400);
+				await page.keyboard.press('Escape');
+
+				// Drawing, with the spool beside the pointer, then let go on empty canvas
+				const from = await portOn(page, BATTERY, 'b-pos');
+				await page.mouse.move(from.x, from.y);
+				await page.mouse.down();
+				await page.mouse.move(from.x + 160, from.y - 180, { steps: 6 });
+				await page.waitForTimeout(150);
+				await page.screenshot({ path: name('drawing') });
+				await page.mouse.up();
+				await page.waitForTimeout(200);
+				await page.screenshot({ path: name('wire-panel') });
+				await page.getByTestId('add-search').fill('mega fuse 150');
+				await page.keyboard.press('Enter');
+				await page.waitForTimeout(300);
+				await page.screenshot({ path: name('chip') });
+				await page.keyboard.press('m');
+				await page.waitForTimeout(200);
+				await page.screenshot({ path: name('chooser') });
+				await page.keyboard.press('Escape');
+				await page.keyboard.press('Escape');
+
+				// One connection decided, one not, side by side
+				const second = await portOn(page, BATTERY, 'b-neg');
+				const box = await page.getByTestId('canvas').boundingBox();
+				await page.mouse.move(second.x, second.y);
+				await page.mouse.down();
+				await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) * 0.7, second.y - 120, { steps: 5 });
+				await page.mouse.up();
+				await page.getByTestId('add-search').fill('smartshunt');
+				await page.keyboard.press('Enter');
+				await page.waitForTimeout(150);
+				await page.keyboard.press('m');
+				await page.keyboard.type('H07V-K 25');
+				await page.keyboard.press('Enter');
+				await page.keyboard.press('Escape');
+				await page.mouse.move(size.width - 3, 40);
+				await page.waitForTimeout(300);
+				await page.screenshot({ path: name('undecided-beside-decided') });
+				await page.keyboard.press('c');
+				await page.waitForTimeout(300);
+				await page.screenshot({ path: name('checks-undecided') });
+				await page.keyboard.press('Escape');
+				await page.getByTestId('parts-list-tab').click();
+				await page.waitForTimeout(300);
+				await page.screenshot({ path: name('parts-list-undecided') });
+				await page.getByRole('tab').nth(1).click();
+
+				// A roll held from the sidebar, then two connections selected with one material row
+				await page.locator(`[data-testid=roll][data-material="${CABLE}"]`).click();
+				const held = await stagePoint(page, 0.6, 0.3);
+				await page.mouse.move(held.x, held.y);
+				await page.waitForTimeout(200);
+				await page.screenshot({ path: name('roll-held') });
+				await page.keyboard.press('Escape');
+				await page.evaluate(() => {
+					const cx = window.__yadoriCanvas;
+					cx.select(Object.keys(window.__yadori.document().runs).map((id) => ({ kind: 'run' as const, id })));
+				});
+				await page.waitForTimeout(250);
+				await page.screenshot({ path: name('many-wires') });
+			});
 		}
 	}
 

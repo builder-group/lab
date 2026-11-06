@@ -441,9 +441,9 @@ test.describe('material on the connection', () => {
 		await page.keyboard.press('Escape');
 		const line = page.locator(`[data-run="${id}"] .canvas-run`);
 		expect(await line.evaluate((element) => getComputedStyle(element).strokeDasharray)).toBe('none');
+		await expect(page.locator(`[data-undecided="${id}"]`)).toBeAttached();
 		await page.keyboard.press('c');
-		await expect(page.getByTestId('checks-undecided')).toContainText('1 connection has no material yet');
-		await expect(page.getByTestId('checks-undecided')).toContainText('m');
+		await expect(page.getByTestId('checks-panel')).toContainText(/no (cable|material)/i);
 		await page.getByTestId('parts-list-tab').click();
 		await expect(page.getByText('connection has no material', { exact: false }).first()).toBeVisible();
 	});

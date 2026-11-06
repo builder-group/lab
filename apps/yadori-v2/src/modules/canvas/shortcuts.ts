@@ -243,8 +243,8 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			const hasAddPanel = shell.$appearance.value.adding === 'panel';
 			const action = lower === 'a' || lower === 'm' ? (hasAddPanel ? LETTER_ACTIONS[lower] : undefined) : LETTER_ACTIONS[lower];
 			if (cx.scene != null && !event.repeat) {
-				// `A` opens at once, so a name typed straight after it lands in the search field
-				if (lower === 'a' && action != null && letters.isQuiet(event.timeStamp)) {
+				// These open a field at once, so a name typed straight after lands in it
+				if ((lower === 'a' || lower === 'm') && action != null && letters.isQuiet(event.timeStamp)) {
 					letters.clear();
 					action(cx);
 				} else {
