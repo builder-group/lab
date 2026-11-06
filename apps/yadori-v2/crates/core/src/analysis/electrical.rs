@@ -305,7 +305,7 @@ fn report_unrecognised_banks(model: &Model, findings: &mut Vec<Finding>) {
             "electrical.bank-not-recognised",
             Severity::NotVerified,
             "A battery bank's layout was not recognised".to_string(),
-            format!("{} aren't wired as plain series and parallel strings, or their polarity isn't marked, so the bank's checks are not verified.", names.join(", ")),
+            format!("{} aren't wired as plain series and parallel strings, or their polarity isn't marked, so what rests on the whole bank is not verified. What follows the cables out from their terminals is still checked.", names.join(", ")),
         );
         finding.placement_ids = batteries.iter().map(|&index| model.devices[index].placement_id.clone()).collect();
         findings.push(finding);

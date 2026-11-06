@@ -207,10 +207,12 @@ const STATED_EXCEPTIONS: [(&str, &str); 3] = [
 ];
 
 /// With every fact of every system removed, these create a finding, and each is right to: what's left is a fact
-const EXPLAINED_IN_THE_FULL_SWEEP: [(&str, &str, &str); 8] = [
+const EXPLAINED_IN_THE_FULL_SWEEP: [(&str, &str, &str); 10] = [
     ("electrical-eu/maxxair-maxxfan", "ratedCurrent", "With the fan's current gone, nothing is solved on the converter's common negative, so the converter's own rated output is what it says that cable carries."),
     ("electrical-eu/victron-orion-tr-smart-12-12-30", "recommendedFuse", "With the maker's own fuse gone, the method's margin is the figure left, so it warns."),
     ("part-dcdc", "recommendedFuse", "As the Orion-Tr: with the maker's own fuse gone, the method's margin is the figure left."),
+    ("electrical-eu/victron-orion-xs-12-12-50", "fuseMin", "With either end of the maker's range gone, there's no range the fuse sits in, and the method's margin is the figure left."),
+    ("electrical-eu/victron-orion-xs-12-12-50", "fuseMax", "As its fuseMin."),
     ("electrical-eu/victron-blue-smart-ip22-12-30", "chargeCurrent", "With no current known, the return is walked as a draw and reaches the fuse. A fuse against a cable's capacity rests on neither current."),
     ("electrical-eu/liontron-lx-150", "chargeVoltage", "Mains joined to DC on purpose in one system: with the charge voltage gone, the highest known on that net is the mains one."),
     ("electrical-eu/shore-inlet-cee-16a", "nominalVoltage", "Mains joined to DC on purpose in one system: with the inlet's voltage gone, the battery's is what that net has."),
@@ -992,7 +994,7 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 20] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 23] = [
     ("electrical-eu.elec-ser-04", "Speaks on a bank past a maker's largest number, far past any system here"),
     ("electrical-eu.elec-inv-02-largest", "Speaks on a bank past a device's largest, and silent where a part states none"),
     ("electrical-eu.elec-note-01", "Reads notes on the board, which no suite system has. Its own pairs build them."),
@@ -1013,6 +1015,9 @@ const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 20] = [
     ("electrical-eu.elec-std-vac", "Speaks only above 230 V"),
     ("water-eu.wat-m-04", "About submersible pumps, which no holdout system has. A boiler stating nothing answers not verified."),
     ("water-eu.wat-m-05", "As wat-m-04"),
+    ("electrical-eu.elec-std-rcd-residual", "Compares an RCD's stated trip current with 30 mA, and every holdout RCD states 30 mA"),
+    ("water-eu.wat-m-22", "Speaks on an accumulator on what a pump draws from, which no holdout system has"),
+    ("water-eu.wat-m-23", "Speaks on a safety drain into a tank or a waste line, which no holdout system has"),
 ];
 
 /// No rule waits forever: each one answers somewhere, and on real parts each answers or has its reason written down

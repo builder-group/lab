@@ -45,6 +45,10 @@
 			1.9
 		],
 		[
+			"overloadFuseMaxDistance",
+			3
+		],
+		[
 			"lowVoltageRatio",
 			0.75
 		],

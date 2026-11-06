@@ -339,6 +339,9 @@ pub struct Model<'a> {
     /// Batteries in parallel whose voltages can't be compared
     pub parallel_unknown: Vec<usize>,
     pub unrecognised_banks: Vec<Vec<usize>>,
+    /// What's left of a layout no rule reduces, each piece by its own terminals. What rests on the whole bank doesn't read these,
+    /// and what follows a cable out from a terminal does, since that doesn't depend on how the bank is laid out.
+    pub unread_banks: Vec<Bank>,
     /// Net to the devices with a port on it
     pub net_devices: Vec<Vec<usize>>,
     /// Net to its network, connected through wires and devices. Isolated converter sides stay apart.
@@ -386,6 +389,16 @@ impl Model<'_> {
         }
         return Vec::new();
     }
+}
+
+/// The system a nominal voltage belongs to, so a 12.8 V and a 12 V battery are both 12 V
+pub fn voltage_class(voltage: f64) -> f64 {
+    for class in [12.0, 24.0, 48.0] {
+        if (voltage - class).abs() <= class * 0.25 {
+            return class;
+        }
+    }
+    return voltage;
 }
 
 pub fn terminals(model: &Model, device: usize, side: Option<&str>) -> (Option<usize>, Option<usize>) {
@@ -624,6 +637,7 @@ impl<'a> Model<'a> {
             series_unknown: Vec::new(),
             parallel_unknown: Vec::new(),
             unrecognised_banks: Vec::new(),
+            unread_banks: Vec::new(),
             net_devices: vec![Vec::new(); net_count],
             network_of_net: Vec::new(),
             network_count: 0,
@@ -741,7 +755,7 @@ impl<'a> Model<'a> {
                         let other = edges.remove(second);
                         let edge = &mut edges[first];
                         let different = match (edge.voltage, other.voltage) {
-                            (Some(a), Some(b)) => (a - b).abs() > 0.05 * a.abs().max(b.abs()),
+                            (Some(a), Some(b)) => (voltage_class(a) - voltage_class(b)).abs() > 0.05 * a.abs().max(b.abs()),
                             _ => false,
                         };
                         if different {
@@ -855,10 +869,7 @@ impl<'a> Model<'a> {
             }
         }
         for (index, edge) in edges.iter().enumerate() {
-            if in_unrecognised.contains(&index) {
-                continue;
-            }
-            self.banks.push(Bank {
+            let bank = Bank {
                 batteries: edge.batteries.clone(),
                 series: edge.series,
                 strings: edge.strings,
@@ -866,7 +877,12 @@ impl<'a> Model<'a> {
                 neg_net: edge.neg,
                 nominal: edge.voltage,
                 midpoints: edge.midpoints.clone(),
-            });
+            };
+            if in_unrecognised.contains(&index) {
+                self.unread_banks.push(bank);
+            } else {
+                self.banks.push(bank);
+            }
         }
         if !in_unrecognised.is_empty() {
             let batteries: Vec<usize> = in_unrecognised.iter().flat_map(|&index| edges[index].batteries.iter().copied()).collect();

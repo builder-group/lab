@@ -310,6 +310,11 @@
 					"value": "starter",
 					"unit": null,
 					"source": "V-MP-DS"
+				},
+				"outputCurrent": {
+					"value": 4,
+					"unit": "A",
+					"source": "V-MP-DS"
 				}
 			}
 		},
