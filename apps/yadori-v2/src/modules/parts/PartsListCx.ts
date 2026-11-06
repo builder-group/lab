@@ -507,8 +507,8 @@ export class PartsListCx {
 			this.$hint.set('1 Needed, 2 Ordered, 3 Bought');
 			return true;
 		}
-		// A letter can't be a number, so wherever the cursor is it finds a part, as it does on a name
-		if (cursor.column === 'name' || /\p{L}/u.test(character)) {
+		// A total is worked out and can't be typed over, so a letter there finds a part, as it does on a name
+		if (cursor.column === 'name' || (cursor.column === 'total' && /\p{L}/u.test(character))) {
 			return this.typeOnName(character, cursor.key);
 		}
 		return this.startEdit(character);

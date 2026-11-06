@@ -320,7 +320,7 @@ test.describe('the real app with the real packs', () => {
 		// The cable sizing article with this project's numbers, opened from a connection's suggestion
 		const suggested = await page.evaluate(() => {
 			const analysis = window.__yadori.analysis();
-			return analysis?.suggestions.find((one) => one.kind === 'cable-size' && one.sizing?.suggested != null && one.fix == null)?.runId ?? null;
+			return analysis?.suggestions.find((one) => one.kind === 'cable-size' && one.sizing?.suggested != null && one.isHandPicked)?.runId ?? null;
 		});
 		expect(suggested).not.toBeNull();
 		await page.evaluate((id) => {

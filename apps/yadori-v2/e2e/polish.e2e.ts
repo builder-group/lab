@@ -123,6 +123,8 @@ test.describe('the checks list', () => {
 		await expect(section).not.toContainText('Not checked:');
 
 		const count = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0);
+		// What comes from a data sheet is folded under one row, a press away
+		await section.getByTestId('from-the-sheets').click();
 		const questions = section.getByTestId('question-row');
 		expect(await questions.count()).toBeLessThan(count / 2);
 		for (let index = 0; index < (await questions.count()); index++) {
@@ -462,7 +464,7 @@ test.describe('what someone used to Figma expects', () => {
 				{ name: 'project.setConditions', input: { conditions: { installation: { value: 'free-air', unit: null, source: null }, ambient: { value: 30, unit: 'degC', source: null }, circuitsInRoute: { value: 1, unit: null, source: null } } } },
 				...['w-pump-pos', 'w-pump-neg'].map((run) => ({ name: 'run.setMaterial', input: { id: run, materialId: null } }))
 			]);
-			const suggestion = hook.analysis()?.suggestions.find((one) => one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
+			const suggestion = hook.analysis()?.suggestions.find((one) => !one.isHandPicked && one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
 			return suggestion?.runId ?? null;
 		});
 		expect(id).not.toBeNull();

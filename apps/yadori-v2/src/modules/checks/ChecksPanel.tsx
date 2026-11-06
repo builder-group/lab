@@ -588,6 +588,13 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 							))}
 						</div>
 					) : null}
+					{deciding != null && !showsWorking ? (
+						<div className="text-ui flex items-baseline justify-between gap-3">
+							<span className="text-ink-2">{sentenceCase(deciding.name)}</span>
+							<span className="mono-tabular text-ink">{formatWorkingValue(deciding)}</span>
+						</div>
+					) : null}
+					{finding.source != null && !showsWorking ? <SourceLine source={finding.source} /> : null}
 					{showsWorking ? (
 						<WorkingBlock
 							explanation={{ summary: finding.summary, working: finding.working, source: finding.source, guideId: finding.guideId, about: where ?? '' }}
@@ -709,7 +716,7 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 							className="text-ui text-ink-2 block"
 							data-testid="question-asks"
 						>
-							{isExpanded || asks.length <= 3 ? asks.join('; ') : `${asks.slice(0, 3).join('; ')}, and ${String(asks.length - 3)} more`}
+							{asksText(asks, isExpanded)}
 						</span>
 					) : null}
 					<span className="text-ui text-ink-3 block">{count === 1 ? 'Answers 1 check' : `Answers ${String(count)} checks`}</span>
@@ -774,6 +781,13 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 		</div>
 	);
 };
+
+/** The things a question comes down to, as one sentence */
+function asksText(asks: string[], isExpanded: boolean): string {
+	const shown = isExpanded || asks.length <= 3 ? asks : asks.slice(0, 3);
+	const words = shown.map((ask, index) => (index === 0 ? ask : `${ask.charAt(0).toLowerCase()}${ask.slice(1)}`)).join('; ');
+	return shown.length < asks.length ? `${words}, and ${String(asks.length - shown.length)} more` : words;
+}
 
 interface TQuestionRowProps extends TRowContext {
 	question: TQuestion;
@@ -1023,7 +1037,7 @@ function stillDrawingText(items: TNotConnected[]): string {
 	if (whole === 0) {
 		return items.length === 1 ? '1 part has a free port' : `${String(items.length)} parts have free ports`;
 	}
-	return `${whole === 1 ? '1 part' : `${String(whole)} parts`} not connected yet, so this list will change as you draw`;
+	return `${items.length === 1 ? '1 part' : `${String(items.length)} parts`} not connected yet, so this list will change as you draw`;
 }
 
 /** What the checks don't cover and which standard does, then, once, the words about a qualified person */

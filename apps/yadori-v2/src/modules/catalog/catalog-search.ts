@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { categoryLabel, formatFactValue, formatSize, formatUnit } from '@/modules/inspector/format';
+import { categoryLabel, formatFactValue, formatSize, formatUnit, roundFigure } from '@/modules/inspector/format';
 import { catalogParts } from '@/modules/project';
 
 export interface TCatalogEntry {
@@ -115,7 +115,8 @@ export function materialSize(part: TCore.PartDefinition): string | null {
 	const facts = Object.values(part.material?.facts ?? {}).flatMap((fact) => (fact != null && typeof fact.value !== 'object' ? [fact] : []));
 	const measured = facts.filter((fact) => typeof fact.value === 'number');
 	const fact = measured.find((one) => one.unit === 'mm2') ?? measured.find((one) => one.unit === 'mm') ?? measured.find((one) => one.unit != null) ?? facts[0];
-	return fact != null ? formatFactValue(fact.value, fact.unit) : null;
+	// A size converted from another system has more digits than anyone buys by, as `2/0 AWG` is 67.43 mm²
+	return fact != null ? formatFactValue(typeof fact.value === 'number' ? roundFigure(fact.value, fact.unit) : fact.value, fact.unit) : null;
 }
 
 /** The one thing to know at a glance: its size, or for what you draw with its size and roll length, or its unit */

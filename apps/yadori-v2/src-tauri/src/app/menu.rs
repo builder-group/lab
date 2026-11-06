@@ -11,7 +11,7 @@ use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{AppHandle, Manager, Wry};
 use tauri_specta::Event;
 
-const CUSTOM_ITEMS: [&str; 28] = [
+const CUSTOM_ITEMS: [&str; 37] = [
     "project.new",
     "project.open",
     "project.save",

@@ -23,7 +23,8 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 			{ keys: '⇧0 or ⌘0', action: '100%' },
 			{ keys: '⌘+ ⌘−', action: 'Zoom in, out' },
 			{ keys: 'Pinch, ⌘ scroll', action: 'Zoom' },
-			{ keys: '⌘\\', action: 'Hide panels' }
+			{ keys: '⌘\\', action: 'Hide panels' },
+			{ keys: '⌥R', action: 'Rulers, show and hide' }
 		]
 	},
 	{
@@ -35,6 +36,9 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 			{ keys: '⌘Z ⇧⌘Z', action: 'Undo, redo' },
 			{ keys: 'Arrows, ⇧ arrows', action: 'Nudge 1 mm, 10 mm' },
 			{ keys: '⇧R ⇧⌘R', action: 'Rotate a quarter turn' },
+			{ keys: '⌥A ⌥H ⌥D', action: 'Align left, centres, right' },
+			{ keys: '⌥W ⌥V ⌥S', action: 'Align top, centres, bottom' },
+			{ keys: '⌃⌥H ⌃⌥V', action: 'Distribute across, down' },
 			{ keys: '⌘ while dragging', action: 'Free of the grid, to 1 mm' },
 			{ keys: '⇧ while dragging', action: 'Keep to one axis' },
 			{ keys: '⌫', action: 'Delete' }
