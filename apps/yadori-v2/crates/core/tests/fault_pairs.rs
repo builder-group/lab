@@ -1151,3 +1151,70 @@ fn a_fuse_block_protects_its_circuits_and_a_fuse_drawn_beside_it_is_what_is_fitt
     let t3 = findings_of(&fitted, "size-t3-a");
     assert!(t3.iter().any(|finding| finding["severity"] == "error" && finding["runIds"][0] == "fan" && finding["summary"].as_str().unwrap().contains("30 A")), "the fitted fuse is what's held against the cable: {t3:?}");
 }
+
+/// What nothing protects is said in so many words: a charger's output, as its cable is fed from the battery
+#[test]
+fn a_charger_output_with_no_fuse_is_said_and_with_one_it_is_not() {
+    let setup = setup();
+    let system = |has_fuse: bool| {
+        let (feed, joints) = if has_fuse { ("out.b", json!([["st.b-pos", "f.a"], ["h.b-pos", "out.a"]])) } else { ("h.b-pos", json!([["st.b-pos", "f.a"]])) };
+        let mut parts = json!({ "st": "electrical-eu/efb-starter-battery-90", "h": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-40a", "o": "electrical-eu/victron-orion-tr-smart-12-12-30" });
+        if has_fuse {
+            parts["out"] = json!("electrical-eu/mega-fuse-40a");
+        }
+        json!({
+            "parts": parts,
+            "runs": [
+                { "id": "in", "a": "f.b", "b": "o.in-pos", "cable": "electrical-eu/h07v-k-10", "m": 2 }, { "id": "in-back", "a": "o.in-neg", "b": "st.b-neg", "cable": "electrical-eu/h07v-k-10", "m": 2 },
+                { "id": "out", "a": "o.out-pos", "b": feed, "cable": "electrical-eu/h07v-k-10", "m": 1 }, { "id": "out-back", "a": "o.out-neg", "b": "h.b-neg", "cable": "electrical-eu/h07v-k-10", "m": 1 }
+            ],
+            "joints": joints, "on": ["o"], "conditions": surface()
+        })
+    };
+    let bare = checked(&setup, system(false));
+    assert!(says(&bare, "elec-fuse-07", "warning"), "{:?}", findings_of(&bare, "elec-fuse-07"));
+    assert!(findings_of(&bare, "elec-fuse-07")[0]["summary"].as_str().unwrap().contains("Nothing protects"));
+    assert!(findings_of(&bare, "elec-fuse-07")[0]["fix"].is_object(), "a fuse goes in at the battery");
+    assert!(is_quiet(&checked(&setup, system(true)), "elec-fuse-07"));
+}
+
+/// Each consumer needs its own fuse, however little it draws
+#[test]
+fn a_monitor_on_a_battery_with_no_fuse_is_said_and_with_one_it_is_not() {
+    let setup = setup();
+    let system = |has_fuse: bool| {
+        let feed = if has_fuse { "f.b" } else { "bat.b-pos" };
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-150", "f": "electrical-eu/littelfuse-ato-5a", "gx": "electrical-eu/victron-cerbo-gx" },
+            "runs": [{ "id": "feed", "a": feed, "b": "gx.power-pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "id": "back", "a": "gx.power-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }],
+            "joints": if has_fuse { json!([["bat.b-pos", "f.a"]]) } else { json!([]) }, "on": [], "conditions": surface()
+        })
+    };
+    assert!(says(&checked(&setup, system(false)), "elec-fuse-04", "error"));
+    assert!(is_quiet(&checked(&setup, system(true)), "elec-fuse-04"));
+}
+
+/// A solar cable with no fuse has to carry what the array gives on a short. What a panel gives isn't known of a generic one.
+#[test]
+fn a_solar_cable_with_no_fuse_is_held_to_the_array() {
+    let setup = setup();
+    let system = |cable: &str| {
+        json!({
+            "parts": { "h": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-40a", "m": "electrical-eu/victron-smartsolar-100-30", "p": "electrical-eu/solar-panel-200w-24v" },
+            "runs": [
+                { "id": "pv", "a": "p.pos", "b": "m.pv-pos", "cable": cable, "m": 3 }, { "id": "pv-back", "a": "p.neg", "b": "m.pv-neg", "cable": cable, "m": 3 },
+                { "id": "out", "a": "m.bat-pos", "b": "f.b", "cable": "electrical-eu/h07v-k-10", "m": 1 }, { "id": "out-back", "a": "m.bat-neg", "b": "h.b-neg", "cable": "electrical-eu/h07v-k-10", "m": 1 }
+            ],
+            "joints": [["h.b-pos", "f.a"]], "on": ["m", "p"], "conditions": surface()
+        })
+    };
+    let unknown = checked(&setup, system("electrical-eu/h07v-k-1-5"));
+    assert!(says(&unknown, "elec-pv-06", "not-verified"), "what the panel gives decides this: {:?}", findings_of(&unknown, "elec-pv-06"));
+    let mut thin = project_of(&setup, system("electrical-eu/h07v-k-1-5"));
+    let mut good = project_of(&setup, system("electrical-eu/solar-cable-6"));
+    for project in [&mut thin, &mut good] {
+        project["parts"]["electrical-eu/solar-panel-200w-24v"]["definition"]["behaviours"][0]["facts"]["shortCircuitCurrent"] = json!({ "value": 25.0, "unit": "A", "source": null });
+    }
+    assert!(says(&analysis_of(&setup, &thin), "elec-pv-06", "warning"));
+    assert!(is_quiet(&analysis_of(&setup, &good), "elec-pv-06"));
+}

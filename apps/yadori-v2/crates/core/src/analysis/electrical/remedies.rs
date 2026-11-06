@@ -36,7 +36,7 @@ pub fn attach(cx: &AnalysisContext, findings: &mut [Finding]) {
             "cable-current" | "voltage-drop" | "device-cable-minimum" | "far-end-fault" | "short-circuit-withstand" => circuit.and_then(|circuit| larger_cable(cx, state, circuit, &looks)).into_iter().collect(),
             "fuse-coordination" => circuit.map_or_else(Vec::new, |circuit| coordination_fixes(cx, state, circuit, test, &looks)),
             "device-fuse-range" => circuit.and_then(|circuit| fuse_in_maker_range(cx, state, circuit, &looks)).into_iter().collect(),
-            "main-fuse" | "string-fuse" => battery_lead(state, finding).map_or_else(Vec::new, |(run_id, is_a_to_b)| protection_fixes(cx, state, &run_id, is_a_to_b)),
+            "main-fuse" | "string-fuse" | "unprotected-cable" if test != Some("pv") => battery_lead(state, finding).map_or_else(Vec::new, |(run_id, is_a_to_b)| protection_fixes(cx, state, &run_id, is_a_to_b)),
             "unfused-branch" if test != Some("negative-only") => branch_of(state, finding).map_or_else(Vec::new, |(run_id, is_a_to_b)| protection_fixes(cx, state, &run_id, is_a_to_b)),
             "required-in-path" => required_part_fixes(cx, state, rule, finding),
             _ => Vec::new(),

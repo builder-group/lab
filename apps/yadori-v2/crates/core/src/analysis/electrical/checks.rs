@@ -1203,6 +1203,7 @@ fn unfused_branch(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
         for (index, device) in model.devices.iter().enumerate() {
             let side = match device.kind {
                 DeviceKind::Load => None,
+                DeviceKind::Monitor if !is_negative_only => None,
                 DeviceKind::Converter => Some("input"),
                 DeviceKind::InverterCharger => Some("dc"),
                 _ => continue,
@@ -1263,6 +1264,98 @@ fn unfused_branch(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
                 let summary = render(&rule.wording.explanation, &[("device", device.name().to_string())]);
                 output.push(Finding::of_rule(rule, device.placement_id.as_str(), rule.severity, summary, working).on_placement(device.placement_id));
             }
+        }
+    }
+}
+
+/// Says outright what nothing protects where no other rule names it, by `test`. `output`: a charger's output that reaches a battery with
+/// no fuse on either pole, as a fault on that cable is fed from the battery. `pv`: a solar cable with no fuse that can't carry what the
+/// array gives on a short, which is the case a fuse on the way is asked for.
+fn unprotected_cable(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
+    let model = &state.model;
+    let stops = [DeviceKind::Fuse, DeviceKind::Breaker];
+    if rule.params.get("test").and_then(FactValue::as_text) == Some("pv") {
+        let Some(data) = data_of(state) else {
+            return;
+        };
+        for (index, device) in model.devices.iter().enumerate().filter(|(_, device)| device.kind == DeviceKind::Mppt) {
+            let (Some(hot), Some(_)) = terminals(model, index, Some("input")) else {
+                continue;
+            };
+            let network = model.network_of_net[model.nets[hot]];
+            let panels: Vec<&Device> = model.devices.iter().filter(|candidate| candidate.kind == DeviceKind::SolarPanel && candidate.ports.iter().any(|&port| model.network_of_net[model.nets[port]] == network)).collect();
+            if panels.is_empty() {
+                continue;
+            }
+            let bare = reach_without(state, model.hard[hot], &stops);
+            let cables: Vec<&Circuit> = state.circuits.iter().filter(|circuit| !circuit.is_earth_conductor && circuit.wires.iter().any(|&wire| bare.contains(&model.hard[model.wires[wire].a]) || bare.contains(&model.hard[model.wires[wire].b]))).collect();
+            let Some(isc) = known::<Amps>(panels[0].facts, "shortCircuitCurrent") else {
+                if !cables.is_empty() {
+                    output.missing_on_placement("a panel's short-circuit current isn't known", device.placement_id);
+                }
+                continue;
+            };
+            let array = isc * f64::from(pv_layout(state, &panels).1);
+            for circuit in cables {
+                let Some(area) = circuit.area else {
+                    continue;
+                };
+                let Some(capacity) = capacity(circuit, data, area) else {
+                    continue;
+                };
+                if array <= capacity.iz {
+                    continue;
+                }
+                if array <= capacity.best {
+                    output.unverified_failure("a solar cable only falls short of the array's short-circuit current going by what's assumed here", circuit, run_label(model, circuit), format!("{} A against {} A", one_decimal(array), one_decimal(capacity.iz)), capacity.assumptions);
+                    continue;
+                }
+                let working = Working {
+                    inputs: vec![WorkingValue::number("the array's short-circuit current", array, "A"), WorkingValue::number("capacity here", capacity.iz, "A")],
+                    method: "With no fuse on the way, a solar cable has to carry all the array gives on a short.".to_string(),
+                    deciding: Some(WorkingValue::number("the array's short-circuit current", array, "A")),
+                    assumptions: capacity.assumptions.clone(),
+                    ..Working::default()
+                };
+                let summary = render(&rule.wording.explanation, &[("run", run_label(model, circuit)), ("device", device.name().to_string()), ("current", one_decimal(array)), ("capacity", one_decimal(capacity.iz))]);
+                output.push(Finding::of_rule(rule, circuit.run_id.as_str(), rule.severity, summary, working).on_run(&circuit.run_id).on_placement(device.placement_id));
+            }
+        }
+        return;
+    }
+    for bank in model.banks.iter().chain(&model.unread_banks) {
+        let mut from_positive = BTreeSet::new();
+        let mut from_negative = BTreeSet::new();
+        let mut hot_terminals = Vec::new();
+        for &battery in &bank.batteries {
+            let (hot, cold) = terminals(model, battery, None);
+            if let Some(hot) = hot.filter(|&hot| model.nets[hot] == bank.pos_net) {
+                from_positive.extend(reach_without(state, model.hard[hot], &stops));
+                hot_terminals.push(hot);
+            }
+            if let Some(cold) = cold.filter(|&cold| model.nets[cold] == bank.neg_net) {
+                from_negative.extend(reach_without(state, model.hard[cold], &stops));
+            }
+        }
+        for (index, device) in model.devices.iter().enumerate().filter(|(_, device)| device.kind == DeviceKind::Converter) {
+            let (Some(hot), Some(cold)) = terminals(model, index, Some("output")) else {
+                continue;
+            };
+            let is_bare_on_return = from_negative.contains(&model.hard[cold]) || !model.wired_ports[cold];
+            if !from_positive.contains(&model.hard[hot]) || !is_bare_on_return {
+                continue;
+            }
+            let battery = &model.devices[bank.batteries[0]];
+            let way = model.path_to_any(hot, &hot_terminals);
+            let working = Working {
+                inputs: vec![WorkingValue::text("device", device.name()), WorkingValue::text("battery", battery.name())],
+                method: "Following the connections from the battery's two terminals reaches this output on both poles with no fuse or breaker on the way.".to_string(),
+                ..Working::default()
+            };
+            let summary = render(&rule.wording.explanation, &[("device", device.name().to_string()), ("battery", battery.name().to_string())]);
+            let mut finding = Finding::of_rule(rule, device.placement_id.as_str(), rule.severity, summary, working).on_placement(battery.placement_id).on_placement(device.placement_id);
+            finding.run_ids = way.iter().map(|&wire| model.wires[wire].run_id).collect::<BTreeSet<_>>().into_iter().cloned().collect();
+            output.push(finding);
         }
     }
 }
@@ -4019,6 +4112,7 @@ check!(MIDPOINT, "midpoint-tap", &[], &["onlyWhenForbidden"], midpoint_tap);
 check!(STRING, "string-fuse", &[], &[], string_fuse);
 check!(MAIN, "main-cable-area", &[], &[], main_cable_area);
 check!(UNFUSED, "unfused-branch", &[], &["test"], unfused_branch);
+check!(UNPROTECTED, "unprotected-cable", &["test"], &[], unprotected_cable);
 check!(SHARED, "shared-inverter-fuse", &[], &[], shared_inverter_fuse);
 check!(TAKE_OFF, "bank-take-off", &[], &["lengthTolerancePercent"], bank_take_off);
 check!(INTERRUPT, "interrupt-rating", &[], &["chemistry", "otherChemistry"], interrupt_rating);
@@ -4068,6 +4162,7 @@ pub static CHECK_TYPES: &[&dyn CheckType] = &[
     &STRING,
     &MAIN,
     &UNFUSED,
+    &UNPROTECTED,
     &SHARED,
     &TAKE_OFF,
     &INTERRUPT,

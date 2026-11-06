@@ -995,7 +995,8 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 23] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 24] = [
+    ("electrical-eu.elec-fuse-07", "Only a charger output with no fuse on either pole answers it, and the fault pairs build that"),
     ("electrical-eu.elec-ser-04", "Speaks on a bank past a maker's largest number, far past any system here"),
     ("electrical-eu.elec-inv-02-largest", "Speaks on a bank past a device's largest, and silent where a part states none"),
     ("electrical-eu.elec-note-01", "Reads notes on the board, which no suite system has. Its own pairs build them."),

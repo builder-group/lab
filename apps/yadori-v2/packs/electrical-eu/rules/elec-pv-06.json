@@ -1,0 +1,25 @@
+{
+	"id": "electrical-eu.elec-pv-06",
+	"type": "unprotected-cable",
+	"severity": "warning",
+	"danger": "harm",
+	"source": {
+		"title": "TÜV Merkblatt 769 preview, section 3.1",
+		"link": "https://tuev-media.de/media/pdf/d8/68/36/Leseprobe_MB-FZMO-769_2025-08-11.pdf",
+		"date": null,
+		"access": "paid",
+		"reading": "read-part",
+		"kind": "standard"
+	},
+	"table": null,
+	"params": {
+		"test": "pv",
+		"guideId": "solar"
+	},
+	"wording": {
+		"title": "Nothing protects a solar cable that can't carry the array's short circuit",
+		"explanation": "Nothing protects {run} on its way to {device}, and it carries {capacity} A against the {current} A the array gives on a short.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a cable that carries the array's short-circuit current, or put a fuse on the way near the panels."
+	}
+}

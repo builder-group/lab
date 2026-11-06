@@ -479,7 +479,7 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
                     "unavailable"
                 }
             }
-            DeviceKind::Busbar | DeviceKind::Shunt | DeviceKind::Bms | DeviceKind::Chassis | DeviceKind::Battery => "connected",
+            DeviceKind::Busbar | DeviceKind::Shunt | DeviceKind::Bms | DeviceKind::Chassis | DeviceKind::Battery | DeviceKind::Monitor => "connected",
             _ => match simulation.load_state.get(&index) {
                 Some(DeviceRun::On) => "on",
                 Some(DeviceRun::Off) | None => "off",
@@ -491,7 +491,7 @@ fn write_flows(cx: &AnalysisContext, model: &Model, simulation: &Simulation, res
         };
         let control = match device.kind {
             DeviceKind::Switch | DeviceKind::Breaker | DeviceKind::Rcd => Some(DeviceControl::Open),
-            DeviceKind::Fuse | DeviceKind::Busbar | DeviceKind::Shunt | DeviceKind::Bms | DeviceKind::Chassis | DeviceKind::Battery => None,
+            DeviceKind::Fuse | DeviceKind::Busbar | DeviceKind::Shunt | DeviceKind::Bms | DeviceKind::Chassis | DeviceKind::Battery | DeviceKind::Monitor => None,
             _ => Some(DeviceControl::On),
         };
         flows.devices.push(DeviceState {

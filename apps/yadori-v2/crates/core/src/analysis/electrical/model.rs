@@ -71,6 +71,8 @@ pub enum DeviceKind {
     Alternator,
     Chassis,
     Bms,
+    /// Draws so little that nothing asks what it draws, and it still has a cable from the battery
+    Monitor,
 }
 
 impl DeviceKind {
@@ -92,6 +94,7 @@ impl DeviceKind {
             "alternator" => Some(Self::Alternator),
             "chassis" => Some(Self::Chassis),
             "bms" => Some(Self::Bms),
+            "monitor" => Some(Self::Monitor),
             _ => None,
         };
     }
@@ -114,6 +117,7 @@ impl DeviceKind {
             Self::Alternator => "alternator",
             Self::Chassis => "chassis",
             Self::Bms => "bms",
+            Self::Monitor => "monitor",
         };
     }
 
