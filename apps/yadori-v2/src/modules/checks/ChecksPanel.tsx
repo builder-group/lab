@@ -528,7 +528,6 @@ function placesText(runs: number, placements: number): string {
 const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 	const { question, isExpanded, onToggle, ...context } = props;
 	const project = useProjectCx();
-	const { canvas } = usePanels();
 	const count = question.findings.length;
 	const places = placesText(question.runIds.length, question.placementIds.length);
 
@@ -542,12 +541,7 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 				className="hover:bg-hover flex w-full items-start gap-2 px-4 py-1.5 text-left"
 				data-check-button
 				data-testid="question-row"
-				onClick={() => {
-					if (!isExpanded) {
-						canvas.focusItems([...question.placementIds.map((id) => ({ kind: 'placement' as const, id })), ...question.runIds.map((id) => ({ kind: 'run' as const, id }))]);
-					}
-					onToggle();
-				}}
+				onClick={onToggle}
 				onKeyDown={moveAlongRows}
 				type="button"
 			>
