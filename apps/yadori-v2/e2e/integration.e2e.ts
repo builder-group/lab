@@ -303,6 +303,42 @@ test.describe('the real app with the real packs', () => {
 		await expect.poll(() => page.evaluate(() => window.__yadori.document())).toEqual(before);
 	});
 
+	test('should fill the Guide with this project\'s numbers on each method it explains', async ({ page }) => {
+		await buildSystem(page);
+		await page.evaluate(
+			({ fuse, blade }) => {
+				const hook = window.__yadori;
+				hook.runAll([
+					{ name: 'part.setFact', input: { id: fuse, behaviour: 'fuse', name: 'rating', value: 150, unit: 'A' } },
+					{ name: 'part.setFact', input: { id: blade, behaviour: 'fuse', name: 'rating', value: 40, unit: 'A' } },
+					...Object.keys(hook.document().runs).map((id) => ({ name: 'run.confirmLength', input: { id, metres: 25 } }))
+				]);
+			},
+			{ fuse: FUSE, blade: BLADE }
+		);
+		for (const article of ['voltage-drop', 'fuse-coordination', 'far-end-fault']) {
+			const finding = await page.evaluate((id) => window.__yadori.analysis()?.findings.find((one) => one.guideId === id && one.working.formula != null)?.instanceKey ?? null, article);
+			expect(finding, article).not.toBeNull();
+			await page.evaluate((key) => {
+				const found = window.__yadori.analysis()?.findings.find((one) => one.instanceKey === key);
+				if (found != null) {
+					window.__yadoriCanvas.focusFinding(found);
+				}
+			}, finding);
+			await page.getByTestId('check-detail').getByTestId('show-working').click();
+			await page.getByTestId('working-guide-link').first().click();
+			await expect(page.getByTestId('guide-numbers-note'), article).toHaveText('The numbers below are from your project.');
+			await expect(page.getByTestId('guide-article'), article).not.toContainText('{{');
+			await shot(page, `04g-guide-${article}`);
+		}
+		// A method many results rest on: the first with all its numbers
+		await page.getByTestId('guide-breadcrumb').getByRole('button', { name: 'Guide' }).click();
+		await page.getByTestId('guide-search').fill('Design current');
+		await page.getByTestId('guide-article-link').first().click();
+		await expect(page.getByTestId('guide-numbers-note')).toHaveText('The numbers below are from your project.');
+		await shot(page, '04g-guide-design-current');
+	});
+
 	test('should not name a fuse that family does not come in', async ({ page }) => {
 		await buildSystem(page);
 		const ratings = await page.evaluate(() =>
@@ -375,8 +411,7 @@ test.describe('the real app with the real packs', () => {
 		const row = page.locator(`[data-testid="part-row"][data-part-id="${INVERTER}"]`);
 		await expect(row).toBeVisible();
 		await shot(page, '06a-parts-list');
-		await row.click();
-		await page.keyboard.press('Space');
+		await row.getByTestId('cell-name').click();
 		const peek = page.getByTestId('peek');
 		await expect(peek).toBeVisible();
 		await expect(peek).toContainText('Victron Phoenix');

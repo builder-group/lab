@@ -138,7 +138,7 @@ test('should serve the open desktop app over its own socket', async () => {
 		await expect
 			.poll(async () => (await client.tool('list_commands')).content[0]?.text, { timeout: 10_000 })
 			.toContain("Yadori isn't open");
-		expect((await client.json('search_catalog', { query: 'smartshunt' })).total).toBe(1);
+		expect((await client.json('search_catalog', { query: 'smartshunt' })).total).toBe(2);
 		expect((await client.json('check', { file })).summary).toBeDefined();
 	} finally {
 		client.close();

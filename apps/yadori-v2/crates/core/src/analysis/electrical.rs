@@ -466,9 +466,12 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
     let values = sizing.values.as_ref();
 
     let mut inputs: Vec<WorkingValue> = Vec::new();
-    if let Some(values) = values {
-        inputs.push(WorkingValue::number("design current", values.ib.0, Amps::UNIT));
-        inputs.push(WorkingValue::number("current for voltage drop", values.ivd.0, Amps::UNIT));
+    // Known even when no size fits, so the answer can still show what was asked of it
+    if let Some(ib) = values.map(|values| values.ib.0).or(circuit.ib) {
+        inputs.push(WorkingValue::number("design current", ib, Amps::UNIT));
+    }
+    if let Some(ivd) = values.map(|values| values.ivd.0).or(circuit.ivd) {
+        inputs.push(WorkingValue::number("current for voltage drop", ivd, Amps::UNIT));
     }
     match circuit.input.length {
         Some(length) => inputs.push(WorkingValue::number("one-way length", length, "m")),

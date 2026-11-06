@@ -17,7 +17,7 @@ const GROUP_HEIGHT = 36;
 const GROUP_ADD_LEFT = 44;
 const OVERSCAN = 8;
 
-const COLUMN_WIDTH: Record<Exclude<TPartColumn, 'name'>, number> = { status: 96, quantity: 64, each: 96, total: 92, placed: 128 };
+const COLUMN_WIDTH: Record<Exclude<TPartColumn, 'name'>, number> = { status: 96, quantity: 64, each: 96, total: 92, placed: 164 };
 const WIDE_COLUMNS: TPartColumn[] = ['name', 'status', 'quantity', 'each', 'total', 'placed'];
 const NARROW_COLUMNS: TPartColumn[] = ['name', 'status', 'quantity', 'total'];
 /** Below this the rare columns step aside, as they do beside the peek panel */
