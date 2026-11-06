@@ -56,6 +56,8 @@ export interface TConnectPreview {
 	cursor: TPoint;
 	/** The port under the pointer, when it's one this connection can't take */
 	refused: TCore.PortRef | null;
+	/** A port on that same part that can take it, lit up as the one to use */
+	offered: TCore.PortRef | null;
 }
 
 /** Why a connection can't be made here, said where the pointer is. `route` is the line being let go of, which fades out. */

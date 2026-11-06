@@ -125,9 +125,9 @@ test.describe('the real app with the real packs', () => {
 	test('should load the whole catalog', async ({ page }) => {
 		await start(page);
 		const counts = await page.evaluate(() => window.__yadori.catalog().map((pack) => pack.parts.length));
-		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(365);
+		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(377);
 		await page.keyboard.press('a');
-		await expect(page.getByTestId('add-shelf').filter({ hasText: 'Cables and hoses' })).toBeVisible();
+		await expect(page.getByTestId('add-shelf').filter({ hasText: 'Battery' })).toBeVisible();
 		await page.getByTestId('add-search').fill('MPPT');
 		await expect(page.getByTestId('add-result').first()).toBeVisible();
 		await shot(page, '01-catalog');

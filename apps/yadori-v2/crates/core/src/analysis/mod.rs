@@ -296,6 +296,10 @@ pub struct Suggestion {
     pub value: Fact<FactValue>,
     /// One plain sentence with the deciding number
     pub summary: String,
+    /// Why it comes to this, in a few words, for beside the value at rest
+    pub why: Option<String>,
+    /// A different choice elsewhere would make this one far less, and `why` says which
+    pub has_better_way: bool,
     pub working: Working,
     pub source: Option<Source>,
     pub guide_id: Option<String>,

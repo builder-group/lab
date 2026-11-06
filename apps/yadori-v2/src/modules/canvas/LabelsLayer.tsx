@@ -820,6 +820,8 @@ const MaterialChip: React.FC = () => {
 		return null;
 	}
 	const fit = fitOfConnections(scene.project, analysis, [run.id]);
+	// A size a different fuse would make far less isn't one to press first
+	const isBetterElsewhere = analysis?.suggestions.some((suggestion) => suggestion.runId === run.id && suggestion.hasBetterWay) === true;
 	const choices = materialChoices(scene.project, packs, fit);
 	const offers = materialOffers(choices, fit);
 	const length = routeLength(run.drawn);
@@ -854,7 +856,7 @@ const MaterialChip: React.FC = () => {
 			</span>
 			{offers.map((offer, index) => (
 				<button
-					className={cn('text-label flex h-[22px] items-center rounded-md px-1.5 font-medium', index === 0 && fit.suggested != null ? 'bg-accent text-on-accent' : 'text-ink hover:bg-hover active:bg-press')}
+					className={cn('text-label flex h-[22px] items-center rounded-md px-1.5 font-medium', index === 0 && fit.suggested != null && !isBetterElsewhere ? 'bg-accent text-on-accent' : 'text-ink hover:bg-hover active:bg-press')}
 					data-testid="material-offer"
 					key={offer.id}
 					onClick={() => {

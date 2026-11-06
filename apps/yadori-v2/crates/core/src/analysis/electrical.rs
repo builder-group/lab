@@ -291,7 +291,7 @@ impl AnalysisModule for Electrical {
 
         if let (Some(rule), true) = (rule, data.is_ok()) {
             for circuit in &circuit_list {
-                write_suggestions(rule, cx, circuit, &model, &mut output.suggestions);
+                write_suggestions(rule, cx, circuit, &model, data.as_ref().ok(), &mut output.suggestions);
             }
         }
 
@@ -578,7 +578,40 @@ fn fuse_rating_fix(cx: &AnalysisContext, device: &model::Device, rating: f64) ->
     return Some(Fix { label: format!("Use a {rating} A fuse"), commands: vec![FixCommand { name: "part.setFact".to_string(), input }] });
 }
 
-fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model: &Model, suggestions: &mut Vec<Suggestion>) {
+/// What a cable would come to with a fuse of its own in place of the family that sets its size now, when that's less
+struct BetterFuse {
+    rating: f64,
+    family_name: String,
+    area: f64,
+}
+
+fn better_fuse(circuit: &Circuit, data: &SizingData) -> Option<BetterFuse> {
+    let suggested = circuit.sizing.suggested?.0;
+    let family = circuit.sizing.fuse.as_ref()?.family.as_str();
+    let other = sizing::size_circuit(&sizing::CircuitInput { fuse_family: None, ..circuit.input.clone() }, data);
+    let area = other.suggested?.0;
+    let fuse = other.fuse?;
+    return (area < suggested - 1e-9 && fuse.family != family).then(|| BetterFuse { rating: fuse.rating.0, family_name: fuse.family_name, area });
+}
+
+/// Why a cable comes to its size, in a few words. A fuse that sets it says so, as the size then has little to do with what's on the
+/// cable, with what a fuse of its own would come to where that's less.
+fn why_this_size(sizing: &sizing::CircuitSizing, better: Option<&BetterFuse>, deciding_names: &[&str], data: Option<&SizingData>) -> Option<String> {
+    let suggested = sizing.suggested?.0;
+    let carried = sizing.test_size(SizingTest::Current);
+    let is_set_by_fuse = sizing.deciding.contains(&SizingTest::Coordination) && carried.is_some_and(|size| size < suggested - 1e-9);
+    let (Some(fuse), Some(values), true) = (sizing.fuse.as_ref(), sizing.values.as_ref(), is_set_by_fuse) else {
+        return (!deciding_names.is_empty()).then(|| format!("Decided by {}.", deciding_names.join(" and ")));
+    };
+    let is_smallest = data.and_then(|data| data.family(&fuse.family)).and_then(|family| family.steps.first().copied()).is_some_and(|step| (step - fuse.rating.0).abs() < 1e-9);
+    let opening = format!("Set by the fuse, not the {} A it carries: {} {} {} A.", checks::one_decimal(values.ib.0), fuse.family_name, if is_smallest { "starts at" } else { "is" }, fuse.rating.0);
+    return Some(match better {
+        Some(better) => format!("{opening} A {} A {} fuse of its own takes {} mm².", better.rating, better.family_name, better.area),
+        None => opening,
+    });
+}
+
+fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model: &Model, data: Option<&SizingData>, suggestions: &mut Vec<Suggestion>) {
     let sizing = &circuit.sizing;
     let is_hand_picked = circuit.area.is_some();
     let deciding_names: Vec<&str> = sizing.deciding.iter().map(|test| test.plain()).collect();
@@ -639,6 +672,7 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
         deciding_test,
         assumptions,
     };
+    let better = data.and_then(|data| better_fuse(circuit, data));
     suggestions.push(Suggestion {
         rule_id: rule.id.clone(),
         instance_key: format!("{}:{}", rule.id, circuit.run_id),
@@ -647,6 +681,8 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
         placement_id: None,
         value,
         summary,
+        why: why_this_size(sizing, better.as_ref(), &deciding_names, data),
+        has_better_way: better.is_some(),
         working: working.clone(),
         source: Some(rule.source.clone()),
         guide_id: Some("cable-sizing".to_string()),
@@ -669,6 +705,8 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
             placement_id: placement,
             value: Fact::known(FactValue::Number(fuse.rating.0), Some(Amps::UNIT), None),
             summary: format!("A {} A {} fuse, decided by {}.", fuse.rating.0, fuse.family_name, deciding_names.join(" and ")),
+            why: None,
+            has_better_way: false,
             working,
             source: Some(rule.source.clone()),
             guide_id: Some("fuse-coordination".to_string()),

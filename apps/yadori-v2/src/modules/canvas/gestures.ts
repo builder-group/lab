@@ -1,3 +1,4 @@
+import { portToTake } from './add-parts';
 import type { TCore } from '@/environment/core';
 import { boxContains, boxesTouch, boxInside, screenToWorld, unionBox, type TBox, type TPoint } from './camera';
 import type { CanvasCx, TGestureKind } from './CanvasCx';
@@ -519,7 +520,7 @@ function heldRefusal(scene: TScene, world: TPoint, roll: TRoll): string | null {
 }
 
 /** What's under a connection in the air that it can't take, and why, in one line */
-function refusalAt(scene: TScene, world: TPoint, from: TCore.PortRef, roll: TRoll | null): { port: TCore.PortRef | null; text: string } | null {
+function refusalAt(scene: TScene, world: TPoint, from: TCore.PortRef, roll: TRoll | null): { port: TCore.PortRef | null; offered: TCore.PortRef | null; text: string } | null {
 	const fromPort = portOf(scene, from);
 	if (fromPort == null) {
 		return null;
@@ -530,11 +531,15 @@ function refusalAt(scene: TScene, world: TPoint, from: TCore.PortRef, roll: TRol
 		const kinds = materialPortKinds(roll?.definition ?? null);
 		const fits = kinds == null || kinds.includes(shapePort.port.kind);
 		const name = kindName(scene, shapePort.port.kind);
-		return { port, text: !fits && roll != null ? `${roll.name} doesn't carry ${name}.` : `${kindName(scene, fromPort.port.kind)} doesn't connect to ${name}.` };
+		const reason = !fits && roll != null ? `${roll.name} doesn't carry ${name}.` : `${kindName(scene, fromPort.port.kind)} doesn't connect to ${name}.`;
+		// It says where it can go on this part, when somewhere can
+		const item = scene.placementById.get(port.placementId);
+		const other = item != null ? portToTake({ ...item.definition, ports: (item.definition.ports ?? []).filter((one) => (kinds == null || kinds.includes(one.kind)) && !(port.placementId === from.placementId && one.id === from.portId)) }, fromPort.port, scene.kinds, null) : null;
+		return other != null ? { port, offered: { placementId: port.placementId, portId: other.id }, text: `${reason} Use ${other.name}.` } : { port, offered: null, text: reason };
 	}
 	const underId = hitTinyPlacement(scene, world) ?? hitPlacement(scene, world);
 	const under = underId != null && underId !== from.placementId ? scene.placementById.get(underId) : null;
-	return under != null ? { port: null, text: `${under.placement.label ?? under.definition.name} has nothing to connect to. Select it to say what it connects with.` } : null;
+	return under != null ? { port: null, offered: null, text: `${under.placement.label ?? under.definition.name} has nothing to connect to. Select it to say what it connects with.` } : null;
 }
 
 export function portFitsRoll(scene: TScene, ref: TCore.PortRef, roll: TRoll): boolean {
@@ -1074,7 +1079,7 @@ class ConnectGesture implements TGesture {
 	private target: TCore.PortRef | null = null;
 	private drawn = 0;
 	private wasOpeningRoll = false;
-	private refused: { port: TCore.PortRef | null; text: string } | null = null;
+	private refused: { port: TCore.PortRef | null; offered: TCore.PortRef | null; text: string } | null = null;
 
 	constructor(
 		private readonly cx: CanvasCx,
@@ -1098,7 +1103,7 @@ class ConnectGesture implements TGesture {
 		// On its way to a port it goes around what's in the way. Following the cursor it stays plain, so it doesn't jump about.
 		const route = b == null ? [] : this.target != null ? routeBetweenPorts(scene, this.from, a, this.target, b) : autoRoute(a, b);
 		this.drawn = routeLength(route);
-		this.cx.$connect.set({ from: this.from, route, target: this.target, lit: this.lit, roll: this.roll, drawn: this.drawn, cursor, refused: this.refused?.port ?? null });
+		this.cx.$connect.set({ from: this.from, route, target: this.target, lit: this.lit, roll: this.roll, drawn: this.drawn, cursor, refused: this.refused?.port ?? null, offered: this.refused?.offered ?? null });
 		if (this.roll != null) {
 			const out = rollOut(this.roll, this.drawn / 1000);
 			if (out.opensNewRoll !== this.wasOpeningRoll) {
@@ -1232,7 +1237,7 @@ class ReconnectGesture implements TGesture {
 	private readonly fixed: TCore.PortRef;
 	private readonly lit: Set<string>;
 	private target: TCore.PortRef | null = null;
-	private refused: { port: TCore.PortRef | null; text: string } | null = null;
+	private refused: { port: TCore.PortRef | null; offered: TCore.PortRef | null; text: string } | null = null;
 
 	constructor(
 		private readonly cx: CanvasCx,
@@ -1264,7 +1269,7 @@ class ReconnectGesture implements TGesture {
 		}
 		const route = port == null ? (this.isStart ? autoRoute(moving, fixedAnchor) : autoRoute(fixedAnchor, moving)) : this.isStart ? routeBetweenPorts(scene, port, moving, this.fixed, fixedAnchor) : routeBetweenPorts(scene, this.fixed, fixedAnchor, port, moving);
 		this.cx.dom.setRoute(this.run, route);
-		this.cx.$connect.set({ from: this.fixed, route, target: port, lit: this.lit, roll: null, drawn: routeLength(route), cursor: pointer.world, refused: this.refused?.port ?? null });
+		this.cx.$connect.set({ from: this.fixed, route, target: port, lit: this.lit, roll: null, drawn: routeLength(route), cursor: pointer.world, refused: this.refused?.port ?? null, offered: this.refused?.offered ?? null });
 	}
 
 	up(): void {

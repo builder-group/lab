@@ -65,6 +65,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 	const document = useFeatureState(project.$document);
 	const query = useFeatureState(add.$query);
 	const path = useFeatureState(add.$path);
+	const openings = useFeatureState(add.$openings);
 	const panelRef = React.useRef<HTMLDivElement>(null);
 	const searchRef = React.useRef<HTMLInputElement>(null);
 	const scrollerRef = React.useRef<HTMLDivElement>(null);
@@ -217,7 +218,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 				shell.focusWork();
 			}
 		};
-	}, [shell]);
+	}, [shell, openings]);
 
 	// A press anywhere else closes it, and goes on to do what it would have done
 	React.useEffect(() => {

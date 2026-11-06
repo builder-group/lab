@@ -45,6 +45,8 @@ export class AddCx {
 	readonly $query = createState('');
 	/** The shelf and family being looked along, outermost first */
 	readonly $path = createState<string[]>([]);
+	/** Goes up with each opening, as going on with Shift opens it again with no close the panel would see */
+	readonly $openings = createState(0);
 	/** Where the list was, for going on with Shift */
 	private scrollTop = 0;
 
@@ -71,6 +73,7 @@ export class AddCx {
 			this.scrollTop = 0;
 		}
 		this.$origin.set(origin);
+		this.$openings.set(this.$openings.value + 1);
 	}
 
 	/** The rail's `+`, or `A` */
@@ -148,14 +151,18 @@ export class AddCx {
 		if (stage != null) {
 			const spot = this.freeSpot(drag.definition, stage);
 			this.cx.placeFromDrag({ ...drag, x: spot.x, y: spot.y }, false);
+			// With no room left in view it lands beside the rest, and the view takes them all in
+			if (!spot.isInView) {
+				this.cx.zoomToFit(true);
+			}
 		}
 	}
 
-	/** The middle of the view, or the nearest spot clear of what's there and whole in view: along the row first, then the rows beside it */
-	private freeSpot(definition: TCore.PartDefinition, stage: DOMRect): TPoint {
+	/** The nearest spot clear of what's there and whole in view: along the row from the middle, then the rows beside it. With none, the nearest clear one outside the view. */
+	private freeSpot(definition: TCore.PartDefinition, stage: DOMRect): TPoint & { isInView: boolean } {
 		const scene = this.cx.scene;
 		const { x: cameraX, y: cameraY, zoom } = this.cx.$camera.value;
-		const middle = { x: stage.left + stage.width / 2, y: stage.top + stage.height / 2 };
+		const middle = { x: stage.left + stage.width / 2, y: stage.top + stage.height / 2, isInView: true };
 		if (scene == null) {
 			return middle;
 		}
@@ -173,25 +180,28 @@ export class AddCx {
 			const bottom = y + height / 2 + SPOT_GAP / 2;
 			const isOff = (box: { x: number; y: number; width: number; height: number }): boolean => right < box.x || left > box.x + box.width || bottom < box.y || top > box.y + box.height;
 			// A connection through the spot would look joined when it isn't
-			const crosses = [...scene.runById.values()].some((run) => run.route.some((point, index) => {
-				const next = run.route[index + 1];
-				return next != null && !isOff({ x: Math.min(point.x, next.x), y: Math.min(point.y, next.y), width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) });
-			}));
+			const crosses = [...scene.runById.values()].some((run) =>
+				run.route.some((point, index) => {
+					const next = run.route[index + 1];
+					return next != null && !isOff({ x: Math.min(point.x, next.x), y: Math.min(point.y, next.y), width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) });
+				})
+			);
 			return !crosses && scene.placements.every((item) => isOff(boxOfPlacement(scene, item)));
 		};
-		for (const row of SPOT_ROWS) {
-			const y = world.y + row * (height + SPOT_GAP);
-			if (Math.abs(y - world.y) + height / 2 > halfHigh) {
-				continue;
-			}
-			for (const column of SPOT_COLUMNS) {
-				const x = world.x + column * (width + SPOT_GAP);
-				if (Math.abs(x - world.x) + width / 2 <= halfWide && isClear(x, y)) {
-					return { x: stage.left + x * zoom + cameraX, y: stage.top + y * zoom + cameraY };
+		const pointAt = (x: number, y: number, isInView: boolean): TPoint & { isInView: boolean } => ({ x: stage.left + x * zoom + cameraX, y: stage.top + y * zoom + cameraY, isInView });
+		for (const isInView of [true, false]) {
+			for (const row of SPOT_ROWS) {
+				const y = world.y + row * (height + SPOT_GAP);
+				for (const column of SPOT_COLUMNS) {
+					const x = world.x + column * (width + SPOT_GAP);
+					const isWhole = Math.abs(y - world.y) + height / 2 <= halfHigh && Math.abs(x - world.x) + width / 2 <= halfWide;
+					if ((isWhole || !isInView) && isClear(x, y)) {
+						return pointAt(x, y, isInView && isWhole);
+					}
 				}
 			}
 		}
-		return middle;
+		return { ...middle, isInView: false };
 	}
 
 	// MARK: - A connection let go of on empty canvas

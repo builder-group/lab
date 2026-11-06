@@ -79,11 +79,14 @@ async function ringsOf(page: Page, id: string): Promise<TPoint[]> {
 	const middle = await middleOf(page, id);
 	await page.mouse.move(middle.x, middle.y);
 	await page.waitForTimeout(60);
-	const rings = await page.evaluate(() =>
-		[...document.querySelectorAll('[data-testid=ports] .canvas-port')].map((ring) => {
-			const box = ring.getBoundingClientRect();
-			return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-		})
+	// Every part with nothing on it has its rings out, so this takes the ones of the part asked for
+	const rings = await page.evaluate(
+		(placementId) =>
+			[...document.querySelectorAll(`[data-testid=ports] .canvas-port[data-port^="${placementId}:"]`)].map((ring) => {
+				const box = ring.getBoundingClientRect();
+				return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+			}),
+		id
 	);
 	return rings;
 }

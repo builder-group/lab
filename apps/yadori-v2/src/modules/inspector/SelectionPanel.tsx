@@ -592,26 +592,38 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 	const heroExplanation: TExplanation | null = primary?.summary != null ? { summary: primary.summary, working: primary.working, source: primary.source, guideId: primary.guideId, sizing: primary.sizing, about } : null;
 	const kindName = material?.definition.material != null ? humanise(material.definition.material.kind) : 'Connection';
 
+	const why =
+		primary?.why != null ? (
+			<p className="text-ui text-ink-2 mt-1.5" data-testid="suggestion-why">
+				{primary.why}
+			</p>
+		) : null;
 	const suggestionLine =
 		material == null && primary != null ? (
-			<div className="mt-2 flex items-center gap-2">
-				{primary.fix != null ? (
-					<ControlButton
-						data-testid="accept-suggestion"
-						isPrimary
-						onClick={() => {
-							project.runAll(primary.fix?.commands ?? []);
-						}}
-					>
-						{primary.fix.label}
-					</ControlButton>
-				) : null}
-				<span className="text-ui text-ink-2">Suggested</span>
-			</div>
+			<>
+				<div className="mt-2 flex items-center gap-2">
+					{primary.fix != null ? (
+						<ControlButton
+							data-testid="accept-suggestion"
+							isPrimary={!primary.hasBetterWay}
+							onClick={() => {
+								project.runAll(primary.fix?.commands ?? []);
+							}}
+						>
+							{primary.fix.label}
+						</ControlButton>
+					) : null}
+					<span className="text-ui text-ink-2">Suggested</span>
+				</div>
+				{why}
+			</>
 		) : material != null && primary?.isHandPicked === true && primary.value != null ? (
-			<div className="text-ui text-ink-2 mt-1.5">
-				Suggested <span className="mono-tabular text-ink">{formatFactValue(primary.value.value, primary.value.unit)}</span> beside your choice
-			</div>
+			<>
+				<div className="text-ui text-ink-2 mt-1.5">
+					Suggested <span className="mono-tabular text-ink">{formatFactValue(primary.value.value, primary.value.unit)}</span> beside your choice
+				</div>
+				{why}
+			</>
 		) : null;
 
 	return (

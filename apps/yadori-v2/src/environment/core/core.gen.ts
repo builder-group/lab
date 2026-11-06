@@ -851,6 +851,10 @@ export type Suggestion = {
 	value: Fact<FactValue>,
 	/**  One plain sentence with the deciding number */
 	summary: string,
+	/**  Why it comes to this, in a few words, for beside the value at rest */
+	why: string | null,
+	/**  A different choice elsewhere would make this one far less, and `why` says which */
+	hasBetterWay: boolean,
 	working: Working,
 	source: Source | null,
 	guideId: string | null,

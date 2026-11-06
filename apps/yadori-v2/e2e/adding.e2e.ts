@@ -192,6 +192,8 @@ test.describe('the add panel', () => {
 		await page.keyboard.press('Shift+Enter');
 		await expect(page.getByTestId('add-search')).toBeFocused();
 		await expect(page.getByTestId('add-search')).toHaveValue('mega fuse 150');
+		await page.keyboard.type('battery switch');
+		await expect(page.getByTestId('add-search')).toHaveValue('battery switch');
 		await page.keyboard.press('Enter');
 		await expect(page.getByTestId('add-panel')).toHaveCount(0);
 		expect(await canUndoAll(page)).toBe(2);
@@ -576,6 +578,108 @@ test.describe('cables and hoses', () => {
 		await page.keyboard.press('r');
 		await expect(page.getByTestId('add-panel')).toBeVisible();
 		await expect(page.getByTestId('add-result').first()).toContainText(/AWG|mm²|hose/i);
+	});
+});
+
+test.describe('what first-time testers tripped on', () => {
+	/** A battery, a 300 A fuse and a small fan, through commands, nothing decided */
+	async function fanBehindABigFuse(page: Page, fuse = 'electrical-eu/anl-fuse-300a'): Promise<void> {
+		await start(page);
+		await page.waitForFunction(() => window.__yadori.catalog().length > 2 && window.__yadoriCanvas != null);
+		await page.evaluate((fusePart) => {
+			const hook = window.__yadori;
+			const canvasId = hook.document().canvases[0]?.id as string;
+			const parts = new Map(hook.catalog().flatMap((pack) => pack.parts.map((part) => [part.id, { part, pack }] as const)));
+			const place = (id: string, partId: string, x: number, y: number): void => {
+				const found = parts.get(partId);
+				hook.run('part.add', { id: partId, definition: { ...found?.part, artSvg: null }, origin: { packId: found?.pack.manifest.id, version: found?.pack.manifest.version } });
+				hook.run('placement.add', { id, canvasId, partId, x, y });
+			};
+			place('b', 'electrical-eu/victron-lifepo4-12-100-smart', 100, 100);
+			place('f', fusePart, 700, 100);
+			place('m', 'electrical-eu/maxxair-maxxfan', 1100, 100);
+			const wire = (id: string, a: [string, string], b: [string, string]): void => {
+				hook.run('run.add', { id, canvasId, materialId: null, route: [{ x: 0, y: 0 }, { x: 800, y: 0 }], conductors: [{ a: { placementId: a[0], portId: a[1] }, b: { placementId: b[0], portId: b[1] } }] });
+			};
+			wire('r1', ['b', 'b-pos'], ['f', 'a']);
+			wire('r2', ['f', 'b'], ['m', 'pos']);
+			wire('r3', ['m', 'neg'], ['b', 'b-neg']);
+		}, fuse);
+	}
+
+	test('should mark the rating the checks suggest here, with why, and none without one', async ({ page }) => {
+		await fanBehindABigFuse(page, 'electrical-eu/anl-fuse');
+		await page.keyboard.press('a');
+		await openShelf(page, /^Fuse\s*\d/);
+		await page.getByTestId('add-family').filter({ hasText: /^ANL fuse/ }).click();
+		const marked = page.getByTestId('add-result').filter({ has: page.getByTestId('add-suggested') });
+		await expect(marked).toHaveCount(1);
+		await expect(marked).toContainText('35 A');
+		expect(await marked.getAttribute('title')).toContain('decided by');
+	});
+
+	test('should say why a size that large, and what would take less, and not press it first', async ({ page }) => {
+		await fanBehindABigFuse(page);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.select([{ kind: 'run', id: 'r2' }]);
+		});
+		const why = page.getByTestId('suggestion-why');
+		await expect(why).toContainText('Set by the fuse, not the 2.3 A it carries');
+		await expect(why).toContainText('fuse of its own takes');
+		await expect(page.getByTestId('accept-suggestion')).toBeVisible();
+		await expect(page.getByTestId('material-offer').first()).not.toHaveClass(/bg-accent/);
+	});
+
+	test('should say whether it is the fuse or the cable to change', async ({ page }) => {
+		await fanBehindABigFuse(page);
+		const summaries = await page.evaluate(() => {
+			const hook = window.__yadori;
+			const cable = hook.catalog()[0]?.parts.find((part) => part.id === 'electrical-eu/h07v-k-1-5');
+			hook.run('part.add', { id: 'thin', definition: cable, origin: null });
+			hook.run('run.setMaterial', { id: 'r2', materialId: 'thin' });
+			return hook.analysis()?.findings.map((finding) => finding.summary) ?? [];
+		});
+		expect(summaries.some((summary) => summary?.includes("It's the fuse to change: what's on this cable draws 2.3 A"))).toBe(true);
+	});
+
+	test('should keep ports with their signs out at rest on a part with nothing on it, and off one that is wired', async ({ page }) => {
+		await fanBehindABigFuse(page);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.select([]);
+			const hook = window.__yadori;
+			const canvasId = hook.document().canvases[0]?.id as string;
+			const found = hook.catalog().flatMap((pack) => pack.parts).find((part) => part.id === 'electrical-eu/usb-socket');
+			hook.run('part.add', { id: 'usb', definition: found, origin: null });
+			hook.run('placement.add', { id: 'loose', canvasId, partId: 'usb', x: 100, y: 500 });
+		});
+		await page.mouse.move(5, 5);
+		await expect(page.getByTestId('ports').getByTestId('port-sign')).toHaveCount(2);
+	});
+
+	test('should name and light the port to use when a wire is refused', async ({ page }) => {
+		await start(page);
+		await page.waitForFunction(() => window.__yadori.catalog().length > 2 && window.__yadoriCanvas != null);
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			const canvasId = hook.document().canvases[0]?.id as string;
+			const parts = new Map(hook.catalog().flatMap((pack) => pack.parts.map((part) => [part.id, { part, pack }] as const)));
+			for (const [id, partId, x, y] of [['b', 'electrical-eu/victron-lifepo4-12-100-smart', 100, 100], ['h', 'gas-diesel/autoterm-air-2d', 800, 100]] as const) {
+				const found = parts.get(partId);
+				hook.run('part.add', { id: partId, definition: { ...found?.part, artSvg: null }, origin: { packId: found?.pack.manifest.id, version: found?.pack.manifest.version } });
+				hook.run('placement.add', { id, canvasId, partId, x, y });
+			}
+			window.__yadoriCanvas.setCamera({ x: 40, y: 40, zoom: 1 });
+		});
+		await page.waitForTimeout(150);
+		const from = await portOn(page, 'electrical-eu/victron-lifepo4-12-100-smart', 'b-pos');
+		const to = await portOn(page, 'gas-diesel/autoterm-air-2d', 'control');
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await page.mouse.move(to.x, to.y, { steps: 10 });
+		await expect(page.getByTestId('refusal')).toContainText("DC power doesn't connect to Signal wire. Use Power +.");
+		await expect(page.locator('.canvas-snap-halo')).toHaveCount(1);
+		await page.mouse.up();
+		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(0);
 	});
 });
 
