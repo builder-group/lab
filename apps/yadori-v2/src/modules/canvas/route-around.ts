@@ -11,13 +11,17 @@ const BEND_COST = 60;
 /** Parts further than this from the straight way between the ends don't enter the first try */
 const NEARBY = 400;
 const MAX_STEPS = 40000;
+/** A stretch across a part it can't avoid costs this many times its length, so the route spends as little there as it can */
+const INSIDE_COST = 12;
 
 const DIRECTIONS: Record<TSide, TPoint> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
 const STEPS: TPoint[] = [DIRECTIONS.right, DIRECTIONS.bottom, DIRECTIONS.left, DIRECTIONS.top];
 
 export interface TRouteEnd extends TAnchor {
-	/** The part this end is on */
+	/** The part this end is on, with what else other routes keep off, as it's among the boxes they go around */
 	own: TBox | null;
+	/** The part alone, which this route has to leave. Without it, `own` is the part. */
+	body?: TBox | null;
 }
 
 function inflate(box: TBox, by: number): TBox {
@@ -56,10 +60,11 @@ export function routeIsClear(route: TPoint[], boxes: TBox[], from: TBox | null, 
 
 /** The point a route reaches once it's out of its own part, going the way the port faces */
 function outOf(end: TRouteEnd): { x: number; y: number } {
-	if (end.side == null || end.own == null) {
+	const body = end.body ?? end.own;
+	if (end.side == null || body == null) {
 		return { x: end.x, y: end.y };
 	}
-	const { x, y, width, height } = end.own;
+	const { x, y, width, height } = body;
 	switch (end.side) {
 		case 'top':
 			return { x: end.x, y: Math.min(y - CLEARANCE, end.y - CLEARANCE) };
@@ -93,16 +98,19 @@ export function routeAround(a: TRouteEnd, b: TRouteEnd, boxes: TBox[]): TPoint[]
 	const bottom = Math.max(start.y, end.y);
 	const isNearby = (box: TBox): boolean => box.x + box.width > left - NEARBY && box.x < right + NEARBY && box.y + box.height > top - NEARBY && box.y < bottom + NEARBY;
 
-	const nearby = boxes.filter(isNearby);
-	const path = search(a, b, start, end, nearby) ?? (nearby.length < boxes.length ? search(a, b, start, end, boxes) : null);
+	// A route doesn't go around its own part's name, only its own part
+	const ownBodies = boxes.map((box) => (box === a.own ? (a.body ?? box) : box === b.own ? (b.body ?? box) : box));
+	const nearby = ownBodies.filter(isNearby);
+	const path = search(a, b, start, end, nearby) ?? (nearby.length < ownBodies.length ? search(a, b, start, end, ownBodies) : null);
 	return path != null ? simplifyRoute([{ x: a.x, y: a.y }, ...path, { x: b.x, y: b.y }]) : null;
 }
 
 function search(a: TRouteEnd, b: TRouteEnd, start: TPoint, end: TPoint, boxes: TBox[]): TPoint[] | null {
-	// A part the route starts or ends inside can't be gone around, so it doesn't count
-	const walls = boxes
-		.map((box) => inflate(box, CLEARANCE - 0.01))
-		.filter((box) => !(start.x > box.x && start.x < box.x + box.width && start.y > box.y && start.y < box.y + box.height) && !(end.x > box.x && end.x < box.x + box.width && end.y > box.y && end.y < box.y + box.height));
+	// A part the route starts or ends inside can't be gone around, so it leaves that part by the shortest way it can
+	const isInside = (point: TPoint, box: TBox): boolean => point.x > box.x && point.x < box.x + box.width && point.y > box.y && point.y < box.y + box.height;
+	const inflated = boxes.map((box) => inflate(box, CLEARANCE - 0.01));
+	const walls = inflated.filter((box) => !isInside(start, box) && !isInside(end, box));
+	const leaving = inflated.filter((box) => isInside(start, box) || isInside(end, box));
 	const xs = uniqueSorted([start.x, end.x, ...walls.flatMap((box) => [box.x - 0.01, box.x + box.width + 0.01])]);
 	const ys = uniqueSorted([start.y, end.y, ...walls.flatMap((box) => [box.y - 0.01, box.y + box.height + 0.01])]);
 	const columns = xs.length;
@@ -159,7 +167,9 @@ function search(a: TRouteEnd, b: TRouteEnd, start: TPoint, end: TPoint, boxes: T
 			if (walls.some((wall) => crosses(fromX, fromY, toX, toY, wall))) {
 				continue;
 			}
-			let nextCost = cost + Math.abs(toX - fromX) + Math.abs(toY - fromY) + (next !== direction ? BEND_COST : 0);
+			const length = Math.abs(toX - fromX) + Math.abs(toY - fromY);
+			const inPart = leaving.some((wall) => crosses(fromX, fromY, toX, toY, wall));
+			let nextCost = cost + length * (inPart ? INSIDE_COST : 1) + (next !== direction ? BEND_COST : 0);
 			if (nx === endX && ny === endY && endDirection >= 0 && next !== endDirection) {
 				nextCost += BEND_COST;
 			}

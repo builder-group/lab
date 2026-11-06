@@ -120,17 +120,65 @@ export const RollTray: React.FC = () => {
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const rolls = useFeatureState(cx.$rolls);
+	const scrollRef = React.useRef<HTMLDivElement>(null);
+	const [more, setMore] = React.useState({ before: false, after: false });
+
+	// Whether rolls lie past either edge, so the tray can say there's more
+	const measure = React.useCallback(() => {
+		const element = scrollRef.current;
+		if (element != null) {
+			const next = { before: element.scrollLeft > 1, after: element.scrollLeft + element.clientWidth < element.scrollWidth - 1 };
+			setMore((known) => (known.before === next.before && known.after === next.after ? known : next));
+		}
+	}, []);
+	React.useLayoutEffect(() => {
+		measure();
+		const element = scrollRef.current;
+		if (element == null) {
+			return;
+		}
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		// The tray sits on the stage, where a wheel pans. Over rolls with more to show it moves the rolls.
+		const onWheel = (event: WheelEvent): void => {
+			if (element.scrollWidth > element.clientWidth) {
+				element.scrollLeft += Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
+				event.stopPropagation();
+				event.preventDefault();
+			}
+		};
+		element.addEventListener('wheel', onWheel, { passive: false });
+		return () => {
+			observer.disconnect();
+			element.removeEventListener('wheel', onWheel);
+		};
+	}, [measure, rolls.length]);
+	const nudge = (direction: 1 | -1): void => {
+		scrollRef.current?.scrollBy({ left: direction * 160, behavior: REDUCED_MOTION.matches ? 'auto' : 'smooth' });
+	};
 
 	return (
 		<div
-			className="bg-control shadow-float pointer-events-auto flex max-w-full items-end gap-0.5 overflow-x-auto rounded-lg px-1 py-1"
+			className="bg-control shadow-float pointer-events-auto relative flex max-w-full items-end gap-0.5 rounded-lg px-1 py-1"
 			data-testid="roll-tray"
 			role="toolbar"
 			aria-label="Rolls"
 		>
-			{rolls.map((roll) => (
-				<RollButton isVertical={false} key={roll.materialId ?? 'undecided'} roll={roll} />
-			))}
+			<div className="relative flex min-w-0 items-end">
+				<div
+					className="flex min-w-0 items-end gap-0.5 overflow-x-auto [scrollbar-width:none]"
+					data-testid="roll-tray-rolls"
+					onScroll={measure}
+					ref={scrollRef}
+					style={{ maskImage: more.before || more.after ? `linear-gradient(to right, ${more.before ? 'transparent, black 28px' : 'black'}, ${more.after ? 'black calc(100% - 28px), transparent' : 'black'})` : undefined }}
+				>
+					{rolls.map((roll) => (
+						<RollButton isVertical={false} key={roll.materialId ?? 'undecided'} roll={roll} />
+					))}
+				</div>
+				{more.before ? <MoreRolls direction={-1} onPress={nudge} /> : null}
+				{more.after ? <MoreRolls direction={1} onPress={nudge} /> : null}
+			</div>
 			<button
 				aria-label="Add a roll from the Catalog"
 				className="text-ink-3 hover:text-ink hover:bg-hover mb-6 ml-0.5 grid size-7 shrink-0 place-items-center rounded-md"
@@ -143,6 +191,27 @@ export const RollTray: React.FC = () => {
 				<IconPlus size={14} />
 			</button>
 		</div>
+	);
+};
+
+/** There are more rolls this way */
+const MoreRolls: React.FC<{ direction: 1 | -1; onPress: (direction: 1 | -1) => void }> = (props) => {
+	const { direction, onPress } = props;
+
+	return (
+		<button
+			aria-label={direction > 0 ? 'More rolls' : 'Earlier rolls'}
+			className={cn('bg-control shadow-control text-ink-2 hover:text-ink canvas-pop absolute top-3 grid size-6 place-items-center rounded-full', direction > 0 ? 'right-0' : 'left-0')}
+			data-testid="roll-tray-more"
+			onClick={() => {
+				onPress(direction);
+			}}
+			type="button"
+		>
+			<svg aria-hidden height={10} viewBox="0 0 10 10" width={10}>
+				<path d={direction > 0 ? 'M3.5 1.5 7 5 3.5 8.5' : 'M6.5 1.5 3 5 6.5 8.5'} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} />
+			</svg>
+		</button>
 	);
 };
 

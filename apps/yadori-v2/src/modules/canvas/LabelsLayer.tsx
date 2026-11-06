@@ -2,15 +2,15 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
-import { formatMoney } from '@/modules/inspector/format';
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
-import { layoutBoard, NAME_LINE, runLengthText, type TBoardLayout, type TFrameTag, type TMeasure, type TPartName, type TRunSize } from './board-layout';
+import { boxesTouch, type TBox } from './camera';
+import { BoxGrid, layoutBoard, layoutBoardText, runLengthText, textBoxesOf, type TBoardLayout, type TBoardText, type TFrameTag, type TMeasure, type TPartName, type TPartUnder, type TRunSize } from './board-layout';
 import { useCanvasCx } from './CanvasProvider';
 import { portLayout } from './ports';
 import { nearestOnRoute, routeLength } from './routes';
 import { pinMarks, pinThings, pointAlong, type TPinMark, type TPinThing } from './pins';
-import { boxOfPlacement, portRings, TINY_PART_PIXELS, type THit, type TScenePlacement } from './scene';
+import { boxOfPlacement, noteForm, noteWords, portRings, pressBox, TINY_PART_PIXELS, type THit, type TScenePlacement } from './scene';
 import { OVERSCAN, type TLabelEntry } from './scene-dom';
 
 /**
@@ -40,17 +40,16 @@ export const LabelsLayer: React.FC = () => {
 				<FrameLabel frame={frame} id={id} key={id} tag={layout.frames.get(id) ?? null} />
 			))}
 			{scene?.placements.map((item) => {
-				const name = layout.names.get(item.id);
-				return name != null ? <PartLabel item={item} key={item.id} name={name} /> : null;
+				const name = layout.names.get(item.id) ?? null;
+				const under = layout.unders.get(item.id) ?? null;
+				return name != null || under != null ? <PartLabel item={item} key={item.id} name={name} under={under} /> : null;
 			})}
-			{scene?.notes.map(({ id, note }) => (
-				<NoteLabel id={id} key={id} note={note} />
-			))}
+			{scene?.notes.map(({ id, note }) => (layout.notesUnderTitles.has(id) ? null : <NoteLabel id={id} key={id} note={note} />))}
 			<NewNote />
-			{!isSimulating ? <Pins /> : null}
+			{!isSimulating ? <Pins layout={layout} /> : null}
 			{!isSimulating ? <RunTags sizes={layout.sizes} /> : null}
 			{!isSimulating ? <SuggestionChip /> : null}
-			<HoverTip />
+			<HoverTip layout={layout} />
 			<Refusal />
 		</div>
 	);
@@ -76,7 +75,7 @@ function useLabel(key: string, x: number, y: number, worldWidth: number | null, 
 	}, []);
 }
 
-const EMPTY_LAYOUT: TBoardLayout = { names: new Map(), frames: new Map(), sizes: [] };
+
 
 const FONT_SIZES: Record<Parameters<TMeasure>[1], { size: string; family: string }> = {
 	name: { size: '500 12px', family: '--font-ui' },
@@ -105,35 +104,33 @@ export const measureText: TMeasure = (text, font) => {
 	return width;
 };
 
-/** Where the board's text goes, worked out again when the drawing changes and when the camera has moved */
+const EMPTY_LAYOUT: TBoardLayout = { notesUnderTitles: new Set(), names: new Map(), unders: new Map(), frames: new Map(), taken: new BoxGrid(), parts: new BoxGrid(), sizes: [] };
+
+/**
+ * Where the board's text goes. Names and what goes with them follow only the drawing and the zoom, so panning moves none of
+ * them, and sizes on connections are worked out again when the camera has moved.
+ */
 export function useBoardLayout(): TBoardLayout {
 	const cx = useCanvasCx();
 	const scene = useFeatureState(cx.$scene);
 	const zoom = useFeatureState(cx.$zoom);
 	const rested = useFeatureState(cx.$rested);
-	const analysis = useFeatureState(cx.project.$analysis);
+	const text = React.useMemo<TBoardText | null>(() => (scene != null ? layoutBoardText(scene, zoom, measureText) : null), [scene, zoom]);
 	return React.useMemo(() => {
-		if (scene == null) {
+		if (scene == null || text == null) {
 			return EMPTY_LAYOUT;
 		}
 		const view = cx.visibleWorldBox();
 		const margin = OVERSCAN / zoom;
-		const marks = analysis != null ? pinMarks(scene, pinThings(scene, analysis.findings).filter((thing) => thing.worst !== 'not-verified'), zoom) : [];
-		return layoutBoard(scene, zoom, { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 }, measureText, marks);
+		return layoutBoard(scene, zoom, { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 }, measureText, text);
 		// `rested` stands for the view having moved
-	}, [cx, scene, zoom, rested, analysis]);
+	}, [cx, scene, zoom, rested, text]);
 }
 
-/** Working close, a part says beneath it what it costs. Further out, across the whole board, it would be a field of numbers. */
-const PRICE_ZOOM = 0.75;
-/** And from here a dashed box's own size leaves room to say why it's dashed */
-const SIZE_UNKNOWN_ZOOM = 1;
-
-const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName }>(
+const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; under: TPartUnder | null }>(
 	(props) => {
-		const { item, name } = props;
+		const { item, name, under } = props;
 		const { placement, shape } = item;
-		const { price } = item.definition;
 		const cx = useCanvasCx();
 		const ref = useLabel(`placement:${item.id}`, placement.x, placement.y, null, 0);
 		const zoom = useFeatureState(cx.$zoom);
@@ -141,35 +138,33 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName }>(
 		const box = cx.scene != null ? boxOfPlacement(cx.scene, item) : null;
 		const isHovered = (hover?.kind === 'port' && hover.placementId === item.id) || (hover?.kind === 'placement' && hover.id === item.id);
 		// Rings stepped out above the part take its name's place, so the name stands above them
-		const isLifted = isHovered && name.dy < 0 && portLayout(shape, placement.rotation, zoom).isStepped;
+		const isLifted = isHovered && name != null && name.dy < 0 && portLayout(shape, placement.rotation, zoom).isStepped;
 
 		return (
 			<div className="absolute top-0 left-0" ref={ref}>
-				<div
-					className={cn('text-ui absolute top-0 left-0 flex', name.width > (box?.width ?? 0) * zoom ? 'justify-center' : 'justify-start')}
-					style={{ transform: `translate(${name.dx}px, ${name.dy - (isLifted ? 20 : 0)}px)`, width: name.width }}
-				>
+				{name != null ? (
 					<div
-						className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate', name.isOverLine && 'canvas-part-name')}
-						data-testid={name.isTiny ? 'tiny-part-name' : 'part-name'}
+						className={cn('text-ui absolute top-0 left-0 flex', name.width > (box?.width ?? 0) * zoom ? 'justify-center' : 'justify-start')}
+						style={{ transform: `translate(${name.dx}px, ${name.dy - (isLifted ? 20 : 0)}px)`, width: name.width }}
 					>
-						{name.text}
+						<div
+							className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate', name.isOverLine && 'canvas-part-name')}
+							data-testid={name.isTiny ? 'tiny-part-name' : 'part-name'}
+						>
+							{name.text}
+						</div>
 					</div>
-				</div>
-				{zoom >= PRICE_ZOOM && box != null && (price != null || (!shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM)) ? (
-					<div
-						className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 flex gap-2 whitespace-nowrap"
-						data-testid="part-under"
-						style={{ transform: `translate(0, ${box.height * zoom + 3 + (name.dy > 0 && name.dx < box.width * zoom ? name.lines * NAME_LINE + 2 : 0)}px)` }}
-					>
-						{price != null ? <span>{formatMoney(price.amount, price.currency)}</span> : null}
-						{!shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM ? <span>size unknown</span> : null}
+				) : null}
+				{under != null ? (
+					<div className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 flex gap-2 whitespace-nowrap" data-testid="part-under" style={{ transform: `translate(0, ${under.dy}px)` }}>
+						{under.price != null ? <span>{under.price}</span> : null}
+						{under.isSizeUnknown ? <span>size unknown</span> : null}
 					</div>
 				) : null}
 			</div>
 		);
 	},
-	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && previous.name.dx === next.name.dx && previous.name.dy === next.name.dy && previous.name.width === next.name.width && previous.name.lines === next.name.lines && previous.name.isOverLine === next.name.isOverLine
+	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && previous.name?.dx === next.name?.dx && previous.name?.dy === next.name?.dy && previous.name?.width === next.name?.width && previous.name?.lines === next.name?.lines && previous.name?.isOverLine === next.name?.isOverLine && previous.name?.text === next.name?.text && previous.under?.dy === next.under?.dy && previous.under?.price === next.under?.price && previous.under?.isSizeUnknown === next.under?.isSizeUnknown
 );
 
 const FrameLabel = React.memo<{ id: string; frame: TCore.Frame; tag: TFrameTag | null }>((props) => {
@@ -209,23 +204,64 @@ const FrameLabel = React.memo<{ id: string; frame: TCore.Frame; tag: TFrameTag |
 	);
 });
 
+/**
+ * A note reads at the zoom a person works at. Its words shrink with the canvas until they'd be too small to read and stay that
+ * size, and where they'd cover parts it's a small mark with its first words, or the mark alone far out, so many notes never bury
+ * a project. Pointing at a mark or selecting it opens the note.
+ */
 const NoteLabel = React.memo<{ id: string; note: TCore.Note }>((props) => {
 	const { id, note } = props;
 	const cx = useCanvasCx();
 	const editing = useFeatureState(cx.$editing);
+	const scene = useFeatureState(cx.$scene);
+	useFeatureState(cx.$zoom);
+	const isSelected = useFeatureState(cx.$selection).some((ref) => ref.kind === 'note' && ref.id === id);
+	const [isHovered, setIsHovered] = React.useState(false);
+	React.useEffect(
+		() =>
+			cx.$hover.listen(({ value }) => {
+				setIsHovered(value?.kind === 'note' && value.id === id);
+			}),
+		[cx, id]
+	);
 	const isEditing = editing?.kind === 'note' && editing.id === id;
-	// A note is 13 px text at true size and shrinks with the canvas below it, so many notes never bury a zoomed-out project. Editing keeps it readable.
-	const ref = useLabel(`note:${id}`, note.x, note.y, null, 0, !isEditing);
+	const form = scene != null ? noteForm(scene, note) : 'full';
+	const ref = useLabel(`note:${id}`, note.x, note.y, null, 0, form === 'full' && !isEditing);
+	if (form === 'none' && !isEditing && !isSelected) {
+		return <div className="hidden" ref={ref} />;
+	}
+	const isOpen = form !== 'full' && (isHovered || isSelected);
 
 	return (
-		<div
-			className="text-ui text-ink absolute top-0 left-0 origin-top-left px-1.5 py-1"
-			ref={ref}
-		>
-			{isEditing ? <InlineEditor className="w-56" initial={note.text} isMultiline keepsOnEscape testId="note-input" /> : <div className="w-max max-w-80 whitespace-pre-wrap">{note.text}</div>}
+		<div className={cn('text-ui text-ink absolute top-0 left-0 origin-top-left', isOpen && 'z-30', !isEditing && form !== 'full' ? '' : 'px-1.5 py-1')} data-note-form={form} data-testid="note" ref={ref}>
+			{isEditing ? (
+				<InlineEditor className="w-56" initial={note.text} isMultiline keepsOnEscape testId="note-input" />
+			) : form === 'full' ? (
+				<div className="w-max max-w-80 whitespace-pre-wrap">{note.text}</div>
+			) : (
+				<>
+					<div className="text-ink-2 canvas-part-name flex h-5 items-center gap-1.5 rounded-[3px] pr-1 whitespace-nowrap" data-testid="note-mark">
+						<NoteGlyph />
+						{form === 'excerpt' && scene != null ? <span className="text-label">{noteWords(scene, note)}</span> : null}
+					</div>
+					{isOpen ? (
+						<div className="bg-control shadow-popover canvas-pop absolute top-5 left-0 w-max max-w-80 rounded-md px-2 py-1.5 whitespace-pre-wrap" data-testid="note-open">
+							{note.text}
+						</div>
+					) : null}
+				</>
+			)}
 		</div>
 	);
 });
+
+/** What says "there's a note here" in the place of its words */
+const NoteGlyph: React.FC = () => (
+	<svg aria-hidden className="shrink-0" height={14} viewBox="0 0 14 14" width={14}>
+		<path d="M2.5 1.5H11.5A1 1 0 0 1 12.5 2.5V8L8.5 12.5H2.5A1 1 0 0 1 1.5 11.5V2.5A1 1 0 0 1 2.5 1.5Z" fill="var(--color-control)" stroke="currentColor" strokeLinejoin="round" />
+		<path d="M4 5H10M4 7.5H8" stroke="currentColor" strokeLinecap="round" />
+	</svg>
+);
 
 const NewNote: React.FC = () => {
 	const cx = useCanvasCx();
@@ -300,7 +336,8 @@ function keyOfHit(hit: THit | null): string | null {
  * problem found always marks its thing. Not verified only shows while the checks are open or on the thing being looked at,
  * since it's a question and not a problem. Marks that crowd on screen collapse into one, and hide while dragging.
  */
-const Pins: React.FC = () => {
+const Pins: React.FC<{ layout: TBoardLayout }> = (props) => {
+	const { layout } = props;
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const analysis = useFeatureState(cx.project.$analysis);
@@ -332,14 +369,16 @@ const Pins: React.FC = () => {
 			standAlone.add(hoverKey);
 		}
 		const shown = things.filter((thing) => thing.worst !== 'not-verified' || areChecksOpen || standAlone.has(thing.key));
-		return pinMarks(scene, shown, zoom, standAlone);
-	}, [scene, things, zoom, areChecksOpen, selected, hoverKey]);
+		// Marks come last and keep off the text, so a check appearing never moves a name
+		const text = textBoxesOf(scene, zoom, layout).map((box) => ({ x: box.x / zoom, y: box.y / zoom, width: box.width / zoom, height: box.height / zoom }));
+		const sizes = layout.sizes.map((size) => ({ x: (size.x - 24) / zoom, y: (size.y - 7) / zoom, width: 48 / zoom, height: 14 / zoom }));
+		return pinMarks(scene, shown, zoom, standAlone, [...text, ...sizes]);
+	}, [scene, things, zoom, areChecksOpen, selected, hoverKey, layout]);
 	if (scene == null || analysis == null || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
 		return null;
 	}
 	const openKey = openPanel?.kind === 'checks' ? openPanel.instanceKey : null;
-	// With many selected, words would hide what's selected
-	const namesSelected = selected.size <= 3;
+	const spoken = whoSpeaks(marks, openKey, selected, zoom, cx.visibleWorldBox());
 
 	return (
 		<>
@@ -347,10 +386,10 @@ const Pins: React.FC = () => {
 				const [only] = mark.things;
 				return mark.things.length === 1 && only != null ? (
 					<Pin
-						isNamed={namesSelected && selected.has(only.key)}
-						isOpen={only.findings.some((one) => one.instanceKey === openKey)}
+						isAmongOpen={only.findings.some((one) => one.instanceKey === openKey)}
 						key={mark.key}
 						mark={mark}
+						spoken={spoken.get(mark.key) ?? null}
 						thing={only}
 					/>
 				) : (
@@ -364,8 +403,55 @@ const Pins: React.FC = () => {
 	);
 };
 
+/** A mark's words when they're out without a hover: the finding, and how many places it's on */
+interface TSpoken {
+	finding: TCore.Finding;
+	places: number;
+	isOpen: boolean;
+}
+
+/** Roughly how far a mark's words reach, in pixels */
+const WORDS_PIXELS = 240;
+const WORDS_HEIGHT = 24;
+
+/**
+ * Which marks say their words. A finding says itself once, however many things it's on: on the first of them in view, with how
+ * many places it covers, and the other marks stay marks. Two different findings don't say themselves on top of each other. With
+ * many things selected, words would hide what's selected, so only an open check speaks.
+ */
+function whoSpeaks(marks: TPinMark[], openKey: string | null, selected: ReadonlySet<string>, zoom: number, view: TBox): Map<string, TSpoken> {
+	const candidates: { mark: TPinMark; finding: TCore.Finding; isOpen: boolean }[] = [];
+	for (const mark of marks) {
+		const [thing] = mark.things;
+		if (mark.things.length !== 1 || thing == null) {
+			continue;
+		}
+		const open = thing.findings.find((one) => one.instanceKey === openKey);
+		const found = selected.size <= 3 && selected.has(thing.key) ? thing.findings.find((one) => one.severity !== 'not-verified') : undefined;
+		const finding = open ?? found;
+		if (finding != null) {
+			candidates.push({ mark, finding, isOpen: open != null });
+		}
+	}
+	const isInView = (mark: TPinMark): boolean => mark.x >= view.x && mark.x <= view.x + view.width && mark.y >= view.y && mark.y <= view.y + view.height;
+	const spoken = new Map<string, TSpoken>();
+	const titles = new Set<string>();
+	const placed: TBox[] = [];
+	const inOrder = [...candidates].sort((a, b) => Number(isInView(b.mark)) - Number(isInView(a.mark)) || a.mark.y - b.mark.y || a.mark.x - b.mark.x);
+	for (const { mark, finding, isOpen } of inOrder) {
+		const box = { x: mark.x * zoom, y: mark.y * zoom - WORDS_HEIGHT / 2, width: WORDS_PIXELS, height: WORDS_HEIGHT };
+		if (titles.has(finding.title) || placed.some((other) => boxesTouch(other, box))) {
+			continue;
+		}
+		titles.add(finding.title);
+		placed.push(box);
+		spoken.set(mark.key, { finding, isOpen, places: candidates.filter((one) => one.finding.title === finding.title).length });
+	}
+	return spoken;
+}
+
 const Pin = React.memo<TPinProps>((props) => {
-	const { mark, thing, isNamed, isOpen } = props;
+	const { mark, thing, spoken, isAmongOpen } = props;
 	const cx = useCanvasCx();
 	const [isHovered, setIsHovered] = React.useState(false);
 	const ref = useLabel(`pin:${mark.key}`, mark.x, mark.y, null, 0);
@@ -393,9 +479,10 @@ const Pin = React.memo<TPinProps>((props) => {
 	}
 	const found = thing.findings.filter((finding) => finding.severity !== 'not-verified').length;
 	// Selected, what couldn't run is the panel's to say. Over the part itself it would only be in the way.
-	const isPill = isHovered || isOpen || (isNamed && found > 0);
-	const words = found > 0 || thing.findings.length === 1 ? first.title : `${String(thing.findings.length)} checks couldn't run here`;
-	const more = found > 0 ? found - 1 : 0;
+	const isPill = isHovered || spoken != null;
+	const said = spoken?.finding ?? first;
+	const words = spoken != null || found > 0 || thing.findings.length === 1 ? said.title : `${String(thing.findings.length)} checks couldn't run here`;
+	const more = spoken != null && spoken.places > 1 ? 0 : found > 0 ? found - 1 : 0;
 	const size = markSize(zoom);
 
 	return (
@@ -413,7 +500,7 @@ const Pin = React.memo<TPinProps>((props) => {
 				data-severity={thing.worst}
 				data-testid="check-pin"
 				onClick={() => {
-					cx.focusFindingOn(first, thing.ref);
+					cx.focusFindingOn(said, thing.ref);
 				}}
 				onPointerDown={(event) => {
 					// A port under a mark comes first: wiring is what a press near one means
@@ -436,17 +523,19 @@ const Pin = React.memo<TPinProps>((props) => {
 			>
 				{isPill ? (
 					<span
-						className={cn('bg-control text-ink shadow-float text-label absolute top-[-1px] flex h-[22px] max-w-72 items-center gap-1.5 rounded-full pr-2 pl-[6px] font-medium', isFlipped ? 'right-0' : 'left-0', isOpen && 'outline-accent-strong outline-2')}
+						className={cn('bg-control text-ink shadow-float text-label canvas-pop absolute top-[-1px] flex h-[22px] max-w-72 items-center gap-1.5 rounded-full pr-2 pl-[6px] font-medium', isFlipped ? 'right-0' : 'left-0', spoken?.isOpen === true && 'outline-accent-strong outline-2')}
 						data-testid="check-pin-words"
 						ref={pillRef}
 					>
-						<SeverityMark severity={thing.worst} />
+						<SeverityMark severity={said.severity} />
 						<span className="truncate">{words}</span>
+						{spoken != null && spoken.places > 1 ? <span className="text-ink-2 mono-tabular text-micro shrink-0">{spoken.places} places</span> : null}
 						{more > 0 ? <span className="text-ink-2 mono-tabular text-micro">+{more}</span> : null}
 					</span>
 				) : (
 					<span className="grid size-5 place-items-center">
 						<RestingMark
+							isOpen={isAmongOpen}
 							isQuiet={thing.isConsequence === true}
 							severity={thing.worst}
 							size={size}
@@ -461,8 +550,10 @@ const Pin = React.memo<TPinProps>((props) => {
 interface TPinProps {
 	mark: TPinMark;
 	thing: TPinThing;
-	isNamed: boolean;
-	isOpen: boolean;
+	/** What this mark says at rest, when it's the one to say it */
+	spoken: TSpoken | null;
+	/** One of the places an open check covers */
+	isAmongOpen: boolean;
 }
 
 /** Several things close together on screen. A press brings them close enough to tell apart. */
@@ -513,14 +604,14 @@ const PinCluster = React.memo<{ mark: TPinMark }>((props) => {
 });
 
 /** A mark at rest. A hairline of canvas around it keeps it apart from the line it sits on. */
-const RestingMark: React.FC<{ severity: TCore.Severity; isQuiet?: boolean; size?: number }> = (props) => {
-	const { severity, isQuiet = false, size = 9 } = props;
+const RestingMark: React.FC<{ severity: TCore.Severity; isQuiet?: boolean; isOpen?: boolean; size?: number }> = (props) => {
+	const { severity, isQuiet = false, isOpen = false, size = 9 } = props;
 	const style = { width: size, height: size };
 	if (severity === 'error') {
-		return <span className={cn('bg-error ring-canvas rounded-full ring-1', isQuiet && 'opacity-40')} style={style} />;
+		return <span className={cn('bg-error rounded-full ring-1', isOpen ? 'ring-accent-strong' : 'ring-canvas', isQuiet && !isOpen && 'opacity-40')} style={style} />;
 	}
 	if (severity === 'warning') {
-		return <span className={cn('bg-warning ring-canvas rounded-[2px] ring-1', isQuiet && 'opacity-40')} style={style} />;
+		return <span className={cn('bg-warning rounded-[2px] ring-1', isOpen ? 'ring-accent-strong' : 'ring-canvas', isQuiet && !isOpen && 'opacity-40')} style={style} />;
 	}
 	return <span className="bg-canvas border-not-verified rounded-full border border-dashed" style={style} />;
 };
@@ -681,7 +772,8 @@ const NAME_BAND_PIXELS = 18;
  * One small tip at a time: a port's name, or a connection's material and length. A port's tip stands on the outward side of
  * its ring, beyond the part, so it covers no other port and not the part's name.
  */
-const HoverTip: React.FC = () => {
+const HoverTip: React.FC<{ layout: TBoardLayout }> = (props) => {
+	const { layout } = props;
 	const cx = useCanvasCx();
 	const hover = useFeatureState(cx.$hover);
 	const zoom = useFeatureState(cx.$zoom);
@@ -710,10 +802,10 @@ const HoverTip: React.FC = () => {
 			right: `translate(${Math.max(x + 10, (box.x + box.width) * zoom + 4)}px, ${y}px) translateY(-50%)`
 		}[ring.side];
 		return (
-			<div className="bg-ink text-on-ink text-label absolute top-0 left-0 z-10 flex gap-1.5 rounded-sm px-1.5 py-0.5 whitespace-pre" data-testid="hover-tip" style={{ transform: placement }}>
+			<TipInCanvas className="flex gap-1.5" placement={placement}>
 				<span>{shapePort.port.name}</span>
 				{kind !== shapePort.port.name ? <span className="opacity-70">{kind}</span> : null}
-			</div>
+			</TipInCanvas>
 		);
 	}
 
@@ -729,10 +821,12 @@ const HoverTip: React.FC = () => {
 		}
 	} else if (hover.kind === 'placement') {
 		const item = scene.placementById.get(hover.id);
-		// A name that has no room of its own says itself on hover
-		if (item?.shape.isTrueScale === true && Math.max(item.shape.width, item.shape.height) * zoom < DETAIL_MIN_PIXELS) {
+		const name = layout.names.get(hover.id);
+		// A name that has no room of its own, or that says less than all of itself, says itself on hover
+		if (item != null && (name == null || name.isShortened || (item.shape.isTrueScale && Math.max(item.shape.width, item.shape.height) * zoom < DETAIL_MIN_PIXELS))) {
+			const box = pressBox(boxOfPlacement(scene, item), zoom);
 			text = item.placement.label ?? item.definition.name;
-			point = { x: item.placement.x + item.shape.width / 2, y: item.placement.y - TINY_PART_PIXELS / 2 / zoom };
+			point = { x: box.x + box.width / 2, y: box.y };
 		}
 	}
 	if (text == null || point == null) {
@@ -740,12 +834,33 @@ const HoverTip: React.FC = () => {
 	}
 
 	return (
-		<div
-			className="bg-ink text-on-ink text-label absolute top-0 left-0 rounded-sm px-1.5 py-0.5 whitespace-pre"
-			data-testid="hover-tip"
-			style={{ transform: `translate(${point.x * zoom}px, ${point.y * zoom - 26}px) translateX(-50%)` }}
-		>
-			{text}
+		<TipInCanvas placement={`translate(${point.x * zoom}px, ${point.y * zoom - 26}px) translateX(-50%)`}>{text}</TipInCanvas>
+	);
+};
+
+/** A tip, moved just far enough to stay whole inside the canvas */
+const TipInCanvas: React.FC<{ placement: string; className?: string; children: React.ReactNode }> = (props) => {
+	const { placement, className, children } = props;
+	const cx = useCanvasCx();
+	const ref = React.useRef<HTMLDivElement>(null);
+	React.useLayoutEffect(() => {
+		const element = ref.current;
+		const stage = cx.dom.stage?.getBoundingClientRect();
+		if (element == null || stage == null) {
+			return;
+		}
+		element.style.translate = '';
+		const box = element.getBoundingClientRect();
+		const dx = box.right > stage.right - 6 ? stage.right - 6 - box.right : box.left < stage.left + 24 ? stage.left + 24 - box.left : 0;
+		const dy = box.bottom > stage.bottom - 6 ? stage.bottom - 6 - box.bottom : box.top < stage.top + 24 ? stage.top + 24 - box.top : 0;
+		if (dx !== 0 || dy !== 0) {
+			element.style.translate = `${dx}px ${dy}px`;
+		}
+	});
+
+	return (
+		<div className={cn('bg-ink text-on-ink text-label canvas-tip absolute top-0 left-0 z-10 rounded-sm px-1.5 py-0.5 whitespace-pre', className)} data-testid="hover-tip" ref={ref} style={{ transform: placement }}>
+			{children}
 		</div>
 	);
 };

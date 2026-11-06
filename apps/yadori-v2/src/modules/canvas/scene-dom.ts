@@ -1,8 +1,9 @@
 import type { TCore } from '@/environment/core';
 import { niceStep, type TCamera, type TPoint } from './camera';
+import { distanceOf } from './distance';
 import { placementTransform } from './geometry';
-import { NOTE_MIN_ZOOM, noteScale } from './notes';
-import { routePath } from './routes';
+import { noteScale } from './notes';
+import { autoRoute, routePath, type TAnchor } from './routes';
 import type { TScene, TSceneRun } from './scene';
 
 /** How far the composited layer reaches past the viewport on each side, in pixels */
@@ -62,7 +63,7 @@ export class SceneDom {
 
 	private placeLabel(entry: TLabelEntry, zoom: number): void {
 		const { element, x, y, worldWidth, minPixels, isShrinking = false } = entry;
-		const isHidden = (worldWidth != null && worldWidth * zoom < minPixels) || (isShrinking && zoom < NOTE_MIN_ZOOM);
+		const isHidden = worldWidth != null && worldWidth * zoom < minPixels;
 		element.style.display = isHidden ? 'none' : '';
 		if (!isHidden) {
 			element.style.transform = `translate(${x * zoom}px, ${y * zoom}px)${isShrinking && zoom < 1 ? ` scale(${noteScale(zoom)})` : ''}`;
@@ -135,6 +136,8 @@ export class SceneDom {
 			this.lastZoom = zoom;
 			const scale = String(zoom);
 			this.world?.style.setProperty('--z', scale);
+			this.world?.setAttribute('data-distance', distanceOf(zoom));
+			this.overlay?.setAttribute('data-distance', distanceOf(zoom));
 			for (const entry of this.labelEntries.values()) {
 				this.placeLabel(entry, zoom);
 			}
@@ -223,6 +226,18 @@ export class SceneDom {
 			const path = routePath(route === run.route ? run.drawn : route);
 			for (const child of element.children) {
 				child.setAttribute('d', path);
+			}
+		}
+	}
+
+	/** A joint's dot and, when its ends stand apart, the line between them */
+	setJoint(id: string, a: TAnchor, b: TAnchor): void {
+		for (const element of this.world?.querySelectorAll(`[data-joint="${CSS.escape(id)}"]`) ?? []) {
+			if (element.tagName === 'circle') {
+				element.setAttribute('cx', String(a.x));
+				element.setAttribute('cy', String(a.y));
+			} else {
+				element.setAttribute('d', routePath(autoRoute(a, b)));
 			}
 		}
 	}

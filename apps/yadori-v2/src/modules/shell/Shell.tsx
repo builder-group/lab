@@ -268,7 +268,12 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 				className="border-line absolute top-0 right-0 h-full overflow-y-auto border-l"
 				style={{ width }}
 			>
-				{shown != null ? <RightPanelContent panel={shown} slots={slots} /> : null}
+				{/* Changing what the column shows is a quick settle, not a cut */}
+				{shown != null ? (
+					<div className="panel-change min-h-full" key={shown.kind}>
+						<RightPanelContent panel={shown} slots={slots} />
+					</div>
+				) : null}
 				{shown != null && shown.kind !== 'selection' ? (
 					<button
 						aria-label="Close"

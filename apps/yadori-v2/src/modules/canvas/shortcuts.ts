@@ -64,6 +64,31 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 	}
 ];
 
+/** What each bare letter does on a canvas */
+const LETTER_ACTIONS: Partial<Record<string, (cx: CanvasCx) => void>> = {
+	v: (cx) => {
+		cx.setTool('select');
+	},
+	h: (cx) => {
+		cx.setTool('hand');
+	},
+	f: (cx) => {
+		cx.setTool('frame');
+	},
+	t: (cx) => {
+		cx.setTool('note');
+	},
+	r: (cx) => {
+		cx.pickUpLastRoll();
+	},
+	c: (cx) => {
+		cx.shell.toggleRight({ kind: 'checks', instanceKey: null });
+	},
+	s: (cx) => {
+		cx.shell.toggleSimulate();
+	}
+};
+
 function updateGestureModifiers(cx: CanvasCx, event: KeyboardEvent): boolean {
 	const isModifier = event.key === 'Shift' || event.key === 'Alt' || event.key === 'Meta' || event.key === 'Control';
 	if (!isModifier || cx.gesture == null || cx.lastPointer == null) {
@@ -76,6 +101,54 @@ function updateGestureModifiers(cx: CanvasCx, event: KeyboardEvent): boolean {
 
 function isTyping(target: EventTarget | null): boolean {
 	return target instanceof Element && isTextField(target);
+}
+
+/** A bare letter waits this long, so a second one can show it was the start of a word */
+const LETTER_WAIT_MS = 140;
+/** Letters closer together than this are typing, not shortcuts */
+const TYPING_GAP_MS = 250;
+
+/**
+ * Words typed on the canvas must not fire what their letters stand for: "Solar" would start Simulate and pick up a roll, and
+ * neither is something to undo. As in Figma, a letter only acts with nothing being typed and never on a repeat. Here it also
+ * waits a moment: another letter close behind means someone is typing, and all of them are dropped. Anything else that follows,
+ * a press or another key, acts on it at once, so working fast never feels the wait.
+ */
+function createLetterGate() {
+	let pending: (() => void) | null = null;
+	let timer: number | null = null;
+	let lastAt = -Infinity;
+
+	const clear = (): void => {
+		if (timer != null) {
+			window.clearTimeout(timer);
+			timer = null;
+		}
+		pending = null;
+	};
+
+	return {
+		press(at: number, action: () => void): void {
+			const isTyped = at - lastAt < TYPING_GAP_MS;
+			lastAt = at;
+			clear();
+			if (!isTyped) {
+				pending = action;
+				timer = window.setTimeout(() => {
+					const held = pending;
+					clear();
+					held?.();
+				}, LETTER_WAIT_MS);
+			}
+		},
+		/** Acts now on a letter still waiting */
+		flush(): void {
+			const held = pending;
+			clear();
+			held?.();
+		},
+		clear
+	};
 }
 
 /**
@@ -107,15 +180,34 @@ function escape(cx: CanvasCx): boolean {
 /** Keys for the whole window. Returns how to stop listening. */
 export function listenForShortcuts(cx: CanvasCx): () => void {
 	const { shell, project } = cx;
+	const letters = createLetterGate();
 
 	const onKeyDown = (event: KeyboardEvent): void => {
 		if (isTyping(event.target)) {
+			letters.clear();
 			return;
 		}
 		const isMeta = event.metaKey || event.ctrlKey;
 		const { key, code, shiftKey: isShift, altKey: isAlt } = event;
 		const lower = key.toLowerCase();
 		let isHandled = true;
+
+		const isBareLetter = !isMeta && !isAlt && !isShift && /^[a-z]$/.test(lower);
+		if (isBareLetter) {
+			if (cx.scene != null && !event.repeat) {
+				const action = LETTER_ACTIONS[lower];
+				letters.press(event.timeStamp, () => {
+					action?.(cx);
+				});
+			}
+			if (cx.scene != null && LETTER_ACTIONS[lower] != null) {
+				event.preventDefault();
+			}
+			return;
+		}
+		if (key !== 'Shift' && key !== 'Alt' && key !== 'Meta' && key !== 'Control') {
+			letters.flush();
+		}
 
 		// A modifier changes the gesture in progress at once: axis lock, free of the grid, duplicate
 		if (updateGestureModifiers(cx, event)) {
@@ -192,20 +284,6 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			}
 		} else if (key === '?') {
 			cx.$isHelpOpen.set(!cx.$isHelpOpen.value);
-		} else if (lower === 'v') {
-			cx.setTool('select');
-		} else if (lower === 'h') {
-			cx.setTool('hand');
-		} else if (lower === 'f') {
-			cx.setTool('frame');
-		} else if (lower === 't') {
-			cx.setTool('note');
-		} else if (lower === 'r') {
-			cx.pickUpLastRoll();
-		} else if (lower === 'c') {
-			shell.toggleRight({ kind: 'checks', instanceKey: null });
-		} else if (lower === 's') {
-			shell.toggleSimulate();
 		} else {
 			isHandled = false;
 		}
@@ -256,12 +334,19 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 		}
 	};
 
+	const onPress = (): void => {
+		letters.flush();
+	};
+
+	window.addEventListener('pointerdown', onPress, true);
 	window.addEventListener('keydown', onKeyDown);
 	window.addEventListener('keyup', onKeyUp);
 	window.addEventListener('copy', onCopy);
 	window.addEventListener('cut', onCut);
 	window.addEventListener('paste', onPaste);
 	return () => {
+		letters.clear();
+		window.removeEventListener('pointerdown', onPress, true);
 		window.removeEventListener('keydown', onKeyDown);
 		window.removeEventListener('keyup', onKeyUp);
 		window.removeEventListener('copy', onCopy);

@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
-import { boxesTouch, unionBox, type TBox, type TPoint } from './camera';
+import { boxesTouch, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
 import { partShape, placementPoint, shapeScale } from './geometry';
 import { frameHandles } from './gestures';
@@ -9,7 +9,8 @@ import { materialPortKinds, portLook } from './looks';
 import { routePath } from './routes';
 import { RunLines } from './RunLines';
 import { portLayout } from './ports';
-import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, portKey, portRings, pressBox, TINY_PART_PIXELS, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
+import { distanceOf, linePixels } from './distance';
+import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, portKey, portRings, pressBox, selectionOutline, TINY_PART_PIXELS, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
 
 const CORNER = 8;
 
@@ -31,6 +32,7 @@ export const Overlay: React.FC = () => {
 		>
 			<FrameTarget />
 			<TinyLocators />
+			<FlowMarks />
 			<HoverOutline />
 			<SelectionMarks />
 			<SpliceMark />
@@ -51,24 +53,24 @@ function scaled(box: TBox, zoom: number): TBox {
 
 /** How far a selection ring stands off the part, so the part's own edge stays in view */
 const RING_GAP = 2;
-const LIGHT_SELECTION = 5;
+/** With more than this selected, what holds them is a hairline too, as it may be spread across the board */
+const LIGHT_OUTLINE = 5;
 
 /**
- * A part's selection: a core stroke on a casing of the opposite lightness, with a soft halo. The two strokes differ by 9:1 in
- * every theme, so whatever colour lies under the ring, brass included, one of them stands 3:1 off it.
+ * A part's selection: a thin core stroke on a thin casing of the opposite lightness. The two differ by 9:1 in every theme, so
+ * whatever colour lies under the ring, brass included, one of them stands 3:1 off it. One of several is a single hairline.
  */
-const Ring: React.FC<{ box: TBox; isDashed?: boolean; isQuiet?: boolean; isLight?: boolean }> = (props) => {
-	const { box, isDashed = false, isQuiet = false, isLight = false } = props;
+const Ring: React.FC<{ box: TBox; isLight?: boolean }> = (props) => {
+	const { box, isLight = false } = props;
 	const ring = { fill: 'none', height: box.height + RING_GAP * 2, rx: RING_GAP, width: box.width + RING_GAP * 2, x: box.x - RING_GAP, y: box.y - RING_GAP };
 	if (isLight) {
-		return <rect {...ring} data-testid="selection-core" stroke="var(--color-accent-strong)" strokeDasharray={isDashed ? '4 3' : undefined} strokeWidth={1} />;
+		return <rect {...ring} data-testid="selection-core" stroke="var(--color-accent-strong)" strokeWidth={1} />;
 	}
 
 	return (
 		<>
-			{isQuiet ? null : <rect {...ring} stroke="var(--color-selection-halo)" strokeWidth={7} />}
-			<rect {...ring} data-testid="selection-casing" stroke="var(--color-selection-casing)" strokeWidth={isQuiet ? 2.25 : 3.25} />
-			<rect {...ring} data-testid="selection-core" stroke="var(--color-selection)" strokeDasharray={isDashed ? '4 3' : undefined} strokeWidth={isQuiet ? 1.25 : 2} />
+			<rect {...ring} data-testid="selection-casing" stroke="var(--color-selection-casing)" strokeWidth={2.25} />
+			<rect {...ring} data-testid="selection-core" stroke="var(--color-selection)" strokeWidth={1.25} />
 		</>
 	);
 };
@@ -98,15 +100,17 @@ const FrameTarget: React.FC = () => {
 };
 
 /**
- * A part far smaller than its surroundings stays findable: its drawing keeps its real size, with a hairline ring of one size
- * on screen around it. So far out that every part is tiny, the rings would only be noise.
+ * A part far smaller than its surroundings stays findable: its drawing keeps its real size, with a quiet hairline ring of one
+ * size on screen around it. So far out that every part is tiny, the rings would only be noise.
  */
+const TINY_RINGS_ZOOM = 0.2;
+
 const TinyLocators: React.FC = () => {
 	const cx = useCanvasCx();
 	const zoom = useFeatureState(cx.$zoom);
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
-	if (scene == null || zoom < 0.12 || gesture === 'connect') {
+	if (scene == null || zoom < TINY_RINGS_ZOOM || gesture === 'connect') {
 		return null;
 	}
 
@@ -134,6 +138,54 @@ const TinyLocators: React.FC = () => {
 	);
 };
 
+/** How long a stretch has to be, on screen, before it shows which way things flow */
+const FLOW_STRETCH_PIXELS = 72;
+const FLOW_MARK_ZOOM = 0.2;
+
+/**
+ * Which way things flow along a connection whose ports say so: one small arrowhead on its longest stretch, in its own colour.
+ * It's there to answer the question at a glance and otherwise stays out of the way.
+ */
+const FlowMarks: React.FC = () => {
+	const cx = useCanvasCx();
+	const zoom = useFeatureState(cx.$zoom);
+	const scene = useFeatureState(cx.$scene);
+	const gesture = useFeatureState(cx.$gesture);
+	if (scene == null || zoom < FLOW_MARK_ZOOM || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
+		return null;
+	}
+
+	return (
+		<g data-testid="flow-marks" pointerEvents="none">
+			{scene.runs.flatMap((run) => {
+				if (run.flow === 0) {
+					return [];
+				}
+				let best: { a: TPoint; b: TPoint; length: number } | null = null;
+				for (let index = 0; index < run.drawn.length - 1; index++) {
+					const a = run.drawn[index] as TPoint;
+					const b = run.drawn[index + 1] as TPoint;
+					const length = Math.hypot(a.x - b.x, a.y - b.y);
+					if (best == null || length > best.length) {
+						best = { a, b, length };
+					}
+				}
+				if (best == null || best.length * zoom < FLOW_STRETCH_PIXELS) {
+					return [];
+				}
+				const angle = (Math.atan2(best.b.y - best.a.y, best.b.x - best.a.x) * 180) / Math.PI + (run.flow < 0 ? 180 : 0);
+				const x = ((best.a.x + best.b.x) / 2) * zoom;
+				const y = ((best.a.y + best.b.y) / 2) * zoom;
+				return [
+					<g data-flow={run.id} key={run.id} transform={`translate(${x} ${y}) rotate(${angle})`}>
+						<path d="M-3.5 -4 3.5 0 -3.5 4Z" fill={run.look.color} stroke="var(--color-canvas)" strokeLinejoin="round" strokeWidth={0.75} />
+					</g>
+				];
+			})}
+		</g>
+	);
+};
+
 const HoverOutline: React.FC = () => {
 	const cx = useCanvasCx();
 	const hover = useFeatureState(cx.$hover);
@@ -148,7 +200,7 @@ const HoverOutline: React.FC = () => {
 		if (run == null || cx.isSelected({ kind: 'run', id: run.id })) {
 			return null;
 		}
-		return <path d={routePath(run.drawn, zoom, 6)} fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={6} />;
+		return <path d={routePath(run.drawn, zoom, 6)} fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={linePixels(zoom, run.look.pattern === 'hollow') + 4} />;
 	}
 	if (hover.kind === 'placement' || hover.kind === 'note' || (hover.kind === 'frame' && hover.isEdge)) {
 		const ref: TItemRef = { kind: hover.kind, id: hover.id };
@@ -182,26 +234,24 @@ const SelectionMarks: React.FC = () => {
 		return box != null ? [{ ref, box: scaled(ref.kind === 'placement' ? pressBox(box, zoom) : box, zoom) }] : [];
 	});
 	const isMany = items.length > 1;
-	// Past a handful, marks stop competing with what's selected: a hairline on each part and a tint under each connection
-	const isLight = items.length > LIGHT_SELECTION;
 	const single = selection.length === 1 ? selection[0] : null;
-	const union = isMany ? unionBox(selection.flatMap((ref) => (ref.kind === 'run' ? [] : (boxOfItem(scene, ref) ?? [])))) : null;
-	const group = selectedGroupBox(scene, selection);
+	const outline = selectionOutline(scene, selection);
+	// A group is one thing, so it has one outline. Several things each keep a hairline inside theirs.
+	const isGroup = isWholeGroup(scene, selection);
 
 	return (
 		<g transform={translate}>
 			{items.map(({ ref, box }) => {
 				if (ref.kind === 'run') {
 					const run = scene.runById.get(ref.id);
-					return run != null ? <RunMark isHandled={single?.kind === 'run' && gesture == null} isLight={isLight} isQuiet={isMany} key={`run-${ref.id}`} route={draft?.runId === ref.id ? draft.route : run.drawn} run={run} zoom={zoom} /> : null;
+					return run != null ? <RunMark isHandled={single?.kind === 'run' && gesture == null} isLight={isMany} key={`run-${ref.id}`} route={draft?.runId === ref.id ? draft.route : run.drawn} run={run} zoom={zoom} /> : null;
 				}
 				if (ref.kind === 'joint') {
 					return <circle cx={box.x} cy={box.y} fill="none" key={`joint-${ref.id}`} r={6} stroke="var(--color-accent-strong)" strokeWidth={1.5} />;
 				}
-				return <Ring box={box} isLight={isLight} isQuiet={isMany || ref.kind === 'frame'} key={`${ref.kind}-${ref.id}`} />;
+				return isGroup && ref.kind === 'placement' ? null : <Ring box={box} isLight={isMany} key={`${ref.kind}-${ref.id}`} />;
 			})}
-			{group != null ? <Ring box={scaled(group, zoom)} isDashed isLight={isLight} isQuiet /> : null}
-			{isMany && group == null && union != null ? <Ring box={scaled(union, zoom)} isLight={isLight} isQuiet /> : null}
+			{isMany && outline != null ? <Ring box={scaled(outline, zoom)} isLight={!isGroup && items.length > LIGHT_OUTLINE} /> : null}
 			{single?.kind === 'frame' && gesture == null
 				? frameHandles((items[0] as { box: TBox }).box).map((handle) => (
 						<rect
@@ -210,7 +260,7 @@ const SelectionMarks: React.FC = () => {
 							key={handle.edge}
 							rx={1.5}
 							stroke="var(--color-selection-casing)"
-							strokeWidth={1.25}
+							strokeWidth={1}
 							width={CORNER}
 							x={handle.x - CORNER / 2}
 							y={handle.y - CORNER / 2}
@@ -221,57 +271,50 @@ const SelectionMarks: React.FC = () => {
 	);
 };
 
-function selectedGroupBox(scene: TScene, selection: TItemRef[]): TBox | null {
-	const members = selection.filter((ref) => groupOfItem(scene, ref) != null);
+function isWholeGroup(scene: TScene, selection: TItemRef[]): boolean {
+	const members = selection.filter((ref) => ref.kind !== 'run');
 	if (members.length < 2) {
-		return null;
+		return false;
 	}
 	const tops = new Set(members.map((ref) => topGroup(scene.project, groupOfItem(scene, ref))));
-	if (tops.size !== 1) {
-		return null;
-	}
-	const box = unionBox(members.flatMap((ref) => boxOfItem(scene, ref) ?? []));
-	if (box == null) {
-		return null;
-	}
-	const pad = 6 / scene.zoom;
-	return { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
+	return tops.size === 1 && !tops.has(null);
 }
 
 /**
- * A selected connection: the same core and casing as a part's ring, wide enough to show either side of the line at any zoom,
- * with the line itself drawn again on top so its kind stays readable.
+ * A selected connection stays its own colour, so what's being checked can still be read. A hairline runs along each side of it,
+ * a pixel off, with the canvas colour between, so it stands apart on any colour, brass included. One of several has only a soft
+ * tint under it.
  */
-const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandled: boolean; isQuiet: boolean; isLight: boolean }> = (props) => {
-	const { run, route, zoom, isHandled, isQuiet, isLight } = props;
+const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandled: boolean; isLight: boolean }> = (props) => {
+	const { run, route, zoom, isHandled, isLight } = props;
 	const d = routePath(route, zoom, 6);
-	const line = Math.max(run.look.pattern === 'hollow' ? 3.5 : 2, (run.width ?? 0) * zoom - 6);
+	const line = Math.max(linePixels(zoom, run.look.pattern === 'hollow'), (run.width ?? 0) * zoom - 6);
 	if (isLight) {
 		return <path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 2.5} />;
 	}
 
 	return (
 		<g>
-			{isQuiet ? null : <path d={d} fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 11} />}
-			<path d={d} data-testid="selection-casing" fill="none" stroke="var(--color-selection-casing)" strokeLinejoin="round" strokeWidth={line + (isQuiet ? 3 : 4.5)} />
-			<path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection)" strokeLinejoin="round" strokeWidth={line + (isQuiet ? 2 : 3.25)} />
-			<g style={{ '--z': zoom } as React.CSSProperties} transform={`scale(${zoom})`}>
+			<path d={d} data-testid="selection-casing" fill="none" stroke="var(--color-accent-strong)" strokeLinejoin="round" strokeWidth={line + 5} />
+			<path d={d} data-testid="selection-core" fill="none" stroke="var(--color-canvas)" strokeLinejoin="round" strokeWidth={line + 3} />
+			<g data-distance={distanceOf(zoom)} style={{ '--z': zoom } as React.CSSProperties} transform={`scale(${zoom})`}>
 				<RunLines d={routePath(route)} run={run} />
 			</g>
 			{isHandled
 				? (route === run.drawn ? run.bends : route).map((point, index, handles) => {
 						const isEnd = index === 0 || index === handles.length - 1;
+						const size = isEnd ? 7 : 6;
 						return (
 							<rect
 								fill="var(--color-selection)"
-								height={isEnd ? 9 : 8}
+								height={size}
 								key={`${String(index)}-${String(point.x)}-${String(point.y)}`}
-								rx={isEnd ? 4.5 : 1.5}
+								rx={isEnd ? size / 2 : 1.5}
 								stroke="var(--color-selection-casing)"
-								strokeWidth={1.25}
-								width={isEnd ? 9 : 8}
-								x={point.x * zoom - (isEnd ? 4.5 : 4)}
-								y={point.y * zoom - (isEnd ? 4.5 : 4)}
+								strokeWidth={1}
+								width={size}
+								x={point.x * zoom - size / 2}
+								y={point.y * zoom - size / 2}
 							/>
 						);
 					})
@@ -394,8 +437,8 @@ const DropGhost: React.FC = () => {
 
 	return (
 		<g data-testid="drop-ghost" pointerEvents="none" transform={`translate(${ghost.x * zoom} ${ghost.y * zoom})`}>
-			{art?.url == null || !shape.isTrueScale ? <rect fill="var(--art-plain-fill)" fillOpacity={0.9} height={height} rx={shape.isTrueScale ? 2 : 8} stroke="var(--color-ink-3)" strokeDasharray={shape.isTrueScale ? undefined : '4 3'} width={width} /> : null}
-			{art?.url != null ? (
+			{art == null || !shape.isTrueScale ? <rect fill="var(--art-plain-fill)" fillOpacity={0.9} height={height} rx={shape.isTrueScale ? 2 : 8} stroke="var(--color-ink-3)" strokeDasharray={shape.isTrueScale ? undefined : '4 3'} width={width} /> : null}
+			{art != null ? (
 				shape.inner != null ? (
 					<image height={shape.inner.height * scale} href={art.url} opacity={0.9} preserveAspectRatio="xMidYMid meet" width={shape.inner.width * scale} x={shape.inner.x * scale} y={shape.inner.y * scale} />
 				) : (
@@ -509,7 +552,7 @@ const Ports: React.FC = () => {
 	const refused = connect?.refused != null ? portKey(connect.refused) : null;
 
 	return (
-		<g data-testid="ports">
+		<g className="canvas-rings-in" data-testid="ports">
 			{items.flatMap((item) => {
 				const box = boxOfPlacement(scene, item);
 				if (!boxesTouch(box, padded)) {

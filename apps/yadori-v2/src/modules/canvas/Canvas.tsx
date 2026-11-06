@@ -8,6 +8,7 @@ import { LabelsLayer } from './LabelsLayer';
 import { NextStep } from './NextStep';
 import { Overlay } from './Overlay';
 import { RollCursor, RollTray } from './RollTray';
+import { useClearOfPointer } from './use-clear-of-pointer';
 import { Rulers } from './Rulers';
 import { SHORTCUTS } from './shortcuts';
 import { OVERSCAN } from './scene-dom';
@@ -228,12 +229,13 @@ const Hint: React.FC = () => {
 	const cx = useCanvasCx();
 	const hint = useFeatureState(cx.$hint);
 	const connect = useFeatureState(cx.$connect);
+	const ref = useClearOfPointer();
 	if (hint == null || connect != null) {
 		return null;
 	}
 
 	return (
-		<div className="bg-ink text-on-ink text-ui pointer-events-none absolute bottom-[90px] left-1/2 -translate-x-1/2 rounded-sm px-2 py-1 whitespace-nowrap" data-testid="hint">
+		<div className="bg-ink text-on-ink text-ui canvas-pop pointer-events-none absolute bottom-[90px] left-1/2 -translate-x-1/2 rounded-sm px-2 py-1 whitespace-nowrap transition-opacity [transition-duration:var(--duration-fast)]" data-testid="hint" ref={ref}>
 			{hint}
 		</div>
 	);

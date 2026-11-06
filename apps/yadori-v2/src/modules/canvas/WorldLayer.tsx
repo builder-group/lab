@@ -3,10 +3,12 @@ import React from 'react';
 import type { TCore } from '@/environment/core';
 import { artKey } from './art';
 import { useCanvasCx } from './CanvasProvider';
+import { distanceOf } from './distance';
 import { placementTransform, type TPartShape } from './geometry';
 import { autoRoute, routePath } from './routes';
 import { RunLines } from './RunLines';
-import { anchorOf, type TSceneRun } from './scene';
+import { portLook } from './looks';
+import { anchorOf, portOf, type TSceneRun } from './scene';
 import { SimulateFlows } from './Simulate';
 
 /**
@@ -49,6 +51,7 @@ export const WorldLayer: React.FC = () => {
 					cx.dom.world = element;
 					if (element != null) {
 						element.style.setProperty('--z', String(cx.$zoom.value));
+						element.setAttribute('data-distance', distanceOf(cx.$zoom.value));
 						cx.dom.applyCamera(cx.$camera.value, true);
 					}
 				}}
@@ -125,7 +128,7 @@ const PlacementView = React.memo<TPlacementViewProps>((props) => {
 							<image
 								data-art={art.key}
 								height={height}
-								href={art.url ?? undefined}
+								href={art.url}
 								preserveAspectRatio="none"
 								width={width}
 							/>
@@ -189,18 +192,21 @@ const RunView = React.memo<{ run: TSceneRun; d: string; isSettling: boolean }>((
 const JointMark: React.FC<{ id: string; joint: TCore.Joint }> = (props) => {
 	const { id, joint } = props;
 	const cx = useCanvasCx();
-	const point = cx.scene != null ? anchorOf(cx.scene, joint.a) : null;
-	const other = cx.scene != null ? anchorOf(cx.scene, joint.b) : null;
-	if (point == null) {
+	const scene = cx.scene;
+	const point = scene != null ? anchorOf(scene, joint.a) : null;
+	const other = scene != null ? anchorOf(scene, joint.b) : null;
+	if (scene == null || point == null) {
 		return null;
 	}
-	// Two joined parts drawn apart still read as joined
+	// Two joined parts drawn apart still read as joined, in the colour of what joins them
 	const isApart = other != null && Math.hypot(point.x - other.x, point.y - other.y) > 1;
+	const port = portOf(scene, joint.a)?.port;
+	const color = port != null ? portLook(port, scene.kinds.get(port.kind)).color : 'var(--color-ink-2)';
 
 	return (
 		<>
-			{isApart ? <path className="canvas-joint-line" d={routePath(autoRoute(point, other))} /> : null}
-			<circle className="canvas-joint" cx={point.x} cy={point.y} data-joint={id} />
+			{isApart ? <path className="canvas-joint-line" d={routePath(autoRoute(point, other))} data-joint={id} style={{ stroke: color }} /> : null}
+			<circle className="canvas-joint" cx={point.x} cy={point.y} data-joint={id} style={{ fill: color }} />
 		</>
 	);
 };

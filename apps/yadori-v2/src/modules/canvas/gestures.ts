@@ -1,6 +1,6 @@
 import type { TCore } from '@/environment/core';
-import { boxesTouch, boxInside, screenToWorld, unionBox, type TBox, type TPoint } from './camera';
-import type { CanvasCx } from './CanvasCx';
+import { boxContains, boxesTouch, boxInside, screenToWorld, unionBox, type TBox, type TPoint } from './camera';
+import type { CanvasCx, TGestureKind } from './CanvasCx';
 import { clipOf, findSplice, moveCommands, moveSetIsEmpty, moveSetOf, movedRoute, newId, pasteCommands, spliceCommands, type TMoveSet, type TSplice } from './edits';
 import { placementPoint } from './geometry';
 import { materialPortKinds, portLook } from './looks';
@@ -25,6 +25,7 @@ import {
 	portKey,
 	portOf,
 	routeBetweenPorts,
+	selectionOutline,
 	type THit,
 	type TItemRef,
 	type TScene,
@@ -142,6 +143,7 @@ export function createPointerRouter(cx: CanvasCx) {
 	let lastDownAt = 0;
 	let lastDownScreen: TPoint = { x: 0, y: 0 };
 	let pressCount = 0;
+	let selectionLeft: TItemRef[] | null = null;
 
 	const infoFrom = (event: { clientX: number; clientY: number; shiftKey: boolean; altKey: boolean; metaKey: boolean; ctrlKey: boolean }): TPointerInfo => {
 		const box = cx.dom.stage?.getBoundingClientRect();
@@ -149,7 +151,7 @@ export function createPointerRouter(cx: CanvasCx) {
 		return { screen, world: screenToWorld(cx.$camera.value, screen), isShift: event.shiftKey, isAlt: event.altKey, isMeta: event.metaKey || event.ctrlKey };
 	};
 
-	const start = (gesture: TGesture, kind: Parameters<typeof cx.$gesture.set>[0]): void => {
+	const start = (gesture: TGesture, kind: TGestureKind): void => {
 		cx.gesture = gesture;
 		cx.$gesture.set(kind);
 		if (kind !== 'pan') {
@@ -228,6 +230,22 @@ export function createPointerRouter(cx: CanvasCx) {
 			start(new ConnectGesture(cx, { placementId: hit.placementId, portId: hit.portId }, null, pointer), 'connect');
 			return;
 		}
+		// A double press on a free spot of a selection still goes in, though its first press left the selection
+		if (presses >= 2 && !pointer.isShift && selectionLeft != null && (hit == null || (hit.kind === 'frame' && !hit.isEdge))) {
+			cx.select(selectionLeft);
+			cx.selectInAt(pointer.world);
+			selectionLeft = null;
+			return;
+		}
+		selectionLeft = null;
+		if (
+			!pointer.isShift &&
+			pressInsideSelection(cx, scene, hit, pointer, presses, start, (selection) => {
+				selectionLeft = selection;
+			})
+		) {
+			return;
+		}
 		if (hit?.kind === 'run') {
 			pressSelect(cx, { kind: 'run', id: hit.id }, pointer);
 			start(new ReshapeGesture(cx, hit.id, { segment: hit.segment }, pointer), 'reshape');
@@ -243,15 +261,20 @@ export function createPointerRouter(cx: CanvasCx) {
 				cx.$editing.set({ kind: 'note', id: hit.id });
 				return;
 			}
-			// A second press reaches into a group
-			const wasSelected = pressSelect(cx, ref, presses >= 2 ? { ...pointer, isMeta: true } : pointer);
-			start(new MoveGesture(cx, pointer, wasSelected ? ref : null), 'move');
+			// A second press reaches into a group, whether or not it's already selected
+			if (presses >= 2 && !pointer.isShift) {
+				cx.select([ref]);
+				start(new MoveGesture(cx, pointer), 'move');
+				return;
+			}
+			const wasSelected = pressSelect(cx, ref, pointer);
+			start(new MoveGesture(cx, pointer, wasSelected ? (up) => cx.select(cx.expandToGroup(ref, up.isMeta)) : null), 'move');
 			return;
 		}
 		if (hit?.kind === 'frame' && hit.isEdge) {
 			const ref: TItemRef = { kind: 'frame', id: hit.id };
 			const wasSelected = pressSelect(cx, ref, pointer);
-			start(new MoveGesture(cx, pointer, wasSelected ? ref : null), 'move');
+			start(new MoveGesture(cx, pointer, wasSelected ? (up) => cx.select(cx.expandToGroup(ref, up.isMeta)) : null), 'move');
 			return;
 		}
 		start(new MarqueeGesture(cx, pointer, hit?.kind === 'frame' ? hit.id : null), 'marquee');
@@ -289,7 +312,7 @@ export function createPointerRouter(cx: CanvasCx) {
 				}
 				const ref: TItemRef = { kind: 'frame', id: frameLabel };
 				const wasSelected = pressSelect(cx, ref, pointer);
-				start(new MoveGesture(cx, pointer, wasSelected ? ref : null), 'move');
+				start(new MoveGesture(cx, pointer, wasSelected ? (up) => cx.select(cx.expandToGroup(ref, up.isMeta)) : null), 'move');
 				return;
 			}
 			pressOn(pointer, presses);
@@ -351,6 +374,40 @@ export function createPointerRouter(cx: CanvasCx) {
 			return true;
 		}
 	};
+}
+
+/**
+ * A press inside what's selected and on nothing else of its own moves the selection, as the outline says it's one thing. A
+ * click there does what it would have done without a selection, and a second press goes in. Answers whether it took the press.
+ */
+function pressInsideSelection(cx: CanvasCx, scene: TScene, hit: THit | null, pointer: TPointerInfo, presses: number, start: (gesture: TGesture, kind: TGestureKind) => void, onClickAway: (selection: TItemRef[]) => void): boolean {
+	const selection = cx.$selection.value;
+	const outline = selectionOutline(scene, selection);
+	if (outline == null || !boxContains(outline, pointer.world)) {
+		return false;
+	}
+	const isFreeSpot = hit == null || (hit.kind === 'frame' && !hit.isEdge) || (selection.length > 1 && hit.kind === 'run' && !cx.isSelected({ kind: 'run', id: hit.id }));
+	if (!isFreeSpot) {
+		return false;
+	}
+	if (presses >= 2) {
+		cx.selectInAt(pointer.world);
+		return true;
+	}
+	start(
+		new MoveGesture(cx, pointer, (up) => {
+			if (hit?.kind === 'run') {
+				cx.select([{ kind: 'run', id: hit.id }]);
+			} else if (hit?.kind === 'frame') {
+				cx.select(cx.expandToGroup({ kind: 'frame', id: hit.id }, up.isMeta));
+			} else {
+				cx.select([]);
+			}
+			onClickAway(selection);
+		}),
+		'move'
+	);
+	return true;
 }
 
 /** Selects on press. Returns whether the thing was already selected, in which case a plain click later narrows to it. */
@@ -608,8 +665,8 @@ class MoveGesture implements TGesture {
 	constructor(
 		private readonly cx: CanvasCx,
 		pointer: TPointerInfo,
-		/** A press on one of several selected things narrows to it if the pointer doesn't travel */
-		private readonly narrowTo: TItemRef | null
+		/** What a press that doesn't travel does instead, such as narrowing to the one of several selected things it landed on */
+		private readonly onClick: ((pointer: TPointerInfo) => void) | null = null
 	) {
 		this.scene = cx.scene as TScene;
 		this.startWorld = pointer.world;
@@ -887,14 +944,25 @@ class MoveGesture implements TGesture {
 				dom.setRoute(run, dx === 0 && dy === 0 ? run.route : route);
 			}
 		}
+		for (const { id, joint } of scene.joints) {
+			const isA = this.set.placements.has(joint.a.placementId);
+			const isB = this.set.placements.has(joint.b.placementId);
+			if (isA || isB) {
+				const a = anchorOf(scene, joint.a, isA ? { x: dx, y: dy } : undefined);
+				const b = anchorOf(scene, joint.b, isB ? { x: dx, y: dy } : undefined);
+				if (a != null && b != null) {
+					dom.setJoint(id, a, b);
+				}
+			}
+		}
 		this.cx.$moveOffset.set({ dx, dy });
 	}
 
 	up(pointer: TPointerInfo): void {
 		this.cx.$moveOffset.set(null);
 		if (!this.isDragging) {
-			if (this.narrowTo != null && !pointer.isShift) {
-				this.cx.select(this.cx.expandToGroup(this.narrowTo, pointer.isMeta));
+			if (!pointer.isShift) {
+				this.onClick?.(pointer);
 			}
 			return;
 		}
@@ -927,11 +995,11 @@ class MoveGesture implements TGesture {
 			}
 		}
 
-		// Joints form where ports touch and go when they part
+		// Joints form where ports touch and go when they part. Two parts joined while drawn apart stay joined wherever they go.
 		for (const { id, joint } of scene.joints) {
 			const isA = this.set.placements.has(joint.a.placementId);
 			const isB = this.set.placements.has(joint.b.placementId);
-			if (isA !== isB && (dx !== 0 || dy !== 0)) {
+			if (isA !== isB && (dx !== 0 || dy !== 0) && jointTouches(scene, joint)) {
 				commands.push({ name: 'joint.remove', input: { id } });
 			}
 		}
@@ -967,6 +1035,13 @@ class MoveGesture implements TGesture {
 			this.cx.select([]);
 		}
 	}
+}
+
+/** Whether two joined ports sit on each other, as opposed to being drawn apart */
+export function jointTouches(scene: TScene, joint: TCore.Joint): boolean {
+	const a = anchorOf(scene, joint.a);
+	const b = anchorOf(scene, joint.b);
+	return a != null && b != null && Math.hypot(a.x - b.x, a.y - b.y) <= 1;
 }
 
 // MARK: - Connect
