@@ -3,6 +3,9 @@ import { portKindsConnect } from '@/modules/project';
 import { boxContains, boxInside, boxesTouch, type TBox, type TPoint } from './camera';
 import { partShape, placementBox, placementPoint, shapeScale, sideOfPort, type TPartShape, type TShapePort } from './geometry';
 import { kindLook, materialLook, materialWidth, type TLineLook } from './looks';
+import { PORT_REACH_PIXELS, portLayout, TINY_PART_PIXELS, type TPortLayout } from './ports';
+import { plainLanes, workOutLanes } from './lanes';
+import { noteScale } from './notes';
 import { routeBetween, type TRouteEnd } from './route-around';
 import { fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
 
@@ -25,7 +28,14 @@ export interface TScenePlacement {
 export interface TSceneRun {
 	id: string;
 	run: TCore.Run;
+	/** The route itself, in millimetres */
 	route: TCore.Point[];
+	/** The line as drawn at this zoom, stepped aside from those it runs along with */
+	drawn: TPoint[];
+	/** The route's own points as drawn, one for one */
+	bends: TPoint[];
+	/** Which of the route's segments each drawn segment belongs to */
+	segmentOf: number[];
 	box: TBox;
 	look: TLineLook;
 	isUndecided: boolean;
@@ -137,7 +147,27 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 	scene.notes = Object.entries(project.notes)
 		.filter(([, note]) => note.canvasId === canvasId)
 		.map(([id, note]) => ({ id, note }));
+	layOutRuns(scene);
 	return scene;
+}
+
+/** Works out each connection's line as drawn at the scene's zoom. Returns those that changed, which the drawing needs told. */
+export function layOutRuns(scene: TScene): TSceneRun[] {
+	const lanes = workOutLanes(scene.runs.map((run) => run.route), scene.runs.map((run) => run.width), scene.zoom);
+	const changed: TSceneRun[] = [];
+	scene.runs.forEach((run, index) => {
+		const lane = lanes[index];
+		if (lane != null) {
+			if (lane.drawn !== run.drawn) {
+				changed.push(run);
+			}
+			run.drawn = lane.drawn;
+			run.bends = lane.bends;
+			run.segmentOf = lane.segmentOf;
+			run.box = routeBox(lane.drawn);
+		}
+	});
+	return changed;
 }
 
 function frameDepth(project: TCore.Project, frame: TCore.Frame): number {
@@ -150,15 +180,24 @@ function frameDepth(project: TCore.Project, frame: TCore.Frame): number {
 	return depth;
 }
 
+/** The room a part's name takes above it, on screen and at most in millimetres */
+const NAME_BAND_PIXELS = 18;
+const NAME_BAND_MOST = 40;
+
 const partBoxes = new WeakMap<TScene, { zoom: number; boxes: TBox[] }>();
 
-/** The boxes of the parts on a canvas, once per scene and zoom, as many routes ask. A dashed box's size follows the zoom. */
+/** What routes keep off, once per scene and zoom, as many routes ask: each part with its name. A dashed box's size follows the zoom. */
 export function boxesOfParts(scene: TScene): TBox[] {
 	const known = partBoxes.get(scene);
 	if (known != null && known.zoom === scene.zoom) {
 		return known.boxes;
 	}
-	const boxes = scene.placements.map((item) => boxOfPlacement(scene, item));
+	const band = Math.min(NAME_BAND_PIXELS / scene.zoom, NAME_BAND_MOST);
+	const boxes = scene.placements.map((item) => {
+		// A part's name sits above it, so routes stay out of that too
+		const box = boxOfPlacement(scene, item);
+		return { x: box.x, y: box.y - band, width: box.width, height: box.height + band };
+	});
 	partBoxes.set(scene, { zoom: scene.zoom, boxes });
 	return boxes;
 }
@@ -211,6 +250,7 @@ function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 		id,
 		run,
 		route,
+		...plainLanes(route),
 		box: routeBox(route),
 		look,
 		isUndecided: run.materialId == null,
@@ -244,12 +284,12 @@ export function boxOfFrame(frame: TCore.Frame): TBox {
 	return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
-/** A note's rough size, in millimetres. It wraps at 320 px, and is that many millimetres until zooming in past true size. */
+/** A note's rough size, in millimetres. It wraps at 320 px of its own text, however large it's drawn. */
 export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
 	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * 6.6);
 	const width = Math.min(Math.max(...lineWidths), 320);
 	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / 320), 0);
-	const scale = 1 / Math.max(scene.zoom, 1);
+	const scale = noteScale(scene.zoom) / scene.zoom;
 	return { x: note.x, y: note.y, width: (width + 12) * scale, height: (lines * 16 + 8) * scale };
 }
 
@@ -296,29 +336,135 @@ export type THit =
 	| { kind: 'note'; id: string }
 	| { kind: 'frame'; id: string; isEdge: boolean };
 
-export const PORT_HIT_PIXELS = 9;
-/** Below this many pixels a part is too small to aim at its ports, so pressing it moves it */
-export const PORT_MIN_PART_PIXELS = 26;
 const RUN_HIT_PIXELS = 5;
-/** A part smaller than this on screen is still this easy to press, with its real size unchanged */
-export const TINY_PART_PIXELS = 16;
+export { TINY_PART_PIXELS };
 
-/** The nearest port within reach. `all` also reaches ports on tiny parts, while drawing a connection. */
-export function hitPort(scene: TScene, world: TPoint, options: { reach?: number; all?: boolean; accept?: (ref: TCore.PortRef) => boolean } = {}): TCore.PortRef | null {
-	const reach = (options.reach ?? PORT_HIT_PIXELS) / scene.zoom;
+function portLayoutOf(scene: TScene, item: TScenePlacement): TPortLayout {
+	return portLayout(item.shape, item.placement.rotation, scene.zoom);
+}
+
+/** A part's rings, where they're drawn, in millimetres */
+export function portRings(scene: TScene, item: TScenePlacement): { ref: TCore.PortRef; x: number; y: number; realX: number; realY: number; isMoved: boolean; side: TShapePort['side'] }[] {
+	const { zoom } = scene;
+	return portLayoutOf(scene, item).spots.map((spot) => ({
+		ref: { placementId: item.id, portId: spot.shapePort.port.id },
+		x: item.placement.x + spot.x / zoom,
+		y: item.placement.y + spot.y / zoom,
+		realX: item.placement.x + spot.realX / zoom,
+		realY: item.placement.y + spot.realY / zoom,
+		isMoved: spot.isMoved,
+		side: spot.side
+	}));
+}
+
+/** Whether a part could have a ring under the pointer, without working out its rings */
+function isWithinPortRange(item: TScenePlacement, box: TBox, world: TPoint, zoom: number): boolean {
+	const reach = (item.shape.ports.length * 7 + 40) / zoom;
+	return world.x >= box.x - reach && world.x <= box.x + box.width + reach && world.y >= box.y - reach && world.y <= box.y + box.height + reach;
+}
+
+/**
+ * The port a press takes, at any zoom and with no hover before it. A ring on its port takes a press within its reach, and on
+ * the port itself. A ring stepped outside its part takes a press there, unless another part is under the pointer: at a low
+ * zoom those rings stand over neighbours, and what's visibly there comes first. `showing` is the part whose rings are on
+ * screen, as those can be pressed wherever they are.
+ */
+export function hitPort(scene: TScene, world: TPoint, showing: string | null = null): TCore.PortRef | null {
+	const { zoom } = scene;
+	let best: TCore.PortRef | null = null;
+	let bestDistance = Infinity;
+	let bodies: { id: string; box: TBox }[] | null = null;
+	for (const item of scene.placements) {
+		if (item.shape.ports.length === 0) {
+			continue;
+		}
+		const box = boxOfPlacement(scene, item);
+		if (!isWithinPortRange(item, box, world, zoom)) {
+			continue;
+		}
+		const layout = portLayoutOf(scene, item);
+		for (const spot of layout.spots) {
+			const ringDistance = Math.hypot(item.placement.x + spot.x / zoom - world.x, item.placement.y + spot.y / zoom - world.y) * zoom;
+			const distance = layout.isStepped ? ringDistance : Math.min(ringDistance, Math.hypot(item.placement.x + spot.realX / zoom - world.x, item.placement.y + spot.realY / zoom - world.y) * zoom + 1);
+			if (distance > layout.reach || distance >= bestDistance) {
+				continue;
+			}
+			if (layout.isStepped && item.id !== showing) {
+				bodies ??= scene.placements.map((other) => ({ id: other.id, box: pressBox(boxOfPlacement(scene, other), zoom) }));
+				if (bodies.some((other) => other.id !== item.id && boxContains(other.box, world))) {
+					continue;
+				}
+			}
+			best = { placementId: item.id, portId: spot.shapePort.port.id };
+			bestDistance = distance;
+		}
+	}
+	return best;
+}
+
+/**
+ * The port a connection in the air is aiming at, among those `accept` allows. Near a port or its ring it takes that port.
+ * Anywhere else over a part takes that part's nearest allowed port, so a connection can land on a part without precision.
+ * `from` is the part it left, which has to be aimed at exactly, as the pointer starts out over it.
+ */
+export function aimPort(scene: TScene, world: TPoint, options: { reach?: number; accept?: (ref: TCore.PortRef) => boolean; from?: string; takesBody?: boolean } = {}): TCore.PortRef | null {
+	const { zoom } = scene;
+	const { reach = PORT_REACH_PIXELS, accept, from, takesBody = true } = options;
+	let best: TCore.PortRef | null = null;
+	let bestDistance = reach;
+	let body: TCore.PortRef | null = null;
+	let bodyDistance = Infinity;
+	for (const item of scene.placements) {
+		if (item.shape.ports.length === 0) {
+			continue;
+		}
+		const box = boxOfPlacement(scene, item);
+		if (!isWithinPortRange(item, box, world, zoom)) {
+			continue;
+		}
+		const isOver = takesBody && item.id !== from && boxContains(pressBox(box, zoom), world);
+		let isOnOther = false;
+		let itemBody: TCore.PortRef | null = null;
+		let itemBodyDistance = Infinity;
+		for (const ring of portRings(scene, item)) {
+			const distance = Math.min(Math.hypot(ring.x - world.x, ring.y - world.y), Math.hypot(ring.realX - world.x, ring.realY - world.y)) * zoom;
+			if (accept != null && !accept(ring.ref)) {
+				isOnOther ||= distance <= reach;
+				continue;
+			}
+			if (distance <= bestDistance) {
+				best = ring.ref;
+				bestDistance = distance;
+			}
+			if (isOver && distance < itemBodyDistance) {
+				itemBody = ring.ref;
+				itemBodyDistance = distance;
+			}
+		}
+		// Right on a port it can't take, that's what's meant, and not another port of the same part
+		if (itemBody != null && !isOnOther && itemBodyDistance < bodyDistance) {
+			body = itemBody;
+			bodyDistance = itemBodyDistance;
+		}
+	}
+	return best ?? body;
+}
+
+/** The nearest real port within reach, wherever its ring is drawn: what two parts touch with */
+export function nearestPort(scene: TScene, world: TPoint, reachPixels: number, accept: (ref: TCore.PortRef) => boolean): TCore.PortRef | null {
+	const reach = reachPixels / scene.zoom;
 	let best: TCore.PortRef | null = null;
 	let bestDistance = reach;
 	for (const item of scene.placements) {
 		const box = boxOfPlacement(scene, item);
-		const isNear = world.x >= box.x - reach && world.x <= box.x + box.width + reach && world.y >= box.y - reach && world.y <= box.y + box.height + reach;
-		if (!isNear || (options.all !== true && Math.min(box.width, box.height) * scene.zoom < PORT_MIN_PART_PIXELS)) {
+		if (world.x < box.x - reach || world.x > box.x + box.width + reach || world.y < box.y - reach || world.y > box.y + box.height + reach) {
 			continue;
 		}
 		for (const port of item.shape.ports) {
 			const point = placementPoint(item.placement, item.shape, scene.zoom, port);
 			const distance = Math.hypot(point.x - world.x, point.y - world.y);
 			const ref = { placementId: item.id, portId: port.port.id };
-			if (distance <= bestDistance && (options.accept == null || options.accept(ref))) {
+			if (distance <= bestDistance && accept(ref)) {
 				best = ref;
 				bestDistance = distance;
 			}
@@ -336,9 +482,9 @@ export function hitRun(scene: TScene, world: TPoint, reachPixels = RUN_HIT_PIXEL
 		if (world.x < box.x - reach || world.x > box.x + box.width + reach || world.y < box.y - reach || world.y > box.y + box.height + reach) {
 			continue;
 		}
-		const nearest = nearestOnRoute(item.route, world);
+		const nearest = nearestOnRoute(item.drawn, world);
 		if (nearest != null && nearest.distance <= bestDistance) {
-			best = { kind: 'run', id: item.id, segment: nearest.segment, point: nearest.point };
+			best = { kind: 'run', id: item.id, segment: item.segmentOf[nearest.segment] ?? 0, point: nearest.point };
 			bestDistance = nearest.distance;
 		}
 	}
@@ -385,8 +531,8 @@ export function hitTinyPlacement(scene: TScene, world: TPoint): string | null {
 }
 
 /** Ports first, then what's drawn on top: connections, parts and notes, then frames with the innermost first */
-export function hitTest(scene: TScene, world: TPoint): THit | null {
-	const port = hitPort(scene, world);
+export function hitTest(scene: TScene, world: TPoint, showing: string | null = null): THit | null {
+	const port = hitPort(scene, world, showing);
 	if (port != null) {
 		return { kind: 'port', ...port };
 	}

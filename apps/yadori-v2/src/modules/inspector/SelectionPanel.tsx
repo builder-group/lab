@@ -4,6 +4,7 @@ import type { TCore } from '@/environment/core';
 import { materialSize } from '@/modules/catalog/catalog-search';
 import { connectionName, jointName, placementName, portName } from '@/modules/parts/part-names';
 import { FactsTable, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
+import { rollLeftText, rollStanding } from '@/modules/canvas/rolls';
 import { RollBars } from '@/modules/parts/RollPlan';
 import { addFromCatalogCommands, useProjectCx } from '@/modules/project';
 import { catalogParts } from '@/modules/project/catalog';
@@ -997,18 +998,17 @@ const RollDetails: React.FC<{ materialId: string }> = (props) => {
 
 	const part = document.parts[materialId];
 	const plan = analysis?.materials.rollPlans.find((candidate) => candidate.materialId === materialId);
-	const lastRoll = plan?.rolls[plan.rolls.length - 1];
+	const standing = part != null ? rollStanding(part.definition, plan) : null;
 	const longest = Math.max(1, ...(plan?.rolls.map((roll) => roll.length) ?? [1]));
 	const runs = Object.entries(document.runs).filter(([, run]) => run.materialId === materialId);
-	const fullRoll = part?.definition.material?.rollLengths?.[0];
-	const estimate = plan?.isEstimate === true ? '≈ ' : '';
+	const estimate = plan?.isEstimate === true ? '~' : '';
 
 	return (
 		<div data-testid="roll-details">
 			<FactRow
-				label="Left on the last roll"
+				label="Left on the roll"
 				testId="roll-left"
-				value={lastRoll != null ? `${estimate}${formatMetres(lastRoll.leftover)}` : fullRoll != null ? formatMetres(fullRoll) : 'cut to length'}
+				value={standing?.left != null ? rollLeftText(standing, standing.left) : 'cut to length'}
 			/>
 			{plan != null ? (
 				<FactRow

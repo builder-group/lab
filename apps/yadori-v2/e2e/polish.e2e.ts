@@ -63,7 +63,7 @@ test.describe('marks of checks on the canvas', () => {
 		await openManyFindings(page);
 		await atZoom(page, 0.5);
 		const marksAtHalf = await page.getByTestId('check-pin').count();
-		await atZoom(page, 0.1);
+		await atZoom(page, 0.06);
 		const cluster = page.getByTestId('check-pin-cluster').first();
 		await expect(cluster).toBeVisible();
 		expect(await page.getByTestId('check-pin').count()).toBeLessThan(marksAtHalf);

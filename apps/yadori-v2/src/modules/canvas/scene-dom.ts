@@ -1,6 +1,7 @@
 import type { TCore } from '@/environment/core';
 import { niceStep, type TCamera, type TPoint } from './camera';
 import { placementTransform } from './geometry';
+import { NOTE_MIN_ZOOM, noteScale } from './notes';
 import { routePath } from './routes';
 import type { TScene, TSceneRun } from './scene';
 
@@ -18,9 +19,6 @@ export interface TLabelEntry {
 	/** Shrinks with the canvas when zoomed out, like a note, instead of keeping one size */
 	isShrinking?: boolean;
 }
-
-/** Below this zoom a shrinking label is too small to read, so it hides */
-const SHRINKING_LABEL_MIN_ZOOM = 0.15;
 
 /**
  * The elements a camera change and a drag touch directly, so they never render React. Panning only moves three
@@ -64,10 +62,10 @@ export class SceneDom {
 
 	private placeLabel(entry: TLabelEntry, zoom: number): void {
 		const { element, x, y, worldWidth, minPixels, isShrinking = false } = entry;
-		const isHidden = (worldWidth != null && worldWidth * zoom < minPixels) || (isShrinking && zoom < SHRINKING_LABEL_MIN_ZOOM);
+		const isHidden = (worldWidth != null && worldWidth * zoom < minPixels) || (isShrinking && zoom < NOTE_MIN_ZOOM);
 		element.style.display = isHidden ? 'none' : '';
 		if (!isHidden) {
-			element.style.transform = `translate(${x * zoom}px, ${y * zoom}px)${isShrinking && zoom < 1 ? ` scale(${zoom})` : ''}`;
+			element.style.transform = `translate(${x * zoom}px, ${y * zoom}px)${isShrinking && zoom < 1 ? ` scale(${noteScale(zoom)})` : ''}`;
 		}
 		if (worldWidth != null && !isHidden) {
 			element.style.maxWidth = `${Math.max(worldWidth * zoom, 72)}px`;
@@ -218,10 +216,11 @@ export class SceneDom {
 		}
 	}
 
+	/** The connection's own route draws in its lane. Any other, such as one being dragged, draws plainly. */
 	setRoute(run: TSceneRun, route: TPoint[]): void {
 		const element = this.runElement(run.id);
 		if (element != null) {
-			const path = routePath(route);
+			const path = routePath(route === run.route ? run.drawn : route);
 			for (const child of element.children) {
 				child.setAttribute('d', path);
 			}

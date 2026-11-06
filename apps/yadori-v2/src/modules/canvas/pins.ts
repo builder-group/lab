@@ -110,8 +110,8 @@ export function pinSpot(scene: TScene, thing: TPinThing, zoom: number, boxes: TB
 	if (run == null) {
 		return null;
 	}
-	const length = routeLength(run.route);
-	const spots = ALONG_ROUTE.map((fraction) => pointAlong(run.route, length * fraction));
+	const length = routeLength(run.drawn);
+	const spots = ALONG_ROUTE.map((fraction) => pointAlong(run.drawn, length * fraction));
 	return spots.find((spot) => isClear(spot, null)) ?? (spots[0] as TPoint);
 }
 

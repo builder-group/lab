@@ -44,7 +44,7 @@ export const SimulateFlows: React.FC = () => {
 				return [
 					<path
 						className="canvas-flow"
-						d={routePath(run.route)}
+						d={routePath(run.drawn)}
 						key={run.id}
 						stroke="var(--color-accent-strong)"
 						style={{ '--flow-duration': `${0.9 / speed}s` } as React.CSSProperties}
@@ -108,8 +108,8 @@ export const SimulateValues: React.FC = () => {
 			if (reading == null || (Number(reading.value.toFixed(2)) === 0 && !selected.has(run.id) && hoveredRun !== run.id)) {
 				continue;
 			}
-			const length = routeLength(run.route);
-			const spots = ALONG_ROUTE.map((fraction) => pointAlong(run.route, length * fraction)).map((point) => ({ x: point.x * zoom, y: point.y * zoom }));
+			const length = routeLength(run.drawn);
+			const spots = ALONG_ROUTE.map((fraction) => pointAlong(run.drawn, length * fraction)).map((point) => ({ x: point.x * zoom, y: point.y * zoom }));
 			const boxAt = (spot: TPoint): TBox => ({ x: spot.x - VALUE_BOX.width / 2, y: spot.y - VALUE_BOX.height / 2, width: VALUE_BOX.width, height: VALUE_BOX.height });
 			const spot = spots.find((one) => isClear(boxAt(one), parts) && isClear(boxAt(one), taken)) ?? spots.find((one) => isClear(boxAt(one), parts)) ?? (spots[0] as TPoint);
 			taken.push(boxAt(spot));

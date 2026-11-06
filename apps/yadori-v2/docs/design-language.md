@@ -40,7 +40,8 @@ Values for the default theme, Native Mac, in light. See [Themes](#themes) for th
 | `--color-sidebar` / `--color-window` | grey at 80% / `#DFDFDE` | The translucent sidebar, and what shows through it |
 | `--color-panel` | `#F7F7F6` | Right panels |
 | `--color-control` | `#FFFFFF` | Raised control faces, popovers |
-| `--color-line` / `--color-line-strong` | black at 10% / 20% | Hairlines / frames and control outlines |
+| `--color-line` / `--color-line-strong` | black at 10% / 20% | Hairlines / control outlines |
+| `--color-frame-fill` / `-line` / `-tag` | warm grey at 6% / 26% / `#F1ECDC` | What makes a frame a section: its tint, its hairline and its title tag |
 | `--color-ink` / `-2` / `-3` | `#1D1D1F` / `#4F4F53` / `#656569` | Text. Ink 3 is for rulers, placeholders, quiet numbers and disabled text, and still meets AA. |
 | `--color-accent` / `-strong` / `-tint` | `#FFCC00` / `#8A6600` / `#FFF6D1` | Filled controls / accent as text, focus ring, hover and marquee lines / selected row. Never a status or a kind. |
 | `--color-selection` / `-casing` / `-halo` | `#FFCC00` / `#1D1D1F` / yellow at 42% | What marks a selected thing on the canvas: see below. |
@@ -52,6 +53,8 @@ Values for the default theme, Native Mac, in light. See [Themes](#themes) for th
 Severity uses shape as well as colour: error is a round dot, warning a square, and not verified a dashed ink ring. Part drawings, severity, guides and connection kinds are the same in every theme, and change only between light and dark.
 
 **Selection on any colour.** A selected part has a ring standing 2 px off it, and a selected connection a band under its line, with the line drawn again on top so its kind still reads. Both are a core stroke on a casing, with a soft halo. Yellow alone can't work: on the brass of a stud or fitting it is about 1.3:1. The core and casing differ by at least 9:1 in every theme, so whatever lies under them, one of the two stands at least 3:1 off it. A square or round handle on a selection uses the same two colours.
+
+The weight falls with how much is selected, so what's selected stays the thing you see. One thing has the full mark. Up to five lose the halo and thin the strokes. Past five, a part has a one pixel line in the strong accent and a connection a soft tint under it.
 
 ### Themes
 
@@ -80,6 +83,8 @@ A pack gives each kind `{ id, name, hue | neutral, pattern, icon }`. The app der
 The base pack's hues: positive 28, AC 55, gas 85, diesel 125, air 190, fresh water 235, data 300. A kind the app has never seen behaves the same. A domain with no analysis module draws and counts normally, and its checks answer "not verified".
 
 Lines stay thin at normal zoom, 2 px on screen, and grow to the material's real outer diameter close up. An undecided connection is a thin round-dotted line in its kind's colour.
+
+**Lines that share a way.** A person's bends never move, so two connections can be drawn along one line. They're spread at draw time: stretches running together take lanes side by side, 4.5 px apart on screen, 3 px below 20 % zoom, or wider when real widths need it. A line leaves its port straight for 14 px before stepping into its lane. The route in the file stays as it is, and pressing, hovering and selecting all follow the line as drawn.
 
 ### Type
 
@@ -126,12 +131,13 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 
 - **Canvas switch.** Tabs in the title bar: `Parts list`, then one tab per canvas. No menu and no sidebar. A `+` appears only once more than one canvas kind exists. Cmd+1 is the Parts list, Cmd+2 onward are canvases.
 - **Tool rail.** Select, Hand, Frame, Note. A selected tool is a raised control.
-- **Roll tray.** Floats at the bottom middle of the canvas, FigJam style, with the undecided roll, then the project's rolls, then `+` to the Catalog. Rolls are physical things sitting directly above the work.
-- **Roll.** A 34 px flanged spool. The wound part thins as it empties, in the material's colour, with the remaining metres below, and a mark on the hub turns as it unspools. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
+- **Roll tray.** Floats at the bottom of the canvas with the undecided roll, then the project's rolls, then `+` to the Catalog. Rolls are physical things sitting directly above the work. It shares one row with the zoom float and the help button: in the middle while there's room, and otherwise it stops short of them and scrolls.
+- **Roll.** A 32 px flanged spool. The wound part thins as it empties, in the material's colour, and a mark on the hub turns as it unspools. Under it, what it is in a few characters, its name from the first word starting with a digit, such as `2/0 AWG`, then the metres left. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
+- **What a roll has left.** One number everywhere, from the roll plan: the most left on any roll the plan holds, on the size of roll that's on. With nothing drawn it's the shortest size sold, since that's where the plan starts. While drawing, it's what the plan will say once the connection is added: a roll grows to a longer size before another is opened. The tray, the panel and the card when a new roll opens all read it, marked `~` while lengths come from the drawing.
 - **Left panel.** A segmented control, Parts and Catalog. Parts is grouped as Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
-- **Check pin.** A quiet mark on the thing it concerns, on connections as well as parts: 9 px with the severity's shape, sitting outside a part's corner or on a stretch of a connection that no part covers, never on a drawing or a name. A mark on something that only follows from a fault elsewhere keeps its shape and colour at 40 % strength, so the fault's own mark is the one that stands out. Its words appear on hover and on selection, up to three things at once. Marks closer than 22 px on screen collapse into one with a count, and a press zooms in on them. A problem found always marks its thing. Not verified is a question and not a problem, so its ring shows only while the checks list is open or on the thing under the pointer or selected. Pins hide while dragging and simulating.
+- **Check pin.** A quiet mark on the thing it concerns, on connections as well as parts, with the severity's shape, sitting outside a part's corner or on a stretch of a connection that no part covers, never on a drawing or a name, and text keeps off it. It grows with attention: 5 px below 20 % zoom, 6 px below 40 %, 8 px below 70 %, then 9 px. A mark on something that only follows from a fault elsewhere keeps its shape and colour at 40 % strength, so the fault's own mark is the one that stands out. Its words appear on hover, and on selection for a problem found, up to three things at once. What couldn't run is the panel's to say on selection. Words that would run past the canvas's edge read to the left of the mark. Marks closer than 22 px on screen collapse into one, with a count from 40 % zoom, and a press zooms in on them. A problem found always marks its thing. Not verified is a question and not a problem, so its ring shows only while the checks list is open or on the thing under the pointer or selected. Pins hide while dragging and simulating.
 - **Tooltip and hint.** Ink pills. One hint at a time, only during a gesture.
-- **Frame.** A hairline rectangle with its name above, as in Figma. A real-size frame shows `1:1` after its name. Groups have no visible box until selected.
+- **Frame.** A tinted section with a hairline and rounded corners, with its name in a solid title tag inside its top-left corner. The tint builds up where frames nest, so a section inside a section reads at any zoom. The tag lies over any line that passes, and looks along the frame's top for a spot clear of lines, notes and parts, or stands just above the frame if there's none. A real-size frame shows `1:1` after its name. Groups have no visible box until selected.
 
 ### Right panel
 
@@ -165,7 +171,7 @@ Not verified reads as "tell me more". The section says once that nothing was fou
 
 **Conditions.** A pack's domain describes what can be stated about its connections, with options and with what's assumed meanwhile. One marked project-wide is stated once for the project and read as if stated on every connection, unless that connection says otherwise. They appear in three places, one at a time per screen: a row in Not verified while checks wait on them, otherwise at the foot of the list; right under a connection's value while it rests on an assumption, with the assumed value dashed; and in full in the connection's panel. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
 
-Size labels never sit on every connection. They appear on hover, on selection, at high zoom and while simulating.
+A connection shows its size at rest, as a small tag lying over its line, like a gauge printed on a cable: `2/0 AWG`. It's the material's short name, on a straight stretch long enough to hold it, off the parts and names. They thin out with zoom: none below 18 %, only on long stretches and not repeating within 150 px below 30 %, not repeating within 48 px above that, and with the length beside the size from 150 %. On hover or selection the one label says the material's full name and length. An undecided connection has no size to show.
 
 ### Parts list
 
@@ -191,17 +197,20 @@ A part's look comes from what is known. It must be obvious at a glance that a da
 | Known | Canvas shows | Scale |
 | --- | --- | --- |
 | Drawing and size | The SVG at true size | True |
-| Size, no drawing | A plain box with a hairline at true size, with the name, plus the image inside if there is one | True |
-| Drawing, no size | The SVG inside a dashed box with "size unknown" | Not real |
-| Image, no size | A photo inside a dashed box with "size unknown" | Not real |
-| Neither | The name inside a dashed box with "size unknown" | Not real |
+| Size, no drawing | A plain box with a hairline at true size, plus the image inside if there is one | True |
+| Drawing, no size | The SVG inside a dashed box in its proportions | Not real |
+| Image, no size | A photo inside a dashed box | Not real |
+| Neither | An empty dashed box | Not real |
 
-A dashed box is 120 by 120 px at true size, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
+**Every part has a name on the board.** It sits above the part, or below, right or left when that's taken, and it never covers a part, another name, a title, a note or a mark. A name wider than its part wraps to two lines, then cuts off, and takes its own part's width and the gap to its neighbours, so close parts can all be named. One crossed by a connection gets a ground of the canvas colour, so it reads and the line passes under it. Bigger parts choose first. Below 30 % zoom only parts 40 px across keep a name, in full or not at all. Parts under 40 px don't repeat a name within 260 px.
 
-- Zoomed in past true size it keeps 120 px, while real parts grow around it. Zoomed out it takes 120 mm and shrinks with them, so a project with many of them still fits on screen.
-- It has no size badge and shows no measurement when selected.
+A dashed box is 120 px along its longest side at true size, with the proportions of its drawing, never under 64 px, and square with no drawing. It has an 8 px radius, a one pixel dashed ink 3 line at every zoom and a `--art-unknown-fill` ground. Its drawing fills it, with its ports on the drawing's terminals, and its name sits outside like any part's. What marks it out:
+
+- Zoomed in past true size it keeps its size, while real parts grow around it. Zoomed out it takes millimetres and shrinks with them, so a project with many of them still fits on screen.
+- It has no size badge and shows no measurement when selected. From 80 % zoom it says `size unknown` beneath it, and the panel always does.
 - Any length that touches it is not verified.
 - In the parts table it is a small dashed thumbnail.
+- It turns with Shift+R like any part, its drawing and ports with it.
 
 The right panel shows the drawing beside its reference photo, equal in size, so the two can be compared.
 
@@ -218,7 +227,7 @@ These follow Figma and Paper, so nothing needs learning.
 | F | Frame tool |
 | T | Note |
 | Shift+1 | Zoom to fit |
-| Shift+2 | Zoom to selection |
+| Shift+2 | Zoom to selection, up to 400 %, or 200 % for something under 200 mm |
 | Cmd+0, Shift+0 | 100%, one screen pixel per millimetre |
 | Cmd+Plus, Cmd+Minus, pinch, Cmd+scroll | Zoom |
 | Cmd+G, Cmd+Shift+G | Group, ungroup |
@@ -253,15 +262,25 @@ Yadori's own keys:
 - A dropped part inside a frame belongs to it. Frames nest and groups nest, as in Figma.
 - Parts snap to alignment guides, to equal spacing with the space marked, and otherwise to a 10 mm grid. Ports also line up with the far ends of their wires. Cmd held while dragging frees it to 1 mm, and Shift keeps it to one axis. Modifiers act at once, also in the middle of a drag.
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
-- Real size is the design, so a tiny part stays tiny, and stays easy to find and press. Under 16 px on screen it takes a press as if it were 16 px, ahead of the wires that end on it, and gets a hairline ring of one size around its drawing, down to 12% zoom. Selection and hover mark that same box. Its name shows above it when there's room, as on a map: not over a part or another name, and not repeating within 260 px, from 30% zoom. The tip names it on hover.
-- A note is the exception. It's 13 px text at true size and shrinks with the canvas below it, hiding below 15 %, so many notes never bury a zoomed-out project.
+- Real size is the design, so a tiny part stays tiny, and stays easy to find and press. Under 16 px on screen it takes a press as if it were 16 px, ahead of the wires that end on it, and gets a hairline ring of one size around its drawing, down to 12% zoom. Selection and hover mark that same box. The tip names it on hover.
+- A note is the exception. It's 13 px text at true size and shrinks with the canvas below it down to 60 %, about 8 px, where it stays readable. It hides below 28 %, so many notes never bury a zoomed-out project.
+- Finding something, from the Parts panel, Cmd+K or a check, pans to it and selects it, and zooms in if it would be under 72 px on screen: far enough for about 160 px, between 40 % and 125 %, so it's in its surroundings and close enough to work on. Shift+2 on something under 200 mm stops at 200 %.
+- Dragging at the canvas's edge slides the canvas. It waits 120 ms, so passing near the edge moves nothing, picks up over 300 ms, and goes at up to 420 px a second at the edge, more only past it.
 - A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
 
 ### Connections
 
 There are two ways to draw, and neither needs a size first.
 
-**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port. The connection starts undecided and stays selected, and a suggestion chip appears on it as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
+**Where a press takes.** A press on a port starts a connection, at any zoom and with no hover before it, ahead of moving the part. Anywhere else on the part moves it. Every port has a ring, shown on hover, and the rule is about whether those rings can be told apart:
+
+- **They fit on the part:** each ring sits on its real port, and takes a press within 9 px, less where a neighbour is closer so each has its own area and the part keeps at least 30 % free to grab. A press on the port itself always counts.
+- **Some crowd:** those spread along their side to 11 px apart, a hairline joining each to its real port.
+- **They don't fit,** or the part is under 24 px on screen: all of its rings step outside it, in a row per side, 13 px apart, each joined to its port by a hairline. The whole part is then free to move, and a ring takes a press within 6.5 px, no hover needed. Where such a ring stands over another part, what's visibly there comes first until its own part is hovered and its rings show.
+
+**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port, or anywhere over a part to take its nearest lit port. A part whose rings don't fit shows them as the pointer comes within 56 px. The connection starts undecided and stays selected, and a suggestion chip appears on it as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
+
+**What can't connect says why.** Over a port or a part it can't take, the cross grows and one ink line appears where the pointer is, in the pack's own words: `Water doesn't connect to DC power.` or `Hose 12 mm doesn't carry DC power.` The length chip gives way to it. Letting go there leaves the reason for 3 seconds while the line fades, so a connection never just vanishes. A roll in hand says the same over a port it can't carry, before and on a press.
 
 **Roll it out.** Pick up a roll with a click or R. The roll rides just below the pointer, so the port stays in view, and ports light as above. Press on a port and drag. As you drag:
 
@@ -272,7 +291,7 @@ There are two ways to draw, and neither needs a size first.
 
 On reaching a port the line snaps within 12 px and settles with a small overshoot of 1.5 px over 220 ms. Roll-out stays active for the next connection until Esc.
 
-Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches. A new route goes around the parts when its plain shape would cross one, with few bends, and keeps 14 mm clear. It doesn't shift by itself afterwards, so the person's bends are always kept. Reroute asks for a fresh one.
+Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches. A new route goes around the parts and their names when its plain shape would cross one, with few bends, and keeps 14 mm clear. It doesn't shift by itself afterwards, so the person's bends are always kept. Reroute asks for a fresh one.
 
 ### Dropping parts
 
@@ -285,7 +304,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 | Action | Feedback |
 | --- | --- |
-| Hover a port | Grows from 8 to 9 px, name in a tooltip. A port keeps a keyline in the canvas colour, so it reads on any drawing. |
+| Hover a port | Grows from 8 to 9 px, name and kind in a tip on the ring's outward side, past the part, so it covers no other port and not the part's name. A port keeps a keyline in the canvas colour, so it reads on any drawing. |
 | Drag starts on a port | Others dim in 90 ms, compatible stay lit |
 | Snap to a port | Halo of the kind's tint, settle, optional tick, off by default and set in the shortcuts list |
 | Roll draws | Roll spins, length ticks, ring empties |

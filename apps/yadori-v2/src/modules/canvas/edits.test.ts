@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { emptyProject, initCoreSync, type TCore } from '@/environment/core';
 import { applyCommands } from '@/modules/project';
 import { clipOf, deleteCommands, findSplice, groupCommands, moveCommands, moveSetOf, pasteCommands, rotateCommands, spliceCommands, ungroupCommands } from './edits';
-import { rollOut, rollsOf } from './rolls';
+import { shortMaterialName } from './looks';
+import { planRolls, rollOut, rollsOf } from './rolls';
 import { buildScene, type TItemRef, type TScene } from './scene';
 
 const fact = <T,>(value: T, unit: string | null = null): TCore.KnownFact<T> => ({ value, unit, source: null });
@@ -199,15 +200,41 @@ describe('rolls', () => {
 		expect(rolls[1]?.left).toBe(10);
 	});
 
+	const plainRoll = { materialId: 'cable', name: 'Cable', shortName: 'Cable', definition: null, look: { color: '', tint: '', pattern: 'solid' as const, stripes: [] }, used: 0, isEstimate: true };
+
 	it('should tick down, then open a new roll as one connection cannot be joined from leftovers', () => {
-		const roll = { materialId: 'cable', name: 'Cable', definition: null, look: { color: '', tint: '', pattern: 'solid' as const, stripes: [] }, freshLength: 10, left: 1, used: 0, rollCount: 1, isEstimate: true };
-		expect(rollOut(roll, 0.4)).toEqual({ left: 0.6, opensNewRoll: false, isTooLong: false });
-		expect(rollOut(roll, 3)).toEqual({ left: 7, opensNewRoll: true, isTooLong: false });
-		expect(rollOut(roll, 12)).toEqual({ left: 0, opensNewRoll: true, isTooLong: true });
+		const roll = { ...plainRoll, lengths: [10], rollLength: 10, left: 1, demands: [9], rollCount: 1 };
+		expect(rollOut(roll, 0.4)).toEqual({ left: 0.5999999999999996, rollLength: 10, opensNewRoll: false, isTooLong: false });
+		expect(rollOut(roll, 3)).toEqual({ left: 7, rollLength: 10, opensNewRoll: true, isTooLong: false });
+		expect(rollOut(roll, 12)).toEqual({ left: 0, rollLength: 10, opensNewRoll: true, isTooLong: true });
+	});
+
+	it('should grow a roll to a longer size before opening another, as the plan does', () => {
+		const roll = { ...plainRoll, lengths: [5, 10], rollLength: 5, left: 4, demands: [1], rollCount: 1 };
+		expect(rollOut(roll, 6)).toEqual({ left: 3, rollLength: 10, opensNewRoll: false, isTooLong: false });
+		expect(rollOut(roll, 9.5)).toEqual({ left: 4, rollLength: 10, opensNewRoll: true, isTooLong: false });
+	});
+
+	it('should plan as the analysis does: longest first, onto the first with room, each shrunk to fit', () => {
+		expect(planRolls([6, 6, 6], [10]).map((roll) => roll.used)).toEqual([6, 6, 6]);
+		expect(planRolls([1, 9], [10]).map((roll) => roll.used)).toEqual([10]);
+		expect(planRolls([1], [5, 10]).map((roll) => roll.length)).toEqual([5]);
+		expect(planRolls([7, 1], [5, 10]).map((roll) => roll.length)).toEqual([10]);
 	});
 
 	it('should have nothing to count on the undecided roll or one cut to length', () => {
-		const roll = { materialId: null, name: 'Undecided', definition: null, look: { color: '', tint: '', pattern: 'solid' as const, stripes: [] }, freshLength: null, left: null, used: 0, rollCount: 0, isEstimate: false };
-		expect(rollOut(roll, 3)).toEqual({ left: null, opensNewRoll: false, isTooLong: false });
+		const roll = { ...plainRoll, materialId: null, name: 'Undecided', isEstimate: false, lengths: [], rollLength: null, left: null, demands: [], rollCount: 0 };
+		expect(rollOut(roll, 3)).toEqual({ left: null, rollLength: null, opensNewRoll: false, isTooLong: false });
+	});
+});
+
+describe('shortMaterialName', () => {
+	it('should say a material in a few characters, from any pack', () => {
+		expect(shortMaterialName('Battery cable 2/0 AWG')).toBe('2/0 AWG');
+		expect(shortMaterialName('H07V-K 25 mm2')).toBe('25 mm²');
+		expect(shortMaterialName('PEX-A pipe 1/2"')).toBe('1/2"');
+		expect(shortMaterialName('AC cable 3G2.5')).toBe('3G2.5');
+		expect(shortMaterialName('Cable 6 mm², red')).toBe('6 mm²');
+		expect(shortMaterialName('VE.Direct cable')).toBe('VE.Direct cable');
 	});
 });

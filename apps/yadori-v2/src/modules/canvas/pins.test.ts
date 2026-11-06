@@ -14,7 +14,7 @@ function placement(id: string, x: number, y: number, width: number, height: numb
 }
 
 function run(id: string, route: { x: number; y: number }[]): TSceneRun {
-	return { id, route, box: { x: 0, y: 0, width: 0, height: 0 } } as unknown as TSceneRun;
+	return { id, route, drawn: route, box: { x: 0, y: 0, width: 0, height: 0 } } as unknown as TSceneRun;
 }
 
 function sceneOf(placements: TScenePlacement[], runs: TSceneRun[]): TScene {

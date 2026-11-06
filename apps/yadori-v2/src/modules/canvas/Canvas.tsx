@@ -160,10 +160,25 @@ export const Canvas: React.FC = () => {
 			<SimulateValues />
 			<EmptyHint />
 			<Rulers />
-			<div onPointerDown={stopPress} onPointerMove={stopPress} onPointerUp={stopPress}>
-				{appearance.rolls === 'tray' ? <RollTray /> : null}
-				<ZoomFloat />
-				<HelpFloat />
+			<div
+				onPointerDown={stopPress}
+				onPointerEnter={() => {
+					cx.router.pointerLeave();
+				}}
+				onPointerMove={stopPress}
+				onPointerUp={stopPress}
+			>
+				{/* One row, so the tray stays in the middle while there's room and otherwise stops short of its neighbours */}
+				<div className="pointer-events-none absolute right-3 bottom-3 left-[30px] grid grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-end gap-2">
+					<div className="justify-self-start">
+						<ZoomFloat />
+					</div>
+					<div className="min-w-0">{appearance.rolls === 'tray' ? <RollTray /> : null}</div>
+					<div className="justify-self-end">
+						<HelpButton />
+					</div>
+				</div>
+				<HelpList />
 				<NoticePopover />
 			</div>
 			<RollCursor />
@@ -217,7 +232,7 @@ const Hint: React.FC = () => {
 	}
 
 	return (
-		<div className="bg-ink text-on-ink text-ui pointer-events-none absolute bottom-[76px] left-1/2 -translate-x-1/2 rounded-sm px-2 py-1 whitespace-nowrap" data-testid="hint">
+		<div className="bg-ink text-on-ink text-ui pointer-events-none absolute bottom-[90px] left-1/2 -translate-x-1/2 rounded-sm px-2 py-1 whitespace-nowrap" data-testid="hint">
 			{hint}
 		</div>
 	);
@@ -231,7 +246,7 @@ const ZoomFloat: React.FC = () => {
 	const width = step * zoom;
 
 	return (
-		<div className="bg-control shadow-float text-micro text-ink-2 absolute bottom-3 left-[30px] flex h-7 items-center gap-1 rounded-md pr-1 pl-2" data-testid="zoom-float">
+		<div className="bg-control shadow-float text-micro text-ink-2 pointer-events-auto flex h-7 items-center gap-1 rounded-md pr-1 pl-2" data-testid="zoom-float">
 			<svg aria-hidden className="shrink-0" height={8} width={width + 1}>
 				<path d={`M0.5 0.5V7.5M0.5 4H${width + 0.5}M${width + 0.5} 0.5V7.5`} fill="none" stroke="currentColor" strokeWidth={1} />
 			</svg>
@@ -259,52 +274,59 @@ const ZoomFloat: React.FC = () => {
 	);
 };
 
-const HelpFloat: React.FC = () => {
+const HelpButton: React.FC = () => {
+	const cx = useCanvasCx();
+	const isOpen = useFeatureState(cx.$isHelpOpen);
+
+	return (
+		<button
+			aria-expanded={isOpen}
+			aria-label="Shortcuts"
+			className="bg-control shadow-float text-ink-2 hover:text-ink text-ui pointer-events-auto grid size-7 place-items-center rounded-md"
+			data-testid="help-button"
+			onClick={() => {
+				cx.$isHelpOpen.set(!isOpen);
+			}}
+			title="Shortcuts (?)"
+			type="button"
+		>
+			?
+		</button>
+	);
+};
+
+const HelpList: React.FC = () => {
 	const cx = useCanvasCx();
 	const isOpen = useFeatureState(cx.$isHelpOpen);
 	const isSoundOn = useFeatureState(cx.$isSoundOn);
+	if (!isOpen) {
+		return null;
+	}
 
 	return (
-		<>
-			<button
-				aria-expanded={isOpen}
-				aria-label="Shortcuts"
-				className="bg-control shadow-float text-ink-2 hover:text-ink text-ui absolute right-3 bottom-3 grid size-7 place-items-center rounded-md"
-				data-testid="help-button"
-				onClick={() => {
-					cx.$isHelpOpen.set(!isOpen);
-				}}
-				title="Shortcuts (?)"
-				type="button"
-			>
-				?
-			</button>
-			{isOpen ? (
-				<div className="bg-control shadow-popover absolute right-3 bottom-12 z-20 max-h-[70%] w-72 overflow-y-auto rounded-lg p-3" data-testid="shortcuts">
-					{SHORTCUTS.map(({ group, items }) => (
-						<section className="mb-3 last:mb-0" key={group}>
-							<h3 className="text-label text-ink-2 mb-1 font-medium">{group}</h3>
-							{items.map(({ keys, action }) => (
-								<div className="text-ui flex items-baseline justify-between gap-3 py-0.5" key={action}>
-									<span className="text-ink">{action}</span>
-									<kbd className="mono-tabular text-micro text-ink-2 shrink-0">{keys}</kbd>
-								</div>
-							))}
-						</section>
+		<div className="bg-control shadow-popover absolute right-3 bottom-12 z-20 max-h-[70%] w-72 overflow-y-auto rounded-lg p-3" data-testid="shortcuts">
+			{SHORTCUTS.map(({ group, items }) => (
+				<section className="mb-3 last:mb-0" key={group}>
+					<h3 className="text-label text-ink-2 mb-1 font-medium">{group}</h3>
+					{items.map(({ keys, action }) => (
+						<div className="text-ui flex items-baseline justify-between gap-3 py-0.5" key={action}>
+							<span className="text-ink">{action}</span>
+							<kbd className="mono-tabular text-micro text-ink-2 shrink-0">{keys}</kbd>
+						</div>
 					))}
-					<label className="border-line text-ui mt-2 flex items-center gap-2 border-t pt-2">
-						<input
-							checked={isSoundOn}
-							onChange={(event) => {
-								cx.$isSoundOn.set(event.currentTarget.checked);
-							}}
-							type="checkbox"
-						/>
-						A soft tick on a snap
-					</label>
-				</div>
-			) : null}
-		</>
+				</section>
+			))}
+			<label className="border-line text-ui mt-2 flex items-center gap-2 border-t pt-2">
+				<input
+					checked={isSoundOn}
+					onChange={(event) => {
+						cx.$isSoundOn.set(event.currentTarget.checked);
+					}}
+					type="checkbox"
+				/>
+				A soft tick on a snap
+			</label>
+		</div>
 	);
 };
 
