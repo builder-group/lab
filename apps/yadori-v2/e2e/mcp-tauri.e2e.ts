@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
@@ -53,7 +53,8 @@ async function untilAnswered(client: McpClient): Promise<void> {
 }
 
 test('should open a project handed over as macOS hands one from Finder', async () => {
-	const folder = shortTemporaryFolder();
+	// The system names a file by its real path, and the temporary folder is a link on macOS
+	const folder = realpathSync(shortTemporaryFolder());
 	const file = join(folder, 'handed over.yadori');
 	writeFileSync(file, readFileSync(join(APP_ROOT, 'fixtures/example-van.yadori')));
 	const binary = resolve(APP_ROOT, appBinary ?? '');
