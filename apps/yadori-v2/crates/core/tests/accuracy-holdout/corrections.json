@@ -1,0 +1,475 @@
+[
+ {
+  "case": "*",
+  "op": "tolerate",
+  "topic": "protected-laying",
+  "why": "My systems set `on-surface` on H07V-K. The pack table reads Lapp, Top Cable: H07V-K requires enclosed laying. The warning is right and my systems were not as good as I wrote."
+ },
+ {
+  "case": "bad-no-fuse-phoenix",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-mp2-single-35mm",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-mp2-70c-cable",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-300a-on-10mm",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-mega-300-sole-fuse",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-2s-liontron",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-phoenix-on-24v",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-parallel-shared-fuse",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-series-mixed-capacity",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-shore-no-rcd",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-mp2-no-rcd-no-bond",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-many-lx200-mp2",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-4s-32v-mega",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-midpoint-tap",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-shared-inverter-fuse",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-negative-only-fuse",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-branch-before-fuse",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-bypassed-fuse",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-split-runs-voltage-drop",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-2p-in-series-with-1",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-agm-parallel-lfp",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-charge-sum",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-discharge-sum",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-inverter-switched-off",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-rcd-one-branch-only",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-rcd-on-shore-side-only",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-s201-used-as-labelled",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-kissmann-on-12v",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-mixed-voltage-cable",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-lfp-no-bms",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-bms-on-one-of-two",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-inverter-beyond-table",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-fuse-far-away",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "adv-hot-enclosed-derate",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-whole-van-many-faults",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "good-mixed-fuel",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "good-water-cold-4009",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "bad-pump-on-60a-fuse",
+  "op": "tolerate",
+  "topic": "main-switch",
+  "why": "I built this system with no main switch and meant to tolerate it, then left the tolerate out. Source: DIN VDE 0100-721:2019 summary, \"each independent installation needs its own main isolating switch\". The finding is right for a house battery."
+ },
+ {
+  "case": "good-12v-phoenix-800",
+  "op": "tolerate",
+  "topic": "fuse-margin",
+  "why": "The method asks In >= 1.25 Ib and my fuse has less. True of this system; I wrote it as clean by mistake."
+ },
+ {
+  "case": "good-24v-mp2-agm",
+  "op": "tolerate",
+  "topic": "fuse-margin",
+  "why": "The method asks In >= 1.25 Ib and my fuse has less. True of this system; I wrote it as clean by mistake."
+ },
+ {
+  "case": "bad-mp2-70c-cable",
+  "op": "tolerate",
+  "topic": "fuse-coordination",
+  "why": "300 A on 2 x 50 mm2 at 280.5 A. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "bad-orion-tr-6mm-1m",
+  "op": "tolerate",
+  "topic": "cable-overload",
+  "why": "51.7 A on 45 A. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "bad-shared-inverter-fuse",
+  "op": "tolerate",
+  "topic": "cable-overload",
+  "why": "193 A on 110 A. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "adv-discharge-sum",
+  "op": "tolerate",
+  "topic": "cable-overload",
+  "why": "The 70 mm2 feed is too small for two inverters. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "adv-discharge-sum",
+  "op": "tolerate",
+  "topic": "fuse-coordination",
+  "why": "300 A of fuses into 210 A. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "adv-inverter-switched-off",
+  "op": "tolerate",
+  "topic": "cable-overload",
+  "why": "96.6 A on 85 A. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "adv-bypassed-fuse",
+  "op": "tolerate",
+  "topic": "fuse-coordination",
+  "why": "The analysis still counts the bridged fuse on the cable; 60 A on 1.5 mm2. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "adv-24v-string-parallel-12v",
+  "op": "tolerate",
+  "topic": "fuse-coordination",
+  "why": "120 A of fuses into 85 A. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "adv-charge-sum",
+  "op": "tolerate",
+  "topic": "fuse-coordination",
+  "why": "300 A on 50 mm2. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "adv-inverter-beyond-table",
+  "op": "tolerate",
+  "topic": "fuse-coordination",
+  "why": "300 A on 70 mm2. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "good-whole-van",
+  "op": "tolerate",
+  "topic": "fuse-coordination",
+  "why": "Two 150 A string fuses feed 70 mm2 with no main fuse. Lithium Smart 4.5.4 and Wiring Unlimited: \"fuse the main\". I left it out. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "missing-therme-unknown-taps",
+  "op": "tolerate",
+  "topic": "pressure-limit",
+  "why": "1.37 bar against 1.2 bar. My system really has this fault, as the arithmetic shows. I did not list it."
+ },
+ {
+  "case": "good-water-cold-4009",
+  "op": "remove",
+  "key": "quiet:dead-end",
+  "why": "Research row WAT-S-06: \"warn on capped tee or branch without outlet\". An unused plugged manifold outlet is a capped branch, so the warning follows the source I said it broke."
+ },
+ {
+  "case": "good-water-cold-4009",
+  "op": "tolerate",
+  "topic": "dead-end",
+  "why": "Research row WAT-S-06: \"warn on capped tee or branch without outlet\". An unused plugged manifold outlet is a capped branch, so the warning follows the source I said it broke."
+ },
+ {
+  "case": "good-4009-into-truma-boiler",
+  "op": "tolerate",
+  "topic": "dead-end",
+  "why": "Research row WAT-S-06: \"warn on capped tee or branch without outlet\". An unused plugged manifold outlet is a capped branch, so the warning follows the source I said it broke."
+ },
+ {
+  "case": "good-whole-van",
+  "op": "tolerate",
+  "topic": "dead-end",
+  "why": "Research row WAT-S-06: \"warn on capped tee or branch without outlet\". An unused plugged manifold outlet is a capped branch, so the warning follows the source I said it broke."
+ },
+ {
+  "case": "bad-dead-end-branch",
+  "op": "set-on",
+  "key": "flag:dead-end",
+  "on": "v",
+  "why": "My expectation was too loose: the case is about the branch that ends at the valve, and it passed only because an unrelated unused outlet was flagged."
+ },
+ {
+  "case": "bad-mp2-70c-cable",
+  "op": "lower",
+  "key": "flag:cable-insulation",
+  "min": "warning",
+  "why": "MultiPlus-II manual 4.3: \"DC cables should be copper, with a 90\u00baC (194\u00baF) rating\". That says should, so a warning is right under the repo's severity rule."
+ },
+ {
+  "case": "bad-many-lx200-mp2",
+  "op": "lower",
+  "key": "flag:cable-insulation",
+  "min": "warning",
+  "why": "MultiPlus-II manual 4.3: \"DC cables should be copper, with a 90\u00baC (194\u00baF) rating\". That says should, so a warning is right under the repo's severity rule."
+ },
+ {
+  "case": "bad-whole-van-many-faults",
+  "op": "lower",
+  "key": "flag:cable-insulation",
+  "min": "warning",
+  "why": "MultiPlus-II manual 4.3: \"DC cables should be copper, with a 90\u00baC (194\u00baF) rating\". That says should, so a warning is right under the repo's severity rule."
+ },
+ {
+  "case": "bad-mega-300-sole-fuse",
+  "op": "lower",
+  "key": "flag:short-circuit-only",
+  "min": "warning",
+  "why": "Littelfuse MEGA Note 2 marks 300-500 A \"short-circuit protector only\", with no must in the wording. A warning is right under the repo's severity rule."
+ },
+ {
+  "case": "bad-many-lx200-mp2",
+  "op": "lower",
+  "key": "flag:short-circuit-only",
+  "min": "warning",
+  "why": "Littelfuse MEGA Note 2 marks 300-500 A \"short-circuit protector only\", with no must in the wording. A warning is right under the repo's severity rule."
+ },
+ {
+  "case": "bad-whole-van-many-faults",
+  "op": "lower",
+  "key": "flag:short-circuit-only",
+  "min": "warning",
+  "why": "Littelfuse MEGA Note 2 marks 300-500 A \"short-circuit protector only\", with no must in the wording. A warning is right under the repo's severity rule."
+ },
+ {
+  "case": "bad-many-lx200-mp2",
+  "op": "lower",
+  "key": "flag:discharge-limit",
+  "min": "warning",
+  "why": "Lithium Smart manual: \"Avoid short circuits, very deep discharges and excessive charge or discharge currents.\" That is advice, and the rule sums every load on, so a warning is right."
+ },
+ {
+  "case": "adv-discharge-sum",
+  "op": "lower",
+  "key": "flag:discharge-limit",
+  "min": "warning",
+  "why": "Lithium Smart manual: \"Avoid short circuits, very deep discharges and excessive charge or discharge currents.\" That is advice, and the rule sums every load on, so a warning is right."
+ },
+ {
+  "case": "bad-whole-van-many-faults",
+  "op": "lower",
+  "key": "flag:discharge-limit",
+  "min": "warning",
+  "why": "Lithium Smart manual: \"Avoid short circuits, very deep discharges and excessive charge or discharge currents.\" That is advice, and the rule sums every load on, so a warning is right."
+ },
+ {
+  "case": "bad-orion-tr-6mm-1m",
+  "op": "lower",
+  "key": "flag:device-cable-table@inp",
+  "min": "warning",
+  "why": "The makers call these tables recommendations: MultiPlus-II 4.3 \"sizing recommendations\", Orion XS 3.3 \"Cable and fuse recommendations\". A warning is right."
+ },
+ {
+  "case": "adv-inverter-switched-off",
+  "op": "lower",
+  "key": "flag:device-cable-table",
+  "min": "warning",
+  "why": "The makers call these tables recommendations: MultiPlus-II 4.3 \"sizing recommendations\", Orion XS 3.3 \"Cable and fuse recommendations\". A warning is right."
+ },
+ {
+  "case": "bad-negative-only-fuse",
+  "op": "lower",
+  "key": "flag:no-fuse",
+  "min": "warning",
+  "why": "Research ENG-EARTH-02 on Wiring Unlimited p.37: \"A fuse in the negative is not preferred, but allowed where required.\" A warning is right."
+ },
+ {
+  "case": "adv-rcd-one-branch-only",
+  "op": "set-on",
+  "key": "flag:rcd@bad",
+  "on": "inv",
+  "why": "My subject was too narrow: the finding names the inverter whose output lacks the RCD, which is the rule's own subject."
+ },
+ {
+  "case": "adv-rcd-on-shore-side-only",
+  "op": "set-on",
+  "key": "flag:rcd@boiler",
+  "on": "inv",
+  "why": "My subject was too narrow: the finding names the inverter whose output lacks the RCD, which is the rule's own subject."
+ },
+ {
+  "case": "good-24v-mp2-agm",
+  "op": "set-on",
+  "key": "quiet:earth-bond",
+  "on": "inv",
+  "why": "My topic took in the boiler's protective conductor as well. The boiler part has no earth port, so its not verified is right. The expectation was about the inverter."
+ },
+ {
+  "case": "good-mp2-400ah-parallel",
+  "op": "set-on",
+  "key": "quiet:earth-bond",
+  "on": "inv",
+  "why": "My topic took in the boiler's protective conductor as well. The boiler part has no earth port, so its not verified is right. The expectation was about the inverter."
+ },
+ {
+  "case": "adv-bundled-derate",
+  "op": "remove",
+  "key": "flag:cable-overload",
+  "why": "Pack table, Schneider Fig. G16 and Lapp T12-6: six circuits touching on a surface is 0.72, not the 0.57 for bunched that I used. 45 x 0.72 is 32 A, above 30 A."
+ },
+ {
+  "case": "adv-ac-joined-to-dc",
+  "op": "tolerate",
+  "topic": "fuse-voltage",
+  "why": "A 32 V fuse wired into 230 V does see 230 V, so the finding is true. I did not list it."
+ }
+]

@@ -13,7 +13,8 @@ mod judge;
 mod model;
 
 use judge::{Failure, Outcome};
-use model::{Case, RunSpec, Topic};
+use model::{Case, RunSpec, Tolerate, Topic};
+use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -414,8 +415,64 @@ fn render(results: &[Answered], topics_path: &str) -> String {
     return out;
 }
 
-/// Runs the checks. `YADORI_HOLDOUT_OUT` is where to write the result and `YADORI_HOLDOUT_TOPICS` which topics file to
-/// judge with, `topics.json` unless set.
+/// One of the suite's own mistakes, with the source wording that shows it. `first-run.md` is never judged with these.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Correction {
+    /// A case ID, or `*` for all of them
+    case: String,
+    /// `tolerate`, `remove`, `lower` or `set-on`
+    op: String,
+    /// `flag:topic`, `quiet:topic` or `unverified:topic`, with `@subject` if the expectation has one
+    #[serde(default)]
+    key: Option<String>,
+    #[serde(default)]
+    topic: Option<String>,
+    #[serde(default)]
+    min: Option<String>,
+    #[serde(default)]
+    on: Option<String>,
+    why: String,
+}
+
+fn named(kind: &str, topic: &str, on: Option<&String>) -> String {
+    return format!("{kind}:{topic}{}", on.map_or(String::new(), |subject| format!("@{subject}")));
+}
+
+fn apply_corrections(case: &mut Case, corrections: &[Correction]) {
+    for correction in corrections.iter().filter(|c| c.case == "*" || c.case == case.id) {
+        let key = correction.key.as_deref().unwrap_or_default();
+        let e = &mut case.expected;
+        let before = e.flag.len() + e.no_flag.len() + e.not_verified.len();
+        match correction.op.as_str() {
+            "tolerate" => e.tolerate.push(Tolerate { topic: correction.topic.clone().expect("a topic"), why: correction.why.clone() }),
+            "remove" => {
+                e.flag.retain(|f| named("flag", &f.topic, f.on.as_ref()) != key);
+                e.no_flag.retain(|q| named("quiet", &q.topic, q.on.as_ref()) != key);
+                e.not_verified.retain(|q| named("unverified", &q.topic, q.on.as_ref()) != key);
+                assert!(e.flag.len() + e.no_flag.len() + e.not_verified.len() < before, "{}: nothing to remove at {key}", case.id);
+            }
+            "lower" => {
+                let flag = e.flag.iter_mut().find(|f| named("flag", &f.topic, f.on.as_ref()) == key).unwrap_or_else(|| panic!("{}: no {key}", case.id));
+                flag.min = correction.min.clone().expect("a min");
+            }
+            "set-on" => {
+                let on = correction.on.clone().expect("a subject");
+                if let Some(flag) = e.flag.iter_mut().find(|f| named("flag", &f.topic, f.on.as_ref()) == key) {
+                    flag.on = Some(on);
+                } else if let Some(quiet) = e.no_flag.iter_mut().find(|q| named("quiet", &q.topic, q.on.as_ref()) == key) {
+                    quiet.on = Some(on);
+                } else {
+                    panic!("{}: no {key}", case.id);
+                }
+            }
+            other => panic!("unknown correction `{other}`"),
+        }
+    }
+}
+
+/// Runs the checks. `YADORI_HOLDOUT_OUT` is where to write the result, `YADORI_HOLDOUT_TOPICS` which topics file to
+/// judge with, `topics.json` unless set, and `YADORI_HOLDOUT_CORRECTIONS` a file of the suite's own mistakes to take out.
 #[test]
 #[ignore = "runs the holdout; writes to YADORI_HOLDOUT_OUT"]
 fn write_result() {
@@ -424,8 +481,10 @@ fn write_result() {
     let topics_file = std::env::var("YADORI_HOLDOUT_TOPICS").unwrap_or_else(|_| "topics.json".to_string());
     let topics: BTreeMap<String, Topic> = read_json(&holdout_dir().join(&topics_file));
     let background = BTreeMap::new();
+    let corrections: Vec<Correction> = std::env::var("YADORI_HOLDOUT_CORRECTIONS").map_or(Vec::new(), |file| read_json(&holdout_dir().join(file)));
     let mut results = Vec::new();
-    for case in load_cases() {
+    for mut case in load_cases() {
+        apply_corrections(&mut case, &corrections);
         let project = project(&case, &catalog).unwrap_or_else(|problem| panic!("{}: {problem}", case.id));
         let analysis = serde_json::to_value(analyze(&project, &packs)).unwrap();
         let outcomes = judge::judge(&case, &topics, &background, &analysis);
