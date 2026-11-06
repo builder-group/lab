@@ -658,6 +658,14 @@ test.describe('two ways of adding and connecting', () => {
 		writeFileSync(join(OUT, 'gestures.json'), JSON.stringify(table, null, 2));
 	});
 
+	test('should count walk-through 1 again, by Enter and a click and not by dragging', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await open(page, 'panel');
+		const hands = new Hands(page);
+		await buildSmallSystem(hands, page, 'panel', 'keys');
+		writeFileSync(join(OUT, 'gestures-by-keys.json'), JSON.stringify(hands.result(), null, 2));
+	});
+
 	test('should say whether the panel should stay open, on a build of 10 parts', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		const queries = ['lifepo4 12.8v/100ah', 'mega fuse 150', 'battery switch 275', 'phoenix 12 800', 'smartshunt', 'busbar 150a', 'ATO blade fuse', 'maxxfan', 'smartsolar 100/30', 'orion-tr'];
