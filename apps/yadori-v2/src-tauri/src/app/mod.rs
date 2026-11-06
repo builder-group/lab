@@ -1,3 +1,4 @@
+pub mod document;
 pub mod menu;
 pub mod window;
 
@@ -8,11 +9,19 @@ use tauri::Manager;
 use tauri_specta::{collect_commands, collect_events, Builder as SpectaBuilder};
 
 fn specta_builder() -> SpectaBuilder<tauri::Wry> {
-    return SpectaBuilder::<tauri::Wry>::new().events(collect_events![menu::MenuCommandEvent, mcp::McpRequestEvent, mcp::McpClientsEvent, mcp::McpNoticeEvent]).commands(collect_commands![
+    return SpectaBuilder::<tauri::Wry>::new().events(collect_events![menu::MenuCommandEvent, document::OpenFileEvent, document::CloseRequestEvent, mcp::McpRequestEvent, mcp::McpClientsEvent, mcp::McpNoticeEvent]).commands(collect_commands![
         project::commands::project_open,
         project::commands::project_read,
         project::commands::project_save,
         project::commands::project_save_as,
+        menu::menu_set_state,
+        document::window_front_end_ready,
+        document::window_set_document,
+        document::window_note_recent,
+        document::window_close,
+        document::window_ask_unsaved,
+        document::window_show_error,
+        document::window_has_material,
         packs::commands::packs_load,
         mcp::commands::mcp_status,
         mcp::commands::mcp_front_end_ready,
@@ -31,12 +40,18 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(mcp::McpState::default())
+        .manage(document::DocumentState::default())
         .menu(menu::build)
         .on_menu_event(|app, event| menu::on_menu_event(app, event.id().as_ref()))
         .on_window_event(|window, event| {
             // A command pasted into Terminal connects from outside the window
             if matches!(event, tauri::WindowEvent::Focused(true)) {
                 mcp::agent_menu::refresh(window.app_handle());
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                if document::holds_close(window.app_handle()) {
+                    api.prevent_close();
+                }
             }
         })
         .invoke_handler(specta_builder.invoke_handler())
@@ -45,6 +60,8 @@ pub fn run() {
             specta_builder.mount_events(app);
 
             mcp::commands::start_if_enabled(app.handle());
+            document::load_recent(app.handle());
+            document::take_launch_file(app.handle());
 
             // Show main window on startup
             let _ = window::AppWindow::Main.show(app.handle());
@@ -57,6 +74,13 @@ pub fn run() {
             // Leaves no socket behind, so a later launch needn't find a stale one
             if matches!(event, tauri::RunEvent::Exit) {
                 app.state::<mcp::McpState>().stop();
+            }
+            // Finder asking for a file, at launch or while running. A double click arrives here, not as an argument.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &event {
+                for path in urls.iter().filter_map(|url| url.to_file_path().ok()) {
+                    document::request_open(app, path);
+                }
             }
         });
 }

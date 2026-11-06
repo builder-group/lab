@@ -8,3 +8,9 @@ pub use modules::cli;
 pub fn run() {
     app::run();
 }
+
+/// Opens the app on a file, as `yadori van.yadori`
+pub fn run_with_file(path: std::path::PathBuf) {
+    app::document::set_launch_file(path);
+    app::run();
+}

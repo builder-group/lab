@@ -1,7 +1,7 @@
 import { Err, Ok, t, tAsync } from 'tuple-result';
 import type { TCore } from '@/environment/core';
 import { specta } from '@/environment/specta';
-import type { TAgentBridge, TAgentToolCall, THost, THostError, TMenuCommandId } from './types';
+import type { TAgentBridge, TAgentToolCall, THost, THostError, TMenuCommandId, TWindowBridge } from './types';
 
 export function createTauriHost(): THost {
 	return {
@@ -36,7 +36,55 @@ export function createTauriHost(): THost {
 				})
 			);
 		},
-		agent: createAgentBridge()
+		agent: createAgentBridge(),
+		window: createWindowBridge()
+	};
+}
+
+function createWindowBridge(): TWindowBridge {
+	return {
+		onOpenFile(listener) {
+			return listenUntilStopped(
+				specta.events.openFileEvent.listen((event) => {
+					listener(event.payload.path);
+				})
+			);
+		},
+		onCloseRequest(listener) {
+			return listenUntilStopped(
+				specta.events.closeRequestEvent.listen(() => {
+					listener();
+				})
+			);
+		},
+		ready() {
+			return specta.commands.windowFrontEndReady();
+		},
+		async readProject(path) {
+			const result = await specta.commands.projectRead(path);
+			return result.status === 'ok' ? Ok({ path, text: result.data }) : Err(fileError(result.error));
+		},
+		setDocument(name, path, isEdited) {
+			void specta.commands.windowSetDocument(name, path, isEdited);
+		},
+		setMenuState(state) {
+			void specta.commands.menuSetState(state);
+		},
+		noteRecent(path) {
+			void specta.commands.windowNoteRecent(path);
+		},
+		askUnsaved(name) {
+			return specta.commands.windowAskUnsaved(name);
+		},
+		showError(title, message) {
+			return specta.commands.windowShowError(title, message);
+		},
+		close() {
+			void specta.commands.windowClose();
+		},
+		hasMaterial() {
+			return specta.commands.windowHasMaterial();
+		}
 	};
 }
 

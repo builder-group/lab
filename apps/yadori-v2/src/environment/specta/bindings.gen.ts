@@ -15,6 +15,21 @@ export const commands = {
 	projectSave: (path: string, text: string) => typedError<null, ProjectFileError>(__TAURI_INVOKE("project_save", { path, text })),
 	/**  Asks where to save and returns the path. Null when the person cancels. */
 	projectSaveAs: (suggestedName: string, text: string) => typedError<string | null, ProjectFileError>(__TAURI_INVOKE("project_save_as", { suggestedName, text })),
+	/**  Sets what can be chosen now, and what Undo and Redo would undo and redo */
+	menuSetState: (state: MenuState) => __TAURI_INVOKE<void>("menu_set_state", { state }),
+	/**  The front end is listening. Gives what was asked for while it wasn't, oldest first. */
+	windowFrontEndReady: () => __TAURI_INVOKE<string[]>("window_front_end_ready"),
+	/**  What the window shows: the title the system lists it by, the dot in its close button, and the file it stands for */
+	windowSetDocument: (name: string, path: string | null, isEdited: boolean) => __TAURI_INVOKE<void>("window_set_document", { name, path, isEdited }),
+	windowNoteRecent: (path: string) => __TAURI_INVOKE<void>("window_note_recent", { path }),
+	/**  Closes for good, once the person has said what to do with unsaved work */
+	windowClose: () => __TAURI_INVOKE<void>("window_close"),
+	/**  Asks what to do with unsaved work, as a Mac document app does */
+	windowAskUnsaved: (name: string) => __TAURI_INVOKE<UnsavedAnswer>("window_ask_unsaved", { name }),
+	/**  Says a file couldn't be opened or saved, and why */
+	windowShowError: (title: string, message: string) => __TAURI_INVOKE<void>("window_show_error", { title, message }),
+	/**  Whether the window has a material behind the web view, so the sidebar can show it */
+	windowHasMaterial: () => __TAURI_INVOKE<boolean>("window_has_material"),
 	/**  Every pack folder as a JSON array of `PackLoad`. JSON text, so one set of generated types describes packs. */
 	packsLoad: () => typedError<string, string>(__TAURI_INVOKE("packs_load")),
 	mcpStatus: () => __TAURI_INVOKE<McpStatusDto>("mcp_status"),
@@ -26,13 +41,18 @@ export const commands = {
 
 /** Events */
 export const events = {
+	closeRequestEvent: makeEvent<CloseRequestEvent>("close-request-event"),
 	mcpClientsEvent: makeEvent<McpClientsEvent>("mcp-clients-event"),
 	mcpNoticeEvent: makeEvent<McpNoticeEvent>("mcp-notice-event"),
 	mcpRequestEvent: makeEvent<McpRequestEvent>("mcp-request-event"),
 	menuCommandEvent: makeEvent<MenuCommandEvent>("menu-command-event"),
+	openFileEvent: makeEvent<OpenFileEvent>("open-file-event"),
 };
 
 /* Types */
+/**  The window was asked to close with unsaved work, so the front end asks what to do with it */
+export type CloseRequestEvent = Record<string, never>;
+
 /**  Which agents are connected changed. `clients` holds what each calls itself, one per connection. */
 export type McpClientsEvent = {
 	clients: string[],
@@ -65,12 +85,39 @@ export type MenuCommandEvent = {
 	id: string,
 };
 
+/**  What's possible now, from the front end, which knows the document and the selection */
+export type MenuState = {
+	undoLabel: string | null,
+	redoLabel: string | null,
+	canUndo: boolean,
+	canRedo: boolean,
+	canRevert: boolean,
+	/**  A canvas is showing, as opposed to the parts list */
+	isOnCanvas: boolean,
+	hasSelection: boolean,
+	/**  More than one thing is selected, so it can be grouped */
+	canGroup: boolean,
+	/**  What's selected sits in a group */
+	canUngroup: boolean,
+	/**  A part is selected, so it can change places in the stack and turn */
+	hasPart: boolean,
+	isSimulating: boolean,
+	arePanelsHidden: boolean,
+};
+
+/**  Open this file, from Finder or Open Recent. The front end asks about unsaved work first. */
+export type OpenFileEvent = {
+	path: string,
+};
+
 export type ProjectFileDto = {
 	path: string,
 	text: string,
 };
 
 export type ProjectFileError = { kind: "io"; message: string } | { kind: "invalid"; messages: string[] };
+
+export type UnsavedAnswer = "save" | "discard" | "cancel";
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

@@ -26,6 +26,15 @@ export const Shell: React.FC<TShellProps> = (props) => {
 	const document = useFeatureState(project.$document);
 	const sidebarWidth = useFeatureState(shell.$sidebarWidth);
 
+	// With a material behind the window, the sidebar shows it, as Photos' does
+	React.useEffect(() => {
+		void host.window?.hasMaterial().then((hasMaterial) => {
+			if (hasMaterial) {
+				window.document.documentElement.dataset['material'] = 'true';
+			}
+		});
+	}, []);
+
 	const showsSidebar = isSidebarOpen && !arePanelsHidden;
 	const isViewValid = view?.type === 'parts-list' || (view?.type === 'canvas' && document.canvases.some((canvas) => canvas.id === view.canvasId));
 

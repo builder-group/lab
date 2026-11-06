@@ -14,6 +14,43 @@ export interface THost {
 	onMenuCommand(listener: (id: TMenuCommandId) => void): () => void;
 	/** The app's end of `yadori mcp`. Only the desktop app has one: a browser has no socket. */
 	readonly agent?: TAgentBridge;
+	/** Only the desktop app has a real window */
+	readonly window?: TWindowBridge;
+}
+
+export type TUnsavedAnswer = 'save' | 'discard' | 'cancel';
+
+export interface TMenuState {
+	undoLabel: string | null;
+	redoLabel: string | null;
+	canUndo: boolean;
+	canRedo: boolean;
+	canRevert: boolean;
+	isOnCanvas: boolean;
+	hasSelection: boolean;
+	canGroup: boolean;
+	canUngroup: boolean;
+	hasPart: boolean;
+	isSimulating: boolean;
+	arePanelsHidden: boolean;
+}
+
+/** The window as a Mac document: its file, its menu, and asking before work is lost */
+export interface TWindowBridge {
+	/** A file from Finder or Open Recent. Returns how to stop listening. */
+	onOpenFile(listener: (path: string) => void): () => void;
+	/** Closing was asked for with unsaved work. Returns how to stop listening. */
+	onCloseRequest(listener: () => void): () => void;
+	/** Says the front end listens, and gives the files asked for until now */
+	ready(): Promise<string[]>;
+	readProject(path: string): Promise<TResult<TProjectFile, THostError>>;
+	setDocument(name: string, path: string | null, isEdited: boolean): void;
+	setMenuState(state: TMenuState): void;
+	noteRecent(path: string): void;
+	askUnsaved(name: string): Promise<TUnsavedAnswer>;
+	showError(title: string, message: string): Promise<void>;
+	close(): void;
+	hasMaterial(): Promise<boolean>;
 }
 
 /** What the desktop app gets from `yadori mcp`. Each listener's return value is how to stop listening. */
@@ -64,13 +101,20 @@ export type TMenuCommandId =
 	| 'project.open'
 	| 'project.save'
 	| 'project.save-as'
+	| 'project.revert'
 	| 'edit.undo'
 	| 'edit.redo'
 	| 'edit.select-all'
 	| 'edit.duplicate'
-	| 'edit.group'
-	| 'edit.ungroup'
-	| 'edit.frame-selection'
+	| 'arrange.group'
+	| 'arrange.ungroup'
+	| 'arrange.frame-selection'
+	| 'arrange.forward'
+	| 'arrange.backward'
+	| 'arrange.front'
+	| 'arrange.back'
+	| 'arrange.rotate'
+	| 'view.parts-list'
 	| 'view.zoom-in'
 	| 'view.zoom-out'
 	| 'view.zoom-100'

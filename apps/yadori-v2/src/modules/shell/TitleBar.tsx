@@ -36,10 +36,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 				</button>
 			) : null}
 			<CanvasTabs />
-			<div
-				className="h-full min-w-4 flex-1"
-				data-tauri-drag-region
-			/>
+			<DocumentName />
 			<ChecksButton />
 			<SimulateButton />
 			<TitleButton
@@ -57,6 +54,26 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 interface TTitleBarProps {
 	isSidebarOpen: boolean;
 }
+
+/** The file and whether it's edited, as a Mac document's title says. A window's own title is hidden behind the toolbar. */
+const DocumentName: React.FC = () => {
+	const project = useProjectCx();
+	const name = useFeatureState(project.$documentName);
+	const isEdited = useFeatureState(project.$isDirty);
+
+	return (
+		<div
+			className="text-ui text-ink-2 pointer-events-none flex h-full min-w-4 flex-1 items-center justify-center overflow-hidden px-3"
+			data-tauri-drag-region
+			data-testid="document-name"
+		>
+			<span className="truncate">
+				{name}
+				{isEdited ? <span className="text-ink-3"> — Edited</span> : null}
+			</span>
+		</div>
+	);
+};
 
 /** `Parts list`, then one tab per canvas. A part dragged over a canvas tab opens it after a moment, with the part in hand. */
 const CanvasTabs: React.FC = () => {

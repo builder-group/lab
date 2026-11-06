@@ -3,7 +3,22 @@ import { Err, Ok, type TResult } from 'tuple-result';
 import { analyzeProject, emptyProject, parseProject, serializeProject, type TCore } from '@/environment/core';
 import type { THost, THostError } from '@/environment/host/types';
 import { applyCommands, type TCommandCall, type TCommandError } from './commands';
+import { editLabel } from './edit-labels';
 import { applyEdit, beginGesture, cancelGesture, commitGesture, createHistory, redo, undo } from './history';
+
+/** Undo and Redo inside a field are the field's own, not the project's. True when there was a field to give it to. */
+function runInField(command: 'undo' | 'redo'): boolean {
+	if (typeof document === 'undefined') {
+		return false;
+	}
+	const active = document.activeElement;
+	if (active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement) {
+		// eslint-disable-next-line @typescript-eslint/no-deprecated -- The only way to reach a field's own undo
+		document.execCommand(command);
+		return true;
+	}
+	return false;
+}
 
 /** `/some/where/van.yadori` is `van` */
 export function documentNameOf(path: string | null): string {
@@ -22,6 +37,10 @@ export class ProjectCx {
 	readonly $document = createComputed(this.$history, (history) => history.present);
 	readonly $canUndo = createComputed(this.$history, (history) => history.past.length > 0);
 	readonly $canRedo = createComputed(this.$history, (history) => history.future.length > 0);
+	/** What each document came from, for naming Undo and Redo. A snapshot is the edit's own identity. */
+	private readonly editLabels = new WeakMap<TCore.Project, string>();
+	readonly $undoLabel = createComputed(this.$history, (history) => this.editLabels.get(history.present) ?? null);
+	readonly $redoLabel = createComputed(this.$history, (history) => (history.future[0] != null ? (this.editLabels.get(history.future[0]) ?? null) : null));
 
 	/** Null before the first run, and after the core rejects the document, which `$analysisIssues` explains */
 	readonly $analysis = createState<TCore.Analysis | null>(null);
@@ -53,28 +72,82 @@ export class ProjectCx {
 		const stopMenu = this.host.onMenuCommand((id) => {
 			switch (id) {
 				case 'project.new':
-					this.newProject();
+					void this.whenSafe(() => {
+						this.newProject();
+					});
 					break;
 				case 'project.open':
-					void this.open();
+					void this.whenSafe(async () => {
+						this.reportFileError('The project couldn’t be opened', await this.open());
+					});
 					break;
 				case 'project.save':
-					void this.save();
+					void this.save().then((result) => {
+						this.reportFileError('The project couldn’t be saved', result);
+					});
 					break;
 				case 'project.save-as':
-					void this.saveAs();
+					void this.saveAs().then((result) => {
+						this.reportFileError('The project couldn’t be saved', result);
+					});
+					break;
+				case 'project.revert':
+					void this.revert();
 					break;
 				case 'edit.undo':
-					this.undo();
+					if (!runInField('undo')) {
+						this.undo();
+					}
 					break;
 				case 'edit.redo':
-					this.redo();
+					if (!runInField('redo')) {
+						this.redo();
+					}
 					break;
 			}
 		});
+		const stopWindow = this.mountWindow();
 		return () => {
 			isMounted = false;
 			stopMenu();
+			stopWindow();
+		};
+	}
+
+	/** The real window follows the document: its title, what the menu can do, files from Finder, and asking before a close */
+	private mountWindow(): () => void {
+		const bridge = this.host.window;
+		const publish = (): void => {
+			const name = this.$documentName.value;
+			const isEdited = this.$isDirty.value;
+			if (bridge != null) {
+				bridge.setDocument(name, this.$filePath.value, isEdited);
+			} else if (typeof document !== 'undefined') {
+				document.title = isEdited ? `${name} — Edited` : name;
+			}
+		};
+		publish();
+		const stops = [this.$documentName.listen(publish), this.$isDirty.listen(publish)];
+		if (bridge != null) {
+			stops.push(
+				bridge.onOpenFile((path) => {
+					void this.openFile(path);
+				}),
+				bridge.onCloseRequest(() => {
+					void this.closeWindow();
+				})
+			);
+			void bridge.ready().then((paths) => {
+				const last = paths.at(-1);
+				if (last != null) {
+					void this.openFile(last);
+				}
+			});
+		}
+		return () => {
+			for (const stop of stops) {
+				stop();
+			}
 		};
 	}
 
@@ -92,6 +165,10 @@ export class ProjectCx {
 		const [isEditOk, , next] = result;
 		if (!isEditOk) {
 			return result;
+		}
+		const label = editLabel(commands);
+		if (label != null) {
+			this.editLabels.set(next, label);
 		}
 		this.$history.set(applyEdit(history, next));
 		if (history.gestureBase == null) {
@@ -151,6 +228,69 @@ export class ProjectCx {
 		return this.load(file.text, file.path);
 	}
 
+	/** A file by its path, from Finder or Open Recent. Unsaved work is asked about first. */
+	async openFile(path: string): Promise<void> {
+		const bridge = this.host.window;
+		if (bridge == null) {
+			return;
+		}
+		await this.whenSafe(async () => {
+			const [isReadOk, readErr, file] = await bridge.readProject(path);
+			this.reportFileError('The project couldn’t be opened', isReadOk ? this.load(file.text, file.path) : Err(readErr));
+		});
+	}
+
+	/** Back to what's on disk, after asking, since it can't be undone */
+	async revert(): Promise<void> {
+		const bridge = this.host.window;
+		const path = this.$filePath.value;
+		if (bridge == null || path == null || !this.$isDirty.value) {
+			return;
+		}
+		const answer = await bridge.askUnsaved(this.$documentName.value);
+		if (answer === 'save') {
+			this.reportFileError('The project couldn’t be saved', await this.save());
+		} else if (answer === 'discard') {
+			const [isReadOk, readErr, file] = await bridge.readProject(path);
+			this.reportFileError('The project couldn’t be read', isReadOk ? this.load(file.text, file.path) : Err(readErr));
+		}
+	}
+
+	/** Runs what would lose unsaved work once the person has said what to do with it. Saving and being cancelled stop it. */
+	async whenSafe(then: () => void | Promise<void>): Promise<boolean> {
+		const bridge = this.host.window;
+		if (bridge != null && this.$isDirty.value) {
+			const answer = await bridge.askUnsaved(this.$documentName.value);
+			if (answer === 'cancel') {
+				return false;
+			}
+			if (answer === 'save') {
+				const result = await this.save();
+				this.reportFileError('The project couldn’t be saved', result);
+				const [isSaveOk, , didSave] = result;
+				if (!isSaveOk || !didSave) {
+					return false;
+				}
+			}
+		}
+		await then();
+		return true;
+	}
+
+	/** The window's close button, Close Window or Quit, with unsaved work */
+	async closeWindow(): Promise<void> {
+		await this.whenSafe(() => {
+			this.host.window?.close();
+		});
+	}
+
+	private reportFileError(title: string, result: TResult<boolean, THostError>): void {
+		const [isOk, error] = result;
+		if (!isOk) {
+			void this.host.window?.showError(title, error.message);
+		}
+	}
+
 	/** Loads a project's text into the app */
 	load(text: string, path: string | null): TResult<boolean, THostError> {
 		const [isProjectOk, projectErr, project] = parseProject(text);
@@ -186,6 +326,7 @@ export class ProjectCx {
 		}
 		this.$filePath.set(savedPath);
 		this.$saved.set(project);
+		this.host.window?.noteRecent(savedPath);
 		return Ok(true);
 	}
 
@@ -214,6 +355,9 @@ export class ProjectCx {
 		this.$history.set(createHistory(project));
 		this.$saved.set(project);
 		this.$filePath.set(path);
+		if (path != null) {
+			this.host.window?.noteRecent(path);
+		}
 		this.analyze();
 	}
 

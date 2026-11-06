@@ -1,4 +1,5 @@
 use crate::environment::configs::app::AppConfig;
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 #[cfg(target_os = "macos")]
@@ -7,6 +8,8 @@ use tauri::window::{Effect, EffectsBuilder};
 use tauri::LogicalPosition;
 #[cfg(target_os = "macos")]
 use tauri::TitleBarStyle;
+
+static HAS_MATERIAL: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AppWindow {
@@ -40,7 +43,7 @@ impl AppWindow {
 
     pub fn min_size(&self) -> Option<(f64, f64)> {
         return match self {
-            Self::Main => Some((880.0, 600.0)),
+            Self::Main => Some((960.0, 600.0)),
         };
     }
 
@@ -109,6 +112,11 @@ impl AppWindow {
         return builder;
     }
 
+    /// Whether the window got the material the sidebar shows through
+    pub fn has_material() -> bool {
+        return HAS_MATERIAL.load(Ordering::SeqCst);
+    }
+
     #[cfg(target_os = "macos")]
     fn apply_macos_liquid_glass(window: &WebviewWindow, window_label: &str) {
         let Ok(window_ptr) = window.ns_window() else {
@@ -119,6 +127,7 @@ impl AppWindow {
         };
 
         if yadori_v2_macos::apply_window_liquid_glass(window_ptr) {
+            HAS_MATERIAL.store(true, Ordering::SeqCst);
             return;
         }
 
