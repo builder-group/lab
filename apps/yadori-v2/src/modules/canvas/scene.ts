@@ -286,11 +286,16 @@ export function boxOfFrame(frame: TCore.Frame): TBox {
 	return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
+const NOTE_CHARACTER_PIXELS = 7.2;
+const NOTE_WIDTH_PIXELS = 320;
+/** Words don't fill a line to its end */
+const NOTE_WRAP_PIXELS = 280;
+
 /** A note's rough size, in millimetres. It wraps at 320 px of its own text, however large it's drawn. A hidden note keeps its true size. */
 export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
-	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * 6.6);
-	const width = Math.min(Math.max(...lineWidths), 320);
-	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / 320), 0);
+	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * NOTE_CHARACTER_PIXELS);
+	const width = Math.min(Math.max(...lineWidths), NOTE_WIDTH_PIXELS);
+	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / NOTE_WRAP_PIXELS), 0);
 	const scale = scene.zoom < NOTE_MIN_ZOOM ? 1 : noteScale(scene.zoom) / scene.zoom;
 	return { x: note.x, y: note.y, width: (width + 12) * scale, height: (lines * 16 + 8) * scale };
 }
