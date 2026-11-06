@@ -23,6 +23,10 @@ fn main() {
         Some("mcp") => yadori_v2_lib::cli::mcp(),
         Some("--help" | "-h" | "help") => yadori_v2_lib::cli::help(),
         Some("--version" | "-V") => yadori_v2_lib::cli::version(),
+        Some(arg) if arg.ends_with(".yadori") => {
+            yadori_v2_lib::run_with_file(std::path::absolute(arg).unwrap_or_else(|_| arg.into()));
+            return;
+        }
         Some(_) => yadori_v2_lib::cli::usage(),
     };
     std::process::exit(code);

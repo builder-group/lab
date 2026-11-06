@@ -17,17 +17,56 @@ interface TSearchText {
 
 const searchTexts = new WeakMap<TCore.PartDefinition, TSearchText>();
 
-function searchTextOf(part: TCore.PartDefinition): TSearchText {
+function factOf(part: TCore.PartDefinition, name: string): unknown {
+	for (const behaviour of part.behaviours ?? []) {
+		const value = behaviour.facts?.[name]?.value;
+		if (value != null) {
+			return value;
+		}
+	}
+	return undefined;
+}
+
+const twinsOfPacks = new WeakMap<TCore.Pack, ReadonlySet<TCore.PartDefinition>>();
+
+/**
+ * Parts with no size that a part of the same family and rating, of known size, says all about: the same fuse twice in a list, once
+ * as a dashed box. They stay in the pack and in projects that use them, and a search for the exact name still finds them.
+ */
+function sizelessTwins(pack: TCore.Pack): ReadonlySet<TCore.PartDefinition> {
+	const cached = twinsOfPacks.get(pack);
+	if (cached != null) {
+		return cached;
+	}
+	const key = (part: TCore.PartDefinition): string | null => {
+		const family = factOf(part, 'family');
+		const rating = factOf(part, 'rating');
+		return family != null && rating != null ? `${String(family)}|${String(rating)}` : null;
+	};
+	const sized = new Set(pack.parts.filter((part) => formatSize(part.body) != null).map(key));
+	const twins = new Set(pack.parts.filter((part) => formatSize(part.body) == null && key(part) != null && sized.has(key(part))));
+	twinsOfPacks.set(pack, twins);
+	return twins;
+}
+
+/** Everyday words a pack gives for a part or for its category */
+function searchWordsOf(pack: TCore.Pack, part: TCore.PartDefinition): string[] {
+	const words = pack.searchWords ?? {};
+	return [...(words[part.id.replace(`${pack.manifest.id}/`, '')] ?? []), ...(words[part.id] ?? []), ...(part.category != null ? (words[part.category] ?? []) : [])];
+}
+
+function searchTextOf(entry: TCatalogEntry): TSearchText {
+	const { part, pack } = entry;
 	const cached = searchTexts.get(part);
 	if (cached != null) {
 		return cached;
 	}
 	const lower = part.name.toLowerCase();
 	const name = `${lower} ${lower.replace(/(\d) ([a-z])\b/g, '$1$2')}`;
-	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part)].filter((item) => item != null).join(' ').toLowerCase();
-	const entry = { text, name, nameWords: new Set(name.split(/\s+/)) };
-	searchTexts.set(part, entry);
-	return entry;
+	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part), ...searchWordsOf(pack, part)].filter((item) => item != null).join(' ').toLowerCase();
+	const found = { text, name, nameWords: new Set(name.split(/\s+/)) };
+	searchTexts.set(part, found);
+	return found;
 }
 
 /** Best first: a name that is the search, then names that hold each word whole, then parts of words, then anything else that holds it. Among equals a part of no named brand comes first, as it claims the least. */
@@ -39,8 +78,11 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 	}
 	const scored: { entry: TCatalogEntry; score: number }[] = [];
 	for (const entry of entries) {
-		const { text, name, nameWords } = searchTextOf(entry.part);
+		const { text, name, nameWords } = searchTextOf(entry);
 		if (!words.every((word) => text.includes(word))) {
+			continue;
+		}
+		if (sizelessTwins(entry.pack).has(entry.part) && entry.part.name.toLowerCase() !== words.join(' ')) {
 			continue;
 		}
 		const isInName = words.every((word) => name.includes(word));
@@ -142,6 +184,9 @@ export function catalogSections(packs: TCore.Pack[]): TCatalogSection[] {
 	for (const pack of packs) {
 		const byCategory = new Map<string, TCatalogEntry[]>();
 		for (const part of pack.parts) {
+			if (sizelessTwins(pack).has(part)) {
+				continue;
+			}
 			const key = part.category ?? '';
 			byCategory.set(key, [...(byCategory.get(key) ?? []), { pack, part }]);
 		}

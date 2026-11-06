@@ -137,6 +137,42 @@ export function reasonSentence(reason: string): string {
 	return `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
 }
 
+/** What one reason asks for, without its ending: `a pump's prime height` */
+export function reasonAsks(reason: string): string {
+	return reason.replace(/\s+(isn't|aren't)( fully)? (stated|known|published|confirmed|entered|given)\.?$/, '');
+}
+
+/**
+ * What a gathered question comes down to, in words: what its checks actually want. Empty when the question already says it all,
+ * as there's nothing more to name.
+ */
+export function questionAsks(question: TQuestion, projectWide: ReadonlySet<string> = new Set()): string[] {
+	const reasons = question.findings.flatMap((finding) => finding.missing.filter((missing) => questionKey(missing, projectWide) === question.key).map((missing) => missing.reason));
+	const asks = [...new Set(reasons.map((reason) => reasonSentence(reasonAsks(reason))))];
+	return asks.length === 1 && asks[0] === reasonSentence(reasonAsks(question.title)) ? [] : asks;
+}
+
+/** What the checks say in numbers: what's wrong by its own count, and what's waiting by how few answers would settle it */
+export interface TCheckCounts {
+	errors: number;
+	warnings: number;
+	/** One question can settle many checks */
+	questions: number;
+	/** Checks that couldn't run, however many questions they gather under */
+	waiting: number;
+}
+
+export function checkCounts(findings: readonly TFindingView[], projectWide: ReadonlySet<string> = new Set()): TCheckCounts {
+	const open = findings.filter((finding) => !finding.isDismissed);
+	const waiting = open.filter((finding) => finding.severity === 'not-verified');
+	return {
+		errors: open.filter((finding) => finding.severity === 'error').length,
+		warnings: open.filter((finding) => finding.severity === 'warning').length,
+		questions: gatherQuestions(waiting, projectWide).length,
+		waiting: waiting.length
+	};
+}
+
 /** Without the words a section's heading already says */
 export function questionCheckTitle(title: string): string {
 	const words = title.replace(/^Not checked: /, '');

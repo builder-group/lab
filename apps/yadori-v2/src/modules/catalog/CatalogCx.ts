@@ -16,6 +16,20 @@ export class CatalogCx {
 		this.$focusRequest.set(this.$focusRequest.value + 1);
 	}
 
+	/** Opens the given sections, on a clear search, and leaves the rest as they were */
+	showSections(keys: string[], defaultsOpen: boolean): void {
+		this.$query.set('');
+		const next = new Set(this.$toggled.value);
+		for (const key of keys) {
+			if (defaultsOpen) {
+				next.delete(key);
+			} else {
+				next.add(key);
+			}
+		}
+		this.$toggled.set(next);
+	}
+
 	toggleSection(key: string): void {
 		const next = new Set(this.$toggled.value);
 		if (next.has(key)) {

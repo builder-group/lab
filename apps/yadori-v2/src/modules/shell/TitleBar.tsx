@@ -2,6 +2,9 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { host } from '@/environment/host';
 import { cn } from '@/lib';
+import { checkCounts } from '@/modules/checks/check-groups';
+import { findingView } from '@/modules/inspector/analysis-fields';
+import { projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { useProjectCx } from '@/modules/project';
 import { IconPlay, IconPlus, IconSidebar, IconStop } from './icons';
 import { useShellCx } from './ShellProvider';
@@ -33,10 +36,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 				</button>
 			) : null}
 			<CanvasTabs />
-			<div
-				className="h-full min-w-4 flex-1"
-				data-tauri-drag-region
-			/>
+			<DocumentName />
 			<ChecksButton />
 			<SimulateButton />
 			<TitleButton
@@ -54,6 +54,26 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 interface TTitleBarProps {
 	isSidebarOpen: boolean;
 }
+
+/** The file and whether it's edited, as a Mac document's title says. A window's own title is hidden behind the toolbar. */
+const DocumentName: React.FC = () => {
+	const project = useProjectCx();
+	const name = useFeatureState(project.$documentName);
+	const isEdited = useFeatureState(project.$isDirty);
+
+	return (
+		<div
+			className="text-ui text-ink-2 pointer-events-none flex h-full min-w-4 flex-1 items-center justify-center overflow-hidden px-3"
+			data-tauri-drag-region
+			data-testid="document-name"
+		>
+			<span className="truncate">
+				{name}
+				{isEdited ? <span className="text-ink-3"> — Edited</span> : null}
+			</span>
+		</div>
+	);
+};
 
 /** `Parts list`, then one tab per canvas. A part dragged over a canvas tab opens it after a moment, with the part in hand. */
 const CanvasTabs: React.FC = () => {
@@ -192,10 +212,8 @@ const ChecksButton: React.FC = () => {
 	const analysis = useFeatureState(project.$analysis);
 	const panel = useFeatureState(shell.$rightPanel);
 
-	const open = (analysis?.findings ?? []).filter((finding) => !finding.isDismissed);
-	const errors = open.filter((finding) => finding.severity === 'error').length;
-	const warnings = open.filter((finding) => finding.severity === 'warning').length;
-	const notVerified = open.filter((finding) => finding.severity === 'not-verified').length;
+	const packs = useFeatureState(project.$catalog);
+	const { errors, warnings, questions, waiting } = React.useMemo(() => checkCounts((analysis?.findings ?? []).map(findingView), projectWideConditionIds(packs)), [analysis, packs]);
 
 	return (
 		<TitleButton
@@ -208,7 +226,11 @@ const ChecksButton: React.FC = () => {
 			<span>Checks</span>
 			{errors > 0 ? <Count value={errors}><span className="bg-error size-2 rounded-full" /></Count> : null}
 			{warnings > 0 ? <Count value={warnings}><span className="bg-warning size-2 rounded-[2px]" /></Count> : null}
-			{notVerified > 0 ? <Count isQuiet value={notVerified}><span className="border-not-verified size-2 rounded-full border border-dashed" /></Count> : null}
+			{questions > 0 ? (
+				<span title={`${String(waiting)} ${waiting === 1 ? 'check is' : 'checks are'} waiting on ${String(questions)} ${questions === 1 ? 'question' : 'questions'}`}>
+					<Count isQuiet value={questions}><span className="border-not-verified size-2 rounded-full border border-dashed" /></Count>
+				</span>
+			) : null}
 		</TitleButton>
 	);
 };

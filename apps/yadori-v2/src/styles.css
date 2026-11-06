@@ -98,6 +98,15 @@ body,
 	overscroll-behavior: none;
 }
 
+/* The window's own material shows through, under the translucent sidebar */
+html[data-material] {
+	--color-window: transparent;
+}
+
+html[data-material] body {
+	background: transparent;
+}
+
 html {
 	background: var(--color-window);
 	color: var(--color-ink);

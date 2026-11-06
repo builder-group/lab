@@ -20,4 +20,10 @@ export class GuideCx {
 		this.$context.set(articleId != null && context != null ? { articleId, ...context } : null);
 		this.shell.openRight({ kind: 'guide', articleId });
 	}
+
+	/** Esc from the Guide's own search: the same as anywhere else in it */
+	close(): void {
+		this.shell.closeTopPanel();
+		this.shell.focusWork();
+	}
 }

@@ -183,7 +183,7 @@ export const PartsTable: React.FC = () => {
 	};
 
 	const isSelectionBarShown = selected.size > 1;
-	const helpLine = !hasSeenHelp && isFocused && isUsingKeyboard ? 'Arrows move. Enter peeks. Typing edits. Option+1, 2, 3 set status. Shift or Cmd selects.' : null;
+	const helpLine = !hasSeenHelp && isFocused && isUsingKeyboard ? 'Arrows move. Enter peeks. Numbers fill quantity and price, letters find a part, F2 renames. Option+1, 2, 3 set status.' : null;
 	React.useEffect(() => {
 		if (helpLine == null) {
 			return;
@@ -241,6 +241,7 @@ export const PartsTable: React.FC = () => {
 					aria-rowcount={view.length}
 					className="relative outline-none!"
 					data-testid="parts-table"
+					data-work-surface
 					onBlur={(event) => {
 						setIsFocused(event.currentTarget.contains(event.relatedTarget));
 					}}
@@ -516,7 +517,7 @@ interface TGroupRowViewProps {
 
 const Subtotal: React.FC<{ group: TPartGroup }> = (props) => {
 	const { group } = props;
-	const money = group.subtotals.map((subtotal) => formatMoney(subtotal.amount, subtotal.currency, true)).join(' + ');
+	const money = group.subtotals.map((subtotal) => formatMoney(subtotal.amount, subtotal.currency)).join(' + ');
 	if (money === '' && group.unpriced === 0) {
 		return null;
 	}
@@ -773,7 +774,7 @@ const CellValue: React.FC<{ column: TPartColumn; row: TPartRow }> = (props) => {
 					className={cn('text-ink truncate', row.pricePaid == null && row.status === 'bought' && 'decoration-ink-3 underline decoration-dotted underline-offset-2')}
 					title={totalTitle(row)}
 				>
-					{formatMoney(row.total.amount, row.total.currency, true)}
+					{formatMoney(row.total.amount, row.total.currency)}
 				</span>
 			) : (
 				<span

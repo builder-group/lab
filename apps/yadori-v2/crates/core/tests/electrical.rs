@@ -389,7 +389,7 @@ fn a_cable_that_is_too_thin_fails_with_its_working_and_the_known_conditions_deci
     assert_eq!(finding.severity, Severity::Error);
     assert_eq!(finding.instance_key, "electrical-eu.size-t1:feed");
     assert_eq!(finding.guide_id.as_deref(), Some("current-capacity"));
-    assert!(finding.working.formula.as_deref().unwrap().contains("Iz = 16 A"), "{:?}", finding.working.formula);
+    assert!(finding.working.formula.as_deref().unwrap().contains("Capacity = 16 A"), "{:?}", finding.working.formula);
     assert_eq!(finding.working.deciding_test.as_deref(), Some("current"));
     assert!(finding.source.as_ref().unwrap().reading.is_some());
     assert!(!finding.summary.to_lowercase().contains("safe"));

@@ -103,6 +103,57 @@ const HEAVY_ITEMS = 240;
  * Owns everything about editing a canvas that isn't the document: camera, tool, selection and the gesture in progress.
  * None of it enters Undo. Panels use `$selection`, `select`, `focusItems` and `focusFinding`.
  */
+/** The native menu says what's possible now. Coalesced, as one edit can change several of these at once. */
+function publishMenuState(cx: CanvasCx): () => void {
+	const bridge = host.window;
+	if (bridge == null) {
+		return () => undefined;
+	}
+	const { project, shell } = cx;
+	let frame: number | null = null;
+	const publish = (): void => {
+		frame = null;
+		const selection = cx.$selection.value;
+		const placements = project.$document.value.placements;
+		const parts = selection.flatMap((ref) => (ref.kind === 'placement' ? [placements[ref.id]] : []));
+		bridge.setMenuState({
+			undoLabel: project.$undoLabel.value,
+			redoLabel: project.$redoLabel.value,
+			canUndo: project.$canUndo.value,
+			canRedo: project.$canRedo.value,
+			canRevert: project.$filePath.value != null && project.$isDirty.value,
+			isOnCanvas: shell.$view.value?.type === 'canvas',
+			hasSelection: selection.length > 0,
+			canGroup: selection.length > 1,
+			canUngroup: parts.some((placement) => placement?.groupId != null),
+			hasPart: parts.length > 0,
+			isSimulating: shell.$isSimulating.value,
+			arePanelsHidden: shell.$arePanelsHidden.value
+		});
+	};
+	const schedule = (): void => {
+		frame ??= requestAnimationFrame(publish);
+	};
+	publish();
+	const stops = [project.$document.listen(schedule), project.$canUndo.listen(schedule), project.$canRedo.listen(schedule), project.$isDirty.listen(schedule), project.$filePath.listen(schedule), cx.$selection.listen(schedule), shell.$view.listen(schedule), shell.$isSimulating.listen(schedule), shell.$arePanelsHidden.listen(schedule)];
+	return () => {
+		if (frame != null) {
+			cancelAnimationFrame(frame);
+		}
+		for (const stop of stops) {
+			stop();
+		}
+	};
+}
+
+/** How far to move something to keep it on screen. Larger than the screen, its start stays in view. */
+function keepWithin(start: number, size: number, screen: number, margin: number): number {
+	if (start + size > screen - margin) {
+		return Math.max(screen - margin - (start + size), margin - start);
+	}
+	return start < margin && start + size < screen - margin ? margin - start : 0;
+}
+
 export class CanvasCx {
 	readonly $camera = createState<TCamera>({ x: 80, y: 80, zoom: 0.5 });
 	/** Only changes when the zoom does, so what stays one size on screen renders no more than it must */
@@ -194,9 +245,6 @@ export class CanvasCx {
 			this.shell.$view.listen(() => {
 				this.rebuild();
 			}),
-			this.$heldMaterial.listen(() => {
-				this.reportSelection();
-			}),
 			this.art.onChange((art) => {
 				const world = this.dom.world;
 				if (world != null && art.url != null) {
@@ -208,7 +256,8 @@ export class CanvasCx {
 			this.shell.drag.setTarget(this.dropTarget),
 			host.onMenuCommand((id) => {
 				this.runMenuCommand(id);
-			})
+			}),
+			publishMenuState(this)
 		];
 		return () => {
 			for (const stop of stops) {
@@ -231,14 +280,32 @@ export class CanvasCx {
 			'edit.duplicate': () => {
 				this.duplicateSelection();
 			},
-			'edit.group': () => {
+			'arrange.group': () => {
 				this.groupSelection();
 			},
-			'edit.ungroup': () => {
+			'arrange.ungroup': () => {
 				this.ungroupSelection();
 			},
-			'edit.frame-selection': () => {
+			'arrange.frame-selection': () => {
 				this.frameSelection();
+			},
+			'arrange.forward': () => {
+				this.reorderSelection('forward');
+			},
+			'arrange.backward': () => {
+				this.reorderSelection('backward');
+			},
+			'arrange.front': () => {
+				this.reorderSelection('front');
+			},
+			'arrange.back': () => {
+				this.reorderSelection('back');
+			},
+			'arrange.rotate': () => {
+				this.rotateSelection(1);
+			},
+			'view.parts-list': () => {
+				this.shell.showPartsList();
 			},
 			'view.zoom-in': () => {
 				this.zoomBy(1.5);
@@ -648,21 +715,35 @@ export class CanvasCx {
 	}
 
 	setViewport(width: number, height: number): void {
+		const shrunk = width < this.$viewport.value.width || height < this.$viewport.value.height;
 		this.$viewport.set({ width, height });
 		this.dom.setViewport(width, height);
 		this.drawAt(this.dom.applyCamera(this.$camera.value, true));
+		if (shrunk) {
+			this.keepSelectionInView();
+		}
+	}
+
+	/** A column that comes back, or grows, never hides what's selected: the view moves just far enough */
+	private keepSelectionInView(): void {
+		const box = this.selectionBox(this.$selection.value);
+		if (box == null) {
+			return;
+		}
+		const { width, height } = this.$viewport.value;
+		const camera = this.$camera.value;
+		const margin = 40;
+		const dx = keepWithin(box.x * camera.zoom + camera.x, box.width * camera.zoom, width, margin);
+		const dy = keepWithin(box.y * camera.zoom + camera.y, box.height * camera.zoom, height, margin);
+		if (dx !== 0 || dy !== 0) {
+			this.panBy(dx, dy);
+		}
 	}
 
 	// MARK: - Selection
 
 	select(refs: TItemRef[]): void {
 		this.$selection.set(refs);
-		this.reportSelection();
-	}
-
-	/** A roll in hand opens its panel just as a selection does */
-	private reportSelection(): void {
-		this.shell.$hasSelection.set(this.$selection.value.length > 0 || this.$heldMaterial.value != null);
 	}
 
 	isSelected(ref: TItemRef): boolean {

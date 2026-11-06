@@ -155,7 +155,8 @@ test.describe('the real app with the real packs', () => {
 		await start(page);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
-		await expect(fuses).toHaveText(/10$/);
+		// A fuse with no size isn't listed beside the same fuse of known size
+		await expect(fuses).toHaveText(/7$/);
 		await fuses.click();
 		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
 		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');
@@ -190,7 +191,7 @@ test.describe('the real app with the real packs', () => {
 		await expect(page.getByTestId('catalog-part')).toHaveCount(1);
 		// A person types a rating and a kind, and gets the part of no named brand first
 		await page.getByTestId('catalog-search').fill('ATO 5');
-		await expect(page.getByTestId('catalog-part').first()).toContainText('ATO blade fuse 5 A');
+		await expect(page.getByTestId('catalog-part').first()).toContainText('Littelfuse ATO 5 A');
 		await page.getByTestId('catalog-search').fill('40 A MEGA');
 		await expect(page.getByTestId('catalog-part').first()).toContainText('MEGA fuse 40 A');
 	});

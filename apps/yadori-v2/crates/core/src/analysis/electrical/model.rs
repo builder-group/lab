@@ -349,6 +349,40 @@ pub struct Model<'a> {
 
 /// The ports of a two-terminal device on one side: hot and return. They come from one system, since a part can have a DC
 /// pair and a mains pair with no side between them: the complete pair, the wired one when both are, and DC when both are.
+impl Model<'_> {
+    /// The wires on the shortest way from a port to the nearest of `ends`, through what joins ports with no cable and
+    /// through closed devices. Empty when the two already sit on one hard node.
+    pub fn path_to_any(&self, from: usize, ends: &[usize]) -> Vec<usize> {
+        let mut came_by: Vec<Option<(usize, Option<usize>)>> = vec![None; self.hard_count];
+        let start = self.hard[from];
+        let targets: Vec<usize> = ends.iter().map(|&end| self.hard[end]).collect();
+        let mut seen = vec![false; self.hard_count];
+        seen[start] = true;
+        let mut queue = std::collections::VecDeque::from([start]);
+        while let Some(node) = queue.pop_front() {
+            if targets.contains(&node) && node != start {
+                let mut wires = Vec::new();
+                let mut at = node;
+                while let Some((previous, wire)) = came_by[at] {
+                    wires.extend(wire);
+                    at = previous;
+                }
+                return wires;
+            }
+            let steps = self.wires.iter().enumerate().map(|(index, wire)| (self.hard[wire.a], self.hard[wire.b], Some(index))).chain(self.bridges.iter().map(|bridge| (self.hard[bridge.a], self.hard[bridge.b], None)));
+            for (a, b, wire) in steps {
+                let next = if a == node { b } else if b == node { a } else { continue };
+                if !seen[next] {
+                    seen[next] = true;
+                    came_by[next] = Some((node, wire));
+                    queue.push_back(next);
+                }
+            }
+        }
+        return Vec::new();
+    }
+}
+
 pub fn terminals(model: &Model, device: usize, side: Option<&str>) -> (Option<usize>, Option<usize>) {
     let dc = terminals_of_system(model, device, side, false);
     let ac = terminals_of_system(model, device, side, true);

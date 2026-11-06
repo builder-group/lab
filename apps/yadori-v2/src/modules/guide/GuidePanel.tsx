@@ -6,6 +6,7 @@ import { OutLink, SourceLine, TextField } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
+import { useShellCx } from '@/modules/shell';
 import { articleBlocks, findArticle, guideArticles, searchArticles, snippetOf, type TGuideArticle } from './guide-articles';
 import type { TBlock, TInline } from './markdown';
 
@@ -38,6 +39,8 @@ export const GuidePanel: React.FC<{ panel: { kind: 'guide'; articleId: string | 
 const Breadcrumb: React.FC<{ article: TGuideArticle | null; requestedId: string | null }> = (props) => {
 	const { article, requestedId } = props;
 	const { guide } = usePanels();
+	const shell = useShellCx();
+	const cameFrom = useFeatureState(shell.$guideReturn);
 
 	return (
 		<nav
@@ -45,6 +48,19 @@ const Breadcrumb: React.FC<{ article: TGuideArticle | null; requestedId: string 
 			className="border-line text-ui text-ink-2 flex h-[38px] shrink-0 items-center gap-1.5 border-b pr-10 pl-4"
 			data-testid="guide-breadcrumb"
 		>
+			{cameFrom != null ? (
+				<button
+					className="text-ink hover:bg-hover -ml-1.5 mr-1 flex h-6 shrink-0 items-center rounded-sm px-1.5 font-medium"
+					data-testid="guide-back"
+					onClick={() => {
+						shell.returnFromGuide();
+					}}
+					title="Back to the check (Esc)"
+					type="button"
+				>
+					‹ Checks
+				</button>
+			) : null}
 			<button
 				className="text-ink hover:underline font-medium"
 				onClick={() => {
@@ -109,6 +125,8 @@ const FrontPage: React.FC<{ articles: TGuideArticle[]; missingId: string | null 
 					const first = results[0];
 					if (event.key === 'Enter' && first != null) {
 						guide.open(first.id);
+					} else if (event.key === 'Escape') {
+						guide.close();
 					}
 				}}
 				placeholder="Search the Guide"

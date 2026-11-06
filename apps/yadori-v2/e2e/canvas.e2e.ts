@@ -14,7 +14,8 @@ const SYSTEM: TSeedPlacement[] = [
 const CAMERA = { x: 60, y: 60, zoom: 0.75 };
 
 async function open(page: Page, placements = SYSTEM): Promise<ReturnType<typeof canvasOn>> {
-	await page.setViewportSize({ width: 1440, height: 900 });
+	// Keeps the canvas 1172 px wide beside the steady right column, so the world positions below stay on screen
+	await page.setViewportSize({ width: 1736, height: 900 });
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	await openWith(page, placements, CAMERA);

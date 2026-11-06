@@ -9,8 +9,9 @@ import { ControlButton, SeverityGlyph, SourceLine, TextButton } from '@/modules/
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
+import { useShellCx } from '@/modules/shell';
 import type { TCore } from '@/environment/core';
-import { foldConsequences, foldFamilies, gatherQuestions, groupInstances, questionCheckTitle, ruleFamilies, type TCheckGroup, type TCheckInstance, type TQuestion } from './check-groups';
+import { foldConsequences, foldFamilies, gatherQuestions, groupInstances, questionAsks, questionCheckTitle, ruleFamilies, type TCheckGroup, type TCheckInstance, type TQuestion } from './check-groups';
 
 /**
  * The checks, beside the canvas. Quiet, with the title bar's counts on the chips. What a check found gathers per rule under
@@ -28,6 +29,12 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 	const [openKey, setOpenKey] = React.useState<string | null>(panel.instanceKey);
 	const [applied, setApplied] = React.useState<string | null>(null);
 	const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(() => new Set());
+	const shell = useShellCx();
+
+	// Reading on in the Guide and coming back finds the same check open
+	React.useEffect(() => {
+		shell.$openCheck.set(openKey);
+	}, [shell, openKey]);
 
 	const findings = React.useMemo(() => (analysis?.findings ?? []).map(findingView), [analysis]);
 	const open = React.useMemo(() => findings.filter((finding) => !finding.isDismissed), [findings]);
@@ -95,10 +102,11 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 		>
 			<div className="flex h-[40px] shrink-0 items-center gap-1 pr-10 pl-3">
 				{SEVERITY_ORDER.filter((severity) => severity !== 'info').map((severity) => {
-					const count = counts.get(severity) ?? 0;
+					// What's waiting counts by the questions that would settle it, and says how many checks that is
+					const count = severity === 'not-verified' ? questions.length : (counts.get(severity) ?? 0);
 					return (
 						<button
-							aria-label={`${SEVERITY_LABEL[severity]}: ${String(count)}`}
+							aria-label={severity === 'not-verified' ? `${SEVERITY_LABEL[severity]}: ${String(count)} ${count === 1 ? 'question' : 'questions'}, ${String(counts.get(severity) ?? 0)} checks waiting` : `${SEVERITY_LABEL[severity]}: ${String(count)}`}
 							aria-pressed={filter === severity}
 							className={cn('text-ui flex h-[24px] items-center gap-1.5 rounded-md border px-2', filter === severity ? 'bg-control border-line-strong shadow-control text-ink' : 'text-ink-2 hover:bg-hover border-transparent')}
 							data-testid={`chip-${severity}`}
@@ -209,18 +217,28 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 							className="text-ui text-ink-2 px-4 pb-1.5"
 							data-testid="not-verified-note"
 						>
-							These aren't problems found. Each check is waiting for something only you can tell it, most useful first.
+							{notVerifiedNote(questions)}
 						</p>
-						{questions.map((question) => (
-							<QuestionRow
-								key={question.key}
-								{...rowProps}
-								isExpanded={expanded.has(question.key)}
-								onToggle={() => {
-									toggle(question.key);
-								}}
-								question={question}
-							/>
+						{questions.map((question, index) => (
+							<React.Fragment key={question.key}>
+								{index > 0 && question.ask == null && questions[index - 1]?.ask != null ? (
+									<h4
+										className="text-ui text-ink-2 mt-1.5 px-4 pb-0.5"
+										data-testid="from-the-sheets"
+									>
+										From a part's data sheet
+									</h4>
+								) : null}
+								<QuestionRow
+									{...rowProps}
+									isExpanded={expanded.has(question.key)}
+									onToggle={() => {
+										toggle(question.key);
+									}}
+									projectWide={projectWide}
+									question={question}
+								/>
+							</React.Fragment>
 						))}
 					</section>
 				) : null}
@@ -259,6 +277,16 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 		</div>
 	);
 };
+
+/** Says once what the section is, and how little it takes */
+function notVerifiedNote(questions: TQuestion[]): string {
+	const checks = questions.reduce((sum, question) => sum + question.findings.length, 0);
+	const canAnswer = questions.filter((question) => question.ask != null).length;
+	const waiting = checks === 1 ? '1 check is waiting' : `${String(checks)} checks are waiting`;
+	const on = questions.length === 1 ? 'on one question' : `on ${String(questions.length)} questions`;
+	const here = canAnswer === questions.length ? 'You can answer here.' : canAnswer > 0 ? `You can answer ${String(canAnswer)} here, and the rest come from data sheets.` : 'The answers come from data sheets.';
+	return `Nothing wrong was found in these. ${waiting} ${on}. ${here}`;
+}
 
 /** What holds a finding in the list, when it isn't a row of its own */
 function holderOf(instanceKey: string | null, groups: TCheckGroup[], questions: TQuestion[]): string | null {
@@ -604,10 +632,11 @@ function placesText(runs: number, placements: number): string {
 
 /** What stops some checks, once, with the answer right there when a person can give it. It reads as a question. */
 const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
-	const { question, isExpanded, onToggle, ...context } = props;
+	const { question, isExpanded, onToggle, projectWide, ...context } = props;
 	const project = useProjectCx();
 	const count = question.findings.length;
 	const places = placesText(question.runIds.length, question.placementIds.length);
+	const asks = questionAsks(question, projectWide);
 
 	return (
 		<div
@@ -628,7 +657,15 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 				</span>
 				<span className="min-w-0 flex-1">
 					<span className="text-ui text-ink block font-medium">{question.title}</span>
-					<span className="text-ui text-ink-2 block">{`Holds up ${String(count)} ${count === 1 ? 'check' : 'checks'}${places !== '' ? ` on ${places}` : ''}`}</span>
+					{asks.length > 0 ? (
+						<span
+							className="text-ui text-ink-2 block"
+							data-testid="question-asks"
+						>
+							{isExpanded || asks.length <= 3 ? asks.join('; ') : `${asks.slice(0, 3).join('; ')}, and ${String(asks.length - 3)} more`}
+						</span>
+					) : null}
+					<span className="text-ui text-ink-3 block">{`Holds up ${String(count)} ${count === 1 ? 'check' : 'checks'}${places !== '' ? ` on ${places}` : ''}`}</span>
 				</span>
 				<Chevron isOpen={isExpanded} />
 			</button>
@@ -685,6 +722,7 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 
 interface TQuestionRowProps extends TRowContext {
 	question: TQuestion;
+	projectWide: ReadonlySet<string>;
 	isExpanded: boolean;
 	onToggle: () => void;
 }

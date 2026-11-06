@@ -12,7 +12,7 @@ export interface TYadoriTestHook {
 	document: () => TCore.Project;
 	analysis: () => TCore.Analysis | null;
 	catalog: () => TCore.Pack[];
-	load: (text: string) => boolean;
+	load: (text: string, path?: string | null) => boolean;
 	/** Puts packs in the catalog, and shows an analysis until the next edit, so a test can drive what the core will send */
 	setPacks: (packs: TCore.Pack[]) => void;
 	setAnalysis: (analysis: TCore.Analysis) => void;
@@ -37,8 +37,8 @@ export function installTestHook(cx: ProjectCx): void {
 		document: () => cx.$document.value,
 		analysis: () => cx.$analysis.value,
 		catalog: () => cx.$catalog.value,
-		load: (text) => {
-			const [isLoadOk] = cx.load(text, null);
+		load: (text, path = null) => {
+			const [isLoadOk] = cx.load(text, path);
 			return isLoadOk;
 		},
 		setPacks: (packs) => {

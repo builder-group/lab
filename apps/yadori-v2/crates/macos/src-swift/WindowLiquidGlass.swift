@@ -38,6 +38,14 @@ enum WindowLiquidGlass {
         #endif
     }
 
+    /// A glass view holds its content apart from its subviews
+    private static func children(of view: NSView) -> [NSView] {
+        if #available(macOS 26.0, *), let glass = view as? NSGlassEffectView, let content = glass.contentView {
+            return view.subviews + [content]
+        }
+        return view.subviews
+    }
+
     @discardableResult
     private static func setDrawsBackground(_ draws: Bool, in view: NSView)
         -> Bool
@@ -49,7 +57,7 @@ enum WindowLiquidGlass {
             patched = true
         }
 
-        for subview in view.subviews {
+        for subview in children(of: view) {
             if setDrawsBackground(draws, in: subview) {
                 patched = true
             }

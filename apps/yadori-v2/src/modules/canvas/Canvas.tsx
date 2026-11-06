@@ -5,10 +5,11 @@ import { niceStep, screenToWorld } from './camera';
 import { openCanvasMenu } from './canvas-menu';
 import { useCanvasCx } from './CanvasProvider';
 import { LabelsLayer } from './LabelsLayer';
+import { NextStep } from './NextStep';
 import { Overlay } from './Overlay';
 import { RollCursor, RollTray } from './RollTray';
 import { Rulers } from './Rulers';
-import { SHORTCUTS, listenForShortcuts } from './shortcuts';
+import { SHORTCUTS } from './shortcuts';
 import { OVERSCAN } from './scene-dom';
 import { SimulateValues } from './Simulate';
 import { WorldLayer } from './WorldLayer';
@@ -84,8 +85,6 @@ export const Canvas: React.FC = () => {
 		};
 	}, [cx]);
 
-	React.useEffect(() => listenForShortcuts(cx), [cx]);
-
 	// Parts that came in, or a new zoom, may need the live drawings set
 	React.useEffect(() => {
 		cx.updateLiveDrawings();
@@ -98,6 +97,7 @@ export const Canvas: React.FC = () => {
 			aria-label="Canvas"
 			className="canvas-stage bg-canvas absolute inset-0 touch-none overflow-clip"
 			data-testid="canvas"
+			data-work-surface
 			onContextMenu={(event) => {
 				event.preventDefault();
 				const box = event.currentTarget.getBoundingClientRect();
@@ -159,6 +159,7 @@ export const Canvas: React.FC = () => {
 			</div>
 			<SimulateValues />
 			<EmptyHint />
+			<NextStep />
 			<Rulers />
 			<div
 				onPointerDown={stopPress}
@@ -241,6 +242,7 @@ const Hint: React.FC = () => {
 /** A scale bar in real millimetres beside the zoom level */
 const ZoomFloat: React.FC = () => {
 	const cx = useCanvasCx();
+	const shell = useShellCx();
 	const zoom = useFeatureState(cx.$zoom);
 	const step = niceStep(zoom, 44);
 	const width = step * zoom;
@@ -259,10 +261,22 @@ const ZoomFloat: React.FC = () => {
 			<button
 				className="hover:bg-hover active:bg-press mono-tabular h-5 min-w-9 rounded-xs px-0.5 text-center"
 				data-testid="zoom-level"
-				onClick={() => {
-					cx.zoomTo100();
+				onClick={(event) => {
+					const box = event.currentTarget.getBoundingClientRect();
+					shell.openContextMenu({
+						x: box.left,
+						y: box.top - 8 * 26,
+						items: [
+							{ label: '50%', onPick: () => { cx.zoomAt({ x: cx.$viewport.value.width / 2, y: cx.$viewport.value.height / 2 }, 0.5 / zoom); } },
+							{ label: '100%', keys: '⇧0', onPick: () => { cx.zoomTo100(); } },
+							{ label: '200%', onPick: () => { cx.zoomAt({ x: cx.$viewport.value.width / 2, y: cx.$viewport.value.height / 2 }, 2 / zoom); } },
+							'separator',
+							{ label: 'Zoom to fit', keys: '⇧1', onPick: () => { cx.zoomToFit(); } },
+							{ label: 'Zoom to selection', keys: '⇧2', isDisabled: cx.$selection.value.length === 0, onPick: () => { cx.zoomToSelection(); } }
+						]
+					});
 				}}
-				title="100%"
+				title="Zoom"
 				type="button"
 			>
 				{Math.round(zoom * 100)}%
@@ -283,6 +297,7 @@ const HelpButton: React.FC = () => {
 			aria-expanded={isOpen}
 			aria-label="Shortcuts"
 			className="bg-control shadow-float text-ink-2 hover:text-ink text-ui pointer-events-auto grid size-7 place-items-center rounded-md"
+			data-help-button
 			data-testid="help-button"
 			onClick={() => {
 				cx.$isHelpOpen.set(!isOpen);
@@ -299,23 +314,44 @@ const HelpList: React.FC = () => {
 	const cx = useCanvasCx();
 	const isOpen = useFeatureState(cx.$isHelpOpen);
 	const isSoundOn = useFeatureState(cx.$isSoundOn);
+	const popoverRef = React.useRef<HTMLDivElement>(null);
+
+	// A press anywhere else closes it, as any popover does. Esc is the shortcuts' to handle.
+	React.useEffect(() => {
+		if (!isOpen) {
+			return;
+		}
+		const onPress = (event: PointerEvent): void => {
+			const target = event.target as Element;
+			if (popoverRef.current?.contains(target) !== true && target.closest('[data-help-button]') == null) {
+				cx.$isHelpOpen.set(false);
+			}
+		};
+		window.addEventListener('pointerdown', onPress, true);
+		return () => {
+			window.removeEventListener('pointerdown', onPress, true);
+		};
+	}, [cx, isOpen]);
+
 	if (!isOpen) {
 		return null;
 	}
 
 	return (
-		<div className="bg-control shadow-popover absolute right-3 bottom-12 z-20 max-h-[70%] w-72 overflow-y-auto rounded-lg p-3" data-testid="shortcuts">
-			{SHORTCUTS.map(({ group, items }) => (
-				<section className="mb-3 last:mb-0" key={group}>
-					<h3 className="text-label text-ink-2 mb-1 font-medium">{group}</h3>
-					{items.map(({ keys, action }) => (
-						<div className="text-ui flex items-baseline justify-between gap-3 py-0.5" key={action}>
-							<span className="text-ink">{action}</span>
-							<kbd className="mono-tabular text-micro text-ink-2 shrink-0">{keys}</kbd>
-						</div>
-					))}
-				</section>
-			))}
+		<div className="bg-control shadow-popover @container absolute right-3 bottom-12 z-20 max-h-[calc(100%-68px)] w-[552px] max-w-[calc(100%-24px)] overflow-y-auto rounded-lg p-3" data-testid="shortcuts" ref={popoverRef}>
+			<div className="gap-5 @[480px]:columns-2">
+				{SHORTCUTS.map(({ group, items }) => (
+					<section className="mb-3 break-inside-avoid last:mb-0" key={group}>
+						<h3 className="text-label text-ink-2 mb-1 font-medium">{group}</h3>
+						{items.map(({ keys, action }) => (
+							<div className="text-ui flex items-baseline justify-between gap-3 py-0.5" key={action}>
+								<span className="text-ink">{action}</span>
+								<kbd className="mono-tabular text-micro text-ink-2 shrink-0">{keys}</kbd>
+							</div>
+						))}
+					</section>
+				))}
+			</div>
 			<label className="border-line text-ui mt-2 flex items-center gap-2 border-t pt-2">
 				<input
 					checked={isSoundOn}

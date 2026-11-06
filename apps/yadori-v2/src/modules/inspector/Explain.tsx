@@ -4,7 +4,8 @@ import { cn } from '@/lib';
 import { findArticle } from '@/modules/guide/guide-articles';
 import { useProjectCx } from '@/modules/project';
 import type { TSizingView, TSourceView, TWorkingView } from './analysis-fields';
-import { formatWorkingValue, humanise } from './format';
+import { testName } from './fact-wording';
+import { formatWorkingValue, humanise, sentenceCase } from './format';
 import { FactRow, Popover, SourceLine, TextButton } from './kit';
 import { usePanels } from './PanelsProvider';
 
@@ -135,7 +136,7 @@ export const QuestionMark: React.FC<TQuestionMarkProps> = (props) => {
 						<p className="text-body text-ink">{explanation.summary}</p>
 						{deciding != null ? (
 							<div className="text-ui flex items-baseline justify-between gap-3">
-								<span className="text-ink-2">{deciding.name}</span>
+								<span className="text-ink-2">{sentenceCase(deciding.name)}</span>
 								<span className="mono-tabular text-ink font-semibold">
 									{formatWorkingValue(deciding)}
 									{limit != null && limit !== deciding ? <span className="text-ink-2 font-normal"> · limit {formatWorkingValue(limit)}</span> : null}
@@ -190,6 +191,8 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 	const decidingTest = working?.decidingTest;
 	// The core lists what it assumed in both places, so one list says it once
 	const assumptions = (working?.assumptions.length ?? 0) > 0 ? (working?.assumptions ?? []) : (sizing?.assumptions ?? []);
+	// What each test asks for is said above, so the same numbers don't come twice
+	const numbers = (working?.numbers ?? []).filter((number) => !(sizing?.perTest.some((test) => test.id === number.name) ?? false));
 
 	return (
 		<div
@@ -200,12 +203,14 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 				<div>
 					<h4 className="text-ui text-ink mb-1 font-semibold">Each test asks for</h4>
 					{sizing.perTest.map((test) => {
-						const decides = test.isDeciding || (decidingTest != null && humanise(decidingTest) === test.label);
+						const decides = test.isDeciding || decidingTest === test.id;
+						const label = testName(test.id, packs);
 						return (
 							<FactRow
-								key={test.label}
-								label={decides ? <span className="text-ink font-semibold">{test.label} decides</span> : test.label}
-								value={decides ? <span className="font-semibold">{test.value}</span> : test.value}
+								isMono={false}
+								key={test.id}
+								label={decides ? <span className="text-ink font-semibold">{label} decides</span> : label}
+								value={<span className={cn('mono-tabular', decides && 'font-semibold')}>{test.value}</span>}
 							/>
 						);
 					})}
@@ -214,7 +219,7 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 				<FactRow
 					isMono={false}
 					label="Decided by"
-					value={<span className="font-semibold">{humanise(decidingTest)}</span>}
+					value={<span className="font-semibold">{testName(decidingTest, packs)}</span>}
 				/>
 			) : null}
 
@@ -257,13 +262,13 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 				</div>
 			) : null}
 
-			{working != null && working.numbers.length > 0 ? (
+			{numbers.length > 0 ? (
 				<div>
 					<h4 className="text-ui text-ink mb-1 font-semibold">Numbers</h4>
-					{working.numbers.map((number) => (
+					{numbers.map((number) => (
 						<FactRow
 							key={number.name}
-							label={number.name}
+							label={sentenceCase(number.name)}
 							value={formatWorkingValue(number)}
 						/>
 					))}

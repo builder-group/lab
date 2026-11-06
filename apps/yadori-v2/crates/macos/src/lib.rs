@@ -24,3 +24,32 @@ pub fn apply_window_liquid_glass(window_ptr: *mut c_void) -> bool {
         return false;
     }
 }
+
+/// The dot in the close button, and the file the window stands for. An empty path means none yet.
+pub fn set_window_document(window_ptr: *mut c_void, is_edited: bool, path: &str) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        if window_ptr.is_null() {
+            return false;
+        }
+
+        return unsafe { ffi::yadori_v2_macos_set_window_document(window_ptr as Int, is_edited, &path.into()) };
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (window_ptr, is_edited, path);
+        return false;
+    }
+}
+
+/// Adds a file to the list the Dock shows
+pub fn note_recent_document(path: &str) {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        ffi::yadori_v2_macos_note_recent_document(&path.into());
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    let _ = path;
+}

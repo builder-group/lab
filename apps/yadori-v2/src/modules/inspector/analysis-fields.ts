@@ -20,6 +20,7 @@ export interface TWorkingView {
 }
 
 export interface TSizingTest {
+	id: string;
 	label: string;
 	value: string;
 	isDeciding: boolean;
@@ -137,6 +138,7 @@ function sizingView(sizing: TCore.CircuitSizing | null, unit: string | null): TS
 		minimumSize: sizeText(sizing.minimumSize, unit),
 		reason: sizing.reason,
 		perTest: sizing.perTest.map((test) => ({
+			id: test.test,
 			label: humanise(test.test),
 			value: sizeText(test.size, unit) ?? humanise(test.answer),
 			isDeciding: sizing.deciding.includes(test.test)
@@ -180,11 +182,31 @@ export interface TDeviceView {
 	state: string;
 	/** How a scenario switches it: `on` with `scenario.setOn`, `open` with `scenario.setOpen`, or null when it can't be */
 	control: TCore.DeviceControl | null;
+	/** What stands open between it and any supply */
+	stoppedBy: string[];
 }
 
-/** The devices the core solved, and how each is switched */
+/** A plain state says nothing the switch doesn't. Anything else is worth a word. */
+export function isNoteworthyState(state: string | null): boolean {
+	return state != null && !['on', 'off', 'open', 'closed', 'connected', 'available', 'unavailable'].includes(state);
+}
+
+/**
+ * The devices the core solved, and how each is switched. A part in two domains, such as a pump with a motor and water ports, is
+ * answered by both: it's one switch, and the answer that has something to say is the one to show.
+ */
 export function deviceViews(analysis: TCore.Analysis | null): TDeviceView[] {
-	return (analysis?.flows.devices ?? []).map((device) => ({ placementId: device.placementId, state: device.state, control: device.control }));
+	const views = new Map<string, TDeviceView>();
+	for (const device of analysis?.flows.devices ?? []) {
+		const seen = views.get(device.placementId);
+		views.set(device.placementId, {
+			placementId: device.placementId,
+			state: seen != null && (isNoteworthyState(seen.state) || !isNoteworthyState(device.state)) ? seen.state : device.state,
+			control: seen?.control ?? device.control,
+			stoppedBy: [...(seen?.stoppedBy ?? []), ...(device.stoppedBy ?? [])]
+		});
+	}
+	return [...views.values()];
 }
 
 export interface TNetworkView {

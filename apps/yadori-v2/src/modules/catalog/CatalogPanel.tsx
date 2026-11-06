@@ -58,6 +58,21 @@ export const CatalogPanel: React.FC = () => {
 		}
 	}, [focusRequest]);
 
+	// The tray's `+`: what's drawn with, whatever the search was
+	const shell = useShellCx();
+	const materialsRequest = useFeatureState(shell.$catalogMaterialsRequest);
+	const pendingScrollRef = React.useRef(false);
+	React.useEffect(() => {
+		if (materialsRequest > 0) {
+			const defaultsOpen = packs.reduce((sum, pack) => sum + pack.parts.length, 0) <= OPEN_ALL_UP_TO;
+			const materials = catalogSections(packs).filter((section) => section.entries.some(({ part }) => part.material != null));
+			pendingScrollRef.current = true;
+			catalog.showSections(materials.map((section) => section.key), defaultsOpen);
+		}
+		// Only a new request: the packs changing is no reason to jump
+		// eslint-disable-next-line react-hooks/exhaustive-deps -- The request is what asks
+	}, [materialsRequest]);
+
 	const isSearching = query.trim() !== '';
 	const results = React.useMemo(() => (isSearching ? searchCatalog(packs, query) : []), [isSearching, packs, query]);
 	const sections = React.useMemo(() => catalogSections(packs), [packs]);
@@ -132,6 +147,16 @@ export const CatalogPanel: React.FC = () => {
 			scrollerRef.current.scrollTop = 0;
 		}
 	}, [query]);
+
+	React.useLayoutEffect(() => {
+		if (!pendingScrollRef.current || scrollerRef.current == null) {
+			return;
+		}
+		pendingScrollRef.current = false;
+		const first = rows.findIndex((row) => row.type === 'part' && row.entry.part.material != null);
+		const section = first > 0 && rows[first - 1]?.type === 'section' ? first - 1 : first;
+		scrollerRef.current.scrollTop = Math.max(0, offsets[section] ?? 0);
+	}, [rows, offsets]);
 
 	const onSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
 		switch (event.key) {

@@ -162,7 +162,7 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName }>(
 						data-testid="part-under"
 						style={{ transform: `translate(0, ${box.height * zoom + 3 + (name.dy > 0 && name.dx < box.width * zoom ? name.lines * 15 + 2 : 0)}px)` }}
 					>
-						{price != null ? <span>{formatMoney(price.amount, price.currency, true)}</span> : null}
+						{price != null ? <span>{formatMoney(price.amount, price.currency)}</span> : null}
 						{!shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM ? <span>size unknown</span> : null}
 					</div>
 				) : null}
@@ -222,7 +222,7 @@ const NoteLabel = React.memo<{ id: string; note: TCore.Note }>((props) => {
 			className="text-ui text-ink absolute top-0 left-0 origin-top-left px-1.5 py-1"
 			ref={ref}
 		>
-			{isEditing ? <InlineEditor className="w-56" initial={note.text} isMultiline testId="note-input" /> : <div className="w-max max-w-80 whitespace-pre-wrap">{note.text}</div>}
+			{isEditing ? <InlineEditor className="w-56" initial={note.text} isMultiline keepsOnEscape testId="note-input" /> : <div className="w-max max-w-80 whitespace-pre-wrap">{note.text}</div>}
 		</div>
 	);
 });
@@ -240,14 +240,14 @@ const NewNote: React.FC = () => {
 			className="text-ui text-ink absolute top-0 left-0 px-1.5 py-1"
 			style={{ transform: `translate(${editing.x * zoom}px, ${editing.y * zoom}px)` }}
 		>
-			<InlineEditor className="w-56" initial="" isMultiline testId="note-input" />
+			<InlineEditor className="w-56" initial="" isMultiline keepsOnEscape testId="note-input" />
 		</div>
 	);
 };
 
-/** Enter or a click elsewhere keeps the text, Esc drops it */
-const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; className?: string; testId: string }> = (props) => {
-	const { initial, isMultiline = false, className, testId } = props;
+/** Enter or a click elsewhere keeps the text. Esc drops it, except on a note, where it keeps what was written. */
+const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; keepsOnEscape?: boolean; className?: string; testId: string }> = (props) => {
+	const { initial, isMultiline = false, keepsOnEscape = false, className, testId } = props;
 	const cx = useCanvasCx();
 	const isDoneRef = React.useRef(false);
 
@@ -272,7 +272,7 @@ const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; className
 		onKeyDown: (event: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
 			event.stopPropagation();
 			if (event.key === 'Escape') {
-				finish(null);
+				finish(keepsOnEscape ? event.currentTarget.value : null);
 			} else if (event.key === 'Enter' && (!isMultiline || !event.shiftKey)) {
 				event.preventDefault();
 				finish(event.currentTarget.value);

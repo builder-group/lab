@@ -7,7 +7,7 @@ import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { useProjectCx } from '@/modules/project';
 import { useShellCx } from '@/modules/shell';
 import { connectionName, placementName, portName } from './part-names';
-import { FactsTable, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from './PartDetails';
+import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from './PartDetails';
 import { usualCurrency } from './parts-model';
 
 /** A part's details beside the table, which stays usable: everything rare that the rows leave out */
@@ -15,6 +15,7 @@ export const Peek: React.FC<{ panel: { kind: 'peek'; partId: string } }> = (prop
 	const { panel } = props;
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
+	const packs = useFeatureState(project.$catalog);
 	const shell = useShellCx();
 	const part = document.parts[panel.partId];
 
@@ -28,7 +29,6 @@ export const Peek: React.FC<{ panel: { kind: 'peek'; partId: string } }> = (prop
 		return null;
 	}
 	const { definition } = part;
-	const hasFacts = definition.body != null || (definition.behaviours ?? []).some((behaviour) => Object.keys(behaviour.facts ?? {}).length > 0) || definition.material?.facts != null;
 
 	return (
 		<div
@@ -51,7 +51,7 @@ export const Peek: React.FC<{ panel: { kind: 'peek'; partId: string } }> = (prop
 					<PartLinks definition={definition} />
 				</div>
 			</PanelSection>
-			{hasFacts ? (
+			{hasFacts(definition, packs) ? (
 				<PanelSection title="Facts and sources">
 					<FactsTable
 						definition={definition}

@@ -96,7 +96,7 @@ const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
 						cx.pickUpRoll(roll.materialId);
 					}
 				}}
-				title={roll.name}
+				title={roll.materialId == null ? 'Draw now, and choose what it’s made of later' : roll.name}
 				type="button"
 			>
 				<div className={cn(isHeld && connect == null ? 'opacity-40' : null)}>
@@ -135,7 +135,7 @@ export const RollTray: React.FC = () => {
 				aria-label="Add a roll from the Catalog"
 				className="text-ink-3 hover:text-ink hover:bg-hover mb-6 ml-0.5 grid size-7 shrink-0 place-items-center rounded-md"
 				onClick={() => {
-					shell.showSidebarTab('catalog');
+					shell.showCatalogMaterials();
 				}}
 				title="Add a roll from the Catalog"
 				type="button"

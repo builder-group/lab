@@ -1,3 +1,4 @@
+import { isTextField } from '@/modules/shell';
 import type { CanvasCx } from './CanvasCx';
 import { parseClip } from './clipboard';
 
@@ -11,7 +12,7 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 			{ keys: 'F', action: 'Frame' },
 			{ keys: 'T', action: 'Note' },
 			{ keys: 'R', action: 'Pick up the last roll' },
-			{ keys: 'Esc', action: 'Put the roll down, cancel, deselect' }
+			{ keys: 'Esc', action: 'Close or cancel what’s on top, then deselect' }
 		]
 	},
 	{
@@ -51,8 +52,8 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 	{
 		group: 'Yadori',
 		items: [
-			{ keys: 'C', action: 'Checks list' },
-			{ keys: 'S', action: 'Simulate' },
+			{ keys: 'C', action: 'Checks list, open and close' },
+			{ keys: 'S', action: 'Simulate, start and stop' },
 			{ keys: 'Tab', action: 'Next part' },
 			{ keys: '⌘1 ⌘2', action: 'Parts list, first canvas' },
 			{ keys: '⌘K', action: 'Find a part or an action' },
@@ -74,11 +75,36 @@ function updateGestureModifiers(cx: CanvasCx, event: KeyboardEvent): boolean {
 }
 
 function isTyping(target: EventTarget | null): boolean {
-	const element = target as HTMLElement | null;
-	return element != null && (element.tagName === 'INPUT' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT' || element.isContentEditable);
+	return target instanceof Element && isTextField(target);
 }
 
-/** Keys for the whole window while a canvas shows. Returns how to stop listening. */
+/**
+ * One rule, everywhere: Esc closes or cancels the topmost thing and leaves focus on the work. A popover, a menu or a field
+ * takes it first, in its own handler. Then it is the gesture, the shortcuts, the roll or tool in hand, the right column's
+ * panel, and last the selection. False when there was nothing to close.
+ */
+function escape(cx: CanvasCx): boolean {
+	const { shell } = cx;
+	if (cx.scene != null && cx.router.cancelGesture()) {
+		return true;
+	}
+	if (cx.$isHelpOpen.value) {
+		cx.$isHelpOpen.set(false);
+	} else if (cx.scene != null && cx.$heldMaterial.value !== undefined) {
+		cx.putRollDown();
+	} else if (cx.scene != null && cx.$tool.value !== 'select') {
+		cx.setTool('select');
+	} else if (!shell.closeTopPanel()) {
+		if (cx.scene == null || cx.$selection.value.length === 0) {
+			return false;
+		}
+		cx.select([]);
+	}
+	shell.focusWork();
+	return true;
+}
+
+/** Keys for the whole window. Returns how to stop listening. */
 export function listenForShortcuts(cx: CanvasCx): () => void {
 	const { shell, project } = cx;
 
@@ -112,22 +138,14 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			} else {
 				cx.undo();
 			}
+		} else if (key === 'Escape') {
+			isHandled = escape(cx);
 		} else if (cx.scene == null) {
 			isHandled = false;
 		} else if (key === ' ') {
 			if (!cx.$isSpaceHeld.value) {
 				cx.$isSpaceHeld.set(true);
 				cx.dom.setCursor('grab');
-			}
-		} else if (key === 'Escape') {
-			if (!cx.router.cancelGesture()) {
-				if (cx.$heldMaterial.value !== undefined) {
-					cx.putRollDown();
-				} else if (cx.$tool.value !== 'select') {
-					cx.setTool('select');
-				} else {
-					cx.select([]);
-				}
 			}
 		} else if (isMeta && lower === 'a') {
 			cx.selectAll();

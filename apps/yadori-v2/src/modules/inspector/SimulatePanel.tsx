@@ -1,9 +1,10 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
+import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
 import { placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
-import { deviceViews, networkViews, type TDeviceView, type TNetworkView } from './analysis-fields';
+import { deviceViews, isNoteworthyState, networkViews, type TNetworkView } from './analysis-fields';
 import { humanise } from './format';
 import { PanelSection, TextButton } from './kit';
 
@@ -15,18 +16,21 @@ export const SimulatePanel: React.FC = () => {
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const analysis = useFeatureState(project.$analysis);
+	const packs = useFeatureState(project.$catalog);
 
 	const devices = React.useMemo(() => deviceViews(analysis), [analysis]);
 	const switches = React.useMemo(() => {
 		const reported = new Map(devices.map((device) => [device.placementId, device]));
+		const passive = new Set(packs.flatMap((pack) => pack.passiveBehaviours ?? []));
 		const named = Object.entries(document.placements).flatMap(([id, placement]) => {
 			const definition = document.parts[placement.partId]?.definition;
 			const device = reported.get(id);
-			const isModelled = (definition?.behaviours?.length ?? 0) > 0 && (definition?.ports?.length ?? 0) > 0;
+			const behaviours = definition?.behaviours ?? [];
+			const isModelled = behaviours.length > 0 && !behaviours.every((behaviour) => passive.has(behaviour.type)) && (definition?.ports?.length ?? 0) > 0;
 			if (device == null && !isModelled) {
 				return [];
 			}
-			return [{ id, name: placementName(document, id), control: device != null ? device.control : ('on' as const), state: device?.state ?? null }];
+			return [{ id, name: placementName(document, id), control: device != null ? device.control : ('on' as const), state: device?.state ?? null, stoppedBy: device?.stoppedBy ?? [] }];
 		});
 		const sorted = named.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 		// Two of the same part need telling apart
@@ -40,11 +44,11 @@ export const SimulatePanel: React.FC = () => {
 			seen.set(entry.name, index);
 			return { ...entry, name: (totals.get(entry.name) ?? 0) > 1 ? `${entry.name} ${String(index)}` : entry.name };
 		});
-	}, [document, devices]);
+	}, [document, devices, packs]);
 
 	const loads = switches.filter((entry) => entry.control === 'on');
 	const breakers = switches.filter((entry) => entry.control === 'open');
-	const others = switches.filter((entry) => entry.control == null && isNoteworthy(entry.state));
+	const others = switches.filter((entry) => entry.control == null && isNoteworthyState(entry.state));
 	const on = new Set(document.scenario.on);
 	const open = new Set(document.scenario.open ?? []);
 	const onCount = loads.filter(({ id }) => on.has(id)).length;
@@ -68,13 +72,10 @@ export const SimulatePanel: React.FC = () => {
 					{onCount} of {loads.length} on
 				</span>
 			</div>
-			{unsettled.map((network) => (
-				<NetworkNote
-					key={network.id}
-					network={network}
-					names={network.placementIds.slice(0, 3).map((id) => placementName(document, id))}
-				/>
-			))}
+			<NetworkNotes
+				document={document}
+				networks={unsettled}
+			/>
 			{!switches.length ? (
 				<p className="text-ui text-ink-2 border-line border-t px-4 py-3">Nothing placed can be switched yet. Place a part with ports and something it does.</p>
 			) : null}
@@ -102,12 +103,13 @@ export const SimulatePanel: React.FC = () => {
 					}
 					title="Scenario"
 				>
-					{loads.map(({ id, name, state }) => (
+					{loads.map(({ id, name, state, stoppedBy }) => (
 						<Switch
 							isOn={on.has(id)}
 							key={id}
 							label={name}
-							note={isNoteworthy(state) ? state : null}
+							note={stateNote(state, on.has(id))}
+							why={on.has(id) && stoppedBy.length > 0 ? `No power: ${stoppedBy.map((one) => placementName(document, one)).join(', ')} is open` : null}
 							onToggle={(isOn) => {
 								project.run('scenario.setOn', { placementId: id, isOn });
 							}}
@@ -126,7 +128,8 @@ export const SimulatePanel: React.FC = () => {
 							isOn={!open.has(id)}
 							key={id}
 							label={name}
-							note={isNoteworthy(state) ? state : null}
+							note={isNoteworthyState(state) ? humanise(state ?? '') : null}
+							why={null}
 							onToggle={(isClosed) => {
 								project.run('scenario.setOpen', { placementId: id, isOpen: !isClosed });
 							}}
@@ -155,48 +158,99 @@ export const SimulatePanel: React.FC = () => {
 	);
 };
 
-/** A state worth a word. An ordinary one reads from the switch itself. */
-function isNoteworthy(state: TDeviceView['state'] | null): boolean {
-	return state != null && !['on', 'off', 'open', 'closed', 'connected', 'available', 'unavailable'].includes(state);
+/** What a switched-on thing is doing, when the switch alone doesn't say. Off, it's off, whatever lies behind it. */
+function stateNote(state: string | null, isOn: boolean): string | null {
+	if (!isOn || !isNoteworthyState(state)) {
+		return null;
+	}
+	return state === 'no-supply' ? 'No power' : humanise(state ?? '');
 }
 
-/** Says plainly when a network has no readings, and why */
-const NetworkNote: React.FC<{ network: TNetworkView; names: string[] }> = (props) => {
-	const { network, names } = props;
-	const where = names.length > 0 ? names.join(', ') : humanise(network.domain);
+const NETWORK_SENTENCE: Record<string, [string, string]> = {
+	'not-converged': ["This network didn't settle, so it has no readings.", "{count} networks didn't settle, so they have no readings."],
+	'no-supply': ['Nothing is supplying this network, so it has no readings.', 'Nothing is supplying {count} networks, so they have no readings.'],
+	'not-verified': ["Something this network needs isn't known, so it has no readings.", "Something {count} networks need isn't known, so they have no readings."]
+};
+
+/** Networks with no readings, gathered by why, in a line each so the controls stay on top. Opening one says where and what. */
+const NetworkNotes: React.FC<{ networks: TNetworkView[]; document: TCore.Project }> = (props) => {
+	const { networks, document } = props;
+	const groups = new Map<string, TNetworkView[]>();
+	for (const network of networks) {
+		groups.set(network.status, [...(groups.get(network.status) ?? []), network]);
+	}
+
+	return (
+		<>
+			{[...groups.entries()].map(([status, members]) => (
+				<NetworkNote
+					document={document}
+					key={status}
+					networks={members}
+					status={status}
+				/>
+			))}
+		</>
+	);
+};
+
+const NetworkNote: React.FC<{ networks: TNetworkView[]; status: string; document: TCore.Project }> = (props) => {
+	const { networks, status, document } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	const words = NETWORK_SENTENCE[status];
+	const sentence = words != null ? (networks.length === 1 ? words[0] : words[1].replace('{count}', String(networks.length))) : `Not worked out: ${humanise(status)}.`;
+	const assumptions = [...new Set(networks.flatMap((network) => network.assumptions))];
+	const names = [...new Set(networks.flatMap((network) => network.placementIds).map((id) => placementName(document, id)))];
 
 	return (
 		<div
-			className="border-line text-ui text-ink border-t px-4 py-2.5"
+			className="border-line text-ui border-t"
+			data-status={status}
 			data-testid="network-note"
-			data-status={network.status}
 		>
-			{NETWORK_SENTENCE[network.status] ?? `Not worked out: ${humanise(network.status)}.`}
-			<div className="text-ink-2 mt-0.5 truncate">{where}</div>
-			{network.assumptions.length > 0 ? (
-				<ul className="text-ink-2 mt-1 flex flex-col gap-0.5">
-					{network.assumptions.map((assumption) => (
-						<li key={assumption}>{assumption}</li>
-					))}
-				</ul>
+			<button
+				aria-expanded={isOpen}
+				className="text-ink-2 hover:bg-hover hover:text-ink flex w-full items-start gap-2 px-4 py-2 text-left"
+				data-testid="network-note-toggle"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				type="button"
+			>
+				<span className="min-w-0 flex-1">{sentence}</span>
+				<svg
+					aria-hidden
+					className={cn('mt-[5px] shrink-0 transition-transform [transition-duration:var(--duration-fast)]', isOpen && 'rotate-90')}
+					height={8}
+					viewBox="0 0 8 8"
+					width={8}
+				>
+					<path d="M2.5 1 5.5 4 2.5 7" fill="none" stroke="currentColor" strokeWidth={1.25} />
+				</svg>
+			</button>
+			{isOpen ? (
+				<div className="text-ink-2 flex flex-col gap-1.5 px-4 pb-2.5">
+					{names.length > 0 ? <p>{names.slice(0, 6).join(', ')}{names.length > 6 ? `, and ${String(names.length - 6)} more` : ''}</p> : null}
+					{assumptions.length > 0 ? (
+						<ul className="flex flex-col gap-0.5">
+							{assumptions.map((assumption) => (
+								<li key={assumption}>{assumption}</li>
+							))}
+						</ul>
+					) : null}
+				</div>
 			) : null}
 		</div>
 	);
 };
 
-const NETWORK_SENTENCE: Record<string, string> = {
-	'not-converged': "This network didn't settle, so it has no readings.",
-	'no-supply': 'Nothing is supplying this network, so it has no readings.',
-	'not-verified': "Something this network needs isn't known, so it has no readings."
-};
-
-const Switch: React.FC<{ label: string; note: string | null; isOn: boolean; onToggle: (isOn: boolean) => void; testId: string }> = (props) => {
-	const { label, note, isOn, onToggle, testId } = props;
+const Switch: React.FC<{ label: string; note: string | null; why: string | null; isOn: boolean; onToggle: (isOn: boolean) => void; testId: string }> = (props) => {
+	const { label, note, why, isOn, onToggle, testId } = props;
 
 	return (
 		<button
 			aria-checked={isOn}
-			className="text-ui text-ink hover:bg-hover -mx-1 flex h-[26px] w-[calc(100%+2*var(--spacing))] items-center justify-between gap-3 rounded-sm px-1 text-left"
+			className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[26px] w-[calc(100%+2*var(--spacing))] items-center justify-between gap-3 rounded-sm px-1 py-[3px] text-left"
 			data-testid={testId}
 			onClick={() => {
 				onToggle(!isOn);
@@ -204,8 +258,11 @@ const Switch: React.FC<{ label: string; note: string | null; isOn: boolean; onTo
 			role="switch"
 			type="button"
 		>
-			<span className="min-w-0 flex-1 truncate">{label}</span>
-			{note != null ? <span className="text-ink-2 shrink-0">{humanise(note)}</span> : null}
+			<span className="min-w-0 flex-1">
+				<span className="block truncate">{label}</span>
+				{why != null ? <span className="text-ink-2 block" data-testid="switch-why">{why}</span> : null}
+			</span>
+			{note != null && why == null ? <span className="text-ink-2 shrink-0">{note}</span> : null}
 			<span className={cn('relative h-[16px] w-[28px] shrink-0 rounded-full transition-colors [transition-duration:var(--duration-fast)]', isOn ? 'bg-accent' : 'bg-track')}>
 				<span className={cn('bg-control shadow-control absolute top-[2px] size-[12px] rounded-full transition-[left] [transition-duration:var(--duration-fast)]', isOn ? 'left-[14px]' : 'left-[2px]')} />
 			</span>
