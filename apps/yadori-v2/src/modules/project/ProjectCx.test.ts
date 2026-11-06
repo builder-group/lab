@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
 import { partLook } from '@/environment/core';
-import type { THost, TMenuCommandId } from '@/environment/host/types';
+import type { THost, TMenuCommandId, TUnsavedAnswer, TWindowBridge } from '@/environment/host/types';
 import { partOf, samplePack } from '@/test-packs';
-import { ProjectCx } from './ProjectCx';
+import { documentNameOf, ProjectCx } from './ProjectCx';
 
 const CANVAS = 'canvas-1';
 
@@ -247,3 +247,79 @@ describe('partLook function', () => {
 		expect(partLook(definition)).toEqual({ state: 'drawing-and-size', isTrueScale: true });
 	});
 });
+
+describe('ProjectCx as a document', () => {
+	function withWindow(answer: TUnsavedAnswer) {
+		const closed = vi.fn();
+		const asked = vi.fn();
+		const bridge: TWindowBridge = {
+			onOpenFile: () => () => undefined,
+			onCloseRequest: () => () => undefined,
+			ready: () => Promise.resolve([]),
+			readProject: (path) => Promise.resolve(Ok({ path, text: '' })),
+			setDocument: () => undefined,
+			setMenuState: () => undefined,
+			noteRecent: () => undefined,
+			askUnsaved: (name) => {
+				asked(name);
+				return Promise.resolve(answer);
+			},
+			showError: () => Promise.resolve(),
+			close: closed,
+			hasMaterial: () => Promise.resolve(false)
+		};
+		const project = new ProjectCx(createFakeHost({ window: bridge }));
+		return { project, closed, asked };
+	}
+
+	const edit = (project: ProjectCx): void => {
+		project.run('canvas.add', { id: 'another', name: 'Another' });
+	};
+
+	it('should close at once with nothing unsaved', async () => {
+		const { project, closed, asked } = withWindow('cancel');
+		await project.closeWindow();
+		expect(asked).not.toHaveBeenCalled();
+		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	it('should stay open when the person cancels', async () => {
+		const { project, closed, asked } = withWindow('cancel');
+		edit(project);
+		await project.closeWindow();
+		expect(asked).toHaveBeenCalledWith('Untitled');
+		expect(closed).not.toHaveBeenCalled();
+	});
+
+	it('should close without saving when told to', async () => {
+		const { project, closed } = withWindow('discard');
+		edit(project);
+		await project.closeWindow();
+		expect(closed).toHaveBeenCalledOnce();
+		expect(project.$isDirty.value).toBe(true);
+	});
+
+	it('should save first, and close once that worked', async () => {
+		const { project, closed } = withWindow('save');
+		edit(project);
+		await project.closeWindow();
+		expect(project.$isDirty.value).toBe(false);
+		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	it('should name what Undo and Redo would do', () => {
+		const { project } = withWindow('cancel');
+		expect(project.$undoLabel.value).toBeNull();
+		edit(project);
+		expect(project.$undoLabel.value).toBe('Add Canvas');
+		project.undo();
+		expect(project.$undoLabel.value).toBeNull();
+		expect(project.$redoLabel.value).toBe('Add Canvas');
+	});
+
+	it('should call a project by its file', () => {
+		expect(documentNameOf('/some/where/my van.yadori')).toBe('my van');
+		expect(documentNameOf(null)).toBe('Untitled');
+	});
+});
+
