@@ -2,6 +2,7 @@ import type { TCore } from '@/environment/core';
 import { catalogGroupOf, catalogItems, catalogSections, type TCatalogEntry, type TCatalogItem } from '@/modules/catalog/catalog-search';
 import { categoryLabel, humanise } from '@/modules/inspector/format';
 import { catalogParts, portKindsConnect } from '@/modules/project';
+import type { TFlowPlace } from './placement';
 
 /** One thing to press in the add panel: a shelf to look along, a family of versions to choose from, or a part */
 export type TAddTile =
@@ -78,6 +79,14 @@ export function drawnWithShelf(packs: TCore.Pack[]): TAddTile | null {
 
 function sortedByName(entries: TCatalogEntry[]): TCatalogEntry[] {
 	return [...entries].sort((a, b) => a.part.name.localeCompare(b.part.name, undefined, { numeric: true }));
+}
+
+/** Where a part lies along the way a system runs, as its own pack orders them. A pack that says nothing, or a category it doesn't list, gives nothing to go by. */
+export function flowPlaceOf(packs: TCore.Pack[], packId: string | null, category: string | null | undefined): TFlowPlace | null {
+	const pack = packs.find((one) => one.manifest.id === packId);
+	const order = pack?.flowOrder ?? [];
+	const rank = category != null ? order.indexOf(category) : -1;
+	return pack != null && rank >= 0 ? { pack: pack.manifest.id, rank, along: order.length > 1 ? rank / (order.length - 1) : 0 } : null;
 }
 
 /** The pack's one quiet line for a shelf or a family of versions. A family's own line comes before its category's. */

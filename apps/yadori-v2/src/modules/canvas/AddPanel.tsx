@@ -1,13 +1,13 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
-import { catalogGroupOf, keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/catalog-search';
+import { catalogGroupOf, isStrongMatch, keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/catalog-search';
 import { formatFactValue } from '@/modules/inspector/format';
 import { PartThumb } from '@/modules/parts/PartThumb';
 import { CopyButton, TextButton } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { originOf, ownPartStarts, portKindsOf, useProjectCx } from '@/modules/project';
-import { IconPlus, useShellCx } from '@/modules/shell';
+import { useShellCx } from '@/modules/shell';
 import { addGroups, CABLES_AND_HOSES, connectsTo, drawnWithShelf, entryKey, kindName, noteFor, partTiles, recentEntries, tileName, tilesOf, type TAddGroup, type TAddTile } from './add-parts';
 import type { TAddOrigin } from './AddCx';
 import { useCanvasCx } from './CanvasProvider';
@@ -22,20 +22,37 @@ const COLUMNS = 2;
 const SHELF_COLUMNS = 3;
 const TILE_ROW = 122;
 const SHELF_ROW = 90;
+const LIST_ROW = 30;
 const HEAD_ROW = 28;
 const OVERSCAN_ROWS = 2;
 
-type TRow = { type: 'head'; key: string; label: string } | { type: 'tiles'; key: string; tiles: TAddTile[]; isInFamily: boolean; isShelves: boolean };
+type TRow = { type: 'head'; key: string; label: string } | { type: 'tiles'; key: string; tiles: TAddTile[]; isInFamily: boolean; isShelves: boolean; isList: boolean };
 
 function heightOf(row: TRow): number {
-	return row.type === 'head' ? HEAD_ROW : row.isShelves ? SHELF_ROW : TILE_ROW;
+	return row.type === 'head' ? HEAD_ROW : row.isList ? LIST_ROW : row.isShelves ? SHELF_ROW : TILE_ROW;
+}
+
+/** What's drawn with has no outline to tell it by, only its size, so it reads as a list where many fit at a glance */
+function isDrawnWith(tile: TAddTile): boolean {
+	return tile.type === 'part' ? tile.entry.part.material != null : tile.type === 'family' && tile.entries.every((entry) => entry.part.material != null);
 }
 
 function rowsOfTiles(key: string, tiles: TAddTile[], isInFamily = false, isShelves = false): TRow[] {
 	const columns = isShelves ? SHELF_COLUMNS : COLUMNS;
 	const rows: TRow[] = [];
-	for (let index = 0; index < tiles.length; index += columns) {
-		rows.push({ type: 'tiles', key: `${key}:${String(index)}`, tiles: tiles.slice(index, index + columns), isInFamily, isShelves });
+	let index = 0;
+	while (index < tiles.length) {
+		const tile = tiles[index] as TAddTile;
+		if (isDrawnWith(tile)) {
+			rows.push({ type: 'tiles', key: `${key}:${String(index)}`, tiles: [tile], isInFamily, isShelves, isList: true });
+			index += 1;
+		} else {
+			// Tiles keep to what's beside them, in the order they rank, up to what's drawn with
+			const next = tiles.slice(index, index + columns).findIndex(isDrawnWith);
+			const taken = tiles.slice(index, index + (next < 0 ? columns : next));
+			rows.push({ type: 'tiles', key: `${key}:${String(index)}`, tiles: taken, isInFamily, isShelves, isList: false });
+			index += taken.length;
+		}
 	}
 	return rows;
 }
@@ -147,6 +164,8 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 
 	const grid = React.useMemo(() => rows.flatMap((row) => (row.type === 'tiles' ? [row] : [])), [rows]);
 	const firstTile = grid[0]?.tiles[0] ?? null;
+	// Enter only takes what it can't be wrong about unseen. Anything else it just points at, for a second Enter or the arrows.
+	const isTopSure = isSearching && firstTile?.type === 'part' && isStrongMatch(firstTile.entry, query);
 
 	// A rating the checks already suggest for this project, by what its family calls that version. Words and numbers are the core's.
 	const analysis = useFeatureState(project.$analysis);
@@ -269,15 +288,17 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 			setActive(tile.key);
 			const rowIndex = rows.findIndex((one) => one.type === 'tiles' && one.tiles.includes(tile));
 			const top = offsets[rowIndex] ?? 0;
+			const high = rows[rowIndex] != null ? heightOf(rows[rowIndex]) : TILE_ROW;
 			const element = scrollerRef.current;
-			if (element != null && (top < element.scrollTop || top + TILE_ROW > element.scrollTop + element.clientHeight)) {
-				element.scrollTop = Math.max(0, top - element.clientHeight / 2 + TILE_ROW / 2);
+			if (element != null && (top < element.scrollTop || top + high > element.scrollTop + element.clientHeight)) {
+				element.scrollTop = Math.max(0, top - element.clientHeight / 2 + high / 2);
 			}
 		}
 	};
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-		const tile = grid.flatMap((row) => row.tiles).find((one) => one.key === active) ?? firstTile;
+		const walkedTo = grid.flatMap((row) => row.tiles).find((one) => one.key === active);
+		const tile = walkedTo ?? (isTopSure ? firstTile : null);
 		switch (event.key) {
 			case 'ArrowDown':
 			case 'ArrowUp':
@@ -297,6 +318,8 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 					add.addToList(tile.entry);
 				} else if (tile != null) {
 					pressTile(tile, event.shiftKey);
+				} else {
+					setActive(firstTile?.key ?? null);
 				}
 				break;
 			case 'Backspace':
@@ -317,7 +340,8 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 
 	const showsEmpty = isSearching && !grid.length;
 	const title = family?.type === 'family' ? family.name : shelf?.type === 'shelf' ? shelf.label : null;
-	const note = isSearching ? null : family?.type === 'family' ? noteFor(family.entries[0] ?? null, family.name) : shelf?.type === 'shelf' ? noteFor(shelf.entries[0] ?? null, null) : null;
+	const topEntry = firstTile?.type === 'part' ? firstTile.entry : null;
+	const note = isSearching ? noteFor(topEntry, topEntry != null ? (catalogGroupOf(topEntry.part)?.name ?? null) : null) : family?.type === 'family' ? noteFor(family.entries[0] ?? null, family.name) : shelf?.type === 'shelf' ? noteFor(shelf.entries[0] ?? null, null) : null;
 	const first = Math.max(0, lowerBound(offsets, scrollTop) - OVERSCAN_ROWS);
 	const last = Math.min(rows.length, lowerBound(offsets, scrollTop + viewport) + OVERSCAN_ROWS);
 
@@ -437,13 +461,14 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 								{row.type === 'head' ? (
 									<div className="text-label text-ink-2 flex h-[28px] items-end px-3 pb-1 font-semibold">{row.label}</div>
 								) : (
-									<div className={cn('grid gap-1 px-2', row.isShelves ? 'grid-cols-3' : 'grid-cols-2')}>
+									<div className={cn('px-2', !row.isList && 'grid gap-1', !row.isList && (row.isShelves ? 'grid-cols-3' : 'grid-cols-2'))}>
 										{row.tiles.map((tile) => (
 											<Tile
-												isActive={tile.key === (active ?? (isSearching ? firstTile?.key : null))}
+												isActive={tile.key === (active ?? (isTopSure ? firstTile?.key : null))}
 												isInFamily={row.isInFamily}
+												isList={row.isList}
 												isListed={tile.type === 'part' && listed.has(entryKey(tile.entry))}
-												suggestedBecause={row.isInFamily && tile.type === 'part' ? (suggested.get(catalogGroupOf(tile.entry.part)?.option ?? '') ?? null) : null}
+												suggestedBecause={(row.isInFamily || isSearching) && tile.type === 'part' ? (suggested.get(catalogGroupOf(tile.entry.part)?.option ?? '') ?? null) : null}
 												key={tile.key}
 												onPress={(isGoingOn) => {
 													pressTile(tile, isGoingOn);
@@ -470,6 +495,11 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 					) : null}
 				</div>
 			)}
+			{origin.kind === 'rail' && !showsEmpty ? (
+				<p className="border-line text-micro text-ink-2 shrink-0 border-t px-3 py-1" data-testid="add-foot">
+					{grid.length > 0 && grid.every((row) => row.isList) ? 'Press one to draw with it.' : 'Press to place. Hold ⇧ to add another.'}
+				</p>
+			) : null}
 		</div>
 	);
 };
@@ -592,8 +622,8 @@ function tileRoll(definition: TCatalogEntry['part'], kinds: Map<string, Paramete
 	return { materialId: definition.id, name: definition.name, shortName: definition.name, definition, look: materialLook(definition, null, kinds), lengths: [], rollLength: null, left: null, demands: [], used: 0, rollCount: 0, isEstimate: false };
 }
 
-const TileDrawing: React.FC<{ entry: TCatalogEntry; isSmall: boolean }> = (props) => {
-	const { entry, isSmall } = props;
+const TileDrawing: React.FC<{ entry: TCatalogEntry; isSmall: boolean; size?: number }> = (props) => {
+	const { entry, isSmall, size } = props;
 	const project = useProjectCx();
 	const packs = useFeatureState(project.$catalog);
 	if (entry.part.material != null) {
@@ -601,7 +631,7 @@ const TileDrawing: React.FC<{ entry: TCatalogEntry; isSmall: boolean }> = (props
 			<RollDisc
 				left={null}
 				roll={tileRoll(entry.part, portKindsOf(packs))}
-				size={isSmall ? 36 : 52}
+				size={size ?? (isSmall ? 36 : 52)}
 			/>
 		);
 	}
@@ -617,7 +647,7 @@ const TileDrawing: React.FC<{ entry: TCatalogEntry; isSmall: boolean }> = (props
 };
 
 const Tile: React.FC<TTileProps> = (props) => {
-	const { tile, isActive, isListed, isInFamily, canDrag, suggestedBecause, onPress } = props;
+	const { tile, isActive, isListed, isInFamily, isList, canDrag, suggestedBecause, onPress } = props;
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const sample = tile.type === 'shelf' ? tile.sample : tile.type === 'family' ? (tile.entries[0] ?? null) : tile.entry;
@@ -626,27 +656,72 @@ const Tile: React.FC<TTileProps> = (props) => {
 	const entry = tile.type === 'part' ? tile.entry : null;
 	const pressRef = React.useRef<{ x: number; y: number } | null>(null);
 	const isShelf = tile.type === 'shelf';
+	const toList =
+		entry != null && canDrag ? (
+			<button
+				aria-label={`Add ${entry.part.name} to the parts list, not placed`}
+				className={cn('bg-control text-ink shadow-control text-label hover:bg-hover active:bg-press h-[20px] rounded-sm px-1.5 font-medium whitespace-nowrap opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100', isList ? 'absolute top-[5px] right-1' : 'absolute top-1 right-1')}
+				data-testid="add-to-list"
+				onClick={(event) => {
+					event.stopPropagation();
+					cx.add.addToList(entry);
+				}}
+				title="On the parts list only, not placed"
+				type="button"
+			>
+				List only
+			</button>
+		) : null;
+	const press = {
+		onClick: (event: React.MouseEvent): void => {
+			const pressed = pressRef.current;
+			if (pressed == null || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 4) {
+				onPress(event.shiftKey);
+			}
+		},
+		onPointerDown: (event: React.PointerEvent): void => {
+			pressRef.current = { x: event.clientX, y: event.clientY };
+			if (entry != null && canDrag && (event.target as Element).closest('button') == null) {
+				shell.drag.begin(event, { type: 'catalog-part', pack: entry.pack, definition: entry.part }, entry.part);
+			}
+		}
+	};
+	const testId = tile.type === 'shelf' ? 'add-shelf' : tile.type === 'family' ? 'add-family' : 'add-result';
+	const title = suggestedBecause ?? (entry != null ? (entry.part.brand != null ? `${entry.part.brand} ${entry.part.name}` : entry.part.name) : undefined);
+
+	if (isList) {
+		return (
+			<div
+				className={cn('group/tile relative flex h-[30px] items-center gap-2 rounded-sm pr-1.5 pl-1 text-left select-none', isActive ? 'bg-hover ring-accent-strong ring-1' : 'hover:bg-hover active:bg-press')}
+				data-active={isActive}
+				data-part-id={entry?.part.id}
+				data-testid={testId}
+				role="button"
+				title={title}
+				{...press}
+			>
+				<span className="grid size-[22px] shrink-0 place-items-center">{sample != null ? <TileDrawing entry={sample} isSmall size={22} /> : null}</span>
+				<span className="text-ui text-ink min-w-0 flex-1 truncate">{name}</span>
+				{isListed ? (
+					<span aria-label="On the parts list" className="text-ink-2 text-micro shrink-0" title="On the parts list">
+						✓
+					</span>
+				) : null}
+				{under != null ? <span className="mono-tabular text-micro text-ink-2 shrink-0 group-hover/tile:opacity-0">{under}</span> : null}
+				{toList}
+			</div>
+		);
+	}
 
 	return (
 		<div
 			className={cn('group/tile relative flex flex-col rounded-md p-1.5 text-left select-none', isShelf ? 'h-[86px]' : 'h-[118px]', isActive ? 'bg-hover ring-accent-strong ring-1' : 'hover:bg-hover active:bg-press')}
 			data-active={isActive}
 			data-part-id={entry?.part.id}
-			data-testid={tile.type === 'shelf' ? 'add-shelf' : tile.type === 'family' ? 'add-family' : 'add-result'}
-			onClick={(event) => {
-				const press = pressRef.current;
-				if (press == null || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 4) {
-					onPress(event.shiftKey);
-				}
-			}}
-			onPointerDown={(event) => {
-				pressRef.current = { x: event.clientX, y: event.clientY };
-				if (entry != null && canDrag && (event.target as Element).closest('button') == null) {
-					shell.drag.begin(event, { type: 'catalog-part', pack: entry.pack, definition: entry.part }, entry.part);
-				}
-			}}
+			data-testid={testId}
 			role="button"
-			title={suggestedBecause ?? (entry != null ? (entry.part.brand != null ? `${entry.part.brand} ${entry.part.name}` : entry.part.name) : undefined)}
+			title={title}
+			{...press}
 		>
 			<div className={cn('grid shrink-0 place-items-center', isShelf ? 'h-[44px]' : 'h-[64px]')}>{sample != null ? <TileDrawing entry={sample} isSmall={isShelf} /> : null}</div>
 			<div className={cn('text-ink mt-1 leading-[15px]', isShelf ? 'text-label -mx-1 truncate text-center' : 'text-ui line-clamp-2')}>{name}</div>
@@ -662,21 +737,7 @@ const Tile: React.FC<TTileProps> = (props) => {
 					✓
 				</span>
 			) : null}
-			{entry != null && canDrag ? (
-				<button
-					aria-label={`Add ${entry.part.name} to the parts list, not placed`}
-					className="bg-control text-ink shadow-control hover:bg-hover active:bg-press absolute top-1 right-1 grid size-[22px] place-items-center rounded-sm opacity-0 group-hover/tile:opacity-100 focus-visible:opacity-100"
-					data-testid="add-to-list"
-					onClick={(event) => {
-						event.stopPropagation();
-						cx.add.addToList(entry);
-					}}
-					title="Add to the parts list, not placed"
-					type="button"
-				>
-					<IconPlus size={12} />
-				</button>
-			) : null}
+			{toList}
 		</div>
 	);
 };
@@ -686,6 +747,7 @@ interface TTileProps {
 	isActive: boolean;
 	isListed: boolean;
 	isInFamily: boolean;
+	isList: boolean;
 	canDrag: boolean;
 	/** The core's words for why this version is the one it suggests for this project */
 	suggestedBecause: string | null;

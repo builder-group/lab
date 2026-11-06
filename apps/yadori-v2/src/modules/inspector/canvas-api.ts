@@ -20,8 +20,8 @@ export interface TCanvasApi {
 	select(refs: TCanvasRef[]): void;
 	/** Pans to a check and opens its pin */
 	focusFinding(finding: TFindingTarget): void;
-	/** Pans to these things and selects them */
-	focusItems(refs: TCanvasRef[]): void;
+	/** Pans to these things and selects them. From a check it stays at the zoom a person is working at. */
+	focusItems(refs: TCanvasRef[], isKeepingZoom?: boolean): void;
 	/** The box around what's selected, in millimetres */
 	selectionBox(): { x: number; y: number; width: number; height: number } | null;
 	/** How many things align and distribute would move apart: a group counts as one */

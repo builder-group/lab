@@ -48,8 +48,7 @@ export function isTextField(element: Element | null): boolean {
 
 export class ShellCx {
 	readonly $view = createState<TShellView | null>(null);
-	/** A project being started has an empty window, so the sidebar comes with its first part */
-	readonly $isSidebarOpen = createState(false);
+	readonly $isSidebarOpen = createState(true);
 	/** Cmd+\ hides every panel at once, and brings back the ones that were open */
 	readonly $arePanelsHidden = createState(false);
 	/** How far this project has unfolded */
@@ -149,16 +148,13 @@ export class ShellCx {
 		if (reached === this.$unfolded.value) {
 			return;
 		}
-		if (this.$unfolded.value === UNFOLD.empty) {
-			this.$isSidebarOpen.set(true);
-		}
 		this.$unfolded.set(reached);
 	}
 
 	/** Another project is in hand. One with something in it arrives whole, at once, with nothing sliding in. */
 	restartUnfolding(unfolded: TUnfold): void {
 		this.$unfolded.set(unfolded);
-		this.$isSidebarOpen.set(unfolded !== UNFOLD.empty);
+		this.$isSidebarOpen.set(true);
 		this.withoutSliding();
 	}
 

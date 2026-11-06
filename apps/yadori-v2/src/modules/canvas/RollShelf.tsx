@@ -1,6 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
+import { formatQuantity } from '@/modules/inspector/format';
+import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { IconPlus, useShellCx } from '@/modules/shell';
 import { CABLES_AND_HOSES } from './add-parts';
 import { useCanvasCx } from './CanvasProvider';
@@ -80,40 +82,62 @@ const ShelfRoll: React.FC<{ roll: TRoll }> = (props) => {
 	const { roll } = props;
 	const cx = useCanvasCx();
 	const shell = useShellCx();
+	const { partsList } = usePanels();
 	const heldMaterial = useFeatureState(cx.$heldMaterial);
 	const connect = useFeatureState(cx.$connect);
 	const landing = useFeatureState(cx.$landingRoll);
+	const listed = useFeatureState(partsList.$rows).find((row) => row.id === roll.materialId);
+	const document = useFeatureState(cx.project.$document);
 	const isHeld = heldMaterial === roll.materialId;
 	const out = rollOut(roll, isHeld && connect?.roll === roll ? connect.drawn / 1000 : 0);
 	const isLanding = isHeld && landing === roll.materialId;
 	const pressRef = React.useRef<{ x: number; y: number } | null>(null);
+	const runIds = Object.entries(document.runs).flatMap(([id, run]) => (run.materialId === roll.materialId ? [id] : []));
+	const toBuy = listed != null && listed.quantity > 0 && runIds.length > 0 ? formatQuantity(listed.quantity, listed.unit) : null;
+
+	const hold = (): void => {
+		if (isHeld) {
+			cx.putRollDown();
+			return;
+		}
+		// A roll only draws on a canvas, so holding one from the parts list goes to it
+		if (shell.$view.value?.type !== 'canvas') {
+			const canvasId = cx.project.$document.value.canvases[0]?.id;
+			if (canvasId != null) {
+				shell.showCanvas(canvasId);
+			}
+		}
+		cx.pickUpRoll(roll.materialId);
+	};
+	// With connections drawn in it, the row is about them. With none there's nothing to select, and all it can do is come to hand.
+	const pressRow = (): void => {
+		if (isHeld || runIds.length === 0) {
+			hold();
+		} else {
+			cx.focusItems(runIds.map((id) => ({ kind: 'run' as const, id })));
+		}
+	};
 
 	return (
 		<li>
-			<button
-				aria-label={`Pick up ${roll.name}`}
+			<div
+				aria-label={roll.name}
 				aria-pressed={isHeld}
-				className={cn('text-ui text-ink flex h-[28px] w-full items-center gap-2 rounded-sm px-1.5 text-left', isHeld ? 'bg-accent-tint' : 'hover:bg-hover active:bg-press', isLanding ? 'roll-landing' : null)}
+				className={cn('text-ui text-ink group/roll flex h-[28px] w-full items-center gap-2 rounded-sm px-1.5 text-left', isHeld ? 'bg-accent-tint' : 'hover:bg-hover active:bg-press', isLanding ? 'roll-landing' : null)}
 				data-landing={isLanding}
 				data-material={roll.materialId}
 				data-testid="roll"
 				onClick={(event) => {
 					const press = pressRef.current;
-					if (press != null && Math.hypot(event.clientX - press.x, event.clientY - press.y) >= 4) {
-						return;
+					if (press == null || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 4) {
+						pressRow();
 					}
-					if (isHeld) {
-						cx.putRollDown();
-						return;
+				}}
+				onKeyDown={(event) => {
+					if (event.key === 'Enter' || event.key === ' ') {
+						event.preventDefault();
+						pressRow();
 					}
-					// A roll only draws on a canvas, so holding one from the parts list goes to it
-					if (shell.$view.value?.type !== 'canvas') {
-						const canvasId = cx.project.$document.value.canvases[0]?.id;
-						if (canvasId != null) {
-							shell.showCanvas(canvasId);
-						}
-					}
-					cx.pickUpRoll(roll.materialId);
 				}}
 				onPointerDown={(event) => {
 					pressRef.current = { x: event.clientX, y: event.clientY };
@@ -121,17 +145,34 @@ const ShelfRoll: React.FC<{ roll: TRoll }> = (props) => {
 						shell.drag.begin(event, { type: 'list-part', partId: roll.materialId }, roll.definition);
 					}
 				}}
-				title={roll.name}
-				type="button"
+				role="button"
+				tabIndex={0}
+				title={runIds.length > 0 ? `${roll.name}: select its ${runIds.length === 1 ? 'connection' : `${String(runIds.length)} connections`}` : roll.name}
 			>
-				<span className="shrink-0" data-testid={isLanding ? 'roll-emptied' : undefined}>
+				<button
+					aria-label={`Pick up ${roll.name}`}
+					className="hover:bg-control -m-0.5 shrink-0 rounded-full p-0.5"
+					data-testid={isLanding ? 'roll-emptied' : 'roll-spool'}
+					onClick={(event) => {
+						event.stopPropagation();
+						hold();
+					}}
+					title={isHeld ? 'Put it down (Esc)' : 'Pick it up and draw with it (R)'}
+					type="button"
+				>
 					<RollDisc left={out.left} roll={roll} rollLength={out.rollLength} size={20} />
-				</span>
+				</button>
 				<span className="min-w-0 flex-1 truncate" data-testid="roll-name">{roll.shortName}</span>
-				<span className="mono-tabular text-micro text-ink-2 shrink-0" data-testid="roll-left">
-					{rollLabel(roll, out.left)}
-				</span>
-			</button>
+				{toBuy != null && !isHeld ? (
+					<span className="mono-tabular text-micro text-ink-2 shrink-0" data-testid="roll-buy" title={`To buy: ${toBuy}`}>
+						{toBuy}
+					</span>
+				) : (
+					<span className="mono-tabular text-micro text-ink-2 shrink-0" data-testid="roll-left">
+						{rollLabel(roll, out.left)}
+					</span>
+				)}
+			</div>
 		</li>
 	);
 };

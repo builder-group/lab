@@ -12,7 +12,7 @@ import { shortMaterialName } from './looks';
 import { portLayout } from './ports';
 import { nearestOnRoute, routeLength } from './routes';
 import { pinMarks, pinThings, pointAlong, type TPinMark, type TPinThing } from './pins';
-import { boxOfPlacement, noteForm, noteWords, portRings, pressBox, TINY_PART_PIXELS, type THit, type TScenePlacement } from './scene';
+import { connectionsOnPort, boxOfPlacement, noteForm, noteWords, portRings, pressBox, TINY_PART_PIXELS, type THit, type TScenePlacement } from './scene';
 import { OVERSCAN, type TLabelEntry } from './scene-dom';
 
 /**
@@ -51,6 +51,7 @@ export const LabelsLayer: React.FC = () => {
 			{!isSimulating ? <Pins layout={layout} /> : null}
 			{!isSimulating ? <RunTags sizes={layout.sizes} /> : null}
 			{!isSimulating ? <MaterialChip /> : null}
+			{!isSimulating ? <SelectedPortNames /> : null}
 			<HoverTip layout={layout} />
 			<Refusal />
 		</div>
@@ -526,6 +527,8 @@ const Pin = React.memo<TPinProps>((props) => {
 				}}
 				onPointerEnter={() => {
 					setIsHovered(true);
+					// What the mark covers isn't what a press here would take, so it doesn't stay lit as if it were
+					cx.$hover.set(null);
 				}}
 				onPointerLeave={() => {
 					setIsHovered(false);
@@ -534,7 +537,7 @@ const Pin = React.memo<TPinProps>((props) => {
 			>
 				{isPill ? (
 					<span
-						className={cn('bg-control text-ink shadow-float text-label canvas-pop absolute top-[-1px] flex h-[22px] max-w-72 items-center gap-1.5 rounded-full pr-2 pl-[6px] font-medium', isFlipped ? 'right-0' : 'left-0', spoken?.isOpen === true && 'outline-accent-strong outline-2')}
+						className={cn('bg-control text-ink shadow-float text-label canvas-pop absolute top-[-1px] flex h-[22px] max-w-72 items-center gap-1.5 rounded-full pr-2 pl-[6px] font-medium', isFlipped ? 'right-0' : 'left-0', spoken?.isOpen === true && 'outline-accent-strong pointer-events-none outline-2')}
 						data-testid="check-pin-words"
 						ref={pillRef}
 					>
@@ -855,6 +858,69 @@ const MaterialChip: React.FC = () => {
 	);
 };
 
+// MARK: - Port names
+
+/** Further out there's no room for the names of a part's ports */
+const PORT_NAMES_FROM_ZOOM = 0.2;
+const PORT_NAME_GAP = 4;
+const PORT_NAME_ROW = 13;
+
+/**
+ * What's selected says its ports by name, so which one is which doesn't take a hover or a guess. They stand on the outward side
+ * of each ring, in a second row where they'd run into each other. A sign is on the ring already.
+ */
+const SelectedPortNames: React.FC = () => {
+	const cx = useCanvasCx();
+	const selection = useFeatureState(cx.$selection);
+	const scene = useFeatureState(cx.$scene);
+	const zoom = useFeatureState(cx.$zoom);
+	const gesture = useFeatureState(cx.$gesture);
+	const hover = useFeatureState(cx.$hover);
+	const [only] = selection;
+	const item = only?.kind === 'placement' && selection.length === 1 ? scene?.placementById.get(only.id) : null;
+	if (item == null || scene == null || gesture != null || zoom < PORT_NAMES_FROM_ZOOM) {
+		return null;
+	}
+	const ends: Record<string, number[]> = { top: [], bottom: [], left: [], right: [] };
+	const names = portRings(scene, item)
+		.map((ring) => ({ ring, name: item.ports.get(ring.ref.portId)?.port.name ?? '' }))
+		.filter(({ name }) => !/^[+\-−]$/.test(name) && name !== '')
+		.sort((a, b) => (a.ring.side === 'left' || a.ring.side === 'right' ? a.ring.y - b.ring.y : a.ring.x - b.ring.x));
+
+	return (
+		<>
+			{names.map(({ ring, name }) => {
+				if (hover?.kind === 'port' && hover.placementId === ring.ref.placementId && hover.portId === ring.ref.portId) {
+					return null;
+				}
+				const width = measureText(name, 'size') + 6;
+				const x = ring.x * zoom;
+				const y = ring.y * zoom;
+				const isAcross = ring.side === 'top' || ring.side === 'bottom';
+				const along = isAcross ? x : y;
+				const size = isAcross ? width : PORT_NAME_ROW;
+				const lanes = ends[ring.side] ?? [];
+				// The first row it fits in along this side
+				let lane = lanes.findIndex((end) => along - size / 2 >= end + PORT_NAME_GAP);
+				lane = lane < 0 ? lanes.length : lane;
+				lanes[lane] = along + size / 2;
+				const out = 8 + lane * (isAcross ? PORT_NAME_ROW : width);
+				const placement = {
+					top: `translate(${String(x)}px, ${String(y - out)}px) translate(-50%, -100%)`,
+					bottom: `translate(${String(x)}px, ${String(y + out)}px) translateX(-50%)`,
+					left: `translate(${String(x - out)}px, ${String(y)}px) translate(-100%, -50%)`,
+					right: `translate(${String(x + out)}px, ${String(y)}px) translateY(-50%)`
+				}[ring.side];
+				return (
+					<div className="text-micro text-ink-2 bg-canvas/85 pointer-events-none absolute top-0 left-0 rounded-xs px-0.5 whitespace-nowrap" data-testid="port-name" key={ring.ref.portId} style={{ transform: placement }}>
+						{name}
+					</div>
+				);
+			})}
+		</>
+	);
+};
+
 // MARK: - Hover tip
 
 /** How much a part's name needs above it, so a port's tip above the part leaves it readable */
@@ -885,6 +951,7 @@ const HoverTip: React.FC<{ layout: TBoardLayout }> = (props) => {
 		}
 		const box = boxOfPlacement(scene, item);
 		const kind = scene.kinds.get(shapePort.port.kind)?.name ?? shapePort.port.kind;
+		const onPort = connectionsOnPort(scene, { placementId: hover.placementId, portId: hover.portId });
 		const x = ring.x * zoom;
 		const y = ring.y * zoom;
 		const placement = {
@@ -897,6 +964,7 @@ const HoverTip: React.FC<{ layout: TBoardLayout }> = (props) => {
 			<TipInCanvas className="flex gap-1.5" placement={placement}>
 				<span>{shapePort.port.name}</span>
 				{kind !== shapePort.port.name ? <span className="opacity-70">{kind}</span> : null}
+				{onPort > 0 ? <span className="opacity-70" data-testid="port-tip-count">{onPort === 1 ? '1 connection' : `${String(onPort)} connections`}, takes more</span> : null}
 			</TipInCanvas>
 		);
 	}

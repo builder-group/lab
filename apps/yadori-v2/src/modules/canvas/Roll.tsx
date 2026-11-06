@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { useCanvasCx } from './CanvasProvider';
 import { formatMetres, rollLeftText, rollOut, type TRoll } from './rolls';
+import { connectionsOnPort } from './scene';
 
 /**
  * A roll as a physical thing: a flanged spool with cable wound on it. The wound part thins as it empties, a mark on the hub
@@ -78,6 +79,8 @@ export const RollCursor: React.FC = () => {
 		const spin = REDUCED_MOTION.matches ? 0 : (connect.drawn / 200) * 360;
 		// Drawn with nothing in hand, what comes along is the undecided spool, smaller, as nothing is being used up
 		const spool = connect.roll ?? rolls.find((one) => one.materialId == null);
+		// A port takes several, and a port already in use doesn't look any different to land on
+		const alreadyOn = connect.target != null && cx.scene != null ? connectionsOnPort(cx.scene, connect.target) : 0;
 		return (
 			<div className="pointer-events-none absolute top-0 left-0" style={{ transform: `translate(${cursor.x + 16}px, ${cursor.y + 14}px)` }}>
 				<div className="flex items-center gap-1.5">
@@ -87,6 +90,7 @@ export const RollCursor: React.FC = () => {
 							<span className="font-semibold">~{formatMetres(drawnMetres)}</span>
 							{out?.left != null && connect.roll != null ? <span className="text-ink-2">{rollLeftText(connect.roll, out.left)} left</span> : null}
 							{out?.isTooLong === true ? <span className="text-warning">longer than any roll</span> : null}
+							{alreadyOn > 0 ? <span className="text-ink-2" data-testid="port-joins">joins {alreadyOn === 1 ? 'the one' : `the ${String(alreadyOn)}`} on this port</span> : null}
 						</div>
 					) : null}
 				</div>

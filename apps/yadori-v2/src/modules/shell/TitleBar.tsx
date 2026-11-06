@@ -14,7 +14,6 @@ import { UNFOLD, type TUnfold } from './unfolding';
 export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 	const { isSidebarOpen } = props;
 	const shell = useShellCx();
-	const unfolded = useFeatureState(shell.$unfolded);
 	const panel = useFeatureState(shell.$rightPanel);
 	const isOnPartsList = useFeatureState(shell.$view)?.type === 'parts-list';
 
@@ -25,7 +24,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 			data-testid="title-bar"
 			style={{ height: 'var(--size-title-bar)', paddingLeft: isSidebarOpen ? 8 : host.kind === 'tauri' ? 80 : 8 }}
 		>
-			{!isSidebarOpen && unfolded > UNFOLD.empty ? (
+			{!isSidebarOpen ? (
 				<button
 					aria-label="Show sidebar"
 					className="text-ink-2 hover:bg-hover active:bg-press mr-1 grid size-6 place-items-center rounded-sm"

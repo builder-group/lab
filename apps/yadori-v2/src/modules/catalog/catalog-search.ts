@@ -17,7 +17,12 @@ interface TSearchText {
 	isWords: ReadonlySet<string>;
 	/** The kind of thing it joins, so a search can bring the most common kind up first */
 	family: string | null;
+	/** Every whole word it goes by: its name, brand, model and what it is */
+	allWords: ReadonlySet<string>;
 }
+
+/** What a name is cut at into the words it goes by. `12.8V/100Ah` is two words, and a decimal point stays in its number. */
+const WORD_BREAK = /[^\p{L}\p{N}.]+/u;
 
 const searchTexts = new WeakMap<TCore.PartDefinition, TSearchText>();
 
@@ -70,12 +75,17 @@ function searchTextOf(entry: TCatalogEntry): TSearchText {
 	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part), ...searchWordsOf(pack, part)].filter((item) => item != null).join(' ').toLowerCase();
 	const isWords = new Set([part.category != null ? categoryLabel(part.category).toLowerCase() : '', ...searchWordsOf(pack, part).map((word) => word.toLowerCase())].flatMap((phrase) => [phrase, ...phrase.split(/\s+/)]).filter((word) => word !== ''));
 	const family = part.material != null ? null : (part.ports?.[0]?.kind ?? null);
-	const found = { text, name, nameWords: new Set(name.split(/\s+/)), isWords, family };
+	const allWords = new Set([...`${name} ${part.brand ?? ''} ${part.model ?? ''}`.toLowerCase().split(WORD_BREAK), ...isWords].filter((word) => word !== ''));
+	const found = { text, name, nameWords: new Set(name.split(/\s+/)), isWords, family, allWords };
 	searchTexts.set(part, found);
 	return found;
 }
 
-/** Best first: a name that is the search, then what the search says it is by its category, then names that hold each word whole, then parts of words, then anything else that holds it. Among equals what's most common among the results comes first, then a part of no named brand comes first, as it claims the least. */
+/**
+ * Best first: a name that is the search, then what the search says it is and its name says too, then what it says it is by its
+ * category, then names that hold each word whole, then parts of words, then anything else that holds it. Among equals what's most
+ * common among the results comes first, then a part of no named brand comes first, as it claims the least.
+ */
 export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry[] {
 	const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
 	const entries = catalogParts(packs);
@@ -96,13 +106,29 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 		const isWhole = words.every((word) => nameWords.has(word));
 		const isTheName = entry.part.name.toLowerCase() === words.join(' ');
 		const isWhatItIs = words.every((word) => isWords.has(word));
-		scored.push({ entry, score: isTheName ? -2 : isWhatItIs ? -1 : (isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2) + (isWhole ? 0 : 3), family });
+		scored.push({ entry, score: isTheName ? -3 : isWhatItIs ? (isWhole ? -2 : -1) : (isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2) + (isWhole ? 0 : 3), family });
 		if (family != null) {
 			familySizes.set(family, (familySizes.get(family) ?? 0) + 1);
 		}
 	}
 	const familySize = (one: { family: string | null }): number => (one.family != null ? (familySizes.get(one.family) ?? 0) : 0);
 	return scored.sort((a, b) => a.score - b.score || familySize(b) - familySize(a) || Number(a.entry.part.brand != null) - Number(b.entry.part.brand != null) || compareNames(a.entry.part.name, b.entry.part.name)).map(({ entry }) => entry);
+}
+
+/** How much of a word still being typed has to be there before it counts as the word */
+const LEAST_TYPED = 3;
+
+/**
+ * Whether a part really is what was searched for, so Enter can take it unseen. Every word has to be one the part goes by, whole,
+ * or the start of one for the word still being typed. Letters that merely occur somewhere in its text aren't enough.
+ */
+export function isStrongMatch(entry: TCatalogEntry, query: string): boolean {
+	const words = query.toLowerCase().split(WORD_BREAK).filter((word) => word !== '');
+	if (words.length === 0) {
+		return false;
+	}
+	const { allWords } = searchTextOf(entry);
+	return words.every((word, index) => allWords.has(word) || (index === words.length - 1 && word.length >= LEAST_TYPED && [...allWords].some((one) => one.startsWith(word))));
 }
 
 /** Numbers in order, so a 40 A fuse comes before a 150 A one */

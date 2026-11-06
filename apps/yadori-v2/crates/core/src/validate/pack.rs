@@ -106,6 +106,7 @@ fn build_pack_in(files: &PackFiles, home: PartHome) -> Result<Pack, Vec<Validati
         search_words: port_kinds.search_words,
         passive_behaviours: port_kinds.passive_behaviours,
         catalog_groups: port_kinds.catalog_groups,
+        flow_order: port_kinds.flow_order,
         catalog_notes: port_kinds.catalog_notes,
         own_part_starts: port_kinds.own_part_starts,
         parts: parts.into_iter().map(|(_, part)| part).collect(),

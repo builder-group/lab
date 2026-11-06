@@ -4,7 +4,7 @@ import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
 import { materialSize } from '@/modules/catalog/catalog-search';
 import { connectionName, jointName, placementName, portName } from '@/modules/parts/part-names';
-import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
+import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartNote, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
 import { rollLeftText, rollStanding } from '@/modules/canvas/rolls';
 import { RollBars } from '@/modules/parts/RollPlan';
 import { originOf, ownPartStarts, pinnedDefinition, useProjectCx } from '@/modules/project';
@@ -356,6 +356,7 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 				/>
 			</div>
 			<ThingFindings findings={findings} />
+			<PartNote definition={definition} packId={part.origin?.packId ?? null} />
 			<NothingToConnect partId={placement.partId} definition={definition} />
 			<StatedFacts partId={placement.partId} definition={definition} />
 			{suggestions.map((suggestion) => (

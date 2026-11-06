@@ -2,6 +2,8 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { partLook, type TCore } from '@/environment/core';
 import { cn } from '@/lib';
+import { noteFor } from '@/modules/canvas/add-parts';
+import { catalogGroupOf } from '@/modules/catalog/catalog-search';
 import { factLabel, factText, factWordings, isFactHidden, isFactUnknown, type TFactWordings } from '@/modules/inspector/fact-wording';
 import { formatMoney, formatNumber, formatSize, formatUnit, humanise, parseSizeInput } from '@/modules/inspector/format';
 import { CopyButton, FactRow, MenuList, OutLink, PanelSection, Popover, TextButton, TextField } from '@/modules/inspector/kit';
@@ -194,6 +196,24 @@ interface TInlineValueProps {
 }
 
 /** Status, quantity, price and what was paid: the part's line on the list, as it shows in the table */
+/** The pack's one quiet line of what's typical for this sort of thing, such as how to go about a fuse's rating, wherever one is being looked at */
+export const PartNote: React.FC<{ definition: TCore.PartDefinition; packId: string | null }> = (props) => {
+	const { definition, packId } = props;
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const pack = packs.find((one) => one.manifest.id === packId);
+	const note = pack != null ? noteFor({ pack, part: definition }, catalogGroupOf(definition)?.name ?? null) : null;
+	if (note == null) {
+		return null;
+	}
+
+	return (
+		<p className="text-ui text-ink-2 px-4 pb-2" data-testid="part-note">
+			{note}
+		</p>
+	);
+};
+
 export const PartPurchase: React.FC<{ partId: string }> = (props) => {
 	const { partId } = props;
 	const { partsList } = usePanels();
@@ -212,7 +232,7 @@ export const PartPurchase: React.FC<{ partId: string }> = (props) => {
 	return (
 		<div data-testid="part-purchase">
 			<div className="flex min-h-[24px] items-center justify-between">
-				<span className="text-ui text-ink-2">Status</span>
+				<span className="text-ui text-ink-2">Buying</span>
 				<StatusControl
 					partId={partId}
 					status={row.status}

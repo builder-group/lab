@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TCore } from '@/environment/core';
-import { catalogItems, catalogSections, keySpec, searchCatalog } from './catalog-search';
+import { catalogItems, catalogSections, isStrongMatch, keySpec, searchCatalog } from './catalog-search';
 
 function part(id: string, name: string, overrides: Partial<TCore.PartDefinition> = {}): TCore.PartDefinition {
 	return { id, name, brand: null, model: null, category: null, unit: 'piece', body: null, art: null, image: null, referenceImage: null, material: null, price: null, ...overrides };
@@ -31,6 +31,43 @@ describe('searchCatalog function', () => {
 		const start = performance.now();
 		expect(searchCatalog(many, 'number 499').length).toBeGreaterThan(0);
 		expect(performance.now() - start).toBeLessThan(100);
+	});
+});
+
+describe('searching by what a thing is and what it is called', () => {
+	const switches = pack('a', [part('iso', 'DC isolator 250 A', { category: 'switch' }), part('master', 'Master switch 300 A', { category: 'switch' })]);
+	switches.searchWords = { switch: ['master switch', 'isolator'], 'lfp-cell': ['lifepo4'] };
+
+	it('should put the part its name says first, ahead of others its category also answers to', () => {
+		expect(searchCatalog([switches], 'master switch').map((entry) => entry.part.id)).toEqual(['master', 'iso']);
+	});
+
+	it('should take a chemistry from what a part says of itself, not from its category', () => {
+		const one = pack('b', [part('efb', 'EFB starter battery 90 Ah', { category: 'battery' }), part('lfp-cell', 'Liontron LX 150 Ah', { category: 'battery' })]);
+		one.searchWords = { battery: ['house battery'], 'lfp-cell': ['lifepo4'] };
+		expect(searchCatalog([one], 'lifepo4').map((entry) => entry.part.id)).toEqual(['lfp-cell']);
+	});
+});
+
+describe('isStrongMatch function', () => {
+	const entry = (name: string, overrides: Partial<TCore.PartDefinition> = {}) => {
+		const definition = part('1', name, overrides);
+		return { pack: pack('a', [definition]), part: definition };
+	};
+
+	it('should hold for words a part goes by, and for the start of the word being typed', () => {
+		expect(isStrongMatch(entry('Master switch 300 A'), 'master switch')).toBe(true);
+		expect(isStrongMatch(entry('Master switch 300 A'), 'master swi')).toBe(true);
+		expect(isStrongMatch(entry('ATO blade fuse 5 A'), 'ato 5a')).toBe(true);
+		expect(isStrongMatch(entry('Compressor fridge', { category: 'fridge' }), 'fridge')).toBe(true);
+		expect(isStrongMatch(entry('Phoenix 12/500', { brand: 'Victron' }), 'victron')).toBe(true);
+	});
+
+	it('should not hold for letters that only occur inside a word, or for one letter or two', () => {
+		expect(isStrongMatch(entry('Inverter'), 'vert')).toBe(false);
+		expect(isStrongMatch(entry('Master switch 300 A'), 'ma')).toBe(false);
+		expect(isStrongMatch(entry('Master switch 300 A'), 'mast swi')).toBe(false);
+		expect(isStrongMatch(entry('Master switch 300 A'), '   ')).toBe(false);
 	});
 });
 

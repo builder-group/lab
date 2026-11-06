@@ -32,6 +32,6 @@
 		"title": "A battery that needs a BMS has none",
 		"explanation": "{device} reaches what it feeds with no {required} on the way.",
 		"notVerified": "Not verified for {count}: {reason}.",
-		"toDo": "Add the BMS the battery's maker asks for, wired so it can switch off its loads and chargers."
+		"toDo": "Add the BMS the battery's maker asks for, and wire it between the battery and everything else: the battery's + to its Battery + port, its Load + port on to the loads and chargers, so it can switch them off."
 	}
 }

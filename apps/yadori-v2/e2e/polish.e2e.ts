@@ -509,9 +509,7 @@ test.describe('what someone used to Figma expects', () => {
 		await page.keyboard.press('Meta+k');
 		await input.fill('kissmann');
 		await page.getByTestId('command-palette-item').filter({ hasText: 'Kissmann' }).first().click();
-		// The same flow as the add panel: it's on the pointer, and goes down with a press or Enter
-		await expect(page.getByTestId('drop-ghost')).toBeVisible();
-		await page.keyboard.press('Enter');
+		// The same flow as the add panel: it's on the canvas at once, selected, with nothing in hand
 		await expect(page.getByTestId('drop-ghost')).toHaveCount(0);
 		await expect.poll(() => page.evaluate(() => Object.values(window.__yadori.document().parts).some((part) => part.definition.name.includes('Kissmann')))).toBe(true);
 	});

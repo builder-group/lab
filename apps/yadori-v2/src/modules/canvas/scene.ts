@@ -590,6 +590,12 @@ function runEndsOn(run: TSceneRun, placementId: string): boolean {
 	return run.run.conductors.some((one) => one.a.placementId === placementId || one.b.placementId === placementId);
 }
 
+/** How many connections and joints already end on a port. A port takes several. */
+export function connectionsOnPort(scene: TScene, ref: TCore.PortRef): number {
+	const isThere = (end: TCore.PortRef): boolean => end.placementId === ref.placementId && end.portId === ref.portId;
+	return scene.runs.filter((item) => item.run.conductors.some((one) => isThere(one.a) || isThere(one.b))).length + scene.joints.filter(({ joint }) => isThere(joint.a) || isThere(joint.b)).length;
+}
+
 /** `skipEndsOn` leaves out connections ending on that part: on its body they mustn't take a press from it */
 export function hitRun(scene: TScene, world: TPoint, reachPixels = RUN_HIT_PIXELS, skipEndsOn: string | null = null): Extract<THit, { kind: 'run' }> | null {
 	const reach = reachPixels / scene.zoom;

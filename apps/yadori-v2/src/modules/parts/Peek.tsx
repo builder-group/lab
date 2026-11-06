@@ -7,7 +7,7 @@ import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { useProjectCx } from '@/modules/project';
 import { useShellCx } from '@/modules/shell';
 import { connectionName, placementName, portName } from './part-names';
-import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from './PartDetails';
+import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartNote, PartPurchase, PortsList, SizeUnknown } from './PartDetails';
 import { usualCurrency } from './parts-model';
 
 /** A part's details beside the table, which stays usable: everything rare that the rows leave out */
@@ -45,6 +45,7 @@ export const Peek: React.FC<{ panel: { kind: 'peek'; partId: string } }> = (prop
 					height={136}
 				/>
 			</div>
+			<PartNote definition={definition} packId={part.origin?.packId ?? null} />
 			<PanelSection>
 				<PartPurchase partId={panel.partId} />
 				<div className="mt-2">

@@ -225,5 +225,13 @@
 				"fitting"
 			]
 		}
+	],
+	"flowOrder": [
+		"gas",
+		"tank",
+		"fitting",
+		"pump",
+		"heater",
+		"boiler"
 	]
 }
