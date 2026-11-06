@@ -43,6 +43,16 @@ pub struct Analysis {
     pub not_covered: Vec<NotCovered>,
     /// What isn't connected yet. A person may still be drawing it, so this is no fault and no question, only what's so.
     pub not_connected: Vec<NotConnected>,
+    /// What the fixes' `part.add` commands bring, by part ID. A definition is large and many fixes bring the same one, so it's here once.
+    pub fix_parts: BTreeMap<String, FixPart>,
+}
+
+/// A part a fix puts on the parts list
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct FixPart {
+    pub definition: crate::part::PartDefinition,
+    pub origin: crate::project::PartOrigin,
 }
 
 /// A placed part with ports nothing is on yet
@@ -476,6 +486,8 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     // Within a severity, where to start comes before what follows from it
     findings.sort_by(|a, b| a.severity.cmp(&b.severity).then_with(|| a.consequence_of.is_some().cmp(&b.consequence_of.is_some())).then_with(|| a.instance_key.cmp(&b.instance_key)));
 
+    let fix_parts = remedies::fix_parts(&cx, findings.iter().flat_map(|finding| finding.fix.iter().chain(&finding.choices)).chain(output.suggestions.iter().filter_map(|suggestion| suggestion.fix.as_ref())));
+
     return Analysis {
         looks: project.parts.iter().map(|(id, part)| (id.clone(), part.definition.look())).collect(),
         findings,
@@ -485,6 +497,7 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
         budget,
         not_covered,
         not_connected,
+        fix_parts,
     };
 }
 

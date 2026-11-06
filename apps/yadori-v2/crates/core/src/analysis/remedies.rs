@@ -1,7 +1,6 @@
 //! Fixes as ordinary edit commands, for any domain: what can go into a connection, and what can take a placed part's place.
 //! Which part a finding wants and where comes from the analysis modules. Which parts exist comes from the packs.
 
-use super::electrical::checks::to_command_value;
 use super::{AnalysisContext, CommandValue, Fix, FixCommand};
 use crate::fact::{text_of, FactValue};
 use crate::ids::{PartId, PlacementId, RunId};
@@ -38,23 +37,38 @@ pub fn text_value(value: &str) -> Option<CommandValue> {
     return Some(CommandValue::Text(value.to_string()));
 }
 
+/// Puts a catalog part on the parts list. Its definition is in `Analysis.fix_parts`, once however many fixes bring it, and the
+/// core's wrapper in the app hands it to each of them.
+pub fn part_add_command(id: &str) -> FixCommand {
+    return FixCommand { name: "part.add".to_string(), input: BTreeMap::from([("id".to_string(), text_value(id))]) };
+}
+
 /// The commands that put a catalog part on the parts list, and the ID it has there
 fn listed(candidate: &Candidate) -> Option<(String, Vec<FixCommand>)> {
     if let Some(id) = candidate.listed_id {
         return Some((id.as_str().to_string(), Vec::new()));
     }
-    let pack = candidate.pack?;
-    let definition = crate::part::pin_definition(candidate.definition, pack);
     let id = candidate.definition.id.as_str().to_string();
-    let add = FixCommand {
-        name: "part.add".to_string(),
-        input: BTreeMap::from([
-            ("id".to_string(), text_value(&id)),
-            ("definition".to_string(), to_command_value(&serde_json::to_value(&definition).ok()?)),
-            ("origin".to_string(), to_command_value(&serde_json::json!({ "packId": pack.manifest.id.as_str(), "version": pack.manifest.version }))),
-        ]),
-    };
+    let add = part_add_command(&id);
     return Some((id, vec![add]));
+}
+
+/// What the `part.add` commands in these fixes bring, each pinned once
+pub fn fix_parts<'f>(cx: &AnalysisContext, fixes: impl Iterator<Item = &'f Fix>) -> BTreeMap<String, super::FixPart> {
+    let mut parts = BTreeMap::new();
+    for command in fixes.flat_map(|fix| &fix.commands).filter(|command| command.name == "part.add") {
+        let Some(Some(CommandValue::Text(id))) = command.input.get("id") else {
+            continue;
+        };
+        if parts.contains_key(id) {
+            continue;
+        }
+        let found = cx.catalog.packs().iter().find_map(|pack| pack.parts.iter().find(|part| part.id.as_str() == id).map(|part| (pack, part)));
+        if let Some((pack, part)) = found {
+            parts.insert(id.clone(), super::FixPart { definition: crate::part::pin_definition(part, pack), origin: crate::project::PartOrigin { pack_id: pack.manifest.id.clone(), version: pack.manifest.version.clone() } });
+        }
+    }
+    return parts;
 }
 
 fn port_text<'p>(port: &'p Port, name: &str) -> Option<&'p str> {

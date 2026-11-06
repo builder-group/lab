@@ -172,7 +172,8 @@ pub fn mark_consequences(cx: &AnalysisContext, findings: &mut [crate::analysis::
         return;
     };
     let model = &state.model;
-    let type_of = |rule_id: &crate::ids::RuleId| cx.catalog.rules().find(|rule| &rule.id == rule_id).map(|rule| rule.check_type.as_str());
+    let rules: BTreeMap<&crate::ids::RuleId, &Rule> = cx.catalog.rules().map(|rule| (&rule.id, rule)).collect();
+    let type_of = |rule_id: &crate::ids::RuleId| rules.get(rule_id).map(|rule| rule.check_type.as_str());
     let networks_of = |finding: &crate::analysis::Finding| -> std::collections::BTreeSet<usize> {
         let mut networks = std::collections::BTreeSet::new();
         for device in model.devices.iter().filter(|device| finding.placement_ids.contains(device.placement_id)) {
@@ -306,7 +307,7 @@ fn report_unrecognised_banks(model: &Model, findings: &mut Vec<Finding>) {
             "electrical.bank-not-recognised",
             Severity::NotVerified,
             "A battery bank's layout was not recognised".to_string(),
-            format!("{} aren't wired as plain series and parallel strings, or their polarity isn't marked, so the bank's checks are not verified.", names.join(", ")),
+            format!("{} aren't wired as plain series and parallel strings, or their polarity isn't marked, so what rests on the whole bank is not verified. What follows the cables out from their terminals is still checked.", names.join(", ")),
         );
         finding.placement_ids = batteries.iter().map(|&index| model.devices[index].placement_id.clone()).collect();
         findings.push(finding);

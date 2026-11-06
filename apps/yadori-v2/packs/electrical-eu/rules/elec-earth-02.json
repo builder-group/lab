@@ -16,7 +16,7 @@
 	},
 	"wording": {
 		"title": "The DC ground is thinner than the fuse",
-		"explanation": "{run} is {area} mm², which carries {capacity} A, and the bank's largest fuse is {rating} A.",
+		"explanation": "{run} is {area} mm², which carries {capacity} A, and the bank's fuses let through {rating} A.",
 		"notVerified": "Not verified for {count}: {reason}.",
 		"toDo": "Use a thicker cable for the ground, at least as large as the fuse asks for."
 	}

@@ -454,8 +454,9 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: St
 
 /// What a generic `required-between` finding asks for, put on the way from what it starts at to what it reaches
 pub fn attach_remedies(cx: &AnalysisContext, findings: &mut [Finding]) {
+    let rules: BTreeMap<&crate::ids::RuleId, &Rule> = cx.catalog.rules().filter(|rule| rule.check_type == REQUIRED_BETWEEN).map(|rule| (&rule.id, rule)).collect();
     for finding in findings.iter_mut().filter(|finding| finding.severity != Severity::NotVerified) {
-        let Some(rule) = cx.catalog.rules().find(|rule| rule.id == finding.rule_id && rule.check_type == REQUIRED_BETWEEN) else {
+        let Some(&rule) = rules.get(&finding.rule_id) else {
             continue;
         };
         let ([end, source], Some(kind)) = (finding.placement_ids.as_slice(), rule.params.get("portKind").and_then(|value| value.as_text())) else {

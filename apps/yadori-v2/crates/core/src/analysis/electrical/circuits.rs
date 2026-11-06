@@ -1,7 +1,7 @@
 //! From the network to circuits: what each cable carries at design current, what protects it, which device it serves and
 //! what it should be. Reads the part facts listed in `docs/checks.md`.
 
-use super::model::{terminals, terminals_as_wired, terminals_of_system, Device, DeviceKind, Model, Polarity};
+use super::model::{terminals, terminals_as_wired, terminals_of_system, voltage_class, Device, DeviceKind, Model, Polarity};
 use super::sizing::{size_circuit, Assumption, CableInput, CircuitClass, CircuitInput, CircuitSizing, Conditions, DeviceCableRow, DeviceLimits, Installation, PvInput, SizingData, SizingStatus};
 use super::solver::{design_currents, DesignCurrents, DeviceCurrents, Element};
 use crate::fact::{flag_of, known, number_of, text_of, value_of, FactValue};
@@ -33,6 +33,8 @@ pub struct Circuit {
     pub parallel: u32,
     /// The upstream devices protecting this cable. Several when branches come together.
     pub protection: Vec<usize>,
+    /// The next fuse or breaker that everything leaving this cable goes through, with nothing branching off first
+    pub fuse_ahead: Option<FuseAhead>,
     pub is_unprotected: bool,
     /// The one device this cable serves, with the port it reaches
     pub device: Option<(usize, usize)>,
@@ -56,6 +58,13 @@ pub struct Circuit {
     pub area: Option<f64>,
     pub is_length_confirmed: bool,
     pub max_temperature: Option<f64>,
+}
+
+/// A fuse further along a cable's own line, and how far from the cable's start it sits, when every length on the way is confirmed
+#[derive(Debug, Clone, Copy)]
+pub struct FuseAhead {
+    pub device: usize,
+    pub metres: Option<f64>,
 }
 
 /// A design current that can only be higher, with what's assumed about the known part at its kindest
@@ -130,15 +139,6 @@ pub fn build_graph(model: &Model, design: &DesignCurrents) -> Graph {
 
 fn low_ratio(data: &SizingData) -> f64 {
     return data.setting("lowVoltageRatio");
-}
-
-fn voltage_class(voltage: f64) -> f64 {
-    for class in [12.0, 24.0, 48.0] {
-        if (voltage - class).abs() <= class * 0.25 {
-            return class;
-        }
-    }
-    return voltage;
 }
 
 /// What each device draws or feeds at design current, following the method's table per kind of circuit
@@ -387,6 +387,50 @@ fn downstream_protection(model: &Model, design: &DesignCurrents, graph: &Graph, 
     return found.into_iter().collect();
 }
 
+/// Follows a cable onward from one end to the first fuse or breaker, as long as there's one way on. A device on the way or a
+/// second way on is a branch, so the cable can carry more than that fuse does. What only feeds into the line isn't a way on.
+fn fuse_ahead(model: &Model, design: &DesignCurrents, graph: &Graph, devices_at: &BTreeSet<usize>, flow: Option<&[f64]>, position: usize, start: usize, own_length: Option<f64>) -> Option<FuseAhead> {
+    let mut node = start;
+    let mut metres = own_length;
+    let mut seen: BTreeSet<usize> = BTreeSet::from([position]);
+    loop {
+        if devices_at.contains(&node) {
+            return None;
+        }
+        let onward: Vec<usize> = graph.adjacency[node]
+            .iter()
+            .copied()
+            .filter(|step| !seen.contains(step))
+            .filter(|&step| {
+                let branch = &design.network.branches[step];
+                return !flow.is_some_and(|flow| if branch.a == node { flow[step] < -NEGLIGIBLE } else { flow[step] > NEGLIGIBLE });
+            })
+            .collect();
+        let other_end = |step: usize| {
+            let branch = &design.network.branches[step];
+            return if branch.a == node { branch.b } else { branch.a };
+        };
+        // Cables side by side between the same two nodes are one way on
+        let next = other_end(*onward.first()?);
+        if onward.iter().any(|&step| other_end(step) != next) {
+            return None;
+        }
+        for &step in &onward {
+            seen.insert(step);
+            match design.network.branches[step].element {
+                Element::Bridge(bridge) => {
+                    let device = model.bridges[bridge].device;
+                    if model.devices[device].kind.is_protective() {
+                        return Some(FuseAhead { device, metres });
+                    }
+                }
+                Element::Wire(wire) => metres = metres.zip(model.wires[wire].length).map(|(so_far, more)| so_far + more),
+            }
+        }
+        node = next;
+    }
+}
+
 /// The fuses or breakers nearest a node along the wiring, whichever way current would flow. Stops at each one it meets.
 /// Fuses straight along a return cable from either end, with nothing branching off before them
 fn series_fuses_on_return(model: &Model, design: &DesignCurrents, graph: &Graph, wire: usize, position: usize) -> Vec<usize> {
@@ -486,6 +530,11 @@ fn current_at_port(model: &Model, device: &Device, port: usize, entry: &DeviceCu
         (DeviceKind::Converter | DeviceKind::Mppt, Some("output")) => (entry.charge, entry.charge),
         (DeviceKind::Converter, Some("input")) => (entry.ib, entry.ivd),
         (DeviceKind::Mppt, Some("input")) => (None, None),
+        // A side of its own, such as a small output to a starter battery, says what it gives on its port and nowhere else
+        (DeviceKind::InverterCharger | DeviceKind::Converter | DeviceKind::Mppt, _) if !is_battery_side(model, device, port) => {
+            let amps = known::<Amps>(model.ports[port].facts, "outputCurrent");
+            (amps, amps)
+        }
         _ => (entry.ib.or(entry.charge), entry.ivd.or(entry.charge)),
     };
 }
@@ -538,14 +587,14 @@ fn returning_devices(design: &DesignCurrents, graph: &Graph, currents: &[f64], s
 
 /// A fuse, a cable table or a lowest voltage stated on a behaviour describes the side of the part that faces the battery. On
 /// any other side, such as a controller's solar input or an inverter's mains side, only what's stated on the port counts.
-fn is_battery_side(model: &Model, device: &Device, port: usize) -> bool {
+pub fn is_battery_side(model: &Model, device: &Device, port: usize) -> bool {
     let side = model.ports[port].side;
     let has_dc_port = device.ports.iter().any(|&other| matches!(model.ports[other].polarity, Some(Polarity::Positive | Polarity::Negative)));
     return match device.kind {
         DeviceKind::Load if has_dc_port && model.ports[port].polarity.is_some_and(Polarity::is_ac) => false,
-        DeviceKind::InverterCharger => side != Some("ac-input") && side != Some("ac-output"),
-        DeviceKind::Mppt => side != Some("input"),
-        DeviceKind::Converter => side != Some("output"),
+        DeviceKind::InverterCharger => matches!(side, None | Some("dc")),
+        DeviceKind::Mppt => matches!(side, None | Some("output")),
+        DeviceKind::Converter => matches!(side, None | Some("input")),
         _ => true,
     };
 }
@@ -817,6 +866,8 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         *pair_count.entry((a.min(b), a.max(b))).or_insert(0) += 1;
     }
 
+    let devices_at: BTreeSet<usize> = model.ports.iter().enumerate().filter(|(_, port)| port.device.is_some_and(|device| !model.devices[device].kind.is_pass_through())).map(|(index, _)| model.hard[index]).collect();
+
     let mut circuits = Vec::new();
     for (run_id, wires) in wires_by_run {
         let mut ib = 0.0_f64;
@@ -984,6 +1035,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
                 return CircuitClass::Pv;
             }
             return match device.map(|(index, _)| model.devices[index].kind) {
+                Some(DeviceKind::InverterCharger) if device.is_some_and(|(index, port)| !is_battery_side(model, &model.devices[index], port)) => CircuitClass::Charge,
                 Some(DeviceKind::InverterCharger) => CircuitClass::Main,
                 Some(DeviceKind::Converter) if port_side == Some("input") => CircuitClass::DcdcInput,
                 Some(DeviceKind::Converter | DeviceKind::Mppt | DeviceKind::Alternator) => CircuitClass::Charge,
@@ -1025,7 +1077,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         }
 
         let device_limit = device.map(|(index, port)| device_limits(model, &model.devices[index], port)).unwrap_or_default();
-        let i_peak = device.and_then(|(index, _)| design_peak(model, data, index));
+        let i_peak = device.filter(|(index, port)| is_battery_side(model, &model.devices[*index], *port)).and_then(|(index, _)| design_peak(model, data, index));
         let family = protection.first().and_then(|&fuse| model.devices[fuse].text("family")).map(str::to_string);
         let is_shore = wires.iter().any(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind == DeviceKind::ShoreInlet)));
         let shore_rating = wires.iter().find_map(|&wire| {
@@ -1042,7 +1094,16 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         let is_earth_conductor = !ends_at_device && ib <= NEGLIGIBLE && !is_floor && wires.iter().all(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.ports[port].polarity == Some(Polarity::Earth)));
         let solved_ib = (ib > NEGLIGIBLE).then_some(ib).or(device_ib).or(mains_input_amps).or(is_earth_conductor.then_some(0.0));
         let solved_ivd = (ivd > NEGLIGIBLE).then_some(ivd).or(device_ivd).or(mains_input_amps).or(is_earth_conductor.then_some(0.0));
-        let final_ib = if is_shore { shore_rating.or(solved_ib) } else { solved_ib.filter(|_| !is_floor) };
+        // Everything on a cable goes on through the fuse ahead of it, which is what opens on too much
+        let ends_onward: Vec<usize> = if has_direction { vec![downstream_end] } else { vec![downstream_end, upstream_end] };
+        let own_length = wires.iter().filter_map(|&wire| model.wires[wire].length).reduce(f64::max).filter(|_| wires.iter().all(|&wire| model.wires[wire].length.is_some()));
+        let ahead = ends_onward.iter().find_map(|&end| fuse_ahead(model, &design, &graph, &devices_at, has_direction.then_some(flow_for_fuses), position, end, own_length)).filter(|ahead| !protection.contains(&ahead.device));
+        let ahead_rating = ahead.and_then(|ahead| known::<Amps>(model.devices[ahead.device].facts, "rating"));
+        let shore_limit = match (shore_rating, ahead_rating) {
+            (Some(shore), Some(ahead)) => Some(shore.min(ahead)),
+            (shore, _) => shore,
+        };
+        let final_ib = if is_shore { shore_limit.or(solved_ib) } else { solved_ib.filter(|_| !is_floor) };
         let final_ivd = if is_shore { final_ib } else { solved_ivd.filter(|_| !is_floor) };
         // The same with what's assumed about the device at its kindest, read the same way
         let (device_ib_kindest, device_ivd_kindest) = device.and_then(|(index, port)| currents.get(&index).map(|entry| current_at_port(model, &model.devices[index], port, &entry.kindest()))).unwrap_or((None, None));
@@ -1109,6 +1170,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             i_peak,
             parallel,
             protection,
+            fuse_ahead: ahead,
             is_unprotected,
             device,
             ends_at_device,

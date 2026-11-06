@@ -1,0 +1,298 @@
+{
+ "fuse-over-cable": {
+  "what": "A fuse larger than its cable carries (In ≤ Iz, I2 ≤ 1.45 Iz)",
+  "ruleIds": [
+   "electrical-eu.size-t3-a",
+   "electrical-eu.size-t3-b"
+  ]
+ },
+ "cable-current-capacity": {
+  "what": "A cable's derated capacity below the current it carries",
+  "ruleIds": [
+   "electrical-eu.size-t1"
+  ]
+ },
+ "voltage-drop": {
+  "what": "Loop voltage drop above its limit, or unknowable without a length",
+  "ruleIds": [
+   "electrical-eu.elec-vdrop-02",
+   "electrical-eu.size-t2-h",
+   "electrical-eu.size-t2-t"
+  ]
+ },
+ "string-fuse": {
+  "what": "A parallel battery without its own positive fuse",
+  "ruleIds": [
+   "electrical-eu.elec-par-01"
+  ]
+ },
+ "system-cable-area": {
+  "what": "The cable after a parallel bank smaller than strings times string area",
+  "ruleIds": [
+   "electrical-eu.elec-par-02"
+  ]
+ },
+ "series-limit": {
+  "what": "More batteries in series than the maker allows",
+  "ruleIds": [
+   "electrical-eu.elec-ser-01"
+  ]
+ },
+ "midpoint-tap": {
+  "what": "A load taken from the middle of a series string",
+  "ruleIds": [
+   "electrical-eu.elec-ser-02",
+   "electrical-eu.elec-ser-02-forbidden"
+  ]
+ },
+ "battery-capacity-range": {
+  "what": "Bank capacity outside a device maker's range",
+  "ruleIds": [
+   "electrical-eu.elec-inv-02",
+   "electrical-eu.elec-inv-02-largest"
+  ]
+ },
+ "device-fuse-range": {
+  "what": "A fuse outside a device maker's stated range",
+  "ruleIds": [
+   "electrical-eu.size-f4",
+   "electrical-eu.size-f4-required",
+   "electrical-eu.size-f4-value"
+  ]
+ },
+ "device-fuse-limit": {
+  "what": "A fuse above what a device's maker names",
+  "ruleIds": [
+   "electrical-eu.size-f4",
+   "electrical-eu.size-f4-required",
+   "electrical-eu.size-f4-value"
+  ]
+ },
+ "polarity": {
+  "what": "Positive and negative reversed, through whatever conducts",
+  "ruleIds": [
+   "electrical-eu.elec-reversed-polarity",
+   "electrical-eu.elec-reversed-polarity-pv"
+  ]
+ },
+ "rcd-missing": {
+  "what": "No RCD where AC needs one, or nothing says whether there is one",
+  "ruleIds": [
+   "electrical-eu.elec-inv-03",
+   "electrical-eu.elec-std-rcd"
+  ]
+ },
+ "inverter-bonding": {
+  "what": "An inverter's case not bonded to the chassis",
+  "ruleIds": [
+   "electrical-eu.elec-inv-04"
+  ]
+ },
+ "neutral-earth-link": {
+  "what": "No neutral-earth link in inverter mode",
+  "ruleIds": [
+   "electrical-eu.elec-inv-07"
+  ]
+ },
+ "ac-input-protection": {
+  "what": "AC input breaker above the maker's limit",
+  "ruleIds": [
+   "electrical-eu.elec-inv-05"
+  ]
+ },
+ "device-cable-table": {
+  "what": "A cable below the maker's table for its length",
+  "ruleIds": [
+   "electrical-eu.size-t5"
+  ]
+ },
+ "shared-inverter-fuse": {
+  "what": "Several inverters behind one fuse",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-05"
+  ]
+ },
+ "main-switch": {
+  "what": "No main isolating switch",
+  "ruleIds": [
+   "electrical-eu.elec-std-main"
+  ]
+ },
+ "fuse-distance": {
+  "what": "The first fuse far from the battery",
+  "ruleIds": [
+   "electrical-eu.size-f5"
+  ]
+ },
+ "branch-unprotected": {
+  "what": "A branch whose cable only an upstream fuse covers, whatever fuse exists elsewhere",
+  "ruleIds": [
+   "electrical-eu.size-t3-a",
+   "electrical-eu.size-t3-b",
+   "electrical-eu.elec-fuse-04"
+  ]
+ },
+ "short-circuit-only-fuse": {
+  "what": "A short-circuit-only fuse as the overload protection",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-03"
+  ]
+ },
+ "lfp-alternator": {
+  "what": "A lithium bank on an alternator with nothing limiting current",
+  "ruleIds": [
+   "electrical-eu.elec-alt-02"
+  ]
+ },
+ "voltage-mismatch": {
+  "what": "A device on a voltage it isn't for",
+  "ruleIds": [
+   "electrical-eu.elec-device-voltage",
+   "electrical-eu.elec-bank-mismatch"
+  ]
+ },
+ "heater-pressure": {
+  "what": "Worst-case pressure at a boiler over its limit",
+  "ruleIds": [
+   "water-eu.wat-m-01"
+  ]
+ },
+ "component-pressure": {
+  "what": "Worst-case pressure at a tap or pipe over its rating",
+  "ruleIds": [
+   "water-eu.wat-m-03"
+  ]
+ },
+ "drain-valve": {
+  "what": "A boiler without the safety or drain valve its maker asks for",
+  "ruleIds": [
+   "water-eu.wat-m-07"
+  ]
+ },
+ "cross-connection": {
+  "what": "Non-potable water connected to potable with no safety device",
+  "ruleIds": [
+   "water-eu.wat-s-01"
+  ]
+ },
+ "trap": {
+  "what": "A fixture draining to a tank with no trap",
+  "ruleIds": [
+   "water-eu.wat-s-09"
+  ]
+ },
+ "strainer": {
+  "what": "No strainer on the pump's inlet side",
+  "ruleIds": [
+   "water-eu.wat-m-12"
+  ]
+ },
+ "pipe-bore": {
+  "what": "Pipe bore at a pump under the maker's minimum",
+  "ruleIds": [
+   "water-eu.wat-m-13"
+  ]
+ },
+ "mains-reducer": {
+  "what": "City water to a boiler with no reducer",
+  "ruleIds": [
+   "water-eu.wat-m-02"
+  ]
+ },
+ "accumulator-side": {
+  "what": "An accumulator on the suction side",
+  "ruleIds": ["water-eu.wat-m-22"],
+  "note": "No rule title speaks of which side of the pump an accumulator sits. wat-m-18 is about pre-charge. Unmapped, so missed."
+ },
+ "frost-drain-outside": {
+  "what": "A safety drain not led outside",
+  "ruleIds": ["water-eu.wat-m-23"],
+  "note": "No rule title speaks of where a safety drain leads. water-eu.not-covered-routing lists routing, and that is disclosure, not a check. Unmapped, so missed."
+ },
+ "gas-regulator": {
+  "what": "A gas appliance with no 30 mbar regulator",
+  "ruleIds": [
+   "gas-diesel.gas-regulator"
+  ]
+ },
+ "grey-closable": {
+  "what": "A grey tank with no closable outlet",
+  "ruleIds": [
+   "water-eu.wat-s-08"
+  ]
+ },
+ "positive-unfused": {
+  "what": "A fuse on the negative and none on the positive",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-04-neg"
+  ]
+ },
+ "pv-over-power": {
+  "what": "PV power above the controller's nominal",
+  "ruleIds": [
+   "electrical-eu.elec-pv-03"
+  ]
+ },
+ "fuse-under-load": {
+  "what": "A fuse smaller than the current behind it",
+  "ruleIds": [
+   "electrical-eu.size-t3-c"
+  ]
+ },
+ "bms": {
+  "what": "A lithium battery that needs a BMS, with load or charge not under one",
+  "ruleIds": [
+   "electrical-eu.elec-lfp-03"
+  ]
+ },
+ "check-valve-direction": {
+  "what": "A one-way valve fitted against the flow",
+  "ruleIds": [
+   "water-eu.wat-m-21"
+  ]
+ },
+ "fuse-margin": {
+  "what": "A fuse under the 1.25 margin on its current",
+  "ruleIds": [
+   "electrical-eu.size-t3-c"
+  ]
+ },
+ "interrupt-rating": {
+  "what": "A fuse's interrupt rating against the battery's short-circuit current",
+  "ruleIds": [
+   "electrical-eu.elec-fuse-01",
+   "electrical-eu.elec-fuse-01-other"
+  ]
+ },
+ "pv-voltage": {
+  "what": "Array open-circuit voltage against the controller's limit",
+  "ruleIds": [
+   "electrical-eu.elec-pv-01"
+  ]
+ },
+ "drain-fall": {
+  "what": "Whether a drain falls to the tank",
+  "ruleIds": [
+   "water-eu.wat-p-02"
+  ]
+ },
+ "tank-vent": {
+  "what": "Whether a tank has an air path",
+  "ruleIds": [
+   "water-eu.wat-p-05"
+  ]
+ },
+ "insulation-temperature": {
+  "what": "Cable insulation against a device's temperature requirement",
+  "ruleIds": [
+   "electrical-eu.elec-cbl-01"
+  ]
+ },
+ "load-current": {
+  "what": "A load whose current can't be known",
+  "ruleIds": [
+   "electrical-eu.elec-load-01",
+   "electrical-eu.sizing"
+  ]
+ }
+}

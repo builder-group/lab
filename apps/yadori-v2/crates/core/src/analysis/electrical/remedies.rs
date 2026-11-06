@@ -12,7 +12,8 @@ use crate::fact::{known, text_of};
 use crate::ids::RunId;
 use crate::part::PartDefinition;
 use crate::units::Amps;
-use std::collections::BTreeSet;
+use std::cell::{OnceCell, RefCell};
+use std::collections::{BTreeMap, BTreeSet};
 
 const FUSE_BEHAVIOURS: [&str; 2] = ["fuse", "breaker"];
 /// How many ratings a person is offered when nothing says which
@@ -22,16 +23,19 @@ pub fn attach(cx: &AnalysisContext, findings: &mut [Finding]) {
     let Some(state) = state_of(cx) else {
         return;
     };
+    let rules: BTreeMap<&crate::ids::RuleId, &crate::pack::Rule> = cx.catalog.rules().map(|rule| (&rule.id, rule)).collect();
+    // Several findings on one cable ask for the same things, and each look goes through the whole catalog
+    let looks = Looks { cables: RefCell::default(), fuses: OnceCell::new() };
     for finding in findings.iter_mut().filter(|finding| finding.severity != Severity::NotVerified && finding.fix.is_none()) {
-        let Some(rule) = cx.catalog.rules().find(|rule| rule.id == finding.rule_id) else {
+        let Some(&rule) = rules.get(&finding.rule_id) else {
             continue;
         };
         let circuit = finding.run_ids.first().and_then(|run_id| state.circuits.iter().find(|circuit| &circuit.run_id == run_id));
         let test = rule.params.get("test").and_then(crate::fact::FactValue::as_text);
         let fixes: Vec<Fix> = match rule.check_type.as_str() {
-            "cable-current" | "voltage-drop" | "device-cable-minimum" | "far-end-fault" | "short-circuit-withstand" => circuit.and_then(|circuit| larger_cable(cx, state, circuit)).into_iter().collect(),
-            "fuse-coordination" => circuit.map_or_else(Vec::new, |circuit| coordination_fixes(cx, state, circuit, test)),
-            "device-fuse-range" => circuit.and_then(|circuit| fuse_in_maker_range(cx, state, circuit)).into_iter().collect(),
+            "cable-current" | "voltage-drop" | "device-cable-minimum" | "far-end-fault" | "short-circuit-withstand" => circuit.and_then(|circuit| larger_cable(cx, state, circuit, &looks)).into_iter().collect(),
+            "fuse-coordination" => circuit.map_or_else(Vec::new, |circuit| coordination_fixes(cx, state, circuit, test, &looks)),
+            "device-fuse-range" => circuit.and_then(|circuit| fuse_in_maker_range(cx, state, circuit, &looks)).into_iter().collect(),
             "main-fuse" | "string-fuse" => battery_lead(state, finding).map_or_else(Vec::new, |(run_id, is_a_to_b)| protection_fixes(cx, state, &run_id, is_a_to_b)),
             "unfused-branch" if test != Some("negative-only") => branch_of(state, finding).map_or_else(Vec::new, |(run_id, is_a_to_b)| protection_fixes(cx, state, &run_id, is_a_to_b)),
             "required-in-path" => required_part_fixes(cx, state, rule, finding),
@@ -47,9 +51,26 @@ pub fn attach(cx: &AnalysisContext, findings: &mut [Finding]) {
     }
 }
 
-fn larger_cable(cx: &AnalysisContext, state: &State, circuit: &Circuit) -> Option<Fix> {
-    let suggested = circuit.sizing.suggested?.0;
-    return circuit.area.filter(|&area| suggested > area + 1e-9).and_then(|_| material_fix_at_least(cx, circuit, &state.model, suggested));
+struct Looks<'a> {
+    cables: RefCell<BTreeMap<RunId, Option<Fix>>>,
+    /// Every fuse there is, on the parts list or in the catalog
+    fuses: OnceCell<Vec<Candidate<'a>>>,
+}
+
+fn larger_cable(cx: &AnalysisContext, state: &State, circuit: &Circuit, looks: &Looks) -> Option<Fix> {
+    return looks
+        .cables
+        .borrow_mut()
+        .entry(circuit.run_id.clone())
+        .or_insert_with(|| {
+            let suggested = circuit.sizing.suggested?.0;
+            // One cable can't stand in for a suggestion of several
+            if circuit.sizing.parallel > circuit.parallel {
+                return None;
+            }
+            return circuit.area.filter(|&area| suggested > area + 1e-9).and_then(|_| material_fix_at_least(cx, circuit, &state.model, suggested));
+        })
+        .clone();
 }
 
 fn rating_of(definition: &PartDefinition) -> Option<f64> {
@@ -69,13 +90,11 @@ fn only_fuse<'a>(state: &'a State, circuit: &Circuit) -> Option<&'a super::model
 }
 
 /// A fuse of the same family with a rating between two figures, the one nearest the end a filter prefers
-fn fuse_of_family<'a>(cx: &AnalysisContext<'a>, family: &str, least: f64, most: f64, prefers_largest: bool) -> Option<Candidate<'a>> {
-    let mut parts = candidates(cx, |definition| family_of(definition) == Some(family) && rating_of(definition).is_some_and(|rating| rating >= least - 1e-9 && rating <= most + 1e-9));
-    parts.sort_by(|a, b| {
-        let (a, b) = (rating_of(a.definition).unwrap_or(0.0), rating_of(b.definition).unwrap_or(0.0));
-        return if prefers_largest { b.total_cmp(&a) } else { a.total_cmp(&b) };
-    });
-    return parts.into_iter().next();
+fn fuse_of_family<'l, 'a>(cx: &AnalysisContext<'a>, looks: &'l Looks<'a>, family: &str, least: f64, most: f64, prefers_largest: bool) -> Option<&'l Candidate<'a>> {
+    let fuses = looks.fuses.get_or_init(|| candidates(cx, |definition| rating_of(definition).is_some()));
+    let fits = fuses.iter().filter(|candidate| family_of(candidate.definition) == Some(family) && rating_of(candidate.definition).is_some_and(|rating| rating >= least - 1e-9 && rating <= most + 1e-9));
+    let rated = |candidate: &&Candidate| rating_of(candidate.definition).unwrap_or(0.0);
+    return if prefers_largest { fits.max_by(|a, b| rated(a).total_cmp(&rated(b))) } else { fits.min_by(|a, b| rated(a).total_cmp(&rated(b))) };
 }
 
 fn capacity_of(state: &State, circuit: &Circuit) -> Option<Capacity> {
@@ -84,7 +103,7 @@ fn capacity_of(state: &State, circuit: &Circuit) -> Option<Capacity> {
 }
 
 /// A larger cable or a smaller fuse is a person's call, as only they know what the fuse is there for
-fn coordination_fixes(cx: &AnalysisContext, state: &State, circuit: &Circuit, test: Option<&str>) -> Vec<Fix> {
+fn coordination_fixes<'a>(cx: &AnalysisContext<'a>, state: &State, circuit: &Circuit, test: Option<&str>, looks: &Looks<'a>) -> Vec<Fix> {
     let mut fixes: Vec<Fix> = Vec::new();
     let fuse = only_fuse(state, circuit);
     let family = fuse.and_then(|device| device.text("family"));
@@ -93,36 +112,56 @@ fn coordination_fixes(cx: &AnalysisContext, state: &State, circuit: &Circuit, te
     if test == Some("margin") {
         // Too close to what it carries, so a larger one, while the cable still holds it
         let wanted = circuit.sizing.fuse.as_ref().map(|choice| choice.rating.0).filter(|&wanted| rating.is_some_and(|rating| wanted > rating));
+        // And no further than its device's maker goes, which would swap one finding for another
+        let makers_most = makers_limit(state, circuit);
         if let (Some(fuse), Some(family), Some(wanted)) = (fuse, family, wanted) {
-            fixes.extend(fuse_of_family(cx, family, wanted, iz.unwrap_or(f64::INFINITY), false).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
+            fixes.extend(fuse_of_family(cx, looks, family, wanted, iz.unwrap_or(f64::INFINITY).min(makers_most), false).and_then(|candidate| replace_fix(cx, candidate, fuse.placement_id)));
         }
         return fixes;
     }
-    fixes.extend(larger_cable(cx, state, circuit));
+    fixes.extend(larger_cable(cx, state, circuit, looks));
     let Some(data) = state.data.as_ref().ok() else {
         return fixes;
     };
+    // A fuse shared by several devices carries them all, which no one cable's current says
+    let feeds: BTreeSet<usize> = state.circuits.iter().filter(|other| other.protection == circuit.protection).filter_map(|other| other.device.map(|(device, _)| device)).collect();
+    if feeds.len() > 1 {
+        return fixes;
+    }
     if let (Some(fuse), Some(family), Some(iz)) = (fuse, family, iz) {
         let most = if test == Some("overload") { 1.45 * iz / k2_of(data, fuse).0 } else { iz };
-        fixes.extend(fuse_of_family(cx, family, circuit.ib.unwrap_or(0.0), most, true).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
+        // A smaller fuse still has to hold what it carries with its family's margin, and what its device's maker asks at the least
+        let margin = data.family(family).map_or(1.0, |family| family.margin);
+        let least = (margin * circuit.ivd.or(circuit.ib).unwrap_or(0.0)).max(circuit.input.device.fuse_min.unwrap_or(0.0));
+        fixes.extend(fuse_of_family(cx, looks, family, least, most.min(makers_limit(state, circuit)), true).and_then(|candidate| replace_fix(cx, candidate, fuse.placement_id)));
     }
     return fixes;
 }
 
-fn fuse_in_maker_range(cx: &AnalysisContext, state: &State, circuit: &Circuit) -> Option<Fix> {
+/// The largest fuse a device's maker allows on what this fuse protects, from its own cable or any other behind the same fuse
+fn makers_limit(state: &State, circuit: &Circuit) -> f64 {
+    let limits = std::iter::once(circuit).chain(state.circuits.iter().filter(|other| other.protection == circuit.protection));
+    return limits.filter_map(|one| one.input.device.fuse_max.or(one.input.device.fuse_value)).fold(f64::INFINITY, f64::min);
+}
+
+fn fuse_in_maker_range<'a>(cx: &AnalysisContext<'a>, state: &State, circuit: &Circuit, looks: &Looks<'a>) -> Option<Fix> {
     let fuse = only_fuse(state, circuit)?;
     let family = fuse.text("family")?;
     let rating = known::<Amps>(fuse.facts, "rating")?;
     let limits = &circuit.input.device;
     let most = limits.fuse_max.or(limits.fuse_value);
-    let candidate = if limits.fuse_min.is_some_and(|min| rating < min) { fuse_of_family(cx, family, limits.fuse_min?, most.unwrap_or(f64::INFINITY), false) } else { fuse_of_family(cx, family, limits.fuse_min.unwrap_or(0.0), most?, true) };
-    return candidate.and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id));
+    let candidate = if limits.fuse_min.is_some_and(|min| rating < min) { fuse_of_family(cx, looks, family, limits.fuse_min?, most.unwrap_or(f64::INFINITY), false) } else { fuse_of_family(cx, looks, family, limits.fuse_min.unwrap_or(0.0), most?, true) };
+    return candidate.and_then(|candidate| replace_fix(cx, candidate, fuse.placement_id));
 }
 
 /// The way a fuse goes in: the rating the sizing gives when it gives one, and otherwise the ratings the cable can hold, for
 /// a person to choose from
 fn protection_fixes(cx: &AnalysisContext, state: &State, run_id: &RunId, is_a_to_b: bool) -> Vec<Fix> {
     let circuit = state.circuits.iter().find(|circuit| &circuit.run_id == run_id);
+    // A fuse in one of several cables side by side protects that one, and the others carry on around it
+    if circuit.is_some_and(|circuit| circuit.parallel > 1) {
+        return Vec::new();
+    }
     let fits = |definition: &PartDefinition| rating_of(definition).is_some() && fits_between(cx, definition, run_id, is_a_to_b);
     if let Some(choice) = circuit.and_then(|circuit| circuit.sizing.fuse.as_ref()) {
         let mut parts = candidates(cx, |definition| fits(definition) && family_of(definition) == Some(choice.family.as_str()) && rating_of(definition).is_some_and(|rating| rating >= choice.rating.0 - 1e-9));
@@ -133,7 +172,7 @@ fn protection_fixes(cx: &AnalysisContext, state: &State, run_id: &RunId, is_a_to
     }
     let most = circuit.and_then(|circuit| capacity_of(state, circuit)).map_or(f64::INFINITY, |capacity| capacity.iz);
     // What it draws being known, the smallest that gives it its family's margin is a sensible start
-    if let Some(ib) = circuit.and_then(|circuit| circuit.ib) {
+    if let Some(ib) = circuit.and_then(|circuit| circuit.ib.or(circuit.floor.map(|floor| floor.ib))) {
         let data = state.data.as_ref().ok();
         let margin_of = |definition: &PartDefinition| family_of(definition).and_then(|family| data.and_then(|data| data.family(family))).map_or(1.0, |family| family.margin);
         let mut parts = candidates(cx, |definition| fits(definition) && rating_of(definition).is_some_and(|rating| rating >= margin_of(definition) * ib - 1e-9 && rating <= most + 1e-9));
@@ -244,6 +283,10 @@ fn required_part_fixes(cx: &AnalysisContext, state: &State, rule: &crate::pack::
     // A switch sits past the first fuse, so the fuse still guards it
     let past_fuse = way.iter().position(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind.is_protective()))).and_then(|at| way.get(at + 1)).copied().unwrap_or(first);
     let run_id = model.wires[past_fuse].run_id.clone();
+    // A switch in one of several cables side by side opens nothing
+    if state.circuits.iter().any(|circuit| circuit.run_id == run_id && circuit.parallel > 1) {
+        return Vec::new();
+    }
     let current = state.circuits.iter().find(|circuit| circuit.run_id == run_id).and_then(|circuit| circuit.ib).unwrap_or(0.0);
     let mut parts = candidates(cx, |definition| behaviour_named(definition, &[required]).is_some() && fits_between(cx, definition, &run_id, true));
     let rated = |definition: &PartDefinition| behaviour_named(definition, &[required]).and_then(|behaviour| known::<Amps>(&behaviour.facts, "rating"));

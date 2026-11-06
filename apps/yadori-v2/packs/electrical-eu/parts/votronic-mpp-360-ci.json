@@ -183,6 +183,11 @@
 					"value": "starter",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"outputCurrent": {
+					"value": 1.5,
+					"unit": "A",
+					"source": "VT-MPP"
 				}
 			}
 		},

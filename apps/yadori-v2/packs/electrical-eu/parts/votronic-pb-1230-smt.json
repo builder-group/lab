@@ -91,6 +91,11 @@
 					"value": "starter",
 					"unit": null,
 					"source": "VT-LADE"
+				},
+				"outputCurrent": {
+					"value": 3,
+					"unit": "A",
+					"source": "VT-LADE"
 				}
 			}
 		},

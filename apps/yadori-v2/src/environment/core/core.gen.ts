@@ -13,6 +13,8 @@ export type Analysis = {
 	notCovered: NotCovered[],
 	/**  What isn't connected yet. A person may still be drawing it, so this is no fault and no question, only what's so. */
 	notConnected: NotConnected[],
+	/**  What the fixes' `part.add` commands bring, by part ID. A definition is large and many fixes bring the same one, so it's here once. */
+	fixParts: { [key in string]: FixPart },
 };
 
 export type Assumption = {
@@ -231,6 +233,12 @@ export type Fix = {
 export type FixCommand = {
 	name: string,
 	input: { [key in string]: CommandValue | null },
+};
+
+/**  A part a fix puts on the parts list */
+export type FixPart = {
+	definition: PartDefinition,
+	origin: PartOrigin,
 };
 
 /**  What flows for the current scenario. Readings are named by the module that produced them. */
