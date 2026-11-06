@@ -7,12 +7,20 @@ use yadori_core::part::PartDefinition;
 use yadori_core::project::Project;
 use yadori_core::{Pack, PackFiles, PackLoad, ValidationCode, ValidationIssue};
 
+#[derive(Serialize)]
+#[serde(untagged)]
+enum Envelope<T> {
+    Ok { ok: bool, value: T },
+    Err { ok: bool, issues: Vec<ValidationIssue> },
+}
+
+/// Written straight to text, as an analysis is large and a tree of values on the way costs as much again
 fn envelope<T: Serialize>(result: Result<T, Vec<ValidationIssue>>) -> String {
-    let value = match result {
-        Ok(value) => serde_json::json!({ "ok": true, "value": value }),
-        Err(issues) => serde_json::json!({ "ok": false, "issues": issues }),
+    let wrapped = match result {
+        Ok(value) => Envelope::Ok { ok: true, value },
+        Err(issues) => Envelope::Err { ok: false, issues },
     };
-    return value.to_string();
+    return serde_json::to_string(&wrapped).unwrap_or_else(|error| format!("{{\"ok\":false,\"issues\":[{{\"code\":\"schema-mismatch\",\"path\":\"\",\"message\":{:?}}}]}}", error.to_string()));
 }
 
 fn parse_input<T: serde::de::DeserializeOwned>(text: &str, what: &str) -> Result<T, Vec<ValidationIssue>> {

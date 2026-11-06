@@ -1743,13 +1743,15 @@ fn a_fix_only_names_commands_and_things_that_exist() {
 }
 
 /// What a press on a fix does to a project, the way the edit commands do it
-fn press(project: &mut Value, fix: &Value) {
+fn press(project: &mut Value, fix: &Value, fix_parts: &Value) {
     for command in fix["commands"].as_array().unwrap() {
         let input = &command["input"];
         match command["name"].as_str().unwrap() {
             "part.add" => {
                 let id = input["id"].as_str().unwrap().to_string();
-                project["parts"][id] = json!({ "definition": input["definition"], "origin": input["origin"], "extraQuantity": 0, "purchase": { "status": "needed", "pricePaid": null } });
+                let part = &fix_parts[&id];
+                assert!(part.is_object(), "{id} isn't in fixParts");
+                project["parts"][id] = json!({ "definition": part["definition"], "origin": part["origin"], "extraQuantity": 0, "purchase": { "status": "needed", "pricePaid": null } });
             }
             "run.setMaterial" => project["runs"][input["id"].as_str().unwrap()]["materialId"] = input["materialId"].clone(),
             "placement.setPart" => project["placements"][input["id"].as_str().unwrap()]["partId"] = input["partId"].clone(),
@@ -1818,7 +1820,7 @@ fn a_press_on_a_fix_brings_no_new_kind_of_problem() {
             for fix in finding["fix"].as_object().map(|_| &finding["fix"]) {
                 presses += 1;
                 let mut pressed = project.clone();
-                press(&mut pressed, fix);
+                press(&mut pressed, fix, &value["fixParts"]);
                 for key in problems_of(&pressed, &setup.packs).into_keys().filter(|key| !before.contains_key(key)) {
                     // A bank's strings take a press each, and with one done the other's first fuse is across the first string's terminal
                     let is_one_string_of_several = finding["ruleId"] == "electrical-eu.elec-par-01" && (key.ends_with("elec-fuse-06") || key.ends_with("size-f5"));

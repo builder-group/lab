@@ -172,7 +172,8 @@ pub fn mark_consequences(cx: &AnalysisContext, findings: &mut [crate::analysis::
         return;
     };
     let model = &state.model;
-    let type_of = |rule_id: &crate::ids::RuleId| cx.catalog.rules().find(|rule| &rule.id == rule_id).map(|rule| rule.check_type.as_str());
+    let rules: BTreeMap<&crate::ids::RuleId, &Rule> = cx.catalog.rules().map(|rule| (&rule.id, rule)).collect();
+    let type_of = |rule_id: &crate::ids::RuleId| rules.get(rule_id).map(|rule| rule.check_type.as_str());
     let networks_of = |finding: &crate::analysis::Finding| -> std::collections::BTreeSet<usize> {
         let mut networks = std::collections::BTreeSet::new();
         for device in model.devices.iter().filter(|device| finding.placement_ids.contains(device.placement_id)) {

@@ -2350,8 +2350,9 @@ fn tank_mass(_rule: &Rule, state: &State, output: &mut Output) {
 /// more than one way leaves it, the finding says what to do in words.
 pub fn attach_remedies(cx: &AnalysisContext, findings: &mut [Finding]) {
     use crate::analysis::remedies::{behaviour_named, candidates, fits_between, insert_fix, run_leaving, set_fixes, text_list};
+    let rules: BTreeMap<&crate::ids::RuleId, &Rule> = cx.catalog.rules().filter(|rule| matches!(rule.check_type.as_str(), "mains-needs" | "fixture-trap")).map(|rule| (&rule.id, rule)).collect();
     for finding in findings.iter_mut().filter(|finding| finding.severity != Severity::NotVerified && finding.fix.is_none()) {
-        let Some(rule) = cx.catalog.rules().find(|rule| rule.id == finding.rule_id) else {
+        let Some(&rule) = rules.get(&finding.rule_id) else {
             continue;
         };
         let valve_types = text_list(rule, "valveTypes");

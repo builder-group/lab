@@ -347,15 +347,7 @@ pub fn material_fix(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area
     for pack in cx.catalog.packs() {
         for part in &pack.parts {
             if matches(part) {
-                let definition = crate::part::pin_definition(part, pack);
-                let add = FixCommand {
-                    name: "part.add".to_string(),
-                    input: BTreeMap::from([
-                        ("id".to_string(), Some(CommandValue::Text(part.id.as_str().to_string()))),
-                        ("definition".to_string(), to_command_value(&serde_json::to_value(&definition).ok()?)),
-                        ("origin".to_string(), to_command_value(&serde_json::json!({ "packId": pack.manifest.id.as_str(), "version": pack.manifest.version }))),
-                    ]),
-                };
+                let add = crate::analysis::remedies::part_add_command(part.id.as_str());
                 return Some(Fix { label: format!("Use {}", part.name), commands: vec![add, set_material(part.id.as_str())] });
             }
         }
@@ -386,32 +378,12 @@ pub fn material_fix_at_least(cx: &AnalysisContext, circuit: &Circuit, model: &Mo
     let (part_id, mut commands): (String, Vec<FixCommand>) = match candidate.listed_id {
         Some(id) => (id.as_str().to_string(), Vec::new()),
         None => {
-            let pack = candidate.pack?;
-            let definition = crate::part::pin_definition(candidate.definition, pack);
-            let add = FixCommand {
-                name: "part.add".to_string(),
-                input: BTreeMap::from([
-                    ("id".to_string(), Some(CommandValue::Text(candidate.definition.id.as_str().to_string()))),
-                    ("definition".to_string(), to_command_value(&serde_json::to_value(&definition).ok()?)),
-                    ("origin".to_string(), to_command_value(&serde_json::json!({ "packId": pack.manifest.id.as_str(), "version": pack.manifest.version }))),
-                ]),
-            };
+            let add = crate::analysis::remedies::part_add_command(candidate.definition.id.as_str());
             (candidate.definition.id.as_str().to_string(), vec![add])
         }
     };
     commands.push(FixCommand { name: "run.setMaterial".to_string(), input: BTreeMap::from([("id".to_string(), Some(CommandValue::Text(circuit.run_id.as_str().to_string()))), ("materialId".to_string(), Some(CommandValue::Text(part_id)))]) });
     return Some(Fix { label: format!("Use {}", candidate.definition.name), commands });
-}
-
-pub fn to_command_value(value: &serde_json::Value) -> Option<CommandValue> {
-    return match value {
-        serde_json::Value::Null => None,
-        serde_json::Value::Bool(flag) => Some(CommandValue::Flag(*flag)),
-        serde_json::Value::Number(number) => number.as_f64().map(CommandValue::Number),
-        serde_json::Value::String(text) => Some(CommandValue::Text(text.clone())),
-        serde_json::Value::Array(items) => Some(CommandValue::List(items.iter().map(to_command_value).collect())),
-        serde_json::Value::Object(fields) => Some(CommandValue::Record(fields.iter().map(|(key, field)| (key.clone(), to_command_value(field))).collect())),
-    };
 }
 
 fn short_circuits(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {

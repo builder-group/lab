@@ -41,7 +41,25 @@ export function serializeProject(project: TCore.Project): TCoreResult<string> {
 
 /** A pure function of the project and the loaded packs */
 export function analyzeProject(project: TCore.Project, packs: TCore.Pack[]): TCoreResult<TCore.Analysis> {
-	return unwrap(wasm.analyze(JSON.stringify(project), JSON.stringify(packs)));
+	const result = unwrap<TCore.Analysis>(wasm.analyze(JSON.stringify(project), JSON.stringify(packs)));
+	const [isOk, , analysis] = result;
+	if (isOk) {
+		handFixPartsOver(analysis);
+	}
+	return result;
+}
+
+/** A part many fixes bring comes once in `fixParts`, and each of those `part.add` commands gets it here */
+function handFixPartsOver(analysis: TCore.Analysis): void {
+	const fixes = [...analysis.findings.flatMap((finding) => [finding.fix, ...(finding.choices ?? [])]), ...analysis.suggestions.map((suggestion) => suggestion.fix)];
+	for (const fix of fixes) {
+		for (const command of fix?.commands ?? []) {
+			const part = command.name === 'part.add' ? analysis.fixParts[String(command.input['id'])] : undefined;
+			if (part != null) {
+				Object.assign(command.input, part);
+			}
+		}
+	}
 }
 
 export function buildPack(files: TCore.PackFiles): TCoreResult<TCore.Pack> {
