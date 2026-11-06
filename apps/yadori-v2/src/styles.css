@@ -173,7 +173,7 @@ button {
 	stroke-width: calc(1px / var(--z, 1));
 }
 
-/* One hairline and one dash on screen at every zoom, so a box looks deliberate rather than faint */
+/* One hairline and one dash on screen at every zoom, so a box looks deliberate rather than faint. Further out it steps back, so a board of them still reads as parts. */
 .canvas-dashed-box {
 	fill: var(--art-unknown-fill);
 	stroke: var(--color-ink-3);
@@ -182,9 +182,18 @@ button {
 	vector-effect: non-scaling-stroke;
 }
 
+[data-distance='middle'] .canvas-dashed-box {
+	stroke-opacity: 0.6;
+}
+
+[data-distance='far'] .canvas-dashed-box {
+	stroke-opacity: 0.4;
+	stroke-dasharray: 3 3;
+}
+
 /* A name or a size lies over any line it can't avoid, so it still reads and the line reads as passing under it */
 .canvas-part-name {
-	background: color-mix(in srgb, var(--color-canvas) 78%, transparent);
+	background: color-mix(in srgb, var(--color-canvas) 62%, transparent);
 }
 
 .canvas-run-size {
@@ -198,16 +207,36 @@ button {
 	stroke-linejoin: round;
 }
 
+/* How wide a line is on screen at its thinnest, which `linePixels` also says for what's drawn over one */
+[data-distance='middle'] {
+	--line-px: 2.5px;
+	--hollow-px: 4.25px;
+}
+
+[data-distance='far'] {
+	--line-px: 2.75px;
+	--hollow-px: 4.5px;
+}
+
 .canvas-run {
 	stroke: var(--line);
 	/* Thin at normal zoom, growing to the material's real width close up */
-	stroke-width: max(calc(2px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
+	stroke-width: max(calc(var(--line-px, 2px) / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
 }
 
+/* Round dots close up. Further out they'd fall apart into specks, so it's a dash that reads as one line and still isn't solid. */
 [data-pattern='undecided'] .canvas-run {
 	stroke-width: calc(1.75px / var(--z, 1));
 	stroke-linecap: round;
 	stroke-dasharray: 0.01px calc(5px / var(--z, 1));
+}
+
+[data-distance='middle'] [data-pattern='undecided'] .canvas-run,
+[data-distance='far'] [data-pattern='undecided'] .canvas-run {
+	stroke-width: calc(2px / var(--z, 1));
+	stroke-linecap: butt;
+	stroke-opacity: 0.85;
+	stroke-dasharray: calc(7px / var(--z, 1)) calc(3px / var(--z, 1));
 }
 
 [data-pattern='dash'] .canvas-run {
@@ -215,32 +244,34 @@ button {
 }
 
 [data-pattern='hollow'] .canvas-run {
-	stroke-width: max(calc(3.5px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
+	stroke-width: max(calc(var(--hollow-px, 3.5px) / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
 }
 
 .canvas-run-bore {
 	stroke: var(--color-canvas);
-	stroke-width: calc(max(calc(3.5px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1)))) * 0.5);
+	stroke-width: calc(max(calc(var(--hollow-px, 3.5px) / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1)))) * 0.4);
 }
 
 .canvas-run-stripe {
 	stroke: var(--stripe);
-	stroke-width: max(calc(2px / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
+	stroke-width: max(calc(var(--line-px, 2px) / var(--z, 1)), calc(var(--w, 0px) - calc(6px / var(--z, 1))));
 	stroke-dasharray: calc(6px / var(--z, 1)) calc(6px / var(--z, 1));
 }
 
 .canvas-joint-line {
 	fill: none;
-	stroke: var(--color-ink-2);
-	stroke-width: calc(1.25px / var(--z, 1));
-	stroke-dasharray: calc(5px / var(--z, 1)) calc(4px / var(--z, 1));
+	stroke-width: calc(var(--line-px, 2px) / var(--z, 1));
+	stroke-dasharray: calc(6px / var(--z, 1)) calc(4px / var(--z, 1));
 }
 
 .canvas-joint {
-	fill: var(--color-ink);
 	stroke: var(--color-canvas);
 	stroke-width: calc(1px / var(--z, 1));
 	r: calc(3.5px / var(--z, 1));
+}
+
+[data-distance='far'] .canvas-joint {
+	r: calc(2.5px / var(--z, 1));
 }
 
 .canvas-part-land {
@@ -277,6 +308,44 @@ button {
 
 .canvas-port {
 	transition: opacity var(--duration-dim) linear;
+}
+
+/* What comes and goes over the work arrives quickly and softly, so it reads as appearing and not as swapping */
+.canvas-pop {
+	animation: canvas-pop var(--duration-fast) var(--ease-out);
+}
+
+@keyframes canvas-pop {
+	from {
+		opacity: 0;
+		scale: 0.97;
+	}
+}
+
+.canvas-tip {
+	animation: canvas-tip var(--duration-instant) linear;
+}
+
+@keyframes canvas-tip {
+	from {
+		opacity: 0;
+	}
+}
+
+.panel-change {
+	animation: panel-change var(--duration-fast) var(--ease-out);
+}
+
+@keyframes panel-change {
+	from {
+		opacity: 0.35;
+		translate: 3px 0;
+	}
+}
+
+/* What can be pressed fades in on a part as the pointer comes to it, and the marks of what's selected settle */
+.canvas-rings-in {
+	animation: canvas-tip var(--duration-instant) linear;
 }
 
 .canvas-snap-halo {
@@ -323,6 +392,10 @@ button {
 	.canvas-snap-halo,
 	.canvas-refused-line,
 	.canvas-flow,
+	.canvas-pop,
+	.canvas-tip,
+	.canvas-rings-in,
+	.panel-change,
 	.roll-landing {
 		animation: none;
 	}

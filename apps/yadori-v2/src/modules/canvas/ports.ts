@@ -2,7 +2,7 @@ import type { TPoint } from './camera';
 import type { TPartShape, TShapePort, TSide } from './geometry';
 import { placementPoint, shapeScale, sideOfPort } from './geometry';
 
-/** A press this close to a port starts a connection */
+/** A press at most this close to a ring starts a connection, on a part with plenty of room */
 export const PORT_REACH_PIXELS = 9;
 /** A press box has at least this size on screen, as a tiny part still takes a press */
 export const TINY_PART_PIXELS = 16;
@@ -14,11 +14,14 @@ const STEPPED_PITCH = 13;
 /** How far outside the press box a stepped ring's middle sits */
 const STEPPED_OUT = 12;
 const STEPPED_REACH = 6.5;
-/** The least share of a part that stays free to grab, or its rings step outside */
-const FREE_SHARE = 0.3;
+/** The least share of a part that stays free to grab, or its rings step outside. Most of a part has to mean "move it". */
+const FREE_SHARE = 0.6;
 /** With both sides under this, a part is too small to hold a ring and a grab */
 const LEAST_ROOM = 24;
 const REACH_TRIES = [PORT_REACH_PIXELS, 7.5, 6, 5];
+/** On a part this small, a ring takes a press no further than it's drawn */
+const SMALL_PART = 120;
+const SMALL_REACH_TRIES = [6, 5];
 
 /** One port's ring: where it's drawn, and where the port really is, in pixels from the part's top-left */
 export interface TPortSpot {
@@ -33,9 +36,10 @@ export interface TPortSpot {
 }
 
 /**
- * Where a part's rings sit at a zoom. They sit on their real ports while they can be told apart there and leave the part
- * free to grab. If some crowd, they spread where they are, along what's free. If that doesn't fit, all of them step outside
- * the part, where they can be pressed, and the whole part moves it.
+ * Where a part's rings sit at a zoom. A part's body moves it and a ring wires it, so most of a part has to stay free to grab.
+ * Rings sit on their real ports while they can be told apart there and leave that much free. If some crowd, they spread where
+ * they are, along what's free. If that doesn't fit, all of them step outside the part, where they can be pressed, and the whole
+ * part moves it.
  */
 export interface TPortLayout {
 	isStepped: boolean;
@@ -99,9 +103,10 @@ function workOutLayout(shape: TPartShape, rotation: number, zoom: number): TPort
 		const spread = spreadInPlace(reals, room);
 		if (spread != null) {
 			const nearest = leastGap(spread);
-			for (const tried of REACH_TRIES) {
+			for (const tried of Math.min(pressWidth, pressHeight) < SMALL_PART ? SMALL_REACH_TRIES : REACH_TRIES) {
 				const reach = Math.min(tried, nearest / 2);
-				if (freeShare(spread, room, reach) >= FREE_SHARE) {
+				// A press on a port counts as well as one on its ring, so both have to leave the part free
+				if (freeShare([...spread, ...reals], room, reach) >= FREE_SHARE) {
 					return { isStepped: false, reach, radius: Math.min(4, Math.max(3, nearest / 2 - 1)), spots: toSpots(reals, spread), overhang: reach };
 				}
 			}

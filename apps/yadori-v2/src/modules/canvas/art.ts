@@ -3,7 +3,8 @@ import type { TCore } from '@/environment/core';
 /**
  * Part drawings have up to a few hundred shapes each, and a project holds hundreds of parts. So a part draws from a raster
  * of its drawing at a size matching the zoom, one per drawing, and only parts large on screen draw the live SVG. Rasters
- * below 40 pixels leave out the `detail` group, as the art guide says.
+ * below 40 pixels leave out the `detail` group, as the art guide says. A drawing shows from the moment it's known: its own SVG
+ * as an image, which the browser can paint at once, until the first raster takes over. So no part is ever blank while waiting.
  */
 export interface TArt {
 	key: string;
@@ -17,7 +18,7 @@ export interface TArt {
 	coarseSvg: string;
 	rasters: Map<string, string>;
 	/** What this drawing's images show now */
-	url: string | null;
+	url: string;
 	bucket: string | null;
 }
 
@@ -129,10 +130,8 @@ export class ArtCache {
 	update(zoom: number, visibleKeys: Set<string> | null = null): void {
 		const pixelRatio = window.devicePixelRatio || 1;
 		this.queue = [];
-		for (const art of this.arts.values()) {
-			if (art.url != null && visibleKeys != null && !visibleKeys.has(art.key)) {
-				continue;
-			}
+		const inView = visibleKeys != null ? [...this.arts.values()].filter((art) => visibleKeys.has(art.key)) : [...this.arts.values()];
+		for (const art of inView) {
 			const isCoarse = art.width * zoom < DETAIL_MIN_PIXELS;
 			const target = Math.max(art.width, art.height) * zoom * pixelRatio;
 			const size = RASTER_SIZES.find((candidate) => candidate >= target) ?? (RASTER_SIZES.at(-1) as number);
@@ -232,7 +231,7 @@ function parseArt(key: string, source: string): TArt | null {
 			}
 		}
 	}
-	return { key, symbolId, symbolMarkup: scoped.innerHTML, viewBox, width, height, fullSvg, coarseSvg, rasters: new Map(), url: null, bucket: null };
+	return { key, symbolId, symbolMarkup: scoped.innerHTML, viewBox, width, height, fullSvg, coarseSvg, rasters: new Map(), url: drawingUrl(fullSvg, width, height, 512), bucket: null };
 }
 
 function hashKey(key: string): string {
@@ -243,13 +242,19 @@ function hashKey(key: string): string {
 	return (hash >>> 0).toString(36);
 }
 
+/** A drawing as an image source, with the size the browser should give it */
+function drawingUrl(svg: string, width: number, height: number, longest: number): string {
+	const scale = longest / Math.max(width, height);
+	const sized = svg.replace(/<svg\b/, `<svg width="${Math.max(1, Math.round(width * scale))}" height="${Math.max(1, Math.round(height * scale))}"`);
+	return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
+}
+
 async function rasterise(svg: string, width: number, height: number, longest: number): Promise<string | null> {
 	const scale = longest / Math.max(width, height);
 	const pixelWidth = Math.max(1, Math.round(width * scale));
 	const pixelHeight = Math.max(1, Math.round(height * scale));
-	const sized = svg.replace(/<svg\b/, `<svg width="${pixelWidth}" height="${pixelHeight}"`);
 	const image = new Image();
-	image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(sized)}`;
+	image.src = drawingUrl(svg, width, height, longest);
 	try {
 		await image.decode();
 		const canvas = document.createElement('canvas');

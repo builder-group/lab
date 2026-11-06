@@ -1,8 +1,7 @@
 import type { TCore } from '@/environment/core';
-import { DETAIL_MIN_PIXELS } from './art';
 import type { TBox, TPoint } from './camera';
 import { routeLength } from './routes';
-import { boxOfPlacement, type TScene, type TSceneRun } from './scene';
+import { boxOfPlacement, pressBox, type TScene, type TSceneRun } from './scene';
 
 const SEVERITY_ORDER: TCore.Severity[] = ['error', 'warning', 'not-verified', 'info'];
 
@@ -10,9 +9,6 @@ const SEVERITY_ORDER: TCore.Severity[] = ['error', 'warning', 'not-verified', 'i
 const MARK_PIXELS = 12;
 /** Marks closer than this on screen collapse into one */
 const CLUSTER_PIXELS = 22;
-
-const NAME_PIXELS = 17;
-const NAME_MIN_PIXELS = 72;
 
 /** Along a connection, the middle first, then outward, so a mark stays where it was as long as it can */
 export const ALONG_ROUTE = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9];
@@ -81,9 +77,9 @@ export function pinThings(scene: TScene, findings: TCore.Finding[]): TPinThing[]
 }
 
 /**
- * Where a thing's mark sits, in millimetres: outside a part's corner, or on a stretch of a connection that no part covers.
- * The canvas is the loudest thing on screen, so a mark looks for a spot that hides none of it, and only then takes the
- * first spot it tried.
+ * Where a thing's mark sits, in millimetres: just outside a part's corner, or on a stretch of a connection that no part
+ * covers. The canvas is the loudest thing on screen, so a mark looks for a spot that hides none of it, text included, and
+ * only then takes the first spot it tried.
  */
 export function pinSpot(scene: TScene, thing: TPinThing, zoom: number, boxes: TBox[]): TPoint | null {
 	const half = MARK_PIXELS / 2 / zoom;
@@ -95,15 +91,20 @@ export function pinSpot(scene: TScene, thing: TPinThing, zoom: number, boxes: TB
 		if (item == null) {
 			return null;
 		}
-		const own = boxOfPlacement(scene, item);
-		const away = (MARK_PIXELS / 2 + 3) / zoom;
-		const corners = [
+		const own = pressBox(boxOfPlacement(scene, item), zoom);
+		const away = (MARK_PIXELS / 2 + 1) / zoom;
+		// Its corners, then along its sides, as far from what's on them as it takes
+		const spots = [
 			{ x: own.x + own.width + away, y: own.y - away },
 			{ x: own.x - away, y: own.y - away },
 			{ x: own.x + own.width + away, y: own.y + own.height + away },
-			{ x: own.x - away, y: own.y + own.height + away }
+			{ x: own.x - away, y: own.y + own.height + away },
+			{ x: own.x + own.width + away, y: own.y + own.height / 2 },
+			{ x: own.x - away, y: own.y + own.height / 2 },
+			{ x: own.x + own.width / 2, y: own.y - away },
+			{ x: own.x + own.width / 2, y: own.y + own.height + away }
 		];
-		return corners.find((corner) => isClear(corner, null)) ?? (corners[0] as TPoint);
+		return spots.find((spot) => isClear(spot, null)) ?? (spots[0] as TPoint);
 	}
 
 	const run = scene.runById.get(thing.ref.id);
@@ -133,13 +134,8 @@ export function pointAlong(route: TSceneRun['route'], distance: number): TPoint 
  * Marks close together on screen become one, worst first, so zooming out thins them instead of piling them up. Whatever
  * `standAlone` names keeps its own mark, as it's what the person is looking at.
  */
-export function pinMarks(scene: TScene, things: TPinThing[], zoom: number, standAlone: ReadonlySet<string> = new Set()): TPinMark[] {
-	const boxes = scene.placements.flatMap((item) => {
-		const box = boxOfPlacement(scene, item);
-		// A part's name sits above it and is as wide as the part, with a floor. Marks leave it readable.
-		const hasName = box.width * zoom >= DETAIL_MIN_PIXELS;
-		return hasName ? [box, { x: box.x, y: box.y - NAME_PIXELS / zoom, width: Math.max(box.width, NAME_MIN_PIXELS / zoom), height: NAME_PIXELS / zoom }] : [box];
-	});
+export function pinMarks(scene: TScene, things: TPinThing[], zoom: number, standAlone: ReadonlySet<string> = new Set(), text: TBox[] = []): TPinMark[] {
+	const boxes = [...scene.placements.map((item) => boxOfPlacement(scene, item)), ...text];
 	const sorted = [...things].sort((a, b) => severityRank(a.worst) - severityRank(b.worst) || (a.key < b.key ? -1 : 1));
 	const reach = CLUSTER_PIXELS / zoom;
 	const cells = new Map<string, TPinMark[]>();

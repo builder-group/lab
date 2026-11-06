@@ -16,6 +16,35 @@ function isSquare(route: TPoint[]): boolean {
 }
 
 describe('routeBetween', () => {
+	it('should not loop around its own part\'s name to leave it', () => {
+		const body = box(0, 100, 100, 40);
+		const withName = box(0, 60, 100, 80);
+		const to = box(0, -400, 100, 100);
+		const wall = box(-60, -200, 240, 80);
+		const start: TRouteEnd = { x: 50, y: 100, side: 'top', own: withName, body };
+		const route = routeAround(start, end(50, -300, 'bottom', to), [withName, to, wall]);
+
+		// It goes up from the port and turns only for the part in its way, not at the height of its own name
+		expect(route?.[0]).toEqual({ x: 50, y: 100 });
+		expect(route?.[1]?.y).toBeLessThan(withName.y - 100);
+	});
+
+	it('should spend as little as it can across a part covering its port', () => {
+		const cover = box(100, 0, 300, 400);
+		const from = box(-200, 50, 300, 300);
+		const to = box(100, -300, 100, 100);
+		const route = routeBetween(end(100, 300, 'right', from), end(150, -200, 'bottom', to), [from, cover, to]);
+		const across = route.slice(1).reduce((total, point, index) => {
+			const previous = route[index] as TPoint;
+			const left = Math.max(Math.min(previous.x, point.x), cover.x);
+			const right = Math.min(Math.max(previous.x, point.x), cover.x + cover.width);
+			const top = Math.max(Math.min(previous.y, point.y), cover.y);
+			const bottom = Math.min(Math.max(previous.y, point.y), cover.y + cover.height);
+			return right >= left && bottom >= top ? total + (right - left) + (bottom - top) : total;
+		}, 0);
+		expect(across).toBeLessThan(200);
+	});
+
 	it('should leave a plain route alone when it touches nothing', () => {
 		const from = box(0, 0, 100, 100);
 		const to = box(400, 0, 100, 100);
