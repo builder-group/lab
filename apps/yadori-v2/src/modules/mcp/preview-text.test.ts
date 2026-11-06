@@ -42,6 +42,6 @@ describe('previewTexts', () => {
 		const near = previewTexts(projectWith({ n: note }), 'c', VIEW, 1, measure).filter((text) => text.font === 'note');
 		expect(near[0]?.text).toBe('first line');
 		expect(near.length).toBeGreaterThan(2);
-		expect(previewTexts(projectWith({ n: note }), 'c', VIEW, 0.2, measure).filter((text) => text.font === 'note')).toEqual([]);
+		expect(previewTexts(projectWith({ n: note }), 'c', VIEW, 0.1, measure).filter((text) => text.font === 'note')).toEqual([]);
 	});
 });

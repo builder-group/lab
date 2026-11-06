@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "This cable type's maker limits unprotected laying",
 		"explanation": "{count} {cable} cables are stated as unprotected. Its maker's sheet limits laying it unprotected on or under plaster and in openable trunking to signal and control circuits, as it has no outer sheath. The sheet doesn't mention vehicles, and the standards' clauses on this weren't read.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Say the cable is protected along its way, or use a type its maker means for unprotected laying."
 	}
 }

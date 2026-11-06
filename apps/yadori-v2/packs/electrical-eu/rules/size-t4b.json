@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A short at the far end may not open the fuse in time",
 		"explanation": "A short at the far end of {run} drives {fault} A, and the fuse opens within 5 s at {needed} A.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker or shorter cable, or a smaller fuse, so a far-end short opens it in time."
 	}
 }

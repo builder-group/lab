@@ -367,7 +367,7 @@ const CatalogRow: React.FC<TCatalogRowProps> = React.memo(function CatalogRow(pr
 				width={36}
 			/>
 			<div className="min-w-0 flex-1">
-				<div className="text-ui text-ink truncate">{name}</div>
+				<div className="text-ui text-ink line-clamp-2">{name}</div>
 				{spec != null ? <div className="mono-tabular text-micro text-ink-2 truncate">{spec}</div> : null}
 			</div>
 			{isListed ? (
@@ -423,7 +423,7 @@ const FamilyRow: React.FC<TFamilyRowProps> = (props) => {
 				width={36}
 			/>
 			<span className="min-w-0 flex-1">
-				<span className="text-ui text-ink block truncate">{name}</span>
+				<span className="text-ui text-ink line-clamp-2">{name}</span>
 				<span className="mono-tabular text-micro text-ink-2 block truncate">{entries.length} options</span>
 			</span>
 			<svg

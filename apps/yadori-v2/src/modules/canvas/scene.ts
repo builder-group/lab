@@ -1,13 +1,13 @@
 import type { TCore } from '@/environment/core';
 import { portKindsConnect } from '@/modules/project';
-import { boxContains, boxInside, boxesTouch, type TBox, type TPoint } from './camera';
+import { boxContains, boxInside, boxesTouch, unionBox, type TBox, type TPoint } from './camera';
 import { partShape, placementBox, placementPoint, shapeScale, sideOfPort, type TPartShape, type TShapePort } from './geometry';
 import { kindLook, materialLook, materialWidth, type TLineLook } from './looks';
 import { PORT_REACH_PIXELS, portLayout, TINY_PART_PIXELS, type TPortLayout } from './ports';
 import { plainLanes, workOutLanes } from './lanes';
-import { NOTE_MIN_ZOOM, noteScale } from './notes';
+import { NOTE_EXCERPT_CHARACTER, NOTE_EXCERPT_HEIGHT, NOTE_EXCERPT_LEAD, NOTE_LEAST_EXCERPT, NOTE_MARK_PIXELS, NOTE_SHORT_LENGTH, NOTE_WORDS_ZOOM, noteExcerpt, noteScale, type TNoteForm } from './notes';
 import { routeBetween, type TRouteEnd } from './route-around';
-import { fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
+import { autoRoute, fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
 
 /** A thing on a canvas that can be selected */
 export type TItemKind = 'placement' | 'frame' | 'run' | 'joint' | 'note';
@@ -43,6 +43,8 @@ export interface TSceneRun {
 	width: number | null;
 	/** Its ends follow a dashed box, so the route depends on the zoom */
 	touchesDashed: boolean;
+	/** Which way things flow along its route, when its ports say: 1 from start to end, -1 back, 0 not known */
+	flow: 1 | -1 | 0;
 }
 
 export interface TSceneFrame {
@@ -181,6 +183,12 @@ function frameDepth(project: TCore.Project, frame: TCore.Frame): number {
 	return depth;
 }
 
+/** Where a part's name goes first: above it, unless all its ports face up, where its connections leave. So wires rarely meet it. */
+export function nameGoesBelowPart(item: TScenePlacement): boolean {
+	const sides = item.shape.ports.map((port) => sideOfPort(item.placement, item.shape, port));
+	return sides.includes('top') && !sides.includes('bottom');
+}
+
 /** The room a part's name takes above it, on screen and at most in millimetres */
 const NAME_BAND_PIXELS = 18;
 const NAME_BAND_MOST = 40;
@@ -195,19 +203,20 @@ export function boxesOfParts(scene: TScene): TBox[] {
 	}
 	const band = Math.min(NAME_BAND_PIXELS / scene.zoom, NAME_BAND_MOST);
 	const parts = scene.placements.map((item) => {
-		// A part's name sits above it, so routes stay out of that too
+		// A part's name sits beside it, so routes stay out of that too
 		const box = boxOfPlacement(scene, item);
-		return { x: box.x, y: box.y - band, width: box.width, height: box.height + band };
+		return { x: box.x, y: nameGoesBelowPart(item) ? box.y : box.y - band, width: box.width, height: box.height + band };
 	});
-	const boxes = [...parts, ...scene.notes.map(({ note }) => boxOfNote(scene, note))];
+	const boxes = [...parts, ...scene.notes.map(({ note }) => fullNoteBox(note, Math.min(scene.zoom, 1)))];
 	partBoxes.set(scene, { zoom: scene.zoom, boxes });
 	return boxes;
 }
 
-/** A route end with the part it's on, in the same box a route around that part sees */
+/** A route end with the part it's on, in the same box a route around that part sees, and the part alone: a line may pass over its own part's name */
 export function routeEndOf(scene: TScene, ref: TCore.PortRef, anchor: TAnchor): TRouteEnd {
 	const index = scene.placements.findIndex((item) => item.id === ref.placementId);
-	return { ...anchor, own: boxesOfParts(scene)[index] ?? null };
+	const item = scene.placements[index];
+	return { ...anchor, own: boxesOfParts(scene)[index] ?? null, body: item != null ? boxOfPlacement(scene, item) : null };
 }
 
 /** A route around the parts between two ports */
@@ -259,8 +268,18 @@ function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 		width: materialWidth(material),
 		touchesDashed: run.conductors.some(
 			(one) => scene.placementById.get(one.a.placementId)?.shape.isTrueScale === false || scene.placementById.get(one.b.placementId)?.shape.isTrueScale === false
-		)
+		),
+		flow: flowAlong(port?.port, portOf(scene, conductor.b)?.port)
 	};
+}
+
+/** What the ports at each end say about which way things go. If they disagree, nothing is said. */
+function flowAlong(a: TCore.Port | undefined, b: TCore.Port | undefined): 1 | -1 | 0 {
+	const from = a?.facts?.['flowDirection']?.value;
+	const to = b?.facts?.['flowDirection']?.value;
+	const forward = from === 'out' || to === 'in';
+	const back = from === 'in' || to === 'out';
+	return forward === back ? 0 : forward ? 1 : -1;
 }
 
 export function portOf(scene: TScene, ref: TCore.PortRef): TShapePort | null {
@@ -291,13 +310,98 @@ const NOTE_WIDTH_PIXELS = 320;
 /** Words don't fill a line to its end */
 const NOTE_WRAP_PIXELS = 280;
 
-/** A note's rough size, in millimetres. It wraps at 320 px of its own text, however large it's drawn. A hidden note keeps its true size. */
-export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
+/** All of a note's words, in pixels at true size. It wraps at 320 px of its own text, however large it's drawn. */
+function fullNoteSize(note: TCore.Note): { width: number; height: number } {
 	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * NOTE_CHARACTER_PIXELS);
 	const width = Math.min(Math.max(...lineWidths), NOTE_WIDTH_PIXELS);
 	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / NOTE_WRAP_PIXELS), 0);
-	const scale = scene.zoom < NOTE_MIN_ZOOM ? 1 : noteScale(scene.zoom) / scene.zoom;
-	return { x: note.x, y: note.y, width: (width + 12) * scale, height: (lines * 16 + 8) * scale };
+	return { width: width + 12, height: lines * 16 + 8 };
+}
+
+/** All of a note's words as drawn at this zoom, in millimetres */
+function fullNoteBox(note: TCore.Note, zoom: number): TBox {
+	const { width, height } = fullNoteSize(note);
+	const scale = noteScale(zoom) / zoom;
+	return { x: note.x, y: note.y, width: width * scale, height: height * scale };
+}
+
+const noteFormsOf = new WeakMap<TScene, { zoom: number; forms: Map<TCore.Note, TNoteForm>; room: Map<TCore.Note, number> }>();
+
+/**
+ * How each note shows at this zoom. Its words show where they don't cover parts or another note: at true size that's up to
+ * how they were placed. So a note is readable at the zoom a person works at, and it's a matter of parts, never of connections.
+ */
+export function noteForm(scene: TScene, note: TCore.Note): TNoteForm {
+	return noteFormsAt(scene).forms.get(note) ?? 'full';
+}
+
+/** The first words of a note as far as it has room for them */
+export function noteWords(scene: TScene, note: TCore.Note): string {
+	return noteExcerpt(note.text, noteFormsAt(scene).room.get(note));
+}
+
+function noteFormsAt(scene: TScene): { zoom: number; forms: Map<TCore.Note, TNoteForm>; room: Map<TCore.Note, number> } {
+	const { zoom } = scene;
+	let known = noteFormsOf.get(scene);
+	if (known?.zoom !== zoom) {
+		const forms = new Map<TCore.Note, TNoteForm>();
+		const parts = zoom < NOTE_TRUE_ZOOM ? scene.placements.map((item) => boxOfPlacement(scene, item)) : [];
+		const shown: TBox[] = [];
+		for (const { note: one } of scene.notes) {
+			const isShort = one.text.length <= NOTE_SHORT_LENGTH;
+			if (zoom < NOTE_WORDS_ZOOM) {
+				forms.set(one, isShort ? 'none' : 'mark');
+				continue;
+			}
+			const box = fullNoteBox(one, zoom);
+			const isCrowded = zoom < NOTE_TRUE_ZOOM && (parts.some((part) => boxesTouch(part, box)) || shown.some((other) => boxesTouch(other, box)));
+			if (isCrowded) {
+				forms.set(one, isShort ? 'mark' : 'excerpt');
+			} else {
+				forms.set(one, 'full');
+				shown.push(box);
+			}
+		}
+		// An excerpt ends where the next note or part begins along its line, or it's just the mark
+		const room = new Map<TCore.Note, number>();
+		for (const { note: one } of scene.notes) {
+			if (forms.get(one) !== 'excerpt') {
+				continue;
+			}
+			const height = NOTE_EXCERPT_HEIGHT / zoom;
+			const ahead = [...parts, ...scene.notes.filter(({ note: other }) => other !== one && forms.get(other) !== 'none').map(({ note: other }) => ({ x: other.x, y: other.y, width: 0, height }))];
+			const nearest = ahead.reduce((least, box) => (box.x > one.x && box.y < one.y + height && box.y + box.height > one.y ? Math.min(least, box.x - one.x) : least), Infinity);
+			const characters = Math.floor((nearest * zoom - NOTE_EXCERPT_LEAD) / NOTE_EXCERPT_CHARACTER);
+			if (characters < NOTE_LEAST_EXCERPT) {
+				forms.set(one, 'mark');
+			} else {
+				room.set(one, characters);
+			}
+		}
+		known = { zoom, forms, room };
+		noteFormsOf.set(scene, known);
+	}
+	return known;
+}
+
+/** From this zoom a note's words take about their own place on the canvas, so where they lie is what the person chose */
+const NOTE_TRUE_ZOOM = 0.84;
+
+/** What a note takes on the canvas as it shows now, in millimetres. A note showing nothing keeps its true size. */
+export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
+	const { zoom } = scene;
+	switch (noteForm(scene, note)) {
+		case 'full':
+			return fullNoteBox(note, zoom);
+		case 'excerpt':
+			return { x: note.x, y: note.y, width: (noteWords(scene, note).length * NOTE_EXCERPT_CHARACTER + NOTE_EXCERPT_LEAD) / zoom, height: NOTE_EXCERPT_HEIGHT / zoom };
+		case 'mark':
+			return { x: note.x, y: note.y, width: NOTE_MARK_PIXELS / zoom, height: NOTE_MARK_PIXELS / zoom };
+		case 'none': {
+			const { width, height } = fullNoteSize(note);
+			return { x: note.x, y: note.y, width, height };
+		}
+	}
 }
 
 export function boxOfItem(scene: TScene, ref: TItemRef): TBox | null {
@@ -344,6 +448,8 @@ export type THit =
 	| { kind: 'frame'; id: string; isEdge: boolean };
 
 const RUN_HIT_PIXELS = 5;
+const JOINT_HIT_PIXELS = 6;
+const JOINT_HIT_OVER_PART_PIXELS = 3;
 export { TINY_PART_PIXELS };
 
 function portLayoutOf(scene: TScene, item: TScenePlacement): TPortLayout {
@@ -371,10 +477,10 @@ function isWithinPortRange(item: TScenePlacement, box: TBox, world: TPoint, zoom
 }
 
 /**
- * The port a press takes, at any zoom and with no hover before it. A ring on its port takes a press within its reach, and on
- * the port itself. A ring stepped outside its part takes a press there, unless another part is under the pointer: at a low
- * zoom those rings stand over neighbours, and what's visibly there comes first. `showing` is the part whose rings are on
- * screen, as those can be pressed wherever they are.
+ * The port a press takes, at any zoom and with no hover before it. A ring on its port takes a press within its reach, which
+ * the layout keeps small enough that most of the part stays free to move, and on the port itself. A ring stepped outside its
+ * part takes a press there, unless another part is under the pointer: at a low zoom those rings stand over neighbours, and
+ * what's visibly there comes first. `showing` is the part whose rings are on screen, as those can be pressed wherever they are.
  */
 export function hitPort(scene: TScene, world: TPoint, showing: string | null = null): TCore.PortRef | null {
 	const { zoom } = scene;
@@ -480,12 +586,20 @@ export function nearestPort(scene: TScene, world: TPoint, reachPixels: number, a
 	return best;
 }
 
-export function hitRun(scene: TScene, world: TPoint, reachPixels = RUN_HIT_PIXELS): Extract<THit, { kind: 'run' }> | null {
+function runEndsOn(run: TSceneRun, placementId: string): boolean {
+	return run.run.conductors.some((one) => one.a.placementId === placementId || one.b.placementId === placementId);
+}
+
+/** `skipEndsOn` leaves out connections ending on that part: on its body they mustn't take a press from it */
+export function hitRun(scene: TScene, world: TPoint, reachPixels = RUN_HIT_PIXELS, skipEndsOn: string | null = null): Extract<THit, { kind: 'run' }> | null {
 	const reach = reachPixels / scene.zoom;
 	let best: Extract<THit, { kind: 'run' }> | null = null;
 	let bestDistance = reach;
 	for (const item of scene.runs) {
 		const { box } = item;
+		if (skipEndsOn != null && runEndsOn(item, skipEndsOn)) {
+			continue;
+		}
 		if (world.x < box.x - reach || world.x > box.x + box.width + reach || world.y < box.y - reach || world.y > box.y + box.height + reach) {
 			continue;
 		}
@@ -537,7 +651,29 @@ export function hitTinyPlacement(scene: TScene, world: TPoint): string | null {
 	return best;
 }
 
-/** Ports first, then what's drawn on top: connections, parts and notes, then frames with the innermost first */
+/** The joint under the pointer, at its dot or along the line between two parts drawn apart */
+function hitJoint(scene: TScene, world: TPoint, isOverPart: boolean): string | null {
+	const reach = (isOverPart ? JOINT_HIT_OVER_PART_PIXELS : JOINT_HIT_PIXELS) / scene.zoom;
+	for (const { id, joint } of scene.joints) {
+		const a = anchorOf(scene, joint.a);
+		const b = anchorOf(scene, joint.b);
+		if (a == null || b == null) {
+			continue;
+		}
+		if (Math.hypot(a.x - world.x, a.y - world.y) <= reach) {
+			return id;
+		}
+		if (!isOverPart && Math.hypot(a.x - b.x, a.y - b.y) > 1) {
+			const nearest = nearestOnRoute(autoRoute(a, b), world);
+			if (nearest != null && nearest.distance <= RUN_HIT_PIXELS / scene.zoom) {
+				return id;
+			}
+		}
+	}
+	return null;
+}
+
+/** Rings first, then what's drawn on top: connections, parts and notes, then frames with the innermost first */
 export function hitTest(scene: TScene, world: TPoint, showing: string | null = null): THit | null {
 	const port = hitPort(scene, world, showing);
 	if (port != null) {
@@ -547,21 +683,20 @@ export function hitTest(scene: TScene, world: TPoint, showing: string | null = n
 	if (tiny != null) {
 		return { kind: 'placement', id: tiny };
 	}
-	for (const { id, joint } of scene.joints) {
-		const anchor = anchorOf(scene, joint.a);
-		if (anchor != null && Math.hypot(anchor.x - world.x, anchor.y - world.y) * scene.zoom <= 6) {
-			return { kind: 'joint', id };
-		}
-	}
-	// Over a part, only a direct hit on a connection counts, so nearby wires don't take the press from the part
+	// Over a part, what ends on it is the part's, as its body moves it: only a press right on a joint's dot takes that.
 	const placementUnder = hitPlacement(scene, world);
-	const run = hitRun(scene, world, placementUnder != null ? 2 : RUN_HIT_PIXELS);
+	const jointHit = hitJoint(scene, world, placementUnder != null);
+	if (jointHit != null) {
+		return { kind: 'joint', id: jointHit };
+	}
+	// And only a direct hit on a connection passing over it counts.
+	const run = hitRun(scene, world, placementUnder != null ? 2 : RUN_HIT_PIXELS, placementUnder);
 	if (run != null) {
 		return run;
 	}
 	for (let index = scene.notes.length - 1; index >= 0; index--) {
 		const { id, note } = scene.notes[index] as { id: string; note: TCore.Note };
-		if (boxContains(boxOfNote(scene, note), world)) {
+		if (noteForm(scene, note) !== 'none' && boxContains(boxOfNote(scene, note), world)) {
 			return { kind: 'note', id };
 		}
 	}
@@ -592,7 +727,7 @@ export function itemsInBox(scene: TScene, box: TBox): TItemRef[] {
 		}
 	}
 	for (const { id, note } of scene.notes) {
-		if (boxesTouch(boxOfNote(scene, note), box)) {
+		if (noteForm(scene, note) !== 'none' && boxesTouch(boxOfNote(scene, note), box)) {
 			refs.push({ kind: 'note', id });
 		}
 	}
@@ -700,6 +835,27 @@ export function groupOfItem(scene: TScene, ref: TItemRef): string | null {
 		return scene.project.frames[ref.id]?.groupId ?? null;
 	}
 	return null;
+}
+
+/** How far the one outline around several selected things stands off them, in pixels */
+const OUTLINE_PAD_PIXELS = 6;
+
+/**
+ * The outline that makes a selection one thing, in millimetres, where pressing inside it moves it: around several things, or
+ * one frame. Null for one part or note, whose own body already says that, and for connections, which have no inside.
+ */
+export function selectionOutline(scene: TScene, selection: TItemRef[]): TBox | null {
+	const [only] = selection;
+	if (selection.length === 1 && only?.kind === 'frame') {
+		return boxOfItem(scene, only);
+	}
+	const boxes = selection.length > 1 ? selection.flatMap((ref) => (ref.kind === 'run' || ref.kind === 'joint' ? [] : (boxOfItem(scene, ref) ?? []))) : [];
+	const box = unionBox(boxes);
+	if (box == null || boxes.length < 2) {
+		return null;
+	}
+	const pad = OUTLINE_PAD_PIXELS / scene.zoom;
+	return { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
 }
 
 /** Millimetres per pixel of a shape, for anything that must stay one size on screen */

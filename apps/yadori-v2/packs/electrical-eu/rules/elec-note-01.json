@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A note says something the drawing doesn't",
 		"explanation": "A note says {figures}, and nothing on the drawing has that. Is the note or the drawing right? \"{note}\"",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Change the note or the drawing, so they say the same."
 	}
 }

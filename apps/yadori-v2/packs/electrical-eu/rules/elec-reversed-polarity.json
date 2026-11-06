@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "Polarity is reversed",
 		"explanation": "{device} sees {voltage} V the wrong way round.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Swap the ends of this connection, or its partner, so positive goes to positive."
 	}
 }

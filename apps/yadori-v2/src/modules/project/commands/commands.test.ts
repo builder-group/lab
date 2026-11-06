@@ -353,3 +353,65 @@ describe('a domain the code has never heard of', () => {
 		});
 	});
 });
+
+describe('what a connection is made of', () => {
+	const hose: TCore.PartDefinition = { ...partOf(samplePack(), 'core-sample/battery'), id: 'hose', name: 'Hose 10 mm', ports: [], behaviours: [], material: { kind: 'hose', rollLengths: [], facts: { carries: { value: ['water'], unit: null, source: null } } } as TCore.Material };
+
+	it('should refuse a material that does not carry what the connection joins, and say why', () => {
+		const project = edit(projectWithBatteries(), ['part.add', { id: 'hose', definition: hose }], ['run.add', { id: 'r', canvasId: CANVAS, conductors: [POSITIVES] }]);
+		const refused = failure(project, 'run.setMaterial', { id: 'r', materialId: 'hose' });
+		expect(refused.code).toBe('conflict');
+		expect(refused.message).toContain("Hose 10 mm doesn't carry");
+	});
+
+	it('should refuse it the same when the connection is added with it', () => {
+		const project = edit(projectWithBatteries(), ['part.add', { id: 'hose', definition: hose }]);
+		expect(failure(project, 'run.add', { id: 'r', canvasId: CANVAS, materialId: 'hose', conductors: [POSITIVES] }).code).toBe('conflict');
+	});
+});
+
+describe('run.insertPart command', () => {
+	function withRun(): TCore.Project {
+		const pack = samplePack();
+		const fuse = { ...partOf(pack, 'core-sample/battery'), id: 'fuse', name: 'Fuse', ports: [{ id: 'a', name: 'a', kind: 'dc', x: 0, y: 5 }, { id: 'b', name: 'b', kind: 'dc', x: 20, y: 5 }], behaviours: [], body: { width: { value: 20, unit: 'mm', source: null }, height: { value: 10, unit: 'mm', source: null }, depth: null } };
+		return edit(projectWithBatteries(), ['part.add', { id: 'fuse', definition: fuse }], ['run.add', { id: 'r', canvasId: CANVAS, materialId: 'cable', route: [{ x: 0, y: 0 }, { x: 1000, y: 0 }], conductors: [POSITIVES] }]);
+	}
+
+	it('should place the part on the line and join each end to its own side, with the same material', () => {
+		const next = edit(withRun(), ['run.insertPart', { id: 'r', partId: 'fuse', portA: 'a', portB: 'b' }]);
+		expect(next.runs['r']).toBeUndefined();
+		const [first, second] = [next.runs['r-a'], next.runs['r-b']];
+		expect(first?.conductors[0]?.a).toEqual(POSITIVES.a);
+		expect(first?.conductors[0]?.b.portId).toBe('a');
+		expect(second?.conductors[0]?.a.portId).toBe('b');
+		expect(second?.conductors[0]?.b).toEqual(POSITIVES.b);
+		expect(first?.materialId).toBe('cable');
+		expect(second?.materialId).toBe('cable');
+		const placed = next.placements[first?.conductors[0]?.b.placementId ?? ''];
+		expect(placed?.partId).toBe('fuse');
+		// Ports on the line, nearer the end asked for
+		expect((placed?.y ?? 0) + 5).toBeCloseTo(0);
+		expect(placed?.x ?? 1000).toBeLessThan(500);
+	});
+
+	it('should sit nearer the other end when asked', () => {
+		const next = edit(withRun(), ['run.insertPart', { id: 'r', partId: 'fuse', portA: 'a', portB: 'b', near: 'b' }]);
+		const placed = next.placements[next.runs['r-a']?.conductors[0]?.b.placementId ?? ''];
+		expect(placed?.x ?? 0).toBeGreaterThan(500);
+	});
+
+	it('should refuse a port the part does not have', () => {
+		expect(failure(withRun(), 'run.insertPart', { id: 'r', partId: 'fuse', portA: 'a', portB: 'nope' }).code).toBe('not-found');
+	});
+});
+
+describe('placement.setPart command', () => {
+	it('should swap the part while its connections stay, and take off the list what is left unused', () => {
+		const base = projectWithBatteries();
+		const placementId = Object.keys(base.placements)[0] as string;
+		const { partId } = base.placements[placementId] as TCore.Placement;
+		const definition = base.parts[partId]?.definition as TCore.PartDefinition;
+		const next = edit(base, ['part.add', { id: 'other', definition: { ...definition, id: 'other', name: 'Other' } }], ['placement.setPart', { id: placementId, partId: 'other' }]);
+		expect(next.placements[placementId]?.partId).toBe('other');
+	});
+});

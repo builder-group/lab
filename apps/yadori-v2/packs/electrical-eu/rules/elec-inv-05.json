@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "The inverter's AC input protection is too large",
 		"explanation": "{device} is {value} A, and the inverter's maker gives {limit} A.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a smaller fuse or breaker before the inverter's AC input."
 	}
 }

@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The cable may not survive the fuse's let-through",
 		"explanation": "{device} lets through more than {run} takes at {area} mm², which needs at least {needed} mm².",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker cable, or a fuse that lets less energy through."
 	}
 }

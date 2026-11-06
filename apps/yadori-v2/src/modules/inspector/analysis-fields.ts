@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { formatFactValue, humanise } from './format';
+import { formatFactValue, humanise, roundFiguresInText } from './format';
 
 /** What the panels read from analysis results, in one place. The field names are the core's. */
 
@@ -48,6 +48,10 @@ export interface TFindingView {
 	source: TSourceView | null;
 	guideId: string | null;
 	fix: TCore.Fix | null;
+	/** Where a person has to judge, what they can choose between */
+	choices: TCore.Fix[];
+	/** What to do, in a sentence, when no press settles it */
+	toDo: string | null;
 	placementIds: string[];
 	runIds: string[];
 	isDismissed: boolean;
@@ -111,11 +115,13 @@ export function findingView(finding: TCore.Finding): TFindingView {
 		instanceKey: finding.instanceKey,
 		severity: finding.severity,
 		title: finding.title,
-		summary: finding.summary,
+		summary: roundFiguresInText(finding.summary),
 		working: workingView(finding.working),
 		source: finding.source,
 		guideId: finding.guideId ?? finding.working.formulaId,
 		fix: finding.fix,
+		choices: finding.choices ?? [],
+		toDo: finding.toDo ?? null,
 		placementIds: finding.placementIds,
 		runIds: finding.runIds,
 		isDismissed: finding.isDismissed,
@@ -158,7 +164,7 @@ export function suggestionView(suggestion: TCore.Suggestion): TSuggestionView {
 		runId: suggestion.runId,
 		placementId: suggestion.placementId,
 		value: suggestion.value,
-		summary: suggestion.summary,
+		summary: roundFiguresInText(suggestion.summary),
 		working: workingView(suggestion.working),
 		source: suggestion.source,
 		guideId: suggestion.guideId ?? suggestion.working.formulaId,

@@ -1,7 +1,7 @@
 import type { TCore } from '@/environment/core';
 import { layoutBoard } from '@/modules/canvas/board-layout';
-import { NOTE_MIN_ZOOM, noteScale } from '@/modules/canvas/notes';
-import { boxOfPlacement, buildScene } from '@/modules/canvas/scene';
+import { noteExcerpt, noteScale } from '@/modules/canvas/notes';
+import { boxOfPlacement, buildScene, noteForm } from '@/modules/canvas/scene';
 import type { TBox } from './mcp-tools';
 
 export type TPreviewFont = 'name' | 'frame' | 'size' | 'note';
@@ -60,10 +60,12 @@ export function previewTexts(project: TCore.Project, canvasId: string, view: TBo
 		texts.push({ text: size.text, x: size.x / zoom, y: (size.y + FONT_PIXELS.size / 3) / zoom, size: FONT_PIXELS.size / zoom, font: 'size', anchor: 'middle' });
 	}
 
-	if (zoom >= NOTE_MIN_ZOOM) {
-		const scale = noteScale(zoom) / zoom;
-		for (const { note } of scene.notes) {
-			wrapped(note.text, NOTE_WIDTH - NOTE_INSET * 2, measure).forEach((line, index) => {
+	const scale = noteScale(zoom) / zoom;
+	for (const { note } of scene.notes) {
+		const form = noteForm(scene, note);
+		if (form === 'full' || form === 'excerpt') {
+			const lines = form === 'full' ? wrapped(note.text, NOTE_WIDTH - NOTE_INSET * 2, measure) : [noteExcerpt(note.text)];
+			lines.forEach((line, index) => {
 				texts.push({ text: line, x: note.x + NOTE_INSET * scale, y: note.y + (NOTE_LINE * (index + 1)) * scale, size: FONT_PIXELS.note * scale, font: 'note', anchor: 'start' });
 			});
 		}

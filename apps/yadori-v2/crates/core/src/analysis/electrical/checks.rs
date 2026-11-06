@@ -238,13 +238,13 @@ fn data_of<'s>(state: &'s State) -> Option<&'s SizingData> {
 }
 
 /// What a circuit's cable can carry under its conditions, worst case first
-struct Capacity {
-    iz: f64,
+pub(super) struct Capacity {
+    pub(super) iz: f64,
     best: f64,
     assumptions: Vec<String>,
 }
 
-fn capacity(circuit: &Circuit, data: &SizingData, area: f64) -> Option<Capacity> {
+pub(super) fn capacity(circuit: &Circuit, data: &SizingData, area: f64) -> Option<Capacity> {
     let (conditions, assumptions) = conditions_of(circuit, data);
     let iz = conditions.iz(area, circuit.parallel)?;
     // A size between two rows carries no more than the row above it, so only past that is a failure not down to how it's read
@@ -260,9 +260,9 @@ fn capacity_formula(circuit: &Circuit, data: &SizingData, area: f64, iz: f64) ->
     let f_g = conditions.f_g();
     if circuit.parallel > 1 {
         let f_p = data.group_factor(circuit.parallel, conditions.installation);
-        return format!("Capacity = {} cables × {} A × {:.3} for heat × {:.2} for bundling × {:.2} for parallel = {} A", circuit.parallel, number(base), f_t, f_g, f_p, one_decimal(iz));
+        return format!("Capacity = {} cables × {} A × {:.2} for heat × {:.2} for bundling × {:.2} for parallel = {} A", circuit.parallel, one_decimal(base), f_t, f_g, f_p, one_decimal(iz));
     }
-    return format!("Capacity = {} A × {:.3} for heat × {:.2} for bundling = {} A", number(base), f_t, f_g, one_decimal(iz));
+    return format!("Capacity = {} A × {:.2} for heat × {:.2} for bundling = {} A", one_decimal(base), f_t, f_g, one_decimal(iz));
 }
 
 fn cable_inputs(circuit: &Circuit, area: f64) -> Vec<WorkingValue> {
@@ -290,7 +290,7 @@ fn protection_rating(state: &State, circuit: &Circuit) -> Option<(f64, Vec<usize
 
 /// The overload point a part states, or the one its standard sets. What reaches here through its family's table, or as the
 /// pack's assumed figure, is an assumption, with what to say about it.
-fn k2_of(data: &SizingData, device: &Device) -> (f64, Option<String>) {
+pub(super) fn k2_of(data: &SizingData, device: &Device) -> (f64, Option<String>) {
     if let Some(k2) = crate::fact::number_of(device.facts, "k2") {
         return (k2, None);
     }
@@ -361,6 +361,37 @@ pub fn material_fix(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area
         }
     }
     return None;
+}
+
+/// The smallest cable of at least this size that suits the connection: of the same type when there is one, then of any
+pub fn material_fix_at_least(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area: f64) -> Option<Fix> {
+    let current = model.wires[circuit.wires[0]].material.and_then(|definition| definition.material.as_ref());
+    let kind = current.map_or("cable", |material| material.kind.as_str());
+    let cable_type = current.and_then(|material| text_of(&material.facts, "cableType"));
+    let size_of = |definition: &crate::part::PartDefinition| definition.material.as_ref().filter(|material| material.kind == kind && fits_connection(cx, circuit, material)).and_then(|material| known::<SquareMillimetres>(&material.facts, "crossSection")).filter(|&size| size >= area - 1e-9);
+    let is_same_type = |definition: &crate::part::PartDefinition| definition.material.as_ref().is_some_and(|material| text_of(&material.facts, "cableType") == cable_type);
+    let mut parts = crate::analysis::remedies::candidates(cx, |definition| size_of(definition).is_some());
+    // The same type first, then the smallest. Going up a size costs less than changing what the cable is.
+    parts.sort_by(|a, b| is_same_type(b.definition).cmp(&is_same_type(a.definition)).then_with(|| size_of(a.definition).unwrap_or(f64::MAX).total_cmp(&size_of(b.definition).unwrap_or(f64::MAX))));
+    let candidate = parts.first()?;
+    let (part_id, mut commands): (String, Vec<FixCommand>) = match candidate.listed_id {
+        Some(id) => (id.as_str().to_string(), Vec::new()),
+        None => {
+            let pack = candidate.pack?;
+            let definition = crate::part::pin_definition(candidate.definition, pack);
+            let add = FixCommand {
+                name: "part.add".to_string(),
+                input: BTreeMap::from([
+                    ("id".to_string(), Some(CommandValue::Text(candidate.definition.id.as_str().to_string()))),
+                    ("definition".to_string(), to_command_value(&serde_json::to_value(&definition).ok()?)),
+                    ("origin".to_string(), to_command_value(&serde_json::json!({ "packId": pack.manifest.id.as_str(), "version": pack.manifest.version }))),
+                ]),
+            };
+            (candidate.definition.id.as_str().to_string(), vec![add])
+        }
+    };
+    commands.push(FixCommand { name: "run.setMaterial".to_string(), input: BTreeMap::from([("id".to_string(), Some(CommandValue::Text(circuit.run_id.as_str().to_string()))), ("materialId".to_string(), Some(CommandValue::Text(part_id)))]) });
+    return Some(Fix { label: format!("Use {}", candidate.definition.name), commands });
 }
 
 pub fn to_command_value(value: &serde_json::Value) -> Option<CommandValue> {

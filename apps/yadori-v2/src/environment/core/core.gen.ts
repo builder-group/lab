@@ -187,6 +187,8 @@ export type FactWording = {
 	values?: { [key in string]: string },
 	/**  For the checks and agents, and not worth a person's reading: a note on where a number came from, or a table */
 	isHidden?: boolean,
+	/**  How one row of a list or record reads, with its fields in braces: `{current} A at {voltage} V` */
+	item?: string | null,
 };
 
 /**  One problem a check found, or one thing it couldn't verify */
@@ -205,6 +207,10 @@ export type Finding = {
 	placementIds: PlacementId[],
 	runIds: RunId[],
 	fix: Fix | null,
+	/**  Where a person has to judge, what they can choose between. Each is one Undo step, as a fix is. */
+	choices?: Fix[],
+	/**  What to do about it, in a sentence, for a person, when no press settles it. It comes from the rule's wording. */
+	toDo?: string | null,
 	isDismissed: boolean,
 	/**
 	 *  The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
@@ -692,6 +698,8 @@ export type RuleWording = {
 	explanation: string,
 	/**  Shown when an input is missing, so the rule answers "not verified" rather than a pass */
 	notVerified: string,
+	/**  What to do about the problem it found, in a sentence a person can follow */
+	toDo?: string | null,
 };
 
 /**  One physical cable or hose */

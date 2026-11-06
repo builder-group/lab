@@ -154,7 +154,9 @@ const LiveValues: React.FC = () => {
 			const { width, height } = SWITCH_BOX;
 			const candidates: TPoint[] = [
 				{ x: box.x + box.width + SWITCH_GAP, y: box.y },
+				{ x: box.x + box.width + SWITCH_GAP, y: box.y + box.height / 2 - height / 2 },
 				{ x: box.x - width - SWITCH_GAP, y: box.y },
+				{ x: box.x - width - SWITCH_GAP, y: box.y + box.height / 2 - height / 2 },
 				{ x: box.x + box.width - width, y: box.y + box.height + SWITCH_GAP },
 				{ x: box.x + box.width - width, y: box.y - height - SWITCH_GAP - 16 }
 			];

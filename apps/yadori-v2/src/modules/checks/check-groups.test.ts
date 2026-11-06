@@ -13,6 +13,8 @@ function finding(ruleId: string, severity: TFindingView['severity'], extra: Part
 		source: null,
 		guideId: null,
 		fix: null,
+		choices: [],
+		toDo: null,
 		placementIds: [],
 		runIds: [],
 		isDismissed: false,

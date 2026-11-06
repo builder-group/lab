@@ -4,6 +4,7 @@
 pub mod checks;
 pub mod circuits;
 pub mod model;
+pub mod remedies;
 pub mod sizing;
 pub mod solver;
 
@@ -606,7 +607,7 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
     }
     let formula = values.and_then(|values| {
         let drop = values.voltage_drop?;
-        return Some(format!("Capacity = {} A, with {:.3} for heat and {:.2} for bundling. Voltage drop = {:.3} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));
+        return Some(format!("Capacity = {} A, with {:.2} for heat and {:.2} for bundling. Voltage drop = {:.2} V", values.iz.map_or("?".to_string(), |iz| format!("{:.1}", iz.0)), values.f_t.0, values.f_g.0, drop.0));
     });
     let assumptions: Vec<String> = sizing.assumptions.iter().map(|assumption| assumption.text.clone()).collect();
 
@@ -648,8 +649,8 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
         working: working.clone(),
         source: Some(rule.source.clone()),
         guide_id: Some("cable-sizing".to_string()),
-        // One press takes it, while nothing has been chosen yet. A choice already made stays.
-        fix: if circuit.is_undecided { sizing.suggested.and_then(|size| checks::material_fix(cx, circuit, model, size.0)) } else { None },
+        // One press takes it. A choice already made stays until a person takes this, and `isHandPicked` says there is one.
+        fix: if circuit.is_undecided { sizing.suggested.and_then(|size| checks::material_fix(cx, circuit, model, size.0)) } else { sizing.suggested.filter(|size| circuit.area.is_some_and(|area| (size.0 - area).abs() > 1e-9)).and_then(|size| checks::material_fix_at_least(cx, circuit, model, size.0)) },
         is_hand_picked,
         sizing: Some(sizing.clone()),
     });

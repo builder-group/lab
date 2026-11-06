@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The device may switch off at low battery",
 		"explanation": "{device} gets {voltage} V at the lowest battery voltage, and it needs {minimum} V.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker or shorter cable, so the device keeps its voltage at low battery."
 	}
 }

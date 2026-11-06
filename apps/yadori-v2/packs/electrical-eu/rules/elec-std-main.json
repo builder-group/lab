@@ -27,6 +27,7 @@
 	"wording": {
 		"title": "No main switch on the battery",
 		"explanation": "{device} reaches what it feeds with no {required} on the way. A publisher's summary of DIN VDE 0100-721 asks for a main isolating switch. The clause itself wasn't read, and whether it reaches a 12 V battery isn't known.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a switch on the battery's positive, that can cut everything it feeds."
 	}
 }

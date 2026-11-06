@@ -20,7 +20,9 @@ The same fields reach the app, the CLI and agents.
 | `working.assumptions` | Both | What was assumed because it isn't known |
 | `source` | Both | `{ title, link, date, access, reading, kind }`. `reading` is `read`, `read-part`, `second-hand` or `not-read`. `kind` is `maker`, `standard`, `law`, `physics` or `derived`. |
 | `guideId` | Both | The Guide article, `guide/<guideId>.md` |
-| `fix` | Both | `{ label, commands: [{ name, input }] }`, ordinary edit commands applied as one Undo step |
+| `fix` | Both | `{ label, commands: [{ name, input }] }`, ordinary edit commands applied as one Undo step. On a finding, the one press that does what the rule asks. On a suggestion, it takes that suggestion, and `isHandPicked` says it would replace a person's choice. |
+| `choices` | Finding | Several fixes of the same shape, where a person has to judge: a thicker cable or a smaller fuse, or which rating when nothing says which. |
+| `toDo` | Finding | What to do about it in a sentence, from the rule's `wording.toDo`, for a person with no press to take. |
 | `ruleId`, `instanceKey`, `severity`, `title`, `placementIds`, `runIds`, `isDismissed` | Finding | `instanceKey` stays with the same problem across edits, so a dismissal does too |
 | `consequenceOf` | Finding | The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It keeps its own severity and stays in the list, and that one comes first. Null otherwise. |
 | `missing` | Finding | What stopped a check that couldn't run: `{ reason, question, ask, runIds, placementIds }`. `question` is what one answer settles, in a sentence, and reasons that one look at a sheet answers share it. `ask` is `length`, `material` or `condition:<id>` when a person can answer it here, and null when only part data can. |
@@ -31,6 +33,19 @@ The same fields reach the app, the CLI and agents.
 `Analysis.notConnected` lists `{ placementId, partName, isWholePart, ports: [{ portId, name }] }`: what nothing is on yet, in every domain. A person may still be drawing it, so it's no fault and no question, and the Checks panel keeps it closed and apart. A part with nothing on it is listed whole. A part in use lists the terminals nothing is on: a module's `connection_role` says which ports are one terminal and how many it takes, so a fuse needs both its sides, a busbar's spare studs aren't missing, and a capped port or a tank's vent is meant to stay free. On a part with an analysed side, a data port stays out of it. It hides nothing: what's on what's connected is checked as it stands, so a cable with no fuse is the same fault before its return is drawn, and a fuse too large for its cable reads with nothing at the far end.
 
 The Checks panel asks by `question`, so one answer clears every check waiting on it. Rules of one `family` say one thing they can't answer once, the highest rank speaking, and answering it brings the rest back with their own answers. A domain whose `not-covered` line has `wholeDomain`, such as signal and data cables that no check's answer can rest on, is that line and no finding. A domain a `domain-notice` speaks for isn't also said to be unanalysed. A vehicle's own battery isn't asked for a current limit.
+
+### Fixes
+
+A fix is a description of ordinary edits, so an agent can read and run it as the app does, and it undoes in one step. The analysis says what's wanted and where, and the packs say which parts exist. It says what it does and no more: the checks run again on the result, and what they find then stands. No fix is ever said to make anything safe.
+
+| Kind | Commands | When |
+| --- | --- | --- |
+| Take the suggested cable | `part.add` when it isn't on the list yet, `run.setMaterial` | A cable that fails on current, voltage drop, its maker's table or a fault, with a size that would pass and a part of it in the packs: the same type first, then the smallest of any type. |
+| Another fuse | `part.add`, `placement.setPart` | A fuse outside its device maker's range, or above what its cable holds: the same family, at the nearest rating that fits. |
+| Put a part in | `part.add`, `run.insertPart` | What a check says is missing on the way, on the connection it belongs on. A fuse goes on the battery's or a branch's positive at its start, at the rating the sizing gives, or otherwise the smallest that gives what it carries its family's margin. A main switch goes past the first fuse. A trap, a fuel pump or a regulator goes on the way from what it serves. |
+| A choice | `choices` | A thicker cable or a smaller fuse. A smaller fuse with nothing known about what it carries, even alone. A fuse with no size or current to rate it by offers ratings up to what the cable holds. |
+| Back to undecided | `run.setMaterial` | A material that doesn't carry what it joins. |
+| A sentence | `toDo` | Everything with no safe press: a part a pack doesn't have, one that takes more than one connection such as a two-pole RCD, a BMS, a disconnect on a solar array, a reversal. |
 
 A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found. A rule says one reason once: every cable or part it holds for is on that one finding, and where the reason is a failure that rests on an assumption, each case's numbers are in its `working.inputs`, its `fix` takes every case's cable in one press, and where the assumption is about conditions its `missing` asks for them.
 
@@ -58,6 +73,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | Type | Params | Placeholders in wording |
 | --- | --- | --- |
 | `port-kind-compatibility` | None | `{portA}`, `{portB}` |
+| `material-carries` | None. A material's `carries` against what's at a connection's ends. The app and its commands refuse this, so it reads only on a file written some other way. | `{material}`, `{kind}` |
 | `domain-notice` | `domains` | `{domains}` |
 | `not-covered` | `what`, `standard`, `domain`, `wholeDomain`: this line says all there is to say of that domain | None. Gives no finding, only a `notCovered` line. |
 | `required-between` | `from`, `through`: behaviours. `portKind`: which connections to follow. `reads`: more behaviours it knows. Following that kind out from a `from` part, whatever it ends in has to come through a `through` part. Needs no analysis module. | `{device}`, `{source}` |
@@ -145,7 +161,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `tank-mass` | None | `{device}`, `{mass}` |
 | `flow-direction` | None. A one-way valve whose `out` port faces what feeds it. | `{device}` |
 
-Every type also takes `guideId`, the Guide article for it, and `family` and `rank` for rules that describe one problem: where several of a family fire on one place, the app shows the highest rank and keeps the others under it. It changes only how they're listed. Wording for `notVerified` takes `{count}` and `{reason}`, since a check gathers what it couldn't verify into one finding per rule.
+A rule's `wording` also takes `toDo`: what to do about the problem it found, in a sentence a person can follow. A test holds every rule that can find a problem to having one. Every type also takes `guideId`, the Guide article for it, and `family` and `rank` for rules that describe one problem: where several of a family fire on one place, the app shows the highest rank and keeps the others under it. It changes only how they're listed. Wording for `notVerified` takes `{count}` and `{reason}`, since a check gathers what it couldn't verify into one finding per rule.
 
 ## Add a rule
 

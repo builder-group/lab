@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A drain doesn't fall to its tank",
 		"explanation": "This drain falls {fall} mm from its start to its end, so it won't empty by gravity.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Lower the drain's far end, so it falls all the way to its tank."
 	}
 }

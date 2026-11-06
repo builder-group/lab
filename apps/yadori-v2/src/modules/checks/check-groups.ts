@@ -148,8 +148,10 @@ export function reasonAsks(reason: string): string {
  */
 export function questionAsks(question: TQuestion, projectWide: ReadonlySet<string> = new Set()): string[] {
 	const reasons = question.findings.flatMap((finding) => finding.missing.filter((missing) => questionKey(missing, projectWide) === question.key).map((missing) => missing.reason));
+	// What the question already says, whole or in part, isn't said again
+	const title = question.title.toLowerCase();
 	const asks = [...new Set(reasons.map((reason) => reasonSentence(reasonAsks(reason))))];
-	return asks.length === 1 && asks[0] === reasonSentence(reasonAsks(question.title)) ? [] : asks;
+	return asks.filter((ask) => !title.startsWith(ask.toLowerCase()));
 }
 
 /** What the checks say in numbers: what's wrong by its own count, and what's waiting by how few answers would settle it */

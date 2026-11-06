@@ -71,6 +71,7 @@ export class PartsListCx {
 	readonly $wantsAddFocus = createState(0);
 	/** Set when the filter field should take focus */
 	readonly $wantsFilterFocus = createState(0);
+	readonly $wantsGroupMenu = createState(0);
 
 	readonly $rows;
 	readonly $view;
@@ -340,6 +341,10 @@ export class PartsListCx {
 			this.$wantsFilterFocus.set(this.$wantsFilterFocus.value + 1);
 			return true;
 		}
+		if (press.altKey && !hasCommand && press.code === 'KeyG') {
+			this.$wantsGroupMenu.set(this.$wantsGroupMenu.value + 1);
+			return true;
+		}
 
 		// A status from any cell, with the selection if there is one
 		if (press.altKey && !hasCommand) {
@@ -502,7 +507,8 @@ export class PartsListCx {
 			this.$hint.set('1 Needed, 2 Ordered, 3 Bought');
 			return true;
 		}
-		if (cursor.column === 'name') {
+		// A total is worked out and can't be typed over, so a letter there finds a part, as it does on a name
+		if (cursor.column === 'name' || (cursor.column === 'total' && /\p{L}/u.test(character))) {
 			return this.typeOnName(character, cursor.key);
 		}
 		return this.startEdit(character);
@@ -525,7 +531,7 @@ export class PartsListCx {
 		if (match != null) {
 			this.setCursor({ key: match.key, column: 'name' });
 		}
-		this.$hint.set(match != null ? 'F2 or a double click renames.' : `No part starts with “${text}”. F2 or a double click renames.`);
+		this.$hint.set(match != null ? null : `No part starts with “${text}”. F2 or a double click renames.`);
 		return true;
 	}
 

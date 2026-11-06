@@ -1,25 +1,30 @@
 import { createState } from 'feature-state';
 import type { TCore } from '@/environment/core';
 import { host, type TMenuCommandId } from '@/environment/host';
-import { originOf, pinnedDefinition, portKindsOf, type ProjectCx } from '@/modules/project';
+import { originOf, pinnedDefinition, portKindsOf, type ProjectCx, type TCommandCall } from '@/modules/project';
 import type { ShellCx, TPartDrag, TPartDropTarget } from '@/modules/shell';
 import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
 import { boxesTouch, clampZoom, fitted, screenToWorld, unionBox, zoomedAt, type TBox, type TCamera, type TPoint } from './camera';
 import {
+	alignCommands,
+	arrangeUnits,
 	clipOf,
 	deleteCommands,
+	distributeCommands,
 	findSplice,
 	frameSelectionCommands,
 	groupCommands,
 	moveCommands,
 	moveSetIsEmpty,
 	moveSetOf,
+	moveToCommands,
 	newId,
 	pasteCommands,
 	rerouteCommands,
 	rotateCommands,
 	spliceCommands,
 	ungroupCommands,
+	type TAlignEdge,
 	type TClip,
 	type TSplice
 } from './edits';
@@ -125,6 +130,7 @@ function publishMenuState(cx: CanvasCx): () => void {
 			isOnCanvas: shell.$view.value?.type === 'canvas',
 			hasSelection: selection.length > 0,
 			canGroup: selection.length > 1,
+			canDistribute: selection.length > 2,
 			canUngroup: parts.some((placement) => placement?.groupId != null),
 			hasPart: parts.length > 0,
 			isSimulating: shell.$isSimulating.value,
@@ -152,6 +158,16 @@ function keepWithin(start: number, size: number, screen: number, margin: number)
 		return Math.max(screen - margin - (start + size), margin - start);
 	}
 	return start < margin && start + size < screen - margin ? margin - start : 0;
+}
+
+const RULERS_KEY = 'yadori.rulers';
+
+function readRulersShown(): boolean {
+	try {
+		return window.localStorage.getItem(RULERS_KEY) !== '0';
+	} catch {
+		return true;
+	}
 }
 
 export class CanvasCx {
@@ -189,6 +205,7 @@ export class CanvasCx {
 	readonly $jointSnap = createState<TPoint | null>(null);
 	readonly $isSoundOn = createState(false);
 	readonly $isHelpOpen = createState(false);
+	readonly $isRulersShown = createState(readRulersShown());
 	readonly $isSpaceHeld = createState(false);
 	/** How far the selection has moved in the drag in progress, so its outline follows */
 	readonly $moveOffset = createState<{ dx: number; dy: number } | null>(null);
@@ -247,10 +264,15 @@ export class CanvasCx {
 			}),
 			this.art.onChange((art) => {
 				const world = this.dom.world;
-				if (world != null && art.url != null) {
+				if (world != null) {
 					for (const image of world.querySelectorAll(`image[data-art="${CSS.escape(art.key)}"]`)) {
 						image.setAttribute('href', art.url);
 					}
+				}
+			}),
+			this.shell.$isSimulating.listen(({ value }) => {
+				if (value) {
+					this.putRollDown();
 				}
 			}),
 			this.shell.drag.setTarget(this.dropTarget),
@@ -312,6 +334,33 @@ export class CanvasCx {
 			'arrange.rotate': () => {
 				this.rotateSelection(1);
 			},
+			'arrange.align-left': () => {
+				this.alignSelection('left');
+			},
+			'arrange.align-center-x': () => {
+				this.alignSelection('center-x');
+			},
+			'arrange.align-right': () => {
+				this.alignSelection('right');
+			},
+			'arrange.align-top': () => {
+				this.alignSelection('top');
+			},
+			'arrange.align-center-y': () => {
+				this.alignSelection('center-y');
+			},
+			'arrange.align-bottom': () => {
+				this.alignSelection('bottom');
+			},
+			'arrange.distribute-x': () => {
+				this.distributeSelection('x');
+			},
+			'arrange.distribute-y': () => {
+				this.distributeSelection('y');
+			},
+			'view.rulers': () => {
+				this.toggleRulers();
+			},
 			'view.parts-list': () => {
 				this.shell.showPartsList();
 			},
@@ -370,9 +419,11 @@ export class CanvasCx {
 		this.runFactsKey = JSON.stringify([...runFacts]);
 		const scene = buildScene(project, canvasId, portKindsOf(this.project.$catalog.value), this.$zoom.value, runFacts);
 		this.lanesZoom = scene.zoom;
+		// Drawings first, so a part's first paint already has one
+		this.ensureArt(scene);
 		this.$scene.set(scene);
 		this.updateHeaviness();
-		this.prepareArt(scene);
+		this.art.update(this.$zoom.value, this.visibleArtKeys());
 		this.updateRolls();
 		this.pruneSelection(scene);
 	}
@@ -403,7 +454,7 @@ export class CanvasCx {
 		return isPending;
 	}
 
-	private prepareArt(scene: TScene): void {
+	private ensureArt(scene: TScene): void {
 		const packs = this.project.$catalog.value;
 		for (const item of scene.placements) {
 			const part = scene.project.parts[item.placement.partId];
@@ -415,7 +466,6 @@ export class CanvasCx {
 				}
 			}
 		}
-		this.art.update(this.$zoom.value, this.visibleArtKeys());
 	}
 
 	private visibleArtKeys(): Set<string> {
@@ -465,8 +515,9 @@ export class CanvasCx {
 	/** Everything that follows the zoom the drawing is drawn at, which lags the camera while a heavy view moves */
 	private drawAt(zoom: number): void {
 		if (zoom !== this.$zoom.value) {
-			this.$zoom.set(zoom);
+			// The scene first, as what renders on the new zoom reads it
 			this.onZoomChanged(zoom);
+			this.$zoom.set(zoom);
 		}
 	}
 
@@ -797,14 +848,18 @@ export class CanvasCx {
 		if (box == null) {
 			return;
 		}
-		const { zoom: current } = this.$camera.value;
+		const camera = this.$camera.value;
 		const { width, height } = this.$viewport.value;
-		const zoom = findingZoom(box, current, width, height);
-		const view = this.visibleWorldBox();
-		const margin = 80 / current;
-		const isInView = box.x >= view.x + margin && box.y >= view.y + margin && box.x + box.width <= view.x + view.width - margin && box.y + box.height <= view.y + view.height - margin;
-		if (!isInView || zoom !== current) {
-			this.animateCamera({ zoom, x: width / 2 - (box.x + box.width / 2) * zoom, y: height / 2 - (box.y + box.height / 2) * zoom });
+		// All of it comes into the part of the view clear of the rulers and the tray, further out if it has to
+		const clear = this.fitViewport();
+		const longest = Math.max(box.width, box.height);
+		const fits = longest > 0 ? Math.min(clear.width / Math.max(box.width, 1), clear.height / Math.max(box.height, 1)) : Infinity;
+		const zoom = Math.min(findingZoom(box, camera.zoom, width, height), fits);
+		const left = (box.x * camera.zoom + camera.x);
+		const top = (box.y * camera.zoom + camera.y);
+		const isInView = left >= clear.x && top >= clear.y && left + box.width * camera.zoom <= clear.x + clear.width && top + box.height * camera.zoom <= clear.y + clear.height;
+		if (!isInView || zoom !== camera.zoom) {
+			this.animateCamera({ zoom, x: clear.x + clear.width / 2 - (box.x + box.width / 2) * zoom, y: clear.y + clear.height / 2 - (box.y + box.height / 2) * zoom });
 		}
 	}
 
@@ -849,15 +904,22 @@ export class CanvasCx {
 		this.$tool.set(tool);
 	}
 
+	/** Asking for a roll means drawing, so a simulation in progress ends. Simulate never has a roll in hand. */
 	pickUpRoll(materialId: string | null): void {
+		if (this.shell.$isSimulating.value) {
+			this.shell.toggleSimulate();
+		}
 		this.$tool.set('select');
 		this.$heldMaterial.set(materialId);
 		this.lastRollId = materialId;
 		this.$hint.set('Press on a port and drag. Esc puts the roll down.');
 	}
 
+	/** A key, unlike a press on the tray, isn't reason enough to leave a simulation */
 	pickUpLastRoll(): void {
-		this.pickUpRoll(this.lastRollId ?? null);
+		if (!this.shell.$isSimulating.value) {
+			this.pickUpRoll(this.lastRollId ?? null);
+		}
 	}
 
 	putRollDown(): void {
@@ -984,6 +1046,53 @@ export class CanvasCx {
 			this.nudgeTimer = null;
 			this.project.commitGesture();
 		}, 450);
+	}
+
+	toggleRulers(): void {
+		const isShown = !this.$isRulersShown.value;
+		this.$isRulersShown.set(isShown);
+		try {
+			window.localStorage.setItem(RULERS_KEY, isShown ? '1' : '0');
+		} catch {
+			// Storage is a convenience here. Without it, the rulers start shown next time.
+		}
+	}
+
+	selectionUnits(): number {
+		return this.scene != null ? arrangeUnits(this.scene, this.$selection.value.filter((ref) => ref.kind === 'placement' || ref.kind === 'frame' || ref.kind === 'note')).length : 0;
+	}
+
+	alignSelection(edge: TAlignEdge): void {
+		this.runArrange((scene, selection) => alignCommands(scene, selection, edge));
+	}
+
+	distributeSelection(axis: 'x' | 'y'): void {
+		this.runArrange((scene, selection) => distributeCommands(scene, selection, axis));
+	}
+
+	/** Moves what's selected as one, so its top-left is at this spot */
+	moveSelectionTo(target: { x?: number; y?: number }): void {
+		this.runArrange((scene, selection) => moveToCommands(scene, selection, target));
+	}
+
+	/** Sets one part's rotation in quarter turns, keeping its connections on its ports */
+	rotateSelectionTo(rotation: number): void {
+		const placement = this.scene?.placementById.get(this.$selection.value[0]?.id ?? '')?.placement;
+		const turns = placement != null ? (rotation - placement.rotation + 4) % 4 : 0;
+		for (let index = 0; index < (turns === 3 ? 1 : turns); index++) {
+			this.rotateSelection(turns === 3 ? 3 : 1);
+		}
+	}
+
+	private runArrange(commandsFor: (scene: TScene, selection: TItemRef[]) => TCommandCall[]): void {
+		const scene = this.scene;
+		if (scene != null) {
+			this.flushNudge();
+			const commands = commandsFor(scene, this.$selection.value.filter((ref) => ref.kind === 'placement' || ref.kind === 'frame' || ref.kind === 'note'));
+			if (commands.length > 0) {
+				this.project.runAll(commands);
+			}
+		}
 	}
 
 	rotateSelection(turns: 1 | 3): void {
@@ -1148,6 +1257,34 @@ export class CanvasCx {
 		}
 	}
 
+	/** Into what's selected, at the point pressed: the member nearest it, or a frame's contents */
+	selectInAt(world: TPoint): void {
+		const scene = this.scene;
+		const selection = this.$selection.value;
+		if (scene == null) {
+			return;
+		}
+		if (selection.length === 1) {
+			this.selectIn();
+			return;
+		}
+		let nearest: TItemRef | null = null;
+		let distance = Infinity;
+		for (const ref of selection) {
+			const box = ref.kind === 'run' ? null : boxOfItem(scene, ref);
+			if (box != null) {
+				const away = Math.hypot(box.x + box.width / 2 - world.x, box.y + box.height / 2 - world.y);
+				if (away < distance) {
+					nearest = ref;
+					distance = away;
+				}
+			}
+		}
+		if (nearest != null) {
+			this.select([nearest]);
+		}
+	}
+
 	/** Out to the group or frame that holds the selection */
 	selectOut(): void {
 		const scene = this.scene;
@@ -1205,16 +1342,44 @@ export class CanvasCx {
 			return x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
 		},
 		over: (drag) => {
-			this.updateDropGhost(drag);
+			// What's cut to length has no place on a canvas. It comes to hand as a roll, so its chip follows the pointer.
+			if (drag.definition.material == null) {
+				this.updateDropGhost(drag);
+			}
 		},
 		leave: () => {
 			this.$dropGhost.set(null);
 			this.previewSplice(null);
 		},
 		drop: (drag) => {
-			this.dropPart(drag);
+			if (drag.definition.material != null) {
+				this.pickUpFromDrag(drag);
+			} else {
+				this.dropPart(drag);
+			}
 		}
 	};
+
+	/** A cable or hose dragged to the canvas joins the parts list if it's new and is ready to draw with */
+	private pickUpFromDrag(drag: TPartDrag): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		const { payload, definition } = drag;
+		const partId = payload.type === 'list-part' ? payload.partId : definition.id;
+		if (payload.type === 'catalog-part' && scene.project.parts[partId] == null) {
+			const [isAdded] = this.project.run('part.add', { id: partId, definition: pinnedDefinition(payload.pack, definition), origin: originOf(payload.pack) });
+			if (!isAdded) {
+				return;
+			}
+		}
+		this.pickUpRoll(partId);
+		const box = this.dom.stage?.getBoundingClientRect();
+		if (box != null) {
+			this.$pointer.set({ x: drag.x - box.left, y: drag.y - box.top });
+		}
+	}
 
 	/** A part from the Catalog as it will be on the project, with its drawing, which its dashed box takes its proportions from */
 	private ghostDefinition(drag: TPartDrag): TCore.PartDefinition {

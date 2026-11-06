@@ -4,7 +4,7 @@ import { Canvas, CanvasProvider, CommandPalette, ToolRail, type TItemRef, useCan
 import { CatalogCx, CatalogPanel } from '@/modules/catalog';
 import { ChecksPanel } from '@/modules/checks';
 import { GuideCx, GuidePanel } from '@/modules/guide';
-import { AgentPanel, PanelsProvider, SelectionPanel, SimulatePanel, type TPanels } from '@/modules/inspector';
+import { AgentPanel, PanelsProvider, SelectionDock, SelectionPanel, SimulatePanel, type TPanels } from '@/modules/inspector';
 import { useMcpCx } from '@/modules/mcp';
 import { PartsList, PartsListCx, PartsPanel, Peek } from '@/modules/parts';
 import { useProjectCx } from '@/modules/project';
@@ -71,6 +71,7 @@ const SLOTS: TShellSlots = {
 	canvas: Canvas,
 	toolRail: ToolRail,
 	overlay: CommandPalette,
+	selectionDock: SelectionDock,
 	rightPanel: {
 		selection: SelectionPanel,
 		checks: ChecksPanel,

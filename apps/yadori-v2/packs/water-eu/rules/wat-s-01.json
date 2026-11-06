@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "Drinking water joins non-potable water",
 		"explanation": "{port} reaches {other}, which carries {medium}, with no safety device between them.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep drinking water apart from this, or separate them with a backflow device."
 	}
 }

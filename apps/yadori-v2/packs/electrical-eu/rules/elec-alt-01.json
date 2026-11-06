@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The chargers draw more than the alternator gives",
 		"explanation": "What's on {device} draws {value} A where it's rated {limit} A.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use smaller chargers, or limit what they draw, so they stay under the alternator's rating."
 	}
 }

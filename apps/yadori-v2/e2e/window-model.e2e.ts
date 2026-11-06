@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openManyFindings } from './helpers/many-findings';
 
+/** Letters closer together than this on the canvas are someone typing, and do nothing */
+const LETTER_PAUSE = 300;
+
 const WIDTH = { width: 1440, height: 900 };
 
 async function trayLeft(page: Page): Promise<number> {
@@ -123,10 +126,13 @@ test.describe('Esc', () => {
 		await openManyFindings(page);
 		await page.keyboard.press('c');
 		await expect(page.getByTestId('checks-panel')).toBeVisible();
+		await page.waitForTimeout(LETTER_PAUSE);
 		await page.keyboard.press('c');
 		await expect(page.getByTestId('checks-panel')).toHaveCount(0);
+		await page.waitForTimeout(LETTER_PAUSE);
 		await page.keyboard.press('s');
 		await expect(page.getByTestId('simulate-panel')).toBeVisible();
+		await page.waitForTimeout(LETTER_PAUSE);
 		await page.keyboard.press('s');
 		await expect(page.getByTestId('simulate-panel')).toHaveCount(0);
 	});
@@ -134,6 +140,7 @@ test.describe('Esc', () => {
 	test('should stop a simulation, with Checks closing back to its switches first', async ({ page }) => {
 		await openManyFindings(page);
 		await page.keyboard.press('s');
+		await page.waitForTimeout(LETTER_PAUSE);
 		await page.keyboard.press('c');
 		await expect(page.getByTestId('checks-panel')).toBeVisible();
 		await page.keyboard.press('Escape');

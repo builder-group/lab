@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A battery has no main fuse",
 		"explanation": "{device}'s positive reaches a shared point with no fuse before it, so the cable up to there is protected by nothing.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put one main fuse on the battery's positive, before anything shares it out."
 	}
 }

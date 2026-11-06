@@ -97,6 +97,8 @@ export type MenuState = {
 	hasSelection: boolean,
 	/**  More than one thing is selected, so it can be grouped */
 	canGroup: boolean,
+	/**  Three or more are selected, so they can be spread evenly */
+	canDistribute: boolean,
 	/**  What's selected sits in a group */
 	canUngroup: boolean,
 	/**  A part is selected, so it can change places in the stack and turn */

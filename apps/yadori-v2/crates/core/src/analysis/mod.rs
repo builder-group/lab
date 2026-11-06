@@ -10,6 +10,7 @@ pub mod fluid;
 pub mod graph;
 pub mod materials;
 pub mod modules;
+pub mod remedies;
 pub mod structure;
 
 use crate::fact::{Fact, FactValue};
@@ -93,6 +94,12 @@ pub struct Finding {
     pub placement_ids: Vec<PlacementId>,
     pub run_ids: Vec<RunId>,
     pub fix: Option<Fix>,
+    /// Where a person has to judge, what they can choose between. Each is one Undo step, as a fix is.
+    #[serde(default)]
+    pub choices: Vec<Fix>,
+    /// What to do about it, in a sentence, for a person, when no press settles it. It comes from the rule's wording.
+    #[serde(default)]
+    pub to_do: Option<String>,
     pub is_dismissed: bool,
     /// The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
     /// finding at its own severity, and that one is where to start.
@@ -139,6 +146,8 @@ impl Finding {
             placement_ids: Vec::new(),
             run_ids: Vec::new(),
             fix: None,
+            choices: Vec::new(),
+            to_do: if severity == Severity::NotVerified { None } else { rule.wording.to_do.clone() },
             is_dismissed: false,
             consequence_of: None,
             missing: Vec::new(),
@@ -458,6 +467,9 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     let mut findings = output.findings;
     modules::say_unverified_once_per_family(&cx, &mut findings);
     electrical::mark_consequences(&cx, &mut findings);
+    electrical::remedies::attach(&cx, &mut findings);
+    fluid::attach_remedies(&cx, &mut findings);
+    structure::attach_remedies(&cx, &mut findings);
     for finding in &mut findings {
         finding.is_dismissed = project.dismissed.contains(&finding.instance_key);
     }

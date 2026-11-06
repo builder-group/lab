@@ -2,13 +2,13 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { useShellCx } from './ShellProvider';
 
-/** The part in hand on its way to a target. Over a target, the target draws it instead. */
+/** The part in hand on its way to a target. Over a target, the target draws it instead, unless it's a material, which only comes to hand on arrival. */
 export const DragGhost: React.FC = () => {
 	const shell = useShellCx();
 	const drag = useFeatureState(shell.drag.$drag);
 	const isOverTarget = useFeatureState(shell.drag.$isOverTarget);
 
-	if (drag == null || isOverTarget) {
+	if (drag == null || (isOverTarget && drag.definition.material == null)) {
 		return null;
 	}
 

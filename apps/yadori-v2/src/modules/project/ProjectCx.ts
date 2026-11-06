@@ -30,6 +30,22 @@ export function documentNameOf(path: string | null): string {
  * Owns the document. Selection, tool and camera state live elsewhere, so they never enter Undo. Analysis runs after each
  * finished edit, and not during a gesture such as a drag.
  */
+/**
+ * Trying switches in Simulate leaves the design as it was, so it doesn't make a project Edited. What's switched on still saves
+ * with the next save, and undo still steps through it. Every edit makes new objects for what it changes, so comparing the
+ * document's fields is enough.
+ */
+function isSameBesidesScenario(a: TCore.Project, b: TCore.Project | null): boolean {
+	if (a === b) {
+		return true;
+	}
+	if (b == null) {
+		return false;
+	}
+	const keys = new Set([...Object.keys(a), ...Object.keys(b)]) as Set<keyof TCore.Project>;
+	return [...keys].every((key) => key === 'scenario' || a[key] === b[key]);
+}
+
 export class ProjectCx {
 	private readonly $history = createState(createHistory(emptyProject()));
 
@@ -55,7 +71,7 @@ export class ProjectCx {
 	readonly $documentName = createComputed(this.$filePath, (path) => documentNameOf(path));
 	/** The document the file on disk holds. Comparing against it makes undoing back to the saved state clean. */
 	private readonly $saved = createState<TCore.Project | null>(this.$history.value.present);
-	readonly $isDirty = createComputed([this.$history, this.$saved], ([history, saved]) => history.present !== saved);
+	readonly $isDirty = createComputed([this.$history, this.$saved], ([history, saved]) => !isSameBesidesScenario(history.present, saved));
 
 	private firstPackLoad: ReturnType<THost['loadPacks']> | null = null;
 

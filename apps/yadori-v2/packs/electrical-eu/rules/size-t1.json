@@ -16,7 +16,8 @@
 	},
 	"wording": {
 		"title": "The cable can't carry this current",
-		"explanation": "{run} carries {current} A, and a {area} mm² cable here carries {capacity} A.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"explanation": "This connection carries {current} A, and a {area} mm² cable here carries {capacity} A.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker cable, or say how it really runs if conditions are better than assumed."
 	}
 }

@@ -25,6 +25,7 @@
 	"wording": {
 		"title": "Shore power reaches a load with no RCD",
 		"explanation": "{device} reaches a load with no {required} on the way.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add an RCD between the shore inlet and what it feeds."
 	}
 }

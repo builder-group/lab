@@ -6,6 +6,7 @@ import { projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { useShellCx } from '@/modules/shell';
 import { useCanvasCx } from './CanvasProvider';
 import { NEXT_STEP_WORDS, nextStep } from './next-step';
+import { useClearOfPointer } from './use-clear-of-pointer';
 
 const SEEN_CHECKS_KEY = 'yadori.seen-checks';
 
@@ -32,6 +33,7 @@ export const NextStep: React.FC = () => {
 	const hint = useFeatureState(cx.$hint);
 	const connect = useFeatureState(cx.$connect);
 	const [hasSeenChecks, setHasSeenChecks] = React.useState(readSeenChecks);
+	const clearRef = useClearOfPointer();
 
 	const isChecksOpen = panel?.kind === 'checks';
 	React.useEffect(() => {
@@ -53,9 +55,10 @@ export const NextStep: React.FC = () => {
 
 	return (
 		<div
-			className="text-ui text-ink-2 bg-canvas/85 pointer-events-none absolute bottom-[76px] left-1/2 max-w-[calc(100%-48px)] -translate-x-1/2 rounded-sm px-2 py-0.5 text-center"
+			className="text-ui text-ink-2 bg-canvas/85 canvas-pop pointer-events-none absolute bottom-[76px] left-1/2 max-w-[calc(100%-48px)] -translate-x-1/2 rounded-sm px-2 py-0.5 text-center transition-opacity [transition-duration:var(--duration-fast)]"
 			data-step={step}
 			data-testid="next-step"
+			ref={clearRef}
 		>
 			{NEXT_STEP_WORDS[step]}
 		</div>

@@ -198,7 +198,7 @@ test.describe('rolls', () => {
 		await page.keyboard.press('Escape');
 		expect((await canvasState(page)).held).toBeUndefined();
 		await page.keyboard.press('r');
-		expect((await canvasState(page)).held).toBe('test/cable');
+		await expect.poll(async () => (await canvasState(page)).held).toBe('test/cable');
 		await page.keyboard.press('Escape');
 	});
 
@@ -422,7 +422,7 @@ test.describe('frames', () => {
 	test('should draw with F, hold what it surrounds, nest, and take parts in and out', async ({ page }) => {
 		const canvas = await open(page);
 		await page.keyboard.press('f');
-		expect((await canvasState(page)).tool).toBe('frame');
+		await expect.poll(async () => (await canvasState(page)).tool).toBe('frame');
 		const start = await canvas.screen(760, 60);
 		const end = await canvas.screen(1100, 560);
 		await canvas.drag(start, end);
@@ -612,11 +612,11 @@ test.describe('camera', () => {
 		expect(Math.abs((small?.width ?? 0) - 120 * 0.2)).toBeLessThan(2);
 	});
 
-	test('should shrink a note with the canvas, and draw a joint between parts drawn apart', async ({ page }) => {
+	test('should shrink a note with the canvas as far as it reads, and draw a joint between parts drawn apart', async ({ page }) => {
 		await open(page, [...SYSTEM]);
 		const document = await page.evaluate(() => window.__yadori.document());
 		const canvasId = document.canvases[0]?.id as string;
-		await page.evaluate((id) => window.__yadori.run('note.add', { id: 'note', canvasId: id, x: 40, y: 400, text: 'A note' }), canvasId);
+		await page.evaluate((id) => window.__yadori.run('note.add', { id: 'note', canvasId: id, x: -300, y: 40, text: 'A note' }), canvasId);
 		const note = page.getByTestId('labels').getByText('A note');
 		const setZoom = (zoom: number): Promise<void> =>
 			page.evaluate((value) => {
@@ -625,13 +625,13 @@ test.describe('camera', () => {
 		await setZoom(1);
 		await page.waitForTimeout(250);
 		const atTrueSize = (await note.boundingBox())?.height ?? 0;
-		await setZoom(0.7);
+		await setZoom(0.9);
 		await page.waitForTimeout(250);
-		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.7, 1);
-		// From here it stays readable rather than going on shrinking
+		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.9, 1);
+		// From here it stays readable rather than going on shrinking: 10 px, the smallest text anywhere
 		await setZoom(0.4);
 		await page.waitForTimeout(250);
-		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.6, 1);
+		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.84, 1);
 		await setZoom(0.1);
 		await page.waitForTimeout(250);
 		await expect(note).toBeHidden();

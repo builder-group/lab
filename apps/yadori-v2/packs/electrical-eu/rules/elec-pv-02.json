@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "The array's current is above the controller's maximum",
 		"explanation": "{device} sees {value} A, above its {limit} A maximum.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put fewer panels in parallel, or use a controller with a higher current limit."
 	}
 }

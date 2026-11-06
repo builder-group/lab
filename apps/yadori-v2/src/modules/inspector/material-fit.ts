@@ -1,4 +1,5 @@
 import type { TCore } from '@/environment/core';
+import { materialCarries } from '@/modules/project/material-carries';
 
 export interface TFitInput {
 	/** The port kinds at this connection's ends */
@@ -7,6 +8,15 @@ export interface TFitInput {
 	suggested: { value: number; unit: string | null } | null;
 	/** How many conductors the connection has */
 	conductors: number;
+}
+
+/**
+ * The kinds at this connection's ends a material doesn't carry. They aren't offered as a choice, and the command refuses them
+ * too, whoever asks.
+ */
+export function kindsRefused(definition: TCore.PartDefinition, input: TFitInput): string[] {
+	const carries = materialCarries(definition);
+	return carries != null ? input.kinds.filter((kind) => !carries.includes(kind)) : [];
 }
 
 function measure(material: TCore.PartDefinition['material'], unit: string | null): number | null {
@@ -25,15 +35,15 @@ function measure(material: TCore.PartDefinition['material'], unit: string | null
  */
 export function materialFit(definition: TCore.PartDefinition, input: TFitInput): number {
 	const { material } = definition;
-	const carries = material?.facts?.['carries']?.value;
-	if (Array.isArray(carries) && input.kinds.some((kind) => !carries.includes(kind))) {
+	const carries = materialCarries(definition);
+	if (kindsRefused(definition, input).length > 0) {
 		return 1e9;
 	}
 	const cores = material?.facts?.['cores']?.value;
 	if (typeof cores === 'number' && cores !== input.conductors) {
 		return 1e8;
 	}
-	if (!Array.isArray(carries)) {
+	if (carries == null) {
 		return 1e7;
 	}
 	if (input.suggested == null) {

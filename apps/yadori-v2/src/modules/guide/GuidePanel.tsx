@@ -62,7 +62,7 @@ const Breadcrumb: React.FC<{ article: TGuideArticle | null; requestedId: string 
 				</button>
 			) : null}
 			<button
-				className="text-ink hover:underline font-medium"
+				className="text-left text-ink hover:underline font-medium"
 				onClick={() => {
 					guide.open(null);
 				}}
@@ -372,7 +372,7 @@ const BlockView: React.FC<{ block: TBlock }> = (props) => {
 							<tr>
 								{block.head.map((cell, index) => (
 									<th
-										className="border-line-strong text-ink-2 border-b py-1 pr-3 text-left font-medium"
+										className="border-line-strong text-ink-2 border-b py-1 pr-3 text-left align-bottom font-medium"
 										key={String(index)}
 									>
 										<Inlines inlines={cell} />
@@ -385,7 +385,7 @@ const BlockView: React.FC<{ block: TBlock }> = (props) => {
 								<tr key={String(rowIndex)}>
 									{row.map((cell, index) => (
 										<td
-											className="border-line border-b py-1 pr-3"
+											className="border-line border-b py-1 pr-3 text-left align-top"
 											key={String(index)}
 										>
 											<Inlines inlines={cell} />
@@ -440,7 +440,7 @@ const Inlines: React.FC<{ inlines: TInline[] }> = (props) => {
 					case 'link':
 						return inline.href.startsWith('guide:') ? (
 							<button
-								className="text-ink underline underline-offset-2"
+								className="text-left text-ink underline underline-offset-2"
 								key={key}
 								onClick={() => {
 									guide.open(inline.href.slice('guide:'.length));

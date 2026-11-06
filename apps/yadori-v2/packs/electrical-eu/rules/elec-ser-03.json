@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "Batteries in series don't match",
 		"explanation": "{device} are in one series string with different capacities or models, so the fullest overcharges while the emptiest goes too deep.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use the same battery, of the same capacity and age, along a series string."
 	}
 }

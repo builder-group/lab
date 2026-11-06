@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "An accumulator's pre-charge differs from the pump's restart",
 		"explanation": "{device} is charged to {charge} bar, and the pump restarts at {restart} bar.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Set the accumulator's pre-charge to what its maker gives for this pump's restart pressure."
 	}
 }

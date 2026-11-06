@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "The pressure can exceed a part's rating",
 		"explanation": "{source} can reach {pressure} bar at {device}, above its {limit} bar rating at this temperature.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Lower the pressure with a reducer, or use a part rated for it."
 	}
 }

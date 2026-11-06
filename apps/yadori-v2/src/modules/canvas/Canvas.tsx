@@ -8,6 +8,7 @@ import { LabelsLayer } from './LabelsLayer';
 import { NextStep } from './NextStep';
 import { Overlay } from './Overlay';
 import { RollCursor, RollTray } from './RollTray';
+import { useClearOfPointer } from './use-clear-of-pointer';
 import { Rulers } from './Rulers';
 import { SHORTCUTS } from './shortcuts';
 import { OVERSCAN } from './scene-dom';
@@ -228,12 +229,13 @@ const Hint: React.FC = () => {
 	const cx = useCanvasCx();
 	const hint = useFeatureState(cx.$hint);
 	const connect = useFeatureState(cx.$connect);
+	const ref = useClearOfPointer();
 	if (hint == null || connect != null) {
 		return null;
 	}
 
 	return (
-		<div className="bg-ink text-on-ink text-ui pointer-events-none absolute bottom-[90px] left-1/2 -translate-x-1/2 rounded-sm px-2 py-1 whitespace-nowrap" data-testid="hint">
+		<div className="bg-ink text-on-ink text-ui canvas-pop pointer-events-none absolute bottom-[90px] left-1/2 -translate-x-1/2 rounded-sm px-2 py-1 whitespace-nowrap transition-opacity [transition-duration:var(--duration-fast)]" data-testid="hint" ref={ref}>
 			{hint}
 		</div>
 	);
@@ -338,7 +340,7 @@ const HelpList: React.FC = () => {
 	}
 
 	return (
-		<div className="bg-control shadow-popover @container absolute right-3 bottom-12 z-20 max-h-[calc(100%-68px)] w-[552px] max-w-[calc(100%-24px)] overflow-y-auto rounded-lg p-3" data-testid="shortcuts" ref={popoverRef}>
+		<div className="bg-control shadow-popover canvas-pop @container absolute right-3 bottom-12 z-20 max-h-[calc(100%-68px)] w-[552px] max-w-[calc(100%-24px)] overflow-y-auto rounded-lg p-3" data-testid="shortcuts" ref={popoverRef}>
 			<div className="gap-5 @[480px]:columns-2">
 				{SHORTCUTS.map(({ group, items }) => (
 					<section className="mb-3 break-inside-avoid last:mb-0" key={group}>
@@ -374,7 +376,7 @@ const NoticePopover: React.FC = () => {
 	}
 
 	return (
-		<div className="bg-control shadow-popover absolute right-12 bottom-3 z-10 w-72 rounded-lg p-3" data-testid="notice" key={notice.id}>
+		<div className="bg-control shadow-popover canvas-pop absolute right-12 bottom-3 z-10 w-72 rounded-lg p-3" data-testid="notice" key={notice.id}>
 			<h3 className="text-body text-ink mb-1 font-semibold">{notice.title}</h3>
 			<p className="text-ui text-ink-2">{notice.body}</p>
 			<div className="mt-2 flex gap-3">

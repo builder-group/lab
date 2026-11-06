@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A tank has no air path",
 		"explanation": "{device} has no vent, so it fills and empties against a vacuum or pressure.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Give the tank a vent, and say so on the part."
 	}
 }
