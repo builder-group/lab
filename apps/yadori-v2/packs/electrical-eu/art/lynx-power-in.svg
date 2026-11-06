@@ -13,14 +13,14 @@
 		<rect x="2" y="105" width="24.65" height="1.6" rx="0.8" fill="#7A7A75"/>
 		<circle cx="12.33" cy="115.6" r="3.6" fill="#161615"/>
 		<circle cx="12.33" cy="115.6" r="2.2" fill="#8F8F89"/>
-		<rect x="265.35" y="32.2" width="30.65" height="24" rx="1.6" fill="#A23522"/>
-		<rect x="266.15" y="33" width="28.65" height="21" rx="1.2" fill="#C8452F"/>
-		<rect x="267.35" y="33.6" width="24.65" height="1.6" rx="0.8" fill="#DC6A55"/>
+		<rect x="265.35" y="32.2" width="24.65" height="24" rx="1.6" fill="#A23522"/>
+		<rect x="266.15" y="33" width="23.85" height="21" rx="1.2" fill="#C8452F"/>
+		<rect x="267.35" y="33.6" width="22.65" height="1.6" rx="0.8" fill="#DC6A55"/>
 		<circle cx="277.68" cy="44.2" r="3.6" fill="#161615"/>
 		<circle cx="277.68" cy="44.2" r="2.2" fill="#8F8F89"/>
-		<rect x="265.35" y="103.6" width="30.65" height="24" rx="1.6" fill="#2F2F2D"/>
-		<rect x="266.15" y="104.4" width="28.65" height="21" rx="1.2" fill="#62625E"/>
-		<rect x="267.35" y="105" width="24.65" height="1.6" rx="0.8" fill="#7A7A75"/>
+		<rect x="265.35" y="103.6" width="24.65" height="24" rx="1.6" fill="#2F2F2D"/>
+		<rect x="266.15" y="104.4" width="23.85" height="21" rx="1.2" fill="#62625E"/>
+		<rect x="267.35" y="105" width="22.65" height="1.6" rx="0.8" fill="#7A7A75"/>
 		<circle cx="277.68" cy="115.6" r="3.6" fill="#161615"/>
 		<circle cx="277.68" cy="115.6" r="2.2" fill="#8F8F89"/>
 	</g>
