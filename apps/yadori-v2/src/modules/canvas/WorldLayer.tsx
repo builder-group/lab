@@ -162,7 +162,7 @@ const PlainBox: React.FC<{ definition: TCore.PartDefinition; width: number; heig
 	);
 };
 
-/** Not to scale, at a glance: one size at every zoom, dashed, with "size unknown". Its units are screen pixels. */
+/** Not to scale, at a glance: dashed, with "size unknown". Its units are what `shapeScale` says. */
 const DashedBox: React.FC<{ definition: TCore.PartDefinition; size: number; artUrl: string | null; artKeyName: string | null }> = (props) => {
 	const { definition, size, artUrl, artKeyName } = props;
 	const inner = size - 28;

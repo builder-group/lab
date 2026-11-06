@@ -3,7 +3,7 @@ import React from 'react';
 import type { TCore } from '@/environment/core';
 import { boxesTouch, unionBox, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
-import { partShape, placementPoint } from './geometry';
+import { partShape, placementPoint, shapeScale } from './geometry';
 import { frameHandles } from './gestures';
 import { materialPortKinds, portLook } from './looks';
 import { routePath } from './routes';
@@ -326,7 +326,7 @@ const DropGhost: React.FC = () => {
 	const { definition } = ghost;
 	const shape = partShape(definition);
 	const placement: TCore.Placement = { canvasId: scene.canvasId, partId: definition.id, x: ghost.x, y: ghost.y, rotation: 0, frameId: null, groupId: null, label: null };
-	const scale = shape.isTrueScale ? zoom : 1;
+	const scale = shapeScale(shape, zoom) * zoom;
 	const width = shape.width * scale;
 	const height = shape.height * scale;
 	const art = definition.art != null ? (cx.art.all().find((one) => one.key.endsWith(`/${definition.art}`)) ?? null) : null;
@@ -413,7 +413,7 @@ const Ports: React.FC = () => {
 	return (
 		<g data-testid="ports">
 			{items.flatMap((item) => {
-				if (!boxesTouch(boxOfPlacement(scene, item), padded) || (showsAll && Math.min(item.shape.width, item.shape.height) * (item.shape.isTrueScale ? zoom : 1) < 8)) {
+				if (!boxesTouch(boxOfPlacement(scene, item), padded) || (showsAll && Math.min(item.shape.width, item.shape.height) * shapeScale(item.shape, zoom) * zoom < 8)) {
 					return [];
 				}
 				return item.shape.ports.map((shapePort) => {

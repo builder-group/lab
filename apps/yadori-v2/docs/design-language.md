@@ -173,9 +173,9 @@ A part's look comes from what is known. It must be obvious at a glance that a da
 | Image, no size | A photo inside a dashed box with "size unknown" | Not real |
 | Neither | The name inside a dashed box with "size unknown" | Not real |
 
-A dashed box is 120 by 120 px, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
+A dashed box is 120 by 120 px at true size, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
 
-- It keeps one size at every zoom, while real parts shrink and grow around it.
+- Zoomed in past true size it keeps 120 px, while real parts grow around it. Zoomed out it takes 120 mm and shrinks with them, so a project with many of them still fits on screen.
 - It has no size badge and shows no measurement when selected.
 - Any length that touches it is not verified.
 - In the parts table it is a small dashed thumbnail.

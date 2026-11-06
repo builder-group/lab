@@ -4,7 +4,7 @@ Everything is a named command, the same ones a person's gestures run. `list_comm
 
 ## Coordinates
 
-Millimetres everywhere, with one canvas unit being one millimetre. `x` and `y` are a part's top-left. Ports sit in millimetres from that top-left, and a part's real size decides how much room it takes, so leave real gaps. `get_state` with `include: ["placements"]` shows where things are, and `search_catalog` shows each part's `widthMm` and `heightMm`. A part of unknown size is a dashed box, 120 by 120 at the current zoom, and isn't true scale.
+Millimetres everywhere, with one canvas unit being one millimetre. `x` and `y` are a part's top-left. Ports sit in millimetres from that top-left, and a part's real size decides how much room it takes, so leave real gaps. `get_state` with `include: ["placements"]` shows where things are, and `search_catalog` shows each part's `widthMm` and `heightMm`. A part of unknown size is a dashed box, 120 by 120 millimetres until the person zooms in past true size, and isn't true scale. Leave room for it.
 
 ## Add and place a part
 

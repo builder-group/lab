@@ -6,6 +6,7 @@ import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
 import { boxesTouch } from './camera';
 import { useCanvasCx } from './CanvasProvider';
+import { shapeScale } from './geometry';
 import { formatMetres } from './rolls';
 import { nearestOnRoute, routeLength } from './routes';
 import { portOf, type TScene, type TScenePlacement, type TSceneRun } from './scene';
@@ -253,7 +254,7 @@ function pinSpot(scene: TScene, key: string): { x: number; y: number; width: num
 			return null;
 		}
 		const isSideways = item.placement.rotation % 2 === 1 && item.shape.isTrueScale;
-		const scale = item.shape.isTrueScale ? 1 : 1 / scene.zoom;
+		const scale = shapeScale(item.shape, scene.zoom);
 		const width = (isSideways ? item.shape.height : item.shape.width) * scale;
 		return { x: item.placement.x + width, y: item.placement.y, width: item.shape.isTrueScale ? width : null };
 	}
