@@ -90,7 +90,7 @@ const SizeSection: React.FC<{ partId: string; definition: TCore.PartDefinition }
 		<PanelSection title="Size">
 			<SizeUnknown
 				definition={definition}
-				partId={panel.partId}
+				partId={partId}
 			/>
 		</PanelSection>
 	);

@@ -1,0 +1,2934 @@
+{
+  "format": "yadori.project/1",
+  "parts": {
+    "electrical-eu/ato-blade-fuse": {
+      "definition": {
+        "id": "electrical-eu/ato-blade-fuse",
+        "name": "ATO blade fuse",
+        "brand": "Littelfuse",
+        "model": "ATO blade, 257 series, 1-40 A",
+        "category": "fuse",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://littelfuse.com/products/fuses/automotive-passenger-car/blade-fuses/257/257040_.aspx"
+          },
+          {
+            "title": "Product page",
+            "url": "https://littelfuse.com/products/fuses/automotive-passenger-car/blade-fuses/257/257040_.aspx"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 19.05,
+            "unit": "mm",
+            "source": "ATO-LF"
+          },
+          "height": {
+            "value": 18.54,
+            "unit": "mm",
+            "source": "ATO-LF"
+          },
+          "depth": {
+            "value": 5.08,
+            "unit": "mm",
+            "source": "ATO-LF"
+          }
+        },
+        "art": "art/ato-blade-fuse.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 19.05 18.54\">\n\t<g id=\"terminals\">\n\t\t<rect x=\"2.29\" y=\"6.7\" width=\"4.06\" height=\"11.84\" rx=\"0.3\" fill=\"#B4B4AE\"/>\n\t\t<rect x=\"2.58\" y=\"6.7\" width=\"2.86\" height=\"11.84\" rx=\"0.3\" fill=\"#D6D6D2\"/>\n\t\t<rect x=\"2.58\" y=\"17.34\" width=\"3.46\" height=\"1.2\" rx=\"0.3\" fill=\"#ECECE8\"/>\n\t\t<rect x=\"12.7\" y=\"6.7\" width=\"4.06\" height=\"11.84\" rx=\"0.3\" fill=\"#B4B4AE\"/>\n\t\t<rect x=\"13\" y=\"6.7\" width=\"2.86\" height=\"11.84\" rx=\"0.3\" fill=\"#D6D6D2\"/>\n\t\t<rect x=\"13\" y=\"17.34\" width=\"3.46\" height=\"1.2\" rx=\"0.3\" fill=\"#ECECE8\"/>\n\t</g>\n\t<g id=\"body\">\n\t\t<rect x=\"0\" y=\"0\" width=\"19.05\" height=\"4.14\" rx=\"0.8\" fill=\"#C79F16\"/>\n\t\t<path d=\"M1.14 3.66H17.91L17.14 12.19H1.91Z\" fill=\"#C79F16\"/>\n\t\t<rect x=\"0.4\" y=\"0.3\" width=\"18.25\" height=\"3.41\" rx=\"0.6\" fill=\"#E9BE2A\"/>\n\t\t<path d=\"M1.91 4.14H17.14L16.57 11.79H2.48Z\" fill=\"#E9BE2A\"/>\n\t\t<rect x=\"0.7\" y=\"0.6\" width=\"17.65\" height=\"0.9\" rx=\"0.45\" fill=\"#F5DC7E\"/>\n\t\t<rect x=\"4.95\" y=\"0\" width=\"9.14\" height=\"3.66\" rx=\"0.4\" fill=\"#C79F16\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<path d=\"M5.71 10.48V7.56C8 7.56 8 4.88 9.53 4.88C11.05 4.88 11.05 7.56 13.33 7.56V10.48\" fill=\"none\" stroke=\"#8F8F89\" stroke-width=\"0.32\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t\t<rect x=\"3.05\" y=\"5.61\" width=\"1.52\" height=\"2.68\" rx=\"0.15\" fill=\"#C79F16\"/>\n\t\t<rect x=\"3.25\" y=\"5.97\" width=\"1.12\" height=\"1.95\" rx=\"0.1\" fill=\"#8F8F89\"/>\n\t\t<rect x=\"14.86\" y=\"5.61\" width=\"1.52\" height=\"2.68\" rx=\"0.15\" fill=\"#C79F16\"/>\n\t\t<rect x=\"15.06\" y=\"5.97\" width=\"1.12\" height=\"1.95\" rx=\"0.1\" fill=\"#8F8F89\"/>\n\t\t<rect x=\"1.91\" y=\"0.61\" width=\"0.4\" height=\"3.17\" fill=\"#F5DC7E\"/>\n\t\t<rect x=\"16.76\" y=\"0.61\" width=\"0.4\" height=\"3.17\" fill=\"#C79F16\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": null,
+        "ports": [
+          {
+            "id": "a",
+            "name": "A",
+            "kind": "dc-power",
+            "x": 4.8,
+            "y": 17.5,
+            "facts": {
+              "connection": {
+                "value": "blade",
+                "unit": null,
+                "source": "ATO-2H"
+              }
+            }
+          },
+          {
+            "id": "b",
+            "name": "B",
+            "kind": "dc-power",
+            "x": 14.25,
+            "y": 17.5,
+            "facts": {
+              "connection": {
+                "value": "blade",
+                "unit": null,
+                "source": "ATO-2H"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "fuse",
+            "facts": {
+              "family": {
+                "value": "blade",
+                "unit": null,
+                "source": "ATO-LF"
+              },
+              "interruptRating": {
+                "value": 1000.0,
+                "unit": "A",
+                "source": "ATO-LF"
+              },
+              "maxVoltage": {
+                "value": 32.0,
+                "unit": "V",
+                "source": "ATO-LF"
+              },
+              "mounting": {
+                "value": "Plugs into a blade holder",
+                "unit": null,
+                "source": "ATO-2H"
+              },
+              "note": {
+                "value": "A sized blade fuse needs a holder part, and no holder was confirmed",
+                "unit": null,
+                "source": "ATO-2H"
+              },
+              "protection": {
+                "value": "itself a fuse",
+                "unit": null,
+                "source": "ATO-2H"
+              },
+              "rating": {
+                "value": 10.0,
+                "unit": "A",
+                "source": null
+              },
+              "specs": {
+                "value": "32 V rating, second-hand. One listing marks the 257 series obsolete in favour of ATOF, the type Victron names as internal fuses",
+                "unit": null,
+                "source": "ATO-2H"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "ATO-2H": {
+            "title": "257 series listing, seen only as a search-tool excerpt; littelfuse.com returned 403, distributor, about Littelfuse (second-hand)",
+            "link": "https://littelfuse.com/products/fuses/automotive-passenger-car/blade-fuses/257/257040_.aspx",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "ATO-LF": {
+            "title": "ATO Blade Fuse Rated 32V, outline drawing, catalogue pp. 42-43, Littelfuse, 2006",
+            "link": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "V-INV-M": {
+            "title": "Inverter VE.Direct, Smart and SUN manual (VE.Direct 230V HW15), Victron Energy, rev 02, 01/2026",
+            "link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/h07v-k-10": {
+      "definition": {
+        "id": "electrical-eu/h07v-k-10",
+        "name": "H07V-K 10 mm2",
+        "brand": "Lapp",
+        "model": "H07V-K 1 x 10 mm2",
+        "category": "cable",
+        "links": [
+          {
+            "title": "Product information",
+            "url": "https://static.rapidonline.com/pdf/49-1627.pdf"
+          }
+        ],
+        "unit": "m",
+        "body": null,
+        "art": null,
+        "artSvg": null,
+        "image": null,
+        "referenceImage": null,
+        "ports": [],
+        "behaviours": [],
+        "material": {
+          "kind": "cable",
+          "rollLengths": [
+            5.0,
+            10.0
+          ],
+          "facts": {
+            "cableType": {
+              "value": "h07v-k",
+              "unit": null,
+              "source": "LAPP"
+            },
+            "carries": {
+              "value": [
+                "dc-power",
+                "ac-power",
+                "chassis-earth"
+              ],
+              "unit": null,
+              "source": "LAPP"
+            },
+            "copperWeight": {
+              "value": 96.0,
+              "unit": "kg/km",
+              "source": "LAPP"
+            },
+            "crossSection": {
+              "value": 10.0,
+              "unit": "mm2",
+              "source": "LAPP"
+            },
+            "maxTemperature": null,
+            "outerDiameter": {
+              "value": 6.8,
+              "unit": "mm",
+              "source": "LAPP"
+            },
+            "ratedVoltage": {
+              "value": 750.0,
+              "unit": "V",
+              "source": "LAPP"
+            },
+            "rollLengthsBasis": {
+              "value": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+              "unit": null,
+              "source": "roll-lengths"
+            },
+            "stranding": {
+              "value": "Class 5 fine-wire strand to VDE 0295",
+              "unit": null,
+              "source": "LAPP"
+            }
+          }
+        },
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "LAPP": {
+            "title": "H07V-K product information, PN 0486/01_03.10, third-party copy of a 2012 edition, Lapp Group, hosted by Rapid Online, (c) 2012",
+            "link": "https://static.rapidonline.com/pdf/49-1627.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "roll-lengths": {
+            "title": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+            "link": null,
+            "date": "2026-11-06",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/h07v-k-16": {
+      "definition": {
+        "id": "electrical-eu/h07v-k-16",
+        "name": "H07V-K 16 mm2",
+        "brand": "Lapp",
+        "model": "H07V-K 1 x 16 mm2",
+        "category": "cable",
+        "links": [
+          {
+            "title": "Product information",
+            "url": "https://static.rapidonline.com/pdf/49-1627.pdf"
+          }
+        ],
+        "unit": "m",
+        "body": null,
+        "art": null,
+        "artSvg": null,
+        "image": null,
+        "referenceImage": null,
+        "ports": [],
+        "behaviours": [],
+        "material": {
+          "kind": "cable",
+          "rollLengths": [
+            5.0,
+            10.0
+          ],
+          "facts": {
+            "cableType": {
+              "value": "h07v-k",
+              "unit": null,
+              "source": "LAPP"
+            },
+            "carries": {
+              "value": [
+                "dc-power",
+                "ac-power",
+                "chassis-earth"
+              ],
+              "unit": null,
+              "source": "LAPP"
+            },
+            "copperWeight": {
+              "value": 153.6,
+              "unit": "kg/km",
+              "source": "LAPP"
+            },
+            "crossSection": {
+              "value": 16.0,
+              "unit": "mm2",
+              "source": "LAPP"
+            },
+            "maxTemperature": null,
+            "outerDiameter": {
+              "value": 8.1,
+              "unit": "mm",
+              "source": "LAPP"
+            },
+            "ratedVoltage": {
+              "value": 750.0,
+              "unit": "V",
+              "source": "LAPP"
+            },
+            "rollLengthsBasis": {
+              "value": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+              "unit": null,
+              "source": "roll-lengths"
+            },
+            "stranding": {
+              "value": "Class 5 fine-wire strand to VDE 0295",
+              "unit": null,
+              "source": "LAPP"
+            }
+          }
+        },
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "LAPP": {
+            "title": "H07V-K product information, PN 0486/01_03.10, third-party copy of a 2012 edition, Lapp Group, hosted by Rapid Online, (c) 2012",
+            "link": "https://static.rapidonline.com/pdf/49-1627.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "roll-lengths": {
+            "title": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+            "link": null,
+            "date": "2026-11-06",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/h07v-k-4": {
+      "definition": {
+        "id": "electrical-eu/h07v-k-4",
+        "name": "H07V-K 4 mm2",
+        "brand": "Lapp",
+        "model": "H07V-K 1 x 4 mm2",
+        "category": "cable",
+        "links": [
+          {
+            "title": "Product information",
+            "url": "https://static.rapidonline.com/pdf/49-1627.pdf"
+          }
+        ],
+        "unit": "m",
+        "body": null,
+        "art": null,
+        "artSvg": null,
+        "image": null,
+        "referenceImage": null,
+        "ports": [],
+        "behaviours": [],
+        "material": {
+          "kind": "cable",
+          "rollLengths": [
+            10.0,
+            25.0
+          ],
+          "facts": {
+            "cableType": {
+              "value": "h07v-k",
+              "unit": null,
+              "source": "LAPP"
+            },
+            "carries": {
+              "value": [
+                "dc-power",
+                "ac-power",
+                "chassis-earth"
+              ],
+              "unit": null,
+              "source": "LAPP"
+            },
+            "copperWeight": {
+              "value": 38.4,
+              "unit": "kg/km",
+              "source": "LAPP"
+            },
+            "crossSection": {
+              "value": 4.0,
+              "unit": "mm2",
+              "source": "LAPP"
+            },
+            "maxTemperature": null,
+            "outerDiameter": {
+              "value": 4.8,
+              "unit": "mm",
+              "source": "LAPP"
+            },
+            "ratedVoltage": {
+              "value": 750.0,
+              "unit": "V",
+              "source": "LAPP"
+            },
+            "rollLengthsBasis": {
+              "value": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+              "unit": null,
+              "source": "roll-lengths"
+            },
+            "stranding": {
+              "value": "Class 5 fine-wire strand to VDE 0295",
+              "unit": null,
+              "source": "LAPP"
+            }
+          }
+        },
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "LAPP": {
+            "title": "H07V-K product information, PN 0486/01_03.10, third-party copy of a 2012 edition, Lapp Group, hosted by Rapid Online, (c) 2012",
+            "link": "https://static.rapidonline.com/pdf/49-1627.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "roll-lengths": {
+            "title": "Assumed for a van build. Shops sell this by the metre and in 100 m rings.",
+            "link": null,
+            "date": "2026-11-06",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/liontron-lx-200": {
+      "definition": {
+        "id": "electrical-eu/liontron-lx-200",
+        "name": "Liontron LX 12.8V/200Ah",
+        "brand": "Liontron",
+        "model": "LX Smart 12.8V 200Ah",
+        "category": "battery",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://batterie24.de/media/5f/22/b2/1752042885/23231_Uebersicht_LX_Smart_Serie_12V_2025_DE.pdf"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 351.0,
+            "unit": "mm",
+            "source": "LT-OV"
+          },
+          "height": {
+            "value": 186.0,
+            "unit": "mm",
+            "source": "LT-OV"
+          },
+          "depth": {
+            "value": 280.0,
+            "unit": "mm",
+            "source": "LT-OV"
+          }
+        },
+        "art": "art/liontron-lx-200.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 351 186\">\n\t<defs>\n\t\t<linearGradient id=\"liontron-lx-200-g1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#2D2F31\"/><stop offset=\"0.02\" stop-color=\"#3F4244\"/><stop offset=\"0.98\" stop-color=\"#3F4244\"/><stop offset=\"1\" stop-color=\"#2D2F31\"/></linearGradient>\n\t</defs>\n\t<g id=\"body\">\n\t\t<rect x=\"1\" y=\"31.18\" width=\"349\" height=\"154.82\" rx=\"4\" fill=\"url(#liontron-lx-200-g1)\"/>\n\t\t<rect x=\"1\" y=\"180\" width=\"349\" height=\"6\" rx=\"3\" fill=\"#2D2F31\"/>\n\t</g>\n\t<g id=\"ribs\">\n\t\t<rect x=\"6\" y=\"41.18\" width=\"3.2\" height=\"132.82\" rx=\"1.6\" fill=\"#62625E\"/>\n\t\t<rect x=\"8.3\" y=\"41.18\" width=\"0.9\" height=\"132.82\" rx=\"0.45\" fill=\"#232322\"/>\n\t\t<rect x=\"13\" y=\"41.18\" width=\"3.2\" height=\"132.82\" rx=\"1.6\" fill=\"#62625E\"/>\n\t\t<rect x=\"15.3\" y=\"41.18\" width=\"0.9\" height=\"132.82\" rx=\"0.45\" fill=\"#232322\"/>\n\t\t<rect x=\"335\" y=\"41.18\" width=\"3.2\" height=\"132.82\" rx=\"1.6\" fill=\"#62625E\"/>\n\t\t<rect x=\"337.3\" y=\"41.18\" width=\"0.9\" height=\"132.82\" rx=\"0.45\" fill=\"#232322\"/>\n\t\t<rect x=\"342\" y=\"41.18\" width=\"3.2\" height=\"132.82\" rx=\"1.6\" fill=\"#62625E\"/>\n\t\t<rect x=\"344.3\" y=\"41.18\" width=\"0.9\" height=\"132.82\" rx=\"0.45\" fill=\"#232322\"/>\n\t</g>\n\t<g id=\"lid\">\n\t\t<rect x=\"0\" y=\"9\" width=\"351\" height=\"24.18\" rx=\"3.5\" fill=\"#2A2C2E\"/>\n\t\t<rect x=\"0.8\" y=\"9.7\" width=\"349.4\" height=\"22.18\" rx=\"3\" fill=\"#525558\"/>\n\t\t<rect x=\"0.8\" y=\"23.51\" width=\"349.4\" height=\"5.8\" fill=\"#46494C\"/>\n\t\t<rect x=\"105.3\" y=\"16.25\" width=\"17.55\" height=\"1.6\" rx=\"0.8\" fill=\"#2A2C2E\"/>\n\t\t<rect x=\"129.87\" y=\"16.25\" width=\"17.55\" height=\"1.6\" rx=\"0.8\" fill=\"#2A2C2E\"/>\n\t\t<rect x=\"154.44\" y=\"16.25\" width=\"17.55\" height=\"1.6\" rx=\"0.8\" fill=\"#2A2C2E\"/>\n\t\t<rect x=\"179.01\" y=\"16.25\" width=\"17.55\" height=\"1.6\" rx=\"0.8\" fill=\"#2A2C2E\"/>\n\t\t<rect x=\"203.58\" y=\"16.25\" width=\"17.55\" height=\"1.6\" rx=\"0.8\" fill=\"#2A2C2E\"/>\n\t\t<rect x=\"228.15\" y=\"16.25\" width=\"17.55\" height=\"1.6\" rx=\"0.8\" fill=\"#2A2C2E\"/>\n\t</g>\n\t<g id=\"terminals\">\n\t\t<rect x=\"38.65\" y=\"6\" width=\"28\" height=\"4.2\" rx=\"1.8\" fill=\"#A23522\"/>\n\t\t<rect x=\"38.65\" y=\"6\" width=\"28\" height=\"1.4\" rx=\"0.7\" fill=\"#C8452F\"/>\n\t\t<rect x=\"45.65\" y=\"1\" width=\"14\" height=\"5.2\" rx=\"0.5\" fill=\"#D6D6D2\"/>\n\t\t<rect x=\"45.65\" y=\"1\" width=\"4\" height=\"5.2\" fill=\"#ECECE8\"/>\n\t\t<rect x=\"55.65\" y=\"1\" width=\"4\" height=\"5.2\" fill=\"#B4B4AE\"/>\n\t\t<rect x=\"49.65\" y=\"0\" width=\"6\" height=\"1.4\" rx=\"0.5\" fill=\"#8F8F89\"/>\n\t\t<rect x=\"284.35\" y=\"6\" width=\"28\" height=\"4.2\" rx=\"1.8\" fill=\"#232322\"/>\n\t\t<rect x=\"284.35\" y=\"6\" width=\"28\" height=\"1.4\" rx=\"0.7\" fill=\"#62625E\"/>\n\t\t<rect x=\"291.35\" y=\"1\" width=\"14\" height=\"5.2\" rx=\"0.5\" fill=\"#D6D6D2\"/>\n\t\t<rect x=\"291.35\" y=\"1\" width=\"4\" height=\"5.2\" fill=\"#ECECE8\"/>\n\t\t<rect x=\"301.35\" y=\"1\" width=\"4\" height=\"5.2\" fill=\"#B4B4AE\"/>\n\t\t<rect x=\"295.35\" y=\"0\" width=\"6\" height=\"1.4\" rx=\"0.5\" fill=\"#8F8F89\"/>\n\t</g>\n\t<g id=\"plate\">\n\t\t<rect x=\"35.1\" y=\"66.96\" width=\"280.8\" height=\"8.37\" rx=\"0.6\" fill=\"#5AB14B\"/>\n\t\t<rect x=\"35.1\" y=\"87.42\" width=\"56.16\" height=\"9.3\" rx=\"2.05\" fill=\"#F7F7F5\"/>\n\t\t<rect x=\"94.26\" y=\"87.42\" width=\"35.1\" height=\"9.3\" rx=\"2.05\" fill=\"#F7F7F5\"/>\n\t\t<rect x=\"35.1\" y=\"104.16\" width=\"28.08\" height=\"5.58\" rx=\"1.23\" fill=\"#E2E2DE\"/>\n\t\t<rect x=\"65.58\" y=\"104.16\" width=\"70.2\" height=\"5.58\" rx=\"1.23\" fill=\"#E2E2DE\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"35.1\" y=\"122.76\" width=\"105.3\" height=\"1.4\" rx=\"0.7\" fill=\"#E2E2DE\" opacity=\"0.7\"/>\n\t\t<rect x=\"35.1\" y=\"126.56\" width=\"126.36\" height=\"1.4\" rx=\"0.7\" fill=\"#E2E2DE\" opacity=\"0.7\"/>\n\t\t<rect x=\"35.1\" y=\"130.36\" width=\"84.24\" height=\"1.4\" rx=\"0.7\" fill=\"#E2E2DE\" opacity=\"0.7\"/>\n\t\t<rect x=\"35.1\" y=\"134.16\" width=\"112.32\" height=\"1.4\" rx=\"0.7\" fill=\"#E2E2DE\" opacity=\"0.7\"/>\n\t\t<circle cx=\"294.84\" cy=\"91.14\" r=\"2.2\" fill=\"#57C26A\"/>\n\t\t<circle cx=\"294.22\" cy=\"90.48\" r=\"0.66\" fill=\"#FFFFFF\" opacity=\"0.75\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": null,
+        "ports": [
+          {
+            "id": "b-pos",
+            "name": "B+",
+            "kind": "dc-power",
+            "x": 53.0,
+            "y": 3.0,
+            "facts": {
+              "polarity": {
+                "value": "positive",
+                "unit": null,
+                "source": "LT-OV"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "LT-OV"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "LT-OV"
+              }
+            }
+          },
+          {
+            "id": "b-neg",
+            "name": "B-",
+            "kind": "dc-power",
+            "x": 298.0,
+            "y": 3.0,
+            "facts": {
+              "polarity": {
+                "value": "negative",
+                "unit": null,
+                "source": "LT-OV"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "LT-OV"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "LT-OV"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "battery",
+            "facts": {
+              "capacity": {
+                "value": 200.0,
+                "unit": "Ah",
+                "source": "LT-OV"
+              },
+              "chemistry": {
+                "value": "lfp",
+                "unit": null,
+                "source": "LT-OV"
+              },
+              "maxDischargeCurrent": {
+                "value": 150.0,
+                "unit": "A",
+                "source": "LT-OV"
+              },
+              "nominalVoltage": {
+                "value": 12.8,
+                "unit": "V",
+                "source": "LT-OV"
+              },
+              "note": {
+                "value": "Discharge limit stays 150 A at 200 Ah, so capacity does not imply current",
+                "unit": null,
+                "source": "LT-OV"
+              },
+              "specs": {
+                "value": "12.8 V, 200 Ah, 2560 Wh. Charge 14.2-14.6 V. Discharge continuous 150 A, peak 200 A. Integrated BMS and Bluetooth",
+                "unit": null,
+                "source": "LT-OV"
+              },
+              "weight": {
+                "value": "24.4 kg",
+                "unit": null,
+                "source": "LT-OV"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "LT-OV": {
+            "title": "Uebersicht LX Smart Serie 12V 2025 DE, manufacturer flyer on a reseller's server, Liontron, hosted by batterie24.de, 2025",
+            "link": "https://batterie24.de/media/5f/22/b2/1752042885/23231_Uebersicht_LX_Smart_Serie_12V_2025_DE.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/maxxair-maxxfan": {
+      "definition": {
+        "id": "electrical-eu/maxxair-maxxfan",
+        "name": "Maxxair Maxxfan",
+        "brand": "Maxxair",
+        "model": "Maxxfan",
+        "category": "fan",
+        "links": [],
+        "unit": "piece",
+        "body": null,
+        "art": "art/roof-vent-fan.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 420 460\">\n\t<defs>\n\t\t<linearGradient id=\"roof-vent-fan-g1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#4A4C4F\"/><stop offset=\"0.5\" stop-color=\"#6A6C6F\"/><stop offset=\"1\" stop-color=\"#3C3E41\"/></linearGradient>\n\t</defs>\n\t<g id=\"body\">\n\t\t<rect x=\"0\" y=\"27.6\" width=\"420\" height=\"404.8\" rx=\"8\" fill=\"#BDBDB8\"/>\n\t\t<rect x=\"2\" y=\"29.6\" width=\"416\" height=\"400.8\" rx=\"6\" fill=\"#E4E4E0\"/>\n\t\t<circle cx=\"14\" cy=\"46\" r=\"4.4\" fill=\"#6E6E6A\"/>\n\t\t<circle cx=\"14\" cy=\"46\" r=\"3.7\" fill=\"#B8B8B3\"/>\n\t\t<line x1=\"11.77\" y1=\"44.44\" x2=\"16.23\" y2=\"47.56\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"15.56\" y1=\"43.77\" x2=\"12.44\" y2=\"48.23\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"406\" cy=\"46\" r=\"4.4\" fill=\"#6E6E6A\"/>\n\t\t<circle cx=\"406\" cy=\"46\" r=\"3.7\" fill=\"#B8B8B3\"/>\n\t\t<line x1=\"403.77\" y1=\"44.44\" x2=\"408.23\" y2=\"47.56\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"407.56\" y1=\"43.77\" x2=\"404.44\" y2=\"48.23\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"14\" cy=\"414\" r=\"4.4\" fill=\"#6E6E6A\"/>\n\t\t<circle cx=\"14\" cy=\"414\" r=\"3.7\" fill=\"#B8B8B3\"/>\n\t\t<line x1=\"11.77\" y1=\"412.44\" x2=\"16.23\" y2=\"415.56\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"15.56\" y1=\"411.77\" x2=\"12.44\" y2=\"416.23\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"406\" cy=\"414\" r=\"4.4\" fill=\"#6E6E6A\"/>\n\t\t<circle cx=\"406\" cy=\"414\" r=\"3.7\" fill=\"#B8B8B3\"/>\n\t\t<line x1=\"403.77\" y1=\"412.44\" x2=\"408.23\" y2=\"415.56\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"407.56\" y1=\"411.77\" x2=\"404.44\" y2=\"416.23\" stroke=\"#6E6E6A\" stroke-width=\"1.14\" stroke-linecap=\"round\"/>\n\t</g>\n\t<g id=\"fan\">\n\t\t<circle cx=\"210\" cy=\"230\" r=\"151.2\" fill=\"#6D6F72\"/>\n\t\t<circle cx=\"210\" cy=\"230\" r=\"142.8\" fill=\"#3E4043\"/>\n\t\t<path d=\"M210 230L343.09 248.7Q339.06 266.7 327.03 276.69Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L306.68 323.36Q295.96 333.96 277.23 336.56Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L233.34 362.36Q221.55 363.04 201.76 355.73Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L151.08 350.8Q144.26 342.84 129.43 326.87Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L91.33 293.1Q93.6 281.06 87.88 261.01Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L76.91 211.3Q88.94 201.3 92.97 183.31Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L113.32 136.64Q132.04 134.04 142.77 123.44Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L186.66 97.64Q206.45 104.96 218.24 104.27Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L268.92 109.2Q283.74 125.16 290.57 133.13Z\" fill=\"#7F8285\"/>\n\t\t<path d=\"M210 230L328.67 166.9Q334.4 186.94 332.12 198.99Z\" fill=\"#7F8285\"/>\n\t\t<circle cx=\"210\" cy=\"230\" r=\"25.2\" fill=\"#26272A\"/>\n\t\t<circle cx=\"210\" cy=\"230\" r=\"12.6\" fill=\"#55575B\"/>\n\t</g>\n\t<g id=\"dome\">\n\t\t<path d=\"M29.4 101.2Q29.4 9.2 210 9.2Q390.6 9.2 390.6 101.2L403.2 368Q403.2 414 352.8 414H67.2Q16.8 414 16.8 368Z\" fill=\"url(#roof-vent-fan-g1)\" opacity=\"0.58\"/>\n\t\t<path d=\"M63 55.2Q126 23 210 23L184.8 69Q109.2 73.6 50.4 119.6Z\" fill=\"#FFFFFF\" opacity=\"0.22\"/>\n\t\t<path d=\"M29.4 101.2Q29.4 9.2 210 9.2Q390.6 9.2 390.6 101.2L403.2 368Q403.2 414 352.8 414H67.2Q16.8 414 16.8 368Z\" fill=\"none\" stroke=\"#2C2E30\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"84\" y=\"395.6\" width=\"252\" height=\"1.6\" rx=\"0.8\" fill=\"#2C2E30\" opacity=\"0.5\"/>\n\t\t<rect x=\"84\" y=\"381.8\" width=\"252\" height=\"1.6\" rx=\"0.8\" fill=\"#2C2E30\" opacity=\"0.5\"/>\n\t\t<rect x=\"159.6\" y=\"418.6\" width=\"100.8\" height=\"8.28\" rx=\"2\" fill=\"#7A7A76\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": null,
+        "ports": [
+          {
+            "id": "pos",
+            "name": "+",
+            "kind": "dc-power",
+            "x": 200.0,
+            "y": 440.0,
+            "facts": {
+              "connection": null,
+              "polarity": {
+                "value": "positive",
+                "unit": null,
+                "source": "owner"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "owner"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "owner"
+              }
+            }
+          },
+          {
+            "id": "neg",
+            "name": "-",
+            "kind": "dc-power",
+            "x": 220.0,
+            "y": 440.0,
+            "facts": {
+              "connection": null,
+              "polarity": {
+                "value": "negative",
+                "unit": null,
+                "source": "owner"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "owner"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "owner"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "load",
+            "facts": {
+              "current": {
+                "value": "0.2-2.3 A by speed, the upper value used",
+                "unit": null,
+                "source": "owner"
+              },
+              "nominalVoltage": {
+                "value": 12.0,
+                "unit": "V",
+                "source": "owner"
+              },
+              "nominalVoltageNote": {
+                "value": "12 V",
+                "unit": null,
+                "source": "owner"
+              },
+              "ratedCurrent": {
+                "value": 2.3,
+                "unit": "A",
+                "source": "owner"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": {
+          "amount": 350.0,
+          "currency": "EUR",
+          "date": null,
+          "link": null
+        },
+        "priceHistory": [],
+        "sources": {
+          "owner": {
+            "title": "Owner's van diagram (FigJam board)",
+            "link": null,
+            "date": "2026-11-05",
+            "access": "private",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/mega-fuse-32v": {
+      "definition": {
+        "id": "electrical-eu/mega-fuse-32v",
+        "name": "MEGA fuse 32 V",
+        "brand": "Victron Energy; Littelfuse 0298 series; Eaton Bussmann AMG",
+        "model": "MEGA fuse 32 V family, 60-500 A",
+        "category": "fuse",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf"
+          },
+          {
+            "title": "Product page",
+            "url": "https://www.victronenergy.com/dc-distribution-systems/fuses-and-fuse-holders"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 68.4,
+            "unit": "mm",
+            "source": "EA-AMG-300"
+          },
+          "height": {
+            "value": 16.76,
+            "unit": "mm",
+            "source": "EA-AMG-300"
+          },
+          "depth": {
+            "value": 9.0,
+            "unit": "mm",
+            "source": "EA-AMG-300"
+          }
+        },
+        "art": "art/mega-fuse.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 68.4 16.76\">\n\t<g id=\"terminals\">\n\t\t<rect x=\"0\" y=\"2.85\" width=\"68.4\" height=\"11.06\" rx=\"2.43\" fill=\"#A66D42\"/>\n\t\t<rect x=\"0.3\" y=\"3.15\" width=\"67.8\" height=\"6.42\" rx=\"2.21\" fill=\"#C98A5B\"/>\n\t\t<rect x=\"0.6\" y=\"3.45\" width=\"67.2\" height=\"1.11\" rx=\"0.55\" fill=\"#DDA77F\"/>\n\t\t<circle cx=\"8.8\" cy=\"8.38\" r=\"4.8\" fill=\"#A66D42\"/>\n\t\t<circle cx=\"8.8\" cy=\"8.38\" r=\"4.3\" fill=\"#2A1C12\"/>\n\t\t<circle cx=\"59.6\" cy=\"8.38\" r=\"4.8\" fill=\"#A66D42\"/>\n\t\t<circle cx=\"59.6\" cy=\"8.38\" r=\"4.3\" fill=\"#2A1C12\"/>\n\t</g>\n\t<g id=\"body\">\n\t\t<rect x=\"18.47\" y=\"0\" width=\"31.46\" height=\"16.76\" rx=\"2.35\" fill=\"#232322\"/>\n\t\t<rect x=\"18.87\" y=\"0.4\" width=\"30.66\" height=\"15.96\" rx=\"2.01\" fill=\"#333438\"/>\n\t\t<rect x=\"19.27\" y=\"1.34\" width=\"29.86\" height=\"2.68\" rx=\"1.34\" fill=\"#55565B\"/>\n\t\t<rect x=\"24.76\" y=\"5.03\" width=\"18.88\" height=\"7.04\" rx=\"0.4\" fill=\"#26272A\"/>\n\t</g>\n\t<g id=\"plate\">\n\t\t<rect x=\"27.28\" y=\"6.2\" width=\"13.84\" height=\"1.84\" rx=\"0.3\" fill=\"#F7F7F5\"/>\n\t\t<rect x=\"29.17\" y=\"9.05\" width=\"10.07\" height=\"1.34\" rx=\"0.3\" fill=\"#E2E2DE\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"17.97\" y=\"3.25\" width=\"0.4\" height=\"10.26\" fill=\"#000000\" opacity=\"0.25\"/>\n\t\t<rect x=\"50.03\" y=\"3.25\" width=\"0.4\" height=\"10.26\" fill=\"#000000\" opacity=\"0.25\"/>\n\t\t<rect x=\"20.99\" y=\"13.74\" width=\"26.43\" height=\"0.84\" fill=\"#000000\" opacity=\"0.3\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": "https://www.victronenergy.com/upload/products/328_562_20200424091343.png",
+        "ports": [
+          {
+            "id": "a",
+            "name": "A",
+            "kind": "dc-power",
+            "x": 8.8,
+            "y": 8.38,
+            "facts": {
+              "connection": {
+                "value": "M8 bolt hole Ø 8.6 second-hand",
+                "unit": null,
+                "source": "LF-MEGA"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "LF-MEGA"
+              },
+              "positionBasis": {
+                "value": "end tab",
+                "unit": null,
+                "source": "LF-MEGA"
+              }
+            }
+          },
+          {
+            "id": "b",
+            "name": "B",
+            "kind": "dc-power",
+            "x": 59.6,
+            "y": 8.38,
+            "facts": {
+              "connection": {
+                "value": "M8 bolt hole Ø 8.6 second-hand",
+                "unit": null,
+                "source": "LF-MEGA"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "LF-MEGA"
+              },
+              "positionBasis": {
+                "value": "opposite end tab",
+                "unit": null,
+                "source": "LF-MEGA"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "fuse",
+            "facts": {
+              "family": {
+                "value": "mega-32",
+                "unit": null,
+                "source": "V-FUSE-DS"
+              },
+              "maxVoltage": {
+                "value": 32.0,
+                "unit": "V",
+                "source": "V-FUSE-DS"
+              },
+              "mounting": {
+                "value": "Bolt-down on studs, 50.8 mm centres",
+                "unit": null,
+                "source": "EA-AMG"
+              },
+              "note": {
+                "value": "Victron also lists 58 V and 80 V MEGA ranges, with the same form name but different ratings",
+                "unit": null,
+                "source": "V-FUSE-DS"
+              },
+              "protection": {
+                "value": "itself a fuse",
+                "unit": null,
+                "source": "V-FUSE-DS"
+              },
+              "rating": {
+                "value": 40.0,
+                "unit": "A",
+                "source": null
+              },
+              "sizeNote": {
+                "value": "Eaton AMG-300 outline. Other makers of this form may differ.",
+                "unit": null,
+                "source": "EA-AMG-300"
+              },
+              "specs": {
+                "value": "32 V DC. Ratings 60 to 500 A in Victron's list, voltage drop 70-120 mV, cold resistance 0.1-1.5 mOhm . Interrupting rating given as 2000 A by Littelfuse and 1000 A by Eaton, both second-hand",
+                "unit": null,
+                "source": "V-FUSE-DS"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "EA-AMG": {
+            "title": "AMG series page and BK/AMG-100 SKU page, seen only as search-tool excerpts, Eaton (second-hand)",
+            "link": "https://www.eaton.com/us/en-us/catalog/emobility/amg-series.html",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "EA-AMG-300": {
+            "title": "BK/AMG-300 spec sheet, generated from Eaton product data, distributor copy",
+            "link": "https://voomi-assets-public.s3.amazonaws.com/products/2025-06-19/voomi_EATON_BKAMG300_documents_spec_sheet_13f78e5643aadf6164fb8beddb348188783066.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "LF-MEGA": {
+            "title": "MEGA and MEGA Clear Top datasheet. littelfuse.com returned 403; values come from the search tool's excerpt, Littelfuse (second-hand)",
+            "link": "https://www.littelfuse.com/assetdocs/littelfuse-datasheet-mega-32v?assetguid=9fe0cd60-17bf-4fd7-b18d-977d32179af9",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "V-FHMEGA-DD": {
+            "title": "Dimension drawing fuse holder for MEGA-fuse CIP000100001, Victron Energy",
+            "link": "https://www.victronenergy.com/upload/documents/Fuse-holder-for-MEGA-fuse.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "V-FUSE-DS": {
+            "title": "MIDI, MEGA and ANL fuses and fuse holders datasheet, Victron Energy",
+            "link": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/victron-battery-switch-275": {
+      "definition": {
+        "id": "electrical-eu/victron-battery-switch-275",
+        "name": "Victron Battery Switch 275A",
+        "brand": "Victron Energy",
+        "model": "Battery Switch ON/OFF 275A, VBS127010010",
+        "category": "switch",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://www.victronenergy.com/upload/documents/Datasheet-Battery-Switch-275-A-EN.pdf"
+          },
+          {
+            "title": "Product page",
+            "url": "https://www.victronenergy.com/dc-distribution-systems/battery-switch-on-off"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 69.5,
+            "unit": "mm",
+            "source": "V-SW-DD"
+          },
+          "height": {
+            "value": 69.5,
+            "unit": "mm",
+            "source": "V-SW-DD"
+          },
+          "depth": {
+            "value": 76.3,
+            "unit": "mm",
+            "source": "V-SW-DD"
+          }
+        },
+        "art": "art/battery-switch-275.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 69.5 69.5\">\n\t<g id=\"body\">\n\t\t<rect x=\"0\" y=\"0\" width=\"69.5\" height=\"69.5\" rx=\"5\" fill=\"#232322\"/>\n\t\t<rect x=\"0.7\" y=\"0.6\" width=\"68.1\" height=\"68.1\" rx=\"4.4\" fill=\"#3A3B3D\"/>\n\t\t<circle cx=\"7.25\" cy=\"7.25\" r=\"4.9\" fill=\"#232322\"/>\n\t\t<circle cx=\"7.25\" cy=\"7.25\" r=\"2.5\" fill=\"#111110\"/>\n\t\t<circle cx=\"62.25\" cy=\"7.25\" r=\"4.9\" fill=\"#232322\"/>\n\t\t<circle cx=\"62.25\" cy=\"7.25\" r=\"2.5\" fill=\"#111110\"/>\n\t\t<circle cx=\"7.25\" cy=\"62.25\" r=\"4.9\" fill=\"#232322\"/>\n\t\t<circle cx=\"7.25\" cy=\"62.25\" r=\"2.5\" fill=\"#111110\"/>\n\t\t<circle cx=\"62.25\" cy=\"62.25\" r=\"4.9\" fill=\"#232322\"/>\n\t\t<circle cx=\"62.25\" cy=\"62.25\" r=\"2.5\" fill=\"#111110\"/>\n\t</g>\n\t<g id=\"dial\">\n\t\t<circle cx=\"34.75\" cy=\"34.75\" r=\"30\" fill=\"#232322\"/>\n\t\t<circle cx=\"34.75\" cy=\"34.75\" r=\"28.5\" fill=\"#E2E2DE\"/>\n\t\t<path d=\"M27.75 7.15A28.5 28.5 0 0 1 50.75 11.15L45.75 18.75A19 19 0 0 0 30.75 16.15Z\" fill=\"#C8452F\"/>\n\t\t<path d=\"M59.75 22.75A28.5 28.5 0 0 1 59.75 46.75L51.75 42.75A19 19 0 0 0 51.75 26.75Z\" fill=\"#4DA14E\"/>\n\t</g>\n\t<g id=\"knob\">\n\t\t<circle cx=\"34.75\" cy=\"34.75\" r=\"21\" fill=\"#A23522\"/>\n\t\t<circle cx=\"34.75\" cy=\"34.75\" r=\"19.8\" fill=\"#C8452F\"/>\n\t\t<path d=\"M12.75 27.75Q26.75 29.75 31.75 24.75Q42.75 22.75 56.75 27.75L56.75 41.75Q42.75 46.75 31.75 44.75Q26.75 39.75 12.75 41.75Z\" fill=\"#DE5A44\"/>\n\t\t<path d=\"M20.75 28.75Q34.75 25.75 47.75 28.75V40.75Q34.75 43.75 20.75 40.75Z\" fill=\"#F7F7F5\"/>\n\t\t<path d=\"M41.75 34.75l-3.4 -2.4v4.8Z\" fill=\"#2F2F2D\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"31.75\" y=\"8.35\" width=\"7\" height=\"1.6\" rx=\"0.8\" fill=\"#F7F7F5\"/>\n\t\t<rect x=\"56.35\" y=\"31.75\" width=\"1.6\" height=\"6\" rx=\"0.8\" fill=\"#F7F7F5\"/>\n\t\t<circle cx=\"30.41\" cy=\"59.37\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"25.79\" cy=\"58.09\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"21.5\" cy=\"55.95\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"17.7\" cy=\"53.03\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"14.52\" cy=\"49.44\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"12.09\" cy=\"45.32\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"10.49\" cy=\"40.8\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"9.78\" cy=\"36.06\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"9.99\" cy=\"31.27\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"11.11\" cy=\"26.61\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"13.1\" cy=\"22.25\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"15.88\" cy=\"18.35\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"19.36\" cy=\"15.05\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t\t<circle cx=\"23.4\" cy=\"12.47\" r=\"0.5\" fill=\"#2F2F2D\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": "https://www.victronenergy.com/upload/products/Battery%20switch%20ON-OFF%2048V%20%28top%29.png",
+        "ports": [
+          {
+            "id": "a",
+            "name": "A",
+            "kind": "dc-power",
+            "x": 3.0,
+            "y": 34.75,
+            "facts": {
+              "connection": {
+                "value": "stud M10 per datasheet, 8 Nm",
+                "unit": null,
+                "source": "V-SW-DS"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "V-SW-DS"
+              },
+              "positionBasis": {
+                "value": "not shown on the drawing",
+                "unit": null,
+                "source": "V-SW-DS"
+              }
+            }
+          },
+          {
+            "id": "b",
+            "name": "B",
+            "kind": "dc-power",
+            "x": 66.5,
+            "y": 34.75,
+            "facts": {
+              "connection": {
+                "value": "stud M10 per datasheet, 8 Nm",
+                "unit": null,
+                "source": "V-SW-DS"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "V-SW-DS"
+              },
+              "positionBasis": {
+                "value": "not shown on the drawing",
+                "unit": null,
+                "source": "V-SW-DS"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "switch",
+            "facts": {
+              "mounting": {
+                "value": "Surface or rear panel. 4 x 5 mm holes, 55 x 55 mm, Ø 9.8 counterbore",
+                "unit": null,
+                "source": "V-SW-DD"
+              },
+              "note": {
+                "value": "The datasheet gives M10 and 3/8 in for the same terminal; these are not the same thread. Confirm before use",
+                "unit": null,
+                "source": "V-SW-DS"
+              },
+              "rating": {
+                "value": 275.0,
+                "unit": "A",
+                "source": "V-SW-DS"
+              },
+              "specs": {
+                "value": "275 A continuous. Up to 60 V. Ignition protected to ISO 8846 and SAE J1171",
+                "unit": null,
+                "source": "V-SW-DS"
+              },
+              "weight": {
+                "value": "0.2 kg",
+                "unit": null,
+                "source": "V-SW-DS"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": {
+          "amount": 37.43,
+          "currency": "EUR",
+          "date": "2026-11-05",
+          "link": null
+        },
+        "priceHistory": [
+          {
+            "amount": 37.43,
+            "currency": "EUR",
+            "date": "2026-11-05",
+            "seller": "Offgridtec",
+            "link": null,
+            "recordedBy": "research"
+          }
+        ],
+        "sources": {
+          "V-SW-DD": {
+            "title": "Dimension drawing battery switch on/off 275A, Victron Energy",
+            "link": "https://www.victronenergy.com/upload/documents/BatterySwitch-on-off-275A.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "V-SW-DS": {
+            "title": "Battery Switch 275 A datasheet, Victron Energy",
+            "link": "https://www.victronenergy.com/upload/documents/Datasheet-Battery-Switch-275-A-EN.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "electrical-eu/victron-busbar-150a-4p": {
+      "definition": {
+        "id": "electrical-eu/victron-busbar-150a-4p",
+        "name": "Victron Busbar 150A 4P",
+        "brand": "Victron Energy",
+        "model": "Busbar 150A 4P + PC cover, VBB115040020",
+        "category": "busbar",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://www.victronenergy.com/upload/documents/Datasheet-Busbar-150-A-EN.pdf"
+          },
+          {
+            "title": "Product page",
+            "url": "https://www.victronenergy.com/dc-distribution-systems/busbars"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 152.4,
+            "unit": "mm",
+            "source": "V-BB150-DD"
+          },
+          "height": {
+            "value": 31.8,
+            "unit": "mm",
+            "source": "V-BB150-DD"
+          },
+          "depth": {
+            "value": 34.8,
+            "unit": "mm",
+            "source": "V-BB150-DD"
+          }
+        },
+        "art": "art/busbar-150a-4p.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 152.4 31.8\">\n\t<defs>\n\t\t<linearGradient id=\"busbar-150a-4p-g1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#E2E2DE\"/><stop offset=\"0.18\" stop-color=\"#CFCFCA\"/><stop offset=\"0.85\" stop-color=\"#C2C2BC\"/><stop offset=\"1\" stop-color=\"#A6A6A0\"/></linearGradient>\n\t</defs>\n\t<g id=\"body\">\n\t\t<rect x=\"0\" y=\"0\" width=\"152.4\" height=\"31.8\" rx=\"3\" fill=\"#2F2F2D\"/>\n\t\t<rect x=\"0.8\" y=\"0.6\" width=\"150.8\" height=\"29.6\" rx=\"2.6\" fill=\"#4A4A47\"/>\n\t\t<rect x=\"1.4\" y=\"0.9\" width=\"149.6\" height=\"1.5\" rx=\"0.75\" fill=\"#62625E\"/>\n\t\t<rect x=\"9.14\" y=\"4.13\" width=\"134.11\" height=\"23.53\" rx=\"1.5\" fill=\"#2F2F2D\" opacity=\"0.4\"/>\n\t\t<rect x=\"1.4\" y=\"28.4\" width=\"149.6\" height=\"1.4\" rx=\"0.7\" fill=\"#232322\" opacity=\"0.6\"/>\n\t</g>\n\t<g id=\"mounts\">\n\t\t<circle cx=\"9.95\" cy=\"15.9\" r=\"5\" fill=\"#232322\"/>\n\t\t<circle cx=\"9.95\" cy=\"15.9\" r=\"5\" fill=\"#62625E\" fill-opacity=\"0\" stroke=\"#62625E\" stroke-width=\"0.5\"/>\n\t\t<circle cx=\"9.95\" cy=\"15.9\" r=\"2.7\" fill=\"#161615\"/>\n\t\t<circle cx=\"9.55\" cy=\"15.5\" r=\"1.3\" fill=\"#232322\"/>\n\t\t<circle cx=\"142.45\" cy=\"15.9\" r=\"5\" fill=\"#232322\"/>\n\t\t<circle cx=\"142.45\" cy=\"15.9\" r=\"5\" fill=\"#62625E\" fill-opacity=\"0\" stroke=\"#62625E\" stroke-width=\"0.5\"/>\n\t\t<circle cx=\"142.45\" cy=\"15.9\" r=\"2.7\" fill=\"#161615\"/>\n\t\t<circle cx=\"142.05\" cy=\"15.5\" r=\"1.3\" fill=\"#232322\"/>\n\t</g>\n\t<g id=\"bar\">\n\t\t<rect x=\"13.8\" y=\"7.5\" width=\"124.8\" height=\"18\" rx=\"0.6\" fill=\"#232322\" opacity=\"0.6\"/>\n\t\t<rect x=\"13.8\" y=\"6.9\" width=\"124.8\" height=\"18\" rx=\"0.6\" fill=\"url(#busbar-150a-4p-g1)\"/>\n\t\t<rect x=\"13.8\" y=\"6.9\" width=\"124.8\" height=\"0.5\" fill=\"#FFFFFF\" opacity=\"0.7\"/>\n\t</g>\n\t<g id=\"terminals\">\n\t\t<circle cx=\"24.6\" cy=\"16.4\" r=\"9.4\" fill=\"#8F8F89\" opacity=\"0.7\"/>\n\t\t<circle cx=\"24.6\" cy=\"15.9\" r=\"9.2\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"24.6\" cy=\"15.9\" r=\"8.28\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M31.23 19.97 24.82 23.67 18.41 19.97 18.41 12.57 24.82 8.87 31.23 12.57Z\" fill=\"#8F8F89\"/>\n\t\t<path d=\"M31.01 19.6 24.6 23.3 18.19 19.6 18.19 12.2 24.6 8.5 31.01 12.2Z\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M31.01 12.2 31.01 19.6 24.6 23.3 28.67 15.9Z\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"24.6\" cy=\"15.9\" r=\"4.88\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"24.6\" cy=\"15.9\" r=\"4.14\" fill=\"#ECECE8\"/>\n\t\t<circle cx=\"24.6\" cy=\"15.9\" r=\"3.11\" fill=\"#D6D6D2\"/>\n\t\t<circle cx=\"23.56\" cy=\"14.72\" r=\"1.04\" fill=\"#FFFFFF\" opacity=\"0.8\"/>\n\t\t<circle cx=\"59\" cy=\"16.4\" r=\"9.4\" fill=\"#8F8F89\" opacity=\"0.7\"/>\n\t\t<circle cx=\"59\" cy=\"15.9\" r=\"9.2\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"59\" cy=\"15.9\" r=\"8.28\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M65.13 20.72 58.32 23.61 52.41 19.16 53.31 11.82 60.12 8.93 66.03 13.38Z\" fill=\"#8F8F89\"/>\n\t\t<path d=\"M64.91 20.35 58.1 23.24 52.19 18.79 53.09 11.45 59.9 8.56 65.81 13.01Z\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M65.81 13.01 64.91 20.35 58.1 23.24 63.07 15.9Z\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"59\" cy=\"15.9\" r=\"4.88\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"59\" cy=\"15.9\" r=\"4.14\" fill=\"#ECECE8\"/>\n\t\t<circle cx=\"59\" cy=\"15.9\" r=\"3.11\" fill=\"#D6D6D2\"/>\n\t\t<circle cx=\"57.96\" cy=\"14.72\" r=\"1.04\" fill=\"#FFFFFF\" opacity=\"0.8\"/>\n\t\t<circle cx=\"93.4\" cy=\"16.4\" r=\"9.4\" fill=\"#8F8F89\" opacity=\"0.7\"/>\n\t\t<circle cx=\"93.4\" cy=\"15.9\" r=\"9.2\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"93.4\" cy=\"15.9\" r=\"8.28\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M98.95 21.41 91.83 23.45 86.51 18.31 88.3 11.13 95.41 9.09 100.74 14.23Z\" fill=\"#8F8F89\"/>\n\t\t<path d=\"M98.72 21.04 91.61 23.08 86.29 17.94 88.08 10.76 95.19 8.72 100.51 13.86Z\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M100.51 13.86 98.72 21.04 91.61 23.08 97.47 15.9Z\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"93.4\" cy=\"15.9\" r=\"4.88\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"93.4\" cy=\"15.9\" r=\"4.14\" fill=\"#ECECE8\"/>\n\t\t<circle cx=\"93.4\" cy=\"15.9\" r=\"3.11\" fill=\"#D6D6D2\"/>\n\t\t<circle cx=\"92.36\" cy=\"14.72\" r=\"1.04\" fill=\"#FFFFFF\" opacity=\"0.8\"/>\n\t\t<circle cx=\"127.8\" cy=\"16.4\" r=\"9.4\" fill=\"#8F8F89\" opacity=\"0.7\"/>\n\t\t<circle cx=\"127.8\" cy=\"15.9\" r=\"9.2\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"127.8\" cy=\"15.9\" r=\"8.28\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M132.68 22.02 125.37 23.18 120.71 17.43 123.37 10.52 130.67 9.36 135.33 15.11Z\" fill=\"#8F8F89\"/>\n\t\t<path d=\"M132.46 21.65 125.15 22.81 120.49 17.06 123.14 10.15 130.45 8.99 135.11 14.74Z\" fill=\"#D6D6D2\"/>\n\t\t<path d=\"M135.11 14.74 132.46 21.65 125.15 22.81 131.87 15.9Z\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"127.8\" cy=\"15.9\" r=\"4.88\" fill=\"#B4B4AE\"/>\n\t\t<circle cx=\"127.8\" cy=\"15.9\" r=\"4.14\" fill=\"#ECECE8\"/>\n\t\t<circle cx=\"127.8\" cy=\"15.9\" r=\"3.11\" fill=\"#D6D6D2\"/>\n\t\t<circle cx=\"126.76\" cy=\"14.72\" r=\"1.04\" fill=\"#FFFFFF\" opacity=\"0.8\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"41.55\" y=\"8.9\" width=\"0.5\" height=\"14\" fill=\"#B4B4AE\" opacity=\"0.5\"/>\n\t\t<rect x=\"35.8\" y=\"8.3\" width=\"12\" height=\"0.35\" fill=\"#FFFFFF\" opacity=\"0.6\"/>\n\t\t<rect x=\"75.95\" y=\"8.9\" width=\"0.5\" height=\"14\" fill=\"#B4B4AE\" opacity=\"0.5\"/>\n\t\t<rect x=\"70.2\" y=\"8.3\" width=\"12\" height=\"0.35\" fill=\"#FFFFFF\" opacity=\"0.6\"/>\n\t\t<rect x=\"110.35\" y=\"8.9\" width=\"0.5\" height=\"14\" fill=\"#B4B4AE\" opacity=\"0.5\"/>\n\t\t<rect x=\"104.6\" y=\"8.3\" width=\"12\" height=\"0.35\" fill=\"#FFFFFF\" opacity=\"0.6\"/>\n\t\t<rect x=\"16.95\" y=\"5.09\" width=\"1\" height=\"21.62\" fill=\"#232322\" opacity=\"0.35\"/>\n\t\t<rect x=\"134.45\" y=\"5.09\" width=\"1\" height=\"21.62\" fill=\"#232322\" opacity=\"0.35\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": "https://www.victronenergy.com/upload/products/459_902_20200907155057.png",
+        "ports": [
+          {
+            "id": "t1",
+            "name": "T1",
+            "kind": "dc-power",
+            "x": 24.60000000000001,
+            "y": 15.9,
+            "facts": {
+              "connection": {
+                "value": "4 x 1/4 in stud (6.35 mm)",
+                "unit": null,
+                "source": "V-BB150-DD"
+              },
+              "positionBasis": {
+                "value": "top face, in a row, 34.4 mm pitch, centred",
+                "unit": null,
+                "source": "V-BB150-DD"
+              }
+            }
+          },
+          {
+            "id": "t2",
+            "name": "T2",
+            "kind": "dc-power",
+            "x": 59.00000000000001,
+            "y": 15.9,
+            "facts": {
+              "connection": {
+                "value": "4 x 1/4 in stud (6.35 mm)",
+                "unit": null,
+                "source": "V-BB150-DD"
+              },
+              "positionBasis": {
+                "value": "top face, in a row, 34.4 mm pitch, centred",
+                "unit": null,
+                "source": "V-BB150-DD"
+              }
+            }
+          },
+          {
+            "id": "t3",
+            "name": "T3",
+            "kind": "dc-power",
+            "x": 93.4,
+            "y": 15.9,
+            "facts": {
+              "connection": {
+                "value": "4 x 1/4 in stud (6.35 mm)",
+                "unit": null,
+                "source": "V-BB150-DD"
+              },
+              "positionBasis": {
+                "value": "top face, in a row, 34.4 mm pitch, centred",
+                "unit": null,
+                "source": "V-BB150-DD"
+              }
+            }
+          },
+          {
+            "id": "t4",
+            "name": "T4",
+            "kind": "dc-power",
+            "x": 127.8,
+            "y": 15.9,
+            "facts": {
+              "connection": {
+                "value": "4 x 1/4 in stud (6.35 mm)",
+                "unit": null,
+                "source": "V-BB150-DD"
+              },
+              "positionBasis": {
+                "value": "top face, in a row, 34.4 mm pitch, centred",
+                "unit": null,
+                "source": "V-BB150-DD"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "busbar",
+            "facts": {
+              "maxVoltage": {
+                "value": 70.0,
+                "unit": "V",
+                "source": "V-BB150-DS"
+              },
+              "mounting": {
+                "value": "Surface. 2 x 5.4 mm holes, 132.5 mm apart, Ø 10 counterbore",
+                "unit": null,
+                "source": "V-BB150-DD"
+              },
+              "note": {
+                "value": "Stud is labelled 0.25 in / 6.35 mm on the drawing",
+                "unit": null,
+                "source": "V-BB150-DS"
+              },
+              "rating": {
+                "value": 150.0,
+                "unit": "A",
+                "source": "V-BB150-DS"
+              },
+              "specs": {
+                "value": "150 A. Max 70 V DC. Tin-plated copper strip 1.4 x 18 mm",
+                "unit": null,
+                "source": "V-BB150-DS"
+              },
+              "weight": {
+                "value": "0.2 kg",
+                "unit": null,
+                "source": "V-BB150-DS"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": {
+          "amount": 20.23,
+          "currency": "EUR",
+          "date": "2026-11-05",
+          "link": null
+        },
+        "priceHistory": [
+          {
+            "amount": 20.23,
+            "currency": "EUR",
+            "date": "2026-11-05",
+            "seller": "Offgridtec",
+            "link": null,
+            "recordedBy": "research"
+          }
+        ],
+        "sources": {
+          "V-BB150-DD": {
+            "title": "Dimension drawing Busbar 150A 4P + PC cover, Victron Energy",
+            "link": "https://www.victronenergy.com/upload/documents/Busbar-150A-4P-+PC-cover.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "V-BB150-DS": {
+            "title": "Busbar 150 A datasheet, Victron Energy",
+            "link": "https://www.victronenergy.com/upload/documents/Datasheet-Busbar-150-A-EN.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "electrical-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "water-eu/barb-hose-10": {
+      "definition": {
+        "id": "water-eu/barb-hose-10",
+        "name": "Reinforced hose 10 mm for barbs",
+        "brand": null,
+        "model": null,
+        "category": "hose",
+        "links": [],
+        "unit": "m",
+        "body": null,
+        "art": null,
+        "artSvg": null,
+        "image": null,
+        "referenceImage": null,
+        "ports": [],
+        "behaviours": [],
+        "material": {
+          "kind": "hose",
+          "rollLengths": [
+            10.0,
+            25.0
+          ],
+          "facts": {
+            "bore": {
+              "value": 10.0,
+              "unit": "mm",
+              "source": "catalog"
+            },
+            "carries": {
+              "value": [
+                "water"
+              ],
+              "unit": null,
+              "source": "catalog"
+            },
+            "innerDiameter": {
+              "value": 10.0,
+              "unit": "mm",
+              "source": "catalog"
+            },
+            "isFlexible": {
+              "value": true,
+              "unit": null,
+              "source": "catalog"
+            },
+            "outerDiameter": null,
+            "ratings": null,
+            "rollLengthsBasis": {
+              "value": "Assumed for a van build. No seller's length was confirmed.",
+              "unit": null,
+              "source": "roll-lengths"
+            }
+          }
+        },
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "catalog": {
+            "title": "Named by its bore, which the barbs on these parts take. No product is confirmed.",
+            "link": null,
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          },
+          "roll-lengths": {
+            "title": "Assumed for a van build. No seller's length was confirmed.",
+            "link": null,
+            "date": "2026-11-06",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "water-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "water-eu/comet-novo": {
+      "definition": {
+        "id": "water-eu/comet-novo",
+        "name": "Comet Novo tap",
+        "brand": "Comet",
+        "model": "Novo tap, chrome, Reimo art. 630037L",
+        "category": "tap",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose"
+          },
+          {
+            "title": "Product page",
+            "url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": null,
+          "height": {
+            "value": 135.0,
+            "unit": "mm",
+            "source": "RM-NOVO"
+          },
+          "depth": null
+        },
+        "art": "art/swivel-tap.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 100 135\">\n\t<defs>\n\t\t<linearGradient id=\"swivel-tap-g1\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#7C8084\"/><stop offset=\"0.12\" stop-color=\"#C9CDD0\"/><stop offset=\"0.3\" stop-color=\"#F4F6F7\"/><stop offset=\"0.46\" stop-color=\"#BFC3C7\"/><stop offset=\"0.62\" stop-color=\"#8D9195\"/><stop offset=\"0.82\" stop-color=\"#DADDDF\"/><stop offset=\"1\" stop-color=\"#74787C\"/></linearGradient>\n\t\t<linearGradient id=\"swivel-tap-g2\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#7C8084\"/><stop offset=\"0.12\" stop-color=\"#C9CDD0\"/><stop offset=\"0.3\" stop-color=\"#F4F6F7\"/><stop offset=\"0.46\" stop-color=\"#BFC3C7\"/><stop offset=\"0.62\" stop-color=\"#8D9195\"/><stop offset=\"0.82\" stop-color=\"#DADDDF\"/><stop offset=\"1\" stop-color=\"#74787C\"/></linearGradient>\n\t</defs>\n\t<g id=\"body\">\n\t\t<path d=\"M32 91.8V13.5Q32 4.05 26 4.05H12\" fill=\"none\" stroke=\"#7C8084\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t\t<path d=\"M32 91.8V13.5Q32 4.05 26 4.05H12\" fill=\"none\" stroke=\"#C9CDD0\" stroke-width=\"5.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t\t<path d=\"M32 91.8V13.5Q32 4.05 26 4.05H12\" fill=\"none\" stroke=\"#F4F6F7\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t\t<rect x=\"8\" y=\"1.35\" width=\"7\" height=\"7\" rx=\"1\" fill=\"#4A4A47\"/>\n\t</g>\n\t<g id=\"elbow\">\n\t\t<path d=\"M32 89.1V106.65H55\" fill=\"none\" stroke=\"#232322\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t\t<path d=\"M32 89.1V106.65H55\" fill=\"none\" stroke=\"#4A4A47\" stroke-width=\"6.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t</g>\n\t<g id=\"collar\">\n\t\t<path d=\"M48 113.4Q46 97.2 68 94.5Q90 97.2 88 113.4Z\" fill=\"url(#swivel-tap-g2)\"/>\n\t\t<rect x=\"46\" y=\"113.4\" width=\"44\" height=\"6.75\" rx=\"1\" fill=\"#232322\"/>\n\t\t<rect x=\"49\" y=\"119.47\" width=\"38\" height=\"6.75\" rx=\"1\" fill=\"url(#swivel-tap-g1)\"/>\n\t\t<rect x=\"62\" y=\"126.23\" width=\"12\" height=\"8.78\" fill=\"#2F2F2D\"/>\n\t\t<ellipse cx=\"68\" cy=\"98.55\" rx=\"8\" ry=\"2\" fill=\"#3E4043\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"50\" y=\"114.48\" width=\"36\" height=\"0.8\" fill=\"#62625E\"/>\n\t\t<rect x=\"30\" y=\"27\" width=\"1\" height=\"54\" fill=\"#FFFFFF\" opacity=\"0.45\"/>\n\t\t<ellipse cx=\"61\" cy=\"105.3\" rx=\"3\" ry=\"1\" fill=\"#FFFFFF\" opacity=\"0.5\"/>\n\t\t<rect x=\"76\" y=\"109.35\" width=\"6\" height=\"0.8\" fill=\"#7C8084\"/>\n\t\t<circle cx=\"14\" cy=\"6.75\" r=\"0.9\" fill=\"#4A4D50\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/b8/2b/630037L.jpg",
+        "ports": [
+          {
+            "id": "cold-in",
+            "name": "Cold in",
+            "kind": "water",
+            "x": 68.0,
+            "y": 133.0,
+            "facts": {
+              "flowDirection": {
+                "value": "in",
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "medium": {
+                "value": "potable-cold",
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "RM-NOVO"
+              }
+            }
+          },
+          {
+            "id": "switch",
+            "name": "Switch",
+            "kind": "signal-wire",
+            "x": 82.0,
+            "y": 123.0,
+            "facts": {
+              "connection": {
+                "value": "switch contact, 3 A",
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "RM-NOVO"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "outlet",
+            "facts": {
+              "hasSwitch": {
+                "value": true,
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "mounting": {
+                "value": "Worktop, hole Ø 17 mm",
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "note": {
+                "value": "The microswitch makes it an electrical part too, for pump switching",
+                "unit": null,
+                "source": "RM-NOVO"
+              },
+              "specs": {
+                "value": "Includes an automatic switch, 3 A. Spout turns and swivels",
+                "unit": null,
+                "source": "RM-NOVO"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": {
+          "amount": 14.0,
+          "currency": "EUR",
+          "date": "2026-11-05",
+          "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose"
+        },
+        "priceHistory": [
+          {
+            "amount": 14.0,
+            "currency": "EUR",
+            "date": "2026-11-05",
+            "seller": "Reimo",
+            "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose",
+            "recordedBy": "research"
+          }
+        ],
+        "sources": {
+          "RM-NOVO": {
+            "title": "Wasserhahn Novo chrom, art. 630037L, Reimo shop (second-hand)",
+            "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserhahn-wohnwagen-und-wohnmobil/13798/wasserhahn-novo-chrom-lose",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "water-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "water-eu/reimo-61199-fresh-80": {
+      "definition": {
+        "id": "water-eu/reimo-61199-fresh-80",
+        "name": "Reimo fresh water tank Van 80 l",
+        "brand": "Reimo (shop label)",
+        "model": "Frischwassertank Van 80 l, art. 61199",
+        "category": "tank",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l"
+          },
+          {
+            "title": "Product page",
+            "url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 1150.0,
+            "unit": "mm",
+            "source": "RM-61199"
+          },
+          "height": {
+            "value": 645.0,
+            "unit": "mm",
+            "source": "RM-61199"
+          },
+          "depth": {
+            "value": 260.0,
+            "unit": "mm",
+            "source": "RM-61199"
+          }
+        },
+        "art": "art/tank-reimo-van-80.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1150 645\">\n\t<defs>\n\t\t<linearGradient id=\"tank-reimo-van-80-g1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#F6F6F3\"/><stop offset=\"0.1\" stop-color=\"#ECECE8\"/><stop offset=\"0.8\" stop-color=\"#ECECE8\"/><stop offset=\"1\" stop-color=\"#CFCFCA\"/></linearGradient>\n\t</defs>\n\t<g id=\"body\">\n\t\t<path d=\"M20 270.9Q20 232.2 60 232.2H253L299 20Q310.5 8 345 8H1120Q1142 8 1142 30V615Q1142 637 1120 637H345Q310.5 637 299 625L253 412.8H60Q20 412.8 20 374.1Z\" fill=\"#ACACA6\" stroke=\"#ACACA6\" stroke-width=\"8\"/>\n\t\t<path d=\"M20 270.9Q20 232.2 60 232.2H253L299 20Q310.5 8 345 8H1120Q1142 8 1142 30V615Q1142 637 1120 637H345Q310.5 637 299 625L253 412.8H60Q20 412.8 20 374.1Z\" fill=\"url(#tank-reimo-van-80-g1)\"/>\n\t\t<rect x=\"333.5\" y=\"40\" width=\"770.5\" height=\"565\" rx=\"18\" fill=\"#CFCFCA\"/>\n\t\t<rect x=\"337.5\" y=\"44\" width=\"762.5\" height=\"555\" rx=\"15\" fill=\"url(#tank-reimo-van-80-g1)\"/>\n\t\t<rect x=\"349.5\" y=\"50\" width=\"738.5\" height=\"12\" rx=\"6\" fill=\"#F6F6F3\"/>\n\t\t<rect x=\"57.5\" y=\"270.9\" width=\"218.5\" height=\"103.2\" rx=\"12\" fill=\"#CFCFCA\"/>\n\t\t<rect x=\"60.5\" y=\"273.9\" width=\"212.5\" height=\"95.2\" rx=\"10\" fill=\"#ECECE8\"/>\n\t</g>\n\t<g id=\"ribs\">\n\t\t<rect x=\"368\" y=\"154.8\" width=\"701.5\" height=\"18\" rx=\"9\" fill=\"#ACACA6\"/>\n\t\t<rect x=\"368\" y=\"154.8\" width=\"701.5\" height=\"10\" rx=\"5\" fill=\"#F6F6F3\"/>\n\t\t<rect x=\"368\" y=\"464.4\" width=\"701.5\" height=\"18\" rx=\"9\" fill=\"#ACACA6\"/>\n\t\t<rect x=\"368\" y=\"464.4\" width=\"701.5\" height=\"10\" rx=\"5\" fill=\"#F6F6F3\"/>\n\t\t<rect x=\"609.5\" y=\"77.4\" width=\"16\" height=\"490.2\" rx=\"8\" fill=\"#ACACA6\"/>\n\t\t<rect x=\"609.5\" y=\"77.4\" width=\"9\" height=\"490.2\" rx=\"4.5\" fill=\"#F6F6F3\"/>\n\t\t<rect x=\"839.5\" y=\"77.4\" width=\"16\" height=\"490.2\" rx=\"8\" fill=\"#ACACA6\"/>\n\t\t<rect x=\"839.5\" y=\"77.4\" width=\"9\" height=\"490.2\" rx=\"4.5\" fill=\"#F6F6F3\"/>\n\t</g>\n\t<g id=\"caps\">\n\t\t<circle cx=\"460\" cy=\"322.5\" r=\"82\" fill=\"#CFCFCA\"/>\n\t\t<circle cx=\"460\" cy=\"322.5\" r=\"74\" fill=\"#1F1F1E\"/>\n\t\t<circle cx=\"460\" cy=\"322.5\" r=\"62\" fill=\"#3A3B3D\"/>\n\t\t<circle cx=\"460\" cy=\"322.5\" r=\"30\" fill=\"#1F1F1E\"/>\n\t\t<line x1=\"473.86\" y1=\"330.5\" x2=\"506.77\" y2=\"349.5\" stroke=\"#1F1F1E\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"446.14\" y1=\"330.5\" x2=\"413.23\" y2=\"349.5\" stroke=\"#1F1F1E\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"460\" y1=\"306.5\" x2=\"460\" y2=\"268.5\" stroke=\"#1F1F1E\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"966\" cy=\"322.5\" r=\"82\" fill=\"#CFCFCA\"/>\n\t\t<circle cx=\"966\" cy=\"322.5\" r=\"74\" fill=\"#5F6164\"/>\n\t\t<circle cx=\"966\" cy=\"322.5\" r=\"62\" fill=\"#8F9195\"/>\n\t\t<circle cx=\"966\" cy=\"322.5\" r=\"30\" fill=\"#5F6164\"/>\n\t\t<line x1=\"979.86\" y1=\"330.5\" x2=\"1012.77\" y2=\"349.5\" stroke=\"#5F6164\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"952.14\" y1=\"330.5\" x2=\"919.23\" y2=\"349.5\" stroke=\"#5F6164\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"966\" y1=\"306.5\" x2=\"966\" y2=\"268.5\" stroke=\"#5F6164\" stroke-width=\"11\" stroke-linecap=\"round\"/>\n\t</g>\n\t<g id=\"terminals\">\n\t\t<circle cx=\"92\" cy=\"322.5\" r=\"26\" fill=\"#B8923E\"/>\n\t\t<circle cx=\"92\" cy=\"322.5\" r=\"21\" fill=\"#D9B45B\"/>\n\t\t<circle cx=\"92\" cy=\"322.5\" r=\"12\" fill=\"#94722C\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"667\" y=\"283.8\" width=\"138\" height=\"14\" rx=\"4\" fill=\"#CFCFCA\"/>\n\t\t<rect x=\"667\" y=\"316.05\" width=\"92\" height=\"10\" rx=\"4\" fill=\"#CFCFCA\"/>\n\t\t<circle cx=\"713\" cy=\"83.85\" r=\"24\" fill=\"none\" stroke=\"#ACACA6\" stroke-width=\"5\"/>\n\t\t<circle cx=\"713\" cy=\"83.85\" r=\"12\" fill=\"#ACACA6\"/>\n\t\t<rect x=\"161\" y=\"303.15\" width=\"80.5\" height=\"8\" rx=\"4\" fill=\"#CFCFCA\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/40/d9/61199.jpg",
+        "ports": [
+          {
+            "id": "drain",
+            "name": "Drain",
+            "kind": "water",
+            "x": 92.0,
+            "y": 322.5,
+            "facts": {
+              "connection": {
+                "value": "3/4 in male thread",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "family": {
+                "value": "thread",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "flowDirection": {
+                "value": "out",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "gender": {
+                "value": "male",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "medium": {
+                "value": "potable-cold",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "positionBasis": {
+                "value": "bottom",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "purpose": {
+                "value": "drain",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "threadSize": {
+                "value": "3/4 in",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "threadStandard": null
+            }
+          },
+          {
+            "id": "fill",
+            "name": "Fill",
+            "kind": "water",
+            "x": 989.0,
+            "y": 322.5,
+            "facts": {
+              "connection": {
+                "value": "hose Ø 40 mm",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "flowDirection": {
+                "value": "in",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "medium": {
+                "value": "potable-cold",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "nominalSize": {
+                "value": 40.0,
+                "unit": "mm",
+                "source": "RM-61199"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "positionBasis": {
+                "value": "top",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "purpose": {
+                "value": "inlet",
+                "unit": null,
+                "source": "RM-61199"
+              }
+            }
+          },
+          {
+            "id": "vent",
+            "name": "Vent",
+            "kind": "water",
+            "x": 713.0,
+            "y": 77.39999999999999,
+            "facts": {
+              "connection": {
+                "value": "about Ø 40 mm",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "purpose": {
+                "value": "vent",
+                "unit": null,
+                "source": "RM-61199"
+              }
+            }
+          },
+          {
+            "id": "clean-out",
+            "name": "Clean-out",
+            "kind": "water",
+            "x": 437.0,
+            "y": 322.5,
+            "facts": {
+              "connection": {
+                "value": "Ø 130 mm opening",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "positionBasis": {
+                "value": "Sensible position on the drawing. No source dimensions this port.",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "purpose": {
+                "value": "capped",
+                "unit": null,
+                "source": "RM-61199"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "tank",
+            "facts": {
+              "capacity": {
+                "value": 80.0,
+                "unit": "L",
+                "source": "RM-61199"
+              },
+              "contents": {
+                "value": "fresh",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "fullLevelHeight": null,
+              "hasVent": {
+                "value": true,
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "mounting": {
+                "value": "Inside the vehicle, above the wheel arch, especially Ducato",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "note": {
+                "value": "Shaped tank; the box size overstates its volume and footprint",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "specs": {
+                "value": "80 l fresh water. Plastic",
+                "unit": null,
+                "source": "RM-61199"
+              },
+              "weight": {
+                "value": "8.25 kg",
+                "unit": null,
+                "source": "RM-61199"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": {
+          "amount": 214.0,
+          "currency": "EUR",
+          "date": "2026-11-05",
+          "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l"
+        },
+        "priceHistory": [
+          {
+            "amount": 214.0,
+            "currency": "EUR",
+            "date": "2026-11-05",
+            "seller": "Reimo",
+            "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l",
+            "recordedBy": "research"
+          }
+        ],
+        "sources": {
+          "RM-61199": {
+            "title": "Frischwassertank Van 80 l, art. 61199, Reimo shop (second-hand)",
+            "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/abwassertank-wohnmobil-und-wohnwagen/2054/frischwassertank-van-90-l",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "water-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "water-eu/shurflo-4008-101-e65": {
+      "definition": {
+        "id": "water-eu/shurflo-4008-101-e65",
+        "name": "SHURflo 4008 Revolution",
+        "brand": "SHURflo (Pentair)",
+        "model": "Revolution 4008-101-E65, OEM 4008-101-A65",
+        "category": "pump",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 206.0,
+            "unit": "mm",
+            "source": "PEN-4008"
+          },
+          "height": {
+            "value": 124.97,
+            "unit": "mm",
+            "source": "PEN-4008"
+          },
+          "depth": {
+            "value": 111.0,
+            "unit": "mm",
+            "source": "PEN-4008"
+          }
+        },
+        "art": "art/diaphragm-pump-black.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 206 124.97\">\n\t<defs>\n\t\t<linearGradient id=\"diaphragm-pump-black-g1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#232324\"/><stop offset=\"0.2\" stop-color=\"#3A3B3D\"/><stop offset=\"0.33\" stop-color=\"#6A6B6E\"/><stop offset=\"0.5\" stop-color=\"#3A3B3D\"/><stop offset=\"1\" stop-color=\"#1E1E1F\"/></linearGradient>\n\t\t<linearGradient id=\"diaphragm-pump-black-g2\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop offset=\"0\" stop-color=\"#2F2F2D\"/><stop offset=\"0.1\" stop-color=\"#4A4A47\"/><stop offset=\"0.26\" stop-color=\"#62625E\"/><stop offset=\"0.34\" stop-color=\"#62625E\"/><stop offset=\"0.42\" stop-color=\"#62625E\"/><stop offset=\"0.56\" stop-color=\"#4A4A47\"/><stop offset=\"0.82\" stop-color=\"#2F2F2D\"/><stop offset=\"1\" stop-color=\"#232322\"/></linearGradient>\n\t</defs>\n\t<g id=\"feet\">\n\t\t<rect x=\"92.48\" y=\"10\" width=\"22.49\" height=\"15\" rx=\"2\" fill=\"#232322\"/>\n\t\t<circle cx=\"103.73\" cy=\"17.5\" r=\"3\" fill=\"#8F8F89\"/>\n\t\t<rect x=\"92.48\" y=\"99.98\" width=\"22.49\" height=\"15\" rx=\"2\" fill=\"#232322\"/>\n\t\t<circle cx=\"103.73\" cy=\"107.47\" r=\"3\" fill=\"#8F8F89\"/>\n\t\t<rect x=\"168.51\" y=\"10\" width=\"22.49\" height=\"15\" rx=\"2\" fill=\"#232322\"/>\n\t\t<circle cx=\"179.76\" cy=\"17.5\" r=\"3\" fill=\"#8F8F89\"/>\n\t\t<rect x=\"168.51\" y=\"99.98\" width=\"22.49\" height=\"15\" rx=\"2\" fill=\"#232322\"/>\n\t\t<circle cx=\"179.76\" cy=\"107.47\" r=\"3\" fill=\"#8F8F89\"/>\n\t</g>\n\t<g id=\"motor\">\n\t\t<rect x=\"82.48\" y=\"24.99\" width=\"119.52\" height=\"74.98\" rx=\"3\" fill=\"url(#diaphragm-pump-black-g1)\"/>\n\t\t<rect x=\"194\" y=\"32.49\" width=\"12\" height=\"59.99\" rx=\"3\" fill=\"#232324\"/>\n\t\t<rect x=\"90.48\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"99.53\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"108.57\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"117.62\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"126.67\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"135.72\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"144.76\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"153.81\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"162.86\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"171.91\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t\t<rect x=\"180.95\" y=\"24.99\" width=\"2.2\" height=\"74.98\" fill=\"#161615\" opacity=\"0.55\"/>\n\t</g>\n\t<g id=\"ports\">\n\t\t<rect x=\"37.49\" y=\"0\" width=\"20\" height=\"29.99\" fill=\"url(#diaphragm-pump-black-g2)\"/>\n\t\t<rect x=\"33.74\" y=\"0\" width=\"27.49\" height=\"12.5\" rx=\"1\" fill=\"url(#diaphragm-pump-black-g2)\"/>\n\t\t<line x1=\"34.99\" y1=\"2\" x2=\"59.99\" y2=\"2.8\" stroke=\"#232322\" stroke-width=\"0.7\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"34.99\" y1=\"5\" x2=\"59.99\" y2=\"5.8\" stroke=\"#232322\" stroke-width=\"0.7\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"34.99\" y1=\"8\" x2=\"59.99\" y2=\"8.8\" stroke=\"#232322\" stroke-width=\"0.7\" stroke-linecap=\"round\"/>\n\t\t<rect x=\"37.49\" y=\"94.98\" width=\"20\" height=\"29.99\" fill=\"url(#diaphragm-pump-black-g2)\"/>\n\t\t<rect x=\"33.74\" y=\"112.47\" width=\"27.49\" height=\"12.5\" rx=\"1\" fill=\"url(#diaphragm-pump-black-g2)\"/>\n\t\t<line x1=\"34.99\" y1=\"114.47\" x2=\"59.99\" y2=\"115.27\" stroke=\"#232322\" stroke-width=\"0.7\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"34.99\" y1=\"117.47\" x2=\"59.99\" y2=\"118.27\" stroke=\"#232322\" stroke-width=\"0.7\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"34.99\" y1=\"120.47\" x2=\"59.99\" y2=\"121.27\" stroke=\"#232322\" stroke-width=\"0.7\" stroke-linecap=\"round\"/>\n\t</g>\n\t<g id=\"head\">\n\t\t<circle cx=\"47.49\" cy=\"62.48\" r=\"42.49\" fill=\"#232322\"/>\n\t\t<circle cx=\"47.49\" cy=\"62.48\" r=\"39.99\" fill=\"#2B2C2E\"/>\n\t\t<circle cx=\"47.49\" cy=\"62.48\" r=\"27.49\" fill=\"#4A4B4E\"/>\n\t\t<circle cx=\"47.49\" cy=\"62.48\" r=\"12.5\" fill=\"#2B2C2E\"/>\n\t\t<circle cx=\"74.79\" cy=\"82.32\" r=\"3.75\" fill=\"#232322\"/>\n\t\t<circle cx=\"74.79\" cy=\"82.32\" r=\"3.15\" fill=\"#B4B4AE\"/>\n\t\t<line x1=\"72.88\" y1=\"80.98\" x2=\"76.69\" y2=\"83.65\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"76.12\" y1=\"80.41\" x2=\"73.45\" y2=\"84.22\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"37.06\" cy=\"94.58\" r=\"3.75\" fill=\"#232322\"/>\n\t\t<circle cx=\"37.06\" cy=\"94.58\" r=\"3.15\" fill=\"#B4B4AE\"/>\n\t\t<line x1=\"35.16\" y1=\"93.24\" x2=\"38.97\" y2=\"95.91\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"38.4\" y1=\"92.67\" x2=\"35.73\" y2=\"96.48\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"13.75\" cy=\"62.49\" r=\"3.75\" fill=\"#232322\"/>\n\t\t<circle cx=\"13.75\" cy=\"62.49\" r=\"3.15\" fill=\"#B4B4AE\"/>\n\t\t<line x1=\"11.84\" y1=\"61.15\" x2=\"15.65\" y2=\"63.82\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"15.08\" y1=\"60.58\" x2=\"12.41\" y2=\"64.39\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"37.06\" cy=\"30.39\" r=\"3.75\" fill=\"#232322\"/>\n\t\t<circle cx=\"37.06\" cy=\"30.39\" r=\"3.15\" fill=\"#B4B4AE\"/>\n\t\t<line x1=\"35.16\" y1=\"29.06\" x2=\"38.97\" y2=\"31.73\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"38.4\" y1=\"28.49\" x2=\"35.73\" y2=\"32.3\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<circle cx=\"74.79\" cy=\"42.65\" r=\"3.75\" fill=\"#232322\"/>\n\t\t<circle cx=\"74.79\" cy=\"42.65\" r=\"3.15\" fill=\"#B4B4AE\"/>\n\t\t<line x1=\"72.88\" y1=\"41.32\" x2=\"76.69\" y2=\"43.99\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t\t<line x1=\"76.12\" y1=\"40.75\" x2=\"73.45\" y2=\"44.56\" stroke=\"#232322\" stroke-width=\"0.97\" stroke-linecap=\"round\"/>\n\t</g>\n\t<g id=\"switch\">\n\t\t<rect x=\"0.5\" y=\"47.49\" width=\"12.5\" height=\"29.99\" rx=\"1.4\" fill=\"#232322\"/>\n\t\t<circle cx=\"8.75\" cy=\"62.48\" r=\"4.5\" fill=\"#B4B4AE\"/>\n\t</g>\n\t<g id=\"leads\">\n\t\t<path d=\"M198 56.24C204 24.99 186 7.5 166 3\" fill=\"none\" stroke=\"#2F2F2D\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t\t<path d=\"M198 68.73C204 99.98 186 117.47 166 121.97\" fill=\"none\" stroke=\"#C8452F\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"92.48\" y=\"52.49\" width=\"49.44\" height=\"17.5\" rx=\"1\" fill=\"#E2E2DE\"/>\n\t\t<rect x=\"95.48\" y=\"56.24\" width=\"32.96\" height=\"1.2\" rx=\"0.6\" fill=\"#62625E\"/>\n\t\t<rect x=\"95.48\" y=\"58.84\" width=\"20.6\" height=\"1.2\" rx=\"0.6\" fill=\"#62625E\"/>\n\t\t<path d=\"M24.99 54.99A23.74 23.74 0 0 1 43.74 38.74\" fill=\"none\" stroke=\"#7A7B7E\" stroke-width=\"1\" stroke-linecap=\"round\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": null,
+        "ports": [
+          {
+            "id": "in",
+            "name": "IN",
+            "kind": "water",
+            "x": 47.4886,
+            "y": 2.0,
+            "facts": {
+              "connection": {
+                "value": "1/2 in-14 NPSM male",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "family": {
+                "value": "thread",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "flowDirection": {
+                "value": "in",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "gender": {
+                "value": "male",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "medium": {
+                "value": "potable-cold",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionBasis": {
+                "value": "side, on the port axis, 84.6 mm above the base",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "threadSize": {
+                "value": "1/2 in-14",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "threadStandard": {
+                "value": "NPSM",
+                "unit": null,
+                "source": "PEN-4008"
+              }
+            }
+          },
+          {
+            "id": "out",
+            "name": "OUT",
+            "kind": "water",
+            "x": 47.4886,
+            "y": 122.97,
+            "facts": {
+              "connection": {
+                "value": "1/2 in-14 NPSM male",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "family": {
+                "value": "thread",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "flowDirection": {
+                "value": "out",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "gender": {
+                "value": "male",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "medium": {
+                "value": "potable-cold",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionBasis": {
+                "value": "opposite side, 124.97 mm from IN",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "threadSize": {
+                "value": "1/2 in-14",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "threadStandard": {
+                "value": "NPSM",
+                "unit": null,
+                "source": "PEN-4008"
+              }
+            }
+          },
+          {
+            "id": "pos",
+            "name": "+",
+            "kind": "dc-power",
+            "x": 166.0,
+            "y": 3.0,
+            "facts": {
+              "connection": {
+                "value": "flying lead 16 AWG red, 25 cm",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "polarity": {
+                "value": "positive",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionBasis": {
+                "value": "pressure switch end",
+                "unit": null,
+                "source": "PEN-4008"
+              }
+            }
+          },
+          {
+            "id": "neg",
+            "name": "-",
+            "kind": "dc-power",
+            "x": 166.0,
+            "y": 121.97,
+            "facts": {
+              "connection": {
+                "value": "flying lead 16 AWG black, 33 cm",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "polarity": {
+                "value": "negative",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "positionBasis": {
+                "value": "motor end",
+                "unit": null,
+                "source": "PEN-4008"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "pump",
+            "facts": {
+              "bypassPressure": {
+                "value": 4.2,
+                "unit": "bar",
+                "source": "PEN-4008"
+              },
+              "inletMaxPressure": {
+                "value": 2.06,
+                "unit": "bar",
+                "source": "PEN-4008"
+              },
+              "maxFlow": {
+                "value": 11.3,
+                "unit": "L/min",
+                "source": "PEN-4008"
+              },
+              "maxLiquidTemperature": {
+                "value": 54.0,
+                "unit": "degC",
+                "source": "PEN-4008"
+              },
+              "minimumCable": {
+                "value": "Leads 16 AWG",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "mounting": {
+                "value": "Floor or wall feet with rubber mounts; 64 and 73 mm spacings read at low resolution",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "note": {
+                "value": "US data sheet. No drinking-water certificate seen for this model. Reimo notes that a similar Aquaking pump lacks one",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "primeHeight": {
+                "value": 1.82,
+                "unit": "m",
+                "source": "PEN-4008"
+              },
+              "protection": {
+                "value": "10 A",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "pumpType": {
+                "value": "pressure",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "restartPressure": {
+                "value": 2.8,
+                "unit": "bar",
+                "source": "PEN-4008"
+              },
+              "shutOffPressure": {
+                "value": 3.8,
+                "unit": "bar",
+                "source": "PEN-4008"
+              },
+              "specs": {
+                "value": "12 V DC, intermittent duty. 11.3 l/min open, 2.2 A; 4.5 l/min at 2.8 bar, 6.0 A; max 6.8 A. Shut-off 3.8 bar, restart 2.8 bar, bypass 4.2 bar. Inlet up to 2.06 bar. Liquid max 54 C. Dry-prime 1.82 m. Can run dry. CSA",
+                "unit": null,
+                "source": "PEN-4008"
+              },
+              "weight": {
+                "value": "2.3 kg",
+                "unit": null,
+                "source": "PEN-4008"
+              }
+            }
+          },
+          {
+            "type": "load",
+            "facts": {
+              "nominalVoltage": {
+                "value": 12.0,
+                "unit": "V",
+                "source": "PEN-4008"
+              },
+              "ratedCurrent": {
+                "value": 6.8,
+                "unit": "A",
+                "source": "PEN-4008"
+              },
+              "recommendedFuse": {
+                "value": 10.0,
+                "unit": "A",
+                "source": "PEN-4008"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": null,
+        "priceHistory": [],
+        "sources": {
+          "PEN-4008": {
+            "title": "SHURflo Revolution 4008-101-A65 [E65] technical data sheet, Pentair, Rev. 04/16",
+            "link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "water-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    },
+    "water-eu/yachticon-inline-65340": {
+      "definition": {
+        "id": "water-eu/yachticon-inline-65340",
+        "name": "Yachticon inline water filter",
+        "brand": "Yachticon",
+        "model": "Inline water filter, Reimo art. 65340",
+        "category": "filter",
+        "links": [
+          {
+            "title": "Datasheet",
+            "url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung"
+          },
+          {
+            "title": "Product page",
+            "url": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung"
+          }
+        ],
+        "unit": "piece",
+        "body": {
+          "width": {
+            "value": 195.0,
+            "unit": "mm",
+            "source": "RM-65340"
+          },
+          "height": {
+            "value": 55.0,
+            "unit": "mm",
+            "source": "RM-65340"
+          },
+          "depth": {
+            "value": 55.0,
+            "unit": "mm",
+            "source": "RM-65340"
+          }
+        },
+        "art": "art/inline-water-filter.svg",
+        "artSvg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 195 55\">\n\t<defs>\n\t\t<linearGradient id=\"inline-water-filter-g1\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#D6D6D0\"/><stop offset=\"0.2\" stop-color=\"#F7F7F4\"/><stop offset=\"0.55\" stop-color=\"#ECECE8\"/><stop offset=\"0.85\" stop-color=\"#CFCFCA\"/><stop offset=\"1\" stop-color=\"#B8B8B2\"/></linearGradient>\n\t</defs>\n\t<g id=\"feet\">\n\t\t<rect x=\"56.55\" y=\"32.75\" width=\"11.7\" height=\"22.25\" rx=\"1\" fill=\"#CFCFC8\"/>\n\t\t<rect x=\"57.55\" y=\"49\" width=\"14.7\" height=\"6\" rx=\"1\" fill=\"#BDBDB6\"/>\n\t\t<rect x=\"58.55\" y=\"41.35\" width=\"7.7\" height=\"12.1\" rx=\"0.6\" fill=\"#EDEDE8\"/>\n\t\t<rect x=\"130.65\" y=\"32.75\" width=\"11.7\" height=\"22.25\" rx=\"1\" fill=\"#CFCFC8\"/>\n\t\t<rect x=\"131.65\" y=\"49\" width=\"14.7\" height=\"6\" rx=\"1\" fill=\"#BDBDB6\"/>\n\t\t<rect x=\"132.65\" y=\"41.35\" width=\"7.7\" height=\"12.1\" rx=\"0.6\" fill=\"#EDEDE8\"/>\n\t</g>\n\t<g id=\"barbs\">\n\t\t<rect x=\"0\" y=\"18\" width=\"27.3\" height=\"8\" fill=\"#ECECE8\"/>\n\t\t<rect x=\"0\" y=\"23.44\" width=\"27.3\" height=\"2.56\" fill=\"#CFCFCA\"/>\n\t\t<rect x=\"0\" y=\"19.12\" width=\"27.3\" height=\"1.36\" fill=\"#F6F6F3\"/>\n\t\t<path d=\"M0 18 5.32 17 5.32 27 0 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M1.6 23.44 5.32 24.2 5.32 27 0 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M1.33 18.96 5.32 17.6 5.32 19.2 1.33 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"5.32\" y1=\"17\" x2=\"5.32\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t\t<path d=\"M6.83 18 12.15 17 12.15 27 6.83 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M8.42 23.44 12.15 24.2 12.15 27 6.83 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M8.16 18.96 12.15 17.6 12.15 19.2 8.16 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"12.15\" y1=\"17\" x2=\"12.15\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t\t<path d=\"M13.65 18 18.97 17 18.97 27 13.65 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M15.25 23.44 18.97 24.2 18.97 27 13.65 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M14.98 18.96 18.97 17.6 18.97 19.2 14.98 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"18.97\" y1=\"17\" x2=\"18.97\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t\t<path d=\"M20.48 18 25.8 17 25.8 27 20.48 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M22.07 23.44 25.8 24.2 25.8 27 20.48 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M21.81 18.96 25.8 17.6 25.8 19.2 21.81 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"25.8\" y1=\"17\" x2=\"25.8\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t\t<rect x=\"167.7\" y=\"18\" width=\"27.3\" height=\"8\" fill=\"#ECECE8\"/>\n\t\t<rect x=\"167.7\" y=\"23.44\" width=\"27.3\" height=\"2.56\" fill=\"#CFCFCA\"/>\n\t\t<rect x=\"167.7\" y=\"19.12\" width=\"27.3\" height=\"1.36\" fill=\"#F6F6F3\"/>\n\t\t<path d=\"M195 18 189.68 17 189.68 27 195 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M193.4 23.44 189.68 24.2 189.68 27 195 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M193.67 18.96 189.68 17.6 189.68 19.2 193.67 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"189.68\" y1=\"17\" x2=\"189.68\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t\t<path d=\"M188.18 18 182.85 17 182.85 27 188.18 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M186.58 23.44 182.85 24.2 182.85 27 188.18 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M186.84 18.96 182.85 17.6 182.85 19.2 186.84 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"182.85\" y1=\"17\" x2=\"182.85\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t\t<path d=\"M181.35 18 176.03 17 176.03 27 181.35 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M179.75 23.44 176.03 24.2 176.03 27 181.35 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M180.02 18.96 176.03 17.6 176.03 19.2 180.02 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"176.03\" y1=\"17\" x2=\"176.03\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t\t<path d=\"M174.53 18 169.2 17 169.2 27 174.53 26Z\" fill=\"#ECECE8\"/>\n\t\t<path d=\"M172.93 23.44 169.2 24.2 169.2 27 174.53 26Z\" fill=\"#CFCFCA\"/>\n\t\t<path d=\"M173.19 18.96 169.2 17.6 169.2 19.2 173.19 20.4Z\" fill=\"#F6F6F3\"/>\n\t\t<line x1=\"169.2\" y1=\"17\" x2=\"169.2\" y2=\"27\" stroke=\"#A6A6A0\" stroke-width=\"0.35\" opacity=\"0.8\" stroke-linecap=\"round\"/>\n\t</g>\n\t<g id=\"body\">\n\t\t<path d=\"M37.05 0.5H157.95Q167.7 0.5 170.62 17V27Q167.7 43.5 157.95 43.5H37.05Q27.3 43.5 24.38 27V17Q27.3 0.5 37.05 0.5Z\" fill=\"url(#inline-water-filter-g1)\"/>\n\t\t<rect x=\"38.6\" y=\"0.5\" width=\"0.8\" height=\"43\" fill=\"#BDBDB6\"/>\n\t\t<rect x=\"155.6\" y=\"0.5\" width=\"0.8\" height=\"43\" fill=\"#BDBDB6\"/>\n\t</g>\n\t<g id=\"plate\">\n\t\t<path d=\"M79.95 13.6l2.4 3.4h-4.8Z\" fill=\"#3560A8\"/>\n\t\t<rect x=\"85.8\" y=\"13.2\" width=\"25.35\" height=\"3.6\" rx=\"0.7\" fill=\"#3560A8\"/>\n\t</g>\n\t<g id=\"detail\">\n\t\t<rect x=\"62.4\" y=\"24\" width=\"70.2\" height=\"1\" rx=\"0.5\" fill=\"#B8B8B2\"/>\n\t</g>\n</svg>\n",
+        "image": null,
+        "referenceImage": "https://d2rqvrnppmk7he.cloudfront.net/article-imagepool/full/93/57/65340.jpg",
+        "ports": [
+          {
+            "id": "in",
+            "name": "IN",
+            "kind": "water",
+            "x": 1.0,
+            "y": 22.0,
+            "facts": {
+              "connection": {
+                "value": "hose barb for 10 mm hose",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "family": {
+                "value": "barb",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "flowDirection": {
+                "value": "in",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "maxPressure": {
+                "value": 8.6,
+                "unit": "bar",
+                "source": "RM-65340"
+              },
+              "medium": {
+                "value": "potable-cold",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "positionBasis": {
+                "value": "end",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "size": {
+                "value": 10.0,
+                "unit": "mm",
+                "source": "RM-65340"
+              },
+              "sizeBasis": {
+                "value": "outer-diameter",
+                "unit": null,
+                "source": "RM-65340"
+              }
+            }
+          },
+          {
+            "id": "out",
+            "name": "OUT",
+            "kind": "water",
+            "x": 194.0,
+            "y": 22.0,
+            "facts": {
+              "connection": {
+                "value": "hose barb for 10 mm hose",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "family": {
+                "value": "barb",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "flowDirection": {
+                "value": "out",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "maxPressure": {
+                "value": 8.6,
+                "unit": "bar",
+                "source": "RM-65340"
+              },
+              "medium": {
+                "value": "potable-cold",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "positionApproximate": {
+                "value": true,
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "positionBasis": {
+                "value": "opposite end",
+                "unit": null,
+                "source": "RM-65340"
+              },
+              "size": {
+                "value": 10.0,
+                "unit": "mm",
+                "source": "RM-65340"
+              },
+              "sizeBasis": {
+                "value": "outer-diameter",
+                "unit": null,
+                "source": "RM-65340"
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          {
+            "type": "filter",
+            "facts": {
+              "maxPressure": {
+                "value": 8.6,
+                "unit": "bar",
+                "source": "RM-65340"
+              },
+              "specs": {
+                "value": "Active carbon, 5 micron. 9 l/min. Up to 8.6 bar. Life 3000 l or one season",
+                "unit": null,
+                "source": "RM-65340"
+              }
+            }
+          }
+        ],
+        "material": null,
+        "price": {
+          "amount": 37.95,
+          "currency": "EUR",
+          "date": "2026-11-05",
+          "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung"
+        },
+        "priceHistory": [
+          {
+            "amount": 37.95,
+            "currency": "EUR",
+            "date": "2026-11-05",
+            "seller": "Reimo",
+            "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung",
+            "recordedBy": "research"
+          }
+        ],
+        "sources": {
+          "RM-65340": {
+            "title": "Einbauwasserfilter Inline, art. 65340, Reimo shop (second-hand)",
+            "link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/katadyn-wasserfilter-3m-flow-aqua-clean/14363/inline-wasserfilter-10mm-wasserentkeimung",
+            "date": "2026-11-05",
+            "access": "public",
+            "reading": null,
+            "kind": null
+          }
+        }
+      },
+      "origin": {
+        "packId": "water-eu",
+        "version": "0.1.0"
+      },
+      "extraQuantity": 0.0,
+      "purchase": {
+        "status": "needed",
+        "pricePaid": null
+      }
+    }
+  },
+  "canvases": [
+    {
+      "id": "canvas-1",
+      "name": "Connections",
+      "kind": "connections"
+    }
+  ],
+  "placements": {
+    "battery": {
+      "canvasId": "canvas-1",
+      "partId": "electrical-eu/liontron-lx-200",
+      "x": 80.0,
+      "y": 420.0,
+      "rotation": 0,
+      "frameId": "frame-power",
+      "groupId": null,
+      "label": null
+    },
+    "busbar": {
+      "canvasId": "canvas-1",
+      "partId": "electrical-eu/victron-busbar-150a-4p",
+      "x": 900.0,
+      "y": 220.0,
+      "rotation": 0,
+      "frameId": "frame-power",
+      "groupId": null,
+      "label": null
+    },
+    "fan": {
+      "canvasId": "canvas-1",
+      "partId": "electrical-eu/maxxair-maxxfan",
+      "x": 1500.0,
+      "y": 100.0,
+      "rotation": 0,
+      "frameId": "frame-power",
+      "groupId": null,
+      "label": null
+    },
+    "fan-fuse": {
+      "canvasId": "canvas-1",
+      "partId": "electrical-eu/ato-blade-fuse",
+      "x": 1200.0,
+      "y": 180.0,
+      "rotation": 0,
+      "frameId": "frame-power",
+      "groupId": null,
+      "label": null
+    },
+    "filter": {
+      "canvasId": "canvas-1",
+      "partId": "water-eu/yachticon-inline-65340",
+      "x": 700.0,
+      "y": 1350.0,
+      "rotation": 0,
+      "frameId": "frame-water",
+      "groupId": null,
+      "label": null
+    },
+    "main-fuse": {
+      "canvasId": "canvas-1",
+      "partId": "electrical-eu/mega-fuse-32v",
+      "x": 700.0,
+      "y": 225.0,
+      "rotation": 0,
+      "frameId": "frame-power",
+      "groupId": null,
+      "label": null
+    },
+    "main-switch": {
+      "canvasId": "canvas-1",
+      "partId": "electrical-eu/victron-battery-switch-275",
+      "x": 520.0,
+      "y": 200.0,
+      "rotation": 0,
+      "frameId": "frame-power",
+      "groupId": null,
+      "label": null
+    },
+    "pump": {
+      "canvasId": "canvas-1",
+      "partId": "water-eu/shurflo-4008-101-e65",
+      "x": 1000.0,
+      "y": 1200.0,
+      "rotation": 0,
+      "frameId": "frame-water",
+      "groupId": null,
+      "label": null
+    },
+    "pump-fuse": {
+      "canvasId": "canvas-1",
+      "partId": "electrical-eu/ato-blade-fuse",
+      "x": 1200.0,
+      "y": 600.0,
+      "rotation": 0,
+      "frameId": "frame-power",
+      "groupId": null,
+      "label": null
+    },
+    "tank": {
+      "canvasId": "canvas-1",
+      "partId": "water-eu/reimo-61199-fresh-80",
+      "x": 80.0,
+      "y": 1040.0,
+      "rotation": 0,
+      "frameId": "frame-water",
+      "groupId": null,
+      "label": null
+    },
+    "tap": {
+      "canvasId": "canvas-1",
+      "partId": "water-eu/comet-novo",
+      "x": 1500.0,
+      "y": 1200.0,
+      "rotation": 0,
+      "frameId": "frame-water",
+      "groupId": null,
+      "label": null
+    }
+  },
+  "frames": {
+    "frame-power": {
+      "canvasId": "canvas-1",
+      "name": "Power",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 1800.0,
+      "height": 900.0,
+      "isRealSize": false,
+      "groupId": null,
+      "parentId": null
+    },
+    "frame-water": {
+      "canvasId": "canvas-1",
+      "name": "Water",
+      "x": 0.0,
+      "y": 980.0,
+      "width": 1800.0,
+      "height": 800.0,
+      "isRealSize": false,
+      "groupId": null,
+      "parentId": null
+    }
+  },
+  "groups": {},
+  "runs": {
+    "battery-to-switch": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-16",
+      "route": [],
+      "length": {
+        "metres": 0.4,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "battery",
+            "portId": "b-pos"
+          },
+          "b": {
+            "placementId": "main-switch",
+            "portId": "a"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "busbar-to-fan-fuse": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-10",
+      "route": [],
+      "length": {
+        "metres": 0.3,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "busbar",
+            "portId": "t2"
+          },
+          "b": {
+            "placementId": "fan-fuse",
+            "portId": "a"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "busbar-to-pump-fuse": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-10",
+      "route": [],
+      "length": {
+        "metres": 0.3,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "busbar",
+            "portId": "t3"
+          },
+          "b": {
+            "placementId": "pump-fuse",
+            "portId": "a"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "fan-fuse-to-fan": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-4",
+      "route": [],
+      "length": {
+        "metres": 3.0,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "fan-fuse",
+            "portId": "b"
+          },
+          "b": {
+            "placementId": "fan",
+            "portId": "pos"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "fan-return": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-4",
+      "route": [],
+      "length": {
+        "metres": 3.5,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "fan",
+            "portId": "neg"
+          },
+          "b": {
+            "placementId": "battery",
+            "portId": "b-neg"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "filter-to-pump": {
+      "canvasId": "canvas-1",
+      "materialId": "water-eu/barb-hose-10",
+      "route": [],
+      "length": {
+        "metres": 0.5,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "filter",
+            "portId": "out"
+          },
+          "b": {
+            "placementId": "pump",
+            "portId": "in"
+          }
+        }
+      ],
+      "conditions": null
+    },
+    "fuse-to-busbar": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-16",
+      "route": [],
+      "length": {
+        "metres": 0.2,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "main-fuse",
+            "portId": "b"
+          },
+          "b": {
+            "placementId": "busbar",
+            "portId": "t1"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "pump-fuse-to-pump": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-4",
+      "route": [],
+      "length": {
+        "metres": 1.5,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "pump-fuse",
+            "portId": "b"
+          },
+          "b": {
+            "placementId": "pump",
+            "portId": "pos"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "pump-return": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-4",
+      "route": [],
+      "length": {
+        "metres": 2.0,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "pump",
+            "portId": "neg"
+          },
+          "b": {
+            "placementId": "battery",
+            "portId": "b-neg"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "pump-to-tap": {
+      "canvasId": "canvas-1",
+      "materialId": "water-eu/barb-hose-10",
+      "route": [],
+      "length": {
+        "metres": 2.5,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "pump",
+            "portId": "out"
+          },
+          "b": {
+            "placementId": "tap",
+            "portId": "cold-in"
+          }
+        }
+      ],
+      "conditions": null
+    },
+    "switch-to-fuse": {
+      "canvasId": "canvas-1",
+      "materialId": "electrical-eu/h07v-k-16",
+      "route": [],
+      "length": {
+        "metres": 0.2,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "main-switch",
+            "portId": "b"
+          },
+          "b": {
+            "placementId": "main-fuse",
+            "portId": "a"
+          }
+        }
+      ],
+      "conditions": {
+        "ambient": {
+          "value": 30.0,
+          "unit": "degC",
+          "source": null
+        },
+        "circuitsInRoute": {
+          "value": 1.0,
+          "unit": null,
+          "source": null
+        },
+        "installation": {
+          "value": "enclosed",
+          "unit": null,
+          "source": null
+        }
+      }
+    },
+    "tank-to-filter": {
+      "canvasId": "canvas-1",
+      "materialId": "water-eu/barb-hose-10",
+      "route": [],
+      "length": {
+        "metres": 0.6,
+        "status": "confirmed"
+      },
+      "extraMetres": 0.0,
+      "conductors": [
+        {
+          "a": {
+            "placementId": "tank",
+            "portId": "drain"
+          },
+          "b": {
+            "placementId": "filter",
+            "portId": "in"
+          }
+        }
+      ],
+      "conditions": null
+    }
+  },
+  "joints": {},
+  "notes": {
+    "about": {
+      "canvasId": "canvas-1",
+      "x": 80.0,
+      "y": 40.0,
+      "text": "An example to look around in, made from real catalog parts. It is not a design to copy: have a qualified person check any real installation."
+    }
+  },
+  "scenario": {
+    "on": [],
+    "open": []
+  },
+  "dismissed": []
+}

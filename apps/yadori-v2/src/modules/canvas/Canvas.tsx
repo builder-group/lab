@@ -11,6 +11,7 @@ import { SHORTCUTS, listenForShortcuts } from './shortcuts';
 import { OVERSCAN } from './scene-dom';
 import { SimulateValues } from './Simulate';
 import { WorldLayer } from './WorldLayer';
+import exampleProject from '../../../fixtures/example-van.yadori?raw';
 
 /**
  * The stage. An SVG with one transformed world group, in millimetres, under an SVG and an HTML layer for what stays one size
@@ -182,7 +183,24 @@ const EmptyHint: React.FC = () => {
 
 	return (
 		<div className="text-ink-3 text-body pointer-events-none absolute inset-0 grid place-items-center" data-testid="empty-hint">
-			Drag a part in from the Catalog to start.
+			<p>
+				Drag a part in from the Catalog to start, or{' '}
+				<button
+					className="text-ink-2 hover:text-ink pointer-events-auto underline decoration-[0.5px] underline-offset-2"
+					data-testid="start-from-example"
+					onClick={() => {
+						cx.project.load(exampleProject, null);
+						cx.zoomToFit(false);
+					}}
+					onPointerDown={(event) => {
+						event.stopPropagation();
+					}}
+					type="button"
+				>
+					start from an example
+				</button>
+				.
+			</p>
 		</div>
 	);
 };

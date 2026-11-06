@@ -745,6 +745,14 @@ fn short_circuit_only(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
 }
 
 fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
+    // A device's maker means the fuse nearest it, which is the smallest on its way. A bigger one further up protects its own cable.
+    let mut nearest: BTreeMap<usize, f64> = BTreeMap::new();
+    for circuit in &state.circuits {
+        if let (Some((device_index, _)), Some((rating, _))) = (circuit.device, protection_rating(state, circuit)) {
+            let smallest = nearest.entry(device_index).or_insert(rating);
+            *smallest = smallest.min(rating);
+        }
+    }
     for circuit in &state.circuits {
         let Some((device_index, _)) = circuit.device else {
             continue;
@@ -761,6 +769,9 @@ fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
             output.missing_on_run("a fuse's rating isn't known", &circuit.run_id);
             continue;
         };
+        if nearest.get(&device_index).is_some_and(|smallest| rating > *smallest) {
+            continue;
+        }
         let max = limits.fuse_max.or(limits.fuse_value);
         let is_low = limits.fuse_min.is_some_and(|min| rating < min);
         let is_high = max.is_some_and(|max| rating > max);

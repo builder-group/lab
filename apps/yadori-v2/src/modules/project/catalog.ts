@@ -69,6 +69,7 @@ export function addFromCatalogCommands(project: TCore.Project, pack: TCore.Pack,
 		return { partId: listed, commands: [{ name: 'part.setExtraQuantity', input: { id: listed, extraQuantity } }] };
 	}
 	const partId = catalogPartKey(project, definition);
-	// A part first added to the list is wanted once, so it counts for one until it's placed
-	return { partId, commands: [{ name: 'part.add', input: { id: partId, definition: pinnedDefinition(pack, definition), origin: originOf(pack), extraQuantity: 1 } }] };
+	// A part first added to the list is wanted once, so it counts for one until it's placed. What you draw with counts by what's drawn.
+	const extraQuantity = definition.material != null ? 0 : 1;
+	return { partId, commands: [{ name: 'part.add', input: { id: partId, definition: pinnedDefinition(pack, definition), origin: originOf(pack), extraQuantity } }] };
 }

@@ -141,7 +141,7 @@ export function buildPartRows(project: TCore.Project, analysis: TCore.Analysis |
 			pricePaid,
 			total: lineTotal(quantity, unitPrice, pricePaid, partGaps),
 			gaps: partGaps,
-			...placedOf(definition, placed, quantity, runCount, canvasIds.map((canvasId) => canvasNames.get(canvasId) ?? canvasId)),
+			...placedOf(definition, placed, quantity, runCount, line?.rolls ?? 0, canvasIds.map((canvasId) => canvasNames.get(canvasId) ?? canvasId)),
 			canvasIds,
 			searchText: [definition.name, definition.brand, definition.model, definition.category].filter((text) => text != null).join(' ').toLowerCase()
 		};
@@ -159,10 +159,11 @@ function lineTotal(quantity: number, unitPrice: TCore.Price | null, pricePaid: T
 	return { amount: Math.round(quantity * Math.round(unitPrice.amount * 100)) / 100, currency: unitPrice.currency };
 }
 
-function placedOf(definition: TCore.PartDefinition, placed: number, quantity: number, runCount: number, canvasNames: string[]): { placedKind: TPlacedKind; placedLabel: string } {
+function placedOf(definition: TCore.PartDefinition, placed: number, quantity: number, runCount: number, rolls: number, canvasNames: string[]): { placedKind: TPlacedKind; placedLabel: string } {
 	if (definition.material != null && placed === 0) {
 		if (runCount > 0) {
-			return { placedKind: 'material', placedLabel: runCount === 1 ? '1 connection' : `${String(runCount)} connections` };
+			const connections = runCount === 1 ? '1 connection' : `${String(runCount)} connections`;
+			return { placedKind: 'material', placedLabel: rolls > 0 ? `${connections}, ${rolls === 1 ? '1 roll' : `${String(rolls)} rolls`}` : connections };
 		}
 		return { placedKind: 'list-only', placedLabel: 'Not drawn yet' };
 	}
