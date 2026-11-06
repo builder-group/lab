@@ -27,6 +27,8 @@
 		"test": "pnpm core:build && vitest run",
 		"test:e2e": "pnpm core:build && playwright test",
 		"test:rust": "cargo test --workspace",
+		"test:accuracy": "cargo test -p yadori-core --test accuracy",
+		"accuracy:report": "cargo test -p yadori-core --test accuracy write_report -- --ignored --exact",
 		"typecheck": "pnpm core:build && tsc --noEmit",
 		"ui:build": "pnpm typecheck && vite build",
 		"ui:start:dev": "pnpm core:build && vite dev",

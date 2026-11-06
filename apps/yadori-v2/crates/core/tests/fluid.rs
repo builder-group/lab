@@ -153,7 +153,7 @@ fn a_hose_rating_falls_with_temperature_past_the_boiler() {
     let analysis = system.analyze();
     // 4 bar on the cold side is within 10 bar at 20 degC. The hot side takes 3 bar at 70 degC.
     let hot = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "water-eu.wat-m-03" && finding.run_ids.iter().any(|run_id| run_id.as_str() == "r2")).unwrap();
-    assert_eq!(hot.severity, Severity::Warning);
+    assert_eq!(hot.severity, Severity::Error);
     assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "water-eu.wat-m-03" && finding.severity != Severity::NotVerified && finding.run_ids.iter().any(|run_id| run_id.as_str() == "r1")));
 }
 

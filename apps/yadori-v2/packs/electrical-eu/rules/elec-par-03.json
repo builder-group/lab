@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-par-03",
+	"type": "parallel-conductors",
+	"severity": "warning",
+	"source": {
+		"title": "Schneider Electric on parallel conductors: same area, length and material",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"lengthTolerancePercent": 5,
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "Parallel cables don't match",
+		"explanation": "These cables run side by side between the same two points, from {shortest} to {longest} m and {smallest} to {largest} mm², so they won't share the current equally.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

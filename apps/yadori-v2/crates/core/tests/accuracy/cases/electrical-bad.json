@@ -1,0 +1,1918 @@
+[
+	{
+		"id": "E-B01",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "12 V, 200 A, 16 mm2, 1.5 m each way",
+		"source": "Wiring Unlimited p.9",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 250
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 200
+					}
+				},
+				"cable": "tri:16",
+				"m": 1.5,
+				"conditions": {
+					"set": "f30",
+					"circuitClass": "main"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "voltage-drop",
+					"min": "warning",
+					"why": "0.64 V, about 5.3 %, above 2.5 % and above 0.3 V for a main circuit"
+				}
+			],
+			"numbers": [
+				{
+					"run": "main",
+					"reading": "voltageDrop",
+					"min": 0.55,
+					"max": 1.05,
+					"why": "0.64 V cold. A hot class 5 estimate reads higher"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "cable-current",
+					"why": "200 A on 16 mm2 really is over its 90 A"
+				},
+				{
+					"topic": "fuse-coordination",
+					"why": "250 A on 16 mm2 really doesn't coordinate"
+				},
+				{
+					"topic": "blown-fuse",
+					"why": "Not asserted here"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B02",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MPPT 75/15, 4 x Voc 22 V",
+		"source": "Wiring Unlimited p.45; SmartSolar 75/15 datasheet",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": "panel",
+				"p2": "panel",
+				"p3": "panel",
+				"p4": "panel",
+				"mppt": {
+					"use": "mppt-75-15",
+					"facts": {
+						"designMinTemperature": -10,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"p2.negative",
+					"p3.positive"
+				],
+				[
+					"p3.negative",
+					"p4.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p4.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"p3",
+				"p4",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pv-voltage",
+					"min": "error",
+					"on": "mppt",
+					"value": 97.24,
+					"tol": 0.5,
+					"why": "88 V at STC, 97.2 V at -10 C, over 75 V"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B03",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MPPT 75/15, two panels in parallel, Isc 10 A each",
+		"source": "SmartSolar 75/15 datasheet footnote 2, re-read: a higher short circuit current may damage the controller",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"mppt": {
+					"use": "mppt-75-15",
+					"facts": {
+						"designMinTemperature": -10,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.positive",
+					"p2.positive"
+				],
+				[
+					"p1.negative",
+					"p2.negative"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:6",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pv-current",
+					"min": "error",
+					"on": "mppt",
+					"value": 20,
+					"tol": 0.5,
+					"why": "20 A over 15 A, which the maker says may damage the controller"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "pv-voltage",
+					"answered": true,
+					"why": "Parallel panels don't add voltage: 22 V"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B04",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MPPT 100/30, 2s Voc 46 V, -0.30 %/K, Tmin -20 C: passes at STC, fails cold",
+		"source": "SmartSolar 100/30 datasheet for 100 V; cold correction is standard practice, IEC 62548 not read",
+		"access": "read-part",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p2.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pv-voltage",
+					"min": "error",
+					"on": "mppt",
+					"value": 104.42,
+					"tol": 0.5,
+					"why": "92 V at STC passes; 92 x 1.135 = 104.4 V at -20 C doesn't. This proves temperature is applied"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B05",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II 12/3000, single 35 mm2, 2 m",
+		"source": "MP-II manual 4.3, re-read: the table is 'sizing recommendations'. Citation check: cable below the table, warning unless a must backs it",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "inverter-table",
+					"min": "warning",
+					"why": "Table asks 2 x 50 mm2 to 5 m"
+				},
+				{
+					"topic": "voltage-drop",
+					"min": "warning",
+					"why": "0.42 V cold at 215 A, above 0.3 V for a main circuit",
+					"source": "electrical.md B05, Wiring Unlimited p.10",
+					"access": "derived"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "cable-current",
+					"why": "271 A at cut-off on 35 mm2 really is over its rating"
+				},
+				{
+					"topic": "fuse-coordination",
+					"why": "400 A on 35 mm2 really doesn't coordinate"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B06",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II 12/3000 on H07V-K 70 C cable",
+		"source": "MP-II manual 4.3, re-read: 'DC cables should be copper, with a 90 C rating'. Should, so warning at least",
+		"access": "read",
+		"notes": "electrical.md and sizing-method SIZE-C1 say error. The maker's word is should, and the citation check says advice is a warning unless it says must. Error stays acceptable here.",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos1",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "h07v-k:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pos2",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "h07v-k:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg1",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "h07v-k:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg2",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "h07v-k:50",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-temperature",
+					"min": "warning",
+					"why": "70 C insulation where the maker asks for 90 C"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "400 A on 2 x 50 mm2 doesn't coordinate (sizing-method E02)"
+				},
+				{
+					"topic": "cable-current",
+					"why": "At 70 C the cable is further down"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B07",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II with no RCD on the AC output",
+		"source": "MP-II manual 4.4, re-read: an earth leakage breaker and a fuse or breaker must be included in series with the output",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos1",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pos2",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg1",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg2",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2000,
+				"rcd": false,
+				"bond": true
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "rcd-missing",
+					"min": "error",
+					"why": "The maker says must. The graph shows there's none, so the format can express it"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B08",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "6 mm2 on a surface, bundled with one other circuit, MCB 40 A",
+		"source": "ABB ElektroSpicker on DIN VDE 0298-4; sizing-method fG and YDT-1",
+		"access": "second-hand",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse",
+					"facts": {
+						"rating": 40,
+						"family": "mcb-dc",
+						"maxVoltage": 48,
+						"interruptRating": 10000
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 30
+					}
+				},
+				"cable": "h07v-k:6",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general",
+					"circuitsInRoute": 2
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"why": "45 A x 0.85 = 38 A (0.80 gives 36 A by ABB) is under 40 A. A neighbour turns E-G08's pass into a fail"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B09",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "2.5 mm2 PVC on a surface, 30 A fuse, ordinary house circuit",
+		"source": "ABB on DIN VDE 0298-4 and 0100-430; YDT-1 2.5 mm2 S 21 A",
+		"access": "second-hand",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				},
+				"cable": "h07v-k:2.5",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"why": "Iz 21 A (27 A by ABB) under 30 A. Contrast with E-G09, the same cable on the vehicle side"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B10",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "AGM with 2100 A Isc and a MEGA rated 2000 A",
+		"source": "BG-121000NB and Littelfuse 298 MEGA sheets; Wiring Unlimited p.36",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 50
+					}
+				},
+				"cable": "tri:35",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-interrupt",
+					"min": "warning",
+					"why": "2100 A above 2000 A, and no other fuse on the path. Victron calls this rule mandatory"
+				}
+			]
+		},
+		"notes": "After the first run: Lowered to warning. Wiring Unlimited 4.6.1 says must only for 'every lithium battery installation'. electrical.md B10 and SIZE-F2 said error without that scope."
+	},
+	{
+		"id": "E-B11",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MEGA 300 A as the only overload protection",
+		"source": "Littelfuse 298 MEGA datasheet Note 2: 300-500 A are short-circuit protectors only",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 300,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 300,
+						"isShortCircuitOnly": true
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"cable": "tri:120",
+				"m": 1,
+				"conditions": {
+					"set": "f30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-short-circuit-only",
+					"min": "warning",
+					"why": "Sole device on the circuit and not an overload device"
+				}
+			]
+		},
+		"notes": "After the first run: Lowered to warning. The sheet's Note 2 reads only 'Short Circuit Protector only', with no must."
+	},
+	{
+		"id": "E-B12",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Two LFP batteries in parallel with one shared fuse",
+		"source": "Lithium Smart manual 4.5.4, Wiring Unlimited p.33",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "lfp",
+				"b2": "lfp",
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 80
+					}
+				}
+			},
+			"joints": [],
+			"runs": [
+				{
+					"id": "lp",
+					"a": "b1.positive",
+					"b": "b2.positive",
+					"also": [
+						[
+							"b1.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.3,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "feed",
+					"a": "b1.positive",
+					"b": "f.a",
+					"cable": "tri:35",
+					"m": 0.2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b1.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "parallel-fuse",
+					"min": "error",
+					"why": "One battery can feed a fault in the other with no fuse between them"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-missing",
+					"why": "The link between the batteries is an unfused positive branch, the same problem"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B13",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "5 x 12.8 V in series",
+		"source": "Lithium Smart manual 4.5.3, re-read: 'Connect a maximum of four 12.8V batteries'; IEC 60364-7-721 scope, 48 V",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b3": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b4": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b5": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 64,
+						"ratedCurrent": 20
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b2.negative",
+					"b3.positive"
+				],
+				[
+					"b3.negative",
+					"b4.positive"
+				],
+				[
+					"b4.negative",
+					"b5.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b5.negative"
+						]
+					],
+					"cable": "tri:10",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "series-limit",
+					"min": "error",
+					"why": "Five is above the maker's maximum of four, an instruction with a hard number"
+				},
+				{
+					"topic": "system-voltage",
+					"min": "error",
+					"why": "64 V nominal is above 48 V",
+					"source": "IEC 60364-7-721 preview and VDE summary",
+					"access": "read-part"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B14",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Crafter, LFP in the engine bay",
+		"source": "VW Crafter body builder guide p.108",
+		"access": "read",
+		"notes": "No base vehicle or mounting location exists in the format.",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				},
+				"cable": "tri:10",
+				"m": 1,
+				"conditions": {
+					"ambient": 85,
+					"installation": "free-air",
+					"circuitsInRoute": 1,
+					"isVehicleSide": true
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "oem-crafter",
+					"min": "error",
+					"orNotCovered": true,
+					"why": "VW bars lithium from the engine bay. The format can't say where a battery is"
+				}
+			],
+			"unexpected": "errors",
+			"tolerate": [
+				{
+					"topic": "cable-current",
+					"why": "85 C derates hard"
+				},
+				{
+					"topic": "fuse-coordination",
+					"why": "85 C derates hard"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B15",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Crafter, LFP on a relay with no DC-DC",
+		"source": "VW Crafter body builder guide p.108",
+		"access": "read",
+		"system": {
+			"parts": {
+				"alt": {
+					"use": "alternator",
+					"facts": {
+						"ratedCurrent": 180
+					}
+				},
+				"rel": "switch",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 225
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"alt.positive",
+					"f.a"
+				],
+				[
+					"f.b",
+					"rel.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feed",
+					"a": "rel.b",
+					"b": "bat.positive",
+					"also": [
+						[
+							"alt.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:120",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge",
+						"isVehicleSide": true
+					}
+				}
+			],
+			"on": [
+				"alt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "oem-crafter",
+					"min": "error",
+					"orNotCovered": true,
+					"why": "VW requires a DC-DC in place of the relay. No base vehicle can be chosen"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "alternator-limit",
+					"why": "Right on its own terms: LFP on an alternator with nothing limiting current"
+				},
+				{
+					"topic": "battery-charge",
+					"why": "The alternator's rating is near the battery's limit"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B16",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "LFP with nothing stopping a charger below its minimum temperature",
+		"source": "Lithium Smart manual, re-read: 'A lithium battery cell will sustain permanent damage when charged at temperatures below 5 C'",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"lowTemperatureChargeProtection": false
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -5,
+						"nominalVoltage": 12
+					}
+				}
+			},
+			"joints": [
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "lfp-cold",
+					"min": "error",
+					"why": "Permanent damage, and the part says nothing blocks charging"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B17",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "PV 3 x 46 V with no manual disconnect",
+		"source": "MB 769 3.1.7, clause only partly read",
+		"access": "read-part",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"p3": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"maxPvVoltage": 250,
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"p2.negative",
+					"p3.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p3.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"p3",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pv-disconnect",
+					"min": "warning",
+					"orNotCovered": true,
+					"why": "138 V is above 100 V. Warning at least, since the clause is cut off in the preview"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B18",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Exterior PV lead in H07V-K",
+		"source": "MB 769 3.1.2 (preview); Lapp H07V-K sheet: protected laying only",
+		"access": "read-part",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "h07v-k:4",
+					"m": 5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv",
+						"isExterior": true
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pv-cable-exterior",
+					"min": "warning",
+					"why": "Not EN 50618, and single insulation outdoors"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "cable-installation",
+					"why": "The same cable fault seen by the protected-laying rule"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B19",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Orion 12/24 at 1 m on 6 mm2",
+		"source": "Orion-Tr Smart manual 4.2 as read in sizing-method DEV-ORI-01",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"dcdc": "orion-12-24",
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"dcdc.out-pos",
+					"fo.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "fo.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"dcdc.out-neg"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"dcdc",
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "device-cable-minimum",
+					"min": "warning",
+					"on": "input",
+					"why": "The 1 m row asks 10 mm2"
+				},
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"on": "input",
+					"why": "60 A on 6 mm2's 45 A",
+					"source": "sizing-method YDT-1, T3",
+					"access": "derived"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-margin",
+					"why": "48.9 A x 1.25 is above the maker's 60 A, a true note"
+				},
+				{
+					"topic": "cable-current",
+					"why": "48.9 A on 6 mm2 is over 45 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B20",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MPPT to battery with no fuse",
+		"source": "SmartSolar 100/30 manual 4.2, re-read: 'The battery supply must be protected by a fuse'; MB 769 3.1.3",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"bat": "agm"
+			},
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "bat.positive",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-missing",
+					"min": "error",
+					"why": "A battery-fed cable with no fuse, and the maker says must"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-B21",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Two inverters on one fuse",
+		"source": "Wiring Unlimited p.37: fuse each inverter, avoid one large fuse",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 800,
+						"maxDischargeCurrent": 800,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 600
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"i1": {
+					"use": "mp2-12",
+					"facts": {},
+					"ports": {
+						"dc-pos": {
+							"recommendedFuse": 400
+						}
+					}
+				},
+				"i2": {
+					"use": "mp2-12",
+					"facts": {},
+					"ports": {
+						"dc-pos": {
+							"recommendedFuse": 400
+						}
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"f.b",
+					"bus.p1"
+				],
+				[
+					"bat.negative",
+					"neg.p1"
+				]
+			],
+			"runs": [
+				{
+					"id": "d1",
+					"a": "bus.p2",
+					"b": "i1.dc-pos",
+					"also": [
+						[
+							"neg.p2",
+							"i1.dc-neg"
+						]
+					],
+					"cable": "tri:150",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "d2",
+					"a": "bus.p3",
+					"b": "i2.dc-pos",
+					"also": [
+						[
+							"neg.p3",
+							"i2.dc-neg"
+						]
+					],
+					"cable": "tri:150",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"on": [
+				"i1",
+				"i2"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-shared-inverters",
+					"min": "warning",
+					"why": "A fault at one inverter may not trip the large shared fuse"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "600 A on 150 mm2 really doesn't coordinate"
+				},
+				{
+					"topic": "bond-missing",
+					"why": "This fixture leaves the cases unbonded"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-C01",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Known conflict: Orion at 0.5 m on 6 mm2 with 60 A passes the maker's table and fails coordination",
+		"source": "Orion-Tr Smart manual 4.2 against ABB on 0100-430; electrical.md section 5",
+		"access": "second-hand",
+		"notes": "The expected result is both shown, not one silently winning.",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"dcdc": "orion-12-24",
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"dcdc.out-pos",
+					"fo.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 0.5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "fo.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"dcdc.out-neg"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"dcdc",
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"on": "input",
+					"why": "60 A above Iz 45 A"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "device-cable-minimum",
+					"on": "input",
+					"answered": true,
+					"why": "The 0.5 m row is 6 mm2, so the maker's table is met"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-margin",
+					"why": "A true note on the maker's fuse"
+				},
+				{
+					"topic": "cable-current",
+					"why": "48.9 A on 6 mm2 is over 45 A"
+				}
+			]
+		}
+	}
+]

@@ -581,6 +581,40 @@ fn the_inverter_on_a_2s2p_bank_gets_the_methods_answer_through_the_graph() {
     assert!(has(&analysis, "elec-fuse-01", Severity::NotVerified));
 }
 
+fn battery_of(brand: &str, model: &str) -> Value {
+    let mut definition = battery(12.8, 5.0);
+    definition["brand"] = json!(brand);
+    definition["model"] = json!(model);
+    return definition;
+}
+
+#[test]
+fn two_models_in_one_series_string_are_flagged() {
+    let mut system = System::new();
+    system.place("a", battery_of("Maker", "One")).place("b", battery_of("Other", "Two")).place("l", load(5.0));
+    system.wire("link", 10.0, 0.2, ("a", "neg"), ("b", "pos"));
+    system.wire("feed", 10.0, 1.0, ("a", "pos"), ("l", "pos"));
+    system.wire("back", 10.0, 1.0, ("l", "neg"), ("b", "neg"));
+    assert!(has(&system.analyze(), "elec-ser-03", Severity::Error));
+}
+
+#[test]
+fn the_same_model_in_series_is_not_flagged_and_neither_are_parts_with_no_model_stated() {
+    let mut same = System::new();
+    same.place("a", battery_of("Maker", "One")).place("b", battery_of("Maker", "One")).place("l", load(5.0));
+    same.wire("link", 10.0, 0.2, ("a", "neg"), ("b", "pos"));
+    same.wire("feed", 10.0, 1.0, ("a", "pos"), ("l", "pos"));
+    same.wire("back", 10.0, 1.0, ("l", "neg"), ("b", "neg"));
+    assert!(!has(&same.analyze(), "elec-ser-03", Severity::Error));
+
+    let mut unstated = System::new();
+    unstated.place("a", battery(12.8, 5.0)).place("b", battery(12.8, 5.0)).place("l", load(5.0));
+    unstated.wire("link", 10.0, 0.2, ("a", "neg"), ("b", "pos"));
+    unstated.wire("feed", 10.0, 1.0, ("a", "pos"), ("l", "pos"));
+    unstated.wire("back", 10.0, 1.0, ("l", "neg"), ("b", "neg"));
+    assert!(!has(&unstated.analyze(), "elec-ser-03", Severity::Error));
+}
+
 #[test]
 fn a_thinner_cable_than_the_strings_add_up_to_is_flagged() {
     let mut system = inverter_on_a_bank();

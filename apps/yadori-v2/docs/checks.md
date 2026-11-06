@@ -28,7 +28,7 @@ The same fields reach the app, the CLI and agents.
 
 A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found.
 
-`flows` holds, per run, `current`, `voltageDrop`, `worstPressure`, `flow` and `polarity`, with `isMoving` on what travels along the connection; per port, `voltage`; per device, `state`, `control` (`on` through `scenario.on`, `open` through `scenario.open`, or null when it can't be operated) and `hasActed` when it opened by itself, as a blown fuse does; per network, `status` and what its readings rest on. A reading has `isEstimate` when it rests on something unknown. A network that doesn't settle has `status: "not-converged"` and gives no readings.
+`flows` holds, per run, `current`, `voltageDrop`, `worstPressure`, `flow` and `polarity`, with `isMoving` on what travels along the connection; per port, `voltage`; per device, `state`, `control` (`on` through `scenario.on`, `open` through `scenario.open`, or null when it can't be operated) and `hasActed` when it opened by itself, as a blown fuse does; per network, `status` and what its readings rest on. A reading has `isEstimate` when it rests on something unknown. A network that doesn't settle has `status: "not-converged"` and gives no readings. A charger holding a network with no battery marks its readings as estimates, as what it holds then isn't on its sheet.
 
 ### Sizing
 
@@ -61,19 +61,20 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | --- | --- | --- |
 | `cable-sizing` | `ampacity`, `resistance`, `grouping`, `voltageDrop`, `fuseFamilies`, `cableTypes`, `settings`: table IDs | `{size}`, `{fuse}`, `{test}`. Gives suggestions. |
 | `source-short` | None | `{device}` |
-| `reversed-polarity` | None | `{device}`, `{voltage}` |
+| `reversed-polarity` | `pvInput`: looks at a controller's solar input alone | `{device}`, `{voltage}` |
 | `device-voltage` | None | `{device}`, `{supply}`, `{range}` |
 | `bank-voltage-mismatch` | None | `{device}`, `{a}`, `{b}` |
 | `series-limit` | None | `{device}`, `{series}`, `{limit}` |
+| `series-match` | None. Compares capacity, and brand and model where a part states them, along a series string. | `{device}` |
 | `midpoint-tap` | `onlyWhenForbidden` | `{device}`, `{bank}` |
 | `string-fuse` | None | `{device}`, `{bank}` |
 | `main-cable-area` | None | `{run}`, `{needed}`, `{area}` |
-| `unfused-branch` | None | `{device}` |
+| `unfused-branch` | `test`: `negative-only` asks for a device whose only fuse is in its negative | `{device}` |
 | `shared-inverter-fuse` | None | `{device}`, `{count}` |
 | `interrupt-rating` | `chemistry`, `otherChemistry` | `{device}`, `{rating}`, `{isc}` |
 | `fuse-voltage` | None | `{device}`, `{rated}`, `{highest}` |
 | `short-circuit-only` | None | `{device}`, `{rating}` |
-| `device-fuse-range` | None | `{device}`, `{rating}`, `{limit}` |
+| `device-fuse-range` | `test`: `range` for a printed range, `value` for a single fuse | `{device}`, `{rating}`, `{limit}` |
 | `fuse-distance` | `openMillimetres`, `sheathedMillimetres`, `sheathedOnBatteryMillimetres` | `{run}`, `{distance}`, `{limit}` |
 | `cable-current` | None | `{run}`, `{current}`, `{capacity}`, `{area}` |
 | `voltage-drop` | `level`: `target`, `hard`, `advisory` | `{run}`, `{drop}`, `{limit}`, `{percent}` |
@@ -93,6 +94,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `device-flag` | `behaviour`, `fact`, `chemistry` | `{device}` |
 | `alternator-direct` | `chemistry` | `{device}` |
 | `mixed-voltage-run` | None | `{run}` |
+| `parallel-conductors` | `lengthTolerancePercent` | `{shortest}`, `{longest}`, `{smallest}`, `{largest}` |
 | `material-standard` | `standard` | `{run}`, `{standard}` |
 
 ### Fluid
@@ -100,10 +102,11 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | Type | Params | Placeholders |
 | --- | --- | --- |
 | `fluid-port-match` | `test`: `size`, `system` | `{port}`, `{size}`, `{other}`, `{a}`, `{b}` |
-| `pressure-limit` | `scope`: `boiler`, `all` | `{device}`, `{pressure}`, `{limit}`, `{source}` |
-| `valve-requirement` | `flag`, `pumpType`, `mode`: `require`, `forbid` | `{device}`, `{pump}` |
+| `pressure-limit` | `scope`: `boiler`, or `others` for every other part and hose | `{device}`, `{pressure}`, `{limit}`, `{source}` |
+| `hose-temperature` | None. A hose whose rating pairs stop below the water that reaches it. | `{device}`, `{temperature}`, `{limit}` |
+| `valve-requirement` | `flag`, `pumpType`, `mode`: `require`, `forbid`, `beforeFirstBranch`: the valve has to come before the pump's line first branches | `{device}`, `{pump}` |
 | `drain-valve-required` | `flag` | `{device}` |
-| `mains-needs` | `valveTypes` | `{device}`, `{target}` |
+| `mains-needs` | `valveTypes`, `targets`: `boiler`, `outlet` | `{device}`, `{target}` |
 | `pump-inlet-limit` | None | `{device}`, `{pressure}`, `{limit}` |
 | `pump-liquid-temperature` | None | `{device}`, `{temperature}`, `{limit}` |
 | `pump-min-bore` | None | `{device}`, `{bore}`, `{minimum}` |
@@ -147,7 +150,7 @@ Your own value goes in your own pack: you can buy a standard, read it and write 
 
 3. `yadori pack validate <folder>`.
 
-A rule is `error` only when its source says must, in words such as must, shall, mandatory or do not. A source's advice stays `warning`, and so does a printed maximum on its own, unless the maker says must or states that going over it means damage or danger. A second-hand or unread source can't make an `error`. Physics, such as a dead short, is the exception. Never write that something is safe. Keep rule IDs stable, since dismissals and the accuracy suite refer to them.
+A rule is `error` only when its source says must, in words such as must, shall, mandatory or do not. A maker's imperative with a hard number counts as must, such as "Connect a maximum of four 12.8V batteries". A source's advice, such as "should", stays `warning`, and so does a printed maximum on its own, unless the maker says must or states that going over it means damage or danger. A second-hand or unread source can't make an `error`. Physics, such as a dead short, is the exception. Never write that something is safe. Keep rule IDs stable, since dismissals and the accuracy suite refer to them.
 
 A new check type needs a new core version: implement `CheckType` in the owning module, list it in `CHECK_TYPES`, and add it here.
 
@@ -161,10 +164,10 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 
 | Behaviour | Facts |
 | --- | --- |
-| `battery` | `nominalVoltage` V, `capacity` Ah, `chemistry` (`lfp`, `agm`, `gel`, `lead-acid`), `chargeVoltage` V, `lowVoltage` V, `maxDischargeCurrent` A, `maxChargeCurrent` A, `shortCircuitCurrent` A (only a published value, never a BMS limit or a pack's "up to" resistance), `internalResistance` mohm (measured), `maxSeries` count, `forbidsMidpointTap`, `requiresExternalBms`, `lowTemperatureChargeProtection` flags |
+| `battery` | `nominalVoltage` V, `capacity` Ah, `chemistry` (`lfp`, `agm`, `gel`, `lead-acid`), `chargeVoltage` V, `lowVoltage` V, `maxDischargeCurrent` A, `maxChargeCurrent` A, `shortCircuitCurrent` A (only a published value, never a BMS limit or a pack's "up to" resistance), `internalResistance` mohm, `isResistanceMeasured` flag (a person measured that resistance, the only way it gives a short-circuit current), `maxSeries` count, `forbidsMidpointTap`, `requiresExternalBms`, `lowTemperatureChargeProtection` flags |
 | `load` | `nominalVoltage`, `minVoltage`, `maxVoltage`, `cutOutVoltage`, `cutInVoltage` V, `ratedCurrent` A or `ratedPower` W, `efficiency` %, `isSafetyCritical`, `hasEmcApproval` flags |
 | `fuse`, `breaker` | `rating` A, `family` (see the fuse families table), `maxVoltage` V, `interruptRating` A, `i2t` A2s, `resistance` mohm, `k2` number, `isShortCircuitOnly`, `servesAsSwitch` flags |
-| `switch`, `shunt`, `rcd`, `bms` | `rating` A, `resistance` mohm |
+| `switch`, `shunt`, `rcd`, `bms` | `rating` A, `resistance` mohm. On a `bms`, `limitsAlternatorCurrent` flag: its maker says it limits what an alternator delivers. |
 | `busbar`, `chassis`, `balancer`, `monitor` | None read |
 | `converter` | `inputNominalVoltage`, `inputVoltageMin`, `inputVoltageMax`, `outputVoltage`, `outputNominalVoltage` V, `maxPower` W, `efficiency` %, `maxInputCurrent` A, `outputCurrent` A, `hasInternalFuse` flag |
 | `inverter-charger` | `nominalVoltage`, `acVoltage`, `inputVoltageMin`, `inputVoltageMax` V, `continuousPower`, `continuousApparentPower`, `peakPower` W, `efficiency` %, `chargeCurrent` A, `minBatteryCapacity` Ah, `maxAcInputProtection` A, `forbidsClosedConduit` flag |
@@ -173,7 +176,7 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 | `shore-inlet` | `nominalVoltage` V, `ratedCurrent` A |
 | `alternator` | `nominalVoltage` V, `ratedCurrent` A |
 
-On a device, for the cable that reaches it: `fuseMin`, `fuseMax`, `recommendedFuse` A, `terminalMaxArea` mm2, `requiredCableTemperature` degC, `maxVoltageDrop` V, `cableTable` as a list of `{ maxLength, area, parallel }`, `makerPair` as `{ fuse, area, parallel }`.
+On a device, for the cable that reaches it: `fuseMin`, `fuseMax`, `recommendedFuse` A, `terminalMaxArea` mm2, `requiredCableTemperature` degC, `maxVoltageDrop` V, `cableTable` as a list of `{ maxLength, area, parallel }`, `makerPair` as `{ fuse, area, parallel }`. Stated on a behaviour, the fuse, table and voltage facts describe the side facing the battery: an inverter's DC side, a controller's output and a converter's input. Any other side counts only what's stated on its port. An earth port is never how a device is fed, so its bond gets none of this.
 
 On a cable material: `crossSection` mm2 (required for checks), `cableType` (see the cable types table), `maxTemperature`, `shortCircuitTemperature` degC, `ratedVoltage`, `nominalVoltageLimit` V, `currentRating` A (with its stated conditions), `standard` text.
 
@@ -187,7 +190,7 @@ On a port: `flowDirection` (`in`, `out`), `family` (`barb`, `push-fit`, `socket`
 | --- | --- |
 | `pump` | `pumpType` (`pressure`, `submersible`), `shutOffPressure`, `shutOffTolerance`, `restartPressure`, `inletMaxPressure`, `maxPressure` bar, `maxLiquidTemperature` degC, `minPipeBore` mm, `primeHeight`, `minFlexibleHose` m, `maxFlow` L/min, `hasBuiltInCheckValve`, `requiresStrainer`, `isShutOffUnresolved` flags |
 | `tank` | `capacity` L, `contents` (`fresh`, `grey`, `black`), `fullLevelHeight` mm, `hasVent` flag |
-| `boiler` | `capacity` L, `maxPressure` bar, `maxTemperature` degC, `ratings`, flags `requiresCheckValveWithSubmersible`, `forbidsCheckValveWithSubmersible`, `recommendsCheckValveWithPressurePump`, `requiresDrainValve`, `requiresSwitchedTaps`, `hasRelief` |
+| `boiler` | `capacity` L, `maxPressure` bar (what may feed it), `reliefPressure` bar (what heating can raise the lines closed in with it to), `maxTemperature` degC, `ratings`, flags `requiresCheckValveWithSubmersible`, `forbidsCheckValveWithSubmersible`, `recommendsCheckValveWithPressurePump`, `requiresDrainValve`, `requiresSwitchedTaps`, `hasRelief` |
 | `valve` | `valveType` (`check`, `reducer`, `safety-drain`, `drain`, `shutoff`, `relief`, `backflow-preventer`, `pipe-interrupter`, `mixer`), `outletPressure` bar, `maxPressure` bar |
 | `outlet` | `hasSwitch` flag, `maxPressure` bar |
 | `mains-inlet` | `supplyPressure`, `maxPressure` bar |
@@ -196,7 +199,7 @@ On a port: `flowDirection` (`in`, `out`), `family` (`barb`, `push-fit`, `socket`
 
 On a hose material: `innerDiameter`, `outerDiameter`, `bore` mm, `system` text, `ratings`, `maxPressure` bar, `isFlexible`, `isGardenOrClearHose` flags, `potableCertificate` text, or `none`.
 
-Limits stay on the part because they differ by device: one boiler requires a check valve from a submersible pump, another forbids it.
+Limits stay on the part because they differ by device: one boiler requires a check valve from a submersible pump, another forbids it. A boiler stating none of those flags answers `not-verified`, as the same line can be right on one and wrong on another. Where a part states `ratings` and `maxPressure`, the stricter applies.
 
 ### Drawing
 
@@ -209,3 +212,32 @@ Limits stay on the part because they differ by device: one boiler requires a che
 ## How the network solves
 
 Ports join through joints, busbars and a device's same-polarity ports. Runs and pass-through devices have resistance. Batteries are a voltage with their internal resistance, or a small fixed one when it's unknown, and the readings say so. Constant-power loads iterate on the voltage, bounded at 200 rounds. Converters link networks by power and efficiency, and a charger feeding a battery is a current. Battery banks are recognised by collapsing series and parallel pairs, so 2S2P and 2P2S read alike. A layout that doesn't collapse answers `not-verified`.
+
+A cable's design current is what's solved on it. With nothing solved, the device at its end says what it will carry, for that side only. An inverter's mains input takes its inlet breaker's rating, and its mains output its continuous power over its AC voltage. An earth conductor carries nothing in normal use, gets no size suggestion and skips current, voltage drop and cable voltage. A charger's cable is protected by the fuse on its way to the battery, since that's what feeds a fault. A return over the chassis answers `not-verified` on voltage drop, as its resistance can't be known. A bond beside a copper return doesn't count.
+
+A run stated as `isVehicleSide` answers `not-verified` on current and on fuse coordination, naming the general table's figures, because the vehicle's own guide governs it. A run that only touches an alternator isn't stated, and those tests still count. A coordination failure that rests only on an assumed `k2` also answers `not-verified`.
+
+## Accuracy suite
+
+`crates/core/tests/accuracy/` measures whether these checks can be trusted. Each case is one small system and what its answer must be, written from the sources and not from the rules. A person or agent changing a rule or a check runs it.
+
+```sh
+pnpm --filter @lab/yadori-v2 test:accuracy     # cargo test -p yadori-core --test accuracy
+pnpm --filter @lab/yadori-v2 accuracy:report   # writes crates/core/tests/accuracy/accuracy-report.md
+```
+
+`YADORI_ACCURACY_EXPORT=<folder>` on the report also writes each system as a `.yadori` file to open in the app. `YADORI_ACCURACY_DUMP=<file>` writes the answers as JSON.
+
+| File | Holds |
+| --- | --- |
+| `cases/*.json` | The systems and their `expected`: `flag` with a minimum severity, `noFlag`, `notVerified`, `notCovered`, `numbers`, `sizing`, `states`, and `tolerate` for true findings a case isn't about |
+| `library.json` | The parts the cases are built from, with the sources' values |
+| `topics.json` | What each topic means, and which rule IDs answer it |
+| `ignored.json` | Failures known and kept, each with the reason and a fix |
+| `background.json` | Rules small systems earn by leaving something out on purpose |
+| `changes.md` | Every change since the first run, and why |
+| `first-run/` | The first run, saved before any rule was read |
+
+The test run is green only on purpose. A failure must be on `ignored.json`, and an entry that starts passing must come off it, so a fix shows up as a test to update. The report counts every ignored failure as a failure, and lists missed errors first.
+
+After fixing a check, take its entries off `ignored.json` and run the report. If a check and an expectation disagree, go back to the source and judge. Change an expectation only with a reason from the source, and write it in `changes.md`.

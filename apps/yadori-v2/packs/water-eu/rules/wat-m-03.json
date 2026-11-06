@@ -1,9 +1,9 @@
 {
 	"id": "water-eu.wat-m-03",
 	"type": "pressure-limit",
-	"severity": "warning",
+	"severity": "error",
 	"source": {
-		"title": "John Guest system data and Truma line requirements",
+		"title": "John Guest system data, and Truma Combi (E) installation instructions: lines must be rated up to 4.5 bar and +80 °C",
 		"link": null,
 		"date": null,
 		"access": "public",
@@ -12,7 +12,7 @@
 	},
 	"table": null,
 	"params": {
-		"scope": "all",
+		"scope": "others",
 		"guideId": "worst-pressure"
 	},
 	"wording": {

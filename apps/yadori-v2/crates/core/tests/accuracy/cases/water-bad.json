@@ -1,0 +1,1175 @@
+[
+	{
+		"id": "W-B01",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "TK7 straight into a Therme",
+		"source": "Truma Therme installation instructions; SHURflo 2095-204-112 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"boiler": "therme",
+				"tap": "mixer-tap",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"sv.in",
+					"hose10",
+					1
+				],
+				[
+					"sv.out",
+					"boiler.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"boiler.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "heater-pressure",
+					"min": "error",
+					"why": "Nominal 1.4 and worst case 1.8 bar exceed 1.2 bar. Truma: stronger pumps need a reducer",
+					"on": "boiler",
+					"value": 1.8,
+					"tol": 0.05
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "switched-taps",
+					"why": "A real note on this tap"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B02",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "SHURflo 4009 straight into a Combi",
+		"source": "Truma Combi (E) installation instructions, re-read; SHURflo 4009-101-A65 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "shurflo-4009",
+					"ports": {
+						"in": {
+							"size": 10,
+							"bore": 10
+						},
+						"out": {
+							"size": 10,
+							"bore": 10
+						}
+					},
+					"facts": {
+						"minPipeBore": null,
+						"requiresStrainer": false,
+						"minFlexibleHose": null
+					}
+				},
+				"tee": "tee",
+				"boiler": "combi",
+				"tap": "mixer-tap",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"sv.in",
+					"hose10",
+					1
+				],
+				[
+					"sv.out",
+					"boiler.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"boiler.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "heater-pressure",
+					"min": "error",
+					"why": "3.0 bar, or 3.8 by the PSI figure, above 2.8. Truma: 'a pressure reducer must be deployed'",
+					"on": "boiler"
+				}
+			]
+		},
+		"notes": "Fails on either printed figure, as the citation check notes."
+	},
+	{
+		"id": "W-B03",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A separate check valve between a Therme and a submersible pump",
+		"source": "Truma Therme installation instructions",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"nrv": "valve",
+				"tee": "tee",
+				"therme": "therme",
+				"tap": {
+					"use": "mixer-tap"
+				}
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"therme.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"therme.hot",
+					"tap.hot",
+					"hose10",
+					1
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "check-valve-forbidden",
+					"min": "error",
+					"why": "Heating pressure can't escape back through the pump",
+					"on": "therme"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B04",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Submersible pump with no check valve, Combi. The layout a Therme asks for",
+		"source": "Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"tee": "tee",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"sv.in",
+					"hose10",
+					1
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "check-valve-required",
+					"min": "error",
+					"why": "Truma: 'a non-return valve must be installed between the pump and the first branch'",
+					"on": "combi"
+				}
+			]
+		},
+		"notes": "Same topology, opposite result by device: the proof rules are per device."
+	},
+	{
+		"id": "W-B05",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "JG 12 x 9 LLDPE on the Combi's hot side",
+		"source": "John Guest TS 2057, re-read; Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": {
+					"use": "combi",
+					"ports": {
+						"hot": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tap": {
+					"use": "mixer-tap",
+					"ports": {
+						"hot": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"jg12x9",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "component-rating",
+					"min": "error",
+					"why": "Rated 65 C, and Truma says lines must be hot water resistant to +80 C",
+					"on": "p7"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B06",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Hose rated 3.5 bar between the Combi and its safety valve",
+		"source": "Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10-35",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "component-rating",
+					"min": "error",
+					"why": "Truma: pressure resistant up to 4.5 bar. A must",
+					"on": "p6"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B07",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "TK7, 8 m of 7 mm bore, target 7 L/min",
+		"source": "water-gas.md computed operating points",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 10,
+							"bore": 7,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 10,
+							"bore": 7,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"jg10x7",
+					8
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "tap-flow",
+					"min": "warning",
+					"why": "About 5.15 L/min and 1.05 bar loss, under target. The format has no pump curve or target flow",
+					"orNotCovered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B08",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Tube of 15 mm into a 12 mm socket with no adapter",
+		"source": "John Guest TS 2057, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "push-fit",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"bore": 9,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"tube15",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "port-mating",
+					"min": "error",
+					"why": "15 mm doesn't go into a 12 mm socket"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B08b",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A 15 mm socket joined directly to a 12 mm socket",
+		"source": "John Guest TS 2057, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "socket",
+							"sizeBasis": "outer-diameter",
+							"size": 15,
+							"system": "jg-speedfit"
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "socket",
+							"sizeBasis": "outer-diameter",
+							"size": 12,
+							"system": "jg-speedfit"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				]
+			],
+			"joints": [
+				[
+					"pump.out",
+					"tap.cold"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "port-mating",
+					"min": "error",
+					"why": "Different sizes joined with no adapter"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B09",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "10 mm OD JG tube on a 10 mm hose barb",
+		"source": "John Guest TS 2057, re-read; Truma",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"jg10x7",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "port-mating",
+					"min": "error",
+					"why": "Same number, but OD against ID. 7 mm bore on a 10 mm barb"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B10",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Pump's 1/2\"-14 NPSM port joined directly to a G 1/2 female",
+		"source": "ASME B1.20.1 and ISO 228-1 not read; general knowledge",
+		"access": "not-read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"ports": {
+						"out": {
+							"family": "thread",
+							"sizeBasis": "outer-diameter",
+							"size": 21,
+							"system": "npsm"
+						}
+					}
+				},
+				"tap": {
+					"use": "tap",
+					"ports": {
+						"cold": {
+							"family": "thread",
+							"sizeBasis": "outer-diameter",
+							"size": 21,
+							"system": "bspp"
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				]
+			],
+			"joints": [
+				[
+					"pump.out",
+					"tap.cold"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "port-mating",
+					"min": "warning",
+					"why": "Same pitch, different thread form. Weak: thread standards not read, and the mating table makes a different system a warning"
+				}
+			]
+		},
+		"notes": "water-gas.md says error, flagged weak. With no read source, warning is the floor."
+	},
+	{
+		"id": "W-B11",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Sink outlet 20 mm below the tank inlet",
+		"source": "water-gas.md WATER-ENG-FALL",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"sink": {
+					"use": "sink",
+					"ports": {
+						"out": {
+							"heightAboveReference": 280
+						}
+					}
+				},
+				"tr": {
+					"use": "trap",
+					"ports": {
+						"in": {
+							"heightAboveReference": 280
+						},
+						"out": {
+							"heightAboveReference": 280
+						}
+					}
+				},
+				"grey": {
+					"use": "tank-grey",
+					"ports": {
+						"in": {
+							"heightAboveReference": 300
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"tr.out",
+					"grey.in",
+					"drain25",
+					1.5
+				]
+			],
+			"joints": [
+				[
+					"sink.out",
+					"tr.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "drain-fall",
+					"min": "warning",
+					"why": "Water can't run uphill"
+				}
+			]
+		},
+		"notes": "After the first run: Lowered to warning. The row is derived with no document behind it, and docs/packs.md asks a must before an error."
+	},
+	{
+		"id": "W-B12",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "The G07 drain with a parking tilt of 2 degrees",
+		"source": "water-gas.md WATER-ENG-FALL",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"sink": {
+					"use": "sink",
+					"ports": {
+						"out": {
+							"heightAboveReference": 330
+						}
+					}
+				},
+				"tr": {
+					"use": "trap",
+					"ports": {
+						"in": {
+							"heightAboveReference": 330
+						},
+						"out": {
+							"heightAboveReference": 330
+						}
+					}
+				},
+				"grey": {
+					"use": "tank-grey",
+					"ports": {
+						"in": {
+							"heightAboveReference": 300
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"tr.out",
+					"grey.in",
+					"drain25",
+					1.5
+				]
+			],
+			"joints": [
+				[
+					"sink.out",
+					"tr.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "drain-tilt",
+					"min": "warning",
+					"why": "Tilt is 3.5 %, more than the 2 % fall. The format has no tilt",
+					"orNotCovered": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B13",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Grey line tied directly into the fresh system",
+		"source": "TrinkwV 2023 section 13(3)",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"tap": "tap",
+				"grey": {
+					"use": "tank-grey",
+					"ports": {
+						"drain": {
+							"size": 10,
+							"bore": 10
+						}
+					}
+				}
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"grey.drain",
+					"tee.c",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "potable-grey",
+					"min": "error",
+					"why": "TrinkwV 13(3): no connection to a non-potable system without a safety device"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B14",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Combi with no safety and drain valve",
+		"source": "Truma Combi (E) installation instructions, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"nrv": "valve",
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "drain-valve-missing",
+					"min": "error",
+					"why": "Truma's safety valve is the relief, and the only drain against frost",
+					"on": "combi"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B15",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Mains feeding the pump's inlet at 3 bar",
+		"source": "SHURflo 2095-204-112 sheet, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"mains": "mains",
+				"pump": "tk7",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"mains.out",
+					"pump.in",
+					"hose10",
+					2
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pump-inlet",
+					"min": "warning",
+					"why": "3 bar over 'Inlet PSI 30 PSI [2.1 Bar] Max'. A specification with no must, so warning is the floor",
+					"on": "pump"
+				}
+			]
+		},
+		"notes": "water-gas.md suggests error. The sheet only prints a maximum."
+	},
+	{
+		"id": "W-B16",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Closed heater between a check valve and closed taps, no relief",
+		"source": "water-gas.md WATER-ENG-EXPANSION; citation check: relief rule is derived",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"nrv": "valve",
+				"combi": {
+					"use": "combi",
+					"facts": {
+						"hasRelief": false,
+						"requiresDrainValve": false
+					}
+				},
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "expansion-relief",
+					"min": "warning",
+					"why": "10 L heated from 10 to 60 C must shed 0.17 L. Derived, with only the 4.5 bar read, so warning is the floor",
+					"on": "combi"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-B17",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Fresh tank with no vent",
+		"source": "water-gas.md WATER-ENG-VENT",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"t": {
+					"use": "tank-fresh",
+					"facts": {
+						"hasVent": false
+					},
+					"withoutPorts": [
+						"vent"
+					]
+				},
+				"pump": "tk7",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "tank-vent",
+					"min": "warning",
+					"why": "Drawing water needs an air path",
+					"on": "t"
+				}
+			]
+		}
+	}
+]

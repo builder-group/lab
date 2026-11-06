@@ -561,7 +561,7 @@ pub struct CircuitSizing {
 }
 
 impl CircuitSizing {
-    fn without_size(status: SizingStatus, reason: &str, assumptions: Vec<Assumption>) -> Self {
+    pub fn without_size(status: SizingStatus, reason: &str, assumptions: Vec<Assumption>) -> Self {
         return Self {
             status,
             reason: Some(reason.to_string()),

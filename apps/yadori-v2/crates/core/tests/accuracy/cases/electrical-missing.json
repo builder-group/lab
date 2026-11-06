@@ -1,0 +1,739 @@
+[
+	{
+		"id": "E-N01",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "Cable with no length",
+		"source": "BRIEF.md; sizing-method 6.4 Length row",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": null,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "voltage-drop",
+					"why": "Nothing says how long it is"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "fuse-coordination",
+					"why": "The current tests don't need a length, so they still answer"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-N02a",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "PV with no temperature coefficient",
+		"source": "electrical.md N02; BRIEF.md",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"vocTemperatureCoefficient": null
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"vocTemperatureCoefficient": null
+					}
+				},
+				"p3": {
+					"use": "panel",
+					"facts": {
+						"vocTemperatureCoefficient": null
+					}
+				},
+				"mppt": {
+					"use": "mppt-75-15",
+					"facts": {
+						"designMinTemperature": -10,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"p2.negative",
+					"p3.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p3.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"p3",
+				"mppt"
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "pv-voltage",
+					"why": "66 V at STC is close to 75 V, and the cold check can't run"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-N02b",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "PV with no design minimum temperature",
+		"source": "electrical.md N02 and ENG-PV-03: no German design value, so a stated input",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": "panel",
+				"p2": "panel",
+				"p3": "panel",
+				"mppt": {
+					"use": "mppt-75-15",
+					"facts": {
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"p2.negative",
+					"p3.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p3.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"p3",
+				"mppt"
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "pv-voltage",
+					"why": "No Tmin, and none may be assumed"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-N03",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "LFP with no published Isc",
+		"source": "sizing-method 5.3 engine rule; Lithium Smart datasheet gives no value",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "fuse-interrupt",
+					"why": "Unknown Isc can't pass"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-N04",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "24 V system",
+		"source": "EN 1648-2:2018 scope (preview); IEC 60364-7-721 preview",
+		"access": "read-part",
+		"system": {
+			"parts": {
+				"b1": "agm",
+				"b2": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 20
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "en1648-scope",
+					"min": "info",
+					"orNotCovered": true,
+					"why": "EN 1648-2 covers 12 V only, and the app mustn't cite it for 24 V as if it did"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "system-voltage",
+					"answered": true,
+					"why": "24 V is under 48 V"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-N05",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "Fuse with an unknown overload curve",
+		"source": "electrical.md N05; sizing-method 6.4 k2 row: 1.9 assumed and labelled",
+		"access": "read",
+		"notes": "electrical.md says not verified. sizing-method, written later, says assume 1.9 and label it. Either way it must not read as known. Asserted against the later method. After the first run: The method's own order applies: an unknown family is chosen and named (6.4 Fuse family), so k2 then comes from that family. The assumption is labelled.",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse",
+					"facts": {
+						"rating": 40,
+						"maxVoltage": 32,
+						"interruptRating": 1000
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				},
+				"cable": "tri:16",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"assumes": [
+						"fuse-family"
+					],
+					"why": "The fuse's overload point isn't known, so the answer must say what it assumed"
+				}
+			]
+		}
+	},
+	{
+		"id": "E-N06",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "Base vehicle unknown",
+		"source": "sizing-method 6.4 Base vehicle row",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				},
+				"cable": "flry:2.5",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general",
+					"isVehicleSide": true
+				}
+			}
+		},
+		"expected": {
+			"notCovered": [
+				{
+					"topic": "vehicle-side",
+					"why": "OEM rules can't be applied with no base vehicle"
+				}
+			],
+			"sizing": [
+				{
+					"run": "main",
+					"status": "no-suggestion",
+					"why": "Vehicle-side circuits: no suggestion"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-N01",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "Cable of unknown size",
+		"source": "docs/packs.md: a check that needs an unknown fact answers not verified; BRIEF.md",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:?",
+				"m": 3,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "cable-current",
+					"why": "No cross-section"
+				},
+				{
+					"topic": "voltage-drop",
+					"why": "No cross-section"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-N02",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "Undecided material",
+		"source": "crates/core project format: a run's material can be null for undecided; BRIEF.md",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": null,
+				"m": 3,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "cable-current",
+					"why": "No cable chosen yet"
+				}
+			],
+			"sizing": [
+				{
+					"run": "main",
+					"handPicked": false,
+					"why": "Nothing is hand-picked, so the suggestion stands alone"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-N03",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "Fuse of unknown rating",
+		"source": "BRIEF.md; sizing-method 6.8 SIZE-T3-A",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": null
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 3,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "fuse-coordination",
+					"why": "Can't compare an unknown rating with the cable"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-N04",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "Length only drawn, not confirmed",
+		"source": "state.md default: length-based checks say not verified until the length is confirmed; docs/checks.md: a reading has isEstimate when it rests on something unknown",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "agm",
+					"facts": {
+						"internalResistance": 5
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 3,
+				"status": "drawn",
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			},
+			"parts": {}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "voltage-drop",
+					"why": "A drawn length isn't a measured one"
+				}
+			],
+			"numbers": [
+				{
+					"run": "main",
+					"reading": "voltageDrop",
+					"min": 0.14,
+					"max": 0.45,
+					"estimate": true,
+					"why": "A reading on a drawn length must say it's an estimate"
+				}
+			]
+		},
+		"notes": "After the first run: Battery resistance was unknown, which rightly made every reading an estimate, so this tested nothing. Now it is given. The range only guards the estimate flag: E-G01 tests the value."
+	},
+	{
+		"id": "X-N05",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "The same system with the length confirmed",
+		"source": "docs/checks.md: a known reading of a solved network isn't an estimate",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "agm",
+					"facts": {
+						"internalResistance": 5
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 3,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			},
+			"parts": {}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "voltage-drop",
+					"answered": true,
+					"why": "A confirmed length gets a real answer, under 0.8 V"
+				}
+			],
+			"numbers": [
+				{
+					"run": "main",
+					"reading": "voltageDrop",
+					"min": 0.14,
+					"max": 0.45,
+					"estimate": false,
+					"why": "Confirmed, so not an estimate"
+				}
+			]
+		},
+		"notes": "After the first run: Battery resistance was unknown, which rightly made every reading an estimate, so this tested nothing. Now it is given. The range only guards the estimate flag: E-G01 tests the value."
+	},
+	{
+		"id": "X-N06",
+		"domain": "electrical",
+		"group": "missing-data",
+		"title": "A drawn length that's far over the limit",
+		"source": "sizing-method 4.2 hard limit 0.8 V; state.md length default",
+		"access": "derived",
+		"notes": "A rough number that's still clearly bad must not read as nothing wrong. Either a warning or not verified is honest, silence is not.",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 15,
+				"status": "drawn",
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "voltage-drop",
+					"min": "warning",
+					"orNotVerified": true,
+					"why": "About 1.5 V on a drawn 15 m"
+				}
+			]
+		}
+	}
+]

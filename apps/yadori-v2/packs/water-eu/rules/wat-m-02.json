@@ -15,7 +15,10 @@
 		"valveTypes": [
 			"reducer"
 		],
-		"guideId": "worst-pressure"
+		"guideId": "worst-pressure",
+		"targets": [
+			"boiler"
+		]
 	},
 	"wording": {
 		"title": "A mains inlet reaches a boiler with no reducer",

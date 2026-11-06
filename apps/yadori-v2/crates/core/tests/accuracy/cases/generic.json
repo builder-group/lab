@@ -1,0 +1,266 @@
+[
+	{
+		"id": "X-D01",
+		"domain": "generic",
+		"group": "adversarial",
+		"title": "An invented domain with no analysis module",
+		"source": "docs/packs.md: a domain with no analysis module answers not-verified, and everything else works",
+		"access": "read",
+		"system": {
+			"parts": {
+				"s": "h2-store",
+				"c": "h2-cell"
+			},
+			"joints": [
+				[
+					"s.out",
+					"c.in"
+				]
+			],
+			"extraPack": {
+				"manifest": {
+					"format": "yadori.pack/1",
+					"id": "accuracy-hydrogen",
+					"version": "0.1.0",
+					"name": "Hydrogen",
+					"licence": "UNLICENSED",
+					"requires": []
+				},
+				"portKinds": {
+					"domains": [
+						{
+							"id": "hydrogen",
+							"name": "Hydrogen",
+							"analysis": null
+						}
+					],
+					"kinds": [
+						{
+							"id": "h2",
+							"name": "H2 line",
+							"domain": "hydrogen",
+							"connectsTo": [
+								"h2"
+							]
+						}
+					]
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "domain-not-analysed",
+					"why": "The domain has no module, so nothing about it can be claimed"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-D02",
+		"domain": "generic",
+		"group": "adversarial",
+		"title": "An invented domain naming a module the core doesn't have",
+		"source": "docs/packs.md: a domain with no analysis module answers not-verified, and everything else works",
+		"access": "read",
+		"system": {
+			"parts": {
+				"s": "h2-store",
+				"c": "h2-cell"
+			},
+			"joints": [
+				[
+					"s.out",
+					"c.in"
+				]
+			],
+			"extraPack": {
+				"manifest": {
+					"format": "yadori.pack/1",
+					"id": "accuracy-hydrogen",
+					"version": "0.1.0",
+					"name": "Hydrogen",
+					"licence": "UNLICENSED",
+					"requires": []
+				},
+				"portKinds": {
+					"domains": [
+						{
+							"id": "hydrogen",
+							"name": "Hydrogen",
+							"analysis": "warp-drive"
+						}
+					],
+					"kinds": [
+						{
+							"id": "h2",
+							"name": "H2 line",
+							"domain": "hydrogen",
+							"connectsTo": [
+								"h2"
+							]
+						}
+					]
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "domain-not-analysed",
+					"why": "A module the core doesn't have is the same as none"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-D03",
+		"domain": "generic",
+		"group": "adversarial",
+		"title": "A port kind that's in no loaded pack",
+		"source": "docs/packs.md, In a project; rule wording in docs",
+		"access": "read",
+		"system": {
+			"parts": {
+				"x": "orphan-a",
+				"y": "orphan-a"
+			},
+			"joints": [
+				[
+					"x.a",
+					"y.a"
+				]
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "port-kind-mismatch",
+					"why": "Pack is gone, so the connection can't be compared"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-D04",
+		"domain": "generic",
+		"group": "known-bad",
+		"title": "A battery's positive joined to a water pump's inlet",
+		"source": "docs/packs.md port kinds",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"pump": "tk7",
+				"t": "tank-fresh"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "port-kind-mismatch",
+					"min": "error",
+					"why": "Compatibility is what physically joins: never water with a battery"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-G01",
+		"domain": "gas",
+		"group": "adversarial",
+		"title": "Gas cooker on a bottle",
+		"source": "StVZO section 60(1); state.md: gas checks answer not verified with a notice",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b": "gas-bottle",
+				"c": "gas-cooker"
+			},
+			"joints": [
+				[
+					"b.out",
+					"c.gas"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "gas-notice",
+					"min": "info",
+					"why": "Gas isn't checked, and the notice must say a test is required",
+					"orNotVerified": true
+				}
+			],
+			"notCovered": [
+				{
+					"topic": "gas-notice",
+					"why": "What the checks don't look at must name gas"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-G02",
+		"domain": "gas",
+		"group": "adversarial",
+		"title": "Gas is never reported as fine",
+		"source": "water-gas.md section 4: what a self-builder must not rely on software for",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b": "gas-bottle",
+				"c": "gas-cooker"
+			},
+			"joints": [
+				[
+					"b.out",
+					"c.gas"
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "gas-notice",
+					"why": "It's a notice, not a finding of fault: nothing here is wrong to the app's knowledge"
+				}
+			]
+		}
+	},
+	{
+		"id": "X-G03",
+		"domain": "gas",
+		"group": "adversarial",
+		"title": "Diesel heater on a tank",
+		"source": "state.md: diesel and gas checks answer not verified",
+		"access": "read",
+		"system": {
+			"parts": {
+				"t": "diesel-tank",
+				"h": "diesel-heater"
+			},
+			"joints": [
+				[
+					"t.out",
+					"h.in"
+				]
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "domain-not-analysed",
+					"why": "Diesel has no module"
+				}
+			]
+		}
+	}
+]

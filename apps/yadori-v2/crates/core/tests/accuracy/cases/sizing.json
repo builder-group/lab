@@ -1,0 +1,1922 @@
+[
+	{
+		"id": "S-E01",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "24 V MP-II 3000, 2 m, free air, 90 C",
+		"source": "sizing-method.md section 8 E01",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"inv": "mp2-24"
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "dc",
+					"why": "Ib 134.4 A, In 168 A up to 175 A. T3 needs 70 mm2. Fuse raised to 200 A",
+					"minimumSize": 70,
+					"fuse": 200
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E02",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "12 V MP-II 3000, 2 m, free air, 90 C",
+		"source": "sizing-method.md section 8 E02",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 350
+					}
+				},
+				"inv": "mp2-12"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:185",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "dc",
+					"why": "Ib 271.6 A, In 350 A. 150 mm2 gives 337.8 A, 185 mm2 gives 383.4 A",
+					"minimumSize": 185,
+					"fuse": 350
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E03",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "48 V MP-II 3000, 2 m: the one the maker's table agrees with",
+		"source": "sizing-method.md section 8 E03",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "lfp",
+				"b2": "lfp",
+				"b3": "lfp",
+				"b4": "lfp",
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"inv": "mp2-48"
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b2.negative",
+					"b3.positive"
+				],
+				[
+					"b3.negative",
+					"b4.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"b4.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "dc",
+					"why": "Ib 66.5 A. Device minimum 35 mm2 decides, fuse raised to the maker's 125 A",
+					"minimumSize": 35,
+					"fuse": 125
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E04",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "MPPT 100/30 on 24 V, battery side, 1.5 m, 70 C cable",
+		"source": "sizing-method.md section 8 E04",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 24
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"b1": "lfp",
+				"b2": "lfp"
+			},
+			"joints": [
+				[
+					"f.b",
+					"b1.positive"
+				],
+				[
+					"b1.negative",
+					"b2.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "m1.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "h07v-k:10",
+					"m": 1.5,
+					"conditions": {
+						"set": "s40",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "chg",
+					"why": "Ib 30 A, In 40 A. 6 mm2 gives 39 A, below 40 A, so T3 is 10 mm2",
+					"minimumSize": 10,
+					"fuse": 40
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E05",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "PV side, one string, 6 m, roof conduit, 60 C, 90 C cable",
+		"source": "sizing-method.md section 8 E05",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 8.5
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 8.5
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"maxPvVoltage": 150,
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p2.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 6,
+					"conditions": {
+						"ambient": 60,
+						"installation": "enclosed",
+						"circuitsInRoute": 1,
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "m1.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"m1"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "pv",
+					"why": "Stricter wins: Isc x 1.25 = 12.5 A on 2.5 mm2's 10.6 A fails, 4 mm2 gives 17 A",
+					"minimumSize": 4
+				}
+			]
+		},
+		"notes": "The 1.25 factor is unverified (D10), and the orchestrator's default is stricter wins, labelled."
+	},
+	{
+		"id": "S-E06",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "12 to 24 V DC-DC, input side, 3 m, on a surface",
+		"source": "sizing-method.md section 8 E06",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"dcdc": "orion-12-24",
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"dcdc.out-pos",
+					"fo.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "h07v-k:16",
+					"m": 3,
+					"conditions": {
+						"set": "s40",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "fo.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"dcdc.out-neg"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"dcdc",
+				"load"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "input",
+					"why": "Ib 48.9 A, In 60 A. T3 16 mm2 at 73.6 A, and the device minimum for 5 m is 16 mm2",
+					"minimumSize": 16,
+					"fuse": 60
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E06b",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "The same in a closed sleeve: the terminal and the current disagree",
+		"source": "sizing-method.md section 8 E06",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"dcdc": "orion-12-24",
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"dcdc.out-pos",
+					"fo.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "h07v-k:16",
+					"m": 3,
+					"conditions": {
+						"set": "e40",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "fo.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"dcdc.out-neg"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"dcdc",
+				"load"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "input",
+					"why": "16 mm2 gives 56.3 A, below 60 A. T3 asks 25 mm2, above the 16 mm2 terminal. No size may be suggested",
+					"status": "conflict"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "60 A on 56.3 A is true"
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E07",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "12 to 24 V DC-DC, output to a 24 V bank, 2 m",
+		"source": "sizing-method.md section 8 E07",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"dcdc": "orion-12-24",
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"b1": "lfp",
+				"b2": "lfp"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"fo.b",
+					"b1.positive"
+				],
+				[
+					"b1.negative",
+					"b2.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "dcdc.out-pos",
+					"b": "fo.a",
+					"also": [
+						[
+							"dcdc.out-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "h07v-k:6",
+					"m": 2,
+					"conditions": {
+						"set": "s40",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"dcdc"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "output",
+					"why": "17.8 A. T5 6 mm2 decides. Fuse raised to 30 A. Matches the maker",
+					"minimumSize": 6,
+					"fuse": 30
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E11",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Long run to a fan, 12 V, 12 m, enclosed",
+		"source": "sizing-method.md section 8 E11",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 7.5
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 5
+					}
+				},
+				"cable": "h07v-k:4",
+				"m": 12,
+				"conditions": {
+					"set": "e40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "Hard 0.8 V: 2.5 mm2 fails, 4 mm2 gives 0.646 V",
+					"minimumSize": 4,
+					"fuse": 7.5
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E13",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Compressor fridge, 12 V, 5 m, enclosed",
+		"source": "sizing-method.md section 8 E13",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": "secop-12",
+				"cable": "h07v-k:6",
+				"m": 5,
+				"conditions": {
+					"set": "e40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "Device minimum for 5 m is 6 mm2. Fuse raised to the maker's 15 A",
+					"minimumSize": 6,
+					"fuse": 15
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E15",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "German DC-DC, starter side, 6 m, input limited by the maker",
+		"source": "sizing-method.md section 8 E15",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-midi",
+					"facts": {
+						"rating": 50,
+						"interruptRating": 5000
+					}
+				},
+				"dcdc": {
+					"use": "orion-12-24",
+					"facts": {
+						"maxInputCurrent": 39,
+						"inputVoltageMin": 11.7,
+						"outputVoltage": 14.4,
+						"outputNominalVoltage": 12,
+						"efficiency": null,
+						"maxPower": 430
+					},
+					"ports": {
+						"in-pos": {
+							"recommendedFuse": 50,
+							"terminalMaxArea": null,
+							"cableTable": [
+								{
+									"maxLength": 3.5,
+									"area": 6,
+									"parallel": 1
+								},
+								{
+									"maxLength": 6,
+									"area": 10,
+									"parallel": 1
+								},
+								{
+									"maxLength": 10,
+									"area": 16,
+									"parallel": 1
+								}
+							]
+						},
+						"out-pos": {
+							"recommendedFuse": 40,
+							"terminalMaxArea": null,
+							"cableTable": null
+						}
+					}
+				},
+				"fo": {
+					"use": "fuse-midi",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"house": "lfp"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"fo.b",
+					"house.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "h07v-k:16",
+					"m": 6,
+					"conditions": {
+						"set": "s40",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "dcdc.out-pos",
+					"b": "fo.a",
+					"also": [
+						[
+							"dcdc.out-neg",
+							"house.negative"
+						]
+					],
+					"cable": "tri:10",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"dcdc"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "input",
+					"why": "Ib 39 A, the maker's limit, not P / V. Hard 0.8 V needs 16 mm2 at 0.679 V",
+					"minimumSize": 16,
+					"fuse": 50
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E16",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "LED branch, 12 V, 2 A, 6 m, enclosed",
+		"source": "sizing-method.md section 8 E16",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 3
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 2
+					}
+				},
+				"cable": "h07v-k:0.75",
+				"m": 6,
+				"conditions": {
+					"set": "e40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "0.75 mm2 gives 0.700 V under the hard limit",
+					"minimumSize": 0.75,
+					"fuse": 3
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E17",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Feeder to a 12 V fuse panel, branches sum to 40 A, 3 m",
+		"source": "sizing-method.md section 8 E17",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"f1": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"f2": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"l1": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				},
+				"l2": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"bus.p2",
+					"f1.a"
+				],
+				[
+					"bus.p3",
+					"f2.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feeder",
+					"a": "f.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"bat.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "h07v-k:16",
+					"m": 3,
+					"conditions": {
+						"set": "s40",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "b1",
+					"a": "f1.b",
+					"b": "l1.positive",
+					"also": [
+						[
+							"l1.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "b2",
+					"a": "f2.b",
+					"b": "l2.positive",
+					"also": [
+						[
+							"l2.negative",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"l1",
+				"l2"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "feeder",
+					"why": "Sum of branches, no diversity: 40 A. In 60 A. T3 16 mm2 at 73.6 A",
+					"minimumSize": 16,
+					"fuse": 60
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E18",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Alternator to battery on the vehicle side",
+		"source": "sizing-method.md section 8 E18",
+		"access": "read",
+		"system": {
+			"parts": {
+				"alt": {
+					"use": "alternator",
+					"facts": {
+						"ratedCurrent": 180
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 225
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"alt.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feed",
+					"a": "f.b",
+					"b": "bat.positive",
+					"also": [
+						[
+							"alt.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 1.5,
+					"conditions": {
+						"ambient": 85,
+						"installation": "free-air",
+						"circuitsInRoute": 1,
+						"circuitClass": "charge",
+						"isVehicleSide": true
+					}
+				}
+			],
+			"on": [
+				"alt"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "feed",
+					"why": "No suggestion for a vehicle-side circuit unless a pack for that vehicle exists",
+					"status": "no-suggestion"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "alternator-limit",
+					"why": "LFP on an alternator, a true warning"
+				},
+				{
+					"topic": "cable-current",
+					"why": "Vehicle-side cable at 85 C"
+				},
+				{
+					"topic": "fuse-coordination",
+					"why": "Same"
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E19",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Shore supply, 230 V, 16 A, 25 m",
+		"source": "sizing-method.md section 8 E19",
+		"access": "read",
+		"system": {
+			"parts": {
+				"sh": "shore",
+				"mcb": "mcb-2p",
+				"sock": {
+					"use": "load-ac",
+					"facts": {
+						"ratedCurrent": 16
+					}
+				}
+			},
+			"joints": [
+				[
+					"sh.line",
+					"mcb.l-in"
+				],
+				[
+					"sh.neutral",
+					"mcb.n-in"
+				]
+			],
+			"runs": [
+				{
+					"id": "cord",
+					"a": "mcb.l-out",
+					"b": "sock.line",
+					"also": [
+						[
+							"mcb.n-out",
+							"sock.neutral"
+						],
+						[
+							"sh.earth",
+							"sock.earth"
+						]
+					],
+					"cable": "h07rn-f:2.5",
+					"m": 25,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "ac"
+					}
+				}
+			],
+			"on": [
+				"sh",
+				"sock"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "cord",
+					"why": "2.5 mm2 gives 17.1 A and 7.3 V, under the 11.5 V hard limit",
+					"minimumSize": 2.5,
+					"fuse": 16
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E20",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "48 to 12 V converter, input side, 2 m",
+		"source": "sizing-method.md section 8 E20",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "lfp",
+				"b2": "lfp",
+				"b3": "lfp",
+				"b4": "lfp",
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 20
+					}
+				},
+				"dcdc": "orion-48-12",
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b2.negative",
+					"b3.positive"
+				],
+				[
+					"b3.negative",
+					"b4.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				],
+				[
+					"dcdc.out-pos",
+					"fo.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"b4.negative"
+						]
+					],
+					"cable": "h07v-k:4",
+					"m": 2,
+					"conditions": {
+						"set": "s40",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "fo.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"dcdc.out-neg"
+						]
+					],
+					"cable": "tri:10",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"dcdc",
+				"load"
+			]
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "input",
+					"why": "Ib 12.4 A, In 20 A. T3 4 mm2 at 29.4 A, and the device row says 4 mm2. Matches the maker",
+					"minimumSize": 4,
+					"fuse": 20
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E21",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "1000 W inverter on 85 C welding cable, 1.5 m",
+		"source": "sizing-method.md section 8 E21",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 150
+					}
+				},
+				"inv": {
+					"use": "mp2-12",
+					"facts": {
+						"continuousPower": 1000,
+						"continuousApparentPower": null,
+						"peakPower": null,
+						"efficiency": 90,
+						"inputVoltageMin": 10.5,
+						"minBatteryCapacity": null,
+						"chargeCurrent": null
+					},
+					"ports": {
+						"dc-pos": {
+							"recommendedFuse": null,
+							"makerPair": null,
+							"cableTable": null,
+							"requiredCableTemperature": null,
+							"forbidsClosedConduit": false
+						},
+						"dc-neg": {
+							"makerPair": null,
+							"cableTable": null,
+							"requiredCableTemperature": null,
+							"forbidsClosedConduit": false
+						}
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "h01n2-d:50",
+					"m": 1.5,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 1000,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "dc",
+					"why": "Ib 105.8 A, In 150 A. T3 50 mm2 at 158.3 A",
+					"minimumSize": 50,
+					"fuse": 150
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E22",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "20 A pump on FLRY, 12 V, 4 m",
+		"source": "sizing-method.md section 8 E22",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				},
+				"cable": "flry:6",
+				"m": 4,
+				"conditions": {
+					"set": "s40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "T3 4 mm2. Hard 0.8 V: 4 mm2 exceeds it, 6 mm2 gives 0.605 V",
+					"minimumSize": 6,
+					"fuse": 25
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E23a",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "AGM main fuse, MRBF, k2 not published",
+		"source": "sizing-method.md section 8 E23",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-mrbf",
+					"facts": {
+						"rating": 150,
+						"interruptRating": 10000
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 120
+					}
+				},
+				"cable": "tri:70",
+				"m": 1,
+				"conditions": {
+					"set": "f40",
+					"circuitClass": "main"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "k2 1.9 assumed: needs Iz 196.6 A, so 70 mm2",
+					"minimumSize": 70,
+					"fuse": 150,
+					"assumes": [
+						"k2"
+					]
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "fuse-interrupt",
+					"answered": true,
+					"why": "10000 A at 14 V above 2100 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E23b",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "AGM main fuse, Class T",
+		"source": "sizing-method.md section 8 E23",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 150
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 120
+					}
+				},
+				"cable": "tri:50",
+				"m": 1,
+				"conditions": {
+					"set": "f40",
+					"circuitClass": "main"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "k2 1.35: T3 50 mm2 at 159.8 A",
+					"minimumSize": 50,
+					"fuse": 150
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "fuse-interrupt",
+					"answered": true,
+					"why": "20 kA above 2100 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E24",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Unknown method and ambient, 12 V, 20 A, 5 m",
+		"source": "sizing-method.md section 8 E24",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				},
+				"cable": "h07v-k:10",
+				"m": 5,
+				"conditions": {
+					"circuitsInRoute": 1,
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "Assumes inside insulation at 50 C. T3 10 mm2 at 28.3 A. Must be labelled as assumptions",
+					"minimumSize": 10,
+					"fuse": 25,
+					"status": "suggested-with-assumptions"
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E25",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Missing length, LFP with MEGA, 100 A",
+		"source": "sizing-method.md section 8 E25",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 100
+					}
+				},
+				"cable": "tri:35",
+				"m": null,
+				"conditions": {
+					"set": "f40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "T3 35 mm2, and overall not verified with no length",
+					"minimumSize": 35,
+					"fuse": 125,
+					"status": "not-verified"
+				}
+			],
+			"notVerified": [
+				{
+					"topic": "voltage-drop",
+					"why": "No length"
+				},
+				{
+					"topic": "fuse-interrupt",
+					"why": "No published Isc"
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E26",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "Four circuits in one sleeve, 12 V, 10 A, 4 m",
+		"source": "sizing-method.md section 8 E26",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				},
+				"cable": "h07v-k:6",
+				"m": 4,
+				"conditions": {
+					"ambient": 40,
+					"installation": "enclosed",
+					"circuitsInRoute": 4,
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "fG 0.65. 4 mm2 gives 13.5 A, 6 mm2 gives 19.7 A",
+					"minimumSize": 6,
+					"fuse": 15
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E27",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "No voltage anywhere",
+		"source": "sizing-method.md section 8 E27",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"nominalVoltage": null,
+						"chargeVoltage": null
+					}
+				},
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": null,
+						"ratedCurrent": 20
+					}
+				},
+				"cable": "h07v-k:6",
+				"m": 4,
+				"conditions": {
+					"set": "s40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "main",
+					"why": "No voltage, so no size and no fuse",
+					"status": "no-suggestion"
+				}
+			]
+		}
+	},
+	{
+		"id": "S-E10",
+		"domain": "electrical",
+		"group": "sizing",
+		"title": "2S2P strings on the E01 inverter",
+		"source": "sizing-method.md section 8 E10",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b3": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b4": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"f1": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 90
+					}
+				},
+				"f2": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 90
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"fm": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"inv": "mp2-24"
+			},
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b3.positive",
+					"f2.a"
+				],
+				[
+					"bus.p3",
+					"fm.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "link1",
+					"a": "b1.negative",
+					"b": "b2.positive",
+					"cable": "tri:25",
+					"m": 0.3,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "link2",
+					"a": "b3.negative",
+					"b": "b4.positive",
+					"cable": "tri:25",
+					"m": 0.3,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s1",
+					"a": "f1.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"b2.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:25",
+					"m": 0.5,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s2",
+					"a": "f2.b",
+					"b": "bus.p2",
+					"also": [
+						[
+							"b4.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:25",
+					"m": 0.5,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "dc",
+					"a": "fm.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"sizing": [
+				{
+					"run": "s1",
+					"why": "String current 67.2 A, In 90 A, T3 25 mm2",
+					"minimumSize": 25,
+					"fuse": 90
+				},
+				{
+					"run": "link1",
+					"why": "A link in a string carries string current",
+					"minimumSize": 25
+				},
+				{
+					"run": "dc",
+					"why": "The main stays E01's 70 mm2",
+					"minimumSize": 70,
+					"fuse": 200
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "main-cable-area",
+					"answered": true,
+					"why": "25 x 2 = 50 mm2, and the main is 70 mm2"
+				}
+			]
+		}
+	}
+]
