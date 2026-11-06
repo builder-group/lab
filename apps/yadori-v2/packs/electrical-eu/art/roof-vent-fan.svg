@@ -1,51 +1,95 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 460">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 585 417">
 	<defs>
-		<linearGradient id="roof-vent-fan-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4A4C4F"/><stop offset="0.5" stop-color="#6A6C6F"/><stop offset="1" stop-color="#3C3E41"/></linearGradient>
+		<linearGradient id="roof-vent-fan-dome" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#54585C"/><stop offset="0.18" stop-color="#3E4246"/><stop offset="0.5" stop-color="#2F3236"/><stop offset="1" stop-color="#222427"/></linearGradient>
 	</defs>
 	<g id="body">
-		<rect x="0" y="27.6" width="420" height="404.8" rx="8" fill="#BDBDB8"/>
-		<rect x="2" y="29.6" width="416" height="400.8" rx="6" fill="#E4E4E0"/>
-		<circle cx="14" cy="46" r="4.4" fill="#6E6E6A"/>
-		<circle cx="14" cy="46" r="3.7" fill="#B8B8B3"/>
-		<line x1="11.77" y1="44.44" x2="16.23" y2="47.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
-		<line x1="15.56" y1="43.77" x2="12.44" y2="48.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
-		<circle cx="406" cy="46" r="4.4" fill="#6E6E6A"/>
-		<circle cx="406" cy="46" r="3.7" fill="#B8B8B3"/>
-		<line x1="403.77" y1="44.44" x2="408.23" y2="47.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
-		<line x1="407.56" y1="43.77" x2="404.44" y2="48.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
-		<circle cx="14" cy="414" r="4.4" fill="#6E6E6A"/>
-		<circle cx="14" cy="414" r="3.7" fill="#B8B8B3"/>
-		<line x1="11.77" y1="412.44" x2="16.23" y2="415.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
-		<line x1="15.56" y1="411.77" x2="12.44" y2="416.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
-		<circle cx="406" cy="414" r="4.4" fill="#6E6E6A"/>
-		<circle cx="406" cy="414" r="3.7" fill="#B8B8B3"/>
-		<line x1="403.77" y1="412.44" x2="408.23" y2="415.56" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
-		<line x1="407.56" y1="411.77" x2="404.44" y2="416.23" stroke="#6E6E6A" stroke-width="1.14" stroke-linecap="round"/>
+		<rect x="0" y="0" width="585" height="417" rx="26" fill="#CFCFCA"/>
+		<rect x="3" y="3" width="579" height="409" rx="24" fill="#ECECE8"/>
+		<rect x="12" y="8" width="561" height="6" rx="3" fill="#F6F6F3"/>
+		<rect x="14" y="396" width="557" height="10" rx="5" fill="#CFCFCA"/>
+		<circle cx="22" cy="22" r="5" fill="#6F6F6A"/>
+		<circle cx="22" cy="22" r="4.2" fill="#B4B4AE"/>
+		<line x1="19.46" y1="20.22" x2="24.54" y2="23.78" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<line x1="23.78" y1="19.46" x2="20.22" y2="24.54" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<circle cx="563" cy="22" r="5" fill="#6F6F6A"/>
+		<circle cx="563" cy="22" r="4.2" fill="#B4B4AE"/>
+		<line x1="560.46" y1="20.22" x2="565.54" y2="23.78" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<line x1="564.78" y1="19.46" x2="561.22" y2="24.54" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<circle cx="22" cy="395" r="5" fill="#6F6F6A"/>
+		<circle cx="22" cy="395" r="4.2" fill="#B4B4AE"/>
+		<line x1="19.46" y1="393.22" x2="24.54" y2="396.78" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<line x1="23.78" y1="392.46" x2="20.22" y2="397.54" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<circle cx="563" cy="395" r="5" fill="#6F6F6A"/>
+		<circle cx="563" cy="395" r="4.2" fill="#B4B4AE"/>
+		<line x1="560.46" y1="393.22" x2="565.54" y2="396.78" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<line x1="564.78" y1="392.46" x2="561.22" y2="397.54" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<circle cx="292" cy="18" r="5" fill="#6F6F6A"/>
+		<circle cx="292" cy="18" r="4.2" fill="#B4B4AE"/>
+		<line x1="289.46" y1="16.22" x2="294.54" y2="19.78" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<line x1="293.78" y1="15.46" x2="290.22" y2="20.54" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<circle cx="292" cy="399" r="5" fill="#6F6F6A"/>
+		<circle cx="292" cy="399" r="4.2" fill="#B4B4AE"/>
+		<line x1="289.46" y1="397.22" x2="294.54" y2="400.78" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
+		<line x1="293.78" y1="396.46" x2="290.22" y2="401.54" stroke="#6F6F6A" stroke-width="1.3" stroke-linecap="round"/>
 	</g>
-	<g id="fan">
-		<circle cx="210" cy="230" r="151.2" fill="#6D6F72"/>
-		<circle cx="210" cy="230" r="142.8" fill="#3E4043"/>
-		<path d="M210 230L343.09 248.7Q339.06 266.7 327.03 276.69Z" fill="#7F8285"/>
-		<path d="M210 230L306.68 323.36Q295.96 333.96 277.23 336.56Z" fill="#7F8285"/>
-		<path d="M210 230L233.34 362.36Q221.55 363.04 201.76 355.73Z" fill="#7F8285"/>
-		<path d="M210 230L151.08 350.8Q144.26 342.84 129.43 326.87Z" fill="#7F8285"/>
-		<path d="M210 230L91.33 293.1Q93.6 281.06 87.88 261.01Z" fill="#7F8285"/>
-		<path d="M210 230L76.91 211.3Q88.94 201.3 92.97 183.31Z" fill="#7F8285"/>
-		<path d="M210 230L113.32 136.64Q132.04 134.04 142.77 123.44Z" fill="#7F8285"/>
-		<path d="M210 230L186.66 97.64Q206.45 104.96 218.24 104.27Z" fill="#7F8285"/>
-		<path d="M210 230L268.92 109.2Q283.74 125.16 290.57 133.13Z" fill="#7F8285"/>
-		<path d="M210 230L328.67 166.9Q334.4 186.94 332.12 198.99Z" fill="#7F8285"/>
-		<circle cx="210" cy="230" r="25.2" fill="#26272A"/>
-		<circle cx="210" cy="230" r="12.6" fill="#55575B"/>
+	<g id="frame">
+		<rect x="34" y="30" width="517" height="357" rx="18" fill="#8B8D8E"/>
+		<rect x="38" y="34" width="509" height="349" rx="16" fill="#ADAFB0"/>
 	</g>
 	<g id="dome">
-		<path d="M29.4 101.2Q29.4 9.2 210 9.2Q390.6 9.2 390.6 101.2L403.2 368Q403.2 414 352.8 414H67.2Q16.8 414 16.8 368Z" fill="url(#roof-vent-fan-g1)" opacity="0.58"/>
-		<path d="M63 55.2Q126 23 210 23L184.8 69Q109.2 73.6 50.4 119.6Z" fill="#FFFFFF" opacity="0.22"/>
-		<path d="M29.4 101.2Q29.4 9.2 210 9.2Q390.6 9.2 390.6 101.2L403.2 368Q403.2 414 352.8 414H67.2Q16.8 414 16.8 368Z" fill="none" stroke="#2C2E30" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+		<path d="M46 62Q46 42 66 42H500Q528 42 538 66L541 340Q540 375 508 375H66Q46 375 46 355Z" fill="url(#roof-vent-fan-dome)"/>
+	</g>
+	<g id="fan">
+		<circle cx="270" cy="208" r="156" fill="#3B3E42"/>
+		<circle cx="270" cy="208" r="150" fill="#1B1C1E"/>
+		<path d="M303.81 204.45L411.81 200.57L405.8 249.52L303.26 215.07Z" fill="#4C4F53"/>
+		<line x1="303.81" y1="204.45" x2="411.81" y2="200.57" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M301.06 221.83L396.52 272.47L366.84 311.85L295.27 230.75Z" fill="#4C4F53"/>
+		<line x1="301.06" y1="221.83" x2="396.52" y2="272.47" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M289.98 235.51L347.34 327.09L301.94 346.36L280.51 240.34Z" fill="#4C4F53"/>
+		<line x1="289.98" y1="235.51" x2="347.34" y2="327.09" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M273.55 241.81L277.43 349.81L228.48 343.8L262.93 241.26Z" fill="#4C4F53"/>
+		<line x1="273.55" y1="241.81" x2="277.43" y2="349.81" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M256.17 239.06L205.53 334.52L166.15 304.84L247.25 233.27Z" fill="#4C4F53"/>
+		<line x1="256.17" y1="239.06" x2="205.53" y2="334.52" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M242.49 227.98L150.91 285.34L131.64 239.94L237.66 218.51Z" fill="#4C4F53"/>
+		<line x1="242.49" y1="227.98" x2="150.91" y2="285.34" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M236.19 211.55L128.19 215.43L134.2 166.48L236.74 200.93Z" fill="#4C4F53"/>
+		<line x1="236.19" y1="211.55" x2="128.19" y2="215.43" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M238.94 194.17L143.48 143.53L173.16 104.15L244.73 185.25Z" fill="#4C4F53"/>
+		<line x1="238.94" y1="194.17" x2="143.48" y2="143.53" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M250.02 180.49L192.66 88.91L238.06 69.64L259.49 175.66Z" fill="#4C4F53"/>
+		<line x1="250.02" y1="180.49" x2="192.66" y2="88.91" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M266.45 174.19L262.57 66.19L311.52 72.2L277.07 174.74Z" fill="#4C4F53"/>
+		<line x1="266.45" y1="174.19" x2="262.57" y2="66.19" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M283.83 176.94L334.47 81.48L373.85 111.16L292.75 182.73Z" fill="#4C4F53"/>
+		<line x1="283.83" y1="176.94" x2="334.47" y2="81.48" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<path d="M297.51 188.02L389.09 130.66L408.36 176.06L302.34 197.49Z" fill="#4C4F53"/>
+		<line x1="297.51" y1="188.02" x2="389.09" y2="130.66" stroke="#6E7276" stroke-width="2" stroke-linecap="round"/>
+		<circle cx="270" cy="208" r="36" fill="#2C2E31"/>
+		<circle cx="270" cy="208" r="24" fill="#5A5D61"/>
+		<circle cx="270" cy="208" r="8" fill="#8B8D8E"/>
+	</g>
+	<g id="glass">
+		<path d="M46 62Q46 42 66 42H500Q528 42 538 66L541 340Q540 375 508 375H66Q46 375 46 355Z" fill="#55595E" opacity="0.5"/>
+		<path d="M66 54H498Q520 54 528 72L529 88H62Q54 88 54 74Q54 54 66 54Z" fill="#70757A" opacity="0.45"/>
+		<path d="M450 42L528 66 541 340 508 375H470Q490 200 450 42Z" fill="#16181A" opacity="0.5"/>
+		<rect x="64" y="100" width="400" height="10" rx="5" fill="#D8DBDD" opacity="0.28"/>
+		<rect x="64" y="122" width="280" height="7" rx="3.5" fill="#D8DBDD" opacity="0.22"/>
+		<rect x="64" y="306" width="380" height="12" rx="6" fill="#101214" opacity="0.55"/>
+		<rect x="64" y="330" width="380" height="12" rx="6" fill="#101214" opacity="0.55"/>
 	</g>
 	<g id="detail">
-		<rect x="84" y="395.6" width="252" height="1.6" rx="0.8" fill="#2C2E30" opacity="0.5"/>
-		<rect x="84" y="381.8" width="252" height="1.6" rx="0.8" fill="#2C2E30" opacity="0.5"/>
-		<rect x="159.6" y="418.6" width="100.8" height="8.28" rx="2" fill="#7A7A76"/>
+		<rect x="64" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="116" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="168" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="220" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="272" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="324" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="376" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="428" y="356" width="34" height="7" rx="3.5" fill="#16181A"/>
+		<rect x="486" y="104" width="30" height="192" rx="8" fill="#1A1C1F" opacity="0.75"/>
+		<rect x="492" y="112" width="18" height="176" rx="5" fill="#44474B" opacity="0.75"/>
+		<rect x="50" y="150" width="10" height="110" rx="5" fill="#16181A" opacity="0.65"/>
 	</g>
 </svg>

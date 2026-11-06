@@ -11,7 +11,23 @@
 		}
 	],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 348,
+			"unit": "mm",
+			"source": "LT-150"
+		},
+		"height": {
+			"value": 261,
+			"unit": "mm",
+			"source": "LT-150"
+		},
+		"depth": {
+			"value": 170,
+			"unit": "mm",
+			"source": "LT-150"
+		}
+	},
 	"art": "art/liontron-lx-150.svg",
 	"image": null,
 	"referenceImage": null,

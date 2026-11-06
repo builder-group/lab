@@ -15,7 +15,23 @@
 		}
 	],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 202,
+			"unit": "mm",
+			"source": "SF-2H"
+		},
+		"height": {
+			"value": 125,
+			"unit": "mm",
+			"source": "SF-2H"
+		},
+		"depth": {
+			"value": 111,
+			"unit": "mm",
+			"source": "SF-2H"
+		}
+	},
 	"art": "art/diaphragm-pump-seaflo.svg",
 	"image": null,
 	"referenceImage": null,

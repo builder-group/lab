@@ -6,7 +6,23 @@
 	"category": "fridge",
 	"links": [],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 497,
+			"unit": "mm",
+			"source": "KISS-43"
+		},
+		"height": {
+			"value": 340,
+			"unit": "mm",
+			"source": "KISS-43"
+		},
+		"depth": {
+			"value": 463,
+			"unit": "mm",
+			"source": "KISS-43"
+		}
+	},
 	"art": "art/compressor-top-loader.svg",
 	"image": null,
 	"referenceImage": null,
@@ -15,8 +31,8 @@
 			"id": "pos",
 			"name": "+",
 			"kind": "dc-power",
-			"x": 262,
-			"y": 412,
+			"x": 484,
+			"y": 150,
 			"facts": {
 				"polarity": {
 					"value": "positive",
@@ -40,8 +56,8 @@
 			"id": "neg",
 			"name": "-",
 			"kind": "dc-power",
-			"x": 282,
-			"y": 412,
+			"x": 484,
+			"y": 175,
 			"facts": {
 				"polarity": {
 					"value": "negative",
@@ -116,6 +132,14 @@
 			"access": "private",
 			"reading": "second-hand",
 			"kind": "derived"
+		},
+		"KISS-43": {
+			"title": "KB 43 IPENTt technical data, KISSMANN Kühlgeräte München: \"Abmessungen cm. / Chest size cm. 34 x 49,7 x 46,3\"",
+			"link": "http://www.kissmann.net/kuehlbox/kb43ipentt.htm",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }
