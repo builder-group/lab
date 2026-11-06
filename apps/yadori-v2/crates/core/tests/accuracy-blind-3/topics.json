@@ -201,12 +201,12 @@
  },
  "accumulator-side": {
   "what": "An accumulator on the suction side",
-  "ruleIds": [],
+  "ruleIds": ["water-eu.wat-m-22"],
   "note": "No rule title speaks of which side of the pump an accumulator sits. wat-m-18 is about pre-charge. Unmapped, so missed."
  },
  "frost-drain-outside": {
   "what": "A safety drain not led outside",
-  "ruleIds": [],
+  "ruleIds": ["water-eu.wat-m-23"],
   "note": "No rule title speaks of where a safety drain leads. water-eu.not-covered-routing lists routing, and that is disclosure, not a check. Unmapped, so missed."
  },
  "gas-regulator": {
