@@ -312,6 +312,35 @@
 					"source": "V-MP-DS"
 				}
 			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "chassis-earth",
+			"x": 158.38,
+			"y": 356.82000000000005,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MPC-pe"
+				},
+				"positionBasis": {
+					"value": "Beside the battery terminals; this terminal is not dimensioned",
+					"unit": null,
+					"source": "V-MPC-pe"
+				},
+				"connection": {
+					"value": "AC connector, earth terminal",
+					"unit": null,
+					"source": "V-MPC-pe"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-MPC-pe"
+				}
+			}
 		}
 	],
 	"behaviours": [
@@ -464,6 +493,14 @@
 		},
 		"V-MPC-fuse": {
 			"title": "MultiPlus Compact manual: \"Safety fuse inside the MultiPlus Compact can be damaged\"; \"The internal DC fuse is defective\"",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MPC-pe": {
+			"title": "MultiPlus Compact manual: AC input terminals \"From left to right: “L1” (phase), earth, and “N” (neutral).\"",
 			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
 			"date": null,
 			"access": "public",

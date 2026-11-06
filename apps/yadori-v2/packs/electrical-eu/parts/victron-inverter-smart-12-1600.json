@@ -181,6 +181,35 @@
 					"source": "V-SMT-DS"
 				}
 			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "chassis-earth",
+			"x": 103.30799999999999,
+			"y": 455.9788,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-SMT-pe"
+				},
+				"positionBasis": {
+					"value": "Beside the battery terminals; this terminal is not dimensioned",
+					"unit": null,
+					"source": "V-SMT-pe"
+				},
+				"connection": {
+					"value": "Earth lug on the chassis",
+					"unit": null,
+					"source": "V-SMT-pe"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-SMT-pe"
+				}
+			}
 		}
 	],
 	"behaviours": [
@@ -333,6 +362,14 @@
 		"V-SMT-eff": {
 			"title": "Inverter Smart 1600VA-5000VA datasheet: \"Max. efficiency 12/ 24 /48 V 92 / 94 / 94 %\"",
 			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Inverter-Smart-1600VA-5000VA-EN-.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-SMT-pe": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, section 3.2.3: \"The earth conductor from the earth lug on the chassis to ground\"; \"The chassis must be grounded\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
 			"date": null,
 			"access": "public",
 			"reading": "read",

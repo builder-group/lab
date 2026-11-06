@@ -336,6 +336,11 @@
 					"value": 4.5,
 					"unit": "bar",
 					"source": "TR-CAT-CD"
+				},
+				"hasRelief": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CAT-CD-rel"
 				}
 			}
 		},
@@ -374,6 +379,14 @@
 		},
 		"TR-CAT-CD-A": {
 			"title": "Truma Dealer Catalog 2025, technical data Combi D 4 / D 6: \"Heater + water container 0.4 – 8.1 A\" at 12 V, the upper value used",
+			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-CAT-CD-rel": {
+			"title": "Truma Dealer Catalog 2025: Combi D comes with \"Control panel, FrostControl, diesel pump\"; FrostControl: \"If there is a risk of frost or overpressure, the currentless drain valve opens automatically\"",
 			"link": "https://portal.truma.com/wp-content/uploads/2025/02/truma-retail-dealercatalogue-35300400-0125-int.pdf",
 			"date": null,
 			"access": "public",

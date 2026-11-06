@@ -382,6 +382,11 @@
 					"value": true,
 					"unit": null,
 					"source": "TR-BG10-dv"
+				},
+				"hasRelief": {
+					"value": true,
+					"unit": null,
+					"source": "TR-BOILER-rel"
 				}
 			}
 		},
@@ -460,6 +465,14 @@
 		},
 		"TR-BOILER-P": {
 			"title": "Truma Boiler Gas / Electric product page: \"Pump pressure max. 2.8 bar\"; \"System pressure max. 4.5 bar\"; \"Temperature limit 70 °C\"",
+			"link": "https://www.truma.com/products/water-systems/boiler/",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"TR-BOILER-rel": {
+			"title": "Truma Boiler Gas / Electric product page: \"Safety ensured with electronic control components and overpressure valve\"",
 			"link": "https://www.truma.com/products/water-systems/boiler/",
 			"date": null,
 			"access": "public",
