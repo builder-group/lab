@@ -244,11 +244,13 @@ export function boxOfFrame(frame: TCore.Frame): TBox {
 	return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
-/** A note's rough size, in millimetres, as it stays one size on screen */
+/** A note's rough size, in millimetres. It wraps at 320 px, and is that many millimetres until zooming in past true size. */
 export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
-	const longest = Math.max(...note.text.split('\n').map((line) => line.length), 4);
-	const lines = note.text.split('\n').length;
-	return { x: note.x, y: note.y, width: (longest * 6.6 + 12) / scene.zoom, height: (lines * 16 + 8) / scene.zoom };
+	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * 6.6);
+	const width = Math.min(Math.max(...lineWidths), 320);
+	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / 320), 0);
+	const scale = 1 / Math.max(scene.zoom, 1);
+	return { x: note.x, y: note.y, width: (width + 12) * scale, height: (lines * 16 + 8) * scale };
 }
 
 export function boxOfItem(scene: TScene, ref: TItemRef): TBox | null {

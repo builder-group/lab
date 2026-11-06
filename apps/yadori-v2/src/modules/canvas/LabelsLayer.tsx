@@ -6,6 +6,7 @@ import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
 import { boxesTouch, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
+import { shapeScale } from './geometry';
 import { formatMetres } from './rolls';
 import { nearestOnRoute, routeLength } from './routes';
 import { pinMarks, pinThings, pointAlong, type TPinMark, type TPinThing } from './pins';
@@ -50,20 +51,20 @@ export const LabelsLayer: React.FC = () => {
 	);
 };
 
-function useLabel(key: string, x: number, y: number, worldWidth: number | null, minPixels: number): (element: HTMLElement | null) => void {
+function useLabel(key: string, x: number, y: number, worldWidth: number | null, minPixels: number, isShrinking = false): (element: HTMLElement | null) => void {
 	const cx = useCanvasCx();
 	const entryRef = React.useRef<TLabelEntry | null>(null);
 	const elementRef = React.useRef<HTMLElement | null>(null);
 
 	React.useLayoutEffect(() => {
 		if (elementRef.current != null) {
-			entryRef.current = { element: elementRef.current, x, y, worldWidth, minPixels };
+			entryRef.current = { element: elementRef.current, x, y, worldWidth, minPixels, isShrinking };
 			cx.dom.registerLabel(key, entryRef.current);
 		}
 		return () => {
 			cx.dom.registerLabel(key, null);
 		};
-	}, [cx, key, x, y, worldWidth, minPixels]);
+	}, [cx, key, x, y, worldWidth, minPixels, isShrinking]);
 
 	return React.useCallback((element: HTMLElement | null) => {
 		elementRef.current = element;
@@ -131,12 +132,13 @@ const NoteLabel = React.memo<{ id: string; note: TCore.Note }>((props) => {
 	const { id, note } = props;
 	const cx = useCanvasCx();
 	const editing = useFeatureState(cx.$editing);
-	const ref = useLabel(`note:${id}`, note.x, note.y, null, 0);
 	const isEditing = editing?.kind === 'note' && editing.id === id;
+	// A note is 13 px text at true size and shrinks with the canvas below it, so many notes never bury a zoomed-out project. Editing keeps it readable.
+	const ref = useLabel(`note:${id}`, note.x, note.y, null, 0, !isEditing);
 
 	return (
 		<div
-			className="text-ui text-ink absolute top-0 left-0 px-1.5 py-1"
+			className="text-ui text-ink absolute top-0 left-0 origin-top-left px-1.5 py-1"
 			ref={ref}
 		>
 			{isEditing ? <InlineEditor className="w-56" initial={note.text} isMultiline testId="note-input" /> : <div className="w-max max-w-80 whitespace-pre-wrap">{note.text}</div>}

@@ -144,7 +144,7 @@ test.describe('the real app with the real packs', () => {
 	test('should load the whole catalog', async ({ page }) => {
 		await start(page);
 		const counts = await page.evaluate(() => window.__yadori.catalog().map((pack) => pack.parts.length));
-		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(163);
+		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(164);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'MPPT' })).toBeVisible();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'DC-DC charger' })).toBeVisible();

@@ -179,9 +179,9 @@ A part's look comes from what is known. It must be obvious at a glance that a da
 | Image, no size | A photo inside a dashed box with "size unknown" | Not real |
 | Neither | The name inside a dashed box with "size unknown" | Not real |
 
-A dashed box is 120 by 120 px, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
+A dashed box is 120 by 120 px at true size, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
 
-- It keeps one size at every zoom, while real parts shrink and grow around it.
+- Zoomed in past true size it keeps 120 px, while real parts grow around it. Zoomed out it takes 120 mm and shrinks with them, so a project with many of them still fits on screen.
 - It has no size badge and shows no measurement when selected.
 - Any length that touches it is not verified.
 - In the parts table it is a small dashed thumbnail.
@@ -237,6 +237,7 @@ Yadori's own keys:
 - Parts snap to alignment guides, to equal spacing with the space marked, and otherwise to a 10 mm grid. Ports also line up with the far ends of their wires. Cmd held while dragging frees it to 1 mm, and Shift keeps it to one axis. Modifiers act at once, also in the middle of a drag.
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
 - Real size is the design, so a tiny part stays tiny, and stays easy to find and press. Under 16 px on screen it takes a press as if it were 16 px, ahead of the wires that end on it, and gets a hairline ring of one size around its drawing, down to 12% zoom. Selection and hover mark that same box. Its name shows above it when there's room, as on a map: not over a part or another name, and not repeating within 260 px, from 30% zoom. The tip names it on hover.
+- A note is the exception. It's 13 px text at true size and shrinks with the canvas below it, hiding below 15 %, so many notes never bury a zoomed-out project.
 - A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
 
 ### Connections

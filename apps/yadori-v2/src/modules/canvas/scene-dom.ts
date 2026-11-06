@@ -15,7 +15,12 @@ export interface TLabelEntry {
 	/** The width of the thing it names, in millimetres. Below `minPixels` on screen the label hides. */
 	worldWidth: number | null;
 	minPixels: number;
+	/** Shrinks with the canvas when zoomed out, like a note, instead of keeping one size */
+	isShrinking?: boolean;
 }
+
+/** Below this zoom a shrinking label is too small to read, so it hides */
+const SHRINKING_LABEL_MIN_ZOOM = 0.15;
 
 /**
  * The elements a camera change and a drag touch directly, so they never render React. Panning only moves three
@@ -58,11 +63,11 @@ export class SceneDom {
 	}
 
 	private placeLabel(entry: TLabelEntry, zoom: number): void {
-		const { element, x, y, worldWidth, minPixels } = entry;
-		const isHidden = worldWidth != null && worldWidth * zoom < minPixels;
+		const { element, x, y, worldWidth, minPixels, isShrinking = false } = entry;
+		const isHidden = (worldWidth != null && worldWidth * zoom < minPixels) || (isShrinking && zoom < SHRINKING_LABEL_MIN_ZOOM);
 		element.style.display = isHidden ? 'none' : '';
 		if (!isHidden) {
-			element.style.transform = `translate(${x * zoom}px, ${y * zoom}px)`;
+			element.style.transform = `translate(${x * zoom}px, ${y * zoom}px)${isShrinking && zoom < 1 ? ` scale(${zoom})` : ''}`;
 		}
 		if (worldWidth != null && !isHidden) {
 			element.style.maxWidth = `${Math.max(worldWidth * zoom, 72)}px`;

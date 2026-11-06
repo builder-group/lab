@@ -22,7 +22,7 @@ import {
 	type TClip,
 	type TSplice
 } from './edits';
-import { partShape } from './geometry';
+import { partShape, shapeScale } from './geometry';
 import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
 import { rollsOf, type TRoll } from './rolls';
 import { fitRoute, routeBox, routePath } from './routes';
@@ -1046,7 +1046,7 @@ export class CanvasCx {
 		const rect = stage.getBoundingClientRect();
 		const world = screenToWorld(this.$camera.value, { x: drag.x - rect.left, y: drag.y - rect.top });
 		const shape = partShape(drag.definition);
-		const scale = shape.isTrueScale ? 1 : 1 / scene.zoom;
+		const scale = shapeScale(shape, scene.zoom);
 		const width = shape.width * scale;
 		const height = shape.height * scale;
 		const x = Math.round((world.x - width / 2) / GRID) * GRID;

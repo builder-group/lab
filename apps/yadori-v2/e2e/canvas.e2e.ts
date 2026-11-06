@@ -589,7 +589,7 @@ test.describe('camera', () => {
 		expect((await canvasState(page)).camera.zoom).toBeGreaterThan(1.5);
 	});
 
-	test('should keep labels one size and show an unknown size at one size on screen', async ({ page }) => {
+	test('should keep labels one size, and keep an unknown size at 120 px zoomed in and 120 mm zoomed out', async ({ page }) => {
 		const canvas = await open(page, [...SYSTEM, { id: 'box', part: 'mystery', x: 100, y: 40 }]);
 		await canvas.screen(0, 0);
 		const label = page.getByTestId('labels').getByText('Battery');
@@ -608,7 +608,37 @@ test.describe('camera', () => {
 		await page.waitForTimeout(250);
 		await page.screenshot({ path: `${SHOTS}/zoomed-out.png` });
 		const small = await page.locator('[data-placement=box] rect').first().boundingBox();
-		expect(Math.abs((small?.width ?? 0) - 120)).toBeLessThan(2);
+		expect(Math.abs((small?.width ?? 0) - 120 * 0.2)).toBeLessThan(2);
+	});
+
+	test('should shrink a note with the canvas, and draw a joint between parts drawn apart', async ({ page }) => {
+		await open(page, [...SYSTEM]);
+		const document = await page.evaluate(() => window.__yadori.document());
+		const canvasId = document.canvases[0]?.id as string;
+		await page.evaluate((id) => window.__yadori.run('note.add', { id: 'note', canvasId: id, x: 40, y: 400, text: 'A note' }), canvasId);
+		const note = page.getByTestId('labels').getByText('A note');
+		const setZoom = (zoom: number): Promise<void> =>
+			page.evaluate((value) => {
+				(window as unknown as { __yadoriCanvas: { setCamera: (c: unknown) => void } }).__yadoriCanvas.setCamera({ x: 60, y: 60, zoom: value });
+			}, zoom);
+		await setZoom(1);
+		await page.waitForTimeout(250);
+		const atTrueSize = (await note.boundingBox())?.height ?? 0;
+		await setZoom(0.5);
+		await page.waitForTimeout(250);
+		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.5, 1);
+		await setZoom(0.1);
+		await page.waitForTimeout(250);
+		await expect(note).toBeHidden();
+
+		const [a, b] = Object.values(document.placements).slice(0, 2).map((placement) => placement);
+		const ids = Object.keys(document.placements);
+		const portOf = (index: number): string => {
+			const placement = index === 0 ? a : b;
+			return document.parts[placement?.partId as string]?.definition.ports?.[0]?.id as string;
+		};
+		await page.evaluate(({ left, right, leftPort, rightPort }) => window.__yadori.run('joint.add', { id: 'apart', a: { placementId: left, portId: leftPort }, b: { placementId: right, portId: rightPort } }), { left: ids[0] as string, right: ids[1] as string, leftPort: portOf(0), rightPort: portOf(1) });
+		await expect(page.locator('.canvas-joint-line')).toHaveCount(1);
 	});
 });
 
