@@ -11,7 +11,23 @@
 		}
 	],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 48.26,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"height": {
+			"value": 73.66,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		},
+		"depth": {
+			"value": 42.67,
+			"unit": "mm",
+			"source": "EA-CB185-E"
+		}
+	},
 	"art": "art/eaton-cb185-100.svg",
 	"image": null,
 	"referenceImage": null,
@@ -113,6 +129,12 @@
 			"access": "public",
 			"reading": "second-hand",
 			"kind": "maker"
+		},
+		"EA-CB185-E": {
+			"title": "CB185-100 product page, specifications, read through a search result, Eaton. One case across the CB185 series.",
+			"link": "https://www.eaton.com/us/en-us/skuPage.CB185-100.html",
+			"date": "2026-11-05",
+			"access": "public"
 		}
 	}
 }

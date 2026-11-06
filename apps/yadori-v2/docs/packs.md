@@ -100,6 +100,8 @@ Spell units as the core does: `mm`, `m`, `mm2`, `A`, `V`, `W`, `Ah`, `L`, `L/min
 
 An SVG in `art/`, simplified and flat, that makes the product recognisable and doesn't imitate a photo. Its view box is in millimetres, starts at `0 0`, and matches the body when the size is known; otherwise validation answers `art-view-box-mismatch`. It holds no port positions and no logos. It can't hold scripts, event handlers, or links and references that leave the drawing. `yadori pack validate` also holds it to the art guide in [design-language.md](design-language.md): allowed elements only, no text, no named logos, and shapes inside the view box and filling it.
 
+A size comes from a maker's sheet or product page, or a seller's listing when the maker publishes none, and the source says which. A part of unknown brand in a format makers share, such as a MEGA fuse, takes the format's size from one maker's sheet, and its source says so. Where sizes differ by maker, as with a tap or a breaker of unknown brand, the size stays unknown and the drawing sits in its dashed box.
+
 ## Tables
 
 ```json

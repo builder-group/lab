@@ -15,8 +15,8 @@
 			"id": "line",
 			"name": "LINE",
 			"kind": "dc-power",
-			"x": 15.6,
-			"y": 8,
+			"x": 10.95,
+			"y": 75.6,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -35,8 +35,8 @@
 			"id": "load",
 			"name": "LOAD",
 			"kind": "dc-power",
-			"x": 44.4,
-			"y": 8,
+			"x": 48.05,
+			"y": 75.6,
 			"facts": {
 				"positionApproximate": {
 					"value": true,

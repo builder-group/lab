@@ -6,7 +6,19 @@
 	"category": "fuse",
 	"links": [],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 81,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"height": {
+			"value": 22.2,
+			"unit": "mm",
+			"source": "EA-ANL"
+		},
+		"depth": null
+	},
 	"art": "art/anl-fuse.svg",
 	"image": null,
 	"referenceImage": null,
@@ -81,12 +93,18 @@
 	"priceHistory": [],
 	"sources": {
 		"generic": {
-			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies to the part, so it states nothing else but the size of the format, from the source named on the size.",
 			"link": null,
 			"date": null,
 			"access": "public",
 			"reading": null,
 			"kind": "derived"
+		},
+		"EA-ANL": {
+			"title": "Bussmann ANL series data sheet, third-party copy, Eaton Bussmann, hosted by chipdip.ru. Another maker's ANL fuse lands on the same 61 mm hole centres.",
+			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
+			"date": "2026-11-05",
+			"access": "public"
 		}
 	}
 }

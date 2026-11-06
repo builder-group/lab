@@ -6,7 +6,23 @@
 	"category": "breaker",
 	"links": [],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 59,
+			"unit": "mm",
+			"source": "C187-size"
+		},
+		"height": {
+			"value": 87.3,
+			"unit": "mm",
+			"source": "C187-size"
+		},
+		"depth": {
+			"value": 43.8,
+			"unit": "mm",
+			"source": "C187-size"
+		}
+	},
 	"art": "art/surface-breaker.svg",
 	"image": null,
 	"referenceImage": null,
@@ -15,18 +31,18 @@
 			"id": "line",
 			"name": "LINE",
 			"kind": "dc-power",
-			"x": 15.6,
-			"y": 8,
+			"x": 10.95,
+			"y": 75.6,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
-					"source": "BS-7144"
+					"source": "C187-size"
 				},
 				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"value": "Studs 37.1 mm apart at the foot, on the sheet; height read from its drawing",
 					"unit": null,
-					"source": "BS-7144"
+					"source": "C187-size"
 				},
 				"connection": {
 					"value": "5/16 in-18 stud, 8.47 Nm second-hand",
@@ -39,18 +55,18 @@
 			"id": "load",
 			"name": "LOAD",
 			"kind": "dc-power",
-			"x": 44.4,
-			"y": 8,
+			"x": 48.05,
+			"y": 75.6,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
-					"source": "BS-7144"
+					"source": "C187-size"
 				},
 				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"value": "Studs 37.1 mm apart at the foot, on the sheet; height read from its drawing",
 					"unit": null,
-					"source": "BS-7144"
+					"source": "C187-size"
 				},
 				"connection": {
 					"value": "5/16 in-18 stud, 8.47 Nm second-hand",
@@ -120,6 +136,14 @@
 			"date": null,
 			"access": "public",
 			"reading": "second-hand",
+			"kind": "maker"
+		},
+		"C187-size": {
+			"title": "Series 187 dimensions, surface mount, Cooper Bussmann sheet, third-party copy: 87.3 tall, 59.0 wide, 43.8 deep, studs 37.1 apart, ears 41.3 apart. Blue Sea's own drawing page refuses automated reads",
+			"link": "https://plaisance-pratique.com/IMG/pdf/BUS_Tns_Series_187_MRCB.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
 			"kind": "maker"
 		}
 	}

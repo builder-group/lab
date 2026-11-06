@@ -1,30 +1,48 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180">
-	<defs>
-		<linearGradient id="shower-tray-g1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DADAD4"/><stop offset="1" stop-color="#EFEFEA"/></linearGradient>
-	</defs>
 	<g id="body">
-		<rect x="0" y="0" width="180" height="180" rx="3" fill="#BDBDB6"/>
-		<rect x="1.5" y="1.5" width="177" height="177" rx="2" fill="#F1F1ED"/>
-		<rect x="9" y="9" width="162" height="162" rx="1" fill="#CFCFC8"/>
-		<rect x="11" y="11" width="158" height="158" fill="url(#shower-tray-g1)"/>
+		<rect x="0" y="0" width="180" height="180" rx="3" fill="#B4B6B6"/>
+		<rect x="1.2" y="1.2" width="177.6" height="177.6" rx="2.4" fill="#E2E3E1"/>
 	</g>
-	<g id="channels">
-		<path d="M11 11 169 169M169 11 11 169" fill="none" stroke="#C3C3BB" stroke-width="1.6"/>
-		<path d="M12 13 168 169M168 13 12 169" fill="none" stroke="#FAFAF6" stroke-width="0.8"/>
+	<g id="channel">
+		<rect x="84" y="0" width="12" height="180" fill="#3A3A38"/>
+		<rect x="0" y="84" width="180" height="12" fill="#3A3A38"/>
+		<rect x="86" y="2" width="1.6" height="176" fill="#62625E"/>
+		<rect x="2" y="86" width="176" height="1.6" fill="#62625E"/>
 	</g>
-	<g id="drains">
-		<circle cx="90" cy="41.4" r="5.4" fill="#8F8F88"/>
-		<circle cx="90" cy="41.4" r="3.6" fill="#232322"/>
-		<circle cx="90" cy="138.6" r="5.4" fill="#8F8F88"/>
-		<circle cx="90" cy="138.6" r="3.6" fill="#232322"/>
-		<circle cx="41.4" cy="90" r="5.4" fill="#8F8F88"/>
-		<circle cx="41.4" cy="90" r="3.6" fill="#232322"/>
-		<circle cx="138.6" cy="90" r="5.4" fill="#8F8F88"/>
-		<circle cx="138.6" cy="90" r="3.6" fill="#232322"/>
+	<g id="panels">
+		<rect x="6" y="6" width="76" height="76" rx="1.5" fill="#AEB0B0"/>
+		<rect x="7" y="7" width="74" height="74" rx="1" fill="#F5F5F3"/>
+		<rect x="11" y="11" width="66" height="66" rx="1" fill="#D3D4D3"/>
+		<rect x="11.8" y="11.8" width="64.4" height="64.4" fill="#EDEDEB"/>
+		<rect x="13" y="13" width="62" height="1" fill="#FFFFFF"/>
+		<circle cx="62" cy="62" r="4.4" fill="#9B9D9D"/>
+		<circle cx="62" cy="62" r="3.3" fill="#2F2F2D"/>
+		<rect x="98" y="6" width="76" height="76" rx="1.5" fill="#AEB0B0"/>
+		<rect x="99" y="7" width="74" height="74" rx="1" fill="#F5F5F3"/>
+		<rect x="103" y="11" width="66" height="66" rx="1" fill="#D3D4D3"/>
+		<rect x="103.8" y="11.8" width="64.4" height="64.4" fill="#EDEDEB"/>
+		<rect x="105" y="13" width="62" height="1" fill="#FFFFFF"/>
+		<circle cx="118" cy="62" r="4.4" fill="#9B9D9D"/>
+		<circle cx="118" cy="62" r="3.3" fill="#2F2F2D"/>
+		<rect x="6" y="98" width="76" height="76" rx="1.5" fill="#AEB0B0"/>
+		<rect x="7" y="99" width="74" height="74" rx="1" fill="#F5F5F3"/>
+		<rect x="11" y="103" width="66" height="66" rx="1" fill="#D3D4D3"/>
+		<rect x="11.8" y="103.8" width="64.4" height="64.4" fill="#EDEDEB"/>
+		<rect x="13" y="105" width="62" height="1" fill="#FFFFFF"/>
+		<circle cx="62" cy="118" r="4.4" fill="#9B9D9D"/>
+		<circle cx="62" cy="118" r="3.3" fill="#2F2F2D"/>
+		<rect x="98" y="98" width="76" height="76" rx="1.5" fill="#AEB0B0"/>
+		<rect x="99" y="99" width="74" height="74" rx="1" fill="#F5F5F3"/>
+		<rect x="103" y="103" width="66" height="66" rx="1" fill="#D3D4D3"/>
+		<rect x="103.8" y="103.8" width="64.4" height="64.4" fill="#EDEDEB"/>
+		<rect x="105" y="105" width="62" height="1" fill="#FFFFFF"/>
+		<circle cx="118" cy="118" r="4.4" fill="#9B9D9D"/>
+		<circle cx="118" cy="118" r="3.3" fill="#2F2F2D"/>
 	</g>
 	<g id="detail">
-		<rect x="12" y="12" width="156" height="1.2" fill="#FFFFFF" opacity="0.7"/>
-		<rect x="12" y="12" width="1.2" height="156" fill="#FFFFFF" opacity="0.7"/>
-		<rect x="14" y="166" width="152" height="1" fill="#ACACA5" opacity="0.8"/>
+		<circle cx="3" cy="3" r="1" fill="#8F8F89"/>
+		<circle cx="177" cy="3" r="1" fill="#8F8F89"/>
+		<circle cx="3" cy="177" r="1" fill="#8F8F89"/>
+		<circle cx="177" cy="177" r="1" fill="#8F8F89"/>
 	</g>
 </svg>

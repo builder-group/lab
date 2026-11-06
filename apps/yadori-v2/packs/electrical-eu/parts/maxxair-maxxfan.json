@@ -6,7 +6,23 @@
 	"category": "fan",
 	"links": [],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 585,
+			"unit": "mm",
+			"source": "MX-S"
+		},
+		"height": {
+			"value": 417,
+			"unit": "mm",
+			"source": "MX-S"
+		},
+		"depth": {
+			"value": 127,
+			"unit": "mm",
+			"source": "MX-S"
+		}
+	},
 	"art": "art/roof-vent-fan.svg",
 	"image": null,
 	"referenceImage": null,
@@ -15,8 +31,8 @@
 			"id": "pos",
 			"name": "+",
 			"kind": "dc-power",
-			"x": 200,
-			"y": 440,
+			"x": 280,
+			"y": 405,
 			"facts": {
 				"polarity": {
 					"value": "positive",
@@ -40,8 +56,8 @@
 			"id": "neg",
 			"name": "-",
 			"kind": "dc-power",
-			"x": 220,
-			"y": 440,
+			"x": 305,
+			"y": 405,
 			"facts": {
 				"polarity": {
 					"value": "negative",
@@ -116,6 +132,13 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"MX-S": {
+			"title": "Maxxfan Deluxe data sheet, distributor copy, Swisclima: \"DIMENSIONS 585 x 417 x 127/237 mm\", 30 cm fan, roof opening 40 x 40 cm, closed and open height. An Australian brochure gives 589 x 421 x 128 for the 14 inch model",
+			"link": "https://swisclima.ch/files/produit/pdf/Maxxfan_deluxe_EN.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read"
 		}
 	}
 }

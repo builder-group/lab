@@ -6,8 +6,24 @@
 	"category": "switch",
 	"links": [],
 	"unit": "piece",
-	"body": null,
-	"art": "art/battery-switch-275.svg",
+	"body": {
+		"width": {
+			"value": 71.44,
+			"unit": "mm",
+			"source": "BS-6006"
+		},
+		"height": {
+			"value": 71.44,
+			"unit": "mm",
+			"source": "BS-6006"
+		},
+		"depth": {
+			"value": 77.79,
+			"unit": "mm",
+			"source": "BS-6006"
+		}
+	},
+	"art": "art/master-switch-red.svg",
 	"image": null,
 	"referenceImage": null,
 	"ports": [
@@ -15,8 +31,8 @@
 			"id": "a",
 			"name": "A",
 			"kind": "dc-power",
-			"x": 3,
-			"y": 34.75,
+			"x": 7,
+			"y": 35.72,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -35,8 +51,8 @@
 			"id": "b",
 			"name": "B",
 			"kind": "dc-power",
-			"x": 66.5,
-			"y": 34.75,
+			"x": 64.44,
+			"y": 35.72,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -78,6 +94,13 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"BS-6006": {
+			"title": "Blue Sea Systems m-Series 6006 ON/OFF, 300 A, seller's listing read through a search tool, West Marine: 2 13/16 in L x 2 13/16 in W x 3 1/16 in H. The red switch the owner's card appears to show (second-hand)",
+			"link": "https://www.westmarine.com/blue-sea-systems-m-series-mini-single-circuit-on-off-battery-switch-with-removable-knob-7808835.html",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "second-hand"
 		}
 	}
 }

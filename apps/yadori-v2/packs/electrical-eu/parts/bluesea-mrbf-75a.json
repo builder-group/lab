@@ -6,7 +6,23 @@
 	"category": "fuse",
 	"links": [],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 23,
+			"unit": "mm",
+			"source": "MRBF-size"
+		},
+		"height": {
+			"value": 27.8,
+			"unit": "mm",
+			"source": "MRBF-size"
+		},
+		"depth": {
+			"value": 16.8,
+			"unit": "mm",
+			"source": "MRBF-depth"
+		}
+	},
 	"art": "art/mrbf-fuse.svg",
 	"image": null,
 	"referenceImage": null,
@@ -15,18 +31,18 @@
 			"id": "a",
 			"name": "A",
 			"kind": "dc-power",
-			"x": 20,
-			"y": 13,
+			"x": 11.5,
+			"y": 7.5,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
-					"source": "layout"
+					"source": "MRBF-size"
 				},
 				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"value": "One tin ring above the fuse and one below it, on one stud hole. Marked apart so both can be reached.",
 					"unit": null,
-					"source": "layout"
+					"source": "MRBF-size"
 				},
 				"connection": null
 			}
@@ -35,18 +51,18 @@
 			"id": "b",
 			"name": "B",
 			"kind": "dc-power",
-			"x": 20,
-			"y": 27,
+			"x": 11.5,
+			"y": 20.3,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
-					"source": "layout"
+					"source": "MRBF-size"
 				},
 				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"value": "One tin ring above the fuse and one below it, on one stud hole. Marked apart so both can be reached.",
 					"unit": null,
-					"source": "layout"
+					"source": "MRBF-size"
 				},
 				"connection": null
 			}
@@ -97,6 +113,21 @@
 			"access": "public",
 			"reading": null,
 			"kind": "derived"
+		},
+		"MRBF-size": {
+			"title": "MRBF dimensions, Cooper Bussmann catalogue pp. 78-79, third-party copy hosted by a distributor: 27.8 by 23.0 reference. The fuse format is ISO 8820-6, so another maker's is the same shape, and Blue Sea's own page refuses automated reads.",
+			"link": "https://cdn.shopify.com/s/files/1/0004/9682/8482/files/3fed15fe-fd4c-4e5e-b84d-77e97ccba30e.pdf?v=1736415885",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"MRBF-depth": {
+			"title": "Battery fuse, marine rated 58 V, Eaton Bussmann, distributor data sheet 3000, Prolec: side view 16.8 high, stud hole 8.2",
+			"link": "https://www.swe-check.com.au/catalog/3000.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read"
 		}
 	}
 }

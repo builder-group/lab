@@ -6,7 +6,23 @@
 	"category": "fuse-holder",
 	"links": [],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 61.9,
+			"unit": "mm",
+			"source": "CF-BAR"
+		},
+		"height": {
+			"value": 20,
+			"unit": "mm",
+			"source": "CF-BAR"
+		},
+		"depth": {
+			"value": 46.5,
+			"unit": "mm",
+			"source": "CF-BAR"
+		}
+	},
 	"art": "art/mrbf-terminal.svg",
 	"image": null,
 	"referenceImage": null,
@@ -15,18 +31,18 @@
 			"id": "battery",
 			"name": "Battery stud",
 			"kind": "dc-power",
-			"x": 10.08,
-			"y": 22.32,
+			"x": 8,
+			"y": 10,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
-					"source": "owner"
+					"source": "CF-BAR"
 				},
 				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"value": "Mounting hole and studs read from the sheet's drawing",
 					"unit": null,
-					"source": "owner"
+					"source": "CF-BAR"
 				},
 				"connection": null
 			}
@@ -35,18 +51,18 @@
 			"id": "load",
 			"name": "Load stud",
 			"kind": "dc-power",
-			"x": 28.0,
-			"y": 22.32,
+			"x": 46.4,
+			"y": 10,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
 					"unit": null,
-					"source": "owner"
+					"source": "CF-BAR"
 				},
 				"positionBasis": {
-					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"value": "Mounting hole and studs read from the sheet's drawing",
 					"unit": null,
-					"source": "owner"
+					"source": "CF-BAR"
 				},
 				"connection": null
 			}
@@ -79,6 +95,14 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"CF-BAR": {
+			"title": "CF Bar dimensions, Cooper Bussmann catalogue p. 79, third-party copy hosted by a distributor: 61.9 long, 20 wide, stud height 46.5 with an M8 stud, stud 15.5 from the end. The type the owner's card shows.",
+			"link": "https://cdn.shopify.com/s/files/1/0004/9682/8482/files/3fed15fe-fd4c-4e5e-b84d-77e97ccba30e.pdf?v=1736415885",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

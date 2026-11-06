@@ -15,8 +15,8 @@
 			"id": "fill",
 			"name": "Filler",
 			"kind": "water",
-			"x": 38,
-			"y": 47,
+			"x": 36,
+			"y": 53,
 			"facts": {
 				"positionApproximate": {
 					"value": true,

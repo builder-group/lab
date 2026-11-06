@@ -73,8 +73,8 @@
 			"id": "spout",
 			"name": "Spout",
 			"kind": "water",
-			"x": 114,
-			"y": 68,
+			"x": 115,
+			"y": 50,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
