@@ -342,6 +342,28 @@ fn downstream_protection(model: &Model, design: &DesignCurrents, graph: &Graph, 
 }
 
 /// The fuses or breakers nearest a node along the wiring, whichever way current would flow. Stops at each one it meets.
+/// Fuses straight along a return cable from either end, with nothing branching off before them
+fn series_fuses_on_return(model: &Model, design: &DesignCurrents, graph: &Graph, wire: usize, position: usize) -> Vec<usize> {
+    let ends = [model.wires[wire].a, model.wires[wire].b];
+    if !ends.iter().any(|&port| model.ports[port].polarity.is_some_and(Polarity::is_return)) {
+        return Vec::new();
+    }
+    let branch = &design.network.branches[position];
+    let mut found = Vec::new();
+    for node in [branch.a, branch.b] {
+        let onward: Vec<usize> = graph.adjacency[node].iter().copied().filter(|&other| other != position).collect();
+        if let [next] = onward.as_slice() {
+            if let Element::Bridge(bridge) = design.network.branches[*next].element {
+                let device = model.bridges[bridge].device;
+                if model.devices[device].kind.is_protective() {
+                    found.push(device);
+                }
+            }
+        }
+    }
+    return found;
+}
+
 fn nearest_protection(model: &Model, design: &DesignCurrents, graph: &Graph, start: usize) -> Vec<usize> {
     let mut found = BTreeSet::new();
     let mut pending = vec![start];
@@ -765,6 +787,12 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         // A way in that crosses no fuse means nothing protects this cable, whatever the other ways cross, as with a fuse bridged by a cable
         if is_unprotected {
             protection.clear();
+        }
+        // A return with a fuse in series has that fuse on all it carries, whatever feeds the other pole
+        let series = series_fuses_on_return(model, &design, &graph, hot_wire, position);
+        if !series.is_empty() {
+            protection = series;
+            is_unprotected = false;
         }
         // A link inside a bank has its fuse further along the same string
         let is_bank_internal = [model.wires[hot_wire].a, model.wires[hot_wire].b].iter().all(|&port| model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Battery));

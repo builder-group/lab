@@ -96,6 +96,7 @@ Victron's Orion manual asks for fine strands, at most 0.4 mm, class 5 or higher,
 
 ## Where sources differ
 
+- **Protected laying.** Lapp's H07V-K sheet limits laying it unprotected on or under plaster and in openable trunking to signal and control circuits, as it has no outer sheath. The sheet is about buildings and doesn't mention vehicles, and the standards' clauses on this weren't read. It also allows direct laying as a bonding conductor. So the app asks once whether cables are protected along their way, by a sheath, conduit or closed locker, and only says more where you say they aren't. How a cable is laid for heat doesn't answer this.
 - **H07V-K.** The harmonised limit is 70 °C. Lapp's sheet gives 80 °C for fixed cable without vibration. The app uses 70 °C, because a van vibrates.
 - **FLRY voltage.** The app warns at 48 V and uses the strictest printed value until you confirm your cable's sheet.
 - **Welding cable.** For 35 mm² at full duty, Lapp lists 216 A at 30 °C, Eland 225 A at 25 °C and Top Cable 245 A at 25 °C.

@@ -271,6 +271,7 @@ fn all_unverified_answer(case: &Case, rule_ids: &[String]) -> Value {
     return json!({ "findings": findings, "suggestions": [], "notCovered": [], "flows": { "runs": [], "ports": [], "devices": [], "networks": [] } });
 }
 
+#[derive(Clone)]
 struct Scored {
     case: Case,
     outcomes: Vec<Outcome>,
@@ -890,6 +891,58 @@ fn questions_of(analysis: &Value) -> BTreeSet<String> {
     return questions;
 }
 
+/// One correction the second reader rejected. A finding it covers counts as a false alarm again, unless it now says what the
+/// reader found missing. `corrections.json` stays as it was committed.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct SecondRead {
+    case: String,
+    rule: String,
+    #[serde(default)]
+    runs: Vec<String>,
+    #[serde(default)]
+    unless_says: Option<String>,
+    why: String,
+}
+
+/// The corrected scoring, with the corrections the second reader rejected taken back
+fn second_read_scored(cases: &[Case], corrected: &[Scored], analyses: &BTreeMap<String, Value>) -> Vec<Scored> {
+    let rejected: Vec<SecondRead> = read_json(&blind_dir().join("second-read.json"));
+    let mut scored: Vec<Scored> = corrected.to_vec();
+    // As the rest of the scoring does, and with the same limit: a `with` system isn't held to what its twin also says
+    let shared = pair_shared(cases, analyses);
+    for system in &mut scored {
+        for entry in rejected.iter().filter(|entry| entry.case == "*" || entry.case == system.case.id) {
+            let findings: Vec<&Value> = analyses[&system.case.id]["findings"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|finding| text(finding, "ruleId") == entry.rule && rank(&text(finding, "severity")) >= 2)
+                .filter(|finding| entry.runs.is_empty() || names_any(finding, &entry.runs))
+                .filter(|finding| entry.unless_says.as_ref().is_none_or(|words| !text(finding, "summary").contains(words.as_str())))
+                .filter(|finding| !shared.get(&system.case.id).is_some_and(|set| set.contains(&identity(finding))))
+                .collect();
+            if let Some(finding) = findings.first() {
+                let key = format!("{}/second-read:{}", system.case.id, entry.rule);
+                if !system.outcomes.iter().any(|outcome| outcome.key == key) {
+                    system.outcomes.push(Outcome {
+                        case_id: system.case.id.clone(),
+                        group: system.case.group.clone(),
+                        key,
+                        expected: format!("nothing from {}", entry.rule),
+                        actual: describe(finding),
+                        why: entry.why.clone(),
+                        source: "blind-two-second-read.md".to_string(),
+                        failure: Some(Failure::FalseAlarm),
+                        is_unexpected: true,
+                    });
+                }
+            }
+        }
+    }
+    return scored;
+}
+
 /// The same scoring on the fixed checks. It isn't blind: the fixes were made reading `first-run.md`.
 #[test]
 #[ignore = "runs the checks and writes after-fixes.md"]
@@ -902,16 +955,19 @@ fn write_after_fixes() {
     }
     let first = score(&cases, &topics, &analyses);
     let corrected = score(&fixed_cases, &fixed_topics, &analyses);
+    let second = second_read_scored(&fixed_cases, &corrected, &analyses);
 
     let mut out = String::new();
-    let _ = writeln!(out, "# After the fixes\n\nNot blind: the checks were fixed after reading `first-run.md`, so this measures the fixes, not the checks' standing. Written by the runner. `As committed` judges with the expected answers as first committed. `Corrected` takes out the entries in `corrections.json`. No expected answer was edited.");
+    let _ = writeln!(out, "# After the fixes\n\nNot blind: the checks were fixed after reading `first-run.md`, so this measures the fixes, not the checks' standing. Written by the runner. `As committed` judges with the expected answers as first committed. `Corrected` takes out the entries in `corrections.json`. `Second reader` is that with the 94 keys the second reader rejected taken back, from `second-read.json`, and the 10 fuse margin keys it downgraded left in. Replayed on the first run the same filter gives the reader's own 21. No expected answer was edited.\n\nThese numbers carry the test's own limits, which the second reader names and which aren't fixed here: 16 of the author's 25 `with` passes skip findings shared with their twin, `tolerate` ignores the subject, 14 or more systems labelled clean were tolerated instead of redrawn, and 40 systems rest on one part.");
     let mut columns = vec![
         ("As committed, all".to_string(), tally(&first, &analyses, None)),
         ("Corrected, all".to_string(), tally(&corrected, &analyses, None)),
+        ("Second reader, all".to_string(), tally(&second, &analyses, None)),
     ];
     for group in GROUPS {
         columns.push((format!("As committed, {group}"), tally(&first, &analyses, Some(group))));
         columns.push((format!("Corrected, {group}"), tally(&corrected, &analyses, Some(group))));
+        columns.push((format!("Second reader, {group}"), tally(&second, &analyses, Some(group))));
     }
     tally_table(&mut out, "Both columns", &columns);
 
@@ -935,7 +991,7 @@ fn write_after_fixes() {
     render_differential(&mut out, &differential(&cases, &topics, &analyses));
     let _ = writeln!(out, "\n## Differential, corrected");
     render_differential(&mut out, &differential(&fixed_cases, &fixed_topics, &analyses));
-    let _ = writeln!(out, "\n## What still fails, corrected");
-    render_failures(&mut out, &corrected);
+    let _ = writeln!(out, "\n## What still fails, second reader");
+    render_failures(&mut out, &second);
     fs::write(blind_dir().join("after-fixes.md"), out).unwrap();
 }

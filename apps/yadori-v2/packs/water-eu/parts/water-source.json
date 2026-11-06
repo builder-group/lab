@@ -3,7 +3,13 @@
 	"behaviours": [
 		{
 			"type": "mains-inlet",
-			"facts": {}
+			"facts": {
+				"isSupplyUnstated": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
+				}
+			}
 		}
 	],
 	"body": null,

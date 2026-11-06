@@ -2,8 +2,10 @@
 //! from. To add a check type, implement `CheckType` and list it in your module's `check_types`; nothing else changes.
 
 use super::{electrical, fluid, structure, AnalysisContext, Finding, Flows, Severity, Suggestion, Working};
+use crate::fact::FactValue;
 use crate::ids::RuleId;
 use crate::pack::Rule;
+use std::collections::BTreeSet;
 
 pub trait AnalysisModule: Sync {
     /// The name a pack's domain uses in `analysis`
@@ -79,6 +81,36 @@ pub(super) fn run_rules(cx: &AnalysisContext, output: &mut ModuleOutput) {
             )),
         }
     }
+}
+
+/// Rules of one family describe one problem, so one thing they can't answer is said by the highest ranked and not again by
+/// the rest. Answering it brings all of them back with their own answers.
+pub(super) fn say_unverified_once_per_family(cx: &AnalysisContext, findings: &mut Vec<Finding>) {
+    let member = |id: &RuleId| -> Option<(&str, f64)> {
+        let rule = cx.catalog.rules().find(|rule| &rule.id == id)?;
+        let family = rule.params.get("family")?.as_text()?;
+        return Some((family, rule.params.get("rank").and_then(FactValue::as_number).unwrap_or(0.0)));
+    };
+    let mut ranked: Vec<(usize, f64)> = findings.iter().enumerate().filter(|(_, finding)| finding.severity == Severity::NotVerified).filter_map(|(index, finding)| Some((index, member(&finding.rule_id)?.1))).collect();
+    ranked.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let mut said: BTreeSet<(String, String, String)> = BTreeSet::new();
+    let mut repeats: BTreeSet<usize> = BTreeSet::new();
+    for (index, _) in ranked {
+        let finding = &findings[index];
+        let Some((family, _)) = member(&finding.rule_id) else {
+            continue;
+        };
+        let keys: Vec<(String, String, String)> = finding.missing.iter().flat_map(|missing| missing.run_ids.iter().map(|id| id.to_string()).chain(missing.placement_ids.iter().map(|id| id.to_string())).map(|subject| (family.to_string(), missing.reason.clone(), subject)).collect::<Vec<_>>()).collect();
+        if !keys.is_empty() && keys.iter().all(|key| said.contains(key)) {
+            repeats.insert(index);
+        }
+        said.extend(keys);
+    }
+    let mut position = 0;
+    findings.retain(|_| {
+        position += 1;
+        return !repeats.contains(&(position - 1));
+    });
 }
 
 /// A finding from the core itself rather than a pack rule, so it has no source

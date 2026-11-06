@@ -16,7 +16,7 @@
 	},
 	"wording": {
 		"title": "A battery has no main fuse",
-		"explanation": "{device}'s positive is shared out to {count} fuses with no fuse before them, so the cable up to there is protected by nothing.",
+		"explanation": "{device}'s positive reaches a shared point with no fuse before it, so the cable up to there is protected by nothing.",
 		"notVerified": "Not verified for {count}: {reason}."
 	}
 }

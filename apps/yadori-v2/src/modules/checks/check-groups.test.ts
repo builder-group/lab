@@ -95,7 +95,7 @@ describe('groupInstances', () => {
 });
 
 describe('gatherQuestions', () => {
-	const missing = (reason: string, ask: string | null, runIds: string[]): TFindingView['missing'][number] => ({ reason, ask, runIds, placementIds: [] });
+	const missing = (reason: string, ask: string | null, runIds: string[]): TFindingView['missing'][number] => ({ reason, question: reason, ask, runIds, placementIds: [] });
 
 	it('should say what stops many checks once, with the most useful answer first', () => {
 		const laid = missing("how it's laid isn't known", 'condition:installation', ['a', 'b']);

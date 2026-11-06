@@ -303,7 +303,8 @@ fn gas_parts_answer_not_verified_with_one_notice() {
     assert_eq!(notices.len(), 1);
     assert_eq!(notices[0].severity, Severity::NotVerified);
     assert!(notices[0].summary.contains("Gas"), "{}", notices[0].summary);
-    assert!(analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "core.domain-not-analysed" && finding.severity == Severity::NotVerified));
+    // The notice says it, so it isn't said again as a domain nothing analyses
+    assert!(!analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "core.domain-not-analysed"));
     assert!(analysis.not_covered.iter().any(|line| line.standard.contains("G 607")));
 }
 

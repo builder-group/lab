@@ -140,10 +140,11 @@
 				},
 				{
 					"id": "isSheathed",
-					"name": "Sheathed",
+					"name": "Protected along its way",
 					"unit": null,
 					"assumed": null,
-					"input": "flag"
+					"input": "flag",
+					"isProjectWide": true
 				},
 				{
 					"id": "isExterior",
@@ -301,10 +302,11 @@
 				},
 				{
 					"id": "isSheathed",
-					"name": "Sheathed",
+					"name": "Protected along its way",
 					"unit": null,
 					"assumed": null,
-					"input": "flag"
+					"input": "flag",
+					"isProjectWide": true
 				},
 				{
 					"id": "isExterior",
@@ -325,7 +327,8 @@
 		{
 			"id": "communication",
 			"name": "Communication",
-			"analysis": null
+			"analysis": null,
+			"isDataOnly": true
 		}
 	],
 	"kinds": [

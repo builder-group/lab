@@ -84,6 +84,10 @@ Baseline after merging the newer analysis: 175 of 216 systems fully correct, 318
 
 A value that reaches a check through the family table is now an assumption, naming whose sheet it comes from, so a failure resting on it alone answers not verified. `fuse-midi` in `library.json` states `k2: 1.5` itself, the Littelfuse figure `A-K2-PUB` already cites, so that case still asks about a part stating its overload point. No case changed.
 
+## Protected laying is stated, and no longer read from how a cable is laid thermally
+
+`installation` is a thermal group, so it can't say whether a run is protected, and the Lapp sentence is about protection. `A-C2-SURF` and `A-C2-ENC` keep their expected answers. Their systems now state what the check reads: `isSheathed: false` on the one clipped to a surface outside conduit and `isSheathed: true` on the one in conduit, as their titles and notes describe. Stated by neither, the check answers not verified, once.
+
 ## Kept failing, on purpose
 
 `ignored.json` is empty now. What the app doesn't look at is in the report's last section, listed as not covered: a base vehicle, where a battery sits, parking tilt, pump curves and target flow have no place in the format yet.

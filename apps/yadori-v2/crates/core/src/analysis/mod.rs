@@ -87,6 +87,8 @@ pub struct Finding {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Missing {
     pub reason: String,
+    /// What one answer settles, in a sentence. Reasons that the same look at a sheet answers share it, so a person is asked once.
+    pub question: String,
     /// `length`, `material`, or `condition:<id>` for a condition a pack's domain describes. Null when only the part's
     /// own data can answer it.
     pub ask: Option<String>,
@@ -415,6 +417,7 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     let budget = budget::work_out(project, &materials);
 
     let mut findings = output.findings;
+    modules::say_unverified_once_per_family(&cx, &mut findings);
     electrical::mark_consequences(&cx, &mut findings);
     for finding in &mut findings {
         finding.is_dismissed = project.dismissed.contains(&finding.instance_key);

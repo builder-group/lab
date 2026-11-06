@@ -724,7 +724,7 @@ impl Output<'_> {
         let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working);
         finding.run_ids = runs.into_iter().collect();
         finding.placement_ids = placements.into_iter().collect();
-        finding.missing = missing.into_iter().map(|(reason, (run_ids, placement_ids))| Missing { reason, ask: None, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() }).collect();
+        finding.missing = missing.into_iter().map(|(reason, (run_ids, placement_ids))| Missing { question: question_of(&reason), reason, ask: None, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() }).collect();
         findings.push(finding);
     }
 }
@@ -1199,6 +1199,32 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
 }
 
 /// A mains inlet: everything downstream of it must cross `valveTypes` before it reaches a boiler or outlet
+/// What one answer settles. Everything one sheet answers is one question, and a reason nothing else shares is its own.
+fn question_of(reason: &str) -> String {
+    let question = if reason.contains("hose") {
+        "what a hose is isn't fully stated"
+    } else if reason.contains("boiler") {
+        "what a boiler's maker asks for isn't stated"
+    } else if reason.contains("pump") && !reason.contains("inlet's pressure") || reason.contains("pre-charge") {
+        "what a pump's maker asks for isn't stated"
+    } else if reason.contains("port") || reason.contains("push-fit") || reason.contains("drain flows") {
+        "how a part's water ports are made and how high they sit isn't stated"
+    } else if reason.contains("tank") {
+        "what a tank has isn't fully stated"
+    } else if reason.contains("pressure") || reason.contains("water source") {
+        "what pressure reaches the parts, and what they take, isn't stated"
+    } else if reason.contains("valve") || reason.contains("tap") {
+        "what a valve or tap is isn't stated"
+    } else {
+        reason
+    };
+    return question.to_string();
+}
+
+fn is_named_valve_of(device: &Device, kinds: &[&str]) -> bool {
+    return device.kind == Kind::Valve && device.text("valveType").is_some_and(|valve| kinds.contains(&valve));
+}
+
 fn mains_needs(rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     let kinds: Vec<&str> = rule.params.get("valveTypes").and_then(FactValue::as_list).map(|items| items.iter().filter_map(FactValue::as_text).collect()).unwrap_or_default();
@@ -1212,9 +1238,18 @@ fn mains_needs(rule: &Rule, state: &State, output: &mut Output) {
     };
     for device in model.devices.iter().filter(|device| device.kind == Kind::MainsInlet) {
         let starts = device.delivery_ports(model);
+        // Water from somewhere nobody says isn't taken for the mains, so what it reaches stays open
+        if device.flag("isSupplyUnstated") == Some(true) {
+            let (reached, _) = reach_from_ports(model, &starts, |crossed| crossed.kind == Kind::Trap || is_named_valve_of(crossed, &kinds));
+            if devices_on(model, &reached).into_iter().any(|index| is_target(model.devices[index].kind)) {
+                output.missing_placement("what a water source is and what pressure it gives isn't stated", device.placement_id);
+            }
+            continue;
+        }
         let is_named_valve = |crossed: &Device| crossed.kind == Kind::Valve && crossed.text("valveType").is_some_and(|valve| kinds.contains(&valve));
         // A tank open to the air is the break a mains feed needs. One nobody says is open can't be counted on, nor against.
-        let (nodes, _) = reach_from_ports(model, &starts, |crossed| is_named_valve(crossed) || crossed.is_unknown_valve() || crossed.is_open_to_air(model) != Some(false));
+        // Water doesn't come up a drain through its trap
+        let (nodes, _) = reach_from_ports(model, &starts, |crossed| crossed.kind == Kind::Trap || is_named_valve(crossed) || crossed.is_unknown_valve() || crossed.is_open_to_air(model) != Some(false));
         let exposed = devices_on(model, &nodes).into_iter().find(|&index| is_target(model.devices[index].kind));
         if let Some(index) = exposed {
             let target = &model.devices[index];
@@ -1226,7 +1261,7 @@ fn mains_needs(rule: &Rule, state: &State, output: &mut Output) {
             output.device(device, "", &[("device", device.name().to_string()), ("target", target.name().to_string())], working);
             continue;
         }
-        let (past_unknown, _) = reach_from_ports(model, &starts, |crossed| is_named_valve(crossed) || crossed.is_open_to_air(model) == Some(true));
+        let (past_unknown, _) = reach_from_ports(model, &starts, |crossed| crossed.kind == Kind::Trap || is_named_valve(crossed) || crossed.is_open_to_air(model) == Some(true));
         if devices_on(model, &past_unknown).into_iter().any(|index| is_target(model.devices[index].kind)) {
             output.missing_placement("whether a tank or valve on the way stops this isn't known", device.placement_id);
         }

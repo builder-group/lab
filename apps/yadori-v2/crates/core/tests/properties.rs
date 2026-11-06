@@ -885,7 +885,8 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 16] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 17] = [
+    ("electrical-eu.size-t2-t", "What it can't answer the hard limit's rule says for the family, and no holdout system lies between target and limit"),
     ("electrical-eu.elec-alt-01", "Compares chargers with an alternator's rating, and the holdout's chargers come in under it"),
     ("electrical-eu.elec-earth-02", "Speaks on a bond thinner than the bank's fuse, which no holdout system has"),
     ("electrical-eu.elec-mon-01", "Speaks on a device on a shunt's battery side, which no holdout system has"),
@@ -1164,7 +1165,7 @@ fn a_finding_resting_on_an_assumption_names_it() {
             };
             let after = serde_json::to_value(analyze(&parsed, &setup.packs)).unwrap();
             // A part's power over its lowest voltage takes over from a stated current, and those are facts as well
-            if name == "maxInputCurrent" {
+            if name == "maxInputCurrent" || name == "maxPower" {
                 continue;
             }
             for finding in after["findings"].as_array().unwrap().iter().filter(|finding| finding["severity"] == "error" || finding["severity"] == "warning") {

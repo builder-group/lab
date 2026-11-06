@@ -5836,6 +5836,7 @@
 				"m": 2,
 				"conditions": {
 					"set": "s30",
+					"isSheathed": false,
 					"circuitClass": "general"
 				}
 			}
@@ -5880,6 +5881,7 @@
 					"ambient": 30,
 					"installation": "enclosed",
 					"circuitsInRoute": 1,
+					"isSheathed": true,
 					"circuitClass": "general"
 				}
 			}

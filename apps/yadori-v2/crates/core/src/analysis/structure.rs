@@ -80,7 +80,9 @@ fn check_rule_loaded(cx: &AnalysisContext, output: &mut ModuleOutput) {
 }
 
 fn domains_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
-    let domains: Vec<_> = domains_in_use(cx).into_iter().filter(|domain| domain.analysis.as_deref().and_then(modules::module).is_none()).collect();
+    // A domain a notice speaks for has said it, so it isn't said twice
+    let noticed: BTreeSet<&str> = cx.catalog.rules().filter(|rule| rule.check_type == DOMAIN_NOTICE).flat_map(|rule| text_list(rule, "domains")).collect();
+    let domains: Vec<_> = domains_in_use(cx).into_iter().filter(|domain| domain.analysis.as_deref().and_then(modules::module).is_none() && !domain.is_data_only && !noticed.contains(domain.id.as_str())).collect();
     if domains.is_empty() {
         return;
     }

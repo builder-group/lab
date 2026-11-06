@@ -57,12 +57,15 @@ struct Output<'a> {
 /// How an assumption about a run's conditions starts
 const CONDITION_ASSUMPTIONS: [&str; 3] = ["Installation unknown", "Temperature unknown", "Bundling unknown"];
 const CONDITIONS_REASON: &str = "the conditions it runs in aren't stated";
+/// What a person says once for the project, or per connection
+const PROTECTED_REASON: &str = "whether a cable is protected along its way isn't stated";
 
 impl Output<'_> {
     fn push(&mut self, mut finding: Finding) {
         // Only what it assumed stands between this and an answer, so stating that is what answers it
         if finding.severity == Severity::NotVerified && finding.working.assumptions.iter().any(|assumption| CONDITION_ASSUMPTIONS.iter().any(|start| assumption.starts_with(start))) {
             finding.missing.push(Missing {
+                question: question_of(CONDITIONS_REASON),
                 reason: CONDITIONS_REASON.to_string(),
                 ask: ask_of(CONDITIONS_REASON).map(str::to_string),
                 run_ids: finding.run_ids.clone(),
@@ -141,7 +144,7 @@ impl Output<'_> {
         finding.placement_ids = placements.into_iter().collect();
         finding.missing = missing
             .into_iter()
-            .map(|(reason, (run_ids, placement_ids))| Missing { ask: ask_of(&reason).map(str::to_string), reason, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() })
+            .map(|(reason, (run_ids, placement_ids))| Missing { ask: ask_of(&reason).map(str::to_string), question: question_of(&reason), reason, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() })
             .collect();
         findings.push(finding);
     }
@@ -161,10 +164,42 @@ fn gathered_fix(fixes: Vec<Fix>) -> Option<Fix> {
     return Some(Fix { label: "Use the suggested cables".to_string(), commands });
 }
 
+/// What one answer settles. Everything one sheet answers is one question, and a reason nothing else shares is its own.
+fn question_of(reason: &str) -> String {
+    let question = if matches!(ask_of(reason), Some(ask) if ask.starts_with("condition:") && ask != "condition:fuseDistance") {
+        // One form says all of these for the whole project
+        "the conditions the cables run in aren't stated"
+    } else if ask_of(reason).is_some() {
+        reason
+    } else if reason.contains("hasEmcApproval") {
+        "whether a device carries a vehicle EMC mark isn't stated"
+    } else if reason.starts_with("what a device's maker") {
+        "what the devices' makers ask of their cables isn't stated"
+    } else if reason.starts_with("the battery's short-circuit") {
+        reason
+    } else if reason.contains("battery") || reason.contains("bank") || reason.contains("BMS") {
+        "what a battery's sheet says isn't stated"
+    } else if reason.contains("fuse") || reason.contains("breaker") || reason.contains("far-end fault") {
+        "what a fuse's sheet says isn't stated"
+    } else if reason.contains("cable") {
+        "what a cable is isn't fully stated"
+    } else if reason.contains("panel") && !reason.contains("holds") || reason.contains("controller") || reason.contains("cold correction") {
+        "what a solar panel or its controller gives isn't stated"
+    } else if reason.contains("RCD") || reason.contains("panel holds") || reason.contains("earth") || reason.contains("mains") || reason.contains("inlet") {
+        "what the mains parts are isn't stated"
+    } else if reason.contains("device") || reason.contains("alternator") || reason.contains("voltage") {
+        "what a device draws or runs on isn't stated"
+    } else {
+        reason
+    };
+    return question.to_string();
+}
+
 /// What a person can state to answer a reason a check couldn't run. Other reasons are facts about a part.
 fn ask_of(reason: &str) -> Option<&'static str> {
     return match reason {
-        CONDITIONS_REASON | "how the cable is laid isn't known" | "whether the cable is sheathed isn't known" => Some("condition:installation"),
+        CONDITIONS_REASON | "how the cable is laid isn't known" => Some("condition:installation"),
+        PROTECTED_REASON => Some("condition:isSheathed"),
         "the ambient temperature or the cable's limit isn't known" => Some("condition:ambient"),
         "the distance from the battery to the fuse isn't entered" => Some("condition:fuseDistance"),
         "a length isn't confirmed" | "a length on the way from a string to where its bank is taken off isn't confirmed" => Some("length"),
@@ -778,7 +813,17 @@ fn main_cable_area(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &m
         let ib_bank = bank_flow(state, bank, |design| &design.discharge);
         let unknown_bank = bank_flow(state, bank, |design| &design.unknown);
         let charge_bank = bank_flow(state, bank, |design| &design.charge);
+        // A device's lead behind its own fuse is that device's cable: the bank's own fuses are the first on the way from it
+        let bank_fuses: BTreeSet<usize> = bank_terminals(model, bank).into_iter().flat_map(|(_, hot)| bare_zone(state, hot).fuses.into_keys()).collect();
+        // and there's a cable before it for the bank's current to go through
+        let has_shared_cable = state.circuits.iter().filter(in_bank).any(|circuit| circuit.parallel_strings.is_none() && !circuit.ends_at_device && circuit.class != super::sizing::CircuitClass::Ac && ib_bank.unwrap_or(0.0) > 1e-4 && circuit_flow(state, circuit, |design| &design.discharge) >= ib_bank.unwrap_or(0.0) * 0.999);
         for circuit in state.circuits.iter().filter(in_bank) {
+            // An alternator's lead feeds the bank, and the vehicle's wiring has its own guide
+            let is_alternator_lead = circuit.device.is_some_and(|(device, _)| model.devices[device].kind == DeviceKind::Alternator) || circuit.is_stated_vehicle_side;
+            let has_own_fuse = has_shared_cable && circuit.ends_at_device && circuit.protection.iter().any(|fuse| !bank_fuses.contains(fuse));
+            if is_alternator_lead || has_own_fuse {
+                continue;
+            }
             // It carries everything the bank feeds. A small load elsewhere still means this cable isn't the shared one.
             let carries_all = |bank_amps: Option<f64>, currents: fn(&super::solver::DesignCurrents) -> &Vec<f64>| -> bool {
                 let bank_amps = bank_amps.unwrap_or(0.0);
@@ -1288,7 +1333,7 @@ fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
         let applies = if test == "value" { !has_range && limits.fuse_value.is_some() } else { has_range };
         if !applies {
             // One rule says it: a fused cable to a side of a device that states nothing about its fuse
-            if test == "range" && limits.fuse_value.is_none() && !circuit.protection.is_empty() && circuit.faces_a_battery() {
+            if test == "range" && limits.fuse_value.is_none() && !circuit.protection.is_empty() && circuit.faces_a_battery() && lands_on(&state.model, circuit, device_index) {
                 output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
@@ -1453,17 +1498,15 @@ fn fuse_distance_check(rule: &Rule, _cx: &AnalysisContext, state: &State, output
                     output.missing_on_run("the distance from the battery to the fuse isn't entered", run_id);
                     continue;
                 };
-                let circuit = state.circuits.iter().find(|circuit| circuit.wires.contains(&first));
-                // A stated way of laying it says as much as a stated sheath
-                let stated_sheath = model.wires[first].run.conditions.as_ref().and_then(|facts| crate::fact::flag_of(facts, "isSheathed"));
-                let sheathing = stated_sheath.or(circuit.and_then(|circuit| circuit.input.installation.map(super::sizing::Installation::is_sheathed)));
+                // How it's laid thermally says nothing about a sheath
+                let sheathing = model.wires[first].run.conditions.as_ref().and_then(|facts| crate::fact::flag_of(facts, "isSheathed"));
                 let limit = match sheathing {
                     Some(true) => sheathed_limit.max(battery_limit),
                     Some(false) | None => open_limit,
                 };
                 // With sheathing unknown, a distance only the open limit fails rests on what was assumed
                 if sheathing.is_none() && distance > limit && distance <= sheathed_limit.max(battery_limit) {
-                    output.missing_on_run("whether the cable is sheathed isn't known", run_id);
+                    output.missing_on_run(PROTECTED_REASON, run_id);
                     continue;
                 }
                 if distance > limit {
@@ -1494,7 +1537,9 @@ fn main_fuse(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Out
                 continue;
             }
             for (fuses, wires) in bare_zone(state, hot).branches {
-                if fuses.len() < 2 {
+                // A busbar with no fuse before it is where several fuses go, however many there are yet
+                let reaches_busbar = wires.iter().any(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Busbar)));
+                if fuses.is_empty() || (fuses.len() < 2 && !(reaches_busbar && bank.strings == 1)) {
                     continue;
                 }
                 let names: Vec<&str> = fuses.iter().map(|&fuse| model.devices[fuse].name()).collect();
@@ -1504,7 +1549,7 @@ fn main_fuse(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Out
                     method: "Following the positive from the battery reaches several fuses at a point past the terminal, with none before it.".to_string(),
                     ..Working::default()
                 };
-                let summary = render(&rule.wording.explanation, &[("device", device.name().to_string()), ("count", fuses.len().to_string())]);
+                let summary = render(&rule.wording.explanation, &[("device", device.name().to_string())]);
                 let mut finding = Finding::of_rule(rule, device.placement_id.as_str(), rule.severity, summary, working).on_placement(device.placement_id);
                 finding.run_ids = runs.into_iter().cloned().collect();
                 output.push(finding);
@@ -1973,7 +2018,8 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 if circuit.is_current_from_protection {
                     continue;
                 }
-                let Some(ib) = circuit.ib else {
+                // A fuse runs for hours at the current at the working voltage. The current at shut-off is what a cable is sized for.
+                let Some(ib) = circuit.ivd.or(circuit.ib) else {
                     output.missing_on_run("a device's current isn't known", &circuit.run_id);
                     continue;
                 };
@@ -2003,8 +2049,10 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     (Some(max), Some(value)) => Some(max.min(value)),
                     (cap, value) => cap.or(value),
                 }
+                // A cable carrying one device's current through its fuse, as its return does, has that maker's figure too
+                .or_else(|| state.circuits.iter().filter(|other| other.protection == circuit.protection).find_map(|other| other.input.device.fuse_value.or(other.input.device.fuse_max)))
                 .filter(|cap| rating >= cap - 1e-9 && margin * ib > *cap);
-                let rests_on_assumption = rating >= margin * circuit.ib_kindest.unwrap_or(ib) - 1e-9;
+                let rests_on_assumption = rating >= margin * circuit.ivd_kindest.or(circuit.ib_kindest).unwrap_or(ib) - 1e-9;
                 let working = Working {
                     inputs: vec![WorkingValue::number("fuse", rating, "A"), WorkingValue::number("design current", ib, "A")],
                     method: match makers_cap {
@@ -2057,6 +2105,8 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     continue;
                 }
                 let severity = if fails_best && !circuit.is_stated_vehicle_side { rule.severity } else { Severity::NotVerified };
+                // Where the device's maker gives this fuse with this cable, the two sources differ, and the finding says so
+                let makers_pair = severity != Severity::NotVerified && maker_gives_pair(circuit, rating, area);
                 let mut assumptions = capacity.assumptions;
                 if test == "overload" {
                     assumptions.extend(k2_notes);
@@ -2083,12 +2133,32 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     output.unverified_failure(reason, circuit, run_label(&state.model, circuit), format!("{} A fuse, this cable carries {} A", number(rating), one_decimal(capacity.iz)), working.assumptions);
                     continue;
                 }
-                let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", names.join(", ")), ("rating", number(rating)), ("capacity", one_decimal(capacity.iz)), ("needed", one_decimal(needed)), ("area", number(area))]);
+                let mut summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", names.join(", ")), ("rating", number(rating)), ("capacity", one_decimal(capacity.iz)), ("needed", one_decimal(needed)), ("area", number(area))]);
+                if makers_pair {
+                    summary = format!("{summary} The device's maker gives this fuse with this cable, so the two differ.");
+                }
                 let fix = circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, &state.model, size.0));
                 output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).on_placements(placements.iter().copied()).with_fix(fix));
             }
         }
     }
+}
+
+/// True when the device at this cable's end gives this fuse and at least this cable together, by a stated pair or its fuse
+/// and its cable table
+fn maker_gives_pair(circuit: &Circuit, rating: f64, area: f64) -> bool {
+    let limits = &circuit.input.device;
+    let total = area * f64::from(circuit.parallel);
+    if let Some((fuse, maker_area, parallel)) = limits.maker_pair {
+        if rating <= fuse + 1e-9 && total + 1e-9 >= maker_area * f64::from(parallel) {
+            return true;
+        }
+    }
+    let Some(fuse) = limits.fuse_value.or(limits.fuse_max) else {
+        return false;
+    };
+    let row = circuit.input.length.and_then(|length| limits.cable_table.iter().filter(|row| row.max_length >= length - 1e-9).min_by(|a, b| a.max_length.total_cmp(&b.max_length)));
+    return rating <= fuse + 1e-9 && row.is_some_and(|row| total + 1e-9 >= row.area * f64::from(row.parallel));
 }
 
 /// What `k` rests on when the cable doesn't say
@@ -2235,7 +2305,7 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
         };
         let device = &state.model.devices[device_index];
         if circuit.input.device.cable_table.is_empty() {
-            if circuit.faces_a_battery() {
+            if circuit.faces_a_battery() && lands_on(&state.model, circuit, device_index) {
                 output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
@@ -2256,18 +2326,25 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
         let total = area * f64::from(circuit.parallel);
         if total + 1e-9 < needed_total {
             let working = Working {
-                inputs: vec![WorkingValue::number("length", length, "m"), WorkingValue::number("cable", area, "mm2"), WorkingValue::number("maker's size for this length", row.area, "mm2")],
+                inputs: vec![WorkingValue::number("length", length, "m"), WorkingValue::number("cable", area, "mm2"), WorkingValue::number("cables in parallel", f64::from(circuit.parallel), "x"), WorkingValue::number("maker's size for this length", row.area, "mm2"), WorkingValue::number("maker's cables in parallel", f64::from(row.parallel), "x")],
                 method: "The maker's table gives a size per length. The row at or above this length applies.".to_string(),
                 deciding: Some(WorkingValue::number("maker's size for this length", row.area, "mm2")),
                 formula_id: Some("device-minimum".to_string()),
                 deciding_test: Some(SizingTest::DeviceMinimum.id().to_string()),
                 ..Working::default()
             };
-            let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", device.name().to_string()), ("area", number(area)), ("needed", number(row.area))]);
+            // Parallel cables are compared as they stand, so the figures say what fails
+            let in_parallel = |count: u32, size: f64| if count > 1 { format!("{count} × {}", number(size)) } else { number(size) };
+            let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", device.name().to_string()), ("area", in_parallel(circuit.parallel, area)), ("needed", in_parallel(row.parallel, row.area))]);
             let fix = material_fix(cx, circuit, &state.model, row.area);
             output.push(Finding::of_rule(rule, circuit.run_id.as_str(), rule.severity, summary, working).on_run(&circuit.run_id).on_placement(device.placement_id).with_fix(fix));
         }
     }
+}
+
+/// True when one of this circuit's cables ends on the device, and it isn't only further along the way
+fn lands_on(model: &Model, circuit: &Circuit, device: usize) -> bool {
+    return circuit.wires.iter().any(|&wire| model.devices[device].ports.contains(&model.wires[wire].a) || model.devices[device].ports.contains(&model.wires[wire].b));
 }
 
 /// T6
@@ -2278,7 +2355,7 @@ fn terminal_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
         };
         let device = &state.model.devices[device_index];
         // A terminal only limits the cable landing on it, not the rest of the way to the battery
-        if !circuit.wires.iter().any(|&wire| device.ports.contains(&state.model.wires[wire].a) || device.ports.contains(&state.model.wires[wire].b)) {
+        if !lands_on(&state.model, circuit, device_index) {
             continue;
         }
         let Some(limit) = circuit.input.device.terminal_max else {
@@ -2368,7 +2445,7 @@ fn cable_insulation(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
             continue;
         };
         let Some(required) = circuit.input.device.required_insulation else {
-            if circuit.faces_a_battery() {
+            if circuit.faces_a_battery() && lands_on(&state.model, circuit, device_index) {
                 output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
             }
             continue;
@@ -2397,28 +2474,22 @@ fn cable_installation(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
         return;
     };
     let test = rule.params.get("test").and_then(FactValue::as_text).unwrap_or("cable");
+    if test != "closed-conduit" {
+        protected_laying(rule, data, state, output);
+        return;
+    }
     for circuit in state.circuits.iter().filter(|circuit| circuit.area.is_some()) {
-        let wire = &state.model.wires[circuit.wires[0]];
         let Some(installation) = circuit.input.installation else {
             output.missing_on_run("how the cable is laid isn't known", &circuit.run_id);
             continue;
         };
-        let is_wrong = if test == "closed-conduit" {
+        let is_wrong = {
             let flag = circuit.device.map(|(index, _)| state.model.devices[index].flag("forbidsClosedConduit"));
             if flag == Some(None) && installation.is_sheathed() {
                 output.missing_on_run("what a device's maker asks for here isn't stated", &circuit.run_id);
                 continue;
             }
             flag == Some(Some(true)) && installation.is_sheathed()
-        } else {
-            let facts = wire.material.and_then(|definition| definition.material.as_ref()).map(|material| &material.facts);
-            let cable_type = facts.and_then(|facts| text_of(facts, "cableType"));
-            if cable_type.is_none() {
-                output.missing_on_run("a cable's type isn't known", &circuit.run_id);
-                continue;
-            }
-            let required = cable_type.and_then(|id| data.cable_type(id)).and_then(|cable| cable.required_installation);
-            required.is_some_and(|required| required != installation && !installation.is_sheathed())
         };
         if is_wrong {
             let working = Working {
@@ -2429,6 +2500,47 @@ fn cable_installation(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
             let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit))]);
             output.push(Finding::of_rule(rule, circuit.run_id.as_str(), rule.severity, summary, working).on_run(&circuit.run_id));
         }
+    }
+}
+
+/// A cable type its maker means for protected laying. How it's laid thermally can't say whether a run is protected, so only
+/// a stated `isSheathed` answers. A person says it once, and the maker's point reads once per cable type. A bond to the
+/// chassis or an earth is the use the same maker allows it laid directly.
+fn protected_laying(rule: &Rule, data: &SizingData, state: &State, output: &mut Output) {
+    let model = &state.model;
+    let mut unprotected: BTreeMap<&str, BTreeSet<&RunId>> = BTreeMap::new();
+    for circuit in state.circuits.iter().filter(|circuit| circuit.area.is_some() && !circuit.is_earth_conductor) {
+        let wire = &model.wires[circuit.wires[0]];
+        let lands_on_earth = |port: usize| model.ports[port].polarity == Some(Polarity::Earth) || model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Chassis);
+        if lands_on_earth(wire.a) || lands_on_earth(wire.b) {
+            continue;
+        }
+        let facts = wire.material.and_then(|definition| definition.material.as_ref()).map(|material| &material.facts);
+        let Some(cable_type) = facts.and_then(|facts| text_of(facts, "cableType")) else {
+            output.missing_on_run("a cable's type isn't known", &circuit.run_id);
+            continue;
+        };
+        if data.cable_type(cable_type).is_none_or(|cable| cable.required_installation.is_none()) {
+            continue;
+        }
+        match wire.run.conditions.as_ref().and_then(|facts| crate::fact::flag_of(facts, "isSheathed")) {
+            Some(true) => {}
+            Some(false) => {
+                unprotected.entry(cable_type).or_default().insert(&circuit.run_id);
+            }
+            None => output.missing_on_run(PROTECTED_REASON, &circuit.run_id),
+        }
+    }
+    for (cable_type, runs) in unprotected {
+        let working = Working {
+            inputs: vec![WorkingValue::text("cable type", cable_type), WorkingValue::number("runs stated as unprotected", runs.len() as f64, "x")],
+            method: "What's stated about each run is compared with what the cable type's maker says about protected laying.".to_string(),
+            ..Working::default()
+        };
+        let summary = render(&rule.wording.explanation, &[("cable", cable_type.to_uppercase()), ("count", runs.len().to_string())]);
+        let mut finding = Finding::of_rule(rule, cable_type, rule.severity, summary, working);
+        finding.run_ids = runs.into_iter().cloned().collect();
+        output.push(finding);
     }
 }
 
@@ -2594,7 +2706,10 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                     let device = &model.devices[battery];
                     let name = if limit == "discharge" { "maxDischargeCurrent" } else { "maxChargeCurrent" };
                     let Some(bound) = known::<Amps>(device.facts, name) else {
-                        output.missing_on_placement("a battery's current limit isn't known", device.placement_id);
+                        // A vehicle's own battery has no such figure to look up, and this rule is about the living installation
+                        if !is_vehicle_battery(model, device) {
+                            output.missing_on_placement("a battery's current limit isn't known", device.placement_id);
+                        }
                         continue;
                     };
                     let Some(hot) = terminals(model, battery, None).0 else {
@@ -2611,7 +2726,8 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                             .sum::<f64>()
                             .abs();
                     };
-                    let (flow, kindest) = if limit == "discharge" { (flow_of(&design.discharge), flow_of(&design.discharge_kindest)) } else { (flow_of(&design.charge), flow_of(&design.charge)) };
+                    // A battery's limit is about its working voltage. The current at shut-off is for sizing a cable, and a battery reaches it only as it stops.
+                    let (flow, kindest) = if limit == "discharge" { (flow_of(&design.discharge_vd), flow_of(&design.discharge_vd_kindest)) } else { (flow_of(&design.charge), flow_of(&design.charge)) };
                     if flow > bound {
                         if kindest <= bound {
                             output.missing_on_placement("the current through this battery only passes its limit going by what's assumed about a device", device.placement_id);
@@ -2928,6 +3044,15 @@ fn required_in_path(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
                 });
             };
             let has_target = reaches_target(&reached);
+            // A panel that doesn't say what's in it might hold what's asked for, and can't be taken to
+            let holds_unknown = |candidate: &Device| candidate.flag("hasContentsUnstated") == Some(true);
+            let is_answer_stated = |candidate: &Device| !holds_unknown(candidate) && is_answer(candidate);
+            let past_stated = if kind.is_protective() { reach_all_from(&hot_starts, &|candidate: &Device| candidate.kind.is_protective() && !holds_unknown(candidate)) } else { reach_all_from(&hot_starts, &is_answer_stated) };
+            let short_of_panel = reach_all_from(&hot_starts, &|candidate: &Device| is_answer(candidate) || holds_unknown(candidate));
+            if reaches_target(&past_stated) && !reaches_target(&short_of_panel) {
+                output.missing_on_placement("what a panel holds isn't stated", device.placement_id);
+                continue;
+            }
             if has_target && signal_answers && model.signal_peers.get(device.placement_id).is_some_and(|peers| model.devices.iter().any(|candidate| candidate.kind == kind && peers.contains(candidate.placement_id))) {
                 // Wired to one, so it isn't missing. A drawing has no way to show it switching loads and chargers off.
                 output.missing_on_placement("a BMS is wired to this battery, and whether it controls the loads and chargers can't be seen in the drawing", device.placement_id);

@@ -65,6 +65,9 @@ pub struct Domain {
     /// What a person can state about this domain's connections, so the app can ask in the domain's own words
     #[serde(default)]
     pub conditions: Vec<ConditionDefinition>,
+    /// It carries data and no power or medium, so no check's answer can rest on it. It's left out of what's said to be unanalysed.
+    #[serde(default)]
+    pub is_data_only: bool,
 }
 
 /// One thing a person can state about a connection, read by the domain's analysis as a fact on the run
