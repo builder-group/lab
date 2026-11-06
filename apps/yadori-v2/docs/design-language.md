@@ -392,7 +392,7 @@ No wizard, no tour, no checklist. **A control shows when it can do something now
 | First connection | The material chip and Checks. |
 | A network with a supply | Simulate. |
 
-Everything has its place from the first second: the sidebar and the rail stand where they will stay, the right column's width is held, and controls fade in over `--duration-base` in places kept for them. So nothing shifts when a part lands, and they stay for that project. A project that opens with something in it shows everything at once. Rulers come with the first part, and `Option+R` or Cmd+K hides them.
+Everything has its place from the first second: the sidebar and the rail stand where they will stay, the right column's width is held, and controls fade in over `--duration-base` in places kept for them. So nothing shifts when a part lands, and they stay for that project. A project that opens with something in it shows everything at once, framed whole. Rulers come with the first part, and `Option+R` or Cmd+K hides them.
 
 Information follows the same rule. On the canvas a part says its name, and a price only on hover or selection. A part's panel says what it is and what's wrong with it first, with facts one press away.
 
