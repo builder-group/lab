@@ -394,7 +394,7 @@ function enclosingFrame(scene: TScene, box: TBox, selection: TItemRef[]): string
 export function rotateCommands(scene: TScene, selection: TItemRef[], turns: 1 | 3): TCommandCall[] {
 	const items = selection.flatMap((ref) => {
 		const item = ref.kind === 'placement' ? scene.placementById.get(ref.id) : null;
-		return item != null && item.shape.isTrueScale ? [item] : [];
+		return item != null ? [item] : [];
 	});
 	const center = unionBox(items.map((item) => boxOfPlacement(scene, item)));
 	if (center == null) {

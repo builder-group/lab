@@ -23,10 +23,11 @@ import {
 	type TSplice
 } from './edits';
 import { partShape, shapeScale } from './geometry';
+import { plainLanes } from './lanes';
 import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
 import { rollsOf, type TRoll } from './rolls';
 import { fitRoute, routeBox, routePath } from './routes';
-import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, routeBetweenPorts, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
+import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, hitPort, layOutRuns, routeBetweenPorts, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
 import { SceneDom } from './scene-dom';
 import type { TGapMark, TGuide } from './snap';
 
@@ -45,6 +46,17 @@ export interface TConnectPreview {
 	/** Drawn length in millimetres */
 	drawn: number;
 	cursor: TPoint;
+	/** The port under the pointer, when it's one this connection can't take */
+	refused: TCore.PortRef | null;
+}
+
+/** Why a connection can't be made here, said where the pointer is. `route` is the line being let go of, which fades out. */
+export interface TRefusal {
+	x: number;
+	y: number;
+	text: string;
+	route: TPoint[] | null;
+	color: string | null;
 }
 
 export interface TDropGhost {
@@ -113,6 +125,7 @@ export class CanvasCx {
 	/** A route being reshaped, drawn in place of the selected one */
 	readonly $routeDraft = createState<{ runId: string; route: TPoint[] } | null>(null);
 	readonly $notice = createState<TNotice | null>(null);
+	readonly $refusal = createState<TRefusal | null>(null);
 	readonly $editing = createState<TEditing | null>(null);
 	/** Where the pointer is on the stage, while a roll is in hand */
 	readonly $pointer = createState<TPoint | null>(null);
@@ -129,6 +142,8 @@ export class CanvasCx {
 	readonly $moveOffset = createState<{ dx: number; dy: number } | null>(null);
 	/** A frame being resized, drawn in place of the selected one */
 	readonly $frameResize = createState<{ id: string; box: TBox } | null>(null);
+	/** Counts each time the camera comes to rest, for what's only worked out then */
+	readonly $rested = createState(0);
 	/** The connection just drawn, which settles once */
 	readonly $settledRun = createState<string | null>(null);
 
@@ -141,6 +156,7 @@ export class CanvasCx {
 	private cameras = new Map<string, TCamera>();
 	private canvasId: string | null = null;
 	private runFactsKey = '';
+	private lanesZoom = 0;
 	private settleTimer: number | null = null;
 	private cameraFrame: number | null = null;
 	private clip: TClip | null = null;
@@ -148,6 +164,7 @@ export class CanvasCx {
 	private nudgeTimer: number | null = null;
 	private edgePanFrame: number | null = null;
 	private noticeTimer: number | null = null;
+	private refusalTimer: number | null = null;
 
 	readonly router = createPointerRouter(this);
 
@@ -276,6 +293,7 @@ export class CanvasCx {
 		const runFacts = runFactsOf(this.project.$analysis.value);
 		this.runFactsKey = JSON.stringify([...runFacts]);
 		const scene = buildScene(project, canvasId, portKindsOf(this.project.$catalog.value), this.$zoom.value, runFacts);
+		this.lanesZoom = scene.zoom;
 		this.$scene.set(scene);
 		this.updateHeaviness();
 		this.prepareArt(scene);
@@ -363,6 +381,8 @@ export class CanvasCx {
 		this.scheduleSettle();
 		if (this.gesture != null && this.lastPointer != null) {
 			this.gesture.move(this.withWorld(this.lastPointer));
+		} else if (this.$hover.value != null) {
+			this.$hover.set(null);
 		}
 	}
 
@@ -396,6 +416,7 @@ export class CanvasCx {
 				const b = anchorOf(scene, conductor.b);
 				if (a != null && b != null) {
 					run.route = run.run.route.length >= 2 ? fitRoute(run.run.route, a, b) : routeBetweenPorts(scene, conductor.a, a, conductor.b, b);
+					Object.assign(run, plainLanes(run.route));
 					run.box = routeBox(run.route);
 					this.dom.setRoutePath(run.id, routePath(run.route));
 				}
@@ -419,6 +440,32 @@ export class CanvasCx {
 		this.drawAt(this.dom.applyCamera(this.$camera.value, true));
 		this.art.update(this.$zoom.value, this.visibleArtKeys());
 		this.updateLiveDrawings();
+		this.layOutRunsForZoom();
+		this.$rested.set(this.$rested.value + 1);
+		this.refreshHover();
+	}
+
+	/** Lanes keep their spacing on screen, so they're worked out again once the zoom has settled */
+	private layOutRunsForZoom(): void {
+		const scene = this.scene;
+		if (scene == null || scene.zoom === this.lanesZoom) {
+			return;
+		}
+		this.lanesZoom = scene.zoom;
+		const before = new Map(scene.runs.map((run) => [run.id, run.drawn]));
+		layOutRuns(scene);
+		for (const run of scene.runs) {
+			if (before.get(run.id) !== run.drawn) {
+				this.dom.setRoutePath(run.id, routePath(run.drawn));
+			}
+		}
+	}
+
+	/** What's under a pointer that hasn't moved can change with the camera, so a tip never stays on something that's left */
+	private refreshHover(): void {
+		if (this.gesture == null) {
+			this.router.refreshHover();
+		}
 	}
 
 	/** How much there is decides how the drawing moves */
@@ -551,7 +598,9 @@ export class CanvasCx {
 	zoomToSelection(): void {
 		const box = this.selectionBox();
 		if (box != null) {
-			this.animateCamera(fitted(box, this.fitViewport(), 4));
+			// One small part fills the view only as far as it's useful: past that, its surroundings are what's lost
+			const most = Math.max(box.width, box.height) < 200 ? ZOOM_TO_SMALL : 4;
+			this.animateCamera(fitted(box, this.fitViewport(), most));
 		}
 	}
 
@@ -650,7 +699,7 @@ export class CanvasCx {
 		return unionBox(selection.flatMap((ref) => boxOfItem(scene, ref) ?? []));
 	}
 
-	/** Pans to things and selects them */
+	/** Pans to things and selects them, closer if they'd be a speck where the view is now */
 	focusItems(refs: TItemRef[]): void {
 		this.showCanvasOf(refs);
 		this.select(refs);
@@ -658,12 +707,13 @@ export class CanvasCx {
 		if (box == null) {
 			return;
 		}
+		const { zoom: current } = this.$camera.value;
+		const { width, height } = this.$viewport.value;
+		const zoom = findingZoom(box, current, width, height);
 		const view = this.visibleWorldBox();
-		const margin = 80 / this.$camera.value.zoom;
+		const margin = 80 / current;
 		const isInView = box.x >= view.x + margin && box.y >= view.y + margin && box.x + box.width <= view.x + view.width - margin && box.y + box.height <= view.y + view.height - margin;
-		if (!isInView) {
-			const { width, height } = this.$viewport.value;
-			const { zoom } = this.$camera.value;
+		if (!isInView || zoom !== current) {
 			this.animateCamera({ zoom, x: width / 2 - (box.x + box.width / 2) * zoom, y: height / 2 - (box.y + box.height / 2) * zoom });
 		}
 	}
@@ -741,6 +791,48 @@ export class CanvasCx {
 		this.noticeTimer = window.setTimeout(() => {
 			this.$notice.set(null);
 		}, 8000);
+	}
+
+	/** A reason while the pointer is on what's refused. It goes as soon as the pointer moves off. */
+	showRefusal(refusal: TRefusal | null): void {
+		if (this.refusalTimer == null) {
+			this.$refusal.set(refusal);
+		}
+	}
+
+	/** The pointer left the canvas, so a reason tied to it goes, and one being held stays */
+	clearLiveRefusal(): void {
+		this.showRefusal(null);
+	}
+
+	/** A reason that stays a moment after letting go, so a refused connection never just vanishes */
+	holdRefusal(refusal: TRefusal): void {
+		this.clearRefusal();
+		this.$refusal.set(refusal);
+		this.refusalTimer = window.setTimeout(() => {
+			this.refusalTimer = null;
+			this.$refusal.set(null);
+		}, 3000);
+	}
+
+	clearRefusal(): void {
+		if (this.refusalTimer != null) {
+			window.clearTimeout(this.refusalTimer);
+			this.refusalTimer = null;
+		}
+		if (this.$refusal.value != null) {
+			this.$refusal.set(null);
+		}
+	}
+
+	/** Whether a press at this page position lands on a port, which comes before whatever floats over it */
+	isPortAt(clientX: number, clientY: number): boolean {
+		const scene = this.scene;
+		const box = this.dom.stage?.getBoundingClientRect();
+		if (scene == null || box == null || this.$tool.value !== 'select') {
+			return false;
+		}
+		return hitPort(scene, screenToWorld(this.$camera.value, { x: clientX - box.left, y: clientY - box.top })) != null;
 	}
 
 	playTick(): void {
@@ -1037,6 +1129,22 @@ export class CanvasCx {
 		}
 	};
 
+	/** A part from the Catalog as it will be on the project, with its drawing, which its dashed box takes its proportions from */
+	private ghostDefinition(drag: TPartDrag): TCore.PartDefinition {
+		if (drag.payload.type !== 'catalog-part') {
+			return drag.definition;
+		}
+		const known = this.ghostDefinitions.get(drag.definition);
+		if (known != null) {
+			return known;
+		}
+		const pinned = pinnedDefinition(drag.payload.pack, drag.definition);
+		this.ghostDefinitions.set(drag.definition, pinned);
+		return pinned;
+	}
+
+	private readonly ghostDefinitions = new WeakMap<TCore.PartDefinition, TCore.PartDefinition>();
+
 	private ghostPlacement(drag: TPartDrag): { x: number; y: number; box: TBox } | null {
 		const scene = this.scene;
 		const stage = this.dom.stage;
@@ -1045,7 +1153,7 @@ export class CanvasCx {
 		}
 		const rect = stage.getBoundingClientRect();
 		const world = screenToWorld(this.$camera.value, { x: drag.x - rect.left, y: drag.y - rect.top });
-		const shape = partShape(drag.definition);
+		const shape = partShape(this.ghostDefinition(drag));
 		const scale = shapeScale(shape, scene.zoom);
 		const width = shape.width * scale;
 		const height = shape.height * scale;
@@ -1069,9 +1177,10 @@ export class CanvasCx {
 				this.art.update(this.$zoom.value, new Set([key]));
 			}
 		}
-		const splice = findSplice(scene, drag.definition, spot.box, new Set());
+		const definition = this.ghostDefinition(drag);
+		const splice = findSplice(scene, definition, spot.box, new Set());
 		this.previewSplice(splice, spot.box);
-		this.$dropGhost.set({ definition: drag.definition, x: splice?.x ?? spot.x, y: splice?.y ?? spot.y, splice });
+		this.$dropGhost.set({ definition, x: splice?.x ?? spot.x, y: splice?.y ?? spot.y, splice });
 		this.$frameTarget.set(frameAt(scene, { x: spot.box.x + spot.box.width / 2, y: spot.box.y + spot.box.height / 2 }));
 	}
 
@@ -1119,7 +1228,7 @@ export class CanvasCx {
 		commands.push({ name: 'placement.add', input: { id, canvasId: scene.canvasId, partId, x, y, frameId } });
 		if (splice != null) {
 			const placement: TCore.Placement = { canvasId: scene.canvasId, partId, x, y, rotation: 0, frameId, groupId: null, label: null };
-			commands.push(...spliceCommands(scene, splice, id, placement, definition));
+			commands.push(...spliceCommands(scene, splice, id, placement, this.ghostDefinition(drag)));
 		}
 		const [isDropOk] = this.project.runAll(commands);
 		if (isDropOk) {
@@ -1143,25 +1252,67 @@ export class CanvasCx {
 		if (this.edgePanFrame != null) {
 			return;
 		}
-		const step = (): void => {
+		let last = performance.now();
+		let inZoneSince: number | null = null;
+		const step = (now: number): void => {
 			const pointer = this.lastPointer;
 			if (this.gesture == null || pointer == null) {
 				this.edgePanFrame = null;
 				return;
 			}
+			const elapsed = Math.min(now - last, 50) / 1000;
+			last = now;
 			const { width, height } = this.$viewport.value;
-			const zone = 28;
-			const speed = (distance: number): number => (distance < zone ? (Math.min(zone - distance, zone) / zone) * 14 : 0);
-			const dx = speed(pointer.screen.x - 18) - speed(width - pointer.screen.x);
-			const dy = speed(pointer.screen.y - 18) - speed(height - pointer.screen.y);
-			if ((dx !== 0 || dy !== 0) && this.$gesture.value !== 'pan') {
-				this.panBy(dx, dy);
+			const dx = edgePanSpeed(pointer.screen.x - 18) - edgePanSpeed(width - pointer.screen.x);
+			const dy = edgePanSpeed(pointer.screen.y - 18) - edgePanSpeed(height - pointer.screen.y);
+			if (dx === 0 && dy === 0) {
+				inZoneSince = null;
+			} else {
+				inZoneSince ??= now;
+				// A moment's wait, so passing near the edge doesn't move the canvas, and then it picks up gently
+				const ease = Math.min(Math.max(now - inZoneSince - EDGE_PAN_WAIT_MS, 0) / EDGE_PAN_RAMP_MS, 1);
+				if (ease > 0 && this.$gesture.value !== 'pan') {
+					this.panBy(dx * ease * elapsed, dy * ease * elapsed);
+				}
 			}
 			this.edgePanFrame = requestAnimationFrame(step);
 		};
 		this.edgePanFrame = requestAnimationFrame(step);
 	}
 }
+
+/** How far Shift+2 goes for something small */
+const ZOOM_TO_SMALL = 2;
+/** What's found stands at least this big on screen, in pixels */
+const FOUND_PIXELS = 72;
+/** And the view doesn't need to go closer than this for it, nor stay further out than this for anything small */
+const FOUND_MOST_ZOOM = 1.25;
+const FOUND_LEAST_ZOOM = 0.4;
+
+/**
+ * The zoom to show something found: where it is now if it can already be seen there, otherwise close enough to work on, with
+ * its surroundings still in view. Something too big to fit stays at the zoom it's at, or as far out as it fits.
+ */
+function findingZoom(box: TBox, current: number, width: number, height: number): number {
+	const longest = Math.max(box.width, box.height);
+	if (longest <= 0) {
+		return Math.max(current, FOUND_LEAST_ZOOM);
+	}
+	if (longest * current >= FOUND_PIXELS) {
+		return current;
+	}
+	const fit = Math.min(width, height) * 0.7 / longest;
+	return Math.min(Math.max(current, Math.min(FOUND_PIXELS * 2.2 / longest, FOUND_MOST_ZOOM), FOUND_LEAST_ZOOM), Math.max(fit, current));
+}
+
+/** Pixels a second, for a pointer this far inside the canvas's edge. Past the edge it goes on picking up, to a limit. */
+function edgePanSpeed(distance: number): number {
+	const zone = 32;
+	return distance < zone ? Math.min((zone - distance) / zone, 2.5) ** 2 * 420 : 0;
+}
+
+const EDGE_PAN_WAIT_MS = 120;
+const EDGE_PAN_RAMP_MS = 300;
 
 function reorder(scene: TScene, selected: ReadonlySet<string>, move: 'forward' | 'backward' | 'front' | 'back'): string[] {
 	const ids = scene.placements.map((item) => item.id);

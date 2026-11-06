@@ -74,7 +74,7 @@ export const WorldLayer: React.FC = () => {
 				<g className="canvas-runs">
 					{scene?.runs.map((run) => (
 						<RunView
-							d={routePath(run.route)}
+							d={routePath(run.drawn)}
 							isSettling={settled === run.id}
 							key={run.id}
 							run={run}
@@ -135,7 +135,7 @@ const PlacementView = React.memo<TPlacementViewProps>((props) => {
 						<PlainBox definition={definition} height={height} width={width} />
 					)
 				) : (
-					<DashedBox artUrl={art?.url ?? null} artKeyName={art?.key ?? null} definition={definition} size={width} />
+					<DashedBox artUrl={art?.url ?? null} artKeyName={art?.key ?? null} definition={definition} shape={shape} />
 				)}
 			</g>
 		</g>
@@ -163,26 +163,19 @@ const PlainBox: React.FC<{ definition: TCore.PartDefinition; width: number; heig
 	);
 };
 
-/** Not to scale, at a glance: dashed, with "size unknown". Its units are what `shapeScale` says. */
-const DashedBox: React.FC<{ definition: TCore.PartDefinition; size: number; artUrl: string | null; artKeyName: string | null }> = (props) => {
-	const { definition, size, artUrl, artKeyName } = props;
-	const inner = size - 28;
+/** Not to scale, at a glance: the box is dashed, and its name sits above it like any part's. Its units are what `shapeScale` says. */
+const DashedBox: React.FC<{ definition: TCore.PartDefinition; shape: TPartShape; artUrl: string | null; artKeyName: string | null }> = (props) => {
+	const { definition, shape, artUrl, artKeyName } = props;
+	const { width, height, inner } = shape;
 
 	return (
 		<>
-			<rect className="canvas-dashed-box" height={size - 1} rx={9} width={size - 1} x={0.5} y={0.5} />
-			{artKeyName != null ? (
-				<image data-art={artKeyName} height={inner - 18} href={artUrl ?? undefined} preserveAspectRatio="xMidYMid meet" width={inner} x={14} y={10} />
-			) : definition.image != null ? (
-				<image height={inner - 18} href={definition.image} preserveAspectRatio="xMidYMid meet" width={inner} x={14} y={10} />
-			) : (
-				<foreignObject height={inner - 12} width={size - 16} x={8} y={10}>
-					<div className="text-label text-ink line-clamp-4 font-medium">{definition.name}</div>
-				</foreignObject>
-			)}
-			<text className="canvas-size-unknown" x={size / 2} y={size - 10}>
-				size unknown
-			</text>
+			<rect className="canvas-dashed-box" height={height} rx={8} width={width} />
+			{inner != null && artKeyName != null ? (
+				<image data-art={artKeyName} height={inner.height} href={artUrl ?? undefined} preserveAspectRatio="xMidYMid meet" width={inner.width} x={inner.x} y={inner.y} />
+			) : inner != null && definition.image != null ? (
+				<image height={inner.height} href={definition.image} preserveAspectRatio="xMidYMid meet" width={inner.width} x={inner.x} y={inner.y} />
+			) : null}
 		</>
 	);
 };

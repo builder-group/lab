@@ -184,6 +184,9 @@
 
 	--color-not-verified: #4f4f53;
 
+	--color-frame-fill: rgb(120 100 50 / 6%);
+	--color-frame-line: rgb(100 84 40 / 26%);
+	--color-frame-tag: #f1ecdc;
 	--art-unknown-fill: #fafaf8;
 	--art-plain-fill: #f4f4f2;
 	--art-plain-line: rgb(0 0 0 / 18%);
@@ -221,6 +224,9 @@
 
 	--color-not-verified: #c4c4c9;
 
+	--color-frame-fill: rgb(255 240 200 / 5%);
+	--color-frame-line: rgb(255 240 200 / 20%);
+	--color-frame-tag: #47443a;
 	--art-unknown-fill: #363639;
 	--art-plain-fill: #2c2c2e;
 	--art-plain-line: rgb(255 255 255 / 20%);
@@ -260,6 +266,9 @@
 
 	--color-not-verified: #4e4f40;
 
+	--color-frame-fill: rgb(90 100 50 / 7%);
+	--color-frame-line: rgb(70 80 40 / 26%);
+	--color-frame-tag: #e6e7d6;
 	--art-unknown-fill: #f1f1e8;
 	--art-plain-fill: #ebece2;
 	--art-plain-line: rgb(45 45 30 / 22%);
@@ -297,6 +306,9 @@
 
 	--color-not-verified: #c3c2b1;
 
+	--color-frame-fill: rgb(220 230 190 / 5%);
+	--color-frame-line: rgb(220 230 190 / 20%);
+	--color-frame-tag: #3b4135;
 	--art-unknown-fill: #30352c;
 	--art-plain-fill: #282d25;
 	--art-plain-line: rgb(240 239 228 / 20%);
@@ -336,6 +348,9 @@
 
 	--color-not-verified: #4d4d4d;
 
+	--color-frame-fill: rgb(0 0 0 / 4%);
+	--color-frame-line: rgb(0 0 0 / 22%);
+	--color-frame-tag: #ececec;
 	--art-unknown-fill: #fafafa;
 	--art-plain-fill: #f4f4f4;
 	--art-plain-line: rgb(0 0 0 / 18%);
@@ -373,6 +388,9 @@
 
 	--color-not-verified: #bdbdbd;
 
+	--color-frame-fill: rgb(255 255 255 / 5%);
+	--color-frame-line: rgb(255 255 255 / 20%);
+	--color-frame-tag: #404040;
 	--art-unknown-fill: #333333;
 	--art-plain-fill: #262626;
 	--art-plain-line: rgb(255 255 255 / 20%);

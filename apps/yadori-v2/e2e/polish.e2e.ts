@@ -59,11 +59,37 @@ test.describe('marks of checks on the canvas', () => {
 		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value.length)).toBe(1);
 	});
 
+	test('should keep its words inside the canvas, whichever side of the mark that takes', async ({ page }) => {
+		await openManyFindings(page);
+		await atZoom(page, 0.5);
+		const pin = page.locator('[data-testid=check-pin][data-severity=error]').first();
+		const spot = await pin.boundingBox();
+		const stage = await page.getByTestId('canvas').boundingBox();
+		await page.evaluate((by) => {
+			const cx = window.__yadoriCanvas;
+			cx.panBy(by, 0);
+		}, (stage?.x ?? 0) + (stage?.width ?? 0) - 40 - (spot?.x ?? 0));
+		await page.waitForTimeout(250);
+		await pin.hover();
+		const words = await page.getByTestId('check-pin-words').boundingBox();
+		expect((words?.x ?? 0) + (words?.width ?? 0)).toBeLessThanOrEqual((stage?.x ?? 0) + (stage?.width ?? 0));
+		expect(words?.width).toBeLessThanOrEqual(288);
+	});
+
+	test('should leave what could not run to the panel when its part is selected', async ({ page }) => {
+		await openManyFindings(page);
+		await atZoom(page, 0.5);
+		await page.getByTestId('checks-button').click();
+		const question = page.locator('[data-testid=check-pin][data-severity=not-verified]').first();
+		await expect(question).toBeVisible();
+		await expect(page.getByTestId('check-pin-words')).toHaveCount(0);
+	});
+
 	test('should collapse as the view zooms out, and a press on a collapsed mark zooms in', async ({ page }) => {
 		await openManyFindings(page);
 		await atZoom(page, 0.5);
 		const marksAtHalf = await page.getByTestId('check-pin').count();
-		await atZoom(page, 0.1);
+		await atZoom(page, 0.06);
 		const cluster = page.getByTestId('check-pin-cluster').first();
 		await expect(cluster).toBeVisible();
 		expect(await page.getByTestId('check-pin').count()).toBeLessThan(marksAtHalf);

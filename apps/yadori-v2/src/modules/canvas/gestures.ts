@@ -3,10 +3,11 @@ import { boxesTouch, boxInside, screenToWorld, unionBox, type TBox, type TPoint 
 import type { CanvasCx } from './CanvasCx';
 import { clipOf, findSplice, moveCommands, moveSetIsEmpty, moveSetOf, movedRoute, newId, pasteCommands, spliceCommands, type TMoveSet, type TSplice } from './edits';
 import { placementPoint } from './geometry';
-import { materialPortKinds } from './looks';
-import { formatMetres, rollOut, type TRoll } from './rolls';
+import { materialPortKinds, portLook } from './looks';
+import { formatMetres, rollLeftText, rollOut, type TRoll } from './rolls';
 import { autoRoute, moveSegment, routeLength, segmentIsHorizontal, simplifyRoute, withMovableSegment, type TAnchor } from './routes';
 import {
+	aimPort,
 	anchorOf,
 	boxOfFrame,
 	boxOfNote,
@@ -14,10 +15,13 @@ import {
 	frameAround,
 	frameAt,
 	frameFamily,
+	hitPlacement,
 	hitPort,
 	hitTest,
+	hitTinyPlacement,
 	itemsInBox,
 	kindsConnect,
+	nearestPort,
 	portKey,
 	portOf,
 	routeBetweenPorts,
@@ -111,17 +115,17 @@ function handleAt(cx: CanvasCx, world: TPoint): THandle | null {
 	if (ref.kind === 'run') {
 		const run = scene.runById.get(ref.id);
 		if (run != null) {
-			const { route } = run;
-			const first = route[0];
-			const last = route.at(-1);
+			const { bends } = run;
+			const first = bends[0];
+			const last = bends.at(-1);
 			if (first != null && isNear(first.x, first.y)) {
 				return { kind: 'run-end', id: ref.id, isStart: true };
 			}
 			if (last != null && isNear(last.x, last.y)) {
 				return { kind: 'run-end', id: ref.id, isStart: false };
 			}
-			for (let index = 1; index < route.length - 1; index++) {
-				const bend = route[index] as TPoint;
+			for (let index = 1; index < bends.length - 1; index++) {
+				const bend = bends[index] as TPoint;
 				if (isNear(bend.x, bend.y)) {
 					return { kind: 'run-bend', id: ref.id, index };
 				}
@@ -193,9 +197,14 @@ export function createPointerRouter(cx: CanvasCx) {
 
 		const held = cx.heldRoll();
 		if (held != null) {
-			const port = hitPort(scene, pointer.world, { reach: PORT_SNAP_PIXELS, all: true, accept: (ref) => portFitsRoll(scene, ref, held) });
+			const port = aimPort(scene, pointer.world, { reach: PORT_SNAP_PIXELS, accept: (ref) => portFitsRoll(scene, ref, held), takesBody: false });
 			if (port != null) {
 				start(new ConnectGesture(cx, port, held, pointer), 'connect');
+				return;
+			}
+			const refusal = heldRefusal(scene, pointer.world, held);
+			if (refusal != null) {
+				cx.holdRefusal({ x: pointer.world.x, y: pointer.world.y, text: refusal, route: null, color: null });
 			}
 			return;
 		}
@@ -214,7 +223,7 @@ export function createPointerRouter(cx: CanvasCx) {
 			return;
 		}
 
-		const hit = hitTest(scene, pointer.world);
+		const hit = hitTest(scene, pointer.world, showingPorts(cx));
 		if (hit?.kind === 'port') {
 			start(new ConnectGesture(cx, { placementId: hit.placementId, portId: hit.portId }, null, pointer), 'connect');
 			return;
@@ -255,6 +264,7 @@ export function createPointerRouter(cx: CanvasCx) {
 				return;
 			}
 			cx.dom.stage?.focus({ preventScroll: true });
+			cx.clearRefusal();
 			if (cx.$editing.value != null) {
 				return;
 			}
@@ -272,7 +282,7 @@ export function createPointerRouter(cx: CanvasCx) {
 				return;
 			}
 			const frameLabel = (event.target as Element).closest?.('[data-frame-label]')?.getAttribute('data-frame-label');
-			if (frameLabel != null && cx.$tool.value === 'select' && cx.$heldMaterial.value === undefined) {
+			if (frameLabel != null && cx.$tool.value === 'select' && cx.$heldMaterial.value === undefined && hitPort(scene, pointer.world, showingPorts(cx)) == null) {
 				if (presses >= 2) {
 					cx.$editing.set({ kind: 'frame', id: frameLabel });
 					return;
@@ -316,8 +326,17 @@ export function createPointerRouter(cx: CanvasCx) {
 		pointerLeave(): void {
 			if (cx.gesture == null) {
 				cx.$hover.set(null);
+				cx.lastPointer = null;
+				cx.clearLiveRefusal();
 			}
 			cx.$pointer.set(null);
+		},
+
+		/** After the camera rests, what's under a pointer that didn't move */
+		refreshHover(): void {
+			if (cx.lastPointer != null) {
+				updateHover(cx, cx.withWorld(cx.lastPointer));
+			}
 		},
 
 		/** Esc in a gesture */
@@ -369,6 +388,12 @@ function sameHit(a: THit | null, b: THit | null): boolean {
 	return a.kind === b.kind && (a as { id: string }).id === (b as { id: string }).id;
 }
 
+/** The part whose rings are on screen now */
+function showingPorts(cx: CanvasCx): string | null {
+	const hover = cx.$hover.value;
+	return hover?.kind === 'port' ? hover.placementId : hover?.kind === 'placement' ? hover.id : null;
+}
+
 function updateHover(cx: CanvasCx, pointer: TPointerInfo): void {
 	const scene = cx.scene;
 	if (scene == null) {
@@ -377,12 +402,14 @@ function updateHover(cx: CanvasCx, pointer: TPointerInfo): void {
 	const held = cx.heldRoll();
 	if (held != null || cx.$heldMaterial.value !== undefined) {
 		cx.$pointer.set(pointer.screen);
-		const port = held != null ? hitPort(scene, pointer.world, { reach: PORT_SNAP_PIXELS, all: true, accept: (ref) => portFitsRoll(scene, ref, held) }) : null;
+		const port = held != null ? aimPort(scene, pointer.world, { reach: PORT_SNAP_PIXELS, accept: (ref) => portFitsRoll(scene, ref, held), takesBody: false }) : null;
 		const hit: THit | null = port != null ? { kind: 'port', ...port } : null;
 		if (!sameHit(cx.$hover.value, hit)) {
 			cx.$hover.set(hit);
 		}
-		cx.dom.setCursor('crosshair');
+		const refusal = held != null && port == null ? heldRefusal(scene, pointer.world, held) : null;
+		cx.showRefusal(refusal != null ? { x: pointer.world.x, y: pointer.world.y, text: refusal, route: null, color: null } : null);
+		cx.dom.setCursor(refusal != null ? 'not-allowed' : 'crosshair');
 		return;
 	}
 	const tool = cx.$tool.value;
@@ -398,7 +425,7 @@ function updateHover(cx: CanvasCx, pointer: TPointerInfo): void {
 		return;
 	}
 	const handle = handleAt(cx, pointer.world);
-	const hit = handle == null ? hitTest(scene, pointer.world) : null;
+	const hit = handle == null ? hitTest(scene, pointer.world, showingPorts(cx)) : null;
 	if (!sameHit(cx.$hover.value, hit)) {
 		cx.$hover.set(hit);
 	}
@@ -420,6 +447,37 @@ function cursorFor(cx: CanvasCx, handle: THandle | null, hit: THit | null, scene
 		return run != null && segmentIsHorizontal(run.route, hit.segment) ? 'ns-resize' : 'ew-resize';
 	}
 	return 'default';
+}
+
+/** A kind by the name its pack gives it */
+function kindName(scene: TScene, kind: string): string {
+	return scene.kinds.get(kind)?.name ?? kind;
+}
+
+/** Why a roll in hand can't start from the port under the pointer */
+function heldRefusal(scene: TScene, world: TPoint, roll: TRoll): string | null {
+	const port = aimPort(scene, world, { reach: PORT_SNAP_PIXELS, takesBody: false });
+	const shapePort = port != null ? portOf(scene, port) : null;
+	return shapePort != null ? `${roll.name} doesn't carry ${kindName(scene, shapePort.port.kind)}.` : null;
+}
+
+/** What's under a connection in the air that it can't take, and why, in one line */
+function refusalAt(scene: TScene, world: TPoint, from: TCore.PortRef, roll: TRoll | null): { port: TCore.PortRef | null; text: string } | null {
+	const fromPort = portOf(scene, from);
+	if (fromPort == null) {
+		return null;
+	}
+	const port = aimPort(scene, world, { reach: PORT_SNAP_PIXELS, accept: (ref) => portKey(ref) !== portKey(from), from: from.placementId });
+	const shapePort = port != null ? portOf(scene, port) : null;
+	if (port != null && shapePort != null) {
+		const kinds = materialPortKinds(roll?.definition ?? null);
+		const fits = kinds == null || kinds.includes(shapePort.port.kind);
+		const name = kindName(scene, shapePort.port.kind);
+		return { port, text: !fits && roll != null ? `${roll.name} doesn't carry ${name}.` : `${kindName(scene, fromPort.port.kind)} doesn't connect to ${name}.` };
+	}
+	const underId = hitTinyPlacement(scene, world) ?? hitPlacement(scene, world);
+	const under = underId != null && underId !== from.placementId ? scene.placementById.get(underId) : null;
+	return under != null ? { port: null, text: `${under.placement.label ?? under.definition.name} has nothing to connect to.` } : null;
 }
 
 export function portFitsRoll(scene: TScene, ref: TCore.PortRef, roll: TRoll): boolean {
@@ -783,13 +841,9 @@ class MoveGesture implements TGesture {
 			const key = `${item.id}:${shapePort.port.id}`;
 			const start = placementPoint(item.placement, item.shape, scene.zoom, shapePort);
 			const world = { x: start.x + dx, y: start.y + dy };
-			const ref = hitPort(scene, world, {
-				reach,
-				all: true,
-				accept: (other) => {
-					const port = portOf(scene, other);
-					return other.placementId !== item.id && port != null && portKey(other) !== key && kindsConnect(scene.kinds, shapePort.port.kind, port.port.kind);
-				}
+			const ref = nearestPort(scene, world, reach, (other) => {
+				const port = portOf(scene, other);
+				return other.placementId !== item.id && port != null && portKey(other) !== key && kindsConnect(scene.kinds, shapePort.port.kind, port.port.kind);
 			});
 			const anchor = ref != null ? anchorOf(scene, ref) : null;
 			if (ref != null && anchor != null) {
@@ -830,7 +884,7 @@ class MoveGesture implements TGesture {
 			}
 			const route = movedRoute(run, this.set, dx, dy);
 			if (route != null) {
-				dom.setRoute(run, route);
+				dom.setRoute(run, dx === 0 && dy === 0 ? run.route : route);
 			}
 		}
 		this.cx.$moveOffset.set({ dx, dy });
@@ -945,6 +999,7 @@ class ConnectGesture implements TGesture {
 	private target: TCore.PortRef | null = null;
 	private drawn = 0;
 	private wasOpeningRoll = false;
+	private refused: { port: TCore.PortRef | null; text: string } | null = null;
 
 	constructor(
 		private readonly cx: CanvasCx,
@@ -968,7 +1023,7 @@ class ConnectGesture implements TGesture {
 		// On its way to a port it goes around what's in the way. Following the cursor it stays plain, so it doesn't jump about.
 		const route = b == null ? [] : this.target != null ? routeBetweenPorts(scene, this.from, a, this.target, b) : autoRoute(a, b);
 		this.drawn = routeLength(route);
-		this.cx.$connect.set({ from: this.from, route, target: this.target, lit: this.lit, roll: this.roll, drawn: this.drawn, cursor });
+		this.cx.$connect.set({ from: this.from, route, target: this.target, lit: this.lit, roll: this.roll, drawn: this.drawn, cursor, refused: this.refused?.port ?? null });
 		if (this.roll != null) {
 			const out = rollOut(this.roll, this.drawn / 1000);
 			if (out.opensNewRoll !== this.wasOpeningRoll) {
@@ -983,10 +1038,10 @@ class ConnectGesture implements TGesture {
 		if (!this.isDragging && Math.hypot(pointer.screen.x - this.startScreen.x, pointer.screen.y - this.startScreen.y) >= DRAG_PIXELS) {
 			this.isDragging = true;
 		}
-		const port = hitPort(scene, pointer.world, {
+		const port = aimPort(scene, pointer.world, {
 			reach: PORT_SNAP_PIXELS,
-			all: true,
-			accept: (ref) => this.lit.has(portKey(ref))
+			accept: (ref) => this.lit.has(portKey(ref)),
+			from: this.from.placementId
 		});
 		if (portKeyOrNull(port) !== portKeyOrNull(this.target)) {
 			this.target = port;
@@ -994,7 +1049,9 @@ class ConnectGesture implements TGesture {
 				this.cx.playTick();
 			}
 		}
+		this.refused = port == null && this.isDragging ? refusalAt(scene, pointer.world, this.from, this.roll) : null;
 		this.publish(pointer.world);
+		this.cx.showRefusal(this.refused != null ? { x: pointer.world.x, y: pointer.world.y, text: this.refused.text, route: null, color: null } : null);
 	}
 
 	up(): void {
@@ -1002,6 +1059,13 @@ class ConnectGesture implements TGesture {
 		this.cx.$connect.set(null);
 		this.cx.$landingRoll.set(null);
 		const scene = this.scene;
+		if (this.refused != null && this.isDragging && connect != null) {
+			const port = portOf(scene, this.from);
+			const color = connect.roll?.materialId != null ? connect.roll.look.color : port != null ? portLook(port.port, scene.kinds.get(port.port.kind)).color : null;
+			this.cx.holdRefusal({ x: connect.cursor.x, y: connect.cursor.y, text: this.refused.text, route: connect.route, color });
+			return;
+		}
+		this.cx.clearRefusal();
 		// A press that didn't become a drag is a click on the part. Selecting at the press would open its panel over where the wire is going.
 		if (!this.isDragging && this.roll == null) {
 			this.cx.select(this.cx.expandToGroup({ kind: 'placement', id: this.from.placementId }, false));
@@ -1049,21 +1113,21 @@ class ConnectGesture implements TGesture {
 			return;
 		}
 		const out = rollOut(roll, connect.drawn / 1000);
-		if (!out.opensNewRoll || roll.left == null || roll.freshLength == null) {
+		if (!out.opensNewRoll || roll.left == null || out.rollLength == null) {
 			return;
 		}
-		const drawn = formatMetres(connect.drawn / 1000);
+		const drawn = `~${formatMetres(connect.drawn / 1000)}`;
 		if (out.isTooLong) {
 			this.cx.showNotice({
 				title: 'This connection is longer than any roll',
-				body: `It takes ${drawn}, and ${roll.name} comes in ${formatMetres(roll.freshLength)} at most. One connection can't be joined from leftovers.`,
+				body: `It takes ${drawn}, and ${roll.name} comes in ${formatMetres(out.rollLength)} at most. One connection can't be joined from leftovers.`,
 				canUndo: true
 			});
 			return;
 		}
 		this.cx.showNotice({
 			title: 'A new roll joined the parts list',
-			body: `This connection takes ${drawn} and the roll had ${formatMetres(roll.left)} left. One connection can't be joined from leftovers, so it starts a new ${formatMetres(roll.freshLength)} roll.`,
+			body: `This connection takes ${drawn} and the most left on a roll was ${rollLeftText(roll, roll.left)}. One connection can't be joined from leftovers, so it starts a new ${formatMetres(out.rollLength)} roll.`,
 			canUndo: true
 		});
 	}
@@ -1071,6 +1135,7 @@ class ConnectGesture implements TGesture {
 	cancel(): void {
 		this.cx.$connect.set(null);
 		this.cx.$landingRoll.set(null);
+		this.cx.clearRefusal();
 	}
 }
 
@@ -1085,6 +1150,7 @@ class ReconnectGesture implements TGesture {
 	private readonly fixed: TCore.PortRef;
 	private readonly lit: Set<string>;
 	private target: TCore.PortRef | null = null;
+	private refused: { port: TCore.PortRef | null; text: string } | null = null;
 
 	constructor(
 		private readonly cx: CanvasCx,
@@ -1102,11 +1168,13 @@ class ReconnectGesture implements TGesture {
 
 	move(pointer: TPointerInfo): void {
 		const scene = this.scene;
-		const port = hitPort(scene, pointer.world, { reach: PORT_SNAP_PIXELS, all: true, accept: (ref) => this.lit.has(portKey(ref)) });
+		const port = aimPort(scene, pointer.world, { reach: PORT_SNAP_PIXELS, accept: (ref) => this.lit.has(portKey(ref)), from: this.fixed.placementId });
 		if (portKeyOrNull(port) !== portKeyOrNull(this.target) && port != null) {
 			this.cx.playTick();
 		}
 		this.target = port;
+		this.refused = port == null ? refusalAt(scene, pointer.world, this.fixed, null) : null;
+		this.cx.showRefusal(this.refused != null ? { x: pointer.world.x, y: pointer.world.y, text: this.refused.text, route: null, color: null } : null);
 		const fixedAnchor = anchorOf(scene, this.fixed);
 		const moving: TAnchor | null = port != null ? anchorOf(scene, port) : { x: pointer.world.x, y: pointer.world.y, side: null };
 		if (fixedAnchor == null || moving == null) {
@@ -1114,16 +1182,21 @@ class ReconnectGesture implements TGesture {
 		}
 		const route = port == null ? (this.isStart ? autoRoute(moving, fixedAnchor) : autoRoute(fixedAnchor, moving)) : this.isStart ? routeBetweenPorts(scene, port, moving, this.fixed, fixedAnchor) : routeBetweenPorts(scene, this.fixed, fixedAnchor, port, moving);
 		this.cx.dom.setRoute(this.run, route);
-		this.cx.$connect.set({ from: this.fixed, route, target: port, lit: this.lit, roll: null, drawn: routeLength(route), cursor: pointer.world });
+		this.cx.$connect.set({ from: this.fixed, route, target: port, lit: this.lit, roll: null, drawn: routeLength(route), cursor: pointer.world, refused: this.refused?.port ?? null });
 	}
 
 	up(): void {
 		const connect = this.cx.$connect.value;
 		this.cx.$connect.set(null);
 		if (this.target == null || connect == null) {
+			const { refused } = this;
 			this.cancel();
+			if (refused != null && connect != null) {
+				this.cx.holdRefusal({ x: connect.cursor.x, y: connect.cursor.y, text: refused.text, route: null, color: null });
+			}
 			return;
 		}
+		this.cx.clearRefusal();
 		const conductor = this.run.run.conductors[0] as TCore.Conductor;
 		const nextConductor = this.isStart ? { a: this.target, b: conductor.b } : { a: conductor.a, b: this.target };
 		const rest = this.run.run.conductors.slice(1);
@@ -1135,6 +1208,7 @@ class ReconnectGesture implements TGesture {
 
 	cancel(): void {
 		this.cx.$connect.set(null);
+		this.cx.clearRefusal();
 		this.cx.dom.setRoute(this.run, this.run.route);
 	}
 }

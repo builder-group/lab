@@ -7,18 +7,24 @@ export type TSide = 'top' | 'right' | 'bottom' | 'left';
 const SIDES: TSide[] = ['top', 'right', 'bottom', 'left'];
 
 /**
- * A dashed box is 120 units across. Zoomed in past true size it keeps 120 pixels, so it never passes as real scale. Zoomed
- * out it takes 120 millimetres and shrinks with everything else, so a project with many of them still fits on screen.
+ * A dashed box is 120 units along its longest side. Zoomed in past true size it keeps 120 pixels, so it never passes as real
+ * scale. Zoomed out it takes 120 millimetres and shrinks with everything else, so a project with many of them still fits on
+ * screen. With a drawing it takes the drawing's proportions, and with none it is square.
  */
 export const UNKNOWN_BOX_PIXELS = 120;
+/** A flat drawing still gets a box that holds its name's worth of presence */
+const UNKNOWN_BOX_SHORTEST = 64;
+const UNKNOWN_BOX_INSET = 8;
 
-/** A part's shape as drawn: true size in millimetres, or the fixed dashed box in pixels */
+/** A part's shape as drawn: true size in millimetres, or the dashed box in its own units */
 export interface TPartShape {
 	isTrueScale: boolean;
 	width: number;
 	height: number;
 	/** Ports in the same units as the size, with the side they face before rotation */
 	ports: TShapePort[];
+	/** Where a dashed box's drawing sits inside it */
+	inner?: TBox;
 }
 
 export interface TShapePort {
@@ -53,11 +59,41 @@ function trueScaleShape(definition: TCore.PartDefinition, width: number, height:
 	};
 }
 
+/** The drawing's own width and height, which its ports are measured in */
+function drawingSize(definition: TCore.PartDefinition): { width: number; height: number } | null {
+	const match = definition.artSvg != null ? /viewBox="\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(definition.artSvg) : null;
+	const width = match != null ? Number(match[1]) : 0;
+	const height = match != null ? Number(match[2]) : 0;
+	return width > 0 && height > 0 ? { width, height } : null;
+}
+
 /**
- * With no real size, port coordinates say only roughly where each port sits. They keep their side and their order, spaced
- * evenly along the box's edge.
+ * With a drawing, ports sit on what's drawn, as the pack measures them on it. The size still isn't real, so the dashed box
+ * says so. With no drawing, port coordinates say only roughly where each port sits, so they keep their side and their order,
+ * spaced evenly along the box's edge.
  */
 function dashedShape(definition: TCore.PartDefinition): TPartShape {
+	const drawing = drawingSize(definition);
+	return drawing != null ? dashedShapeOfDrawing(definition, drawing) : dashedShapeOfPorts(definition);
+}
+
+function dashedShapeOfDrawing(definition: TCore.PartDefinition, drawing: { width: number; height: number }): TPartShape {
+	const room = UNKNOWN_BOX_PIXELS - UNKNOWN_BOX_INSET * 2;
+	const fit = room / Math.max(drawing.width, drawing.height);
+	const innerWidth = drawing.width * fit;
+	const innerHeight = drawing.height * fit;
+	const width = Math.max(innerWidth + UNKNOWN_BOX_INSET * 2, UNKNOWN_BOX_SHORTEST);
+	const height = Math.max(innerHeight + UNKNOWN_BOX_INSET * 2, UNKNOWN_BOX_SHORTEST);
+	const inner = { x: (width - innerWidth) / 2, y: (height - innerHeight) / 2, width: innerWidth, height: innerHeight };
+	const ports = (definition.ports ?? []).map((port) => {
+		const x = inner.x + Math.max(0, Math.min(port.x, drawing.width)) * fit;
+		const y = inner.y + Math.max(0, Math.min(port.y, drawing.height)) * fit;
+		return { port, x, y, side: nearestSide(x, y, width, height) };
+	});
+	return { isTrueScale: false, width, height, ports, inner };
+}
+
+function dashedShapeOfPorts(definition: TCore.PartDefinition): TPartShape {
 	const size = UNKNOWN_BOX_PIXELS;
 	const ports = definition.ports ?? [];
 	const xs = ports.map((port) => port.x);
@@ -80,7 +116,8 @@ function dashedShape(definition: TCore.PartDefinition): TPartShape {
 			shapePorts.push({ port, x: isVertical ? x : along, y: isVertical ? along : y, side });
 		});
 	}
-	return { isTrueScale: false, width: size, height: size, ports: shapePorts };
+	const inset = UNKNOWN_BOX_INSET;
+	return { isTrueScale: false, width: size, height: size, ports: shapePorts, inner: { x: inset, y: inset, width: size - inset * 2, height: size - inset * 2 } };
 }
 
 function nearestSide(x: number, y: number, width: number, height: number): TSide {
@@ -101,7 +138,7 @@ export function shapeScale(shape: TPartShape, zoom: number): number {
 /** Where the placement sits, after its rotation, in millimetres. `x` and `y` are its top-left at every rotation. */
 export function placementBox(placement: TCore.Placement, shape: TPartShape, zoom: number): TBox {
 	const scale = shapeScale(shape, zoom);
-	const isSideways = shape.isTrueScale && placement.rotation % 2 === 1;
+	const isSideways = placement.rotation % 2 === 1;
 	return {
 		x: placement.x,
 		y: placement.y,
@@ -110,10 +147,10 @@ export function placementBox(placement: TCore.Placement, shape: TPartShape, zoom
 	};
 }
 
-/** A point in the part's own units to canvas millimetres. A dashed box doesn't rotate: its layout is not real anyway. */
+/** A point in the part's own units to canvas millimetres */
 export function placementPoint(placement: TCore.Placement, shape: TPartShape, zoom: number, local: TPoint): TPoint {
 	const scale = shapeScale(shape, zoom);
-	const rotated = shape.isTrueScale ? rotatePoint(local, shape.width, shape.height, placement.rotation) : local;
+	const rotated = rotatePoint(local, shape.width, shape.height, placement.rotation);
 	return { x: placement.x + rotated.x * scale, y: placement.y + rotated.y * scale };
 }
 
@@ -135,22 +172,21 @@ export function rotatedSide(side: TSide, rotation: number): TSide {
 }
 
 export function sideOfPort(placement: TCore.Placement, shape: TPartShape, shapePort: TShapePort): TSide {
-	return shape.isTrueScale ? rotatedSide(shapePort.side, placement.rotation) : shapePort.side;
+	return rotatedSide(shapePort.side, placement.rotation);
 }
 
 /** The SVG transform that draws a part's own units at its place on the canvas */
 export function placementTransform(placement: TCore.Placement, shape: TPartShape, zoom: number): string {
-	if (!shape.isTrueScale) {
-		return `translate(${placement.x} ${placement.y}) scale(${shapeScale(shape, zoom)})`;
-	}
+	const scale = shapeScale(shape, zoom);
+	const scaled = shape.isTrueScale ? '' : ` scale(${scale})`;
 	switch (placement.rotation % 4) {
 		case 1:
-			return `translate(${placement.x + shape.height} ${placement.y}) rotate(90)`;
+			return `translate(${placement.x + shape.height * scale} ${placement.y}) rotate(90)${scaled}`;
 		case 2:
-			return `translate(${placement.x + shape.width} ${placement.y + shape.height}) rotate(180)`;
+			return `translate(${placement.x + shape.width * scale} ${placement.y + shape.height * scale}) rotate(180)${scaled}`;
 		case 3:
-			return `translate(${placement.x} ${placement.y + shape.width}) rotate(270)`;
+			return `translate(${placement.x} ${placement.y + shape.width * scale}) rotate(270)${scaled}`;
 		default:
-			return `translate(${placement.x} ${placement.y})`;
+			return `translate(${placement.x} ${placement.y})${scaled}`;
 	}
 }

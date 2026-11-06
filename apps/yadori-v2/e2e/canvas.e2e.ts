@@ -63,7 +63,7 @@ test.describe('connections', () => {
 		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(1);
 	});
 
-	test('should refuse a wrong connection without a sound or message', async ({ page }) => {
+	test('should refuse a wrong connection with no connection made and no card', async ({ page }) => {
 		const canvas = await open(page);
 		const from = await canvas.screen(350, 300);
 		const water = await canvas.screen(800, 450);
@@ -190,7 +190,7 @@ test.describe('rolls', () => {
 
 		const project = await documentOf(page);
 		expect(Object.values(project.runs)[0]?.materialId).toBe('test/cable');
-		await expect(roll.getByTestId('roll-left')).toHaveText('1.7 m');
+		await expect(roll.getByTestId('roll-left')).toHaveText('~1.7 m');
 		// The roll stays in hand for the next connection
 		expect((await canvasState(page)).held).toBe('test/cable');
 
@@ -214,7 +214,7 @@ test.describe('rolls', () => {
 		await roll.click();
 		const from = await canvas.screen(350, 300);
 		await canvas.drag(from, await canvas.screen(1500, 130));
-		await expect(roll.getByTestId('roll-left')).toHaveText('0.7 m');
+		await expect(roll.getByTestId('roll-left')).toHaveText('~0.7 m');
 
 		const to = await canvas.screen(1000, 1230);
 		await page.mouse.move(from.x, from.y);
@@ -624,9 +624,13 @@ test.describe('camera', () => {
 		await setZoom(1);
 		await page.waitForTimeout(250);
 		const atTrueSize = (await note.boundingBox())?.height ?? 0;
-		await setZoom(0.5);
+		await setZoom(0.7);
 		await page.waitForTimeout(250);
-		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.5, 1);
+		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.7, 1);
+		// From here it stays readable rather than going on shrinking
+		await setZoom(0.4);
+		await page.waitForTimeout(250);
+		expect(((await note.boundingBox())?.height ?? 0) / atTrueSize).toBeCloseTo(0.6, 1);
 		await setZoom(0.1);
 		await page.waitForTimeout(250);
 		await expect(note).toBeHidden();

@@ -28,6 +28,7 @@
 	--color-accent-tint: #000;
 	--color-on-accent: #000;
 	--color-selection: #000;
+	--color-frame-tag: #000;
 	--color-error: #000;
 	--color-on-error: #000;
 	--color-warning: #000;
@@ -148,10 +149,13 @@ button {
 	outline: none;
 }
 
+/* A frame is a tinted section, one hairline on screen at every zoom. Its tint builds up where frames nest. */
 .canvas-frame {
-	fill: transparent;
-	stroke: var(--color-line-strong);
-	stroke-width: calc(1px / var(--z, 1));
+	fill: var(--color-frame-fill);
+	stroke: var(--color-frame-line);
+	stroke-width: 1px;
+	vector-effect: non-scaling-stroke;
+	rx: calc(6px / var(--z, 1));
 }
 
 .canvas-plain-box {
@@ -160,18 +164,22 @@ button {
 	stroke-width: calc(1px / var(--z, 1));
 }
 
+/* One hairline and one dash on screen at every zoom, so a box looks deliberate rather than faint */
 .canvas-dashed-box {
 	fill: var(--art-unknown-fill);
 	stroke: var(--color-ink-3);
-	stroke-width: 1.5;
-	stroke-dasharray: 5 4;
+	stroke-width: 1px;
+	stroke-dasharray: 4 3;
+	vector-effect: non-scaling-stroke;
 }
 
-.canvas-size-unknown {
-	fill: var(--color-ink-3);
-	font-family: var(--font-mono);
-	font-size: var(--text-micro);
-	text-anchor: middle;
+/* A name or a size lies over any line it can't avoid, so it still reads and the line reads as passing under it */
+.canvas-part-name {
+	background: color-mix(in srgb, var(--color-canvas) 78%, transparent);
+}
+
+.canvas-run-size {
+	background: var(--color-canvas);
 }
 
 .canvas-run,
@@ -248,6 +256,16 @@ button {
 	}
 }
 
+.canvas-refused-line {
+	animation: canvas-refused-line 1200ms var(--ease-standard) forwards;
+}
+
+@keyframes canvas-refused-line {
+	to {
+		opacity: 0;
+	}
+}
+
 .canvas-port {
 	transition: opacity var(--duration-dim) linear;
 }
@@ -294,6 +312,7 @@ button {
 	.canvas-part-land,
 	.canvas-run-settle .canvas-run,
 	.canvas-snap-halo,
+	.canvas-refused-line,
 	.canvas-flow,
 	.roll-landing {
 		animation: none;

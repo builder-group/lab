@@ -3,18 +3,18 @@ import React from 'react';
 import { cn } from '@/lib';
 import { IconPlus, useShellCx } from '@/modules/shell';
 import { useCanvasCx } from './CanvasProvider';
-import { formatMetres, rollOut, type TRoll } from './rolls';
+import { formatMetres, rollLeftText, rollOut, type TRoll } from './rolls';
 
 /**
  * A roll as a physical thing: a flanged spool with cable wound on it. The wound part thins as it empties, a mark on the hub
  * turns as it unspools, a hose shows its bore, and a multi-core cable shows its conductors.
  */
 export const RollDisc: React.FC<TRollDiscProps> = (props) => {
-	const { roll, left, spin = 0, size = 34 } = props;
+	const { roll, left, rollLength = roll.rollLength, spin = 0, size = 34 } = props;
 	const isUndecided = roll.materialId == null;
 	const outer = 15.5;
 	const hub = 5.5;
-	const fraction = roll.freshLength != null && left != null ? Math.max(0, Math.min(1, left / roll.freshLength)) : 1;
+	const fraction = rollLength != null && left != null ? Math.max(0, Math.min(1, left / rollLength)) : 1;
 	const woundOuter = hub + (outer - hub) * fraction;
 	const middle = (hub + woundOuter) / 2;
 	const width = woundOuter - hub;
@@ -43,6 +43,8 @@ interface TRollDiscProps {
 	roll: TRoll;
 	/** Metres left to show */
 	left: number | null;
+	/** The size of the roll that's on, when it isn't the one the roll is on now */
+	rollLength?: number | null;
 	/** Degrees turned */
 	spin?: number;
 	size?: number;
@@ -50,12 +52,12 @@ interface TRollDiscProps {
 
 export function rollLabel(roll: TRoll, left: number | null): string {
 	if (roll.materialId == null) {
-		return 'any';
+		return '';
 	}
-	if (roll.freshLength == null || left == null) {
+	if (roll.lengths.length === 0 || left == null) {
 		return roll.used > 0 ? `~${formatMetres(roll.used)}` : 'by metre';
 	}
-	return formatMetres(left);
+	return rollLeftText(roll, left);
 }
 
 const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
@@ -70,7 +72,7 @@ const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
 	const isLanding = isHeld && landing === roll.materialId && roll.materialId != null;
 
 	return (
-		<div className="flex items-end gap-1">
+		<div className="flex shrink-0 items-end gap-1">
 			{isLanding ? (
 				<div className="flex flex-col items-center" data-testid="roll-emptied">
 					<RollDisc left={0} roll={roll} />
@@ -98,9 +100,12 @@ const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
 				type="button"
 			>
 				<div className={cn(isHeld && connect == null ? 'opacity-40' : null)}>
-					<RollDisc left={out.left} roll={roll} size={isVertical ? 28 : 34} />
+					<RollDisc left={out.left} roll={roll} rollLength={out.rollLength} size={isVertical ? 28 : 32} />
 				</div>
-				<span className="mono-tabular text-micro text-ink-2 mt-0.5 whitespace-nowrap" data-testid="roll-left">
+				<span className={cn('text-micro text-ink mt-0.5 max-w-[66px] truncate font-medium', isVertical ? 'hidden' : null)} data-testid="roll-name">
+					{roll.shortName}
+				</span>
+				<span className="mono-tabular text-micro text-ink-3 h-3 whitespace-nowrap" data-testid="roll-left">
 					{rollLabel(roll, out.left)}
 				</span>
 			</button>
@@ -110,31 +115,25 @@ const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
 
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Floats above the work, FigJam style: rolls you pick up and roll out */
-/** Narrower than this, the tray and the zoom float can't share the bottom edge */
-const NARROW_STAGE = 620;
-
+/** Floats above the work: rolls you pick up and roll out */
 export const RollTray: React.FC = () => {
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const rolls = useFeatureState(cx.$rolls);
-	const viewport = useFeatureState(cx.$viewport);
 
 	return (
 		<div
-			className="bg-control shadow-float absolute left-1/2 flex -translate-x-1/2 items-end gap-0.5 overflow-x-auto rounded-lg px-1 py-1"
+			className="bg-control shadow-float pointer-events-auto flex max-w-full items-end gap-0.5 overflow-x-auto rounded-lg px-1 py-1"
 			data-testid="roll-tray"
 			role="toolbar"
 			aria-label="Rolls"
-			// On a narrow canvas it sits above the zoom float rather than over it
-			style={{ bottom: viewport.width < NARROW_STAGE ? 46 : 12, maxWidth: viewport.width - 24 }}
 		>
 			{rolls.map((roll) => (
 				<RollButton isVertical={false} key={roll.materialId ?? 'undecided'} roll={roll} />
 			))}
 			<button
 				aria-label="Add a roll from the Catalog"
-				className="text-ink-3 hover:text-ink hover:bg-hover mb-3.5 ml-0.5 grid size-7 place-items-center rounded-md"
+				className="text-ink-3 hover:text-ink hover:bg-hover mb-6 ml-0.5 grid size-7 shrink-0 place-items-center rounded-md"
 				onClick={() => {
 					shell.showSidebarTab('catalog');
 				}}
@@ -167,6 +166,7 @@ export const RollCursor: React.FC = () => {
 	const pointer = useFeatureState(cx.$pointer);
 	const connect = useFeatureState(cx.$connect);
 	const camera = useFeatureState(cx.$camera);
+	const refusal = useFeatureState(cx.$refusal);
 	useFeatureState(cx.$rolls);
 	const roll = cx.heldRoll();
 
@@ -178,12 +178,14 @@ export const RollCursor: React.FC = () => {
 		return (
 			<div className="pointer-events-none absolute top-0 left-0" style={{ transform: `translate(${cursor.x + 16}px, ${cursor.y + 14}px)` }}>
 				<div className="flex items-center gap-1.5">
-					{connect.roll != null ? <RollDisc left={out?.left ?? null} roll={connect.roll} spin={spin} /> : null}
-					<div className="bg-control shadow-float mono-tabular text-micro text-ink flex h-5 items-center gap-1.5 rounded-sm px-1.5 whitespace-pre" data-testid="length-chip">
-						<span className="font-semibold">~{formatMetres(drawnMetres)}</span>
-						{out?.left != null ? <span className="text-ink-2">{formatMetres(out.left)} left</span> : null}
-						{out?.isTooLong === true ? <span className="text-warning">longer than any roll</span> : null}
-					</div>
+					{connect.roll != null ? <RollDisc left={out?.left ?? null} roll={connect.roll} rollLength={out?.rollLength} spin={spin} /> : null}
+					{refusal == null ? (
+						<div className="bg-control shadow-float mono-tabular text-micro text-ink flex h-5 items-center gap-1.5 rounded-sm px-1.5 whitespace-pre" data-testid="length-chip">
+							<span className="font-semibold">~{formatMetres(drawnMetres)}</span>
+							{out?.left != null && connect.roll != null ? <span className="text-ink-2">{rollLeftText(connect.roll, out.left)} left</span> : null}
+							{out?.isTooLong === true ? <span className="text-warning">longer than any roll</span> : null}
+						</div>
+					) : null}
 				</div>
 			</div>
 		);

@@ -88,3 +88,14 @@ export function materialPortKinds(definition: TCore.PartDefinition | null): stri
 	const value = definition?.material?.facts?.['carries']?.value;
 	return Array.isArray(value) ? value.filter((one): one is string => typeof one === 'string') : null;
 }
+
+/**
+ * What tells one material from its neighbours in a few characters: its name from the first word that starts with a digit,
+ * such as `2/0 AWG` or `25 mm²`, up to a comma. A name with no number is its own short name.
+ */
+export function shortMaterialName(name: string): string {
+	const words = name.split(',')[0]?.split(/\s+/) ?? [];
+	const start = words.findIndex((word) => /^\d/.test(word));
+	const text = start >= 0 ? words.slice(start, start + 2).join(' ') : name;
+	return text.replace(/mm2\b/, 'mm²');
+}
