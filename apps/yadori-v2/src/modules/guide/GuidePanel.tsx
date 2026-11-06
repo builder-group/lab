@@ -372,7 +372,7 @@ const BlockView: React.FC<{ block: TBlock }> = (props) => {
 							<tr>
 								{block.head.map((cell, index) => (
 									<th
-										className="border-line-strong text-ink-2 border-b py-1 pr-3 text-left font-medium"
+										className="border-line-strong text-ink-2 border-b py-1 pr-3 text-left align-bottom font-medium"
 										key={String(index)}
 									>
 										<Inlines inlines={cell} />
@@ -385,7 +385,7 @@ const BlockView: React.FC<{ block: TBlock }> = (props) => {
 								<tr key={String(rowIndex)}>
 									{row.map((cell, index) => (
 										<td
-											className="border-line border-b py-1 pr-3"
+											className="border-line border-b py-1 pr-3 text-left align-top"
 											key={String(index)}
 										>
 											<Inlines inlines={cell} />

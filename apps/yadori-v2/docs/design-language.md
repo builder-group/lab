@@ -112,7 +112,7 @@ Numbers and units are always the system mono, right aligned in columns. Sentence
 
 The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with Parts and Catalog, 224 wide, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited. Rulers are 18 px.
 
-**One steady right column.** Beside a canvas the right column is always there, at one width, 296 by default and resized by its edge: what's selected, Checks, Guide, Simulate, Agent. With nothing selected it shows the project in brief. A floating panel would keep the canvas wide, but it would have to cover what's selected or pan the view on each click. So selecting something, opening Checks or the Guide never moves the tray or the view. Only the person's own Cmd+\\, sidebar toggle or drag of an edge changes the canvas's size, and then the view moves just far enough to keep what's selected in view. Beside the parts list the column opens only when asked for, so the table has the room.
+**One steady right column.** Beside a canvas the right column is always there, at one width, 296 by default and resized by its edge: what's selected, Checks, Guide, Simulate, Agent. With nothing selected it shows the project in brief. While Checks, Guide, Simulate or Agent holds it, what's selected stands at its foot as one quiet line with its name, and a press opens its whole detail there, up to half the column, leaving the list above in place. It stays open or closed as a person leaves it. A floating panel would keep the canvas wide, but it would have to cover what's selected or pan the view on each click. So selecting something, opening Checks or the Guide never moves the tray or the view. Only the person's own Cmd+\\, sidebar toggle or drag of an edge changes the canvas's size, and then the view moves just far enough to keep what's selected in view. Beside the parts list the column opens only when asked for, so the table has the room.
 
 ### Motion
 
@@ -133,7 +133,7 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 
 - **Canvas switch.** Tabs in the title bar: `Parts list`, then one tab per canvas. No menu and no sidebar. A `+` appears only once more than one canvas kind exists. Cmd+1 is the Parts list, Cmd+2 onward are canvases.
 - **Tool rail.** Select, Hand, Frame, Note. A selected tool is a raised control.
-- **Material picker.** Search has focus on opening, Enter takes the best match, and the list comes best fit first: the smallest that meets the suggestion, then larger, then what can only carry it, and last what can't.
+- **Material picker.** Search has focus on opening, Enter takes the best match, Down then Enter does too, and the list comes best fit first: the smallest that meets the suggestion, then larger, then what can only carry it. What doesn't carry what's at the connection's ends isn't a choice: one line says so, and a search for it by name lists it under `Doesn't carry DC power`. The same guard is in the command, so an agent gets the same answer.
 - **Roll tray.** Floats at the bottom of the canvas with the undecided roll, then the project's rolls, then `+` to the Catalog. Rolls are physical things sitting directly above the work. It shares one row with the zoom float and the help button: in the middle while there's room, and otherwise it stops short of them and scrolls.
 - **Roll.** A 32 px flanged spool. The wound part thins as it empties, in the material's colour, and a mark on the hub turns as it unspools. Under it, what it is in a few characters, its name from the first word starting with a digit, such as `2/0 AWG`, then the metres left. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
 - **What a roll has left.** One number everywhere, from the roll plan: the most left on any roll the plan holds, on the size of roll that's on. With nothing drawn it's the shortest size sold, since that's where the plan starts. While drawing, it's what the plan will say once the connection is added: a roll grows to a longer size before another is opened. The tray, the panel and the card when a new roll opens all read it, marked `~` while lengths come from the drawing.
@@ -146,7 +146,8 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 
 One calm scrolling column. No tabs, no accordions, no coloured status cards. The top is what you most need. Facts read in their pack's words and through one formatter, and what a pack marks as for the checks stays out of it. Nothing shows a raw key, unit or note from data.
 
-- **Part:** name, brand, status, price, shop. Then drawing beside reference photo when there is one. Then size and facts with a source, then ports with kind samples.
+- **Part:** name, brand, status, price, shop. Then drawing beside reference photo when there is one. Then where it sits, X, Y and rotation. Then size and facts with a source, then ports with kind samples.
+- **Several:** a count, then align, and distribute from three, with X and Y for the selection as one box. A group counts as one thing to line up. A frame takes X and Y too.
 - **Connection:** where it runs, then the value alone, such as `6 mm²`. Below it length, roll and fuse. Nothing else until asked.
 
 ### Layers of explanation
@@ -164,13 +165,15 @@ A calm reference, never a support desk. The article opens beside the canvas at 4
 
 ### Checks
 
-The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed.
+The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row opens to one plain sentence, then what can be done: one press when there's a fix, the choices when a person has to judge, and otherwise a sentence saying what to do. Then Show working, which holds the sum, the deciding numbers and the source, and Dismiss. A press says what it did with Undo beside it, until the next edit. A dismissed check stays visible as dismissed.
 
-What a check found gathers per rule, under one row with a count that opens to the places. Rules a pack marks as one family, such as a voltage drop above its target and above its limit, fold together in each place: the worst and highest ranked speaks and the others stay under it, each with its own source and Dismiss. Filtering to one severity shows that severity on its own.
+What's listed stays where it is while the list is open: what changes settles in place, and what's new comes last in its section. Figures from the core are rounded to what they can mean, `53 A` and not `53.117 A`, with volts, percents and pressures keeping a decimal. A part's own figures stay as printed, and the working keeps two decimals.
+
+What a check found gathers per rule, under one row with a count that opens to the places, each named by its connection or its parts. Rules a pack marks as one family, such as a voltage drop above its target and above its limit, fold together in each place: the worst and highest ranked speaks and the others stay under it, each with its own source and Dismiss. Filtering to one severity shows that severity on its own.
 
 A fault that makes a network's readings unreliable, such as a crossed feed, is where to start. It comes first in its severity, and what follows from it folds under it as "9 more follow from this", each keeping its own severity, working and Dismiss. With that fault dismissed or filtered away, they stand on their own.
 
-Not verified reads as "tell me more". It counts by questions, on the chip and in the title bar, as one answer can settle many checks, and says how many checks wait on them. The section says once that nothing wrong was found and asks for what it needs, as one row per thing that stops the checks, however many checks wait on it, with what a person can answer here first and what comes from a data sheet after it. A row that gathers several names each thing it comes down to. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
+Not verified reads as "tell me more". It counts by questions, on the chip and in the title bar, as one answer can settle many checks, and each row says how many it answers. The section says once that nothing wrong was found and what can be answered here, with no total to alarm anyone on a half-drawn system. It asks for what it needs as one row per thing that stops the checks, however many checks wait on it, with what a person can answer here first and what comes from a data sheet folded after it. Above the list, one quiet closed line says what isn't connected yet, so a system being drawn reads as being drawn. A row that gathers several names each thing it comes down to. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
 
 **Conditions.** A pack's domain describes what can be stated about its connections, with options and with what's assumed meanwhile. One marked project-wide is stated once for the project and read as if stated on every connection, unless that connection says otherwise. They appear in three places, one at a time per screen: a row in Not verified while checks wait on them, otherwise at the foot of the list; right under a connection's value while it rests on an assumption, with the assumed value dashed; and in full in the connection's panel. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
 
@@ -190,7 +193,8 @@ The project's overview, a table in the spirit of Notion and Linear. Rows are qui
 - **Fast entry:** the last row of each group is `Type a part name to add`. Enter adds the line, with the group's status and category. `Add from Catalog` sits at the right of the toolbar.
 - **Peek panel:** Enter or a click opens it beside the table at 440 px, and the table stays usable. Drawing and reference photo, status, quantity and price, datasheet and shop, facts with sources, price history only when history exists, and where it is used.
 - **Empty:** "Nothing on the list yet." with the name field already focused, Add from Catalog, and a pointer to the canvas.
-- **Keyboard:** the grid holds focus and the cursor is state, so nothing waits on focus moving between cells. Arrows move, Tab goes to the next value and wraps to the next row. On a number, typing replaces the value under the cursor. A name is never replaced by a stray key: letters jump to the part that starts with them, a digit goes to the quantity, and F2 or a double click renames. Enter keeps the value and goes down, as in a spreadsheet, and Esc cancels. Outside an edit, Enter opens the peek, which then follows the cursor, and Esc steps back through selection, peek and cursor. On the status cell, 1, 2, 3 or the first letter set it and Space opens the menu. Option+1, 2, 3 set the status from any cell, for the whole selection as one Undo step. Shift+arrows and Cmd+click select, Backspace removes what isn't placed, `/` filters and `+` goes to the name field. The ring around a cell shows only for someone using the keyboard.
+- **Group and Filter by keyboard:** Option+G opens Group, `/` opens Filter, and both are in Cmd+K.
+- **Keyboard:** the grid holds focus and the cursor is state, so nothing waits on focus moving between cells. Arrows move, Tab goes to the next value and wraps to the next row. On a number, typing replaces the value under the cursor. A name is never replaced by a stray key: letters jump to the part that starts with them, from any column, a digit goes to the quantity, and F2 or a double click renames. Enter keeps the value and goes down, as in a spreadsheet, and Esc cancels. Outside an edit, Enter opens the peek, which then follows the cursor, and Esc steps back through selection, peek and cursor. On the status cell, 1, 2, 3 or the first letter set it and Space opens the menu. Option+1, 2, 3 set the status from any cell, for the whole selection as one Undo step. Shift+arrows and Cmd+click select, Backspace removes what isn't placed, `/` filters and `+` goes to the name field. The ring around a cell shows only for someone using the keyboard.
 - **What was paid:** the total is quantity times price until a line is bought. Then the total cell takes what was paid in all, and until it does the total stays dotted and the budget counts it as not entered.
 
 ## Part looks
@@ -221,6 +225,10 @@ The right panel shows the drawing beside its reference photo, equal in size, so 
 
 ## Interaction
 
+### Focus
+
+A press on a button doesn't take focus, as on a Mac, so a shortcut next goes on to the work and no ring appears. The exception is a field being typed in, which loses focus so it keeps what's written. Keyboard focus shows as a thin line in the strong accent, by `:focus-visible` only.
+
 ### Familiar shortcuts
 
 These follow Figma and Paper, so nothing needs learning.
@@ -240,6 +248,10 @@ These follow Figma and Paper, so nothing needs learning.
 | Cmd+D, Alt+drag | Duplicate |
 | Cmd+Z, Cmd+Shift+Z | Undo, redo |
 | Arrows, Shift+arrows | Nudge 1 mm, 10 mm |
+| Option+A, H, D | Align left, horizontal centres, right |
+| Option+W, V, S | Align top, vertical centres, bottom |
+| Control+Option+H, V | Distribute horizontally, vertically |
+| Option+R | Rulers, show and hide |
 | Shift+R, Shift+Cmd+R | Rotate a quarter turn clockwise, anticlockwise |
 | Cmd+] and Cmd+[ | Bring forward, send back, one overlapping part at a time. With Option, to the front and back. Parts only: a frame or a note keeps its place. |
 | Enter, Shift+Enter | Into a group or frame, out of it |
@@ -336,7 +348,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Simulate
 
-A mode in the title bar, with Stop in its place while running. Other tools still work. The right column lists loads with switches, and switches that can be opened. What water only passes through, such as a tank or a valve, has no switch. A load switched on with no supply says what stands open on the way. Networks with no readings say so in one line per reason at the top, gathered, and open to where and what, so the controls stay on top. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`, only where something is moving, and on a connection under the pointer or selected even when nothing is. A value keeps off the drawings. A part's switch sits beside its top corner, or the next side that's clear of the values.
+A mode in the title bar, with Stop in its place while running. Other tools still work. Trying switches leaves the design as it was, so it doesn't mark the project Edited. What's switched on saves with the next save, and undo steps through it. The right column lists loads with switches, and switches that can be opened. What water only passes through, such as a tank or a valve, has no switch. A load switched on with no supply says what stands open on the way. Networks with no readings say so in one line per reason at the top, gathered, and open to where and what, so the controls stay on top. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`, only where something is moving, and on a connection under the pointer or selected even when nothing is. A value keeps off the drawings. A part's switch sits beside its top corner, or the next side that's clear of the values.
 
 ### Opening a project
 
@@ -344,7 +356,7 @@ No wizard and no tour. A new project opens on a blank canvas with the Catalog op
 
 ### Catalog
 
-Like a store. Search field first, then categories. A search also finds the everyday words packs give, such as "main switch". A part with no size isn't listed beside the same part of known size. The tray's `+` opens it on what's drawn with, whatever the last search was. Each result has a small drawing, name, size and `+`. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
+Like a store. Search field first, then categories. A search also finds the everyday words packs give, such as "main switch". What it says a part is comes first, by its category and those words, so `solar` is a panel before a solar cable, and among equals the most common kind in the results comes first. A name wraps to two lines, and anything cut off in the window says itself in full 250 ms after the pointer rests on it. A part with no size isn't listed beside the same part of known size. The tray's `+` opens it on what's drawn with, whatever the last search was. Each result has a small drawing, name, size and `+`. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
 
 ## Art guide
 

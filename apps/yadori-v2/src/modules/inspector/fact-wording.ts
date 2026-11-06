@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { formatFactValue, humanise, tidyText } from './format';
+import { formatFactValue, humanise, saysUnknown, tidyText } from './format';
 
 export type TFactWordings = ReadonlyMap<string, TCore.FactWording>;
 
@@ -32,11 +32,6 @@ export function isFactHidden(key: string, wordings: TFactWordings): boolean {
 	return wordings.get(key)?.isHidden === true;
 }
 
-/** Text that only says nothing is known, as a sheet or an agent may write it */
-function saysUnknown(text: string): boolean {
-	return /^(unknow|unknown|n\/a|tbd|\?+|-+)$/i.test(text.trim());
-}
-
 /** One lowercase word from data, such as `pressure`, reads as a word. Anything else is a person's text. */
 function looksLikeAnId(text: string): boolean {
 	return /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(text);
@@ -59,7 +54,29 @@ export function factText(key: string, fact: TCore.Fact<TCore.FactValue>, wording
 	if (typeof value === 'string') {
 		return formatFactValue(looksLikeAnId(value) ? humanise(value) : tidyText(value), unit);
 	}
+	if (Array.isArray(value) || (typeof value === 'object' && value != null)) {
+		return (Array.isArray(value) ? value : [value]).map((item) => listItemText(item, wordings.get(key))).join(', ');
+	}
 	return formatFactValue(value, unit);
+}
+
+/** One row of a list or a record, by its pack's `item` wording, such as `{current} A at {voltage} V`. A word from a list reads as a word. */
+function listItemText(item: TCore.FactValue | null, wording: TCore.FactWording | undefined): string {
+	if (item == null) {
+		return 'unknown';
+	}
+	if (typeof item === 'object' && !Array.isArray(item)) {
+		const fields = Object.entries(item);
+		if (wording?.item != null) {
+			return tidyText(wording.item.replace(/\{(\w+)\}/g, (_, name: string) => formatFactValue(item[name] ?? null)));
+		}
+		// With no wording for its rows it can't say what each number is, so it says each field in words, with no ID showing
+		return fields.map(([name, field]) => `${humanise(name).toLowerCase()} ${formatFactValue(field ?? null)}`).join(' ');
+	}
+	if (typeof item === 'string') {
+		return wording?.values?.[item] ?? (looksLikeAnId(item) ? humanise(item) : tidyText(item));
+	}
+	return formatFactValue(item);
 }
 
 const testNamesOfPacks = new WeakMap<TCore.Pack[], ReadonlyMap<string, string>>();

@@ -17,6 +17,13 @@ import { PartsTable } from './PartsTable';
 export const PartsList: React.FC = () => {
 	const { partsList } = usePanels();
 	const rows = useFeatureState(partsList.$rows);
+	const project = useProjectCx();
+	const filePath = useFeatureState(project.$filePath);
+
+	// A line about what was just done means nothing on another project
+	React.useEffect(() => {
+		partsList.$hint.set(null);
+	}, [partsList, filePath]);
 
 	if (!rows.length) {
 		return <EmptyList />;
@@ -228,6 +235,15 @@ const Toolbar: React.FC = () => {
 			setOpenMenu('filter');
 		}
 	}, [wantsFilterFocus]);
+
+	const wantsGroupMenu = useFeatureState(partsList.$wantsGroupMenu);
+	const lastGroupRequestRef = React.useRef(wantsGroupMenu);
+	React.useEffect(() => {
+		if (wantsGroupMenu !== lastGroupRequestRef.current) {
+			lastGroupRequestRef.current = wantsGroupMenu;
+			setOpenMenu('group');
+		}
+	}, [wantsGroupMenu]);
 
 	const closeMenu = (): void => {
 		setOpenMenu(null);

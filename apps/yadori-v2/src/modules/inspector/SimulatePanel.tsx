@@ -169,7 +169,7 @@ function stateNote(state: string | null, isOn: boolean): string | null {
 const NETWORK_SENTENCE: Record<string, [string, string]> = {
 	'not-converged': ["This network didn't settle, so it has no readings.", "{count} networks didn't settle, so they have no readings."],
 	'no-supply': ['Nothing is supplying this network, so it has no readings.', 'Nothing is supplying {count} networks, so they have no readings.'],
-	'not-verified': ["Something this network needs isn't known, so it has no readings.", "Something {count} networks need isn't known, so they have no readings."]
+	'not-verified': ["This network has no readings until a figure from its parts is known.", "{count} networks have no readings until figures from their parts are known."]
 };
 
 /** Networks with no readings, gathered by why, in a line each so the controls stay on top. Opening one says where and what. */

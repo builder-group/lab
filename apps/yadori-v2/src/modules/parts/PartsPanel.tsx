@@ -123,7 +123,7 @@ const Section: React.FC<TSectionProps> = (props) => {
 		>
 			<div className="text-label text-ink-2 flex h-[22px] items-center justify-between px-3 font-semibold">
 				<span>{title}</span>
-				<span className="mono-tabular font-normal">{rows.length}</span>
+				<span className="mono-tabular font-normal">{title === 'Placed' ? rows.reduce((sum, row) => sum + row.placed, 0) : rows.length}</span>
 			</div>
 			<ul className="px-1.5">
 				{rows.map((row) => (

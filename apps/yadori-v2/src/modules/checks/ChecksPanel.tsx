@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 import { findingView, notConnectedList, notCoveredList, SEVERITY_LABEL, SEVERITY_ORDER, suggestionView, type TFindingView, type TNotConnected, type TNotCovered } from '@/modules/inspector/analysis-fields';
 import { ConditionChip, conditionsOf, ProjectConditions, projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { WorkingBlock } from '@/modules/inspector/Explain';
-import { formatMetres, formatWorkingValue, parseNumberInput } from '@/modules/inspector/format';
+import { formatMetres, formatWorkingValue, parseNumberInput, sentenceCase } from '@/modules/inspector/format';
 import { ControlButton, SeverityGlyph, SourceLine, TextButton } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
@@ -27,9 +27,12 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 
 	const [filter, setFilter] = React.useState<TCore.Severity | null>(null);
 	const [openKey, setOpenKey] = React.useState<string | null>(panel.instanceKey);
-	const [applied, setApplied] = React.useState<string | null>(null);
+	const [applied, setApplied] = React.useState<{ label: string; document: TCore.Project } | null>(null);
+	const document = useFeatureState(project.$document);
 	const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(() => new Set());
+	const [showsSheets, setShowsSheets] = React.useState(false);
 	const shell = useShellCx();
+	const { canvas } = usePanels();
 
 	// Reading on in the Guide and coming back finds the same check open
 	React.useEffect(() => {
@@ -43,12 +46,14 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 
 	// Filtered to one severity, everything of that severity shows on its own
 	const families = React.useMemo(() => ruleFamilies(packs), [packs]);
-	const groups = React.useMemo(() => {
+	const gathered = React.useMemo(() => {
 		const instances = foldFamilies(open.filter((finding) => finding.severity !== 'not-verified' && (filter == null || finding.severity === filter)), families);
 		return groupInstances(filter == null ? foldConsequences(instances) : instances);
 	}, [open, filter, families]);
+	// What's listed stays where it is while the list is open: what changes settles in place, and what's new comes last
+	const groups = useSettledOrder(gathered);
 	const projectWide = React.useMemo(() => projectWideConditionIds(packs), [packs]);
-	const questions = React.useMemo(() => gatherQuestions(open.filter((finding) => finding.severity === 'not-verified'), projectWide), [open, projectWide]);
+	const questions = useSettledOrder(React.useMemo(() => gatherQuestions(open.filter((finding) => finding.severity === 'not-verified'), projectWide), [open, projectWide]));
 
 	// A pin or another panel asking for a check opens it here, and whatever holds it
 	const [seenKey, setSeenKey] = React.useState<string | null>(null);
@@ -59,6 +64,9 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 		const holder = holderOf(panel.instanceKey, groups, questions);
 		if (holder != null && !expanded.has(holder)) {
 			setExpanded(new Set([...expanded, holder]));
+		}
+		if (questions.find((question) => question.key === holder)?.ask === null) {
+			setShowsSheets(true);
 		}
 	}
 
@@ -77,16 +85,25 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 	const shown = SEVERITY_ORDER.filter((severity) => severity !== 'not-verified' && (filter == null || filter === severity));
 	const asksConditions = questions.some((question) => question.ask === 'conditions');
 
-	const applyFix = (finding: TFindingView): void => {
-		if (finding.fix == null) {
-			return;
-		}
-		const [isFixOk] = project.runAll(finding.fix.commands);
+	const applyFix = (fix: TCore.Fix): void => {
+		const placedBefore = new Set(Object.keys(document.placements));
+		const [isFixOk] = project.runAll(fix.commands);
 		if (isFixOk) {
-			setApplied(finding.fix.label);
+			const next = project.$document.value;
+			setApplied({ label: fix.label, document: next });
 			setOpenKey(null);
+			// What went onto the canvas is shown, so it's plain what the press did
+			const placed = Object.keys(next.placements).filter((id) => !placedBefore.has(id));
+			if (placed.length > 0) {
+				canvas.focusItems(placed.map((id) => ({ kind: 'placement' as const, id })));
+			}
 		}
 	};
+
+	const answerable = questions.filter((question) => question.ask != null);
+	const fromSheets = questions.filter((question) => question.ask == null);
+	// With nothing to answer here, the data sheets are all there is to read
+	const isSheetsOpen = showsSheets || answerable.length === 0;
 
 	const rowProps: TRowContext = {
 		openKey,
@@ -95,6 +112,19 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 		},
 		onApplyFix: applyFix
 	};
+
+	const questionRow = (question: TQuestion): React.ReactElement => (
+		<QuestionRow
+			{...rowProps}
+			isExpanded={expanded.has(question.key)}
+			key={question.key}
+			onToggle={() => {
+				toggle(question.key);
+			}}
+			projectWide={projectWide}
+			question={question}
+		/>
+	);
 
 	return (
 		<div
@@ -124,13 +154,13 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 				})}
 			</div>
 
-			{applied != null ? (
+			{applied != null && applied.document === document ? (
 				<div
-					className="border-line text-ui text-ink-2 flex items-center justify-between gap-2 border-t px-4 py-2"
+					className="border-line text-ui text-ink-2 flex items-start justify-between gap-2 border-t px-4 py-2"
 					data-testid="fix-applied"
 					role="status"
 				>
-					<span className="min-w-0 truncate">{applied}</span>
+					<span className="min-w-0">{applied.label}. The checks ran again on the result.</span>
 					<TextButton
 						data-testid="fix-undo"
 						onClick={() => {
@@ -144,6 +174,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 			) : null}
 
 			<div className="flex-1">
+				{filter == null ? <StillDrawing items={notConnected} /> : null}
 				{analysis == null ? (
 					<div className="border-line text-ui text-ink-2 border-t px-4 py-3">
 						<p>The checks can't run because this project has a problem of its own:</p>
@@ -220,27 +251,26 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 						>
 							{notVerifiedNote(questions)}
 						</p>
-						{questions.map((question, index) => (
-							<React.Fragment key={question.key}>
-								{index > 0 && question.ask == null && questions[index - 1]?.ask != null ? (
-									<h4
-										className="text-ui text-ink-2 mt-1.5 px-4 pb-0.5"
-										data-testid="from-the-sheets"
-									>
-										From a part's data sheet
-									</h4>
-								) : null}
-								<QuestionRow
-									{...rowProps}
-									isExpanded={expanded.has(question.key)}
-									onToggle={() => {
-										toggle(question.key);
+						{answerable.map(questionRow)}
+						{fromSheets.length > 0 ? (
+							<>
+								<button
+									aria-expanded={isSheetsOpen}
+									className="text-ui text-ink-2 hover:bg-hover mt-1 flex w-full items-start gap-2 px-4 py-1.5 text-left"
+									data-check-button
+									data-testid="from-the-sheets"
+									onClick={() => {
+										setShowsSheets(!isSheetsOpen);
 									}}
-									projectWide={projectWide}
-									question={question}
-								/>
-							</React.Fragment>
-						))}
+									onKeyDown={moveAlongRows}
+									type="button"
+								>
+									<span className="min-w-0 flex-1">{fromSheets.length === 1 ? '1 needs a figure from a data sheet' : `${String(fromSheets.length)} need a figure from a data sheet`}</span>
+									<Chevron isOpen={isSheetsOpen} />
+								</button>
+								{isSheetsOpen ? fromSheets.map(questionRow) : null}
+							</>
+						) : null}
 					</section>
 				) : null}
 				{dismissed.length > 0 && filter == null ? (
@@ -274,20 +304,29 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 			{!asksConditions ? (
 				<ConditionsFoot />
 			) : null}
-			{filter == null ? <NotConnectedYet items={notConnected} /> : null}
 			<NotCovered items={notCovered} />
 		</div>
 	);
 };
 
-/** Says once what the section is, and how little it takes */
+/** Says once what the section is, and what a person can do now. A count of what's waiting on a half-drawn system only alarms. */
 function notVerifiedNote(questions: TQuestion[]): string {
-	const checks = questions.reduce((sum, question) => sum + question.findings.length, 0);
 	const canAnswer = questions.filter((question) => question.ask != null).length;
-	const waiting = checks === 1 ? '1 check is waiting' : `${String(checks)} checks are waiting`;
-	const on = questions.length === 1 ? 'on one question' : `on ${String(questions.length)} questions`;
-	const here = canAnswer === questions.length ? 'You can answer here.' : canAnswer > 0 ? `You can answer ${String(canAnswer)} here, and the rest come from data sheets.` : 'The answers come from data sheets.';
-	return `Nothing wrong was found in these. ${waiting} ${on}. ${here}`;
+	const here = canAnswer === 0 ? 'What they need comes from data sheets.' : canAnswer === 1 ? 'You can answer one here.' : `You can answer ${String(canAnswer)} here.`;
+	return `Not checked yet, and nothing wrong found in these. ${here}`;
+}
+
+/** Keeps things in the order they were first seen, so the list doesn't move under the pointer as counts change */
+function useSettledOrder<T extends { key: string }>(items: T[]): T[] {
+	const [ranks] = React.useState(() => new Map<string, number>());
+	return React.useMemo(() => {
+		for (const item of items) {
+			if (!ranks.has(item.key)) {
+				ranks.set(item.key, ranks.size);
+			}
+		}
+		return [...items].sort((a, b) => (ranks.get(a.key) ?? 0) - (ranks.get(b.key) ?? 0));
+	}, [items, ranks]);
 }
 
 /** What holds a finding in the list, when it isn't a row of its own */
@@ -306,7 +345,7 @@ function holderOf(instanceKey: string | null, groups: TCheckGroup[], questions: 
 interface TRowContext {
 	openKey: string | null;
 	onToggleRow: (instanceKey: string) => void;
-	onApplyFix: (finding: TFindingView) => void;
+	onApplyFix: (fix: TCore.Fix) => void;
 }
 
 const COUNT_CLASS = 'mono-tabular text-ink-2 text-ui shrink-0';
@@ -494,15 +533,15 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 				)}
 				<span className="min-w-0 flex-1">
 					{isPlace ? (
-						<span className="text-ui text-ink block truncate">{where ?? finding.title}</span>
+						<span className="text-ui text-ink line-clamp-2" title={where ?? finding.title}>{where ?? finding.title}</span>
 					) : (
 						<>
 							<span className={cn('text-ui text-ink block', !isQuestion && !isFollowing && 'font-medium')}>{title}</span>
-							{where != null && !isQuestion ? <span className="text-ui text-ink-2 block truncate">{where}</span> : null}
+							{where != null && !isQuestion ? <span className="text-ui text-ink-2 line-clamp-2" title={where}>{where}</span> : null}
 						</>
 					)}
 				</span>
-				{isPlace && deciding != null ? <span className={COUNT_CLASS}>{formatWorkingValue(deciding)}</span> : null}
+				{isPlace && deciding != null ? <span className={COUNT_CLASS} title={sentenceCase(deciding.name)}>{formatWorkingValue(deciding)}</span> : null}
 			</button>
 			{isOpen ? (
 				<div
@@ -510,14 +549,45 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 					data-testid="check-detail"
 				>
 					<p className="text-ui text-ink">{finding.summary}</p>
-					{deciding != null ? (
-						<div className="text-ui flex items-baseline justify-between gap-3">
-							<span className="text-ink-2">{deciding.name}</span>
-							<span className="mono-tabular text-ink font-semibold">{formatWorkingValue(deciding)}</span>
+					{finding.fix != null ? (
+						<ControlButton
+							className="h-auto min-h-[26px] self-start py-1 text-left whitespace-normal"
+							data-testid="apply-fix"
+							isPrimary
+							onClick={() => {
+								onApplyFix(finding.fix as TCore.Fix);
+							}}
+						>
+							{finding.fix.label}
+						</ControlButton>
+					) : null}
+					{finding.toDo != null && finding.fix == null ? (
+						<p
+							className="text-ui text-ink-2"
+							data-testid="check-to-do"
+						>
+							{finding.toDo}
+						</p>
+					) : null}
+					{finding.choices.length > 0 ? (
+						<div
+							className="flex flex-col items-start gap-1"
+							data-testid="check-choices"
+						>
+							{finding.choices.map((choice) => (
+								<ControlButton
+									className="h-auto min-h-[26px] py-1 text-left whitespace-normal"
+									data-testid="apply-choice"
+									key={choice.label}
+									onClick={() => {
+										onApplyFix(choice);
+									}}
+								>
+									{choice.label}
+								</ControlButton>
+							))}
 						</div>
 					) : null}
-					{finding.working.formula != null && !showsWorking ? <pre className="mono-tabular text-ui text-ink break-words whitespace-pre-wrap">{finding.working.formula}</pre> : null}
-					{finding.source != null && !showsWorking ? <SourceLine source={finding.source} /> : null}
 					{showsWorking ? (
 						<WorkingBlock
 							explanation={{ summary: finding.summary, working: finding.working, source: finding.source, guideId: finding.guideId, about: where ?? '' }}
@@ -525,18 +595,6 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 								setShowsWorking(false);
 							}}
 						/>
-					) : null}
-					{finding.fix != null ? (
-						<ControlButton
-							className="self-start"
-							data-testid="apply-fix"
-							isPrimary
-							onClick={() => {
-								onApplyFix(finding);
-							}}
-						>
-							{finding.fix.label}
-						</ControlButton>
 					) : null}
 					<div className="flex items-center gap-3">
 						{hasWorking && !showsWorking ? (
@@ -606,28 +664,16 @@ interface TCheckRowProps extends TRowContext {
 	isFollowing?: boolean;
 }
 
+/** Where a finding is, by the names a person knows it by. A connection already says the parts at its ends. */
 function whereOf(project: TCore.Project, finding: TFindingView): string | null {
-	if (finding.runIds.length + finding.placementIds.length > 1) {
-		return placesText(finding.runIds.length, finding.placementIds.length);
-	}
-	const runId = finding.runIds[0];
-	if (runId != null && project.runs[runId] != null) {
-		return connectionName(project, runId);
-	}
+	const runs = finding.runIds.filter((id) => project.runs[id] != null);
+	const atEnds = new Set(runs.flatMap((id) => project.runs[id]?.conductors.flatMap((conductor) => [conductor.a.placementId, conductor.b.placementId]) ?? []));
 	// The same part placed twice reads as one name
-	const names = [...new Set(finding.placementIds.map((id) => placementName(project, id)))];
-	return names.length > 0 ? names.slice(0, 3).join(', ') : null;
-}
-
-function placesText(runs: number, placements: number): string {
-	const parts: string[] = [];
-	if (runs > 0) {
-		parts.push(`${String(runs)} ${runs === 1 ? 'connection' : 'connections'}`);
+	const names = [...new Set([...runs.map((id) => connectionName(project, id)), ...finding.placementIds.filter((id) => !atEnds.has(id)).map((id) => placementName(project, id))])];
+	if (names.length === 0) {
+		return null;
 	}
-	if (placements > 0) {
-		parts.push(`${String(placements)} ${placements === 1 ? 'part' : 'parts'}`);
-	}
-	return parts.join(', ');
+	return names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} and ${String(names.length - 2)} more`;
 }
 
 // MARK: - What couldn't be checked
@@ -637,7 +683,6 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 	const { question, isExpanded, onToggle, projectWide, ...context } = props;
 	const project = useProjectCx();
 	const count = question.findings.length;
-	const places = placesText(question.runIds.length, question.placementIds.length);
 	const asks = questionAsks(question, projectWide);
 
 	return (
@@ -667,7 +712,7 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 							{isExpanded || asks.length <= 3 ? asks.join('; ') : `${asks.slice(0, 3).join('; ')}, and ${String(asks.length - 3)} more`}
 						</span>
 					) : null}
-					<span className="text-ui text-ink-3 block">{`Holds up ${String(count)} ${count === 1 ? 'check' : 'checks'}${places !== '' ? ` on ${places}` : ''}`}</span>
+					<span className="text-ui text-ink-3 block">{count === 1 ? 'Answers 1 check' : `Answers ${String(count)} checks`}</span>
 				</span>
 				<Chevron isOpen={isExpanded} />
 			</button>
@@ -689,6 +734,14 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 							conditionId={question.ask.slice('condition:'.length)}
 							runIds={question.runIds}
 						/>
+					) : null}
+					{question.ask == null ? (
+						<p
+							className="text-ui text-ink-2 pr-4 pb-1 pl-[34px]"
+							data-testid="question-to-do"
+						>
+							Press a part below, and add the figure from its data sheet under Facts.
+						</p>
 					) : null}
 					{question.ask == null || question.ask === 'conditions' ? (
 						<PlainPlaces
@@ -826,11 +879,35 @@ const MaterialPlaces: React.FC<{ runIds: string[] }> = (props) => {
 	const { runIds } = props;
 	const project = useProjectCx();
 	const analysis = useFeatureState(project.$analysis);
+	const suggestions = (analysis?.suggestions ?? []).map(suggestionView).filter((one) => one.runId != null && runIds.includes(one.runId) && !one.isHandPicked && one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
 
 	return (
 		<>
+			{suggestions.length > 1 ? (
+				<div className="pr-4 pb-1.5 pl-[34px]">
+					<ControlButton
+						data-testid="material-places-accept-all"
+						isPrimary
+						onClick={() => {
+							// The first adds a part, and the others only need it once
+							const seen = new Set<string>();
+							project.runAll(suggestions.flatMap((one) => one.fix?.commands ?? []).filter((command) => {
+								const id = (command.input as { id?: string }).id;
+								if (command.name !== 'part.add' || id == null) {
+									return true;
+								}
+								const isNew = !seen.has(id);
+								seen.add(id);
+								return isNew;
+							}));
+						}}
+					>
+						Use all {suggestions.length} suggestions
+					</ControlButton>
+				</div>
+			) : null}
 			{runIds.map((id) => {
-				const suggestion = (analysis?.suggestions ?? []).map(suggestionView).find((one) => one.runId === id && one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
+				const suggestion = suggestions.find((one) => one.runId === id);
 				return (
 					<div className={PLACE_ROW} data-testid="material-place" key={id}>
 						<PlaceName id={id} kind="run" />
@@ -899,8 +976,11 @@ const ConditionsFoot: React.FC = () => {
 	);
 };
 
-/** What isn't connected yet. A person may still be drawing it, so it's no fault and no question, only what's so, and it stays closed. */
-const NotConnectedYet: React.FC<{ items: TNotConnected[] }> = (props) => {
+/**
+ * What isn't connected yet comes first and stays closed. A person may still be drawing it, so it's no fault and no question,
+ * only why some of the list will change as they go.
+ */
+const StillDrawing: React.FC<{ items: TNotConnected[] }> = (props) => {
 	const { items } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 
@@ -909,7 +989,7 @@ const NotConnectedYet: React.FC<{ items: TNotConnected[] }> = (props) => {
 	}
 	return (
 		<section
-			className="border-line mt-4 border-t px-4 pt-2"
+			className="border-line border-t px-4 py-1"
 			data-testid="not-connected"
 		>
 			<button
@@ -920,7 +1000,8 @@ const NotConnectedYet: React.FC<{ items: TNotConnected[] }> = (props) => {
 				}}
 				type="button"
 			>
-				{items.length === 1 ? '1 part not connected yet' : `${String(items.length)} parts not connected yet`}
+				<span className="min-w-0 flex-1">{stillDrawingText(items)}</span>
+				<Chevron isOpen={isOpen} />
 			</button>
 			{isOpen
 				? items.map((item) => (
@@ -936,6 +1017,14 @@ const NotConnectedYet: React.FC<{ items: TNotConnected[] }> = (props) => {
 		</section>
 	);
 };
+
+function stillDrawingText(items: TNotConnected[]): string {
+	const whole = items.filter((item) => item.isWholePart).length;
+	if (whole === 0) {
+		return items.length === 1 ? '1 part has a free port' : `${String(items.length)} parts have free ports`;
+	}
+	return `${whole === 1 ? '1 part' : `${String(whole)} parts`} not connected yet, so this list will change as you draw`;
+}
 
 /** What the checks don't cover and which standard does, then, once, the words about a qualified person */
 const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {

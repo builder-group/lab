@@ -5,7 +5,7 @@ import { findArticle } from '@/modules/guide/guide-articles';
 import { useProjectCx } from '@/modules/project';
 import type { TSizingView, TSourceView, TWorkingView } from './analysis-fields';
 import { testName } from './fact-wording';
-import { formatWorkingValue, humanise, sentenceCase } from './format';
+import { formatWorkingExact, formatWorkingValue, humanise, sentenceCase } from './format';
 import { FactRow, Popover, SourceLine, TextButton } from './kit';
 import { usePanels } from './PanelsProvider';
 
@@ -256,7 +256,7 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 						<FactRow
 							key={input.name}
 							label={input.name}
-							value={input.value != null ? formatWorkingValue(input) : <span className="text-ink-3">unknown</span>}
+							value={input.value != null ? formatWorkingExact(input) : <span className="text-ink-3">unknown</span>}
 						/>
 					))}
 				</div>
@@ -269,7 +269,7 @@ export const WorkingBlock: React.FC<TWorkingBlockProps> = (props) => {
 						<FactRow
 							key={number.name}
 							label={sentenceCase(number.name)}
-							value={formatWorkingValue(number)}
+							value={formatWorkingExact(number)}
 						/>
 					))}
 				</div>

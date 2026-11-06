@@ -20,4 +20,12 @@ export interface TCanvasApi {
 	focusFinding(finding: TFindingTarget): void;
 	/** Pans to these things and selects them */
 	focusItems(refs: TCanvasRef[]): void;
+	/** The box around what's selected, in millimetres */
+	selectionBox(): { x: number; y: number; width: number; height: number } | null;
+	/** How many things align and distribute would move apart: a group counts as one */
+	selectionUnits(): number;
+	alignSelection(edge: 'left' | 'center-x' | 'right' | 'top' | 'center-y' | 'bottom'): void;
+	distributeSelection(axis: 'x' | 'y'): void;
+	moveSelectionTo(target: { x?: number; y?: number }): void;
+	rotateSelectionTo(rotation: number): void;
 }

@@ -418,12 +418,15 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 	const shown = limit != null && !isExpanded ? [...askedFor, ...known.filter((fact) => !askedFor.includes(fact)), ...facts.filter((fact) => fact.isUnknown && !askedFor.includes(fact))].slice(0, Math.max(limit, askedFor.length)) : facts;
 	const size = formatSize(definition.body);
 
-	const sourceAside = (source: TCore.Source | null): React.ReactNode => {
-		if (!showsSources) {
+	// One source usually says many facts, so it's named under the first of them
+	const named = new Set<string>();
+	const sourceBelow = (source: TCore.Source | null): React.ReactNode => {
+		if (!showsSources || source == null || named.has(source.title)) {
 			return null;
 		}
+		named.add(source.title);
 		return (
-			<span className="text-micro text-ink-2 w-[108px] shrink-0 truncate text-right">
+			<span className="text-micro text-ink-2 block text-right">
 				{source?.link != null ? (
 					<a
 						className="underline decoration-[0.5px] underline-offset-2"
@@ -445,7 +448,7 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 		<div data-testid="part-facts">
 			{size != null ? (
 				<FactRow
-					aside={sourceAside(sizeSource)}
+					below={sourceBelow(sizeSource)}
 					label="Size"
 					title={sizeSource?.title}
 					value={size}
@@ -455,7 +458,7 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 				const unit = statedUnit(fact);
 				return (
 					<FactRow
-						aside={sourceAside(fact.source)}
+						below={sourceBelow(fact.source)}
 						key={fact.key}
 						label={fact.label}
 						title={fact.source?.title}

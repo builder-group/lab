@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFactValue, formatMoney, formatQuantity, formatSize, humanise, parseMoneyInput, parseNumberInput, parseSizeInput } from './format';
+import { formatFactValue, formatMoney, formatQuantity, formatSize, formatWorkingExact, formatWorkingValue, humanise, parseMoneyInput, parseNumberInput, parseSizeInput, roundFiguresInText } from './format';
 
 describe('format', () => {
 	it('should show money with a symbol, and drop cents only when asked and none are there', () => {
@@ -76,5 +76,23 @@ describe('parseSizeInput function', () => {
 		expect(parseSizeInput('130')).toBeNull();
 		expect(parseSizeInput('a x b')).toBeNull();
 		expect(parseSizeInput('0 x 10')).toBeNull();
+	});
+});
+
+describe('rounding figures that were worked out', () => {
+	it('should round to what a figure can mean, by its unit', () => {
+		expect(roundFiguresInText('carries 53.117 A')).toBe('carries 53 A');
+		expect(roundFiguresInText('is 67.43 mm2, where 134.86 mm2')).toBe('is 67 mm², where 135 mm²');
+		expect(roundFiguresInText('a drop of 2.64 % on 12.8 V')).toBe('a drop of 2.6 % on 12.8 V');
+		expect(roundFiguresInText('a 7.5 A fuse')).toBe('a 7.5 A fuse');
+	});
+
+	it('should leave what is not a figure with a unit', () => {
+		expect(roundFiguresInText('MultiPlus 24/3000/70-32 at 0.707')).toBe('MultiPlus 24/3000/70-32 at 0.707');
+	});
+
+	it('should round a working value and keep the worked-out one for the working', () => {
+		expect(formatWorkingValue({ name: 'capacity', value: 53.117, unit: 'A' })).toBe('53 A');
+		expect(formatWorkingExact({ name: 'capacity', value: 53.117, unit: 'A' })).toBe('53.12 A');
 	});
 });

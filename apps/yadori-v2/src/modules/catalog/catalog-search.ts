@@ -13,6 +13,10 @@ interface TSearchText {
 	/** The name, also as a person might run it together: "5 A" reads as "5a" too */
 	name: string;
 	nameWords: ReadonlySet<string>;
+	/** What it is, by its category and the everyday words a pack gives */
+	isWords: ReadonlySet<string>;
+	/** The kind of thing it joins, so a search can bring the most common kind up first */
+	family: string | null;
 }
 
 const searchTexts = new WeakMap<TCore.PartDefinition, TSearchText>();
@@ -64,21 +68,24 @@ function searchTextOf(entry: TCatalogEntry): TSearchText {
 	const lower = part.name.toLowerCase();
 	const name = `${lower} ${lower.replace(/(\d) ([a-z])\b/g, '$1$2')}`;
 	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part), ...searchWordsOf(pack, part)].filter((item) => item != null).join(' ').toLowerCase();
-	const found = { text, name, nameWords: new Set(name.split(/\s+/)) };
+	const isWords = new Set([part.category != null ? categoryLabel(part.category).toLowerCase() : '', ...searchWordsOf(pack, part).map((word) => word.toLowerCase())].flatMap((phrase) => [phrase, ...phrase.split(/\s+/)]).filter((word) => word !== ''));
+	const family = part.material != null ? null : (part.ports?.[0]?.kind ?? null);
+	const found = { text, name, nameWords: new Set(name.split(/\s+/)), isWords, family };
 	searchTexts.set(part, found);
 	return found;
 }
 
-/** Best first: a name that is the search, then names that hold each word whole, then parts of words, then anything else that holds it. Among equals a part of no named brand comes first, as it claims the least. */
+/** Best first: a name that is the search, then what the search says it is by its category, then names that hold each word whole, then parts of words, then anything else that holds it. Among equals what's most common among the results comes first, then a part of no named brand comes first, as it claims the least. */
 export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry[] {
 	const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
 	const entries = catalogParts(packs);
 	if (!words.length) {
 		return entries;
 	}
-	const scored: { entry: TCatalogEntry; score: number }[] = [];
+	const scored: { entry: TCatalogEntry; score: number; family: string | null }[] = [];
+	const familySizes = new Map<string, number>();
 	for (const entry of entries) {
-		const { text, name, nameWords } = searchTextOf(entry);
+		const { text, name, nameWords, isWords, family } = searchTextOf(entry);
 		if (!words.every((word) => text.includes(word))) {
 			continue;
 		}
@@ -88,9 +95,14 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 		const isInName = words.every((word) => name.includes(word));
 		const isWhole = words.every((word) => nameWords.has(word));
 		const isTheName = entry.part.name.toLowerCase() === words.join(' ');
-		scored.push({ entry, score: isTheName ? -1 : (isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2) + (isWhole ? 0 : 3) });
+		const isWhatItIs = words.every((word) => isWords.has(word));
+		scored.push({ entry, score: isTheName ? -2 : isWhatItIs ? -1 : (isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2) + (isWhole ? 0 : 3), family });
+		if (family != null) {
+			familySizes.set(family, (familySizes.get(family) ?? 0) + 1);
+		}
 	}
-	return scored.sort((a, b) => a.score - b.score || Number(a.entry.part.brand != null) - Number(b.entry.part.brand != null) || compareNames(a.entry.part.name, b.entry.part.name)).map(({ entry }) => entry);
+	const familySize = (one: { family: string | null }): number => (one.family != null ? (familySizes.get(one.family) ?? 0) : 0);
+	return scored.sort((a, b) => a.score - b.score || familySize(b) - familySize(a) || Number(a.entry.part.brand != null) - Number(b.entry.part.brand != null) || compareNames(a.entry.part.name, b.entry.part.name)).map(({ entry }) => entry);
 }
 
 /** Numbers in order, so a 40 A fuse comes before a 150 A one */

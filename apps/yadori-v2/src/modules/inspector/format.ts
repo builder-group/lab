@@ -72,6 +72,11 @@ export function categoryLabel(category: string): string {
 	return /[A-Z]/.test(category) ? category : humanise(category);
 }
 
+/** Text that only says nothing is known, as a sheet or an agent may write it */
+export function saysUnknown(text: string): boolean {
+	return /^(unknow|unknown|n\/a|tbd|\?+|-+)$/i.test(text.trim());
+}
+
 export function formatFactValue(value: TCore.FactValue | null | undefined, unit?: string | null): string {
 	if (value == null) {
 		return 'unknown';
@@ -84,6 +89,9 @@ export function formatFactValue(value: TCore.FactValue | null | undefined, unit?
 		return value ? 'Yes' : 'No';
 	}
 	if (typeof value === 'string') {
+		if (saysUnknown(value)) {
+			return 'unknown';
+		}
 		return unitText !== '' ? `${tidyText(value)} ${unitText}` : tidyText(value);
 	}
 	if (Array.isArray(value)) {
@@ -94,8 +102,36 @@ export function formatFactValue(value: TCore.FactValue | null | undefined, unit?
 		.join(', ');
 }
 
+/**
+ * A worked-out figure to what it can mean, from what its unit is measured in. Volts, percents and pressures keep a decimal, as
+ * 12.8 V and 13 V are different. The rest lose theirs from 10 up, so `53.117 A` reads `53 A`. A figure from a data sheet stays as
+ * printed, in `formatFactValue`.
+ */
+export function roundFigure(value: number, unit: string | null | undefined): number {
+	const size = Math.abs(value);
+	const keepsOneDecimal = unit === 'V' || unit === '%' || unit === 'bar';
+	const digits = size >= 100 ? 0 : size >= 10 ? (keepsOneDecimal ? 1 : 0) : size >= 1 ? 1 : 2;
+	return Number(value.toFixed(digits));
+}
+
+const UNITS_IN_WORDS = 'A|V|W|Wh|Ah|mm²|mm2|m|mm|bar|L\\/min|L|kg|%|°C';
+const FIGURE_IN_WORDS = new RegExp(`(\\d+\\.\\d+) ?(${UNITS_IN_WORDS})(?![\\w²/])`, 'g');
+
+/** A sentence from the core with its figures rounded by `roundFigure`, so a person isn't read three decimals of an estimate */
+export function roundFiguresInText(text: string): string {
+	return tidyText(text).replace(FIGURE_IN_WORDS, (_, figure: string, unit: string) => `${formatNumber(roundFigure(Number(figure), unit), 2)} ${formatUnit(unit)}`);
+}
+
 export function formatWorkingValue(value: TCore.WorkingValue | null | undefined): string {
-	return value != null ? formatFactValue(value.value, value.unit) : 'unknown';
+	if (value == null) {
+		return 'unknown';
+	}
+	return typeof value.value === 'number' ? formatFactValue(roundFigure(value.value, value.unit), value.unit) : formatFactValue(value.value, value.unit);
+}
+
+/** The same value at the precision it was worked out to, for where a person has asked to see the working */
+export function formatWorkingExact(value: TCore.WorkingValue | null | undefined): string {
+	return value != null ? formatFactValue(typeof value.value === 'number' ? Number(value.value.toFixed(2)) : value.value, value.unit) : 'unknown';
 }
 
 export function formatMetres(metres: number): string {

@@ -47,9 +47,31 @@ export const IconFrame: React.FC<TIconProps> = (props) => (
 
 export const IconNote: React.FC<TIconProps> = (props) => (
 	<Icon {...props}>
-		<path d="M3.5 4.5V3h9v1.5M8 3v10M6.5 13h3" />
+		<path d="M3.5 5V3.5h9V5M8 3.5v9" />
 	</Icon>
 );
+
+/** Align and distribute: a line for the edge things meet, and bars for what meets it */
+const ALIGN_PATHS = {
+	'left': 'M2.5 2.5v11M5 5h8M5 11h5',
+	'center-x': 'M8 2.5v11M3.5 5h9M5.5 11h5',
+	'right': 'M13.5 2.5v11M3 5h8M6 11h5',
+	'top': 'M2.5 2.5h11M5 5v8M11 5v5',
+	'center-y': 'M2.5 8h11M5 3.5v9M11 5.5v5',
+	'bottom': 'M2.5 13.5h11M5 3v8M11 6v5',
+	'distribute-x': 'M2.5 3v10M13.5 3v10M8 5v6',
+	'distribute-y': 'M3 2.5h10M3 13.5h10M5 8h6'
+} as const;
+
+export const IconArrange: React.FC<TIconProps & { shape: keyof typeof ALIGN_PATHS }> = (props) => {
+	const { shape, ...rest } = props;
+
+	return (
+		<Icon {...rest}>
+			<path d={ALIGN_PATHS[shape]} />
+		</Icon>
+	);
+};
 
 export const IconPlus: React.FC<TIconProps> = (props) => (
 	<Icon {...props}>

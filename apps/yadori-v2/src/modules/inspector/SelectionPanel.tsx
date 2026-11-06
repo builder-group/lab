@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
+import { cn } from '@/lib';
 import { materialSize } from '@/modules/catalog/catalog-search';
 import { connectionName, jointName, placementName, portName } from '@/modules/parts/part-names';
 import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
@@ -8,13 +9,15 @@ import { rollLeftText, rollStanding } from '@/modules/canvas/rolls';
 import { RollBars } from '@/modules/parts/RollPlan';
 import { addFromCatalogCommands, useProjectCx } from '@/modules/project';
 import { catalogParts } from '@/modules/project/catalog';
+import { kindsAtEnds } from '@/modules/project/material-carries';
 import { useShellCx } from '@/modules/shell';
 import { findingView, readingView, suggestionView, type TFindingView, type TSuggestionView } from './analysis-fields';
 import { AssumedConditions, ConnectionConditions } from './Conditions';
 import { Explained, type TExplanation } from './Explain';
 import { formatFactValue, formatMetres, formatMoney, formatNumber, formatSize, humanise, parseNumberInput } from './format';
 import { ControlButton, FactRow, MenuList, PanelSection, Popover, SeverityGlyph, TextButton, TextField } from './kit';
-import { materialFit, type TFitInput } from './material-fit';
+import { IconArrange } from '@/modules/shell';
+import { kindsRefused, materialFit, type TFitInput } from './material-fit';
 import { usePanels } from './PanelsProvider';
 import type { TCanvasRef } from './canvas-api';
 
@@ -50,6 +53,82 @@ export const SelectionPanel: React.FC = () => {
 		</div>
 	);
 };
+
+const DOCK_KEY = 'yadori.selectionDock';
+
+/**
+ * Checks, Simulate, the Guide and the Agent hold the column, so what's selected stands at its foot: one quiet line with its
+ * name, and its whole detail one press away. It stays open or closed as a person leaves it, and the list above keeps its place.
+ */
+export const SelectionDock: React.FC = () => {
+	const { canvas } = usePanels();
+	const selection = useFeatureState(canvas.$selection);
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const [isOpen, setIsOpen] = React.useState(() => {
+		try {
+			return window.localStorage.getItem(DOCK_KEY) === '1';
+		} catch {
+			return false;
+		}
+	});
+	const live = selection.filter((ref) => exists(document, ref));
+	const first = live[0];
+	if (first == null) {
+		return null;
+	}
+
+	return (
+		<section
+			className={cn('border-line bg-panel flex shrink-0 flex-col border-t', isOpen && 'max-h-[50%] min-h-[40%]')}
+			data-testid="selection-dock"
+		>
+			<button
+				aria-expanded={isOpen}
+				className="text-ui text-ink-2 hover:bg-hover flex h-[32px] w-full shrink-0 items-center gap-2 px-4 text-left"
+				data-testid="selection-dock-toggle"
+				onClick={() => {
+					const next = !isOpen;
+					setIsOpen(next);
+					try {
+						window.localStorage.setItem(DOCK_KEY, next ? '1' : '0');
+					} catch {
+						// Storage is a convenience here. Without it, the line starts closed next time.
+					}
+				}}
+				type="button"
+			>
+				<span className="text-ink min-w-0 flex-1 truncate font-medium">{live.length > 1 ? `${String(live.length)} selected` : refName(document, first)}</span>
+				<svg aria-hidden className={cn('shrink-0 transition-transform [transition-duration:var(--duration-fast)]', isOpen && 'rotate-180')} height={8} viewBox="0 0 8 8" width={8}>
+					<path d="M1 5.5 4 2.5 7 5.5" fill="none" stroke="currentColor" strokeWidth={1.25} />
+				</svg>
+			</button>
+			{isOpen ? (
+				<div
+					className="min-h-0 flex-1 overflow-y-auto"
+					data-testid="selection-dock-detail"
+				>
+					<div className="pb-3">{live.length > 1 ? <ManySelected refs={live} /> : <OneSelected item={first} />}</div>
+				</div>
+			) : null}
+		</section>
+	);
+};
+
+function refName(project: TCore.Project, ref: TCanvasRef): string {
+	switch (ref.kind) {
+		case 'placement':
+			return placementName(project, ref.id);
+		case 'run':
+			return connectionName(project, ref.id);
+		case 'joint':
+			return jointName(project, ref.id);
+		case 'frame':
+			return project.frames[ref.id]?.name ?? 'Frame';
+		case 'note':
+			return 'Note';
+	}
+}
 
 /** What the column holds with nothing selected: this project, in brief */
 const ProjectOverview: React.FC = () => {
@@ -231,6 +310,7 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 					height={92}
 				/>
 			</div>
+			<ArrangeSection refs={[{ kind: 'placement', id: placementId }]} />
 			<ThingFindings findings={findings} />
 			{suggestions.map((suggestion) => (
 				<PanelSection key={suggestion.instanceKey}>
@@ -477,12 +557,22 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 	const fromCatalog = catalogParts(packs).filter(({ pack, part }) => part.material != null && !onList.some(([, listed]) => listed.origin?.packId === pack.manifest.id && listed.definition.id === part.id));
 	const words = filter.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
 	const fit = fitOfConnection(document, run, analysis, runId);
-	const items = [
-		...onList.map(([id, part]) => ({ id: `list:${id}`, label: part.definition.name, fit: materialFit(part.definition, fit), isListed: true })),
-		...fromCatalog.map(({ pack, part }) => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name, fit: materialFit(part, fit), isListed: false }))
+	const kindName = (kind: string): string => packs.flatMap((pack) => pack.portKinds).find((one) => one.id === kind)?.name ?? humanise(kind);
+	const every = [
+		...onList.map(([id, part]) => ({ id: `list:${id}`, label: part.definition.name, fit: materialFit(part.definition, fit), refused: kindsRefused(part.definition, fit), isListed: true })),
+		...fromCatalog.map(({ pack, part }) => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name, fit: materialFit(part, fit), refused: kindsRefused(part, fit), isListed: false }))
 	]
 		.filter((item) => words.every((word) => item.label.toLowerCase().includes(word)))
 		.sort((a, b) => a.fit - b.fit || Number(b.isListed) - Number(a.isListed) || a.label.localeCompare(b.label, undefined, { numeric: true }));
+	const items = every.filter((item) => item.refused.length === 0 || item.id === `list:${run.materialId ?? ''}`);
+	// What can't go on this connection isn't a choice. Asked for by name, it says why.
+	const refusals = new Map<string, string[]>();
+	for (const item of every) {
+		if (item.refused.length > 0 && item.id !== `list:${run.materialId ?? ''}`) {
+			const reason = item.refused.map(kindName).join(' or ');
+			refusals.set(reason, [...(refusals.get(reason) ?? []), item.label]);
+		}
+	}
 
 	const pick = (id: string): void => {
 		setIsOpen(false);
@@ -561,6 +651,25 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 							onPick={pick}
 							selected={run.materialId != null ? `list:${run.materialId}` : null}
 						/>
+						{[...refusals.entries()].map(([reason, names]) => (
+							<div
+								className="border-line text-ui text-ink-3 border-t px-3 py-1.5"
+								data-testid="material-refused"
+								key={reason}
+							>
+								{words.length > 0 ? (
+									<>
+										<div className="text-ink-2">Doesn't carry {reason}</div>
+										{names.slice(0, 6).map((name) => (
+											<div key={name}>{name}</div>
+										))}
+										{names.length > 6 ? <div>and {names.length - 6} more</div> : null}
+									</>
+								) : (
+									<>Materials that don't carry {reason} aren't listed.</>
+								)}
+							</div>
+						))}
 					</div>
 				</Popover>
 			) : null}
@@ -570,18 +679,8 @@ const MaterialRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 
 /** What a material has to suit on this connection: the kinds at its ends, its conductors, and what the checks suggest */
 function fitOfConnection(document: TCore.Project, run: TCore.Run, analysis: TCore.Analysis | null, runId: string): TFitInput {
-	const kinds = new Set<string>();
-	for (const conductor of run.conductors) {
-		for (const end of [conductor.a, conductor.b]) {
-			const placement = document.placements[end.placementId];
-			const kind = placement != null ? document.parts[placement.partId]?.definition.ports?.find((port) => port.id === end.portId)?.kind : null;
-			if (kind != null) {
-				kinds.add(kind);
-			}
-		}
-	}
 	const value = (analysis?.suggestions ?? []).find((suggestion) => suggestion.runId === runId && suggestion.fix?.commands.some((command) => command.name === 'run.setMaterial'))?.value;
-	return { kinds: [...kinds], conductors: run.conductors.length, suggested: typeof value?.value === 'number' ? { value: value.value, unit: value.unit } : null };
+	return { kinds: kindsAtEnds(document, run.conductors), conductors: run.conductors.length, suggested: typeof value?.value === 'number' ? { value: value.value, unit: value.unit } : null };
 }
 
 const LENGTH_ESTIMATE = "Drawn on the canvas, not measured. It's used for the materials estimate, and checks that depend on length wait until you confirm it.";
@@ -821,6 +920,7 @@ const FrameSelected: React.FC<{ frameId: string }> = (props) => {
 				/>
 				<div className="text-ui text-ink-2 mt-1">{inside.length === 1 ? '1 part' : `${String(inside.length)} parts`}</div>
 			</div>
+			<ArrangeSection refs={[{ kind: 'frame', id: frameId }]} />
 			<PanelSection>
 				<FactRow
 					label="Size"
@@ -959,6 +1059,183 @@ const NameField: React.FC<{ value: string; label: string; onCommit: (name: strin
 	);
 };
 
+// MARK: - Arranging
+
+/** Where it sits, and for several how they line up. A field reads the selection as one box. Only what applies shows. */
+const ArrangeSection: React.FC<{ refs: TCanvasRef[] }> = (props) => {
+	const { refs } = props;
+	const { canvas } = usePanels();
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const box = canvas.selectionBox();
+	const movable = refs.filter((ref) => ref.kind === 'placement' || ref.kind === 'frame' || ref.kind === 'note');
+	if (box == null || movable.length === 0) {
+		return null;
+	}
+	const units = canvas.selectionUnits();
+	const only = movable.length === 1 && movable[0]?.kind === 'placement' ? document.placements[movable[0].id] : null;
+
+	return (
+		<PanelSection testId="arrange-section">
+			{units >= 2 ? (
+				<div
+					className="mb-2 flex items-center justify-between"
+					data-testid="align-buttons"
+				>
+					{ALIGN_BUTTONS.map(([edge, label]) => (
+						<ArrangeButton
+							key={edge}
+							label={label}
+							onPress={() => {
+								canvas.alignSelection(edge);
+							}}
+							shape={edge}
+						/>
+					))}
+					{units >= 3 ? (
+						<>
+							<span className="bg-line mx-0.5 h-[14px] w-px" />
+							<ArrangeButton
+								label="Distribute horizontally"
+								onPress={() => {
+									canvas.distributeSelection('x');
+								}}
+								shape="distribute-x"
+							/>
+							<ArrangeButton
+								label="Distribute vertically"
+								onPress={() => {
+									canvas.distributeSelection('y');
+								}}
+								shape="distribute-y"
+							/>
+						</>
+					) : null}
+				</div>
+			) : null}
+			<div className="grid grid-cols-3 gap-1.5">
+				<NumberField
+					label="X"
+					onCommit={(x) => {
+						canvas.moveSelectionTo({ x });
+					}}
+					testId="position-x"
+					title="Left edge, in millimetres"
+					value={box.x}
+				/>
+				<NumberField
+					label="Y"
+					onCommit={(y) => {
+						canvas.moveSelectionTo({ y });
+					}}
+					testId="position-y"
+					title="Top edge, in millimetres"
+					value={box.y}
+				/>
+				{only != null ? (
+					<NumberField
+						label="∠"
+						onCommit={(degrees) => {
+							canvas.rotateSelectionTo(((Math.round(degrees / 90) % 4) + 4) % 4);
+						}}
+						step={90}
+						testId="position-rotation"
+						title="Rotation, in quarter turns"
+						unit="°"
+						value={only.rotation * 90}
+					/>
+				) : null}
+			</div>
+		</PanelSection>
+	);
+};
+
+const ALIGN_BUTTONS = [
+	['left', 'Align left'],
+	['center-x', 'Align horizontal centres'],
+	['right', 'Align right'],
+	['top', 'Align top'],
+	['center-y', 'Align vertical centres'],
+	['bottom', 'Align bottom']
+] as const;
+
+const ArrangeButton: React.FC<{ shape: React.ComponentProps<typeof IconArrange>['shape']; label: string; onPress: () => void }> = (props) => {
+	const { shape, label, onPress } = props;
+
+	return (
+		<button
+			aria-label={label}
+			className="text-ink-2 hover:bg-hover hover:text-ink active:bg-press grid size-[26px] place-items-center rounded-md"
+			data-testid={`arrange-${shape}`}
+			onClick={onPress}
+			title={label}
+			type="button"
+		>
+			<IconArrange shape={shape} size={16} />
+		</button>
+	);
+};
+
+/** A number with its letter inside. Enter or leaving keeps it, Esc goes back, and arrows step it. */
+const NumberField: React.FC<{ label: string; value: number; onCommit: (value: number) => void; step?: number; unit?: string; title: string; testId: string }> = (props) => {
+	const { label, value, onCommit, step = 1, unit = '', title, testId } = props;
+	const shown = `${formatNumber(value, 1)}${unit}`;
+	const [text, setText] = React.useState(shown);
+	const [seen, setSeen] = React.useState(shown);
+	if (shown !== seen) {
+		setSeen(shown);
+		setText(shown);
+	}
+
+	const parse = (raw: string): number | null => {
+		const cleaned = raw.replace(/[°\s]/g, '').replace('−', '-');
+		const size = parseNumberInput(cleaned.replace(/^-/, ''));
+		return size != null ? (cleaned.startsWith('-') ? -size : size) : null;
+	};
+	const commit = (): void => {
+		const next = parse(text);
+		if (next == null) {
+			setText(shown);
+		} else if (Math.abs(next - value) > 1e-6) {
+			onCommit(next);
+		}
+	};
+
+	return (
+		<label
+			className="bg-control border-line-strong focus-within:border-accent-strong text-ui flex h-[26px] min-w-0 items-center gap-1 rounded-md border px-1.5"
+			title={title}
+		>
+			<span className="text-ink-3 shrink-0 select-none">{label}</span>
+			<input
+				aria-label={title}
+				className="mono-tabular text-ink w-full min-w-0 bg-transparent text-right outline-none!"
+				data-testid={testId}
+				onBlur={commit}
+				onChange={(event) => {
+					setText(event.target.value);
+				}}
+				onFocus={(event) => {
+					event.target.select();
+				}}
+				onKeyDown={(event) => {
+					event.stopPropagation();
+					if (event.key === 'Enter') {
+						commit();
+					} else if (event.key === 'Escape') {
+						setText(shown);
+						event.currentTarget.blur();
+					} else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+						event.preventDefault();
+						onCommit(value + (event.key === 'ArrowUp' ? 1 : -1) * (event.shiftKey ? step * 10 : step));
+					}
+				}}
+				value={text}
+			/>
+		</label>
+	);
+};
+
 // MARK: - Several
 
 /** What several things add up to, and if they share a group, the group's name */
@@ -1004,6 +1281,7 @@ const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 					{[...counts.entries()].map(([label, count]) => `${String(count)} ${count === 1 ? label : `${label}s`}`).join(', ')}
 				</div>
 			</div>
+			<ArrangeSection refs={refs} />
 			<ThingFindings findings={findings} />
 			<CostOf
 				partIds={placements.flatMap((placement) => (placement != null ? [placement.partId] : []))}
