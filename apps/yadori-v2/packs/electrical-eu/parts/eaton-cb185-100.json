@@ -119,6 +119,15 @@
 					"value": 3000,
 					"unit": "A",
 					"source": "EA-CB185"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Eaton CB185 breaker",
+						"option": "100 A",
+						"order": 100
+					},
+					"unit": null,
+					"source": "EA-CB185-E"
 				}
 			}
 		}

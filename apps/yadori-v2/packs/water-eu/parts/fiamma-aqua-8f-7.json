@@ -222,6 +222,26 @@
 					"value": 0.5,
 					"unit": "m",
 					"source": "FI-TECH"
+				},
+				"maxLiquidTemperature": {
+					"value": 40,
+					"unit": "degC",
+					"source": "FI-M-temp"
+				},
+				"minPipeBore": {
+					"value": 13,
+					"unit": "mm",
+					"source": "FI-M-hose"
+				},
+				"requiresStrainer": {
+					"value": false,
+					"unit": null,
+					"source": "FI-TECH-str"
+				},
+				"isShutOffUnresolved": {
+					"value": true,
+					"unit": null,
+					"source": "FI-unres"
 				}
 			}
 		},
@@ -265,11 +285,43 @@
 			"date": "2026-11-05",
 			"access": "public"
 		},
+		"FI-M-hose": {
+			"title": "Aqua 8 7L/10L instructions, Fiamma, hosted by vancore.fr: \"min. 0.5mt. and diameter 1/2 “(13mm.) flexible pipe\"",
+			"link": "https://vancore.fr/wp-content/uploads/notice-fiamma-aqua-8-7L-10L.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"FI-M-temp": {
+			"title": "Aqua 8 7L/10L instructions, Fiamma, hosted by vancore.fr, the code 01216C01-: \"Water Temperature + 4° C / + 40° C\"",
+			"link": "https://vancore.fr/wp-content/uploads/notice-fiamma-aqua-8-7L-10L.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"FI-TECH": {
 			"title": "Aqua 8F Tech Info pages, manufacturer document on a reseller's server, Fiamma, hosted by vancore.fr",
 			"link": "https://vancore.fr/wp-content/uploads/Fiche-technique-Pompe-Eau-Fiamma-Aqua-8F-7L-min.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"FI-TECH-str": {
+			"title": "Aqua 8F Tech Info pages, Fiamma, hosted by vancore.fr: \"Filtre en Inox de série facile à laver\", a filter in the pump",
+			"link": "https://vancore.fr/wp-content/uploads/Fiche-technique-Pompe-Eau-Fiamma-Aqua-8F-7L-min.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"FI-unres": {
+			"title": "Fiamma gives no shut-off for this code. Tech Info: \"Démarrage du pressostat 1,8 Bar\"; instructions for 01216C01-: \"Pressure switch interv. (Bar) 1,5\"",
+			"link": "https://vancore.fr/wp-content/uploads/Fiche-technique-Pompe-Eau-Fiamma-Aqua-8F-7L-min.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		},
 		"RM-AQ": {
 			"title": "Water pump category listing with Aqua 8 7 l price, art. 620118, Reimo shop (second-hand)",

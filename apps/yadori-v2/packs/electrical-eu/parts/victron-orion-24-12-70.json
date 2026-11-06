@@ -7,7 +7,7 @@
 	"links": [
 		{
 			"title": "Datasheet",
-			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-DC-DC-converters-high-power,-non-isolated-latest-models-EN.pdf"
+			"url": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-DC-DC-converters-high-power,-non-isolated-EN.pdf"
 		}
 	],
 	"unit": "piece",
@@ -125,7 +125,7 @@
 				"outputCurrent": {
 					"value": 70,
 					"unit": "A",
-					"source": "owner"
+					"source": "V-ORION-70"
 				},
 				"weight": {
 					"value": 0.9,
@@ -135,22 +135,32 @@
 				"inputNominalVoltage": {
 					"value": 24,
 					"unit": "V",
-					"source": "owner"
+					"source": "V-ORION-70"
 				},
 				"outputNominalVoltage": {
 					"value": 12,
 					"unit": "V",
-					"source": "owner"
+					"source": "V-ORION-70"
 				},
 				"inputVoltageMin": {
 					"value": 18,
 					"unit": "V",
-					"source": "V-ORION-DS"
+					"source": "V-ORION-70"
 				},
 				"inputVoltageMax": {
 					"value": 35,
 					"unit": "V",
-					"source": "V-ORION-DS"
+					"source": "V-ORION-70"
+				},
+				"outputVoltage": {
+					"value": 13.2,
+					"unit": "V",
+					"source": "V-ORION-70"
+				},
+				"efficiency": {
+					"value": 92,
+					"unit": "%",
+					"source": "V-ORION-70"
 				}
 			}
 		}
@@ -164,17 +174,25 @@
 	},
 	"priceHistory": [],
 	"sources": {
-		"owner": {
-			"title": "Owner's van diagram (FigJam board)",
-			"link": null,
-			"date": "2026-11-05",
-			"access": "private"
+		"V-ORION-70": {
+			"title": "Orion DC-DC converters high power, non-isolated, the sheet that lists the 24/12-70, column Orion 24/12-70: \"Input voltage range (V) 18-35\"; \"F set 13,2V\"; \"Efficiency (%) 92\"; \"Continuous output current (A) 70\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-DC-DC-converters-high-power,-non-isolated-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		},
 		"V-ORION-DS": {
 			"title": "Orion DC-DC converters high power, non-isolated, datasheet, Victron Energy",
 			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-DC-DC-converters-high-power,-non-isolated-latest-models-EN.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
 		}
 	}
 }

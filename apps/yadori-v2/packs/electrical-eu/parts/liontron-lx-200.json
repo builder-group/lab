@@ -2,7 +2,7 @@
 	"id": "electrical-eu/liontron-lx-200",
 	"name": "Liontron LX 12.8V/200Ah",
 	"brand": "Liontron",
-	"model": "LX Smart 12.8V 200Ah",
+	"model": "LX Smart 12.8V 200Ah, LISMART12200LX",
 	"category": "battery",
 	"links": [
 		{
@@ -118,7 +118,32 @@
 				"maxDischargeCurrent": {
 					"value": 150,
 					"unit": "A",
-					"source": "LT-OV"
+					"source": "LT-200-tech"
+				},
+				"maxSeries": {
+					"value": 1,
+					"unit": null,
+					"source": "LT-200-ser"
+				},
+				"lowVoltage": {
+					"value": 11,
+					"unit": "V",
+					"source": "LT-200-tech"
+				},
+				"chargeVoltage": {
+					"value": 14.6,
+					"unit": "V",
+					"source": "LT-200-tech"
+				},
+				"maxChargeCurrent": {
+					"value": 150,
+					"unit": "A",
+					"source": "LT-200-tech"
+				},
+				"lowTemperatureChargeProtection": {
+					"value": true,
+					"unit": null,
+					"source": "LT-cold"
 				}
 			}
 		}
@@ -127,11 +152,35 @@
 	"price": null,
 	"priceHistory": [],
 	"sources": {
+		"LT-200-ser": {
+			"title": "Technical data LiFePO4 Smart BMS 12.8V 200Ah, LISMART12200LX, Liontron, hosted by gesinternational.it: \"only suitable for 12V installation\"; \"serial connection to e.g. 24V is not possible\"",
+			"link": "https://www.gesinternational.it/brochures/BTT8202_scheda_tecnica.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LT-200-tech": {
+			"title": "Technical data LiFePO4 Smart BMS 12.8V 200Ah, LISMART12200LX, Liontron, hosted by gesinternational.it: \"Voltage range 11.0 .. 14.6V\"; \"Bulk voltage 14.2 – 14.6V\"; \"Max. charge current 150A\"; \"Max. discharge current 150A\"",
+			"link": "https://www.gesinternational.it/brochures/BTT8202_scheda_tecnica.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"LT-OV": {
 			"title": "Uebersicht LX Smart Serie 12V 2025 DE, manufacturer flyer on a reseller's server, Liontron, hosted by batterie24.de, 2025",
 			"link": "https://batterie24.de/media/5f/22/b2/1752042885/23231_Uebersicht_LX_Smart_Serie_12V_2025_DE.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"LT-cold": {
+			"title": "LX Smart Arctic Upgrade Kit handbook, Liontron, hosted by greenakku.de, on the LX Smart series: \"die Aufnahme des Ladestroms ab 0°C einstellt\"",
+			"link": "https://greenakku.de/media/b6/09/dc/1710779580/LIDUCSM12150LX-A_Handbuch%20(2).pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

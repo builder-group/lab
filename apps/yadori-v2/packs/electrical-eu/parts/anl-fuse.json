@@ -101,6 +101,20 @@
 					"value": 80,
 					"unit": "V",
 					"source": "EA-ANL"
+				},
+				"interruptRating": {
+					"value": 2700,
+					"unit": "A",
+					"source": "EA-ANL-I"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Bussmann ANL fuse",
+						"option": "Rating not chosen",
+						"order": 0
+					},
+					"unit": null,
+					"source": "EA-ANL"
 				}
 			}
 		}
@@ -114,6 +128,14 @@
 			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"EA-ANL-I": {
+			"title": "Bussmann ANL series data sheet, third-party copy hosted by chipdip.ru: \"Interrupting Rating: 6,000A ac, 2,700A dc\"",
+			"link": "https://static.chipdip.ru/lib/651/DOC044651693.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		},
 		"V-FUSE-DS": {
 			"title": "MIDI, MEGA and ANL fuses and fuse holders datasheet, Victron Energy",

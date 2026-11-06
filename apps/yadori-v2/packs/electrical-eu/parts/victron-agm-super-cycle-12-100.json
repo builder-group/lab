@@ -118,6 +118,16 @@
 					"value": "agm",
 					"unit": null,
 					"source": "V-AGMS-DS"
+				},
+				"chargeVoltage": {
+					"value": 14.9,
+					"unit": "V",
+					"source": "V-AGMS-v"
+				},
+				"lowVoltage": {
+					"value": 10.8,
+					"unit": "V",
+					"source": "V-AGMS-v"
 				}
 			}
 		}
@@ -151,6 +161,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Datasheet-AGM-Super-Cycle-battery-EN.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-AGMS-v": {
+			"title": "AGM Super Cycle battery datasheet, recommended charge voltage: \"Absorption 14,2 - 14,6 V 14,6 - 14,9 V\", the upper value used; capacity columns \"(10,8V)\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-AGM-Super-Cycle-battery-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

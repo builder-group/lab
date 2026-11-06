@@ -262,6 +262,16 @@
 					"value": 54,
 					"unit": "degC",
 					"source": "PEN-4009"
+				},
+				"shutOffTolerance": {
+					"value": 0.13,
+					"unit": "bar",
+					"source": "PEN-4009-tol"
+				},
+				"primeHeight": {
+					"value": 1.82,
+					"unit": "m",
+					"source": "PEN-4009-dp"
 				}
 			}
 		},
@@ -282,6 +292,11 @@
 					"value": 5,
 					"unit": "A",
 					"source": "PEN-4009"
+				},
+				"hasEmcApproval": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4009-app"
 				}
 			}
 		}
@@ -295,6 +310,30 @@
 			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4009-101-X32.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"PEN-4009-app": {
+			"title": "SHURflo Trail King II 4009-101-A32 [B32] data sheet, Rev. 05/14: \"AGENCY APPROVALS: CSA, CE, e-Mark\"",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4009-101-X32.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"PEN-4009-dp": {
+			"title": "SHURflo Trail King II 4009-101-A32 [B32] data sheet, Rev. 05/14: \"Dry-Prime: 1.82M [6 Feet]\"",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4009-101-X32.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"PEN-4009-tol": {
+			"title": "SHURflo Trail King II 4009-101-A32 [B32] data sheet, Rev. 05/14: \"Shut-Off 1.37 Bar [20 PSI] ± 0.13 Bar [2 PSI]\"",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4009-101-X32.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

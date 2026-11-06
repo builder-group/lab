@@ -131,6 +131,32 @@
 					"value": "output",
 					"unit": null,
 					"source": "V-ORT-M"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 4,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 10,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
 				}
 			}
 		},
@@ -165,6 +191,37 @@
 					"value": "output",
 					"unit": null,
 					"source": "V-ORT-M"
+				},
+				"recommendedFuse": {
+					"value": 30,
+					"unit": "A",
+					"source": "V-ORT-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 4,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 10,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
 				}
 			}
 		},
@@ -231,6 +288,52 @@
 					"value": 16,
 					"unit": "mm2",
 					"source": "V-ORT-M"
+				},
+				"recommendedFuse": {
+					"value": 60,
+					"unit": "A",
+					"source": "V-ORT-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
+				},
+				"inputVoltageMin": {
+					"value": 8,
+					"unit": "V",
+					"source": "V-ORT-spec"
+				},
+				"inputVoltageMax": {
+					"value": 17,
+					"unit": "V",
+					"source": "V-ORT-spec"
+				},
+				"efficiency": {
+					"value": 88,
+					"unit": "%",
+					"source": "V-ORT-spec"
+				},
+				"maxPower": {
+					"value": 360,
+					"unit": "W",
+					"source": "V-ORT-spec"
 				}
 			}
 		}
@@ -249,6 +352,30 @@
 			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-ORT-max": {
+			"title": "Orion-Tr Smart manual, specifications: \"Maximum cable cross-section 16 mm² AWG6\"",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-ORT-spec": {
+			"title": "Orion-Tr Smart manual, specifications, column 12/24-15 (360 W): \"Input voltage range 8-17 V\"; \"Efficiency 87% 88% 89%\"; \"Cont. output power at 40°C 360 W\"",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-ORT-tab": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual, Rev 14, 02/2026, section 4.2, for input or output: \"12V 60A 6mm2 10mm2 10mm2 16mm2 16mm2\"; \"24V 30A 4mm2 6mm2 6mm2 10mm2 10mm2\" at 0.5, 1, 2, 5, 10 m",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		},
 		"owner": {
 			"title": "Owner's van diagram (FigJam board)",

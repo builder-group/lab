@@ -312,6 +312,35 @@
 					"source": "V-MP-DS"
 				}
 			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "chassis-earth",
+			"x": 143.38,
+			"y": 347.82000000000005,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-MPC-pe"
+				},
+				"positionBasis": {
+					"value": "In the AC input connector, between L1 and N as the manual orders them; not dimensioned",
+					"unit": null,
+					"source": "V-MPC-pe"
+				},
+				"connection": {
+					"value": "AC connector, earth terminal",
+					"unit": null,
+					"source": "V-MPC-pe"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-MPC-pe"
+				}
+			}
 		}
 	],
 	"behaviours": [
@@ -418,6 +447,16 @@
 					],
 					"unit": null,
 					"source": "V-MPC-M"
+				},
+				"efficiency": {
+					"value": 93,
+					"unit": "%",
+					"source": "V-MP-eff"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "V-MPC-fuse"
 				}
 			}
 		}
@@ -432,6 +471,14 @@
 			"date": "2026-11-05",
 			"access": "public"
 		},
+		"V-MP-eff": {
+			"title": "MultiPlus inverter/charger 800VA-5kVA datasheet, columns C 12/800 to 24/5000: \"Maximum efficiency (%) 92 / 94 93 / 94 93 / 94 93 / 94 93 / 94 / 95 94 / 95\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-inverter-charger-800VA-5kVA-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"V-MPC-DD": {
 			"title": "Dimension drawing MultiPlus Compact 12/1200, 12/1600, 24/1200, 24/1600, Victron Energy",
 			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-Compact-12V-24V-1200VA-1600VA.pdf",
@@ -443,6 +490,22 @@
 			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-MPC-fuse": {
+			"title": "MultiPlus Compact manual: \"Safety fuse inside the MultiPlus Compact can be damaged\"; \"The internal DC fuse is defective\"",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MPC-pe": {
+			"title": "MultiPlus Compact manual: AC input terminals \"From left to right: “L1” (phase), earth, and “N” (neutral).\"",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

@@ -575,12 +575,12 @@
 				"minBatteryCapacity": {
 					"value": 400,
 					"unit": "Ah",
-					"source": "V-MP2-M"
+					"source": "V-MP2-tab"
 				},
 				"recommendedFuse": {
 					"value": 400,
 					"unit": "A",
-					"source": "V-MP2-M"
+					"source": "V-MP2-tab"
 				},
 				"maxAcInputProtection": {
 					"value": 32,
@@ -590,7 +590,7 @@
 				"requiredCableTemperature": {
 					"value": 90,
 					"unit": "degC",
-					"source": "V-MP2-M"
+					"source": "V-MP2-temp"
 				},
 				"cableTable": {
 					"value": [
@@ -606,7 +606,17 @@
 						}
 					],
 					"unit": null,
-					"source": "V-MP2-M"
+					"source": "V-MP2-tab"
+				},
+				"efficiency": {
+					"value": 93,
+					"unit": "%",
+					"source": "V-MP2-eff"
+				},
+				"forbidsClosedConduit": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP2-cond"
 				}
 			}
 		}
@@ -646,6 +656,38 @@
 			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-MP2-cond": {
+			"title": "MultiPlus-II 230V manual, Rev 14, 07/2026, section 4.3: \"Do not locate battery cables in a closed conduit\"",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP2-eff": {
+			"title": "MultiPlus-II 230V manual, Rev 14, 07/2026, technical specifications: \"Maximum efficiency 93 % 94% 95%\", read for 12, 24 and 48 V",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP2-tab": {
+			"title": "MultiPlus-II 230V manual, Rev 14, 07/2026, section 4.3, sizing recommendations: \"12/3000/120 400 - 1200Ah 400A 2x 50 mm2 2x 70 mm2\"",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP2-temp": {
+			"title": "MultiPlus-II 230V manual, Rev 14, 07/2026, section 4.3: \"DC cables should be copper, with a 90ºC (194ºF) rating\"",
+			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-II_230V/32424-MultiPlus-II___Quattro-II-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

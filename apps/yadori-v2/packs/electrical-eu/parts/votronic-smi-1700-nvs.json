@@ -328,6 +328,52 @@
 					"value": 230,
 					"unit": "V",
 					"source": "VT-WR"
+				},
+				"inputVoltageMin": {
+					"value": 10.5,
+					"unit": "V",
+					"source": "VT-SMI-tech"
+				},
+				"inputVoltageMax": {
+					"value": 15.5,
+					"unit": "V",
+					"source": "VT-SMI-tech"
+				},
+				"minBatteryCapacity": {
+					"value": 150,
+					"unit": "Ah",
+					"source": "VT-SMI-tech"
+				},
+				"recommendedFuse": {
+					"value": 250,
+					"unit": "A",
+					"source": "VT-SMI-tech"
+				},
+				"terminalMaxArea": {
+					"value": 50,
+					"unit": "mm2",
+					"source": "VT-SMI-tech"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 2,
+							"area": 35,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2.8,
+							"area": 50,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "VT-SMI-tab"
+				},
+				"efficiency": {
+					"value": 90,
+					"unit": "%",
+					"source": "VT-SMI-eff"
 				}
 			}
 		}
@@ -350,6 +396,30 @@
 		}
 	],
 	"sources": {
+		"VT-SMI-eff": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual, maker document on a reseller's server, hosted by offgridtec.com: \"Hoher Wirkungsgrad (ca. 90 %)\", an approximate figure",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-SMI-tab": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual, maker document on a reseller's server, hosted by offgridtec.com, Tabelle 1, column SMI 1700: \"rot und schwarz je 0,8-2,0 m 35 mm\"; \"je 2,0-2,8 m 50 mm\"; \"Sicherung in Plus-Leitung 250 A\"",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-SMI-tech": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual, maker document on a reseller's server, hosted by offgridtec.com: \"Eingangsspannung (DC): (10,5 V - 15,5 V)\"; \"Empfohlene Mindest-Batteriekapazität: > 150 Ah\"; \"Empfohlene Sicherung Batterie-Plus: 250 A\"; \"Klemmbereich: 50 mm2\"; column SMI 1700",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"VT-WR": {
 			"title": "Broschuere Wechselrichter 2025, Votronic, 2025",
 			"link": "https://www.votronic.de/download/103/produktbroschueren/20019/broschuere-wechselrichter2025_low.pdf",

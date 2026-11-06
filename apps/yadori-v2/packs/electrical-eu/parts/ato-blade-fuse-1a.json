@@ -1,0 +1,92 @@
+{
+	"id": "electrical-eu/ato-blade-fuse-1a",
+	"name": "ATO blade fuse 1 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/ato-blade-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 4.8,
+			"y": 17.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 14.25,
+			"y": 17.5,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 1,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "blade",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "ATO blade fuse",
+						"option": "1 A",
+						"order": 1
+					},
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		}
+	}
+}

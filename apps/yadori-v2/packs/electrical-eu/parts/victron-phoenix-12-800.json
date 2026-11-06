@@ -219,6 +219,35 @@
 					"source": "V-INV-DS"
 				}
 			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "chassis-earth",
+			"x": 316,
+			"y": 205,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-pe"
+				},
+				"positionBasis": {
+					"value": "On the chassis, apart from the battery terminals; the manual gives no position",
+					"unit": null,
+					"source": "V-INV-pe"
+				},
+				"connection": {
+					"value": "Grounding point on the chassis",
+					"unit": null,
+					"source": "V-INV-pe"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "V-INV-pe"
+				}
+			}
 		}
 	],
 	"behaviours": [
@@ -310,6 +339,11 @@
 					"value": 25,
 					"unit": "mm2",
 					"source": "V-INV-M"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-fuse"
 				}
 			}
 		}
@@ -349,6 +383,22 @@
 			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-INV-fuse": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026, internal fuse table: \"12/800 16mm² 25mm² 150A, 32V, MIDI Yes\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-INV-pe": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026: \"The chassis must be grounded. A grounding point is located on the outside of the product.\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

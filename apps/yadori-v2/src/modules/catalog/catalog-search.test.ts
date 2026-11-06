@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TCore } from '@/environment/core';
-import { catalogSections, keySpec, searchCatalog } from './catalog-search';
+import { catalogItems, catalogSections, keySpec, searchCatalog } from './catalog-search';
 
 function part(id: string, name: string, overrides: Partial<TCore.PartDefinition> = {}): TCore.PartDefinition {
 	return { id, name, brand: null, model: null, category: null, unit: 'piece', body: null, art: null, image: null, referenceImage: null, material: null, price: null, ...overrides };
@@ -59,5 +59,41 @@ describe('catalogSections function', () => {
 			['Other', null]
 		]);
 		expect(catalogSections([one, pack('b', [part('4', 'D')])])[0]?.packLabel).toBe('a 1.0.0');
+	});
+});
+
+describe('catalogItems function', () => {
+	function rated(id: string, name: string, option: string, order: number): TCore.PartDefinition {
+		const catalogGroup = { value: { name: 'Rope', option, order }, unit: null, source: null };
+		return part(id, name, { behaviours: [{ type: 'any', facts: { catalogGroup } }] });
+	}
+
+	it('should fold the versions of a part into one row, in their own order', () => {
+		const one = pack('a', [part('1', 'Bucket'), rated('2', 'Rope 150 m', '150 m', 150), rated('3', 'Rope 40 m', '40 m', 40), part('4', 'Zip')]);
+		const items = catalogItems(one.parts.map((definition) => ({ pack: one, part: definition })));
+		expect(items.map((item) => (item.type === 'part' ? item.entry.part.id : item.name))).toEqual(['1', 'Rope', '4']);
+		const family = items[1];
+		expect(family?.type === 'family' ? family.entries.map((entry) => entry.part.id) : null).toEqual(['3', '2']);
+	});
+
+	it('should leave a group of one as a plain part', () => {
+		const one = pack('a', [rated('2', 'Rope 150 m', '150 m', 150)]);
+		expect(catalogItems(one.parts.map((definition) => ({ pack: one, part: definition })))[0]?.type).toBe('part');
+	});
+
+	it('should find a rating the way a person types it, the part of no named brand first', () => {
+		const fuse = (id: string, name: string, brand: string | null = null) => part(id, name, { brand });
+		const one = pack('a', [fuse('1', 'ATO blade fuse 5 A'), fuse('2', 'ATO blade fuse 15 A'), fuse('3', 'Littelfuse ATO 5 A', 'Littelfuse'), fuse('4', 'MEGA fuse 40 A'), fuse('5', 'MEGA fuse 400 A'), fuse('6', 'Littelfuse MEGA 40 A', 'Littelfuse')]);
+		const ids = (query: string): string[] => searchCatalog([one], query).map((entry) => entry.part.id);
+		expect(ids('ATO 5').slice(0, 2)).toEqual(['1', '3']);
+		expect(ids('ato 5a').slice(0, 2)).toEqual(['1', '3']);
+		expect(ids('40 A MEGA').slice(0, 2)).toEqual(['4', '6']);
+		expect(ids('40a mega').slice(0, 2)).toEqual(['4', '6']);
+	});
+
+	it('should find one version by its number, with numbers in order', () => {
+		const one = pack('a', [rated('2', 'Rope 150 m', '150 m', 150), rated('3', 'Rope 40 m', '40 m', 40)]);
+		expect(searchCatalog([one], 'rope').map((entry) => entry.part.id)).toEqual(['3', '2']);
+		expect(searchCatalog([one], 'rope 150').map((entry) => entry.part.id)).toEqual(['2']);
 	});
 });

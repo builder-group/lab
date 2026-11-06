@@ -257,6 +257,11 @@
 					],
 					"unit": null,
 					"source": "V-IP22-M"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "V-IP22-fuse"
 				}
 			}
 		}
@@ -296,6 +301,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Blue_Smart_IP22_Charger_230V_manual/181363-Blue_Smart_Charger-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-IP22-fuse": {
+			"title": "Blue Smart IP22 Charger 230 VAC datasheet: \"Protection Battery reverse polarity (fuse)\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Blue-Smart-IP22-Charger-230-VAC-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

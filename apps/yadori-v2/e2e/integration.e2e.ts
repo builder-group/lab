@@ -144,11 +144,55 @@ test.describe('the real app with the real packs', () => {
 	test('should load the whole catalog', async ({ page }) => {
 		await start(page);
 		const counts = await page.evaluate(() => window.__yadori.catalog().map((pack) => pack.parts.length));
-		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(164);
+		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(364);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'MPPT' })).toBeVisible();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'DC-DC charger' })).toBeVisible();
 		await shot(page, '01-catalog');
+	});
+
+	test('should fold the ratings a fuse is sold in into one row, and each drags in like any part', async ({ page }) => {
+		await start(page);
+		await page.getByRole('tab', { name: 'Catalog' }).click();
+		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
+		await expect(fuses).toHaveText(/10$/);
+		await fuses.click();
+		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
+		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');
+		await expect(page.getByTestId('catalog-family').filter({ hasText: 'Littelfuse MEGA 32 V' })).toContainText('15 options');
+		await page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
+		const row = page.locator('[data-testid="catalog-part"][data-part-id="electrical-eu/mega-fuse-150a"]');
+		await expect(row).toContainText('150 A');
+		await row.scrollIntoViewIfNeeded();
+		await shot(page, '01b-catalog-fuse-ratings');
+		const from = await row.boundingBox();
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		if (from == null || canvas == null) {
+			throw new Error('Nothing to drag');
+		}
+		await page.mouse.move(from.x + 60, from.y + from.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(from.x + 100, from.y + from.height / 2 + 20, { steps: 4 });
+		await page.mouse.move(canvas.x + 300, canvas.y + 200, { steps: 10 });
+		await page.mouse.up();
+		await expect
+			.poll(() =>
+				page.evaluate(() => {
+					const document = window.__yadori.document();
+					const part = Object.values(document.parts).find((one) => one.definition.id === 'electrical-eu/mega-fuse-150a');
+					const facts = part?.definition.behaviours?.[0]?.facts;
+					return { brand: part?.definition.brand, rating: facts?.['rating']?.value, i2t: facts?.['i2t'] ?? null, placed: Object.keys(document.placements).length };
+				})
+			)
+			.toEqual({ brand: null, rating: 150, i2t: null, placed: 1 });
+		// A search finds one rating without unfolding anything
+		await page.getByTestId('catalog-search').fill('littelfuse mega 225');
+		await expect(page.getByTestId('catalog-part')).toHaveCount(1);
+		// A person types a rating and a kind, and gets the part of no named brand first
+		await page.getByTestId('catalog-search').fill('ATO 5');
+		await expect(page.getByTestId('catalog-part').first()).toContainText('ATO blade fuse 5 A');
+		await page.getByTestId('catalog-search').fill('40 A MEGA');
+		await expect(page.getByTestId('catalog-part').first()).toContainText('MEGA fuse 40 A');
 	});
 
 	test('should land dragged parts at true size with their drawings, pinned into the project', async ({ page }) => {
@@ -316,8 +360,9 @@ test.describe('the real app with the real packs', () => {
 			},
 			{ fuse: FUSE, blade: BLADE }
 		);
+		// A device-minimum finding links the same article through its own working, so it isn't the one that fills these numbers
 		for (const article of ['voltage-drop', 'fuse-coordination', 'far-end-fault']) {
-			const finding = await page.evaluate((id) => window.__yadori.analysis()?.findings.find((one) => one.guideId === id && one.working.formula != null)?.instanceKey ?? null, article);
+			const finding = await page.evaluate((id) => window.__yadori.analysis()?.findings.find((one) => one.guideId === id && one.working.formula != null && one.ruleId !== 'electrical-eu.size-d1')?.instanceKey ?? null, article);
 			expect(finding, article).not.toBeNull();
 			await page.evaluate((key) => {
 				const found = window.__yadori.analysis()?.findings.find((one) => one.instanceKey === key);

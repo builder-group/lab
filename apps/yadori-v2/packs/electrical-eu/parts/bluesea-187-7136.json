@@ -1,0 +1,126 @@
+{
+	"id": "electrical-eu/bluesea-187-7136",
+	"name": "Blue Sea 187-Series 30A",
+	"brand": "Blue Sea Systems",
+	"model": "187-Series Circuit Breaker, Surface Mount 30A, 7136",
+	"category": "breaker",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/surface-breaker.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "line",
+			"name": "LINE",
+			"kind": "dc-power",
+			"x": 15.6,
+			"y": 8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"connection": {
+					"value": "5/16 in-18 stud, 8.47 Nm second-hand",
+					"unit": null,
+					"source": "BS-7144"
+				}
+			}
+		},
+		{
+			"id": "load",
+			"name": "LOAD",
+			"kind": "dc-power",
+			"x": 44.4,
+			"y": 8,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "BS-7144"
+				},
+				"connection": {
+					"value": "5/16 in-18 stud, 8.47 Nm second-hand",
+					"unit": null,
+					"source": "BS-7144"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"rating": {
+					"value": 30,
+					"unit": "A",
+					"source": "BS-187-R"
+				},
+				"family": {
+					"value": "thermal-187",
+					"unit": null,
+					"source": "BS-187-R"
+				},
+				"maxVoltage": {
+					"value": 48,
+					"unit": "V",
+					"source": "BS-187-R"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Blue Sea 187 breaker",
+						"option": "30 A",
+						"order": 30
+					},
+					"unit": null,
+					"source": "BS-187-R"
+				},
+				"servesAsSwitch": {
+					"value": true,
+					"unit": null,
+					"source": "C187"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"BS-187-R": {
+			"title": "Blue Sea Systems 187-Series listing. bluesea.com returned 403; read through a search tool: \"7136 187-Series Circuit Breaker - Surface Mount 30A\"; Max 48 V DC; \"5000A @ 14VDC, 3000A @ 28VDC, 1500A @ 48VDC\" on the 90 A page, the family table carries it to the series",
+			"link": "https://www.bluesea.com/products/category/Circuit_Breakers",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
+		},
+		"BS-7144": {
+			"title": "187-Series Circuit Breaker Surface Mount 100A. bluesea.com returned 403; values come from the search tool's excerpt, Blue Sea Systems (second-hand)",
+			"link": "https://www.bluesea.com/products/7144/187-Series_Circuit_Breaker_-_Surface_Mount_100A",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"C187": {
+			"title": "Series 187 sheet, Cooper Bussmann, third-party copy, the 187 type at 25-200 A: \"A manual reset circuit breaker with On-Off switch capability\". Blue Sea 187-Series pages, read through a search tool: \"combines switching and circuit protection into a single device\"; not to switch high inrush loads such as motor starting",
+			"link": "https://plaisance-pratique.com/IMG/pdf/BUS_Tns_Series_187_MRCB.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
+		}
+	}
+}

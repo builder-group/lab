@@ -1,0 +1,105 @@
+{
+	"id": "electrical-eu/mrbf-fuse-150a",
+	"name": "MRBF fuse 150 A",
+	"brand": null,
+	"model": null,
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mrbf-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 13,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 27,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 150,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "mrbf",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "MRBF fuse",
+						"option": "150 A",
+						"order": 150
+					},
+					"unit": null,
+					"source": "generic"
+				},
+				"maxVoltage": {
+					"value": 58,
+					"unit": "V",
+					"source": "family-voltage"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"family-voltage": {
+			"title": "Every MRBF listing read names 58 V DC, from Blue Sea and from Cooper Bussmann, through a search tool: \"Up to 58V DC\"",
+			"link": "https://www.currentconnected.com/product/cooper-bussmann-mrbf-terminal-fuse-30a-250a",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "derived"
+		},
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		}
+	}
+}

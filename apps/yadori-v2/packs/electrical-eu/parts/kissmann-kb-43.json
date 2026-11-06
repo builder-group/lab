@@ -69,19 +69,28 @@
 				"nominalVoltage": {
 					"value": 24,
 					"unit": "V",
-					"source": "owner"
+					"source": "owner-wiring"
 				},
 				"ratedCurrent": {
 					"value": 1.67,
 					"unit": "A",
-					"source": "owner"
+					"source": "owner-wiring"
 				},
 				"current12V": {
 					"value": 3.33,
 					"unit": "A",
-					"source": "owner"
+					"source": "owner-wiring"
 				},
-				"current24V": null
+				"current24V": {
+					"value": 1.67,
+					"unit": "A",
+					"source": "owner-wiring"
+				},
+				"note": {
+					"value": "Runs on 12 V or 24 V by the owner's note. nominalVoltage and ratedCurrent state the owner's 24 V wiring. On 12 V it draws the 12 V current.",
+					"unit": null,
+					"source": "owner-wiring"
+				}
 			}
 		}
 	],
@@ -99,6 +108,14 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"owner-wiring": {
+			"title": "Owner's van diagram (FigJam board), the owner's choice and note, no maker sheet found: \"12V 3,33A, or 24V 1,67A\", wired to the 24 V fuse block",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private",
+			"reading": "second-hand",
+			"kind": "derived"
 		}
 	}
 }
