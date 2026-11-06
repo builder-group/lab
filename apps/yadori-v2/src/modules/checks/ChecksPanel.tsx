@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
-import { findingView, notCoveredList, SEVERITY_LABEL, SEVERITY_ORDER, suggestionView, type TFindingView, type TNotCovered } from '@/modules/inspector/analysis-fields';
+import { findingView, notConnectedList, notCoveredList, SEVERITY_LABEL, SEVERITY_ORDER, suggestionView, type TFindingView, type TNotConnected, type TNotCovered } from '@/modules/inspector/analysis-fields';
 import { ConditionChip, conditionsOf, ProjectConditions, projectWideConditionIds } from '@/modules/inspector/Conditions';
 import { WorkingBlock } from '@/modules/inspector/Explain';
 import { formatMetres, formatWorkingValue, parseNumberInput } from '@/modules/inspector/format';
@@ -73,6 +73,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 	};
 
 	const notCovered = notCoveredList(analysis);
+	const notConnected = notConnectedList(analysis);
 	const shown = SEVERITY_ORDER.filter((severity) => severity !== 'not-verified' && (filter == null || filter === severity));
 	const asksConditions = questions.some((question) => question.ask === 'conditions');
 
@@ -273,6 +274,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 			{!asksConditions ? (
 				<ConditionsFoot />
 			) : null}
+			{filter == null ? <NotConnectedYet items={notConnected} /> : null}
 			<NotCovered items={notCovered} />
 		</div>
 	);
@@ -893,6 +895,44 @@ const ConditionsFoot: React.FC = () => {
 		>
 			<h3 className="text-ui text-ink mb-1.5 font-semibold">Conditions for the whole project</h3>
 			<ProjectConditions />
+		</section>
+	);
+};
+
+/** What isn't connected yet. A person may still be drawing it, so it's no fault and no question, only what's so, and it stays closed. */
+const NotConnectedYet: React.FC<{ items: TNotConnected[] }> = (props) => {
+	const { items } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+
+	if (items.length === 0) {
+		return null;
+	}
+	return (
+		<section
+			className="border-line mt-4 border-t px-4 pt-2"
+			data-testid="not-connected"
+		>
+			<button
+				aria-expanded={isOpen}
+				className="text-ui text-ink-2 hover:text-ink flex min-h-[28px] w-full items-center text-left"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				type="button"
+			>
+				{items.length === 1 ? '1 part not connected yet' : `${String(items.length)} parts not connected yet`}
+			</button>
+			{isOpen
+				? items.map((item) => (
+						<p
+							className="text-ui text-ink-3 py-[3px]"
+							data-testid="not-connected-row"
+							key={item.placementId}
+						>
+							{item.partName}: {item.isWholePart ? 'nothing on it yet' : item.ports.map((port) => port.name).join(', ')}
+						</p>
+					))
+				: null}
 		</section>
 	);
 };

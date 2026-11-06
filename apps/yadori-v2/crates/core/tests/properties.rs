@@ -281,6 +281,113 @@ fn an_unknown_fact_never_creates_a_problem() {
     assert!(lines.is_empty(), "{} missing facts create problems:\n{}", lines.len(), lines.join("\n"));
 }
 
+/// What's been found about something, whatever it is: its rule and what it's on
+fn is_about(answer: &Answer, other: &Answer) -> bool {
+    let is_shared = |a: &[String], b: &[String]| a.iter().any(|item| b.contains(item));
+    return answer.rule == other.rule && (is_shared(&answer.placements, &other.placements) || is_shared(&answer.runs, &other.runs) || (answer.placements.is_empty() && answer.runs.is_empty()));
+}
+
+/// Rules of one family say one thing once, so the one that says it can be another of them
+fn family_of(packs: &[Pack], rule: &str) -> Option<String> {
+    return packs.iter().flat_map(|pack| pack.rules.iter()).find(|candidate| candidate.id.as_str() == rule).and_then(|candidate| candidate.params.get("family")?.as_text().map(str::to_string));
+}
+
+/// Where a fact going leaves no finding, and rightly: what's left says nothing was wrong, or another rule took it over
+const GONE_WITH_THE_FACT: [(&str, &str, &str); 7] = [
+    ("maxPressure", "wat-m-01", "What a boiler's ports state is a limit too, and it holds. That's an answer, read from another fact."),
+    ("hasRelief", "wat-p-07", "With the part saying it has no relief gone, the relief pressure it also states says it has one."),
+    ("nominalVoltage", "elec-std-12v", "A note about a voltage outside the standard's scope. It's said of what's known, and the voltage's own absence answers elsewhere."),
+    ("minBatteryCapacity", "elec-inv-02", "The maker's figure is the rule. With it gone, the rule asks for it."),
+    ("hasEmcApproval", "elec-emc-01", "Stating no mark is the finding, and with no statement the rule asks."),
+    ("maxSeries", "elec-ser-01", "The maker's limit is the rule. With it gone, the rule asks for it."),
+    ("isGardenOrClearHose", "wat-s-05", "The fact is the finding, and with it gone the rule asks."),
+];
+
+/// Taking one fact away can't make a finding go quiet. Whatever the answer rested on, it now answers not verified, on the
+/// same thing, so nothing that was wrong reads as right because less is known about it.
+#[test]
+fn a_fact_going_missing_never_turns_a_finding_into_silence() {
+    let setup = setup();
+    let is_full = std::env::var("YADORI_PROPERTY_FULL").is_ok();
+    let mut tried: BTreeSet<(String, String, Option<usize>, Option<usize>)> = BTreeSet::new();
+    let mut problems = BTreeMap::new();
+    for (id, _, project) in &setup.systems {
+        let before = answers(project, &setup.packs).unwrap();
+        let problems_before: Vec<&Answer> = before.iter().filter(|answer| is_problem(answer)).collect();
+        if problems_before.is_empty() {
+            continue;
+        }
+        for (part_id, name, behaviour, port) in removable_facts(project) {
+            let key = (part_id.clone(), name.clone(), behaviour, port);
+            if !is_full && !tried.insert(key) {
+                continue;
+            }
+            let Ok(after) = answers(&without_fact(project, &part_id, &name, behaviour, port), &setup.packs) else {
+                continue;
+            };
+            for answer in &problems_before {
+                let family = family_of(&setup.packs, &answer.rule);
+                // A gathered "not verified" says what it's waiting for on the part that states it, which needn't be where the finding was
+                let is_answered = after.iter().any(|other| is_about(other, answer) || (other.rule == answer.rule && other.severity == "not-verified" && !before.contains(other)) || (family.is_some() && family == family_of(&setup.packs, &other.rule) && (other.placements.iter().any(|item| answer.placements.contains(item)) || other.runs.iter().any(|item| answer.runs.contains(item)))));
+                if !is_answered && !GONE_WITH_THE_FACT.iter().any(|(fact, rule, _)| *fact == name && answer.rule.ends_with(rule)) {
+                    problems.entry(format!("{} on {:?} {:?}, without {part_id} {name}", answer.rule, answer.placements, answer.runs)).or_insert_with(|| id.clone());
+                }
+            }
+        }
+    }
+    let lines: Vec<String> = problems.iter().map(|(what, id)| format!("{what}: {id}")).collect();
+    assert!(lines.is_empty(), "{} findings go quiet when a fact goes missing:\n{}", lines.len(), lines.join("\n"));
+}
+
+/// What's said of a part however it's wired: its own facts against a maker's word, with nothing about what it's joined to
+const ABOUT_THE_PART_ITSELF: [&str; 5] = ["elec-lfp-01", "elec-emc-01", "wat-p-05", "wat-p-04", "elec-std-pv-mb-4"];
+
+/// A part dropped on a canvas with nothing on it is a part being drawn. It's listed as that, and nothing reads it as a fault.
+#[test]
+fn a_part_nothing_is_connected_to_is_no_design_error() {
+    let setup = setup();
+    let mut problems = Vec::new();
+    for (id, (definition, _)) in &setup.catalog.parts {
+        if definition["ports"].as_array().is_none_or(Vec::is_empty) {
+            continue;
+        }
+        let analysis = analysis_of(&setup, &built(&setup, json!({ "parts": { "lone": id }, "runs": [], "joints": [], "on": [] })));
+        for finding in analysis["findings"].as_array().unwrap() {
+            let rule = finding["ruleId"].as_str().unwrap();
+            if (finding["severity"] == "error" || finding["severity"] == "warning") && !ABOUT_THE_PART_ITSELF.iter().any(|allowed| rule.ends_with(allowed)) {
+                problems.push(format!("{id}: {rule}: {}", finding["summary"]));
+            }
+        }
+        if !analysis["notConnected"].as_array().unwrap().iter().any(|entry| entry["placementId"] == "lone" && entry["isWholePart"] == true) {
+            problems.push(format!("{id}: isn't listed as not connected"));
+        }
+    }
+    assert!(problems.is_empty(), "{} parts read as faults with nothing on them:\n{}", problems.len(), problems.join("\n"));
+}
+
+/// Something being drawn beside a system can't change what's said about what's connected
+#[test]
+fn a_part_still_being_drawn_hides_nothing_on_what_is_connected() {
+    let setup = setup();
+    let spare_ids = ["water-eu/water-tank-107l", "electrical-eu/maxxair-maxxfan", "gas-diesel/truma-combi-d", "electrical-eu/victron-phoenix-12-800", "electrical-eu/mega-fuse-60a"];
+    let mut problems = Vec::new();
+    for (id, _, project) in &setup.systems {
+        let before: Vec<Answer> = answers(project, &setup.packs).unwrap().into_iter().filter(is_problem).collect();
+        let mut with_spares = project.clone();
+        for (index, spare) in spare_ids.iter().enumerate() {
+            let (definition, origin) = &setup.catalog.parts[*spare];
+            with_spares["parts"][format!("spare-{index}")] = json!({ "definition": definition, "origin": origin, "extraQuantity": 0, "purchase": { "status": "needed", "pricePaid": null } });
+            with_spares["placements"][format!("spare-{index}")] = json!({ "canvasId": "canvas-1", "partId": format!("spare-{index}"), "x": 0, "y": 0, "rotation": 0, "frameId": null, "groupId": null, "label": null });
+        }
+        let after: Vec<Answer> = answers(&with_spares, &setup.packs).unwrap().into_iter().filter(is_problem).filter(|answer| !answer.placements.iter().any(|placement| placement.starts_with("spare-"))).collect();
+        let lines = difference(&before, &after);
+        if !lines.is_empty() {
+            problems.push(format!("{id}:\n{}", lines.join("\n")));
+        }
+    }
+    assert!(problems.is_empty(), "{} systems change with a spare part beside them:\n{}", problems.len(), problems.join("\n"));
+}
+
 /// Errors on holdout systems labelled known-good that are true of the system, with what makes them true
 const KNOWN_REAL_ERRORS: [(&str, &str, &str); 9] = [
     ("good-12v-phoenix-800", "elec-inv-07", "This inverter's manual says a neutral to ground connection needs to be made for its RCD, and this system has none"),
@@ -885,7 +992,10 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 17] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 20] = [
+    ("electrical-eu.elec-ser-04", "Speaks on a bank past a maker's largest number, far past any system here"),
+    ("electrical-eu.elec-inv-02-largest", "Speaks on a bank past a device's largest, and silent where a part states none"),
+    ("electrical-eu.elec-note-01", "Reads notes on the board, which no suite system has. Its own pairs build them."),
     ("electrical-eu.size-t2-t", "What it can't answer the hard limit's rule says for the family, and no holdout system lies between target and limit"),
     ("electrical-eu.elec-alt-01", "Compares chargers with an alternator's rating, and the holdout's chargers come in under it"),
     ("electrical-eu.elec-earth-02", "Speaks on a bond thinner than the bank's fuse, which no holdout system has"),
@@ -1333,7 +1443,12 @@ fn an_rcd_on_a_floating_inverter_needs_a_neutral_earth_link() {
     assert!(found_on(&analysis_of(&setup, &built(&setup, floating_inverter(phoenix, json!([])))), "elec-inv-07", "error", "inv"));
     let linked = floating_inverter(phoenix, json!([{ "id": "r-npe", "a": "inv.ac-out-n", "b": "gnd.bolt", "cable": "electrical-eu/h07v-k-2-5", "m": 0.5 }]));
     assert!(findings_of(&analysis_of(&setup, &built(&setup, linked)), "elec-inv-07").is_empty());
-    let unstated = analysis_of(&setup, &built(&setup, floating_inverter("electrical-eu/victron-inverter-smart-12-1600", json!([]))));
+    // A part that links them itself answers it, and one that doesn't say can't be taken either way
+    let smart = "electrical-eu/victron-inverter-smart-12-1600";
+    let mut project = built(&setup, floating_inverter(smart, json!([])));
+    assert!(findings_of(&analysis_of(&setup, &project), "elec-inv-07").is_empty());
+    project["parts"][smart]["definition"]["behaviours"][0]["facts"].as_object_mut().unwrap().remove("hasNeutralEarthLink");
+    let unstated = analysis_of(&setup, &project);
     assert!(findings_of(&unstated, "elec-inv-07").iter().all(|finding| finding["severity"] == "not-verified"));
     assert!(!findings_of(&unstated, "elec-inv-07").is_empty());
 }
@@ -1468,4 +1583,126 @@ fn a_trap_is_asked_of_what_drains_into_a_tank() {
     let setup = setup();
     let system = json!({ "parts": { "grey": "water-eu/reimo-61054-grey-93", "dr": "water-eu/drain-outlet" }, "runs": [{ "a": "grey.outlet", "b": "dr.in", "cable": "water-eu/reich-waste-pipe-65160", "m": 0.5 }], "joints": [], "on": [] });
     assert!(findings_of(&analysis_of(&setup, &built(&setup, system)), "wat-s-09").is_empty());
+}
+
+/// One fault at a time on a system with a branch for each, on real parts
+struct Fault {
+    name: &'static str,
+    /// Faults on one branch are one thing to fix, so only other branches are held to this
+    branch: &'static str,
+    break_it: fn(&mut Value),
+    /// A change to the parts themselves, once the system is built
+    break_part: Option<fn(&mut Value)>,
+}
+
+fn fault_bench() -> Value {
+    return json!({
+        "parts": {
+            "bat": "electrical-eu/liontron-lx-200", "f-main": "electrical-eu/mega-fuse-200a", "pb": "electrical-eu/victron-busbar-150a-4p", "nb": "electrical-eu/victron-busbar-150a-4p",
+            "f-a": "electrical-eu/mega-fuse-60a", "a": "electrical-eu/maxxair-maxxfan",
+            "f-b": "electrical-eu/mega-fuse-60a", "b": "electrical-eu/maxxair-maxxfan",
+            "f-c": "electrical-eu/mega-fuse-60a", "c": "electrical-eu/maxxair-maxxfan",
+            "tank": "water-eu/reimo-61199-fresh-80", "pump": "water-eu/shurflo-4009-101-b32", "man": "water-eu/lilie-manifold-4-65026", "tap": "water-eu/comet-novo"
+        },
+        "runs": [
+            { "id": "main", "a": "f-main.b", "b": "pb.t1", "cable": "electrical-eu/h07v-k-50", "m": 0.5 }, { "id": "main-neg", "a": "bat.b-neg", "b": "nb.t1", "cable": "electrical-eu/h07v-k-50", "m": 0.5 },
+            { "id": "a-pos", "a": "f-a.b", "b": "a.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "id": "a-neg", "a": "a.neg", "b": "nb.t2", "cable": "electrical-eu/h07v-k-16", "m": 1 },
+            { "id": "b-pos", "a": "f-b.b", "b": "b.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "id": "b-neg", "a": "b.neg", "b": "nb.t3", "cable": "electrical-eu/h07v-k-16", "m": 1 },
+            { "id": "c-pos", "a": "f-c.b", "b": "c.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "id": "c-neg", "a": "c.neg", "b": "nb.t4", "cable": "electrical-eu/h07v-k-16", "m": 1 },
+            { "id": "w1", "a": "tank.drain", "b": "pump.in", "cable": "water-eu/barb-hose-10", "m": 1 }, { "id": "w2", "a": "pump.out", "b": "man.in", "cable": "water-eu/barb-hose-10", "m": 1 }, { "id": "w3", "a": "man.out-1", "b": "tap.cold-in", "cable": "water-eu/barb-hose-10", "m": 1 }
+        ],
+        "joints": [["bat.b-pos", "f-main.a"], ["pb.t2", "f-a.a"], ["pb.t3", "f-b.a"], ["pb.t4", "f-c.a"]], "on": ["a", "b", "c"], "conditions": { "ambient": 30, "installation": "on-surface", "circuitsInRoute": 1 }
+    });
+}
+
+fn swap_cable(system: &mut Value, run: &str, cable: &str) {
+    for each in system["runs"].as_array_mut().unwrap() {
+        if each["id"] == run {
+            each["cable"] = json!(cable);
+        }
+    }
+}
+
+const INDEPENDENT_FAULTS: [Fault; 10] = [
+    Fault { name: "thin cable on a's feed", branch: "a", break_it: |system| swap_cable(system, "a-pos", "electrical-eu/h07v-k-1-5"), break_part: None },
+    Fault { name: "thin return on b", branch: "b", break_it: |system| swap_cable(system, "b-neg", "electrical-eu/h07v-k-1-5"), break_part: None },
+    Fault { name: "c wired backwards", branch: "c", break_it: |system| {
+        for each in system["runs"].as_array_mut().unwrap() {
+            if each["id"] == "c-pos" { each["b"] = json!("c.neg"); }
+            if each["id"] == "c-neg" { each["a"] = json!("c.pos"); }
+        }
+    }, break_part: None },
+    Fault { name: "a's fuse left out", branch: "a", break_it: |system| {
+        let joints = system["joints"].as_array_mut().unwrap();
+        joints.retain(|joint| joint[1] != "f-a.a");
+        for each in system["runs"].as_array_mut().unwrap() {
+            if each["id"] == "a-pos" { each["a"] = json!("pb.t2"); }
+        }
+    }, break_part: None },
+    Fault { name: "b has no length", branch: "b", break_it: |system| {
+        for each in system["runs"].as_array_mut().unwrap() {
+            if each["id"] == "b-pos" { each.as_object_mut().unwrap().remove("m"); }
+        }
+    }, break_part: None },
+    Fault { name: "garden hose on the pump's feed", branch: "water", break_it: |system| swap_cable(system, "w2", "water-eu/filler-hose-40"), break_part: None },
+    Fault { name: "a thin main cable", branch: "main", break_it: |system| swap_cable(system, "main", "electrical-eu/h07v-k-1-5"), break_part: None },
+    Fault { name: "tap left off the line", branch: "water", break_it: |system| {
+        system["runs"].as_array_mut().unwrap().retain(|each| each["id"] != "w3");
+    }, break_part: None },
+    Fault { name: "b states no current", branch: "b", break_it: |_| {}, break_part: Some(|project| own_copy_of_the_fan(project, "b", |facts| {
+        for name in ["ratedCurrent", "ratedPower"] {
+            facts.as_object_mut().unwrap().remove(name);
+        }
+    })) },
+    Fault { name: "c runs on 24 V", branch: "c2", break_it: |_| {}, break_part: Some(|project| own_copy_of_the_fan(project, "c", |facts| {
+        facts["nominalVoltage"] = json!({ "value": 24, "unit": "V", "source": null });
+        facts["minVoltage"] = json!({ "value": 20, "unit": "V", "source": null });
+        facts["maxVoltage"] = json!({ "value": 30, "unit": "V", "source": null });
+    })) },
+];
+
+/// Gives one placement a part of its own, changed, so the same fan elsewhere stays as it was
+fn own_copy_of_the_fan(project: &mut Value, placement: &str, change: fn(&mut Value)) {
+    let original = project["placements"][placement]["partId"].as_str().unwrap().to_string();
+    let mut copy = project["parts"][&original].clone();
+    change(&mut copy["definition"]["behaviours"][0]["facts"]);
+    let copy_id = format!("{original}-{placement}");
+    project["parts"][&copy_id] = copy;
+    project["placements"][placement]["partId"] = json!(copy_id);
+}
+
+/// Fixing one fault leaves what's said about another as it was. A finding can't lean on something else being wrong or right.
+#[test]
+fn fixing_one_fault_leaves_unrelated_findings_unchanged() {
+    let setup = setup();
+    let answers_with = |faults: &[&Fault]| -> Vec<Answer> {
+        let mut system = fault_bench();
+        for fault in faults {
+            (fault.break_it)(&mut system);
+        }
+        let mut project = built(&setup, system);
+        for fault in faults {
+            if let Some(break_part) = fault.break_part {
+                break_part(&mut project);
+            }
+        }
+        return answers(&project, &setup.packs).unwrap().into_iter().filter(is_problem).collect();
+    };
+    let good = answers_with(&[]);
+    let mut problems = Vec::new();
+    for first in &INDEPENDENT_FAULTS {
+        let alone: Vec<Answer> = answers_with(&[first]).into_iter().filter(|answer| !good.contains(answer)).collect();
+        for second in &INDEPENDENT_FAULTS {
+            if first.branch == second.branch {
+                continue;
+            }
+            let with_both = answers_with(&[first, second]);
+            for answer in &alone {
+                if !with_both.contains(answer) {
+                    problems.push(format!("{answer:?} from \"{}\" goes with \"{}\" also there", first.name, second.name));
+                }
+            }
+        }
+    }
+    assert!(problems.is_empty(), "{} findings lean on another fault:\n{}", problems.len(), problems.join("\n"));
 }

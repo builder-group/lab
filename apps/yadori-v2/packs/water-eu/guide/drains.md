@@ -80,7 +80,7 @@ No European number for van drains was found. A US guide for one waterless trap a
 
 A trap stops smell from the tank. Water-seal traps can lose their seal while driving or standing, as Promobil reports. Waterless membrane traps avoid that.
 
-The grey tank's inlet should sit above its full level, or water backs up. The app checks that and whether each fixture has a trap, as warnings.
+The grey tank's inlet should sit above its full level, or water backs up. The app checks that and whether each fixture has a trap, as warnings. A trap counts on that fixture's own way to the tank, the right way round, and where the tank empties at a dump point none is asked for.
 
 ## What it doesn't cover
 

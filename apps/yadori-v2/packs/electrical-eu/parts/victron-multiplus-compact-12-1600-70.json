@@ -457,6 +457,16 @@
 					"value": true,
 					"unit": null,
 					"source": "V-MPC-fuse"
+				},
+				"hasNeutralEarthLink": {
+					"value": true,
+					"unit": null,
+					"source": "V-MPC-ne"
+				},
+				"maxBatteryCapacity": {
+					"value": 700,
+					"unit": "Ah",
+					"source": "V-MPC-cap"
 				}
 			}
 		}
@@ -503,6 +513,22 @@
 			"title": "MultiPlus Compact manual: AC input terminals \"From left to right: “L1” (phase), earth, and “N” (neutral).\"",
 			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
 			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MPC-ne": {
+			"title": "MultiPlus Compact manual: \"a ground relay ... automatically connects the Neutral output to the chassis if no external AC supply is available\"",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MPC-cap": {
+			"title": "MultiPlus Compact manual, battery table: recommended battery capacity 200 - 700 Ah for the 12/1600",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
+			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
 			"kind": "maker"

@@ -25,7 +25,8 @@
 		"whenFlag": "requiresExternalBms",
 		"signalAnswers": true,
 		"countChargers": true,
-		"guideId": "battery-banks"
+		"guideId": "battery-banks",
+		"chemistry": "lfp"
 	},
 	"wording": {
 		"title": "A battery that needs a BMS has none",

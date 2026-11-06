@@ -311,6 +311,16 @@
 					"value": true,
 					"unit": null,
 					"source": "V-SMT-cond"
+				},
+				"hasNeutralEarthLink": {
+					"value": true,
+					"unit": null,
+					"source": "V-SMT-ne"
+				},
+				"maxBatteryCapacity": {
+					"value": 800,
+					"unit": "Ah",
+					"source": "V-SMT-cap"
 				}
 			}
 		}
@@ -371,6 +381,22 @@
 			"title": "Inverter VE.Direct, Smart and SUN manual, section 3.2.3: \"The earth conductor from the earth lug on the chassis to ground\"; \"The chassis must be grounded\"",
 			"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
 			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-SMT-ne": {
+			"title": "Inverter Smart manual, section 3.2.2: \"The neutral wire of the AC output of this inverter is connected to the chassis\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-SMT-cap": {
+			"title": "Inverter Smart manual, section 3.2.1, battery table: up to 800 Ah for this model",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
 			"kind": "maker"

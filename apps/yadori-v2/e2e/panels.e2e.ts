@@ -379,6 +379,19 @@ test.describe('checks list', () => {
 		await expect(panel.getByTestId('group-not-verified')).toBeVisible();
 	});
 
+	test('should keep what is not connected yet closed and apart from what is wrong', async ({ page }) => {
+		const section = page.getByTestId('not-connected');
+		await expect(section).toContainText('2 parts not connected yet');
+		await expect(section.getByTestId('not-connected-row')).toHaveCount(0);
+		await section.getByRole('button').click();
+		await expect(section.getByTestId('not-connected-row')).toHaveCount(2);
+		await expect(section).toContainText('Bench pump: Return');
+		await expect(section).toContainText('Storage block 200: nothing on it yet');
+		// Filtering to what's wrong leaves it out
+		await page.getByRole('button', { name: /^Errors/ }).first().click();
+		await expect(page.getByTestId('not-connected')).toHaveCount(0);
+	});
+
 	test('should end with what is not covered, then say once to have the work checked', async ({ page }) => {
 		const foot = page.getByTestId('not-covered');
 		await expect(foot).toContainText('Gas installation');

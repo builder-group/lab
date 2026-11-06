@@ -272,6 +272,21 @@
 					"value": 1.82,
 					"unit": "m",
 					"source": "PEN-4009-dp"
+				},
+				"requiresStrainer": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-TK2"
+				},
+				"minPipeBore": {
+					"value": 13,
+					"unit": "mm",
+					"source": "PEN-TK2"
+				},
+				"minFlexibleHose": {
+					"value": 0.5,
+					"unit": "m",
+					"source": "PEN-TK2"
 				}
 			}
 		},
@@ -331,6 +346,14 @@
 			"title": "SHURflo Trail King II 4009-101-A32 [B32] data sheet, Rev. 05/14: \"Shut-Off 1.37 Bar [20 PSI] ± 0.13 Bar [2 PSI]\"",
 			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4009-101-X32.pdf",
 			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"PEN-TK2": {
+			"title": "SHURflo Trail King II manual 911-1038, model series 4029 and 4009: \"must be installed with an adequate 50-mesh strainer\"; \"Plumbing must have a minimum Inner Diameter of 13mm\"; \"at least 0.5M ... flexible high-pressure hose connected to both inlet- and outlet- ports\"",
+			"link": "https://cdn.shopify.com/s/files/1/2528/9006/files/8000040_manual.pdf",
+			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
 			"kind": "maker"

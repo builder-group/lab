@@ -12,7 +12,8 @@
 	},
 	"table": null,
 	"params": {
-		"guideId": "shunts"
+		"guideId": "shunts",
+		"branchExplanation": "{shunt} measures one branch, {device}, so it isn't what tells the bank's state of charge."
 	},
 	"wording": {
 		"title": "A device is on the battery side of the shunt",

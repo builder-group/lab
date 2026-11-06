@@ -322,6 +322,9 @@ pub struct Model<'a> {
     pub net_count: usize,
     /// Net to its potential above the lowest net of its network, from the sources' nominal voltages
     pub potentials: Vec<Option<f64>>,
+    /// Net to which way round it sits against the sources, with a voltage nobody states counted as one volt. How a thing is
+    /// wired doesn't wait for a figure, so this reads polarity where no potential can.
+    pub signs: Vec<Option<(usize, f64)>>,
     /// Net to the walk that gave it a potential. Two nets of different walks have no known voltage between them.
     pub potential_piece: Vec<Option<usize>>,
     /// Walks that gave one net two voltages, so nothing inside them is known
@@ -333,6 +336,8 @@ pub struct Model<'a> {
     pub series_mismatches: Vec<SeriesMismatch>,
     /// Batteries in a series string whose capacity can't be compared
     pub series_unknown: Vec<usize>,
+    /// Batteries in parallel whose voltages can't be compared
+    pub parallel_unknown: Vec<usize>,
     pub unrecognised_banks: Vec<Vec<usize>>,
     /// Net to the devices with a port on it
     pub net_devices: Vec<Vec<usize>>,
@@ -405,6 +410,16 @@ pub fn terminals(model: &Model, device: usize, side: Option<&str>) -> (Option<us
                 ac
             }
         }
+    };
+}
+
+/// The ports through which a device's current really goes in and out: its hot and return, the other way round where it's wired
+/// backwards. A reversed part is its own fault, and nothing else's current should read as if it fed that part.
+pub fn terminals_as_wired(model: &Model, device: usize, side: Option<&str>) -> (Option<usize>, Option<usize>) {
+    let (hot, cold) = terminals(model, device, side);
+    return match (hot, cold) {
+        (Some(hot), Some(cold)) if model.voltage_across(hot, cold).is_some_and(|across| across < -0.01) => (Some(cold), Some(hot)),
+        pair => pair,
     };
 }
 
@@ -598,6 +613,7 @@ impl<'a> Model<'a> {
             nets,
             net_count,
             potentials: vec![None; net_count],
+            signs: vec![None; net_count],
             potential_piece: vec![None; net_count],
             conflicted_pieces: BTreeSet::new(),
             conflicts: Vec::new(),
@@ -606,6 +622,7 @@ impl<'a> Model<'a> {
             bank_mismatches: Vec::new(),
             series_mismatches: Vec::new(),
             series_unknown: Vec::new(),
+            parallel_unknown: Vec::new(),
             unrecognised_banks: Vec::new(),
             net_devices: vec![Vec::new(); net_count],
             network_of_net: Vec::new(),
@@ -640,6 +657,7 @@ impl<'a> Model<'a> {
         model.recognise_banks();
         model.work_out_networks();
         model.work_out_potentials();
+        model.work_out_signs();
         return model;
     }
 
@@ -701,6 +719,8 @@ impl<'a> Model<'a> {
             edges.push(Edge { pos: self.nets[hot], neg: self.nets[cold], batteries: vec![index], series: 1, strings: 1, voltage, capacity: known::<AmpHours>(device.facts, "capacity"), models: device.definition.brand.as_deref().zip(device.definition.model.as_deref()).into_iter().collect(), midpoints: Vec::new() });
         }
 
+        let mut parallel_unknown: Vec<usize> = Vec::new();
+        let mut is_parallel_uneven = false;
         let mut changed = true;
         while changed {
             changed = false;
@@ -728,6 +748,10 @@ impl<'a> Model<'a> {
                             let mut batteries = edge.batteries.clone();
                             batteries.extend(other.batteries.iter().copied());
                             self.bank_mismatches.push(BankMismatch { batteries, voltages: (edge.voltage, other.voltage) });
+                        }
+                        if edge.voltage.is_none() || other.voltage.is_none() {
+                            parallel_unknown.extend(edge.batteries.iter().chain(&other.batteries).copied());
+                            is_parallel_uneven = is_parallel_uneven || edge.series != other.series;
                         }
                         edge.batteries.extend(other.batteries);
                         edge.strings += other.strings;
@@ -763,10 +787,16 @@ impl<'a> Model<'a> {
                     continue;
                 }
                 let capacities = upper.capacity.zip(lower.capacity);
-                if capacities.is_none() {
-                    self.series_unknown.extend(upper.batteries.iter().chain(&lower.batteries).copied());
+                // Batteries of one part can't differ from each other, whatever that part states
+                let involved_now: Vec<usize> = upper.batteries.iter().chain(&lower.batteries).copied().collect();
+                let is_one_part = involved_now.iter().all(|&battery| std::ptr::eq(self.devices[battery].definition, self.devices[involved_now[0]].definition));
+                let is_model_known_different = !upper.models.is_empty() && !lower.models.is_empty() && upper.models != lower.models;
+                // And the same part, more of it on one side than the other, holds more there, whatever it holds
+                let is_strings_different = is_one_part && upper.strings != lower.strings;
+                if capacities.is_none() && !is_one_part && !is_model_known_different {
+                    self.series_unknown.extend(involved_now.iter().copied());
                 }
-                let is_capacity_different = capacities.is_some_and(|(a, b)| (a - b).abs() > 0.05 * a.max(b));
+                let is_capacity_different = is_strings_different || capacities.is_some_and(|(a, b)| (a - b).abs() > 0.05 * a.max(b));
                 // A part with no brand and model stated can't differ by them
                 let is_model_different = !upper.models.is_empty() && !lower.models.is_empty() && upper.models != lower.models;
                 if is_capacity_different || is_model_different {
@@ -805,6 +835,11 @@ impl<'a> Model<'a> {
             }
         }
 
+        // Strings of the same part and the same length can't differ from each other, whatever that part's voltage is
+        let is_all_one_part = parallel_unknown.iter().all(|&battery| std::ptr::eq(self.devices[battery].definition, self.devices[parallel_unknown[0]].definition));
+        if !is_all_one_part || is_parallel_uneven {
+            self.parallel_unknown = parallel_unknown;
+        }
         // Two remaining banks that share a net in a way no rule reduces are not recognised, and say so
         let mut touches: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for (index, edge) in edges.iter().enumerate() {
@@ -924,6 +959,44 @@ impl<'a> Model<'a> {
         }
         let unset: Vec<Rise> = follows.into_iter().filter(|rise| self.potentials[rise.high].is_none() && self.potentials[rise.low].is_none()).collect();
         self.walk_rises(&unset);
+    }
+
+    /// Which way round each net sits, from the sources' terminals alone
+    fn work_out_signs(&mut self) {
+        let mut rises: Vec<(usize, usize, f64)> = Vec::new();
+        for (index, device) in self.devices.iter().enumerate().filter(|(_, device)| matches!(device.kind, DeviceKind::Battery | DeviceKind::SolarPanel | DeviceKind::ShoreInlet)) {
+            if let (Some(hot), Some(cold)) = terminals(self, index, None) {
+                if self.nets[hot] != self.nets[cold] {
+                    let voltage = if device.kind == DeviceKind::SolarPanel { device.volts("maxPowerVoltage").or_else(|| device.volts("openCircuitVoltage")) } else { device.volts("nominalVoltage") };
+                    rises.push((self.nets[hot], self.nets[cold], voltage.unwrap_or(1.0)));
+                }
+            }
+        }
+        for start in 0..self.net_count {
+            if self.signs[start].is_some() || !rises.iter().any(|&(high, low, _)| high == start || low == start) {
+                continue;
+            }
+            self.signs[start] = Some((start, 0.0));
+            let mut pending = vec![start];
+            while let Some(net) = pending.pop() {
+                let here = self.signs[net].map_or(0.0, |(_, value)| value);
+                for &(high, low, voltage) in &rises {
+                    let next = if low == net { (high, here + voltage) } else if high == net { (low, here - voltage) } else { continue };
+                    if self.signs[next.0].is_none() {
+                        self.signs[next.0] = Some((start, next.1));
+                        pending.push(next.0);
+                    }
+                }
+            }
+        }
+    }
+
+    /// True when a two-terminal device's positive sits on the lower side of what feeds it, whether or not the figures are known
+    pub fn reads_reversed_by_wiring(&self, hot: usize, cold: usize) -> bool {
+        return match (self.signs[self.nets[hot]], self.signs[self.nets[cold]]) {
+            (Some((a, high)), Some((b, low))) => a == b && high < low,
+            _ => false,
+        };
     }
 
     /// Walks a set of rises out from each net none has reached, setting each piece's lowest net to zero

@@ -12,7 +12,9 @@
 	},
 	"table": null,
 	"params": {
-		"guideId": "battery-banks"
+		"guideId": "battery-banks",
+		"family": "source-conflict",
+		"rank": 1
 	},
 	"wording": {
 		"title": "Different voltages are joined",

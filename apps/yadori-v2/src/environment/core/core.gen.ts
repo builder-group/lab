@@ -11,6 +11,8 @@ export type Analysis = {
 	budget: Budget,
 	/**  What the checks don't look at, and which standard does */
 	notCovered: NotCovered[],
+	/**  What isn't connected yet. A person may still be drawing it, so this is no fault and no question, only what's so. */
+	notConnected: NotConnected[],
 };
 
 export type Assumption = {
@@ -368,6 +370,20 @@ export type NetworkState = {
 };
 
 export type NetworkStatus = "solved" | "no-supply" | "not-converged" | "not-verified";
+
+/**  A placed part with ports nothing is on yet */
+export type NotConnected = {
+	placementId: PlacementId,
+	partName: string,
+	/**  Nothing on this part is connected at all */
+	isWholePart: boolean,
+	ports: NotConnectedPort[],
+};
+
+export type NotConnectedPort = {
+	portId: PortId,
+	name: string,
+};
 
 /**  One line of the list of what's not checked */
 export type NotCovered = {

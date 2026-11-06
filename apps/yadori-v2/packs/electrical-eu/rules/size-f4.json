@@ -13,7 +13,9 @@
 	"table": null,
 	"params": {
 		"guideId": "fuse-coordination",
-		"test": "range"
+		"test": "range",
+		"family": "device-fuse",
+		"rank": 2
 	},
 	"wording": {
 		"title": "The fuse is outside the range the device's maker gives",

@@ -106,7 +106,8 @@ test.describe('the checks list', () => {
 		const row = errors.getByTestId('check-group-row').filter({ hasText: "The cable can't carry this current" });
 		await expect(row).toHaveCount(1);
 		await expect(row).toContainText('8');
-		await expect(errors.getByTestId('check-row')).toHaveCount(2);
+		// The one other error here: the battery's BMS. The inverter's free earth is only not connected, with no mains drawn on it yet.
+		await expect(errors.getByTestId('check-row')).toHaveCount(1);
 		await row.click();
 		await expect(errors.getByTestId('check-places').getByTestId('check-row')).toHaveCount(8);
 		await errors.getByTestId('check-places').getByTestId('check-row').first().locator('button').first().click();

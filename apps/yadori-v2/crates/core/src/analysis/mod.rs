@@ -13,7 +13,7 @@ pub mod modules;
 pub mod structure;
 
 use crate::fact::{Fact, FactValue};
-use crate::ids::{DomainId, PartId, PlacementId, RuleId, RunId};
+use crate::ids::{DomainId, PartId, PlacementId, PortId, RuleId, RunId};
 use crate::pack::{Catalog, Pack, Rule};
 use crate::part::{PartDefinition, PartLook, Port, Source};
 use crate::project::{LengthStatus, PortRef, Project, Run};
@@ -40,6 +40,26 @@ pub struct Analysis {
     pub budget: Budget,
     /// What the checks don't look at, and which standard does
     pub not_covered: Vec<NotCovered>,
+    /// What isn't connected yet. A person may still be drawing it, so this is no fault and no question, only what's so.
+    pub not_connected: Vec<NotConnected>,
+}
+
+/// A placed part with ports nothing is on yet
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NotConnected {
+    pub placement_id: PlacementId,
+    pub part_name: String,
+    /// Nothing on this part is connected at all
+    pub is_whole_part: bool,
+    pub ports: Vec<NotConnectedPort>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct NotConnectedPort {
+    pub port_id: PortId,
+    pub name: String,
 }
 
 /// One line of the list of what's not checked
@@ -429,6 +449,7 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     }
     modules::run_rules(&cx, &mut output);
     let not_covered = structure::not_covered(&cx);
+    let not_connected = structure::not_connected(&cx);
 
     let (materials, mut material_findings) = materials::plan(project);
     output.findings.append(&mut material_findings);
@@ -451,6 +472,7 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
         materials,
         budget,
         not_covered,
+        not_connected,
     };
 }
 

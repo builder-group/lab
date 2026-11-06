@@ -5,6 +5,7 @@ use super::{electrical, fluid, structure, AnalysisContext, Finding, Flows, Sever
 use crate::fact::FactValue;
 use crate::ids::RuleId;
 use crate::pack::Rule;
+use crate::part::{Behaviour, Port};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub trait AnalysisModule: Sync {
@@ -13,6 +14,11 @@ pub trait AnalysisModule: Sync {
     fn check_types(&self) -> &'static [&'static dyn CheckType];
     /// Behaviour types this module understands, with the units of their facts
     fn behaviours(&self) -> &'static [BehaviourSpec];
+    /// How a port counts towards a part being connected, for a part with these behaviours: which ports are one terminal, and how
+    /// many of them it takes. Null for a port that's meant to stay free. Each port stands alone unless a module says otherwise.
+    fn connection_role(&self, _behaviours: &[Behaviour], port: &Port) -> Option<(String, usize)> {
+        return Some((port.id.to_string(), 1));
+    }
     /// Writes flows, suggestions and findings of its own. Runs before any rule, so check types can read the flows.
     fn run<'a>(&self, cx: &AnalysisContext<'a>, output: &mut ModuleOutput);
 }
