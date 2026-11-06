@@ -4,6 +4,7 @@ use common::*;
 use serde_json::json;
 use yadori_core::analysis::budget::BudgetGapReason;
 use yadori_core::analysis::materials::UnplannedReason;
+use yadori_core::fact::Actor;
 use yadori_core::ids::PartId;
 use yadori_core::part::{PartDefinition, PartLookState};
 use yadori_core::units::Metres;
@@ -246,10 +247,81 @@ fn connections_with_no_compatibility_rule_loaded_answer_not_verified() {
 #[test]
 fn a_dismissed_finding_stays_visible_as_dismissed() {
     let mut project = battery_on_can_bus();
-    project["dismissed"] = json!(["core-sample.port-kinds:a.positive~b.bus-in"]);
+    project["dismissed"] = json!({ "core-sample.port-kinds:a.positive~b.bus-in": { "by": "person", "reason": null } });
     let analysis = analyze(&parse(&project), &both_packs());
     let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "core-sample.port-kinds").unwrap();
     assert!(finding.is_dismissed);
+}
+
+#[test]
+fn an_agents_dismissal_of_an_error_leaves_it_open_as_a_proposal_until_the_person_accepts_it() {
+    let key = "core-sample.port-kinds:a.positive~b.bus-in";
+    let mut project = battery_on_can_bus();
+    project["dismissed"] = json!({ key: { "by": "agent", "reason": "It's only a test bench" } });
+    let analysis = analyze(&parse(&project), &both_packs());
+    let finding = analysis.findings.iter().find(|finding| finding.instance_key == key).unwrap();
+    assert_eq!(finding.severity, Severity::Error);
+    assert!(!finding.is_dismissed);
+    assert_eq!(finding.dismissal.as_ref().and_then(|dismissal| dismissal.reason.as_deref()), Some("It's only a test bench"));
+
+    project["dismissed"][key]["by"] = json!("person");
+    let accepted = analyze(&parse(&project), &both_packs());
+    let finding = accepted.findings.iter().find(|finding| finding.instance_key == key).unwrap();
+    assert!(finding.is_dismissed);
+    assert_eq!(finding.dismissal.as_ref().map(|dismissal| dismissal.by), Some(Actor::Person));
+}
+
+#[test]
+fn an_agents_dismissal_of_what_is_not_an_error_closes_it_and_stays_marked_as_the_agents() {
+    let project = battery_on_can_bus();
+    let open = analyze(&parse(&project), &both_packs());
+    let finding = open.findings.iter().find(|finding| finding.severity != Severity::Error).unwrap();
+    let key = finding.instance_key.clone();
+
+    let mut dismissed = project;
+    dismissed["dismissed"] = json!({ key.clone(): { "by": "agent", "reason": "The person will measure it later" } });
+    let closed = analyze(&parse(&dismissed), &both_packs());
+    let finding = closed.findings.iter().find(|finding| finding.instance_key == key).unwrap();
+    assert!(finding.is_dismissed);
+    assert_eq!(finding.dismissal.as_ref().map(|dismissal| dismissal.by), Some(Actor::Agent));
+}
+
+#[test]
+fn who_stated_a_value_survives_the_file_and_what_an_agent_stated_is_listed() {
+    let mut project = cable_project(&[(Some(4.0), "confirmed"), (Some(5.0), "confirmed")]);
+    project["runs"]["r0"]["length"]["by"] = json!("agent");
+    project["runs"]["r1"]["length"]["by"] = json!("person");
+    project["runs"]["r1"]["conditions"] = json!({ "ambient": { "value": 40, "unit": "degC", "source": null, "by": "agent" }, "connections": { "value": 2, "unit": null, "source": null, "by": "person" } });
+    project["conditions"] = json!({ "installation": { "value": "free-air", "unit": null, "source": null, "by": "agent" } });
+    project["parts"]["cable"]["definition"]["behaviours"] = json!([{ "type": "load", "facts": { "ratedCurrent": { "value": 3, "unit": "A", "source": null, "by": "agent" }, "ratedPower": { "value": 30, "unit": "W", "source": null } } }]);
+
+    let parsed = parse(&project);
+    let saved = serde_json::to_value(&parsed).unwrap();
+    assert_eq!(saved["runs"]["r0"]["length"]["by"], json!("agent"));
+    assert_eq!(saved["runs"]["r1"]["conditions"]["connections"]["by"], json!("person"));
+    assert_eq!(saved["conditions"]["installation"]["by"], json!("agent"));
+    // A fact that came with its part says nothing about who, so a pinned part reads as its pack wrote it
+    assert_eq!(saved["parts"]["cable"]["definition"]["behaviours"][0]["facts"]["ratedPower"].get("by"), None);
+
+    let analysis = analyze(&parsed, &both_packs());
+    let mut said: Vec<(Option<String>, Option<String>, String)> = analysis.stated_by_agent.iter().map(|stated| (stated.part_id.as_ref().map(ToString::to_string), stated.run_id.as_ref().map(ToString::to_string), stated.name.clone())).collect();
+    said.sort();
+    assert_eq!(
+        said,
+        [
+            (None, None, "installation".to_string()),
+            (None, Some("r0".to_string()), "length".to_string()),
+            (None, Some("r1".to_string()), "ambient".to_string()),
+            (Some("cable".to_string()), None, "ratedCurrent".to_string()),
+        ]
+    );
+}
+
+#[test]
+fn a_file_with_dismissals_as_a_bare_list_is_not_a_project() {
+    let mut project = project_json();
+    project["dismissed"] = json!(["some-key"]);
+    assert!(serde_json::from_value::<yadori_core::Project>(project).is_err());
 }
 
 #[test]

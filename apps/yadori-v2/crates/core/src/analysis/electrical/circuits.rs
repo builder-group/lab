@@ -809,7 +809,9 @@ fn one_bank_facts(model: &Model, bank: &super::model::Bank) -> BankFacts {
 /// understates the fault current, so it only ever shares current between batteries.
 pub fn battery_isc(device: &Device) -> Option<f64> {
     return known::<Amps>(device.facts, "shortCircuitCurrent").or_else(|| {
-        if device.flag("isResistanceMeasured") != Some(true) {
+        // A measurement is a person's word, so an agent saying one was made isn't one
+        let is_agents_word = device.facts.get("isResistanceMeasured").and_then(|fact| fact.details()).is_some_and(|fact| fact.by == Some(crate::fact::Actor::Agent));
+        if device.flag("isResistanceMeasured") != Some(true) || is_agents_word {
             return None;
         }
         let resistance = known::<Milliohms>(device.facts, "internalResistance").filter(|milliohms| *milliohms > 0.0)?;

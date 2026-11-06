@@ -180,7 +180,7 @@ pub fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
         "joints": joints,
         "notes": {},
         "scenario": { "on": case.system.on, "open": case.system.open },
-        "dismissed": [],
+        "dismissed": {},
     }));
 }
 

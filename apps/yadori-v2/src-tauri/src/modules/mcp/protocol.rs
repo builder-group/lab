@@ -216,7 +216,7 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "run_command",
-            "Runs one command, or several as one edit. The call makes one Undo step, shown in the person's window with what changed lit up. The reply says `changed`, the Undo step and the checks after it. `edit.undo` and `edit.redo` are commands too. A bad input answers with the problem and the command's shape, and nothing changes. Needs the app open.",
+            "Runs one command, or several as one edit. The call makes one Undo step, shown in the person's window with what changed lit up. The reply says `changed`, the Undo step and the checks after it. What you state, confirm or dismiss is recorded as an agent's, and `finding.dismiss` on an error only proposes it: the error stays open until the person accepts. `edit.undo` and `edit.redo` are commands too. A bad input answers with the problem and the command's shape, and nothing changes. Needs the app open.",
             json!({
                 "name": { "type": "string", "description": "One command, from list_commands" },
                 "input": { "type": "object", "description": "Its input" },
@@ -228,7 +228,7 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "check",
-            "The checks on the project, each with its summary, working (inputs, method, numbers) and source. Not verified means something is unknown and is never a pass. No finding is never a statement that the system is safe.",
+            "The checks on the project, each with its summary, working (inputs, method, numbers) and source. Not verified means something is unknown and is never a pass. No finding is never a statement that the system is safe. `dismissal` says who dismissed a check and why: with `isDismissed` false on an error it's your proposal, still open until the person accepts it. `statedByAgent` lists what an agent stated.",
             json!({
                 "file": { "type": "string", "description": FILE_ARGUMENT },
                 "severity": { "type": "array", "items": { "type": "string", "enum": ["error", "warning", "not-verified", "info"] } },

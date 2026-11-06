@@ -11,13 +11,15 @@ pub mod graph;
 pub mod materials;
 pub mod modules;
 pub mod remedies;
+pub mod stated;
 pub mod structure;
 
 use crate::fact::{Fact, FactValue};
 use crate::ids::{DomainId, PartId, PlacementId, PortId, RuleId, RunId};
 use crate::pack::{Catalog, Pack, Rule};
 use crate::part::{PartDefinition, PartLook, Port, Source};
-use crate::project::{LengthStatus, PortRef, Project, Run};
+use crate::fact::Actor;
+use crate::project::{Dismissal, LengthStatus, PortRef, Project, Run};
 use crate::units::Metres;
 use budget::Budget;
 use electrical::sizing::CircuitSizing;
@@ -43,6 +45,9 @@ pub struct Analysis {
     pub not_covered: Vec<NotCovered>,
     /// What isn't connected yet. A person may still be drawing it, so this is no fault and no question, only what's so.
     pub not_connected: Vec<NotConnected>,
+    /// What an agent stated, as stated and not as a part's own sourced facts, so a person can see it all in one place
+    #[serde(default)]
+    pub stated_by_agent: Vec<stated::StatedByAgent>,
     /// What the fixes' `part.add` commands bring, by part ID. A definition is large and many fixes bring the same one, so it's here once.
     pub fix_parts: BTreeMap<String, FixPart>,
 }
@@ -110,7 +115,11 @@ pub struct Finding {
     /// What to do about it, in a sentence, for a person, when no press settles it. It comes from the rule's wording.
     #[serde(default)]
     pub to_do: Option<String>,
+    /// Closed. An agent can't close an error, so with an agent's dismissal on one this stays false, and that's a proposal.
     pub is_dismissed: bool,
+    /// Who dismissed it or proposes to, and why
+    #[serde(default)]
+    pub dismissal: Option<Dismissal>,
     /// The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
     /// finding at its own severity, and that one is where to start.
     pub consequence_of: Option<String>,
@@ -159,6 +168,7 @@ impl Finding {
             choices: Vec::new(),
             to_do: if severity == Severity::NotVerified { None } else { rule.wording.to_do.clone() },
             is_dismissed: false,
+            dismissal: None,
             consequence_of: None,
             missing: Vec::new(),
         };
@@ -454,6 +464,7 @@ impl<'a> AnalysisContext<'a> {
 }
 
 pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
+    let stated_by_agent = stated::stated_by_agent(project);
     // What's stated for the whole project reads as if stated on each connection, unless that connection says otherwise
     let with_conditions;
     let project = if project.conditions.is_empty() {
@@ -485,7 +496,8 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     fluid::attach_remedies(&cx, &mut findings);
     structure::attach_remedies(&cx, &mut findings);
     for finding in &mut findings {
-        finding.is_dismissed = project.dismissed.contains(&finding.instance_key);
+        finding.dismissal = project.dismissed.get(&finding.instance_key).cloned();
+        finding.is_dismissed = finding.dismissal.as_ref().is_some_and(|dismissal| dismissal.by == Actor::Person || finding.severity != Severity::Error);
     }
     // Within a severity, where to start comes before what follows from it
     findings.sort_by(|a, b| a.severity.cmp(&b.severity).then_with(|| a.consequence_of.is_some().cmp(&b.consequence_of.is_some())).then_with(|| a.instance_key.cmp(&b.instance_key)));
@@ -501,6 +513,7 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
         budget,
         not_covered,
         not_connected,
+        stated_by_agent,
         fix_parts,
     };
 }

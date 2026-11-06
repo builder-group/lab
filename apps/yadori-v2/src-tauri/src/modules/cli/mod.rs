@@ -50,7 +50,7 @@ Read more in docs/agents.md and docs/packs.md.";
 
 const CHECK_HELP: &str = "yadori check <file> [--json]
 
-Runs every check on a project and prints what it finds. `not-verified` means something is unknown, and is never a pass.
+Runs every check on a project and prints what it finds. `not-verified` means something is unknown, and is never a pass. It says what an agent dismissed or stated. An agent can't close an error: its dismissal of one is a proposal, and the error stays open until the person accepts it.
 
 Exit codes: 0 no open error, 1 at least one open error, 2 it couldn't run.";
 

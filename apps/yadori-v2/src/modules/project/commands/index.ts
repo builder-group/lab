@@ -23,11 +23,25 @@ export const projectCommands: ReadonlyMap<string, TCommand> = new Map(
 	])
 );
 
-/** Runs one command as a pure function. An invalid input or a broken reference is a named error, and nothing changes. */
-export function applyCommand(project: TCore.Project, name: string, input: unknown): TCommandResult {
+/** Anything in an input that claims who did it. Only the app records that, so an agent can't sign for the person. */
+function claimsAuthor(input: unknown): boolean {
+	if (Array.isArray(input)) {
+		return input.some(claimsAuthor);
+	}
+	return typeof input === 'object' && input != null && Object.entries(input).some(([key, value]) => (key === 'by' && value != null) || claimsAuthor(value));
+}
+
+/**
+ * Runs one command as a pure function. An invalid input or a broken reference is a named error, and nothing changes. `by`
+ * is who's running it, and comes from where the call came from, never from its input.
+ */
+export function applyCommand(project: TCore.Project, name: string, input: unknown, by: TCore.Actor = 'person'): TCommandResult {
 	const command = projectCommands.get(name);
 	if (command == null) {
 		return failed('unknown-command', name, `There is no command \`${name}\``);
+	}
+	if (by === 'agent' && claimsAuthor(input)) {
+		return failed('invalid-input', name, 'The app records who did something, so `by` can\'t be passed.', [{ path: 'by', message: 'Recorded by the app' }]);
 	}
 	const parsed = command.schema.safeParse(input);
 	if (!parsed.success) {
@@ -35,7 +49,7 @@ export function applyCommand(project: TCore.Project, name: string, input: unknow
 		return failed('invalid-input', name, z.prettifyError(parsed.error), issues);
 	}
 	try {
-		return command.apply(project, parsed.data as never);
+		return command.apply(project, parsed.data as never, by);
 	} catch (error) {
 		if (error instanceof CommandFailure) {
 			return failed(error.code, name, error.message, error.issues);
@@ -45,10 +59,10 @@ export function applyCommand(project: TCore.Project, name: string, input: unknow
 }
 
 /** Several commands as one edit. The first failure stops them and nothing changes. */
-export function applyCommands(project: TCore.Project, commands: TCommandCall[]): TCommandResult {
+export function applyCommands(project: TCore.Project, commands: TCommandCall[], by: TCore.Actor = 'person'): TCommandResult {
 	let next = project;
 	for (const { name, input } of commands) {
-		const result = applyCommand(next, name, input);
+		const result = applyCommand(next, name, input, by);
 		const [isCommandOk, , value] = result;
 		if (!isCommandOk) {
 			return result;

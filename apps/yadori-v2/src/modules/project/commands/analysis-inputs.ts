@@ -1,5 +1,5 @@
 import * as z from 'zod';
-import { defineCommand, ok, requireEntry } from './command';
+import { CommandFailure, defineCommand, ok, omit, requireEntry, statedFacts } from './command';
 import { SFacts, SId } from './schemas';
 
 export const analysisInputCommands = [
@@ -27,22 +27,30 @@ export const analysisInputCommands = [
 		'project.setConditions',
 		"State conditions for the whole project, as facts. A connection's own conditions win over these.",
 		z.strictObject({ conditions: SFacts }),
-		(project, { conditions }) => ok({ ...project, conditions })
+		(project, { conditions }, by) => ok({ ...project, conditions: statedFacts(project.conditions ?? null, conditions, by) })
 	),
 	defineCommand(
 		'finding.dismiss',
-		'Dismiss a check by its instance key. It stays visible as dismissed.',
-		z.strictObject({ instanceKey: z.string().min(1) }),
-		(project, { instanceKey }) => {
-			return project.dismissed.includes(instanceKey) ? ok(project) : ok({ ...project, dismissed: [...project.dismissed, instanceKey].sort() });
+		"Dismiss a check by its instance key. It stays visible as dismissed, as an agent's when an agent did it. An agent can't close an error: its dismissal of one is a proposal with its `reason`, and the error stays open until the person accepts or rejects it. An agent always gives a `reason`.",
+		z.strictObject({ instanceKey: z.string().min(1), reason: z.string().trim().min(1).optional() }),
+		(project, { instanceKey, reason }, by) => {
+			const existing = project.dismissed[instanceKey];
+			if (by === 'agent' && reason == null) {
+				throw new CommandFailure('invalid-input', 'An agent gives a `reason` for dismissing a check, so the person can judge it.', [{ path: 'reason', message: 'Required of an agent' }]);
+			}
+			// What the person closed stays theirs. Their press on an agent's dismissal makes it theirs, and keeps why.
+			if (by === 'agent' && existing?.by === 'person') {
+				return ok(project);
+			}
+			return ok({ ...project, dismissed: { ...project.dismissed, [instanceKey]: { by, reason: reason ?? existing?.reason ?? null } } });
 		}
 	),
 	defineCommand(
 		'finding.restore',
-		'Undo the dismissal of a check.',
+		'Undo the dismissal of a check, or reject a proposal to dismiss one.',
 		z.strictObject({ instanceKey: z.string().min(1) }),
 		(project, { instanceKey }) => {
-			return ok({ ...project, dismissed: project.dismissed.filter((key) => key !== instanceKey) });
+			return instanceKey in project.dismissed ? ok({ ...project, dismissed: omit(project.dismissed, instanceKey) }) : ok(project);
 		}
 	)
 ];

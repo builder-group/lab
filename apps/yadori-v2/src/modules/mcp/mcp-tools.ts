@@ -123,6 +123,8 @@ const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] =
 
 const BATCHABLE_APP_COMMANDS = new Set(['catalog.add', 'run.reroute']);
 
+const PROPOSAL_NOTE = "An agent can't close an error. It stays open, showing your reason, until the person accepts or rejects it. Tell them why.";
+
 // MARK: - Tools
 
 export async function runTool(context: TToolContext, tool: string, args: unknown): Promise<TToolOutcome> {
@@ -225,7 +227,7 @@ function runEdit(context: TToolContext, calls: { name: string; input?: unknown }
 			return { reply: commandFailure(expandErr) };
 		}
 		for (const step of steps) {
-			const [isStepOk, stepErr, value] = applyCommand(next, step.name, step.input);
+			const [isStepOk, stepErr, value] = applyCommand(next, step.name, step.input, 'agent');
 			if (!isStepOk) {
 				return { reply: commandFailure(stepErr) };
 			}
@@ -239,14 +241,21 @@ function runEdit(context: TToolContext, calls: { name: string; input?: unknown }
 		return { reply: json({ changed: null, undo: null, note: 'Nothing changed, so there is no Undo step.' }) };
 	}
 
-	const [isRunOk, runErr, after] = cx.runAll(expanded);
+	const [isRunOk, runErr, after] = cx.runAll(expanded, 'agent');
 	if (!isRunOk) {
 		return { reply: commandFailure(runErr) };
 	}
-	const words = label ?? describeChanges(changes);
+	const proposed = (cx.$analysis.value?.findings ?? []).filter((finding) => isProposal(finding) && JSON.stringify(before.dismissed[finding.instanceKey]) !== JSON.stringify(after.dismissed[finding.instanceKey]));
+	const proposing = proposed.length > 0 ? `Proposed dismissing ${String(proposed.length)} ${proposed.length === 1 ? 'check' : 'checks'}` : null;
+	const words = proposing != null ? (label != null ? `${label}. ${proposing}` : proposing) : (label ?? describeChanges(changes));
 	labels.set(after, words);
 	return {
-		reply: json({ changed: changes, undo: { label: words, command: 'edit.undo' }, checks: checksAfter(checksBefore, cx.$analysis.value) }),
+		reply: json({
+			changed: changes,
+			undo: { label: words, command: 'edit.undo' },
+			checks: checksAfter(checksBefore, cx.$analysis.value),
+			...(proposed.length > 0 ? { proposed: proposed.map(({ instanceKey, title }) => ({ instanceKey, title })), note: PROPOSAL_NOTE } : {})
+		}),
 		edit: { label: words, changes, document: after }
 	};
 }
@@ -333,6 +342,9 @@ async function runAppCommand(context: TToolContext, name: string, input: unknown
 			if (label == null && value['isPersonsEdit'] !== true) {
 				return { reply: failedJson({ code: 'persons-edit', command: name, message: "The last Undo step is the person's own edit, not yours. Ask them, and pass `isPersonsEdit: true` to undo it." }) };
 			}
+			if (label == null && closesForPerson(before, cx.undoTarget)) {
+				return { reply: refusePersonsClosure(name) };
+			}
 			cx.undo();
 			const changes = diffProjects(before, cx.$document.value);
 			const words = label ?? "the person's edit";
@@ -342,6 +354,9 @@ async function runAppCommand(context: TToolContext, name: string, input: unknown
 			const before = cx.$document.value;
 			if (!cx.$canRedo.value) {
 				return { reply: json({ changed: null, note: 'Nothing to redo.' }) };
+			}
+			if (cx.redoTarget != null && labels.get(cx.redoTarget) == null && closesForPerson(before, cx.redoTarget)) {
+				return { reply: refusePersonsClosure(name) };
 			}
 			cx.redo();
 			const after = cx.$document.value;
@@ -399,6 +414,19 @@ async function runAppCommand(context: TToolContext, name: string, input: unknown
 	}
 }
 
+/** Taking a step of the person's back or forward can't bring back their closing a check, as that would sign for them */
+function closesForPerson(before: TCore.Project, target: TCore.Project | null): boolean {
+	return Object.entries(target?.dismissed ?? {}).some(([key, dismissal]) => dismissal.by === 'person' && before.dismissed[key]?.by !== 'person');
+}
+
+function refusePersonsClosure(command: string): TAgentToolReply {
+	return failedJson({ code: 'persons-closure', command, message: "That step would close a check as the person's own, so only the person can take it.", changed: null });
+}
+
+function isProposal(finding: TCore.Finding): boolean {
+	return finding.dismissal != null && !finding.isDismissed;
+}
+
 function commandFailure(error: TCommandError): TAgentToolReply {
 	const command = projectCommands.get(error.command) ?? APP_COMMANDS.find((candidate) => candidate.name === error.command);
 	const shape = error.code === 'invalid-input' && command != null ? { inputSchema: z.toJSONSchema(command.schema, { io: 'input' }) } : {};
@@ -422,10 +450,12 @@ function checksAfter(before: TCore.Analysis | null, after: TCore.Analysis | null
 	const fresh = before == null ? [] : open.filter((finding) => !known.has(finding.instanceKey));
 	const now = new Set(after.findings.map((finding) => finding.instanceKey));
 	const gone = before == null ? [] : before.findings.filter((finding) => !now.has(finding.instanceKey));
+	const proposed = after.findings.filter(isProposal).length;
 	return {
 		error: count('error'),
 		warning: count('warning'),
 		notVerified: count('not-verified'),
+		...(proposed > 0 ? { proposedDismissals: proposed } : {}),
 		...(fresh.length > 0 ? { new: fresh.slice(0, 10).map(({ instanceKey, severity, title }) => ({ instanceKey, severity, title })) } : {}),
 		...(gone.length > 0 ? { gone: gone.slice(0, 10).map(({ instanceKey, title }) => ({ instanceKey, title })) } : {})
 	};

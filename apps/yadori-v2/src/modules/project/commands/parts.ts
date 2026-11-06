@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import { validatePart, type TCore } from '@/environment/core';
-import { CommandFailure, defineCommand, ok, omit, requireEntry, requireFree } from './command';
+import { CommandFailure, defineCommand, ok, omit, requireEntry, requireFree, statedFacts } from './command';
 import { SBody, SFactValue, SId, SLink, SMoney, SName, SNonNegative, SPartDefinition, SPartOrigin, SPrice, SPriceObservation, SPurchaseStatus } from './schemas';
 
 function requireWholeForPieces(part: TCore.PartDefinition, extraQuantity: number): void {
@@ -78,9 +78,9 @@ export const partCommands = [
 	),
 	defineCommand(
 		'part.setFact',
-		'State what is known about a part in this project, such as the rating of the fuse actually fitted. A null value makes it unknown again. It changes this part on the list everywhere it is placed.',
+		'State what is known about a part in this project, such as the rating of the fuse actually fitted. A null value makes it unknown again. It changes this part on the list everywhere it is placed. What an agent states shows as stated by it, and never as the part\'s own sourced fact.',
 		z.strictObject({ id: SId, behaviour: SId, name: SId, value: SFactValue.nullable(), unit: z.string().nullable().default(null) }),
-		(project, { id, behaviour, name, value, unit }) => {
+		(project, { id, behaviour, name, value, unit }, by) => {
 			const part = requireEntry(project.parts, id, 'Part');
 			const behaviours = part.definition.behaviours ?? [];
 			if (!behaviours.some((candidate) => candidate.type === behaviour)) {
@@ -92,7 +92,9 @@ export const partCommands = [
 					return candidate;
 				}
 				isSet = true;
-				return { ...candidate, facts: { ...candidate.facts, [name]: value != null ? { value, unit, source: null } : null } };
+				const before = candidate.facts?.[name] ?? null;
+				const stated = statedFacts({ [name]: before }, { [name]: value != null ? { value, unit, source: null } : null }, by);
+				return { ...candidate, facts: { ...candidate.facts, ...stated } };
 			});
 			return ok({ ...project, parts: { ...project.parts, [id]: { ...part, definition: { ...part.definition, behaviours: next } } } });
 		}

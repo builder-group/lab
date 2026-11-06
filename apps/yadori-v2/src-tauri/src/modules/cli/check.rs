@@ -1,6 +1,7 @@
 use super::{asked_for_help, load_packs, parse_args, print_json, read_project, usage, CHECK_HELP};
 use crate::modules::mcp::read_tools::NOT_A_SAFETY_STATEMENT;
 use serde_json::json;
+use yadori_core::fact::{Actor, FactValue};
 use yadori_core::{analyze, Analysis, Severity};
 
 pub fn check(args: &[String]) -> i32 {
@@ -34,8 +35,23 @@ pub fn check(args: &[String]) -> i32 {
 fn print_summary(analysis: &Analysis) {
     for finding in &analysis.findings {
         let severity = serde_json::to_value(finding.severity).ok().and_then(|value| value.as_str().map(str::to_string)).unwrap_or_default();
-        let dismissed = if finding.is_dismissed { " (dismissed)" } else { "" };
-        println!("{severity}{dismissed}: {}. {}", finding.title, finding.summary);
+        let closed = match (finding.is_dismissed, &finding.dismissal) {
+            (true, Some(dismissal)) if dismissal.by == Actor::Agent => " (dismissed by agent)",
+            (true, _) => " (dismissed)",
+            (false, Some(_)) => " (agent proposes dismissing, the person hasn't answered)",
+            (false, None) => "",
+        };
+        let reason = finding.dismissal.as_ref().and_then(|dismissal| dismissal.reason.as_deref()).map_or(String::new(), |reason| format!(" Agent's reason: {reason}"));
+        println!("{severity}{closed}: {}. {}{reason}", finding.title, finding.summary);
+    }
+    for stated in &analysis.stated_by_agent {
+        let thing = stated.part_id.as_ref().map(ToString::to_string).or_else(|| stated.run_id.as_ref().map(ToString::to_string)).unwrap_or_else(|| "project".to_string());
+        let value = match &stated.value {
+            FactValue::Number(number) => number.to_string(),
+            FactValue::Text(text) => text.clone(),
+            other => serde_json::to_string(other).unwrap_or_default(),
+        };
+        println!("stated by agent: {thing} {} {value} {}", stated.name, stated.unit.as_deref().unwrap_or_default());
     }
     if analysis.findings.is_empty() {
         println!("No findings.");
@@ -65,6 +81,29 @@ mod tests {
         let code = run(&[too_long.to_str().unwrap(), "--json"]);
         std::fs::remove_file(&too_long).unwrap();
         assert_eq!(code, 1);
+    }
+
+    #[test]
+    fn an_error_an_agent_dismissed_stays_open_until_the_person_did() {
+        let file = concat!(env!("CARGO_MANIFEST_DIR"), "/../fixtures/example-van.yadori");
+        let mut project: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+        project["runs"]["pump-to-tap"]["length"]["metres"] = serde_json::json!(500);
+        let parsed: yadori_core::Project = serde_json::from_value(project.clone()).unwrap();
+        let analysis = analyze(&parsed, &load_packs());
+        let keys: Vec<&str> = analysis.findings.iter().filter(|finding| finding.severity == Severity::Error).map(|finding| finding.instance_key.as_str()).collect();
+        assert!(!keys.is_empty());
+
+        let exit_code_with = |by: &str| -> i32 {
+            let mut dismissed = project.clone();
+            dismissed["dismissed"] = keys.iter().map(|key| (key.to_string(), serde_json::json!({ "by": by, "reason": "Cut from a drum" }))).collect::<serde_json::Map<_, _>>().into();
+            let path = std::env::temp_dir().join(format!("yadori-check-{by}-{}.yadori", std::process::id()));
+            std::fs::write(&path, dismissed.to_string()).unwrap();
+            let code = run(&[path.to_str().unwrap(), "--json"]);
+            std::fs::remove_file(&path).unwrap();
+            return code;
+        };
+        assert_eq!(exit_code_with("agent"), 1);
+        assert_eq!(exit_code_with("person"), 0);
     }
 
     #[test]

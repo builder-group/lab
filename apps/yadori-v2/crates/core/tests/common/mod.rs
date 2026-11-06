@@ -107,7 +107,7 @@ pub fn project_json() -> Value {
         "joints": {},
         "notes": {},
         "scenario": { "on": [] },
-        "dismissed": []
+        "dismissed": {}
     });
 }
 

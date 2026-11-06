@@ -32,6 +32,7 @@ Group what belongs together into one `run_command` with `commands` and a `label`
 - Don't present a guess as a fact. What you can't confirm is `null`, and it stays unknown. Unknown never becomes a number.
 - Don't read "not verified" as a pass. It means a check couldn't run, usually because a fact is unknown. Say so, and say which fact would settle it.
 - Don't tell the person a system is safe. The app never does. No finding only means no check found a problem, and each check says what it read. Have a qualified person check the installation.
+- Don't close an error for the person: you can only propose it. See `checks`.
 - Don't overwrite a value a person picked by hand. A suggestion with `isHandPicked` shows beside it. Ask.
 
 ## Words

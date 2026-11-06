@@ -19,12 +19,14 @@ export const SMoney: z.ZodType<TCore.Money> = z.strictObject({ amount: SNonNegat
 export const SPurchaseStatus: z.ZodType<TCore.PurchaseStatus> = z.enum(['needed', 'ordered', 'bought']);
 export const SCanvasKind: z.ZodType<TCore.CanvasKind> = z.enum(['connections']);
 
+const SActor: z.ZodType<TCore.Actor> = z.enum(['person', 'agent']).describe('Recorded by the app, and refused from an agent');
+
 export const SFactValue: z.ZodType<TCore.FactValue> = z.lazy(() =>
 	z.union([z.number(), z.string(), z.boolean(), z.array(SFactValue), z.record(z.string(), SFactValue)])
 );
 
 function sFact<T>(value: z.ZodType<T>) {
-	return z.strictObject({ value, unit: z.string().min(1).nullable(), source: z.string().min(1).nullable() }).nullable();
+	return z.strictObject({ value, unit: z.string().min(1).nullable(), source: z.string().min(1).nullable(), by: SActor.nullable().optional() }).nullable();
 }
 
 export const SFacts: z.ZodType<Record<string, TCore.Fact<TCore.FactValue>>> = z.record(z.string(), sFact(SFactValue));

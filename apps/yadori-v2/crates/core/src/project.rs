@@ -1,11 +1,12 @@
 //! The project file. Everything is keyed by ID in sorted maps, so a saved file diffs cleanly. Canvases are a list
 //! because their order is the order a person sees them in.
 
-use crate::fact::Facts;
+use crate::fact::{Actor, Facts};
 use crate::ids::{CanvasId, CurrencyCode, FrameId, GroupId, JointId, NoteId, PackId, PartId, PlacementId, PortId, RunId};
 use crate::part::PartDefinition;
 use crate::units::{Metres, Millimetres};
-use serde::{Deserialize, Serialize};
+use serde::ser::SerializeStruct;
+use serde::{Deserialize, Serialize, Serializer};
 use specta::Type;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -24,8 +25,9 @@ pub struct Project {
     pub joints: BTreeMap<JointId, Joint>,
     pub notes: BTreeMap<NoteId, Note>,
     pub scenario: Scenario,
-    /// Finding instance keys the person dismissed
-    pub dismissed: BTreeSet<String>,
+    /// Dismissals by finding instance key. An agent's on an error is only a proposal: the check stays open until the
+    /// person accepts it.
+    pub dismissed: BTreeMap<String, Dismissal>,
     /// Conditions stated for the whole project. A connection's own conditions win over these.
     #[serde(default)]
     pub conditions: Facts,
@@ -60,10 +62,18 @@ impl Project {
             joints: BTreeMap::new(),
             notes: BTreeMap::new(),
             scenario: Scenario::default(),
-            dismissed: BTreeSet::new(),
+            dismissed: BTreeMap::new(),
             conditions: Facts::new(),
         };
     }
+}
+
+/// Who dismissed a check, and why. Accepting an agent's proposal makes it the person's and keeps its reason.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Dismissal {
+    pub by: Actor,
+    pub reason: Option<String>,
 }
 
 /// One product or material on the parts list. The parts list belongs to the project and spans all canvases.
@@ -194,11 +204,27 @@ pub struct Point {
 
 /// `metres` is null when nothing says how long the run is, such as a connection with no route yet. A `drawn` length is
 /// measured on the canvas and always an estimate: length-based checks use only a `confirmed` one.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct RunLength {
     pub metres: Option<Metres>,
     pub status: LengthStatus,
+    /// Who confirmed it
+    #[serde(default)]
+    pub by: Option<Actor>,
+}
+
+/// By hand, as `skip_serializing_if` can't be exported to TypeScript. A drawn length has nobody to name.
+impl Serialize for RunLength {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut length = serializer.serialize_struct("RunLength", 3)?;
+        length.serialize_field("metres", &self.metres)?;
+        length.serialize_field("status", &self.status)?;
+        if let Some(by) = &self.by {
+            length.serialize_field("by", by)?;
+        }
+        return length.end();
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]

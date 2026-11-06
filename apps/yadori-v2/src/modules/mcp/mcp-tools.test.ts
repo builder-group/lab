@@ -172,6 +172,23 @@ describe('run_command tool', () => {
 	});
 });
 
+describe('who did it', () => {
+	it('should record what comes through run_command as an agent\'s', async () => {
+		await placeBattery();
+		await run({ name: 'part.setFact', input: { id: 'battery', behaviour: 'battery', name: 'nominalVoltage', value: 99, unit: 'V' } });
+		const facts = context.project.$document.value.parts['battery']?.definition.behaviours?.find((behaviour) => behaviour.type === 'battery')?.facts;
+		expect(facts?.['nominalVoltage']?.by).toBe('agent');
+		await run({ name: 'finding.dismiss', input: { instanceKey: 'k', reason: 'Why' } });
+		expect(context.project.$document.value.dismissed['k']).toEqual({ by: 'agent', reason: 'Why' });
+	});
+
+	it('should make a project-wide condition from an agent a real edit', async () => {
+		const reply = parsed(await run({ name: 'project.setConditions', input: { conditions: { ambient: { value: 40, unit: 'degC', source: null } } } }));
+		expect(reply['changed']).toEqual({ conditions: true });
+		expect(context.project.$document.value.conditions?.['ambient']?.by).toBe('agent');
+	});
+});
+
 describe('edit.undo command', () => {
 	it('should name what it took back, and redo should bring it again', async () => {
 		await placeBattery();
@@ -195,6 +212,28 @@ describe('edit.undo command', () => {
 		const forced = parsed(await run({ name: 'edit.undo', input: { isPersonsEdit: true } }));
 		expect(forced['undid']).toBe("the person's edit");
 		expect(context.project.$document.value.notes['n']).toBeUndefined();
+	});
+
+	it('should not bring back the person closing a check, by undo or redo', async () => {
+		context.project.run('finding.dismiss', { instanceKey: 'k' });
+		context.project.undo();
+		const redo = await run({ name: 'edit.redo' });
+		expect(parsed(redo)['code']).toBe('persons-closure');
+		expect(context.project.$document.value.dismissed).toEqual({});
+
+		context.project.redo();
+		context.project.run('finding.restore', { instanceKey: 'k' });
+		const undo = await run({ name: 'edit.undo', input: { isPersonsEdit: true } });
+		expect(parsed(undo)['code']).toBe('persons-closure');
+		expect(context.project.$document.value.dismissed).toEqual({});
+	});
+
+	it('should still take back its own edit that reopened what the person closed', async () => {
+		context.project.run('finding.dismiss', { instanceKey: 'k' });
+		await run({ name: 'finding.restore', input: { instanceKey: 'k' } });
+		expect(context.project.$document.value.dismissed).toEqual({});
+		await run({ name: 'edit.undo' });
+		expect(context.project.$document.value.dismissed).toEqual({ k: { by: 'person', reason: null } });
 	});
 
 	it('should say when there is nothing to take back', async () => {
