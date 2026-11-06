@@ -2,7 +2,7 @@
 	"id": "electrical-eu/bluesea-mrbf-125a",
 	"name": "Blue Sea MRBF 125 A",
 	"brand": "Blue Sea Systems",
-	"model": "MRBF Terminal Fuse 125 A, article number not confirmed",
+	"model": "MRBF Terminal Fuse 125 A, 5184",
 	"category": "fuse",
 	"links": [],
 	"unit": "piece",
@@ -83,8 +83,8 @@
 	"priceHistory": [],
 	"sources": {
 		"BS-MRBF": {
-			"title": "Blue Sea Systems MRBF fuse guide, in this pack's fuse family table: 125 A. No product page for this rating was read.",
-			"link": "https://www.bluesea.com/products/category/Fuse_Blocks/Terminal_Fuse_Blocks",
+			"title": "Blue Sea Systems MRBF Terminal Fuse listing. bluesea.com returned 403; read through a search tool: \"5184-BSS MRBF Terminal Fuse - 125A\"; 58 V DC",
+			"link": "https://bluesea.com/products/5184",
 			"date": null,
 			"access": "public",
 			"reading": "second-hand",

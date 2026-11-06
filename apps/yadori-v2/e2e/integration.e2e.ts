@@ -144,7 +144,7 @@ test.describe('the real app with the real packs', () => {
 	test('should load the whole catalog', async ({ page }) => {
 		await start(page);
 		const counts = await page.evaluate(() => window.__yadori.catalog().map((pack) => pack.parts.length));
-		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(265);
+		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(363);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'MPPT' })).toBeVisible();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'DC-DC charger' })).toBeVisible();
@@ -155,10 +155,10 @@ test.describe('the real app with the real packs', () => {
 		await start(page);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		const fuses = page.getByTestId('catalog-section').filter({ hasText: /^Fuse\s*\d/ });
-		await expect(fuses).toHaveText(/7$/);
+		await expect(fuses).toHaveText(/10$/);
 		await fuses.click();
 		// A fuse of unknown brand is its own row, apart from the maker's, whose name says the brand
-		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('4 options');
+		await expect(page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ })).toContainText('16 options');
 		await expect(page.getByTestId('catalog-family').filter({ hasText: 'Littelfuse MEGA 32 V' })).toContainText('15 options');
 		await page.getByTestId('catalog-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
 		const row = page.locator('[data-testid="catalog-part"][data-part-id="electrical-eu/mega-fuse-150a"]');
@@ -188,6 +188,11 @@ test.describe('the real app with the real packs', () => {
 		// A search finds one rating without unfolding anything
 		await page.getByTestId('catalog-search').fill('littelfuse mega 225');
 		await expect(page.getByTestId('catalog-part')).toHaveCount(1);
+		// A person types a rating and a kind, and gets the part of no named brand first
+		await page.getByTestId('catalog-search').fill('ATO 5');
+		await expect(page.getByTestId('catalog-part').first()).toContainText('ATO blade fuse 5 A');
+		await page.getByTestId('catalog-search').fill('40 A MEGA');
+		await expect(page.getByTestId('catalog-part').first()).toContainText('MEGA fuse 40 A');
 	});
 
 	test('should land dragged parts at true size with their drawings, pinned into the project', async ({ page }) => {

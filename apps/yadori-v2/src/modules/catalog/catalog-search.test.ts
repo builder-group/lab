@@ -81,6 +81,16 @@ describe('catalogItems function', () => {
 		expect(catalogItems(one.parts.map((definition) => ({ pack: one, part: definition })))[0]?.type).toBe('part');
 	});
 
+	it('should find a rating the way a person types it, the part of no named brand first', () => {
+		const fuse = (id: string, name: string, brand: string | null = null) => part(id, name, { brand });
+		const one = pack('a', [fuse('1', 'ATO blade fuse 5 A'), fuse('2', 'ATO blade fuse 15 A'), fuse('3', 'Littelfuse ATO 5 A', 'Littelfuse'), fuse('4', 'MEGA fuse 40 A'), fuse('5', 'MEGA fuse 400 A'), fuse('6', 'Littelfuse MEGA 40 A', 'Littelfuse')]);
+		const ids = (query: string): string[] => searchCatalog([one], query).map((entry) => entry.part.id);
+		expect(ids('ATO 5').slice(0, 2)).toEqual(['1', '3']);
+		expect(ids('ato 5a').slice(0, 2)).toEqual(['1', '3']);
+		expect(ids('40 A MEGA').slice(0, 2)).toEqual(['4', '6']);
+		expect(ids('40a mega').slice(0, 2)).toEqual(['4', '6']);
+	});
+
 	it('should find one version by its number, with numbers in order', () => {
 		const one = pack('a', [rated('2', 'Rope 150 m', '150 m', 150), rated('3', 'Rope 40 m', '40 m', 40)]);
 		expect(searchCatalog([one], 'rope').map((entry) => entry.part.id)).toEqual(['3', '2']);

@@ -7,19 +7,30 @@ export interface TCatalogEntry {
 	part: TCore.PartDefinition;
 }
 
-const searchTexts = new WeakMap<TCore.PartDefinition, string>();
+interface TSearchText {
+	/** Everything a search can find */
+	text: string;
+	/** The name, also as a person might run it together: "5 A" reads as "5a" too */
+	name: string;
+	nameWords: ReadonlySet<string>;
+}
 
-function searchTextOf(part: TCore.PartDefinition): string {
+const searchTexts = new WeakMap<TCore.PartDefinition, TSearchText>();
+
+function searchTextOf(part: TCore.PartDefinition): TSearchText {
 	const cached = searchTexts.get(part);
 	if (cached != null) {
 		return cached;
 	}
-	const text = [part.name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part)].filter((item) => item != null).join(' ').toLowerCase();
-	searchTexts.set(part, text);
-	return text;
+	const lower = part.name.toLowerCase();
+	const name = `${lower} ${lower.replace(/(\d) ([a-z])\b/g, '$1$2')}`;
+	const text = [name, part.brand, part.model, part.category != null ? categoryLabel(part.category) : null, keySpec(part)].filter((item) => item != null).join(' ').toLowerCase();
+	const entry = { text, name, nameWords: new Set(name.split(/\s+/)) };
+	searchTexts.set(part, entry);
+	return entry;
 }
 
-/** Best first: names that start with the search, then names that hold it, then anything else that holds it */
+/** Best first: a name that is the search, then names that hold each word whole, then parts of words, then anything else that holds it. Among equals a part of no named brand comes first, as it claims the least. */
 export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry[] {
 	const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
 	const entries = catalogParts(packs);
@@ -28,15 +39,16 @@ export function searchCatalog(packs: TCore.Pack[], query: string): TCatalogEntry
 	}
 	const scored: { entry: TCatalogEntry; score: number }[] = [];
 	for (const entry of entries) {
-		const text = searchTextOf(entry.part);
+		const { text, name, nameWords } = searchTextOf(entry.part);
 		if (!words.every((word) => text.includes(word))) {
 			continue;
 		}
-		const name = entry.part.name.toLowerCase();
 		const isInName = words.every((word) => name.includes(word));
-		scored.push({ entry, score: isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2 });
+		const isWhole = words.every((word) => nameWords.has(word));
+		const isTheName = entry.part.name.toLowerCase() === words.join(' ');
+		scored.push({ entry, score: isTheName ? -1 : (isInName ? (name.startsWith(words[0] ?? '') ? 0 : 1) : 2) + (isWhole ? 0 : 3) });
 	}
-	return scored.sort((a, b) => a.score - b.score || compareNames(a.entry.part.name, b.entry.part.name)).map(({ entry }) => entry);
+	return scored.sort((a, b) => a.score - b.score || Number(a.entry.part.brand != null) - Number(b.entry.part.brand != null) || compareNames(a.entry.part.name, b.entry.part.name)).map(({ entry }) => entry);
 }
 
 /** Numbers in order, so a 40 A fuse comes before a 150 A one */
