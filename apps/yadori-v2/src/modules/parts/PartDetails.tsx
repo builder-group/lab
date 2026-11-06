@@ -497,6 +497,7 @@ export const PortsList: React.FC<{ definition: TCore.PartDefinition }> = (props)
 	const { definition } = props;
 	const project = useProjectCx();
 	const packs = useFeatureState(project.$catalog);
+	const [isOpen, setIsOpen] = React.useState(false);
 	const ports = definition.ports ?? [];
 	if (!ports.length) {
 		return null;
@@ -504,18 +505,31 @@ export const PortsList: React.FC<{ definition: TCore.PartDefinition }> = (props)
 	const kinds = new Map(packs.flatMap((pack) => pack.portKinds).map((kind) => [kind.id, kind]));
 
 	return (
-		<PanelSection
-			testId="part-ports"
-			title="Ports"
-		>
-			{ports.map((port) => (
-				<FactRow
-					isMono={false}
-					key={port.id}
-					label={port.name}
-					value={<span className="text-ink-2">{kinds.get(port.kind)?.name ?? humanise(port.kind)}</span>}
-				/>
-			))}
+		<PanelSection testId="part-ports">
+			<button
+				aria-expanded={isOpen}
+				className="text-ui text-ink hover:text-ink-2 flex w-full items-center justify-between font-semibold"
+				data-testid="part-ports-toggle"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				type="button"
+			>
+				<span>Ports</span>
+				<span className="mono-tabular text-ink-2 font-normal">{ports.length}</span>
+			</button>
+			{isOpen ? (
+				<div className="mt-1.5">
+					{ports.map((port) => (
+						<FactRow
+							isMono={false}
+							key={port.id}
+							label={port.name}
+							value={<span className="text-ink-2">{kinds.get(port.kind)?.name ?? humanise(port.kind)}</span>}
+						/>
+					))}
+				</div>
+			) : null}
 		</PanelSection>
 	);
 };
@@ -525,6 +539,7 @@ export const SizeUnknown: React.FC<{ partId: string; definition: TCore.PartDefin
 	const { partId, definition } = props;
 	const project = useProjectCx();
 	const [error, setError] = React.useState<string | null>(null);
+	const [isWhyOpen, setIsWhyOpen] = React.useState(false);
 	const look = partLook(definition);
 	if (look.isTrueScale) {
 		return null;
@@ -549,7 +564,21 @@ export const SizeUnknown: React.FC<{ partId: string; definition: TCore.PartDefin
 			className="flex flex-col gap-2"
 			data-testid="size-unknown"
 		>
-			<p className="text-ui text-ink-2">Size unknown, so this part is not to scale and any length touching it is not verified.</p>
+			<p className="text-ui text-ink-2">
+				Size unknown, so not to scale.{' '}
+				{isWhyOpen ? (
+					'Any length touching it is not verified.'
+				) : (
+					<TextButton
+						data-testid="size-why"
+						onClick={() => {
+							setIsWhyOpen(true);
+						}}
+					>
+						Why
+					</TextButton>
+				)}
+			</p>
 			<TextField
 				aria-invalid={error != null}
 				data-testid="size-input"

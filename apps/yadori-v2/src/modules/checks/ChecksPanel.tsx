@@ -508,7 +508,8 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 
 	const where = whereOf(document, finding);
 	const deciding = finding.working.deciding;
-	const hasWorking = finding.working.inputs.length > 0 || finding.working.numbers.length > 0 || finding.working.formula != null || finding.working.method !== '' || finding.guideId != null;
+	const hasAnswer = finding.fix != null || finding.choices.length > 0 || finding.toDo != null;
+	const hasMore = hasAnswer || also.length > 0 || finding.source != null || finding.working.inputs.length > 0 || finding.working.numbers.length > 0 || finding.working.formula != null || finding.working.method !== '' || finding.guideId != null;
 	const title = isQuestion ? questionCheckTitle(finding.title) : finding.title;
 
 	return (
@@ -548,7 +549,6 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 					className={cn('flex flex-col gap-2 pr-4 pb-3', isPlace || isQuestion ? 'pl-[34px]' : isFollowing ? 'pl-[46px]' : 'pl-[28px]')}
 					data-testid="check-detail"
 				>
-					<p className="text-ui text-ink">{finding.summary}</p>
 					{finding.fix != null ? (
 						<ControlButton
 							className="h-auto min-h-[26px] self-start py-1 text-left whitespace-normal"
@@ -588,13 +588,14 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 							))}
 						</div>
 					) : null}
-					{deciding != null && !showsWorking ? (
+					{/* What's wrong is the row's own line and what to do is above. Everything else is one press away, and nothing is gone. */}
+					{showsWorking || !hasAnswer ? <p className="text-ui text-ink-2" data-testid="check-summary">{finding.summary}</p> : null}
+					{showsWorking && deciding != null ? (
 						<div className="text-ui flex items-baseline justify-between gap-3">
 							<span className="text-ink-2">{sentenceCase(deciding.name)}</span>
 							<span className="mono-tabular text-ink">{formatWorkingValue(deciding)}</span>
 						</div>
 					) : null}
-					{finding.source != null && !showsWorking ? <SourceLine source={finding.source} /> : null}
 					{showsWorking ? (
 						<WorkingBlock
 							explanation={{ summary: finding.summary, working: finding.working, source: finding.source, guideId: finding.guideId, about: where ?? '' }}
@@ -603,27 +604,9 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 							}}
 						/>
 					) : null}
-					<div className="flex items-center gap-3">
-						{hasWorking && !showsWorking ? (
-							<TextButton
-								data-testid="show-working"
-								onClick={() => {
-									setShowsWorking(true);
-								}}
-							>
-								Show working
-							</TextButton>
-						) : null}
-						<TextButton
-							data-testid="dismiss"
-							onClick={() => {
-								project.run('finding.dismiss', { instanceKey: finding.instanceKey });
-							}}
-						>
-							Dismiss
-						</TextButton>
-					</div>
-					{also.length > 0 ? (
+					{/* Asked for by name, as a pin on it does, it doesn't wait for a press */}
+					{showsWorking || also.some((one) => one.instanceKey === openKey) ? (
+						also.length > 0 ? (
 						<div
 							className="border-line mt-1 flex flex-col gap-2 border-t pt-2"
 							data-testid="check-also"
@@ -654,7 +637,28 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 								</div>
 							))}
 						</div>
+						) : null
 					) : null}
+					<div className="flex items-center gap-3">
+						{hasMore && !showsWorking ? (
+							<TextButton
+								data-testid="show-working"
+								onClick={() => {
+									setShowsWorking(true);
+								}}
+							>
+								Why
+							</TextButton>
+						) : null}
+						<TextButton
+							data-testid="dismiss"
+							onClick={() => {
+								project.run('finding.dismiss', { instanceKey: finding.instanceKey });
+							}}
+						>
+							Dismiss
+						</TextButton>
+					</div>
 				</div>
 			) : null}
 		</div>
@@ -711,7 +715,7 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 				</span>
 				<span className="min-w-0 flex-1">
 					<span className="text-ui text-ink block font-medium">{question.title}</span>
-					{asks.length > 0 ? (
+					{asks.length > 0 && isExpanded ? (
 						<span
 							className="text-ui text-ink-2 block"
 							data-testid="question-asks"
@@ -719,8 +723,8 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 							{asksText(asks, isExpanded)}
 						</span>
 					) : null}
-					<span className="text-ui text-ink-3 block">{count === 1 ? 'Answers 1 check' : `Answers ${String(count)} checks`}</span>
 				</span>
+				<span className={COUNT_CLASS} title={count === 1 ? 'Answers 1 check' : `Answers ${String(count)} checks`}>{count}</span>
 				<Chevron isOpen={isExpanded} />
 			</button>
 			{question.ask === 'conditions' ? (
@@ -1017,6 +1021,7 @@ const StillDrawing: React.FC<{ items: TNotConnected[] }> = (props) => {
 				<span className="min-w-0 flex-1">{stillDrawingText(items)}</span>
 				<Chevron isOpen={isOpen} />
 			</button>
+			{isOpen ? <p className="text-ui text-ink-2 pb-1">This list will change as you draw.</p> : null}
 			{isOpen
 				? items.map((item) => (
 						<p
@@ -1033,17 +1038,17 @@ const StillDrawing: React.FC<{ items: TNotConnected[] }> = (props) => {
 };
 
 function stillDrawingText(items: TNotConnected[]): string {
-	const whole = items.filter((item) => item.isWholePart).length;
-	if (whole === 0) {
+	if (!items.some((item) => item.isWholePart)) {
 		return items.length === 1 ? '1 part has a free port' : `${String(items.length)} parts have free ports`;
 	}
-	return `${items.length === 1 ? '1 part' : `${String(items.length)} parts`} not connected yet, so this list will change as you draw`;
+	return items.length === 1 ? '1 part not connected yet' : `${String(items.length)} parts not connected yet`;
 }
 
 /** What the checks don't cover and which standard does, then, once, the words about a qualified person */
 const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {
 	const { items } = props;
 	const { guide } = usePanels();
+	const [isOpen, setIsOpen] = React.useState(false);
 
 	return (
 		<footer
@@ -1052,32 +1057,45 @@ const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {
 		>
 			{items.length > 0 ? (
 				<>
-					<h3 className="text-ui text-ink mb-1 font-semibold">Not covered by these checks</h3>
-					{items.map((item) => (
-						<div
-							className="text-ui py-[3px]"
-							key={item.id}
-						>
-							<p className="text-ink-2">
-								{item.what}{' '}
-								{item.guideId != null ? (
-									<button
-										className="text-accent-strong hover:underline"
-										data-testid="not-covered-guide"
-										onClick={() => {
-											guide.open(item.guideId);
-										}}
-										type="button"
-									>
-										Read more
-									</button>
-								) : (
-									<span className="text-ink-3">No Guide article yet.</span>
-								)}
-							</p>
-							{item.standard != null ? <p className="text-micro text-ink-3 break-words">{item.standard}</p> : null}
-						</div>
-					))}
+					<button
+						aria-expanded={isOpen}
+						className="text-ui text-ink-2 hover:text-ink flex min-h-[24px] w-full items-center gap-2 text-left"
+						data-testid="not-covered-toggle"
+						onClick={() => {
+							setIsOpen(!isOpen);
+						}}
+						type="button"
+					>
+						<span className="min-w-0 flex-1">{items.length === 1 ? '1 thing these checks don’t cover' : `${String(items.length)} things these checks don’t cover`}</span>
+						<Chevron isOpen={isOpen} />
+					</button>
+					{isOpen
+						? items.map((item) => (
+								<div
+									className="text-ui py-[3px]"
+									key={item.id}
+								>
+									<p className="text-ink-2">
+										{item.what}{' '}
+										{item.guideId != null ? (
+											<button
+												className="text-accent-strong hover:underline"
+												data-testid="not-covered-guide"
+												onClick={() => {
+													guide.open(item.guideId);
+												}}
+												type="button"
+											>
+												Read more
+											</button>
+										) : (
+											<span className="text-ink-3">No Guide article yet.</span>
+										)}
+									</p>
+									{item.standard != null ? <p className="text-micro text-ink-3 break-words">{item.standard}</p> : null}
+								</div>
+							))
+						: null}
 				</>
 			) : null}
 			<p className={cn('text-ui text-ink-2', items.length > 0 && 'mt-2')}>Checks find problems. They can't prove there are none, so have a qualified person check the installation.</p>

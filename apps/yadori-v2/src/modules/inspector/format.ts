@@ -115,11 +115,11 @@ export function roundFigure(value: number, unit: string | null | undefined): num
 }
 
 const UNITS_IN_WORDS = 'A|V|W|Wh|Ah|mm²|mm2|m|mm|bar|L\\/min|L|kg|%|°C';
-const FIGURE_IN_WORDS = new RegExp(`(\\d+\\.\\d+) ?(${UNITS_IN_WORDS})(?![\\w²/])`, 'g');
+const FIGURE_IN_WORDS = new RegExp(`(\\d+\\.\\d+)( ?)(${UNITS_IN_WORDS})(?![\\w²/])`, 'g');
 
 /** A sentence from the core with its figures rounded by `roundFigure`, so a person isn't read three decimals of an estimate */
 export function roundFiguresInText(text: string): string {
-	return tidyText(text).replace(FIGURE_IN_WORDS, (_, figure: string, unit: string) => `${formatNumber(roundFigure(Number(figure), unit), 2)} ${formatUnit(unit)}`);
+	return tidyText(text).replace(FIGURE_IN_WORDS, (_, figure: string, space: string, unit: string) => `${formatNumber(roundFigure(Number(figure), unit), 2)}${space}${formatUnit(unit)}`);
 }
 
 export function formatWorkingValue(value: TCore.WorkingValue | null | undefined): string {

@@ -143,6 +143,7 @@ test.describe('selection panel', () => {
 		await expect(panel.getByRole('heading', { name: 'Storage block 200' })).toBeVisible();
 		await expect(panel.getByTestId('part-figures').locator('img')).toHaveCount(2);
 		await expect(panel.getByTestId('part-facts')).toContainText('320 × 210 × 220 mm');
+		await panel.getByTestId('part-ports-toggle').click();
 		await expect(panel.getByTestId('part-ports')).toContainText('Bench line');
 		await expect(panel.getByRole('tablist')).toHaveCount(0);
 	});
@@ -320,6 +321,10 @@ test.describe('checks list', () => {
 			{ kind: 'run', id: 'r5' }
 		]);
 		const detail = row.getByTestId('check-detail');
+		// What to do comes first, and the explanation is one press away
+		await expect(detail.getByTestId('apply-fix')).toBeVisible();
+		await expect(detail).not.toContainText('could overheat');
+		await detail.getByTestId('show-working').click();
 		await expect(detail).toContainText('could overheat');
 		await expect(detail).toContainText('2.6 %');
 		await expect(detail.getByRole('link', { name: 'Bench standard, section 4' })).toBeVisible();
@@ -394,6 +399,7 @@ test.describe('checks list', () => {
 
 	test('should end with what is not covered, then say once to have the work checked', async ({ page }) => {
 		const foot = page.getByTestId('not-covered');
+		await foot.getByTestId('not-covered-toggle').click();
 		await expect(foot).toContainText('Gas installation');
 		await expect(foot).toContainText('DVGW G 607');
 		await expect(foot).toContainText('have a qualified person check the installation');
@@ -404,6 +410,7 @@ test.describe('checks list', () => {
 		await page.getByLabel('Close').click();
 		await select(page, [{ kind: 'run', id: 'r5' }]);
 		await page.getByTestId('thing-findings').getByRole('button').first().click();
+		await page.getByTestId('checks-panel').getByTestId('check-detail').getByTestId('show-working').click();
 		await expect(page.getByTestId('checks-panel').getByTestId('check-detail')).toContainText('could overheat');
 	});
 });

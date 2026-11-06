@@ -73,10 +73,16 @@ export const SelectionDock: React.FC = () => {
 		}
 	});
 	const live = selection.filter((ref) => exists(document, ref));
+	const findings = useThingFindings(
+		live.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])),
+		live.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : []))
+	);
 	const first = live[0];
 	if (first == null) {
 		return null;
 	}
+	// What's selected has a problem: that shows on the line, open or not
+	const worst = (['error', 'warning'] as const).find((severity) => findings.some((finding) => finding.severity === severity));
 
 	return (
 		<section
@@ -98,6 +104,7 @@ export const SelectionDock: React.FC = () => {
 				}}
 				type="button"
 			>
+				{worst != null ? <SeverityGlyph severity={worst} /> : null}
 				<span className="text-ink min-w-0 flex-1 truncate font-medium">{live.length > 1 ? `${String(live.length)} selected` : refName(document, first)}</span>
 				<svg aria-hidden className={cn('shrink-0 transition-transform [transition-duration:var(--duration-fast)]', isOpen && 'rotate-180')} height={8} viewBox="0 0 8 8" width={8}>
 					<path d="M1 5.5 4 2.5 7 5.5" fill="none" stroke="currentColor" strokeWidth={1.25} />

@@ -111,6 +111,7 @@ test.describe('the checks list', () => {
 		await row.click();
 		await expect(errors.getByTestId('check-places').getByTestId('check-row')).toHaveCount(8);
 		await errors.getByTestId('check-places').getByTestId('check-row').first().locator('button').first().click();
+		await errors.getByTestId('check-detail').getByTestId('show-working').click();
 		await expect(errors.getByTestId('check-detail')).toContainText('carries');
 		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value.length)).toBe(1);
 	});
@@ -160,6 +161,7 @@ test.describe('the checks list', () => {
 				window.__yadoriCanvas.focusFinding(finding);
 			}
 		});
+		await groups.getByTestId('check-detail').getByTestId('show-working').click();
 		await expect(groups.getByTestId('check-also').getByTestId('check-also-row')).toHaveCount(has.length - 1);
 	});
 
@@ -229,6 +231,7 @@ test.describe('a fault that others follow from', () => {
 		const rows = errors.getByTestId('check-follows').getByTestId('check-row');
 		await expect(rows).toHaveCount(3);
 		await rows.first().locator('button').first().click();
+		await errors.getByTestId('check-follows').getByTestId('check-detail').getByTestId('show-working').click();
 		await expect(errors.getByTestId('check-follows').getByTestId('check-detail')).toContainText('the wrong way round');
 		const errorCount = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'error' && !finding.isDismissed).length);
 		await expect(page.getByTestId('chip-error')).toContainText(String(errorCount));

@@ -16,18 +16,6 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 		]
 	},
 	{
-		group: 'View',
-		items: [
-			{ keys: '⇧1', action: 'Zoom to fit' },
-			{ keys: '⇧2', action: 'Zoom to selection' },
-			{ keys: '⇧0 or ⌘0', action: '100%' },
-			{ keys: '⌘+ ⌘−', action: 'Zoom in, out' },
-			{ keys: 'Pinch, ⌘ scroll', action: 'Zoom' },
-			{ keys: '⌘\\', action: 'Hide panels' },
-			{ keys: '⌥R', action: 'Rulers, show and hide' }
-		]
-	},
-	{
 		group: 'Edit',
 		items: [
 			{ keys: '⌘A', action: 'Select all' },
@@ -42,6 +30,18 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 			{ keys: '⌘ while dragging', action: 'Free of the grid, to 1 mm' },
 			{ keys: '⇧ while dragging', action: 'Keep to one axis' },
 			{ keys: '⌫', action: 'Delete' }
+		]
+	},
+	{
+		group: 'View',
+		items: [
+			{ keys: '⇧1', action: 'Zoom to fit' },
+			{ keys: '⇧2', action: 'Zoom to selection' },
+			{ keys: '⇧0 or ⌘0', action: '100%' },
+			{ keys: '⌘+ ⌘−', action: 'Zoom in, out' },
+			{ keys: 'Pinch, ⌘ scroll', action: 'Zoom' },
+			{ keys: '⌘\\', action: 'Hide panels' },
+			{ keys: '⌥R', action: 'Rulers, show and hide' }
 		]
 	},
 	{
