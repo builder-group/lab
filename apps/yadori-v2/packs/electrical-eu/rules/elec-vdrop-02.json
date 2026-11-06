@@ -20,6 +20,7 @@
 	"wording": {
 		"title": "The voltage drop is above the 2.5 % advice",
 		"explanation": "{run} loses {drop} V, above the {limit} V a maker advises as a good aim.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "A thicker or shorter cable brings it down, if this device minds the lower voltage."
 	}
 }

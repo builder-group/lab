@@ -21,6 +21,7 @@
 	"wording": {
 		"title": "Exterior PV cable doesn't meet the solar cable standard",
 		"explanation": "{run} is not {standard}, which the source asks for on exterior cable.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use solar cable to this standard outside the vehicle."
 	}
 }

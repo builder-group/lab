@@ -26,6 +26,7 @@
 	"wording": {
 		"title": "An inverter's AC output lacks protection",
 		"explanation": "{device}'s AC output reaches a load with no {required} in series.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add an RCD and breakers between the inverter's AC output and its loads."
 	}
 }

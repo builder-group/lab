@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A pump lifts more than its prime height",
 		"explanation": "{device} lifts {lift} m from its tank, above its {limit} m prime height.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Mount the pump lower, or use one with a higher prime height."
 	}
 }

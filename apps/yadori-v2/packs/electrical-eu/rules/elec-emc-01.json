@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "A device has no vehicle EMC mark",
 		"explanation": "{device} states no E-mark or maker's R10 declaration.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a device with a vehicle EMC mark, or ask its maker whether it has one."
 	}
 }

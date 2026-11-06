@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "Hot water can reach a pump",
 		"explanation": "{device} can see {temperature} °C water, above its {limit} °C limit.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a check valve between the pump and the hot water, or use a pump rated for it."
 	}
 }

@@ -17,6 +17,10 @@ pub static MODULE: Structure = Structure;
 pub struct PortKindCompatibility;
 pub const PORT_KIND_COMPATIBILITY: &str = "port-kind-compatibility";
 
+/// A connection's material says what it carries, and what's at the connection's ends isn't that
+pub struct MaterialCarries;
+pub const MATERIAL_CARRIES: &str = "material-carries";
+
 /// A notice for a domain nothing analyses, such as having gas work inspected. It answers "not verified" once per project.
 pub struct DomainNotice;
 pub const DOMAIN_NOTICE: &str = "domain-notice";
@@ -35,7 +39,7 @@ impl AnalysisModule for Structure {
     }
 
     fn check_types(&self) -> &'static [&'static dyn CheckType] {
-        return &[&PortKindCompatibility, &DomainNotice, &NotCoveredLine, &RequiredBetween];
+        return &[&PortKindCompatibility, &MaterialCarries, &DomainNotice, &NotCoveredLine, &RequiredBetween];
     }
 
     fn behaviours(&self) -> &'static [BehaviourSpec] {
@@ -201,6 +205,44 @@ impl CheckType for PortKindCompatibility {
                 let inputs = vec![WorkingValue::text("kind of port A", kind_a.name.clone()), WorkingValue::text("kind of port B", kind_b.name.clone())];
                 push_once(findings, finding(rule, connection, rule.severity, render(&rule.wording.explanation, &names), inputs, "Neither port kind lists the other in `connectsTo`."));
             }
+        }
+    }
+}
+
+impl CheckType for MaterialCarries {
+    fn id(&self) -> &'static str {
+        return MATERIAL_CARRIES;
+    }
+
+    fn validate_rule(&self, rule: &Rule) -> Vec<String> {
+        return check_params(rule, &[], &[]);
+    }
+
+    /// The app and its commands refuse this, so it only reads on a file that was written some other way
+    fn run(&self, rule: &Rule, cx: &AnalysisContext, _results: &ModuleResults, findings: &mut Vec<Finding>) {
+        for (run_id, run) in &cx.project.runs {
+            let Some(material) = run.material_id.as_ref().and_then(|id| cx.project.parts.get(id)).and_then(|part| part.definition.material.as_ref().map(|material| (part.definition.name.as_str(), material))) else {
+                continue;
+            };
+            let Some(carries) = crate::fact::value_of(&material.1.facts, "carries").and_then(crate::fact::FactValue::as_list) else {
+                continue;
+            };
+            let kinds: BTreeSet<&str> = run.conductors.iter().flat_map(|conductor| [&conductor.a, &conductor.b]).filter_map(|end| cx.port(end)).map(|port| port.kind.as_str()).filter(|kind| !carries.iter().any(|item| item.as_text() == Some(*kind))).collect();
+            if kinds.is_empty() {
+                continue;
+            }
+            let names: Vec<String> = kinds.iter().map(|kind| cx.catalog.port_kind(&crate::ids::PortKindId::new(*kind)).map_or_else(|| (*kind).to_string(), |one| one.name.clone())).collect();
+            let summary = render(&rule.wording.explanation, &[("material", material.0.to_string()), ("kind", names.join(" and "))]);
+            let working = Working {
+                inputs: vec![WorkingValue::text("material", material.0), WorkingValue::text("at its ends", names.join(", "))],
+                method: "A material says which kinds of connection it carries, and these ends aren't one of them.".to_string(),
+                ..Working::default()
+            };
+            let fix = super::Fix {
+                label: "Back to undecided".to_string(),
+                commands: vec![super::FixCommand { name: "run.setMaterial".to_string(), input: BTreeMap::from([("id".to_string(), super::remedies::text_value(run_id.as_str())), ("materialId".to_string(), None)]) }],
+            };
+            findings.push(Finding::of_rule(rule, run_id.as_str(), rule.severity, summary, working).on_run(run_id).with_fix(Some(fix)));
         }
     }
 }
@@ -402,10 +444,32 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: St
         placement_ids: vec![connection.a.placement_id.clone(), connection.b.placement_id.clone()],
         run_ids,
         fix: None,
+        choices: Vec::new(),
+        to_do: if severity == Severity::NotVerified { None } else { rule.wording.to_do.clone() },
         is_dismissed: false,
         consequence_of: None,
         missing: Vec::new(),
     };
+}
+
+/// What a generic `required-between` finding asks for, put on the way from what it starts at to what it reaches
+pub fn attach_remedies(cx: &AnalysisContext, findings: &mut [Finding]) {
+    for finding in findings.iter_mut().filter(|finding| finding.severity != Severity::NotVerified) {
+        let Some(rule) = cx.catalog.rules().find(|rule| rule.id == finding.rule_id && rule.check_type == REQUIRED_BETWEEN) else {
+            continue;
+        };
+        let ([end, source], Some(kind)) = (finding.placement_ids.as_slice(), rule.params.get("portKind").and_then(|value| value.as_text())) else {
+            continue;
+        };
+        let through = super::remedies::text_list(rule, "through");
+        let way = super::remedies::way_between(cx, source, end, kind);
+        let Some((run_id, is_a_to_b)) = way.iter().find(|(run_id, is_a_to_b)| !super::remedies::candidates(cx, |definition| super::remedies::behaviour_named(definition, &through).is_some() && super::remedies::fits_between(cx, definition, run_id, *is_a_to_b)).is_empty()) else {
+            continue;
+        };
+        let parts = super::remedies::candidates(cx, |definition| super::remedies::behaviour_named(definition, &through).is_some() && super::remedies::fits_between(cx, definition, run_id, *is_a_to_b));
+        let fixes = parts.iter().take(4).filter_map(|candidate| super::remedies::insert_fix(cx, candidate, run_id, *is_a_to_b)).collect();
+        super::remedies::set_fixes(finding, fixes);
+    }
 }
 
 /// Fills `{name}` placeholders in a rule's wording

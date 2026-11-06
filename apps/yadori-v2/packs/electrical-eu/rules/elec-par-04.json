@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "A bank's strings don't share evenly",
 		"explanation": "The strings of this {bank} bank have {shortest} m and {longest} m of cable to where the bank is taken off, so the shorter one carries more. Connect it diagonally, or with equal cables to busbars.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Connect the bank diagonally, or use equal cables from each string to busbars."
 	}
 }

@@ -23,6 +23,7 @@
 	"wording": {
 		"title": "A mains inlet reaches a boiler with no reducer",
 		"explanation": "{device} reaches {target} with no pressure reducer on the way.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a pressure reducer between the inlet and the boiler."
 	}
 }

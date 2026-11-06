@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "The PV voltage is above extra-low voltage",
 		"explanation": "{device} sees {value} V, above {limit} V, which brings shock protection rules into play.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Have this installed as a high-voltage array, or put fewer panels in series."
 	}
 }

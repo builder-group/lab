@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A solar pole is on the chassis",
 		"explanation": "A pole of {device}'s solar side is connected to the chassis.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Take the solar pole off the chassis."
 	}
 }

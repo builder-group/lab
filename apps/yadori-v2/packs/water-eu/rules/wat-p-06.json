@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A section has no drain at its lowest point",
 		"explanation": "The section with {device} is lowest at {lowest} mm, with no drain valve there, so water can stay in it and freeze.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a drain valve at the section's lowest point."
 	}
 }

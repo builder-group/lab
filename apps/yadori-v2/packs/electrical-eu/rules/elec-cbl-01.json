@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The cable's temperature class is below what the maker asks",
 		"explanation": "{run} is rated {limit} °C, and {device}'s maker asks for {required} °C.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a cable with the temperature class the maker asks for."
 	}
 }

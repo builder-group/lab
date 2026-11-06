@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "The bank is larger than the device's maker gives",
 		"explanation": "{device} is on {value} Ah, and its maker gives up to {limit} Ah.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a smaller bank, or a device its maker rates for this size."
 	}
 }

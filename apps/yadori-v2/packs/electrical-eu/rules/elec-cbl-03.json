@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "Battery cable in a closed conduit",
 		"explanation": "{run} is in a closed conduit, and this device's table says not to.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Lay this cable in open air or a ventilated duct, or check the maker allows a closed conduit."
 	}
 }

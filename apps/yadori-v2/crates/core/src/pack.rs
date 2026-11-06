@@ -57,6 +57,9 @@ pub struct FactWording {
     /// For the checks and agents, and not worth a person's reading: a note on where a number came from, or a table
     #[serde(default)]
     pub is_hidden: bool,
+    /// How one row of a list or record reads, with its fields in braces: `{current} A at {voltage} V`
+    #[serde(default)]
+    pub item: Option<String>,
 }
 
 /// `pack.json`
@@ -221,6 +224,9 @@ pub struct RuleWording {
     pub explanation: String,
     /// Shown when an input is missing, so the rule answers "not verified" rather than a pass
     pub not_verified: String,
+    /// What to do about the problem it found, in a sentence a person can follow
+    #[serde(default)]
+    pub to_do: Option<String>,
 }
 
 /// The raw text of a pack's files. The host reads the folder, the core does the rest, so the desktop app, the CLI and

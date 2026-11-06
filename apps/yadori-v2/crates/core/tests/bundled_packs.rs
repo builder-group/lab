@@ -147,3 +147,20 @@ fn part_ids_are_unique_across_the_catalog_and_start_with_their_pack() {
         }
     }
 }
+
+/// A check that finds a problem says what to do about it, for a person who has no one-press fix to take
+#[test]
+fn every_rule_that_can_find_a_problem_says_what_to_do() {
+    let says_nothing = ["not-covered", "domain-notice", "cable-sizing"];
+    let mut missing = Vec::new();
+    for pack in CATALOG_PACKS {
+        let folder = app_root().join("packs").join(pack).join("rules");
+        for entry in std::fs::read_dir(folder).unwrap() {
+            let rule: Value = serde_json::from_str(&std::fs::read_to_string(entry.unwrap().path()).unwrap()).unwrap();
+            if !says_nothing.contains(&rule["type"].as_str().unwrap_or("")) && rule["wording"]["toDo"].as_str().is_none_or(str::is_empty) {
+                missing.push(rule["id"].as_str().unwrap_or("").to_string());
+            }
+        }
+    }
+    assert!(missing.is_empty(), "These rules don't say what to do: {missing:?}");
+}

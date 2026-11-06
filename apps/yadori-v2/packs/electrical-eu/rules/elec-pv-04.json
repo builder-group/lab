@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "Panels may sit too close to the battery voltage",
 		"explanation": "{device} works from {value} V, where it needs about {limit} V to start.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put more panels in series, so a hot panel stays above the battery voltage."
 	}
 }

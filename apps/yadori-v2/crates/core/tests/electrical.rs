@@ -636,6 +636,24 @@ fn a_fix_for_a_thin_cable_offers_a_part_already_on_the_list() {
 }
 
 #[test]
+fn a_fix_for_a_thin_cable_chosen_by_hand_is_the_suggested_size_and_the_suggestion_can_be_taken_too() {
+    let mut system = simple(load(20.0), 1.5, 2.0);
+    system.project["parts"]["cable-4"] = listed(cable(4.0));
+    let analysis = system.analyze();
+    let suggestion = analysis.suggestions.iter().find(|suggestion| suggestion.run_id.as_ref().is_some_and(|id| id.as_str() == "feed")).unwrap();
+    assert!(suggestion.is_hand_picked);
+    assert_eq!(suggestion.fix.as_ref().unwrap().commands.last().unwrap().name, "run.setMaterial");
+}
+
+#[test]
+fn a_finding_with_no_press_to_take_says_what_to_do() {
+    let mut system = simple(load(20.0), 1.5, 2.0);
+    system.place("other", battery(24.0, 10.0));
+    let analysis = system.analyze();
+    assert!(analysis.findings.iter().filter(|finding| finding.severity != Severity::NotVerified && !finding.rule_id.as_str().starts_with("core.")).all(|finding| finding.to_do.is_some() || finding.fix.is_some()));
+}
+
+#[test]
 fn a_weak_fuse_in_series_with_a_strong_one_passes_only_with_a_known_fault_current() {
     let mut known = inverter_on_a_bank();
     for id in ["a", "b", "c", "d"] {

@@ -15,6 +15,7 @@
 	"wording": {
 		"title": "These ports don't physically join",
 		"explanation": "{portA} and {portB} are different kinds of connection, so they can't be joined.",
-		"notVerified": "The kind of {portA} or {portB} isn't in any loaded pack, so this connection can't be compared."
+		"notVerified": "The kind of {portA} or {portB} isn't in any loaded pack, so this connection can't be compared.",
+		"toDo": "Delete this connection, and connect ports of the same kind."
 	}
 }

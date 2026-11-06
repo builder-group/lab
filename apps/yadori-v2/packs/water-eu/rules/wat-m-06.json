@@ -20,6 +20,7 @@
 	"wording": {
 		"title": "A check valve is recommended against hot backflow",
 		"explanation": "{device} on {pump} has no check valve, which its maker recommends so hot water doesn't reach the cold tap.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a check valve between the pump and the boiler."
 	}
 }

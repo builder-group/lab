@@ -4,6 +4,7 @@
 pub mod checks;
 pub mod circuits;
 pub mod model;
+pub mod remedies;
 pub mod sizing;
 pub mod solver;
 
@@ -648,8 +649,8 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
         working: working.clone(),
         source: Some(rule.source.clone()),
         guide_id: Some("cable-sizing".to_string()),
-        // One press takes it, while nothing has been chosen yet. A choice already made stays.
-        fix: if circuit.is_undecided { sizing.suggested.and_then(|size| checks::material_fix(cx, circuit, model, size.0)) } else { None },
+        // One press takes it. A choice already made stays until a person takes this, and `isHandPicked` says there is one.
+        fix: if circuit.is_undecided { sizing.suggested.and_then(|size| checks::material_fix(cx, circuit, model, size.0)) } else { sizing.suggested.filter(|size| circuit.area.is_some_and(|area| (size.0 - area).abs() > 1e-9)).and_then(|size| checks::material_fix_at_least(cx, circuit, model, size.0)) },
         is_hand_picked,
         sizing: Some(sizing.clone()),
     });

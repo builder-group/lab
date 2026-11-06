@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "Different voltages are joined",
 		"explanation": "{device} join {a} V to {b} V directly.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep each voltage on its own network, and join them only through a converter."
 	}
 }

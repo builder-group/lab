@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "The bank is smaller than the inverter's maker gives",
 		"explanation": "{device} has {value} Ah behind it, and its maker gives at least {limit} Ah.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add battery capacity, or use a smaller inverter."
 	}
 }

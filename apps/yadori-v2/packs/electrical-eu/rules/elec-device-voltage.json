@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The voltage doesn't match the device",
 		"explanation": "{device} takes {range} and this network is {supply} V.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a device for this voltage, or feed it through a converter."
 	}
 }

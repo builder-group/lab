@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The hose at a pump is narrower than its maker asks",
 		"explanation": "{device} asks for {minimum} mm inner bore, and this hose has {bore} mm.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a hose with at least the bore the maker asks for."
 	}
 }

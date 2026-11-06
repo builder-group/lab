@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "More panel power than the controller uses",
 		"explanation": "{device} has {value} W on it against its {limit} W, and the rest is clipped.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "This costs nothing but the extra panel power: the controller limits what it takes. Change it only if you want that power used."
 	}
 }

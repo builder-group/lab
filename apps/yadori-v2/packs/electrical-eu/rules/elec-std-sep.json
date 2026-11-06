@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "Mains and low voltage share a cable",
 		"explanation": "{run} has both AC and DC conductors in one run.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep mains and low voltage in separate cables."
 	}
 }

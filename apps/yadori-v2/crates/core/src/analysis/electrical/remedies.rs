@@ -1,0 +1,242 @@
+//! What can be done about what the electrical checks found, as fixes: a larger cable, a fuse of another rating, or a fuse or
+//! switch put into the right connection. Which parts exist comes from the packs. A fix says what it does and nothing more:
+//! the checks run again on the result, and whatever they find then is what stands.
+
+use super::checks::{capacity, k2_of, material_fix_at_least, Capacity};
+use super::circuits::Circuit;
+use super::model::{terminals, DeviceKind, Model};
+use super::{state_of, State};
+use crate::analysis::remedies::{behaviour_named, candidates, fits_between, insert_fix, replace_fix, set_fixes, text_list, Candidate};
+use crate::analysis::{AnalysisContext, Finding, Fix, Severity};
+use crate::fact::{known, text_of};
+use crate::ids::RunId;
+use crate::part::PartDefinition;
+use crate::units::Amps;
+use std::collections::BTreeSet;
+
+const FUSE_BEHAVIOURS: [&str; 2] = ["fuse", "breaker"];
+/// How many ratings a person is offered when nothing says which
+const CHOICES: usize = 5;
+
+pub fn attach(cx: &AnalysisContext, findings: &mut [Finding]) {
+    let Some(state) = state_of(cx) else {
+        return;
+    };
+    for finding in findings.iter_mut().filter(|finding| finding.severity != Severity::NotVerified && finding.fix.is_none()) {
+        let Some(rule) = cx.catalog.rules().find(|rule| rule.id == finding.rule_id) else {
+            continue;
+        };
+        let circuit = finding.run_ids.first().and_then(|run_id| state.circuits.iter().find(|circuit| &circuit.run_id == run_id));
+        let test = rule.params.get("test").and_then(crate::fact::FactValue::as_text);
+        let fixes: Vec<Fix> = match rule.check_type.as_str() {
+            "cable-current" | "voltage-drop" | "device-cable-minimum" | "far-end-fault" | "short-circuit-withstand" => circuit.and_then(|circuit| larger_cable(cx, state, circuit)).into_iter().collect(),
+            "fuse-coordination" => circuit.map_or_else(Vec::new, |circuit| coordination_fixes(cx, state, circuit, test)),
+            "device-fuse-range" => circuit.and_then(|circuit| fuse_in_maker_range(cx, state, circuit)).into_iter().collect(),
+            "main-fuse" | "string-fuse" => battery_lead(state, finding).map_or_else(Vec::new, |(run_id, is_a_to_b)| protection_fixes(cx, state, &run_id, is_a_to_b)),
+            "unfused-branch" if test != Some("negative-only") => branch_of(state, finding).map_or_else(Vec::new, |(run_id, is_a_to_b)| protection_fixes(cx, state, &run_id, is_a_to_b)),
+            "required-in-path" => required_part_fixes(cx, state, rule, finding),
+            _ => Vec::new(),
+        };
+        // A smaller fuse with nothing known about what it has to carry is a person's call, even when it's the one thing on offer
+        let is_blind_fuse_change = rule.check_type == "fuse-coordination" && circuit.is_some_and(|circuit| circuit.ib.is_none()) && fixes.iter().any(|fix| fix.commands.iter().any(|command| command.name == "placement.setPart"));
+        if is_blind_fuse_change {
+            finding.choices = fixes;
+        } else {
+            set_fixes(finding, fixes);
+        }
+    }
+}
+
+fn larger_cable(cx: &AnalysisContext, state: &State, circuit: &Circuit) -> Option<Fix> {
+    let suggested = circuit.sizing.suggested?.0;
+    return circuit.area.filter(|&area| suggested > area + 1e-9).and_then(|_| material_fix_at_least(cx, circuit, &state.model, suggested));
+}
+
+fn rating_of(definition: &PartDefinition) -> Option<f64> {
+    return behaviour_named(definition, &FUSE_BEHAVIOURS).and_then(|behaviour| known::<Amps>(&behaviour.facts, "rating"));
+}
+
+fn family_of(definition: &PartDefinition) -> Option<&str> {
+    return behaviour_named(definition, &FUSE_BEHAVIOURS).and_then(|behaviour| text_of(&behaviour.facts, "family"));
+}
+
+/// The one fuse a circuit has, with its family, rating and part
+fn only_fuse<'a>(state: &'a State, circuit: &Circuit) -> Option<&'a super::model::Device<'a>> {
+    let [device] = circuit.protection.as_slice() else {
+        return None;
+    };
+    return Some(&state.model.devices[*device]);
+}
+
+/// A fuse of the same family with a rating between two figures, the one nearest the end a filter prefers
+fn fuse_of_family<'a>(cx: &AnalysisContext<'a>, family: &str, least: f64, most: f64, prefers_largest: bool) -> Option<Candidate<'a>> {
+    let mut parts = candidates(cx, |definition| family_of(definition) == Some(family) && rating_of(definition).is_some_and(|rating| rating >= least - 1e-9 && rating <= most + 1e-9));
+    parts.sort_by(|a, b| {
+        let (a, b) = (rating_of(a.definition).unwrap_or(0.0), rating_of(b.definition).unwrap_or(0.0));
+        return if prefers_largest { b.total_cmp(&a) } else { a.total_cmp(&b) };
+    });
+    return parts.into_iter().next();
+}
+
+fn capacity_of(state: &State, circuit: &Circuit) -> Option<Capacity> {
+    let data = state.data.as_ref().ok()?;
+    return circuit.area.and_then(|area| capacity(circuit, data, area));
+}
+
+/// A larger cable or a smaller fuse is a person's call, as only they know what the fuse is there for
+fn coordination_fixes(cx: &AnalysisContext, state: &State, circuit: &Circuit, test: Option<&str>) -> Vec<Fix> {
+    let mut fixes: Vec<Fix> = Vec::new();
+    let fuse = only_fuse(state, circuit);
+    let family = fuse.and_then(|device| device.text("family"));
+    let rating = fuse.and_then(|device| known::<Amps>(device.facts, "rating"));
+    let iz = capacity_of(state, circuit).map(|capacity| capacity.iz);
+    if test == Some("margin") {
+        // Too close to what it carries, so a larger one, while the cable still holds it
+        let wanted = circuit.sizing.fuse.as_ref().map(|choice| choice.rating.0).filter(|&wanted| rating.is_some_and(|rating| wanted > rating));
+        if let (Some(fuse), Some(family), Some(wanted)) = (fuse, family, wanted) {
+            fixes.extend(fuse_of_family(cx, family, wanted, iz.unwrap_or(f64::INFINITY), false).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
+        }
+        return fixes;
+    }
+    fixes.extend(larger_cable(cx, state, circuit));
+    let Some(data) = state.data.as_ref().ok() else {
+        return fixes;
+    };
+    if let (Some(fuse), Some(family), Some(iz)) = (fuse, family, iz) {
+        let most = if test == Some("overload") { 1.45 * iz / k2_of(data, fuse).0 } else { iz };
+        fixes.extend(fuse_of_family(cx, family, circuit.ib.unwrap_or(0.0), most, true).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
+    }
+    return fixes;
+}
+
+fn fuse_in_maker_range(cx: &AnalysisContext, state: &State, circuit: &Circuit) -> Option<Fix> {
+    let fuse = only_fuse(state, circuit)?;
+    let family = fuse.text("family")?;
+    let rating = known::<Amps>(fuse.facts, "rating")?;
+    let limits = &circuit.input.device;
+    let most = limits.fuse_max.or(limits.fuse_value);
+    let candidate = if limits.fuse_min.is_some_and(|min| rating < min) { fuse_of_family(cx, family, limits.fuse_min?, most.unwrap_or(f64::INFINITY), false) } else { fuse_of_family(cx, family, limits.fuse_min.unwrap_or(0.0), most?, true) };
+    return candidate.and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id));
+}
+
+/// The way a fuse goes in: the rating the sizing gives when it gives one, and otherwise the ratings the cable can hold, for
+/// a person to choose from
+fn protection_fixes(cx: &AnalysisContext, state: &State, run_id: &RunId, is_a_to_b: bool) -> Vec<Fix> {
+    let circuit = state.circuits.iter().find(|circuit| &circuit.run_id == run_id);
+    let fits = |definition: &PartDefinition| rating_of(definition).is_some() && fits_between(cx, definition, run_id, is_a_to_b);
+    if let Some(choice) = circuit.and_then(|circuit| circuit.sizing.fuse.as_ref()) {
+        let mut parts = candidates(cx, |definition| fits(definition) && family_of(definition) == Some(choice.family.as_str()) && rating_of(definition).is_some_and(|rating| rating >= choice.rating.0 - 1e-9));
+        parts.sort_by(|a, b| rating_of(a.definition).unwrap_or(0.0).total_cmp(&rating_of(b.definition).unwrap_or(0.0)));
+        if let Some(fix) = parts.first().and_then(|candidate| insert_fix(cx, candidate, run_id, is_a_to_b)) {
+            return vec![fix];
+        }
+    }
+    let most = circuit.and_then(|circuit| capacity_of(state, circuit)).map_or(f64::INFINITY, |capacity| capacity.iz);
+    let least = circuit.and_then(|circuit| circuit.ib).unwrap_or(0.0);
+    let mut parts = candidates(cx, |definition| fits(definition) && rating_of(definition).is_some_and(|rating| rating >= least && rating <= most));
+    parts.sort_by(|a, b| rating_of(a.definition).unwrap_or(0.0).total_cmp(&rating_of(b.definition).unwrap_or(0.0)));
+    parts.dedup_by_key(|candidate| rating_of(candidate.definition).map(f64::to_bits));
+    let step = (parts.len() / CHOICES).max(1);
+    return parts.iter().step_by(step).take(CHOICES).filter_map(|candidate| insert_fix(cx, candidate, run_id, is_a_to_b)).collect();
+}
+
+fn device_of(model: &Model, finding: &Finding) -> Option<usize> {
+    let placement = finding.placement_ids.first()?;
+    return model.devices.iter().position(|device| device.placement_id == placement);
+}
+
+fn wires_at(model: &Model, node: usize) -> Vec<usize> {
+    return model.wires.iter().enumerate().filter(|(_, wire)| model.hard[wire.a] == node || model.hard[wire.b] == node).map(|(index, _)| index).collect();
+}
+
+/// The one cable leaving a battery's positive. Several leaving its terminal have no one place for a fuse.
+fn battery_lead(state: &State, finding: &Finding) -> Option<(RunId, bool)> {
+    let model = &state.model;
+    let hot = terminals(model, device_of(model, finding)?, None).0?;
+    let node = model.hard[hot];
+    let leaving = wires_at(model, node);
+    let [wire] = leaving.as_slice() else {
+        return None;
+    };
+    let wire = &model.wires[*wire];
+    return (wire.run.conductors.len() == 1).then(|| (wire.run_id.clone(), model.hard[wire.a] == node));
+}
+
+/// Follows a device's feed up to where it leaves what it shares, as that's the cable that's its own
+fn branch_of(state: &State, finding: &Finding) -> Option<(RunId, bool)> {
+    let model = &state.model;
+    let index = device_of(model, finding)?;
+    let side = match model.devices[index].kind {
+        DeviceKind::Converter => Some("input"),
+        DeviceKind::InverterCharger => Some("dc"),
+        _ => None,
+    };
+    let hot = terminals(model, index, side).0?;
+    let batteries: Vec<usize> = model.banks.iter().flat_map(|bank| bank.batteries.iter().filter_map(|&battery| terminals(model, battery, None).0)).collect();
+    let mut chosen = None;
+    let mut at = model.hard[hot];
+    // A way lists its wires from where it ended, so backwards is from the device up
+    for &wire_index in model.path_to_any(hot, &batteries).iter().rev() {
+        let wire = &model.wires[wire_index];
+        let far = if model.hard[wire.a] == at {
+            model.hard[wire.b]
+        } else if model.hard[wire.b] == at {
+            model.hard[wire.a]
+        } else {
+            break;
+        };
+        if wire.run.conductors.len() == 1 {
+            chosen = Some((wire.run_id.clone(), model.hard[wire.a] == far));
+        }
+        if wires_at(model, far).len() > 2 {
+            break;
+        }
+        at = far;
+    }
+    return chosen;
+}
+
+fn required_part_fixes(cx: &AnalysisContext, state: &State, rule: &crate::pack::Rule, finding: &Finding) -> Vec<Fix> {
+    let model = &state.model;
+    let required = finding.working.inputs.iter().find(|input| input.name == "needed in the path").and_then(|input| input.value.as_ref()).and_then(crate::fact::FactValue::as_text).unwrap_or("");
+    let from = rule.params.get("from").and_then(crate::fact::FactValue::as_text).unwrap_or("");
+    // A disconnect on a solar array, or a BMS, isn't one more part on one cable: what it's rated for and how it's wired is a person's call
+    let is_protective = FUSE_BEHAVIOURS.contains(&required);
+    if !is_protective && !(required == "switch" && from == "battery") {
+        return Vec::new();
+    }
+    let Some(index) = device_of(model, finding) else {
+        return Vec::new();
+    };
+    let side = rule.params.get("side").and_then(crate::fact::FactValue::as_text);
+    let Some(hot) = terminals(model, index, side).0 else {
+        return Vec::new();
+    };
+    let to = text_list(rule, "to");
+    let targets: BTreeSet<usize> = model.devices.iter().enumerate().filter(|(candidate, device)| *candidate != index && to.contains(&device.kind.id())).flat_map(|(candidate, _)| terminals(model, candidate, None).0.into_iter()).collect();
+    let mut way: Vec<usize> = model.path_to_any(hot, &targets.into_iter().collect::<Vec<_>>());
+    way.reverse();
+    way.retain(|&wire| model.wires[wire].run.conductors.len() == 1);
+    // Forwards along the way, with its direction read from where it started
+    let direction = |wire: usize, from_node: usize| model.hard[model.wires[wire].a] == from_node;
+    let Some(&first) = way.first() else {
+        return Vec::new();
+    };
+    if is_protective {
+        let target_is_battery = to.contains(&"battery");
+        let wire = if target_is_battery { *way.last().unwrap_or(&first) } else { first };
+        let run_id = model.wires[wire].run_id.clone();
+        // A fuse goes where the fault is fed from, so towards the battery
+        let is_a_to_b = if target_is_battery { !direction(wire, model.hard[hot]) } else { direction(wire, model.hard[hot]) };
+        return protection_fixes(cx, state, &run_id, is_a_to_b);
+    }
+    // A switch sits past the first fuse, so the fuse still guards it
+    let past_fuse = way.iter().position(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind.is_protective()))).and_then(|at| way.get(at + 1)).copied().unwrap_or(first);
+    let run_id = model.wires[past_fuse].run_id.clone();
+    let current = state.circuits.iter().find(|circuit| circuit.run_id == run_id).and_then(|circuit| circuit.ib).unwrap_or(0.0);
+    let mut parts = candidates(cx, |definition| behaviour_named(definition, &[required]).is_some() && fits_between(cx, definition, &run_id, true));
+    let rated = |definition: &PartDefinition| behaviour_named(definition, &[required]).and_then(|behaviour| known::<Amps>(&behaviour.facts, "rating"));
+    parts.retain(|candidate| rated(candidate.definition).is_none_or(|rating| rating >= current));
+    parts.sort_by(|a, b| rated(a.definition).unwrap_or(f64::MAX).total_cmp(&rated(b.definition).unwrap_or(f64::MAX)));
+    return parts.first().and_then(|candidate| insert_fix(cx, candidate, &run_id, true)).into_iter().collect();
+}

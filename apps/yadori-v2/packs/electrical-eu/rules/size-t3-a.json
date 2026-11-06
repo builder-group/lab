@@ -19,7 +19,8 @@
 	},
 	"wording": {
 		"title": "The fuse is larger than the cable's capacity",
-		"explanation": "{device} is {rating} A, and {run} carries {capacity} A, so the cable can overheat before the fuse opens.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"explanation": "This cable carries {capacity} A and its fuse is {rating} A, so the cable can overheat before the fuse opens.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker cable or a smaller fuse. A smaller fuse has to stay above what the device draws."
 	}
 }

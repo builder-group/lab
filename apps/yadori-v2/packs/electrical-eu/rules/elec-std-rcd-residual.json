@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "An RCD trips too high",
 		"explanation": "{device} trips at {value} mA where {limit} mA is asked. This rests on a UK reading of the standard.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose an RCD that trips at the limit or below it."
 	}
 }

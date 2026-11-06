@@ -20,6 +20,7 @@
 	"wording": {
 		"title": "The first fuse sits far from the battery",
 		"explanation": "{run} has its fuse {distance} mm from the battery, against the {limit} mm these marine sources give.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Move the fuse closer to the battery, or protect the cable along the way and say so."
 	}
 }

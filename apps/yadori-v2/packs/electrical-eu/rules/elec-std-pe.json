@@ -21,6 +21,7 @@
 	"wording": {
 		"title": "A mains part has no protective conductor",
 		"explanation": "{device}'s earth port has no connection. This rests on a UK reading of the standard.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Connect the protective conductor to this part."
 	}
 }

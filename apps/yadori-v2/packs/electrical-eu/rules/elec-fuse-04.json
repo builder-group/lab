@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A device has no fuse from the battery",
 		"explanation": "{device} connects to the battery with no fuse or breaker on either pole.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a fuse in this device's positive feed, close to where it's fed."
 	}
 }

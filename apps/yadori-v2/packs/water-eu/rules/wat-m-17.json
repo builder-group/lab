@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "Pressure reaches a pump's inlet",
 		"explanation": "{device} sees {pressure} bar at its inlet, above its {limit} bar limit.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep inlet pressure off the pump, or use a pump that takes it."
 	}
 }

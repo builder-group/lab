@@ -20,6 +20,7 @@
 	"wording": {
 		"title": "This boiler forbids a check valve from a submersible pump",
 		"explanation": "{device} needs its line to {pump} free of a check valve, so heating pressure can escape.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Take the check valve out of the line from the submersible pump to the boiler."
 	}
 }
