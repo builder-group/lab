@@ -13,7 +13,9 @@
 	"table": null,
 	"params": {
 		"level": "target",
-		"guideId": "voltage-drop"
+		"guideId": "voltage-drop",
+		"family": "voltage-drop",
+		"rank": 2
 	},
 	"wording": {
 		"title": "The voltage drop is above its target",

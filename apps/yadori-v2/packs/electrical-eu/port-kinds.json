@@ -3,12 +3,324 @@
 		{
 			"id": "dc-power",
 			"name": "DC power",
-			"analysis": "electrical"
+			"analysis": "electrical",
+			"conditions": [
+				{
+					"id": "installation",
+					"name": "Laid",
+					"unit": null,
+					"assumed": "in insulation",
+					"input": "choice",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": "free-air",
+							"label": "In free air"
+						},
+						{
+							"value": "on-surface",
+							"label": "On a surface"
+						},
+						{
+							"value": "enclosed",
+							"label": "In a duct or conduit"
+						},
+						{
+							"value": "in-insulation",
+							"label": "In insulation"
+						}
+					]
+				},
+				{
+					"id": "ambient",
+					"name": "Temperature",
+					"unit": "degC",
+					"assumed": "50 °C",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 30,
+							"label": "30 °C"
+						},
+						{
+							"value": 40,
+							"label": "40 °C"
+						},
+						{
+							"value": 50,
+							"label": "50 °C"
+						},
+						{
+							"value": 60,
+							"label": "60 °C"
+						}
+					]
+				},
+				{
+					"id": "circuitsInRoute",
+					"name": "Bundled",
+					"unit": null,
+					"assumed": "6 circuits",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 1,
+							"label": "On its own"
+						},
+						{
+							"value": 2,
+							"label": "2 circuits"
+						},
+						{
+							"value": 3,
+							"label": "3 circuits"
+						},
+						{
+							"value": 6,
+							"label": "6 circuits"
+						},
+						{
+							"value": 9,
+							"label": "9 circuits"
+						}
+					]
+				},
+				{
+					"id": "circuitClass",
+					"name": "Circuit",
+					"unit": null,
+					"assumed": null,
+					"input": "choice",
+					"options": [
+						{
+							"value": "main",
+							"label": "Main battery cable"
+						},
+						{
+							"value": "charge",
+							"label": "Charging"
+						},
+						{
+							"value": "dcdc-input",
+							"label": "DC-DC input"
+						},
+						{
+							"value": "critical",
+							"label": "Critical load"
+						},
+						{
+							"value": "general",
+							"label": "General load"
+						},
+						{
+							"value": "pv",
+							"label": "Solar"
+						},
+						{
+							"value": "ac",
+							"label": "Mains"
+						}
+					]
+				},
+				{
+					"id": "fuseDistance",
+					"name": "Fuse distance from the battery",
+					"unit": "mm",
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "connections",
+					"name": "Connections along it",
+					"unit": null,
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "isSheathed",
+					"name": "Sheathed",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				},
+				{
+					"id": "isExterior",
+					"name": "Outside the vehicle",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				},
+				{
+					"id": "isVehicleSide",
+					"name": "On the vehicle's own wiring",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				}
+			]
 		},
 		{
 			"id": "ac-power",
 			"name": "AC power",
-			"analysis": "electrical"
+			"analysis": "electrical",
+			"conditions": [
+				{
+					"id": "installation",
+					"name": "Laid",
+					"unit": null,
+					"assumed": "in insulation",
+					"input": "choice",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": "free-air",
+							"label": "In free air"
+						},
+						{
+							"value": "on-surface",
+							"label": "On a surface"
+						},
+						{
+							"value": "enclosed",
+							"label": "In a duct or conduit"
+						},
+						{
+							"value": "in-insulation",
+							"label": "In insulation"
+						}
+					]
+				},
+				{
+					"id": "ambient",
+					"name": "Temperature",
+					"unit": "degC",
+					"assumed": "50 °C",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 30,
+							"label": "30 °C"
+						},
+						{
+							"value": 40,
+							"label": "40 °C"
+						},
+						{
+							"value": 50,
+							"label": "50 °C"
+						},
+						{
+							"value": 60,
+							"label": "60 °C"
+						}
+					]
+				},
+				{
+					"id": "circuitsInRoute",
+					"name": "Bundled",
+					"unit": null,
+					"assumed": "6 circuits",
+					"input": "number",
+					"isProjectWide": true,
+					"options": [
+						{
+							"value": 1,
+							"label": "On its own"
+						},
+						{
+							"value": 2,
+							"label": "2 circuits"
+						},
+						{
+							"value": 3,
+							"label": "3 circuits"
+						},
+						{
+							"value": 6,
+							"label": "6 circuits"
+						},
+						{
+							"value": 9,
+							"label": "9 circuits"
+						}
+					]
+				},
+				{
+					"id": "circuitClass",
+					"name": "Circuit",
+					"unit": null,
+					"assumed": null,
+					"input": "choice",
+					"options": [
+						{
+							"value": "main",
+							"label": "Main battery cable"
+						},
+						{
+							"value": "charge",
+							"label": "Charging"
+						},
+						{
+							"value": "dcdc-input",
+							"label": "DC-DC input"
+						},
+						{
+							"value": "critical",
+							"label": "Critical load"
+						},
+						{
+							"value": "general",
+							"label": "General load"
+						},
+						{
+							"value": "pv",
+							"label": "Solar"
+						},
+						{
+							"value": "ac",
+							"label": "Mains"
+						}
+					]
+				},
+				{
+					"id": "fuseDistance",
+					"name": "Fuse distance from the battery",
+					"unit": "mm",
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "connections",
+					"name": "Connections along it",
+					"unit": null,
+					"assumed": null,
+					"input": "number"
+				},
+				{
+					"id": "isSheathed",
+					"name": "Sheathed",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				},
+				{
+					"id": "isExterior",
+					"name": "Outside the vehicle",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				},
+				{
+					"id": "isVehicleSide",
+					"name": "On the vehicle's own wiring",
+					"unit": null,
+					"assumed": null,
+					"input": "flag"
+				}
+			]
 		},
 		{
 			"id": "communication",

@@ -140,7 +140,13 @@ A calm reference, never a support desk. The article opens beside the canvas at 4
 
 ### Checks
 
-The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
+The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed.
+
+What a check found gathers per rule, under one row with a count that opens to the places. Rules a pack marks as one family, such as a voltage drop above its target and above its limit, fold together in each place: the worst and highest ranked speaks and the others stay under it, each with its own source and Dismiss. Filtering to one severity shows that severity on its own.
+
+Not verified reads as "tell me more". The section says once that nothing was found and asks for what it needs, as one row per thing that stops the checks, however many checks wait on it, with the most useful first. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
+
+**Conditions.** A pack's domain describes what can be stated about its connections, with options and with what's assumed meanwhile. One marked project-wide is stated once for the project and read as if stated on every connection, unless that connection says otherwise. They appear in three places, one at a time per screen: a row in Not verified while checks wait on them, otherwise at the foot of the list; right under a connection's value while it rests on an assumption, with the assumed value dashed; and in full in the connection's panel. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
 
 Size labels never sit on every connection. They appear on hover, on selection, at high zoom and while simulating.
 

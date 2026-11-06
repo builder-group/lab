@@ -1,6 +1,6 @@
 import * as z from 'zod';
 import { defineCommand, ok, requireEntry } from './command';
-import { SId } from './schemas';
+import { SFacts, SId } from './schemas';
 
 export const analysisInputCommands = [
 	defineCommand(
@@ -22,6 +22,12 @@ export const analysisInputCommands = [
 			const others = (project.scenario.open ?? []).filter((id) => id !== placementId);
 			return ok({ ...project, scenario: { ...project.scenario, open: isOpen ? [...others, placementId].sort() : others } });
 		}
+	),
+	defineCommand(
+		'project.setConditions',
+		"State conditions for the whole project, as facts. A connection's own conditions win over these.",
+		z.strictObject({ conditions: SFacts }),
+		(project, { conditions }) => ok({ ...project, conditions })
 	),
 	defineCommand(
 		'finding.dismiss',

@@ -28,6 +28,7 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 - `notes`: text on a canvas, with its `canvasId`.
 - `scenario`: simulation inputs: `on` for loads, chargers and available sources, and `open` for opened switches and breakers.
 - `dismissed`: finding instance keys the person dismissed. A dismissed finding stays visible as dismissed.
+- `conditions`: installation conditions stated for the whole project, as facts. The checks read them as if stated on every run, and a run's own win.
 
 Everything but `canvases` is keyed by ID in a sorted map, so saved files diff cleanly. Coordinates are millimetres everywhere. One canvas unit is one millimetre. A run's or joint's ports must be on its canvas, so a connection doesn't cross canvases.
 

@@ -50,6 +50,8 @@ export interface TFindingView {
 	placementIds: string[];
 	runIds: string[];
 	isDismissed: boolean;
+	/** What stopped a check that couldn't run, and what would answer it */
+	missing: TCore.Missing[];
 }
 
 export interface TSuggestionView {
@@ -113,7 +115,8 @@ export function findingView(finding: TCore.Finding): TFindingView {
 		fix: finding.fix,
 		placementIds: finding.placementIds,
 		runIds: finding.runIds,
-		isDismissed: finding.isDismissed
+		isDismissed: finding.isDismissed,
+		missing: finding.missing ?? []
 	};
 }
 

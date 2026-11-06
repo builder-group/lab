@@ -8,7 +8,7 @@ use super::solver::Element;
 use super::{state_of, State};
 use crate::analysis::modules::{check_params, CheckType, ModuleResults};
 use crate::analysis::structure::render;
-use crate::analysis::{AnalysisContext, CommandValue, Finding, Fix, FixCommand, Severity, Working, WorkingValue};
+use crate::analysis::{AnalysisContext, CommandValue, Finding, Fix, FixCommand, Missing, Severity, Working, WorkingValue};
 use crate::fact::{known, text_of, FactValue};
 use crate::ids::{PlacementId, RunId};
 use crate::pack::Rule;
@@ -49,7 +49,16 @@ struct Output<'a> {
 }
 
 impl Output<'_> {
-    fn push(&mut self, finding: Finding) {
+    fn push(&mut self, mut finding: Finding) {
+        // Only what it assumed stands between this and an answer, so stating that is what answers it
+        if finding.severity == Severity::NotVerified && finding.working.assumptions.iter().any(|assumption| ["Installation unknown", "Temperature unknown", "Bundling unknown"].iter().any(|start| assumption.starts_with(start))) {
+            finding.missing.push(Missing {
+                reason: "the conditions it runs in aren't stated".to_string(),
+                ask: Some("condition:installation".to_string()),
+                run_ids: finding.run_ids.clone(),
+                placement_ids: finding.placement_ids.clone(),
+            });
+        }
         self.findings.push(finding);
     }
 
@@ -83,8 +92,24 @@ impl Output<'_> {
         let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working);
         finding.run_ids = runs.into_iter().collect();
         finding.placement_ids = placements.into_iter().collect();
+        finding.missing = missing
+            .into_iter()
+            .map(|(reason, (run_ids, placement_ids))| Missing { ask: ask_of(&reason).map(str::to_string), reason, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() })
+            .collect();
         findings.push(finding);
     }
+}
+
+/// What a person can state to answer a reason a check couldn't run. Other reasons are facts about a part.
+fn ask_of(reason: &str) -> Option<&'static str> {
+    return match reason {
+        "how the cable is laid isn't known" => Some("condition:installation"),
+        "the ambient temperature or the cable's limit isn't known" => Some("condition:ambient"),
+        "the distance from the battery to the fuse isn't entered" => Some("condition:fuseDistance"),
+        "a length isn't confirmed" => Some("length"),
+        "a connection has no cable chosen yet" => Some("material"),
+        _ => None,
+    };
 }
 
 fn number(value: f64) -> String {

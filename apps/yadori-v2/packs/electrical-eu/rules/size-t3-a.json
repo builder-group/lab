@@ -13,7 +13,9 @@
 	"table": null,
 	"params": {
 		"test": "rating",
-		"guideId": "fuse-coordination"
+		"guideId": "fuse-coordination",
+		"family": "fuse-protects-cable",
+		"rank": 3
 	},
 	"wording": {
 		"title": "The fuse is larger than the cable's capacity",
