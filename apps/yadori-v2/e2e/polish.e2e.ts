@@ -143,6 +143,8 @@ test.describe('the checks list', () => {
 		await page.getByTestId('condition-menu').getByRole('button', { name: 'On a surface' }).click();
 		await conditions.locator('[data-condition=ambient]').click();
 		await page.getByTestId('condition-menu').getByRole('button', { name: '30 °C' }).click();
+		await conditions.locator('[data-condition=isSheathed]').click();
+		await page.getByTestId('condition-menu').getByRole('button', { name: 'Yes' }).click();
 		await expect.poll(() => page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0)).toBeLessThan(before);
 		expect(await page.evaluate(() => window.__yadori.document().conditions?.['installation']?.value)).toBe('on-surface');
 
@@ -152,6 +154,7 @@ test.describe('the checks list', () => {
 		await page.getByTestId('condition-menu').getByRole('button', { name: 'On its own' }).click();
 		expect(await page.evaluate(() => window.__yadori.document().conditions?.['circuitsInRoute']?.value)).toBe(1);
 		await page.evaluate(() => {
+			window.__yadori.undo();
 			window.__yadori.undo();
 			window.__yadori.undo();
 			window.__yadori.undo();

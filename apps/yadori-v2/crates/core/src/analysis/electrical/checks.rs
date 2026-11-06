@@ -1568,6 +1568,9 @@ fn ground_cable(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
     // A device's own return over the chassis is that device's cable, and a mains earth has its own rule
     let bonds_a_bank = |port: usize| model.ports[port].polarity != Some(Polarity::Earth) && model.device_at(port).is_none_or(|device| matches!(device.kind, DeviceKind::Battery | DeviceKind::Busbar | DeviceKind::Shunt));
     let mut seen: BTreeSet<&RunId> = BTreeSet::new();
+    if !model.devices.iter().any(|device| device.kind == DeviceKind::Chassis) {
+        return;
+    }
     for wire in &model.wires {
         let other = if is_chassis(wire.a) {
             wire.b
@@ -3047,11 +3050,13 @@ fn required_in_path(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
             // A panel that doesn't say what's in it might hold what's asked for, and can't be taken to
             let holds_unknown = |candidate: &Device| candidate.flag("hasContentsUnstated") == Some(true);
             let is_answer_stated = |candidate: &Device| !holds_unknown(candidate) && is_answer(candidate);
-            let past_stated = if kind.is_protective() { reach_all_from(&hot_starts, &|candidate: &Device| candidate.kind.is_protective() && !holds_unknown(candidate)) } else { reach_all_from(&hot_starts, &is_answer_stated) };
-            let short_of_panel = reach_all_from(&hot_starts, &|candidate: &Device| is_answer(candidate) || holds_unknown(candidate));
-            if reaches_target(&past_stated) && !reaches_target(&short_of_panel) {
-                output.missing_on_placement("what a panel holds isn't stated", device.placement_id);
-                continue;
+            if model.devices.iter().any(holds_unknown) {
+                let past_stated = if kind.is_protective() { reach_all_from(&hot_starts, &|candidate: &Device| candidate.kind.is_protective() && !holds_unknown(candidate)) } else { reach_all_from(&hot_starts, &is_answer_stated) };
+                let short_of_panel = reach_all_from(&hot_starts, &|candidate: &Device| is_answer(candidate) || holds_unknown(candidate));
+                if reaches_target(&past_stated) && !reaches_target(&short_of_panel) {
+                    output.missing_on_placement("what a panel holds isn't stated", device.placement_id);
+                    continue;
+                }
             }
             if has_target && signal_answers && model.signal_peers.get(device.placement_id).is_some_and(|peers| model.devices.iter().any(|candidate| candidate.kind == kind && peers.contains(candidate.placement_id))) {
                 // Wired to one, so it isn't missing. A drawing has no way to show it switching loads and chargers off.

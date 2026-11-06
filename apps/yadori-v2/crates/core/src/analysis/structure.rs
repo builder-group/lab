@@ -80,9 +80,10 @@ fn check_rule_loaded(cx: &AnalysisContext, output: &mut ModuleOutput) {
 }
 
 fn domains_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
-    // A domain a notice speaks for has said it, so it isn't said twice
-    let noticed: BTreeSet<&str> = cx.catalog.rules().filter(|rule| rule.check_type == DOMAIN_NOTICE).flat_map(|rule| text_list(rule, "domains")).collect();
-    let domains: Vec<_> = domains_in_use(cx).into_iter().filter(|domain| domain.analysis.as_deref().and_then(modules::module).is_none() && !domain.is_data_only && !noticed.contains(domain.id.as_str())).collect();
+    // A domain a notice speaks for has said it, and a line for all of a domain says it in the list of what's not covered
+    let mut spoken_for: BTreeSet<&str> = cx.catalog.rules().filter(|rule| rule.check_type == DOMAIN_NOTICE).flat_map(|rule| text_list(rule, "domains")).collect();
+    spoken_for.extend(cx.catalog.rules().filter(|rule| rule.check_type == NOT_COVERED && rule.params.contains_key("wholeDomain")).filter_map(|rule| rule.params.get("domain").and_then(|value| value.as_text())));
+    let domains: Vec<_> = domains_in_use(cx).into_iter().filter(|domain| domain.analysis.as_deref().and_then(modules::module).is_none() && !spoken_for.contains(domain.id.as_str())).collect();
     if domains.is_empty() {
         return;
     }
@@ -293,7 +294,7 @@ impl CheckType for NotCoveredLine {
     }
 
     fn validate_rule(&self, rule: &Rule) -> Vec<String> {
-        return check_params(rule, &["what", "standard"], &["domain"]);
+        return check_params(rule, &["what", "standard"], &["domain", "wholeDomain"]);
     }
 
     fn run(&self, _rule: &Rule, _cx: &AnalysisContext, _results: &ModuleResults, _findings: &mut Vec<Finding>) {}

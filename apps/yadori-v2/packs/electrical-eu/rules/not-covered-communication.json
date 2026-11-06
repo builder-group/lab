@@ -15,7 +15,8 @@
 		"what": "Signal and data cables: whether a bus, a sense lead or a remote switch is wired as its maker asks",
 		"standard": "The device makers' manuals",
 		"domain": "communication",
-		"guideId": "what-checks-mean"
+		"guideId": "what-checks-mean",
+		"wholeDomain": true
 	},
 	"wording": {
 		"title": "Signal and data cables",

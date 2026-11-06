@@ -97,6 +97,15 @@ describe('groupInstances', () => {
 describe('gatherQuestions', () => {
 	const missing = (reason: string, ask: string | null, runIds: string[]): TFindingView['missing'][number] => ({ reason, question: reason, ask, runIds, placementIds: [] });
 
+	it('should ask once for what one answer settles, whichever reason each check gives', () => {
+		const first = { ...missing("a panel's power isn't known", null, []), question: 'what a panel gives is not stated', placementIds: ['pv'] };
+		const second = { ...missing("a panel's voltage isn't known", null, []), question: 'what a panel gives is not stated', placementIds: ['pv'] };
+		const questions = gatherQuestions([finding('one', 'not-verified', { missing: [first] }), finding('two', 'not-verified', { missing: [second] })]);
+		expect(questions).toHaveLength(1);
+		expect(questions[0]?.title).toBe('What a panel gives is not stated');
+		expect(questions[0]?.findings).toHaveLength(2);
+	});
+
 	it('should say what stops many checks once, with the most useful answer first', () => {
 		const laid = missing("how it's laid isn't known", 'condition:installation', ['a', 'b']);
 		const questions = gatherQuestions(

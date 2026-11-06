@@ -28,7 +28,7 @@ The same fields reach the app, the CLI and agents.
 
 `Analysis.notCovered` lists `{ id, what, standard, domain, guideId, source }`: what the checks don't look at and which standard does, for the domains the project uses. A `not-covered` rule's `guideId` param links its Guide article, and without one the app says there is none yet.
 
-The Checks panel asks by `question`, so one answer clears every check waiting on it. Rules of one `family` say one thing they can't answer once, the highest rank speaking, and answering it brings the rest back with their own answers. A domain marked `isDataOnly` carries no power or medium, so no check's answer can rest on it: it's a `notCovered` line and no finding. A domain a `domain-notice` speaks for isn't also said to be unanalysed. A vehicle's own battery isn't asked for a current limit.
+The Checks panel asks by `question`, so one answer clears every check waiting on it. Rules of one `family` say one thing they can't answer once, the highest rank speaking, and answering it brings the rest back with their own answers. A domain whose `not-covered` line has `wholeDomain`, such as signal and data cables that no check's answer can rest on, is that line and no finding. A domain a `domain-notice` speaks for isn't also said to be unanalysed. A vehicle's own battery isn't asked for a current limit.
 
 A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found. A rule says one reason once: every cable or part it holds for is on that one finding, and where the reason is a failure that rests on an assumption, each case's numbers are in its `working.inputs`, its `fix` takes every case's cable in one press, and where the assumption is about conditions its `missing` asks for them.
 
@@ -57,7 +57,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | --- | --- | --- |
 | `port-kind-compatibility` | None | `{portA}`, `{portB}` |
 | `domain-notice` | `domains` | `{domains}` |
-| `not-covered` | `what`, `standard`, `domain` | None. Gives no finding, only a `notCovered` line. |
+| `not-covered` | `what`, `standard`, `domain`, `wholeDomain`: this line says all there is to say of that domain | None. Gives no finding, only a `notCovered` line. |
 | `required-between` | `from`, `through`: behaviours. `portKind`: which connections to follow. `reads`: more behaviours it knows. Following that kind out from a `from` part, whatever it ends in has to come through a `through` part. Needs no analysis module. | `{device}`, `{source}` |
 
 ### Electrical

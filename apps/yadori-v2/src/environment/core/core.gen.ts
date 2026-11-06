@@ -160,8 +160,6 @@ export type Domain = {
 	analysis: string | null,
 	/**  What a person can state about this domain's connections, so the app can ask in the domain's own words */
 	conditions?: ConditionDefinition[],
-	/**  It carries data and no power or medium, so no check's answer can rest on it. It's left out of what's said to be unanalysed. */
-	isDataOnly?: boolean,
 };
 
 export type DomainId = string;
