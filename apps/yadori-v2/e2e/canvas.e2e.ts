@@ -518,6 +518,9 @@ test.describe('notes and checks', () => {
 			const hook = window.__yadori;
 			hook.run('run.add', { id: 'wrong', canvasId: hook.document().canvases[0]?.id, conductors: [{ a: { placementId: 'bat', portId: 'positive' }, b: { placementId: 'pump', portId: 'in' } }] });
 		});
+		// These ports' kinds aren't all known, so it's a question: its mark shows once the checks are open
+		await expect(page.getByTestId('check-pin')).toHaveCount(0);
+		await page.getByTestId('checks-button').click();
 		const pin = page.getByTestId('check-pin').first();
 		await expect(pin).toBeVisible();
 		await pin.click();
