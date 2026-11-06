@@ -108,6 +108,8 @@ const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
 	);
 };
 
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 /** Floats above the work, FigJam style: rolls you pick up and roll out */
 export const RollTray: React.FC = () => {
 	const cx = useCanvasCx();
@@ -166,8 +168,7 @@ export const RollCursor: React.FC = () => {
 		const cursor = { x: connect.cursor.x * camera.zoom + camera.x, y: connect.cursor.y * camera.zoom + camera.y };
 		const drawnMetres = connect.drawn / 1000;
 		const out = connect.roll != null ? rollOut(connect.roll, drawnMetres) : null;
-		const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		const spin = isReduced ? 0 : (connect.drawn / 200) * 360;
+		const spin = REDUCED_MOTION.matches ? 0 : (connect.drawn / 200) * 360;
 		return (
 			<div className="pointer-events-none absolute top-0 left-0" style={{ transform: `translate(${cursor.x + 16}px, ${cursor.y + 14}px)` }}>
 				<div className="flex items-center gap-1.5">

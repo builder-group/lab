@@ -74,10 +74,8 @@ test('should pan and zoom a large project smoothly', async ({ page }) => {
 		if (selectAll) {
 			await page.keyboard.press('Meta+a');
 		}
-		let part = parts[0] as (typeof parts)[number];
 		let start = { x: 0, y: 0 };
-		for (const candidate of parts) {
-			part = candidate;
+		for (const part of parts) {
 			start = { x: (box?.x ?? 0) + 40 + part.x * zoom, y: (box?.y ?? 0) + 40 + part.y * zoom };
 			await page.mouse.move(start.x, start.y);
 			await page.mouse.down();

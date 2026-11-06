@@ -204,7 +204,7 @@ const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandl
 							<rect
 								fill={isEnd ? 'var(--color-selection)' : 'var(--color-control)'}
 								height={isEnd ? 8 : 7}
-								key={index}
+								key={`${String(index)}-${String(point.x)}-${String(point.y)}`}
 								rx={isEnd ? 4 : 1.5}
 								stroke="var(--color-selection)"
 								strokeWidth={1.25}
@@ -238,20 +238,20 @@ const Guides: React.FC = () => {
 
 	return (
 		<g pointerEvents="none">
-			{guides.map((guide, index) =>
+			{guides.map((guide) =>
 				guide.axis === 'x' ? (
-					<line key={index} stroke="var(--color-guide)" strokeWidth={1} x1={guide.at * zoom} x2={guide.at * zoom} y1={guide.from * zoom} y2={guide.to * zoom} />
+					<line key={`x-${String(guide.at)}-${String(guide.from)}-${String(guide.to)}`} stroke="var(--color-guide)" strokeWidth={1} x1={guide.at * zoom} x2={guide.at * zoom} y1={guide.from * zoom} y2={guide.to * zoom} />
 				) : (
-					<line key={index} stroke="var(--color-guide)" strokeWidth={1} x1={guide.from * zoom} x2={guide.to * zoom} y1={guide.at * zoom} y2={guide.at * zoom} />
+					<line key={`y-${String(guide.at)}-${String(guide.from)}-${String(guide.to)}`} stroke="var(--color-guide)" strokeWidth={1} x1={guide.from * zoom} x2={guide.to * zoom} y1={guide.at * zoom} y2={guide.at * zoom} />
 				)
 			)}
-			{gaps.map((gap, index) => {
+			{gaps.map((gap) => {
 				const isHorizontal = gap.axis === 'x';
 				const from = gap.from * zoom;
 				const to = gap.to * zoom;
 				const at = gap.at * zoom;
 				return (
-					<g key={index} stroke="var(--color-guide)" strokeWidth={1}>
+					<g key={`${gap.axis}-${String(gap.at)}-${String(gap.from)}-${String(gap.to)}`} stroke="var(--color-guide)" strokeWidth={1}>
 						{isHorizontal ? (
 							<>
 								<line x1={from} x2={to} y1={at} y2={at} />

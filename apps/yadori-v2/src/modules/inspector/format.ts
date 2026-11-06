@@ -99,7 +99,7 @@ export function formatSize(body: TCore.Body | null): string | null {
  * because a price never has three decimals.
  */
 export function parseNumberInput(text: string, isMoney = false): number | null {
-	const cleaned = text.replace(/[\s ']/g, '');
+	const cleaned = text.replace(/[\s\u00a0']/g, '');
 	if (cleaned === '' || !/^\d*[.,]?\d*([.,]\d+)*$/.test(cleaned) || !/\d/.test(cleaned)) {
 		return null;
 	}

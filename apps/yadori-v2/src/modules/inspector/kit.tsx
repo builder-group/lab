@@ -34,10 +34,11 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 	}, [anchorRef, side, align]);
 
 	React.useEffect(() => {
+		const panel = ref.current;
 		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		const onPress = (event: PointerEvent): void => {
 			const target = event.target as Node;
-			if (ref.current?.contains(target) !== true && anchorRef.current?.contains(target) !== true) {
+			if (panel?.contains(target) !== true && anchorRef.current?.contains(target) !== true) {
 				onClose();
 			}
 		};
@@ -53,7 +54,7 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 		return () => {
 			window.removeEventListener('pointerdown', onPress, true);
 			window.removeEventListener('keydown', onKey, true);
-			if (previous?.isConnected === true && (document.activeElement == null || document.activeElement === document.body || ref.current?.contains(document.activeElement) === true)) {
+			if (previous?.isConnected === true && (document.activeElement == null || document.activeElement === document.body || panel?.contains(document.activeElement) === true)) {
 				previous.focus({ preventScroll: true });
 			}
 		};

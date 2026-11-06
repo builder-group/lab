@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { categoryLabel, formatFactValue, formatSize, formatUnit, humanise } from '@/modules/inspector/format';
+import { categoryLabel, formatFactValue, formatSize, formatUnit } from '@/modules/inspector/format';
 import { catalogParts } from '@/modules/project';
 
 export interface TCatalogEntry {
