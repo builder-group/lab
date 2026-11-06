@@ -59,7 +59,7 @@ test.describe('selection panel', () => {
 		const panel = page.getByTestId('selection-panel');
 		await expect(panel.getByRole('heading', { name: 'Storage block 200' })).toBeVisible();
 		await expect(panel.getByTestId('part-figures').locator('img')).toHaveCount(2);
-		await expect(panel.getByTestId('part-facts')).not.toContainText('320 × 210 × 220 mm');
+		await expect(panel.getByTestId('part-facts')).toHaveCount(0);
 		await panel.getByTestId('part-facts-toggle').click();
 		await expect(panel.getByTestId('part-facts')).toContainText('320 × 210 × 220 mm');
 		await panel.getByTestId('part-ports-toggle').click();

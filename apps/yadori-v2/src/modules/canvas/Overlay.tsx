@@ -203,7 +203,7 @@ const UndecidedMarks: React.FC = () => {
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
 	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
-	if (!hasAddPanel || scene == null || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
+	if (!hasAddPanel || scene == null || zoom < FLOW_MARK_ZOOM || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
 		return null;
 	}
 

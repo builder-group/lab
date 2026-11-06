@@ -300,7 +300,7 @@ const FoldedFacts: React.FC<{ children: React.ReactNode }> = (props) => {
 	const [isOpen, setIsOpen] = React.useState(readFactsOpen);
 
 	return (
-		<PanelSection testId="part-facts">
+		<PanelSection testId="part-facts-section">
 			<button
 				aria-expanded={isOpen}
 				className="text-ui text-ink hover:text-ink-2 flex w-full items-center justify-between font-semibold"
