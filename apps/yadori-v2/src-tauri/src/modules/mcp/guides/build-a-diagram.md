@@ -60,4 +60,4 @@ A finding's `fix` lists ordinary commands. Pass them to `run_command` as `comman
 
 ## See your work
 
-`preview` with no arguments shows the canvas, with its names, frame titles, sizes and notes as the window has them at that zoom, and `ids` frames those. A larger `width` is closer in. Look before you tell the person it's done.
+`layout.check` changes nothing and lists what reads badly at a zoom: parts and notes on each other, frames overlapping, connections over parts or notes, parts with no room for a name. `preview` with no arguments shows the canvas, with its names, frame titles, sizes and notes as the window has them at that zoom, and `ids` frames those. A larger `width` is closer in. Look before you tell the person it's done.

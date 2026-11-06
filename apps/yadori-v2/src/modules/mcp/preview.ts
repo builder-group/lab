@@ -10,7 +10,8 @@ const INLINED_STYLES = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'strok
 export function createDomRenderer(): TAgentRenderer {
 	return {
 		rasterize,
-		canvasSvg
+		canvasSvg,
+		measure: (text, font) => measureText(text, font, FONT_PIXELS[font])
 	};
 }
 
@@ -83,6 +84,8 @@ function canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project,
 	appendTexts(clone, previewTexts(project, canvasId, box, pixelWidth / box.width, measureText));
 	return new XMLSerializer().serializeToString(clone);
 }
+
+const FONT_PIXELS = { name: 11, frame: 12, size: 10 };
 
 const FONT_CSS: Record<TPreviewFont, { weight: string; family: string }> = {
 	name: { weight: '500', family: '--font-ui' },

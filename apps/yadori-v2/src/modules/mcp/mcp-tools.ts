@@ -6,9 +6,11 @@ import { applyCommand, describeCommands, projectCommands, type TCommandCall, typ
 import { SId } from '@/modules/project/commands/schemas';
 import { originOf, pinnedDefinition } from '@/modules/project/catalog';
 import type { ProjectCx } from '@/modules/project/ProjectCx';
+import type { TMeasure } from '@/modules/canvas/board-layout';
 import { rerouteCommands } from '@/modules/canvas/edits';
 import { buildScene } from '@/modules/canvas/scene';
 import { describeChanges, diffProjects, type TProjectChanges } from './changes';
+import { checkLayout } from './layout-check';
 
 /** What only the window knows. Selection and the canvas in front never enter a document. */
 export interface TAgentView {
@@ -27,6 +29,8 @@ export interface TAgentRenderer {
 	rasterize(svg: string, width: number): Promise<{ data: string; width: number; height: number }>;
 	/** The canvas on screen, as standalone SVG. Null when it isn't on screen. */
 	canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project, pixelWidth: number): string | null;
+	/** How wide text is on the board, where there's a browser to ask */
+	measure?: TMeasure;
 }
 
 export interface TBox {
@@ -87,6 +91,11 @@ const SRerouteInput = z.strictObject({
 	canvasId: SId.optional()
 });
 
+const SLayoutCheckInput = z.strictObject({
+	zoom: z.number().min(0.05).max(4).optional(),
+	canvasId: SId.optional()
+});
+
 const SSelectionInput = z.strictObject({
 	items: z.array(z.strictObject({ kind: z.enum(['placement', 'run', 'joint', 'frame', 'note', 'part']), id: SId }))
 });
@@ -101,6 +110,7 @@ const SSaveAsInput = z.strictObject({ path: z.string().min(1), overwrite: z.bool
 const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] = [
 	{ name: 'catalog.add', description: "Add a Catalog part to the parts list, and place it when `place` is given. `id` is its name in this project and defaults to the Catalog's ID. Without `canvasId`, `place` uses the canvas in front of the person.", schema: SCatalogAddInput },
 	{ name: 'run.reroute', description: "Work out new routes around the parts, their names and the notes, as Reroute does for a person. `ids` picks connections, and without it every connection on the canvas gets one, so bends someone placed by hand go too. It can follow run.add and placement.move in the same list, and sees what they did. A run left with no route has no length until it gets one.", schema: SRerouteInput },
+	{ name: 'layout.check', description: 'Changes nothing. Says what reads badly at a zoom, 0.3 unless given: parts and notes on each other, frames overlapping, things outside their frame, connections over parts or notes, and parts with no room for a name. A small part whose name shows close by counts too, as on a map. Run it before saying a layout is done, then look with preview.', schema: SLayoutCheckInput },
 	{ name: 'edit.undo', description: "Take back the last Undo step. It refuses a step that's the person's own unless `isPersonsEdit` is true: ask them first.", schema: SUndoInput },
 	{ name: 'edit.redo', description: 'Bring back what Undo took.', schema: SEmptyInput },
 	{ name: 'selection.set', description: 'Select things, so the person sees what you mean. Selection never enters Undo.', schema: SSelectionInput },
@@ -306,6 +316,14 @@ async function runAppCommand(context: TToolContext, name: string, input: unknown
 	const refuseUnsaved = (): TToolOutcome => ({ reply: failedJson({ code: 'unsaved-changes', command: name, message: 'The project has unsaved edits. Save them, or ask the person and pass `discardChanges: true`.' }) });
 
 	switch (name) {
+		case 'layout.check': {
+			const project = cx.$document.value;
+			const canvasId = (value['canvasId'] as string | undefined) ?? view.activeCanvasId() ?? project.canvases[0]?.id;
+			if (canvasId == null) {
+				return { reply: failed('This project has no canvas.') };
+			}
+			return { reply: json(checkLayout(project, canvasId, (value['zoom'] as number | undefined) ?? REROUTE_ZOOM, context.renderer.measure)) };
+		}
 		case 'edit.undo': {
 			const before = cx.$document.value;
 			if (!cx.$canUndo.value) {
