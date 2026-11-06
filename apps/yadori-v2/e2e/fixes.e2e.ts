@@ -250,13 +250,13 @@ test.describe('arranging from the panel', () => {
 		await page.getByTestId('command-palette-input').fill('align left');
 		await page.keyboard.press('Enter');
 		expect(await page.evaluate(() => window.__yadori.document().placements['b']?.x)).toBe(0);
-		await expect(page.getByTestId('ruler-top')).toBeVisible();
-		await page.keyboard.press('ControlOrMeta+k');
-		await page.getByTestId('command-palette-input').fill('hide the rulers');
-		await page.keyboard.press('Enter');
 		await expect(page.getByTestId('ruler-top')).toHaveCount(0);
-		await page.keyboard.press('Alt+KeyR');
+		await page.keyboard.press('ControlOrMeta+k');
+		await page.getByTestId('command-palette-input').fill('show the rulers');
+		await page.keyboard.press('Enter');
 		await expect(page.getByTestId('ruler-top')).toBeVisible();
+		await page.keyboard.press('Alt+KeyR');
+		await expect(page.getByTestId('ruler-top')).toHaveCount(0);
 	});
 });
 
@@ -295,14 +295,14 @@ test.describe('search', () => {
 	test('should put what the search says it is first', async ({ page }) => {
 		await page.goto('/');
 		await page.waitForFunction(() => window.__yadori?.catalog().length > 0);
-		await page.getByText('Catalog', { exact: true }).first().click();
-		const field = page.getByTestId('catalog-search');
+		await page.keyboard.press('a');
+		const field = page.getByTestId('add-search');
 		await field.fill('solar');
-		await expect(page.getByTestId('catalog-panel').getByText(/Solar panel/).first()).toBeVisible();
-		const texts = await page.getByTestId('catalog-panel').innerText();
+		await expect(page.getByTestId('add-panel').getByText(/Solar panel/).first()).toBeVisible();
+		const texts = await page.getByTestId('add-panel').innerText();
 		expect(texts.indexOf('Solar panel')).toBeLessThan(texts.indexOf('Solar cable'));
 		await field.fill('pump');
-		const pumps = await page.getByTestId('catalog-panel').innerText();
+		const pumps = await page.getByTestId('add-panel').innerText();
 		expect(pumps.search(/water pump/i)).toBeLessThan(pumps.search(/diesel dosing/i));
 	});
 });

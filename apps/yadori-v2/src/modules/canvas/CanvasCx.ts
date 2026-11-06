@@ -454,13 +454,15 @@ export class CanvasCx {
 
 	/** A project being started unfolds as it reaches each thing. The first part opens the sidebar, and what's drawn stays where it is on screen. */
 	private followUnfolding(): void {
-		const stage = this.shell.$unfolded.value;
-		const reached = unfoldOf(this.project.$document.value, this.project.$analysis.value);
-		if (stage === UNFOLD.empty && reached > UNFOLD.empty && this.shell.$appearance.value.adding === 'panel') {
+		this.shell.unfoldTo(unfoldOf(this.project.$document.value, this.project.$analysis.value));
+	}
+
+	/** The first part is about to arrive under the pointer, and the sidebar with it. It stays where it is on screen. */
+	holdPlaceForFirstPart(): void {
+		if (this.shell.$stage.value === UNFOLD.empty) {
 			this.holdPlaceUntil = performance.now() + 400;
 			this.heldLeft = this.dom.stage?.getBoundingClientRect().left ?? 0;
 		}
-		this.shell.unfoldTo(reached);
 	}
 
 	private holdPlaceUntil = 0;
@@ -1613,6 +1615,7 @@ export class CanvasCx {
 			const placement: TCore.Placement = { canvasId: scene.canvasId, partId, x, y, rotation: 0, frameId, groupId: null, label: null };
 			commands.push(...spliceCommands(scene, splice, id, placement, this.ghostDefinition(drag)));
 		}
+		this.holdPlaceForFirstPart();
 		const [isDropOk] = this.project.runAll(commands);
 		if (isDropOk) {
 			this.select([{ kind: 'placement', id }]);

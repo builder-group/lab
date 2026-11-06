@@ -43,8 +43,8 @@ export function materialChoices(document: TCore.Project, packs: TCore.Pack[], fi
  * draws with. With neither, nothing can be ranked and it's for the person to choose, as the app doesn't guess a size.
  */
 export function materialOffers(choices: TMaterialChoice[], fit: TFitInput, most = 3): TMaterialChoice[] {
-	const usable = choices.filter((choice) => choice.refused.length === 0 && choice.fit < 1e6);
-	return (fit.suggested != null ? usable : usable.filter((choice) => choice.isListed)).slice(0, most);
+	const usable = choices.filter((choice) => choice.refused.length === 0 && choice.fit < 1e8);
+	return (fit.suggested != null ? usable.filter((choice) => choice.fit < 1e6) : usable.filter((choice) => choice.isListed)).slice(0, most);
 }
 
 /** Sets one material on all of these as one Undo step */

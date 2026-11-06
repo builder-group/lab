@@ -4,7 +4,7 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 
 | Word | Meaning | Not |
 | --- | --- | --- |
-| Catalog | Everything available to add, like a store. Comes from packs. Nothing in it belongs to the project yet. | Library, store |
+| Catalog | Everything available to add, like a store. Comes from packs. Nothing in it belongs to the project yet. The add panel is where it shows. | Library, store |
 | Parts list | What this project needs, across all canvases, with status and price. Short form: Parts. | BOM, bill of materials |
 | Part | One product or material on the parts list, or one entry in the catalog. | Component, item, node |
 | Pack | A versioned bundle of catalog parts, drawings, tables and rules. | Plugin, extension |
@@ -16,7 +16,7 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 | Connection | A line between ports on a canvas. Shown by its material when known, as Cable or Hose. A multi-core cable is one connection with several conductors. | Wire, edge, link |
 | Run | The physical length a connection takes from a roll. Used in length and materials, and as `run` in code. | Segment |
 | Joint | Two ports joined with no cable, such as a fuse bolted to a battery. | Direct connection |
-| Roll | What you draw with: a length of cable or hose you pick up. The undecided roll means no material chosen yet. | Spool, marker |
+| Roll | What you draw with: a length of cable or hose you pick up. Drawing with none is undecided: no material chosen yet. | Spool, marker |
 | Check | One rule applied to the project. A problem it finds is shown as a check on the canvas. | Issue, validation, error |
 | Not verified | The check could not run because something is unknown. Never a pass. | Unknown result, skipped |
 | Not connected | A part or port nothing is on yet. A person may still be drawing it, so it's no fault and no question. | Unconnected, floating, open |
@@ -28,8 +28,9 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 
 ## The main gestures
 
-- Drag from the Catalog onto a canvas: the part joins the parts list and is placed.
-- The add button in the Catalog: the part joins the parts list and is not placed.
+- `+` or `A`, then a part: it joins the parts list and rides the pointer until a click places it.
+- The small `+` on a part in the add panel: the part joins the parts list and is not placed.
 - Drag from the Parts list onto a canvas: the part is placed.
-- Drag straight from one port to another, with nothing picked up: the fastest way and the default. Only ports that can connect stay lit. The new connection takes the kind from its ports and starts undecided, and the app suggests a material and size as soon as it has what it needs. One click accepts it.
-- Pick up a roll and roll it out from port to port: the same connection, with the material chosen first. Use it when you know what you want.
+- Drag straight from one port to another, with nothing picked up: the fastest way and the default. Only ports that can connect stay lit. The new connection takes the kind from its ports and starts undecided, and a chip beside it offers what fits best. Ignoring it is fine.
+- Let go of a connection on empty canvas: the add panel opens there, and what's picked lands connected.
+- Pick up a roll from the sidebar and roll it out from port to port: the same connection, with the material chosen first. Use it when you know what you want.

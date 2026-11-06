@@ -1,0 +1,557 @@
+import { expect, test, type Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { addPart, holdRoll, openShelf, searchToAdd } from './helpers/adding';
+import { canvasOn, canvasState, documentOf, openWith, type TSeedPlacement } from './helpers/seed';
+
+/** Adding a part and connecting it, from an empty project, through a person's gestures, with the bundled packs */
+
+const BATTERY = 'electrical-eu/victron-lifepo4-12-100-smart';
+const FUSE = 'electrical-eu/mega-fuse-150a';
+const CABLE_25 = 'electrical-eu/h07v-k-25';
+
+async function start(page: Page): Promise<void> {
+	await page.goto('/');
+	await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+}
+
+async function portOn(page: Page, partId: string, portId: string): Promise<{ x: number; y: number }> {
+	return page.evaluate(
+		({ part, port }) => {
+			const project = window.__yadori.document();
+			const placement = Object.values(project.placements).find((one) => one.partId === part);
+			const spot = project.parts[part]?.definition.ports?.find((one) => one.id === port);
+			if (placement == null || spot == null) {
+				throw new Error(`No port ${part} ${port}`);
+			}
+			const camera = window.__yadoriCanvas.$camera.value;
+			const box = (document.querySelector('[data-testid=canvas]') as HTMLElement).getBoundingClientRect();
+			return { x: box.x + camera.x + (placement.x + spot.x) * camera.zoom, y: box.y + camera.y + (placement.y + spot.y) * camera.zoom };
+		},
+		{ part: partId, port: portId }
+	);
+}
+
+const SEEDED: TSeedPlacement[] = [
+	{ id: 'bat', part: 'battery', x: 100, y: 300 },
+	{ id: 'lamp', part: 'lamp', x: 700, y: 300 },
+	{ id: 'pump', part: 'pump', x: 700, y: 600 }
+];
+
+const canUndoAll = (page: Page): Promise<number> => page.evaluate(() => Object.keys(window.__yadori.document().placements).length);
+
+test.describe('a project being started', () => {
+	test('should open with one way to start, and everything else out of the way', async ({ page }) => {
+		await start(page);
+		await expect(page.getByTestId('empty-add')).toBeVisible();
+		await expect(page.getByTestId('start-from-example')).toBeVisible();
+		await expect(page.getByTestId('add-button')).toBeVisible();
+		await expect(page.getByTestId('sidebar')).toHaveAttribute('aria-hidden', 'true');
+		await expect(page.getByTestId('ruler-top')).toHaveCount(0);
+		for (const hidden of ['checks-button', 'simulate-button', 'parts-list-tab']) {
+			const isShown = await page.getByTestId(hidden).evaluate((element) => element.checkVisibility({ opacityProperty: true }) && element.closest('[inert]') == null);
+			expect(isShown).toBe(false);
+		}
+		expect(await page.getByTestId('right-slot').evaluate((element) => element.getBoundingClientRect().width)).toBe(0);
+		await page.screenshot({ path: '.local/e2e/adding-first-open.png' });
+	});
+
+	test('should unfold as the project reaches each thing, hold its place, and stay', async ({ page }) => {
+		await start(page);
+		const before = await page.getByTestId('checks-button').boundingBox();
+
+		await addPart(page, 'lifepo4 12.8v/100ah', [320, 420]);
+		await expect(page.getByTestId('sidebar')).toHaveAttribute('aria-hidden', 'false');
+		await expect(page.getByTestId('parts-list-tab')).toBeVisible();
+		await expect(page.getByTestId('next-step')).toHaveText('Drag from a port to connect.');
+		await expect(page.getByTestId('ports')).toBeAttached();
+		const after = await page.getByTestId('checks-button').boundingBox();
+		expect(after?.x).toBe(before?.x);
+		expect(await page.getByTestId('checks-button').evaluate((element) => element.closest('[inert]') != null)).toBe(true);
+
+		await addPart(page, 'mega fuse 150', [500, 200]);
+		const from = await portOn(page, BATTERY, 'b-pos');
+		const to = await portOn(page, FUSE, 'a');
+		await canvasOn(page).drag(from, to);
+		await expect(page.getByTestId('material-chip')).toBeVisible();
+		await expect(page.getByTestId('next-step')).toHaveCount(0);
+		await expect(page.getByTestId('checks-button')).toBeVisible();
+		await expect.poll(() => page.getByTestId('checks-button').evaluate((element) => element.closest('[inert]') == null)).toBe(true);
+		// A battery and a fuse are a network with a supply
+		await expect.poll(() => page.getByTestId('simulate-button').evaluate((element) => element.closest('[inert]') == null)).toBe(true);
+
+		// What's shown stays when what brought it goes
+		await page.keyboard.press('Meta+z');
+		await page.keyboard.press('Meta+z');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => page.getByTestId('checks-button').evaluate((element) => element.closest('[inert]') == null)).toBe(true);
+	});
+
+	test('should keep the first part where it was placed as the sidebar opens', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'lifepo4 12.8v/100ah');
+		await page.keyboard.press('Enter');
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		const spot = { x: (canvas?.x ?? 0) + 600, y: (canvas?.y ?? 0) + 400 };
+		await page.mouse.move(spot.x, spot.y);
+		await page.mouse.down();
+		await page.mouse.up();
+		await page.waitForTimeout(400);
+		const placed = await page.locator('[data-placement]').first().boundingBox();
+		expect(Math.abs((placed?.x ?? 0) + (placed?.width ?? 0) / 2 - spot.x)).toBeLessThan(12);
+	});
+
+	test('should show everything at once for a project that opens with something in it', async ({ page }) => {
+		await start(page);
+		await page.evaluate((text) => {
+			window.__yadori.load(text);
+		}, readFileSync('fixtures/example-van.yadori', 'utf8'));
+		await expect(page.getByTestId('checks-button')).toBeVisible();
+		await expect.poll(() => page.getByTestId('simulate-button').evaluate((element) => element.closest('[inert]') == null)).toBe(true);
+		await expect(page.getByTestId('sidebar')).toHaveAttribute('aria-hidden', 'false');
+		await expect(page.getByTestId('next-step')).toHaveCount(0);
+	});
+
+	test('should have every action in Cmd+K from the first second', async ({ page }) => {
+		await start(page);
+		await page.keyboard.press('Meta+k');
+		await page.getByTestId('command-palette-input').fill('show every control');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => page.getByTestId('checks-button').evaluate((element) => element.closest('[inert]') == null)).toBe(true);
+		await expect(page.getByTestId('sidebar')).toHaveAttribute('aria-hidden', 'false');
+	});
+
+	test('should say how to connect once, and never again', async ({ page }) => {
+		await start(page);
+		await addPart(page, 'lifepo4 12.8v/100ah', [320, 420]);
+		await addPart(page, 'mega fuse 150', [500, 200]);
+		await canvasOn(page).drag(await portOn(page, BATTERY, 'b-pos'), await portOn(page, FUSE, 'a'));
+		await expect(page.getByTestId('next-step')).toHaveCount(0);
+		await page.reload();
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+		await addPart(page, 'lifepo4 12.8v/100ah', [320, 420]);
+		await expect(page.getByTestId('next-step')).toHaveCount(0);
+	});
+});
+
+test.describe('the add panel', () => {
+	test('should open from the rail, the middle of an empty canvas and the key, with search focused and shelves of real drawings', async ({ page }) => {
+		await start(page);
+		await page.getByTestId('empty-add').click();
+		await expect(page.getByTestId('add-search')).toBeFocused();
+		await expect(page.getByTestId('add-shelf').first()).toContainText('Cables and hoses');
+		expect(await page.getByTestId('add-shelf').nth(3).locator('img').count()).toBe(1);
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		await page.getByTestId('add-button').click();
+		await expect(page.getByTestId('add-search')).toBeFocused();
+		await page.getByTestId('add-button').click();
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		await page.keyboard.press('a');
+		await expect(page.getByTestId('add-search')).toBeFocused();
+	});
+
+	test('should take a name typed straight after the key', async ({ page }) => {
+		await start(page);
+		await page.keyboard.press('a');
+		await page.keyboard.type('battery switch');
+		await expect(page.getByTestId('add-search')).toHaveValue('battery switch');
+	});
+
+	test('should put the part on the pointer at true size until a click, and Esc cancels', async ({ page }) => {
+		await start(page);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.setCamera({ x: 80, y: 80, zoom: 0.5 });
+		});
+		await searchToAdd(page, 'lifepo4 12.8v/100ah');
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		await page.mouse.move((canvas?.x ?? 0) + 400, (canvas?.y ?? 0) + 300);
+		const ghost = page.getByTestId('drop-ghost');
+		await expect(ghost).toBeVisible();
+		// 321 mm is 160 pixels at this zoom, and its size chip says so
+		await expect(ghost).toContainText('321 × 197 mm');
+		await page.keyboard.press('Escape');
+		await expect(ghost).toHaveCount(0);
+		expect(await canUndoAll(page)).toBe(0);
+
+		await page.keyboard.press('a');
+		await expect(page.getByTestId('add-search')).toHaveValue('lifepo4 12.8v/100ah');
+		await page.keyboard.press('Enter');
+		await page.mouse.move((canvas?.x ?? 0) + 300, (canvas?.y ?? 0) + 300);
+		await page.mouse.down();
+		await page.mouse.up();
+		expect(await canUndoAll(page)).toBe(1);
+		await page.keyboard.press('Meta+z');
+		expect(await canUndoAll(page)).toBe(0);
+	});
+
+	test('should go on to the next part with Shift held, and stay closed without', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'mega fuse 150');
+		await page.keyboard.press('Enter');
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		await page.keyboard.down('Shift');
+		await page.mouse.move((canvas?.x ?? 0) + 500, (canvas?.y ?? 0) + 300);
+		await page.mouse.down();
+		await page.mouse.up();
+		await page.keyboard.up('Shift');
+		await expect(page.getByTestId('add-search')).toBeFocused();
+		await page.keyboard.press('Enter');
+		await page.mouse.move((canvas?.x ?? 0) + 500, (canvas?.y ?? 0) + 200);
+		await page.mouse.down();
+		await page.mouse.up();
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		expect(await canUndoAll(page)).toBe(2);
+	});
+
+	test('should place by drag, and show the panel again if it is let go of off the canvas', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'mega fuse 150');
+		const tile = await page.getByTestId('add-result').first().boundingBox();
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		await page.mouse.move((tile?.x ?? 0) + 60, (tile?.y ?? 0) + 40);
+		await page.mouse.down();
+		await page.mouse.move((canvas?.x ?? 0) + 700, (canvas?.y ?? 0) + 300, { steps: 6 });
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		await expect(page.getByTestId('drop-ghost')).toBeVisible();
+		await page.mouse.up();
+		expect(await canUndoAll(page)).toBe(1);
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+	});
+
+	test('should browse by shelf and family, go back with Backspace, and remember where it was', async ({ page }) => {
+		await start(page);
+		await page.keyboard.press('a');
+		await openShelf(page, /^Fuse\s*\d/);
+		await expect(page.getByTestId('add-search')).toBeFocused();
+		await page.getByTestId('add-family').filter({ hasText: /^MEGA fuse 32 V/ }).click();
+		await expect(page.getByTestId('add-result').filter({ hasText: '150 A' })).toBeVisible();
+		await page.keyboard.press('Backspace');
+		await expect(page.getByTestId('add-family').first()).toBeVisible();
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('a');
+		await expect(page.getByTestId('add-family').first()).toBeVisible();
+		await expect(page.getByTestId('add-back')).toBeVisible();
+	});
+
+	test('should walk results with the arrows, and offer what was recent', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'ATO');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press('ArrowRight');
+		const active = await page.locator('[data-testid=add-result][data-active=true]').getAttribute('data-part-id');
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('Enter');
+		expect(Object.keys((await documentOf(page)).parts)).toEqual([active]);
+		await page.getByTestId('add-button').click();
+		await page.getByTestId('add-search').fill('');
+		await expect(page.locator('[data-testid=add-panel]')).toContainText('Recent');
+	});
+
+	test('should add to the parts list only with the small action, and ask for one more the second time', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'smartshunt');
+		const tile = page.getByTestId('add-result').first();
+		await tile.hover();
+		await tile.getByTestId('add-to-list').click();
+		const id = (await tile.getAttribute('data-part-id')) as string;
+		expect(await page.evaluate((part) => window.__yadori.document().parts[part]?.extraQuantity, id)).toBe(1);
+		expect(Object.keys((await documentOf(page)).placements)).toHaveLength(0);
+		await page.keyboard.press('Control+Enter');
+		expect(await page.evaluate((part) => window.__yadori.document().parts[part]?.extraQuantity, id)).toBe(2);
+	});
+
+	test('should say how to ask an agent when nothing matches, or add a plain box', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'Whale Gulper 220');
+		await expect(page.getByTestId('catalog-empty')).toContainText('Not in the Catalog yet');
+		await page.getByTestId('catalog-add-by-hand').click();
+		expect(await page.evaluate(() => window.__yadori.document().parts['whale-gulper-220']?.definition.name)).toBe('Whale Gulper 220');
+	});
+
+	test('should land a part where a right click was', async ({ page }) => {
+		await start(page);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.shell.unfoldAll();
+		});
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		const at = { x: (canvas?.x ?? 0) + 500, y: (canvas?.y ?? 0) + 300 };
+		await page.mouse.click(at.x, at.y, { button: 'right' });
+		await page.getByTestId('context-menu').getByRole('menuitem', { name: 'Add part…' }).click();
+		await page.getByTestId('add-search').fill('mega fuse 150');
+		await page.keyboard.press('Enter');
+		const placed = await page.locator('[data-placement]').first().boundingBox();
+		expect(Math.abs((placed?.x ?? 0) + (placed?.width ?? 0) / 2 - at.x)).toBeLessThan(12);
+		await expect(page.getByTestId('drop-ghost')).toHaveCount(0);
+	});
+
+	test('should splice a part into a wire it lands on', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(700, 330));
+		await page.keyboard.press('Escape');
+		const [runId] = Object.keys((await documentOf(page)).runs);
+		const middle = await page.evaluate((id) => {
+			const run = window.__yadoriCanvas.scene?.runById.get(id as string);
+			const a = run?.drawn[1] ?? { x: 0, y: 0 };
+			const b = run?.drawn[2] ?? a;
+			return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+		}, runId);
+		await searchToAdd(page, 'mega fuse 150');
+		await page.keyboard.press('Enter');
+		const spot = await canvas.screen(middle.x, middle.y);
+		await page.mouse.move(spot.x, spot.y, { steps: 4 });
+		await page.mouse.down();
+		await page.mouse.up();
+		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(2);
+		await page.keyboard.press('Meta+z');
+		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(1);
+	});
+
+	test('should add from the parts list onto the list, as it has no canvas to place on', async ({ page }) => {
+		await openWith(page, SEEDED);
+		await page.getByTestId('parts-list-tab').click();
+		await page.getByRole('button', { name: 'Add a part' }).first().click();
+		await page.getByTestId('add-search').fill('smartshunt');
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		expect(await page.evaluate(() => Object.keys(window.__yadori.document().parts).some((id) => id.includes('smartshunt')))).toBe(true);
+	});
+});
+
+test.describe('a wire let go on empty canvas', () => {
+	test('should ask what it goes to, list what connects first, and land it connected as one Undo step', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		const port = await canvas.screen(350, 300);
+		await canvas.drag(port, { x: port.x + 300, y: port.y - 120 });
+		await expect(page.getByTestId('add-panel')).toBeVisible();
+		await expect(page.getByTestId('add-search')).toBeFocused();
+		await expect(page.getByTestId('connect-line')).toBeVisible();
+		await expect(page.getByTestId('add-wire-note')).toContainText('DC power');
+
+		// A water part isn't a choice, and asked for by name it says why
+		await page.getByTestId('add-search').fill('inline water filter');
+		await expect(page.getByTestId('add-result')).toHaveCount(0);
+		await expect(page.getByTestId('add-refused')).toContainText("Doesn't connect to DC power");
+
+		await page.getByTestId('add-search').fill('mega fuse 150');
+		await page.keyboard.press('Enter');
+		const placed = await documentOf(page);
+		const [run] = Object.values(placed.runs);
+		expect(run?.materialId).toBeNull();
+		expect(run?.conductors[0]?.a.placementId).toBe('bat');
+		expect(run?.conductors[0]?.b.portId).toBeDefined();
+		await expect(page.getByTestId('material-chip')).toBeVisible();
+
+		await page.keyboard.press('Meta+z');
+		const undone = await documentOf(page);
+		expect(Object.keys(undone.runs)).toHaveLength(0);
+		expect(Object.keys(undone.placements)).toHaveLength(3);
+	});
+
+	test('should let the line go with Esc, or a press elsewhere, and leave nothing behind', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		const port = await canvas.screen(350, 300);
+		await canvas.drag(port, { x: port.x + 300, y: port.y - 120 });
+		await page.keyboard.press('Escape');
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		await expect(page.getByTestId('connect-line')).toHaveCount(0);
+		await canvas.drag(port, { x: port.x + 300, y: port.y - 120 });
+		await expect(page.getByTestId('add-panel')).toBeVisible();
+		await page.mouse.click(port.x - 200, port.y + 330);
+		await expect(page.getByTestId('add-panel')).toHaveCount(0);
+		await expect(page.getByTestId('connect-line')).toHaveCount(0);
+		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(0);
+	});
+});
+
+test.describe('material on the connection', () => {
+	async function wired(page: Page): Promise<string> {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(700, 330));
+		const [id] = Object.keys((await documentOf(page)).runs);
+		return id as string;
+	}
+
+	test('should stand a chip beside a new wire, with its length, that blocks nothing and picks nothing', async ({ page }) => {
+		const id = await wired(page);
+		const chip = page.getByTestId('material-chip');
+		await expect(chip).toBeVisible();
+		await expect(chip.getByTestId('material-chip-length')).toContainText('m');
+		expect((await documentOf(page)).runs[id]?.materialId).toBeNull();
+
+		// The next thing happens as if it weren't there
+		const canvas = canvasOn(page);
+		await canvas.drag(await canvas.screen(150, 300), await canvas.screen(820, 330));
+		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(2);
+		expect((await documentOf(page)).runs[id]?.materialId).toBeNull();
+		await page.keyboard.press('Escape');
+		await expect(chip).toHaveCount(0);
+	});
+
+	test('should offer what is on the list to one press, and what is refused never', async ({ page }) => {
+		const id = await wired(page);
+		const chip = page.getByTestId('material-chip');
+		await expect(chip.getByTestId('material-offer').filter({ hasText: 'Hose' })).toHaveCount(0);
+		await chip.getByTestId('material-offer').first().click();
+		await expect.poll(async () => (await documentOf(page)).runs[id]?.materialId).toBe('test/cable');
+		await expect(chip).toHaveCount(0);
+		await page.keyboard.press('Meta+z');
+		await expect.poll(async () => (await documentOf(page)).runs[id]?.materialId).toBeNull();
+	});
+
+	test('should open the chooser with M, and from the chip, with the same guard', async ({ page }) => {
+		const id = await wired(page);
+		await page.keyboard.press('m');
+		const menu = page.getByTestId('material-menu');
+		await expect(menu).toBeVisible();
+		await expect(menu).toContainText("don't carry");
+		await page.keyboard.press('Escape');
+		await page.getByTestId('material-more').click();
+		await expect(menu).toBeVisible();
+		await menu.getByRole('option').first().click();
+		expect((await documentOf(page)).runs[id]?.materialId).not.toBeNull();
+	});
+
+	test('should set one material on many wires as one Undo step', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(700, 330));
+		await canvas.drag(await canvas.screen(150, 300), await canvas.screen(820, 330));
+		const ids = Object.keys((await documentOf(page)).runs);
+		await page.evaluate((runs) => {
+			window.__yadoriCanvas.select(runs.map((id) => ({ kind: 'run' as const, id })));
+		}, ids);
+		await page.getByTestId('material-button').click();
+		await page.getByTestId('material-menu').getByRole('option', { name: 'Cable 6 mm²' }).click();
+		const set = await documentOf(page);
+		expect(ids.map((id) => set.runs[id]?.materialId)).toEqual(['test/cable', 'test/cable']);
+		await page.keyboard.press('Meta+z');
+		const undone = await documentOf(page);
+		expect(ids.map((id) => undone.runs[id]?.materialId)).toEqual([null, null]);
+	});
+
+	test('should draw undecided as a thin solid line, with no size, and count it in the parts list and the checks', async ({ page }) => {
+		const id = await wired(page);
+		await page.keyboard.press('Escape');
+		const line = page.locator(`[data-run="${id}"] .canvas-run`);
+		expect(await line.evaluate((element) => getComputedStyle(element).strokeDasharray)).toBe('none');
+		await page.keyboard.press('c');
+		await expect(page.getByTestId('checks-undecided')).toContainText('1 connection has no material yet');
+		await expect(page.getByTestId('checks-undecided')).toContainText('m');
+		await page.getByTestId('parts-list-tab').click();
+		await expect(page.getByText('connection has no material', { exact: false }).first()).toBeVisible();
+	});
+});
+
+test.describe('cables and hoses', () => {
+	test('should hold one with a press, draw with it, and let go with Esc', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		await expect(page.getByTestId('cables-and-hoses')).toBeVisible();
+		await holdRoll(page, 'test/cable');
+		expect((await canvasState(page)).held).toBe('test/cable');
+		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(700, 330));
+		await canvas.drag(await canvas.screen(150, 300), await canvas.screen(820, 330));
+		const materials = Object.values((await documentOf(page)).runs).map((run) => run.materialId);
+		expect(materials).toEqual(['test/cable', 'test/cable']);
+		await page.keyboard.press('Escape');
+		expect((await canvasState(page)).held).toBeUndefined();
+	});
+
+	test('should refuse a port a held hose cannot carry, with the reason', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		await holdRoll(page, 'test/hose');
+		const port = await canvas.screen(350, 300);
+		await page.mouse.move(port.x, port.y);
+		await expect(page.getByTestId('refusal')).toContainText("Hose 12 mm doesn't carry DC power.");
+	});
+
+	test('should carry the spool and live length while drawing, and fold', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		const canvas = canvasOn(page);
+		const port = await canvas.screen(350, 300);
+		await page.mouse.move(port.x, port.y);
+		await page.mouse.down();
+		await page.mouse.move(port.x + 180, port.y - 40, { steps: 6 });
+		await expect(page.getByTestId('length-chip')).toContainText('m');
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+		await page.getByTestId('cables-toggle').click();
+		await expect(page.locator('[data-testid=roll][data-material="test/cable"]')).toHaveCount(0);
+		await page.getByTestId('cables-toggle').click();
+		await expect(page.locator('[data-testid=roll][data-material="test/cable"]')).toBeVisible();
+	});
+
+	test('should bring a cable picked in the add panel to hand, and R brings back the last', async ({ page }) => {
+		await start(page);
+		await searchToAdd(page, 'H07V-K 25');
+		await page.keyboard.press('Enter');
+		expect((await canvasState(page)).held).toBe(CABLE_25);
+		expect(Object.keys((await documentOf(page)).parts)).toContain(CABLE_25);
+		await page.keyboard.press('Escape');
+		expect((await canvasState(page)).held).toBeUndefined();
+		await page.keyboard.press('r');
+		await expect.poll(async () => (await canvasState(page)).held).toBe(CABLE_25);
+	});
+
+	test('should go to the shelf of what is drawn with when R has nothing to hold', async ({ page }) => {
+		await start(page);
+		await page.keyboard.press('r');
+		await expect(page.getByTestId('add-panel')).toBeVisible();
+		await expect(page.getByTestId('add-result').first()).toContainText(/AWG|mm²|hose/i);
+	});
+});
+
+test.describe('by keyboard alone', () => {
+	test('should add, place, connect and choose a material without the pointer', async ({ page }) => {
+		await start(page);
+		await page.keyboard.press('a');
+		await page.keyboard.type('lifepo4 12.8v/100ah');
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('drop-ghost')).toBeVisible();
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('a');
+		await page.keyboard.type('mega fuse 150');
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('Shift+ArrowRight');
+		await page.keyboard.press('Enter');
+		expect(Object.keys((await documentOf(page)).placements)).toHaveLength(2);
+
+		await page.keyboard.press('Meta+k');
+		await page.getByTestId('command-palette-input').fill('connect victron');
+		await expect(page.getByTestId('command-palette-item').filter({ hasText: /^Connect/ }).first()).toBeVisible();
+		await page.keyboard.press('Enter');
+		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(1);
+
+		await page.keyboard.press('m');
+		await expect(page.getByTestId('material-menu')).toBeVisible();
+		await page.keyboard.type('H07V-K 25');
+		await page.keyboard.press('Enter');
+		expect(Object.values((await documentOf(page)).runs)[0]?.materialId).toBe(CABLE_25);
+	});
+});
+
+test.describe('walking from what is selected', () => {
+	test('should connect from Cmd+K with one part selected', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		await page.evaluate(() => {
+			window.__yadoriCanvas.select([{ kind: 'placement', id: 'bat' }]);
+		});
+		await page.keyboard.press('Meta+k');
+		await page.getByTestId('command-palette-input').fill('connect positive lamp plus');
+		await page.keyboard.press('Enter');
+		const [run] = Object.values((await documentOf(page)).runs);
+		expect(run?.conductors[0]).toEqual({ a: { placementId: 'bat', portId: 'positive' }, b: { placementId: 'lamp', portId: 'plus' } });
+		await page.keyboard.press('m');
+		await expect(page.getByTestId('material-menu')).toBeVisible();
+		await page.keyboard.press('Enter');
+		expect(Object.values((await documentOf(page)).runs)[0]?.materialId).not.toBeNull();
+	});
+});

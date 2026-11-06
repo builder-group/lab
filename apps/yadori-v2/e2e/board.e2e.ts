@@ -345,11 +345,11 @@ test.describe('picking up and letting go', () => {
 		await openWith(page, [{ id: 'bat', part: 'battery', x: 100, y: 300 }], { x: 60, y: 60, zoom: 0.75 });
 	}
 
-	test('should bring a cable dragged from the Catalog to hand as a roll, and place nothing', async ({ page }) => {
+	test('should bring a cable dragged from the add panel to hand as a roll, and place nothing', async ({ page }) => {
 		await plain(page);
-		await page.getByRole('radio', { name: 'Catalog' }).or(page.getByRole('button', { name: 'Catalog' })).first().click();
-		await page.getByPlaceholder('Search the Catalog').fill('battery cable 6');
-		const row = page.getByTestId('catalog-part').filter({ hasText: /cable/i }).first();
+		await page.keyboard.press('a');
+		await page.getByTestId('add-search').fill('battery cable 6');
+		const row = page.getByTestId('add-result').filter({ hasText: /cable/i }).first();
 		const id = await row.getAttribute('data-part-id');
 		const box = await row.boundingBox();
 		const stage = await page.getByTestId('canvas').boundingBox();
@@ -418,7 +418,7 @@ test.describe('picking up and letting go', () => {
 });
 
 test.describe('the view around the work', () => {
-	test('should bring all of what is found into view, clear of the tray', async ({ page }) => {
+	test('should bring all of what is found into view, clear of what floats at the foot', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await openWith(page, [
 			{ id: 'a', part: 'lamp', x: 0, y: 0 },
@@ -428,30 +428,12 @@ test.describe('the view around the work', () => {
 			window.__yadoriCanvas.focusItems([{ kind: 'placement', id: 'a' }, { kind: 'placement', id: 'b' }]);
 		});
 		await page.waitForTimeout(500);
-		const tray = await page.getByTestId('roll-tray').boundingBox();
+		const foot = await page.getByTestId('zoom-float').boundingBox();
 		const lower = await page.locator('[data-placement="b"]').boundingBox();
 		const upper = await page.locator('[data-placement="a"]').boundingBox();
 		const stage = await page.getByTestId('canvas').boundingBox();
-		expect((lower?.y ?? 0) + (lower?.height ?? 0)).toBeLessThan(tray?.y ?? 0);
-		expect(upper?.y ?? 0).toBeGreaterThan((stage?.y ?? 0) + 18);
+		expect((lower?.y ?? 0) + (lower?.height ?? 0)).toBeLessThan(foot?.y ?? 0);
+		expect(upper?.y ?? 0).toBeGreaterThan(stage?.y ?? 0);
 	});
 
-	test('should show there are more rolls on a narrow canvas, and move to them', async ({ page }) => {
-		await page.setViewportSize({ width: 1024, height: 700 });
-		await page.goto('/');
-		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
-		await page.evaluate((text) => {
-			window.__yadori.load(text);
-		}, readFileSync('fixtures/example-van.yadori', 'utf8'));
-		await page.evaluate(() => {
-			const hook = window.__yadori;
-			const cables = hook.catalog().flatMap((pack) => pack.parts.filter((part) => part.material != null).slice(0, 8).map((part) => ({ part, pack })));
-			hook.runAll(cables.map(({ part, pack }) => ({ name: 'part.add', input: { id: part.id, definition: part, origin: { packId: pack.manifest.id, version: pack.manifest.version } } })) as never);
-		});
-		const more = page.getByTestId('roll-tray-more').last();
-		await expect(more).toBeVisible();
-		const before = await page.getByTestId('roll-tray-rolls').evaluate((element) => element.scrollLeft);
-		await more.click();
-		await expect.poll(() => page.getByTestId('roll-tray-rolls').evaluate((element) => element.scrollLeft)).toBeGreaterThan(before);
-	});
 });

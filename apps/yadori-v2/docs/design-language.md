@@ -60,7 +60,7 @@ Several things selected are one thing with a hairline for each of them: a one pi
 
 ### Themes
 
-Three themes, each in light and dark, set on the root as `data-theme` and `data-scheme`. Native Mac is the default. A development-only switch at the foot of the sidebar, marked `Dev`, offers them for the owner to judge, and a release build shows none of it.
+Three themes, each in light and dark, set on the root as `data-theme` and `data-scheme`. Native Mac is the default. A development-only switch at the foot of the sidebar, marked `Dev`, offers them for the owner to judge, and a release build shows none of it. The same switch holds [how parts are added](#adding-parts-a-trial), which is also in Cmd+K in development and in the address as `?adding=tray`.
 
 | Theme | Character | Accent | Selection, light / dark |
 | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ A pack gives each kind `{ id, name, hue | neutral, pattern, icon }`. The app der
 
 The base pack's hues: positive 28, AC 55, gas 85, diesel 125, air 190, fresh water 235, data 300. A kind the app has never seen behaves the same. A domain with no analysis module draws and counts normally, and its checks answer "not verified".
 
-Lines grow to the material's real outer diameter close up, and otherwise keep a width on screen that lets them be followed: 2 px at 60 % zoom and closer, 2.5 px down to 35 %, 2.75 px further out, and a hollow line 3.5, 4.25 and 4.5 px. An undecided connection is a round-dotted line in its kind's colour from 60 % zoom. Further out dots fall apart into specks, so it's a 7 by 3 px dash, slightly lighter, which reads as one line and still isn't solid.
+Lines grow to the material's real outer diameter close up, and otherwise keep a width on screen that lets them be followed: 2 px at 60 % zoom and closer, 2.5 px down to 35 %, 2.75 px further out, and a hollow line 3.5, 4.25 and 4.5 px. An undecided connection is a thin plain line in its kind's colour, 1.25 px at every zoom, with no size on it. What says it isn't finished is that it has no gauge printed on it where others do, that it's the thinnest line on the board, and that the parts list and the checks both say how many metres are undecided.
 
 **How far out.** A drawing changes its marks with distance, not just its scale. Far out, below 35 %, it's read like a map: heavier lines, dashed boxes at 40 % strength with a finer dash, joints small. From 35 % to 60 % is where work happens, with dashed boxes at 60 %. Nothing about the drawing's meaning changes: a dashed box and an undecided line are still not solid.
 
@@ -118,7 +118,7 @@ Numbers and units are always the system mono, right aligned in columns. Sentence
 
 ### Layout
 
-The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with Parts and Catalog, 224 wide, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited. Rulers are 18 px.
+The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with what's in the project, 224 wide, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited. Rulers are 18 px.
 
 **One steady right column.** Beside a canvas the right column is always there, at one width, 296 by default and resized by its edge: what's selected, Checks, Guide, Simulate, Agent. With nothing selected it shows the project in brief. While Checks, Guide, Simulate or Agent holds it, what's selected stands at its foot as one quiet line with its name, with the mark of its worst problem if it has one, and a press opens its whole detail there, up to half the column, leaving the list above in place. It stays open or closed as a person leaves it. A floating panel would keep the canvas wide, but it would have to cover what's selected or pan the view on each click. So selecting something, opening Checks or the Guide never moves the tray or the view. Only the person's own Cmd+\\, sidebar toggle or drag of an edge changes the canvas's size, and then the view moves just far enough to keep what's selected in view. Beside the parts list the column opens only when asked for, so the table has the room.
 
@@ -142,12 +142,13 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 ## Components
 
 - **Canvas switch.** Tabs in the title bar: `Parts list`, then one tab per canvas. No menu and no sidebar. A `+` appears only once more than one canvas kind exists. Cmd+1 is the Parts list, Cmd+2 onward are canvases.
-- **Tool rail.** Select, Hand, Frame, Note. A selected tool is a raised control.
+- **Tool rail.** `+`, then a hairline, then Select, Hand, Frame, Note. A selected tool is a raised control.
+- **Add panel.** The one way to add, 340 wide, floating beside the rail with search focused. See [Adding a part](#adding-a-part).
 - **Material picker.** Search has focus on opening, Enter takes the best match, Down then Enter does too, and the list comes best fit first: the smallest that meets the suggestion, then larger, then what can only carry it. What doesn't carry what's at the connection's ends isn't a choice: one line says so, and a search for it by name lists it under `Doesn't carry DC power`. The same guard is in the command, so an agent gets the same answer.
-- **Roll tray.** Floats at the bottom of the canvas with the undecided roll, then the project's rolls, then `+` to the Catalog. Rolls are physical things sitting directly above the work. It shares one row with the zoom float and the help button: in the middle while there's room, and otherwise it stops short of them and its rolls scroll, by wheel or by a small arrow, fading out at the edge where there's more. The `+` stays in view.
+- **Cables and hoses.** The top section of the sidebar, which folds. Each row is a 20 px spool, its short name and its metres left. Press one to hold it, the cursor carries it and every connection takes it, Esc or a second press lets go. Dragging one to the canvas also comes to hand. `Add a cable or hose` opens the add panel on that shelf.
 - **Roll.** A 32 px flanged spool. The wound part thins as it empties, in the material's colour, and a mark on the hub turns as it unspools. Under it, what it is in a few characters, its name from the first word starting with a digit, such as `2/0 AWG`, then the metres left. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
 - **What a roll has left.** One number everywhere, from the roll plan: the most left on any roll the plan holds, on the size of roll that's on. With nothing drawn it's the shortest size sold, since that's where the plan starts. While drawing, it's what the plan will say once the connection is added: a roll grows to a longer size before another is opened. The tray, the panel and the card when a new roll opens all read it, marked `~` while lengths come from the drawing.
-- **Left panel.** A segmented control, Parts and Catalog. Parts is grouped as Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
+- **Left panel.** Cables and hoses, then Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
 - **Check pin.** A quiet mark on the thing it concerns, on connections as well as parts, with the severity's shape, sitting just outside a part's corner or on a stretch of a connection that no part covers, never on a drawing or a name. Marks are placed last and keep off text, so a check appearing never moves a name. It grows with attention: 5 px below 20 % zoom, 6 px below 40 %, 8 px below 70 %, then 9 px. A mark on something that only follows from a fault elsewhere keeps its shape and colour at 40 % strength, so the fault's own mark is the one that stands out. Its words appear on hover, and on selection for a problem found, up to three things at once. A finding says itself once, however many places it covers: on the first of them in view, with how many places, while the others stay marks with a thin accent ring. Two different findings don't say themselves on top of each other. What couldn't run is the panel's to say on selection. Words that would run past the canvas's edge read to the left of the mark. Marks closer than 22 px on screen collapse into one, with a count from 40 % zoom, and a press zooms in on them. A problem found always marks its thing. Not verified is a question and not a problem, so its ring shows only while the checks list is open or on the thing under the pointer or selected. Pins hide while dragging and simulating.
 - **Tooltip and hint.** Ink pills. One hint at a time, only during a gesture. Words floating over the work fade out of the way as the pointer comes within 64 px, as what's under them is what it's about to touch, and come back when it leaves. A tip moves just far enough to stay whole inside the canvas.
 - **Frame.** A tinted section with a hairline and rounded corners, with its name in a solid title tag inside its top-left corner. The tint builds up where frames nest, so a section inside a section reads at any zoom. The tag lies over any line that passes, and looks along the frame's top for a spot clear of notes and parts, or stands just above the frame if there's none. A real-size frame shows `1:1` after its name. Groups have no visible box until selected.
@@ -200,9 +201,9 @@ The project's overview, a table in the spirit of Notion and Linear. Rows are qui
 - **Budget:** a calm strip above the table: the known total large, bought so far, and how many lines have no price. It never says a total is final while a line has no price.
 - **Group, filter, sort:** three plain words above the header. Grouping can be by category, status or canvas, each with a subtotal in its group row.
 - **Roll plan:** one section under the list. Each material shows one bar per roll, with each run as a segment. Reading it answers how many rolls to buy and why.
-- **Fast entry:** the last row of each group is `Type a part name to add`. Enter adds the line, with the group's status and category. `Add from Catalog` sits at the right of the toolbar.
+- **Fast entry:** the last row of each group is `Type a part name to add`. Enter adds the line, with the group's status and category. `Add a part` sits at the right of the toolbar.
 - **Peek panel:** Enter or a click opens it beside the table at 440 px, and the table stays usable. Drawing and reference photo, status, quantity and price, datasheet and shop, facts with sources, price history only when history exists, and where it is used.
-- **Empty:** "Nothing on the list yet." with the name field already focused, Add from Catalog, and a pointer to the canvas.
+- **Empty:** "Nothing on the list yet." with the name field already focused, `Add a part`, and a pointer to the canvas.
 - **Group and Filter by keyboard:** Option+G opens Group, `/` opens Filter, and both are in Cmd+K.
 - **Keyboard:** the grid holds focus and the cursor is state, so nothing waits on focus moving between cells. Arrows move, Tab goes to the next value and wraps to the next row. On a number, typing replaces the value under the cursor. A name is never replaced by a stray key: letters jump to the part that starts with them, also from the total, a digit goes to the quantity, and F2 or a double click renames. Enter keeps the value and goes down, as in a spreadsheet, and Esc cancels. Outside an edit, Enter opens the peek, which then follows the cursor, and Esc steps back through selection, peek and cursor. On the status cell, 1, 2, 3 or the first letter set it and Space opens the menu. Option+1, 2, 3 set the status from any cell, for the whole selection as one Undo step. Shift+arrows and Cmd+click select, Backspace removes what isn't placed, `/` filters and `+` goes to the name field. The ring around a cell shows only for someone using the keyboard.
 - **What was paid:** the total is quantity times price until a line is bought. Then the total cell takes what was paid in all, and until it does the total stays dotted and the budget counts it as not entered.
@@ -280,7 +281,9 @@ Yadori's own keys:
 
 | Keys | Action |
 | --- | --- |
+| A | Add a part |
 | R | Pick up the last roll |
+| M | Choose a material for what's selected |
 | C | Checks list, open and close |
 | S | Simulate, start and stop |
 | ? | Shortcuts and the Guide |
@@ -291,9 +294,9 @@ Yadori's own keys:
 
 One rule everywhere: Esc closes or cancels the topmost thing, one press at a time, and leaves focus on the work, so every shortcut works next.
 
-1. In a field: a popover's search closes with its popover. A note keeps what's written, and so does a label. A table cell and a frame's name go back to what they were. A search clears. Either way focus leaves the field.
+1. In a field: a popover's search closes with its popover, and so does the add panel's, which lets go of a connection waiting on it. A note keeps what's written, and so does a label. A table cell and a frame's name go back to what they were. A search clears. Either way focus leaves the field.
 2. A menu, a popover or the search-everything field closes.
-3. A gesture in progress cancels.
+3. A gesture in progress cancels, and so does a part on the pointer.
 4. The shortcuts list closes. A press anywhere else closes it too.
 5. A roll in hand goes down, and a tool goes back to Select.
 6. The right column's panel closes: the Guide back to the check it came from, or to what it covered; Checks over a simulation back to its switches; Simulate stops.
@@ -324,11 +327,13 @@ There are two ways to draw, and neither needs a size first.
 
 A connection ending on a part doesn't take a press from that part's body either. One passing over a part still takes a direct press on its line.
 
-**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port, or anywhere over a part to take its nearest lit port. A part whose rings don't fit shows them as the pointer comes within 56 px. The connection starts undecided and stays selected, and a suggestion chip appears on it as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
+**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port, or anywhere over a part to take its nearest lit port. A part whose rings don't fit shows them as the pointer comes within 56 px. The connection starts undecided and stays selected, with the [material chip](#material-on-the-connection) beside where it landed. Release on empty canvas opens the add panel there, listing what connects to that port, and picking a part places it with the port that fits at that point, connected, as one Undo step. Esc lets the line go. While drawing, a small undecided spool and the live length ride beside the pointer, and the spool turns as the line pays out.
 
 **What can't connect says why.** Over a port or a part it can't take, the cross grows and one ink line appears where the pointer is, in the pack's own words: `Water doesn't connect to DC power.` or `Hose 12 mm doesn't carry DC power.` The length chip gives way to it. Letting go there leaves the reason for 3 seconds while the line fades, so a connection never just vanishes. A roll in hand says the same over a port it can't carry, before and on a press.
 
-**Roll it out.** Pick up a roll with a click or R. The roll rides just below the pointer, so the port stays in view, and ports light as above. Press on a port and drag. As you drag:
+**Material on the connection.** With one undecided connection selected, a small chip stands beside it, at the point it was let go of if it's just been drawn: its length, then up to three materials to take in one press, then `More`, or `Choose` when there's nothing to offer. It offers what meets the suggestion, smallest first, and with no suggestion what this project already draws with. With neither it offers nothing, as the app never guesses a size. The chooser behind `More` is the same one the panel has, with the same guard. The chip blocks nothing: a port under it still takes a press, and anything else carries on and leaves the connection undecided. `M` opens the chooser for what's selected. Several connections selected have one Material row in the panel, and the choice goes on all of them as one Undo step.
+
+**Roll it out.** Pick up a roll with a press in the sidebar or R. R takes the last roll, the first on the list if there's been none, and with none on the list opens the add panel on what's drawn with. The roll rides just below the pointer, so the port stays in view, and ports light as above. Press on a port and drag. As you drag:
 
 - the roll spins and unspools, one turn for every 200 mm of drawn length,
 - the line grows from the roll in the material's real width,
@@ -339,11 +344,19 @@ On reaching a port the line snaps within 12 px and settles with a small overshoo
 
 Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches. A new route goes around the parts, their names and the notes when its plain shape would cross one, with few bends, and keeps 14 mm clear. It leaves its own part directly, and doesn't go around that part's own name. A port covered by another part can't be reached without crossing it, so the route crosses as little of it as it can. It doesn't shift by itself afterwards, so the person's bends are always kept. Reroute asks for a fresh one.
 
-### Dropping parts
+### Adding a part
 
-- From the Catalog onto a canvas: the part joins the parts list and is placed. The ghost is at true size, with its ports visible and a size chip.
-- A cable or hose dragged onto a canvas, from the Catalog or the Parts panel, comes to hand as a roll, ready to draw with. It joins the parts list if it's new.
-- The `+` in the Catalog: the part joins the parts list and is not placed.
+`+` at the top of the rail, or `A`, opens the add panel. Search has focus and everything can be reached from there: arrows walk the results, Enter takes one, Backspace in an empty field goes back up, Esc closes. It opens on what's recent, then shelves with a real drawing on each, first what's drawn with and then the categories, one shelf however many packs bring it. Fuses and the like fold by family, so a tile unfolds into its ratings. A search finds everyday words too and ranks what a thing is first. Parts are tiles with their drawing at about 138 by 64, so a person who knows the product can name it, with their name and key measure beneath.
+
+- A press or Enter on a part: the panel closes and the part rides the pointer at true size, with its ports and a size chip, until a click places it. Esc cancels. Enter takes it to somewhere free in view, where the arrows walk it and Enter places it.
+- Holding Shift on the click or the Enter goes straight on to the next part. On its own the panel stays closed, as the next thing is usually to connect, and reopening finds the search selected and the list where it was.
+- Dragging a tile out does the same in one go.
+- A cable or hose comes to hand, and joins the parts list if it's new.
+- The small `+` on a tile, or Cmd+Enter: the part joins the parts list and is not placed.
+- Right click on the canvas: `Add part…` opens it there, and the part lands where the click was.
+- Over the parts list, `Add a part` opens it beside the button, and what's picked joins the list.
+- Cmd+K stays a launcher. A part found there starts this same flow.
+
 - From the Parts panel or the table onto a canvas: the part is placed. From the table, hold over a canvas tab for 450 ms and it opens with the part still in hand.
 - Onto an existing connection: if the part has a compatible in and out, the connection highlights, opens a gap, and the part splices in on release.
 
@@ -370,11 +383,26 @@ A mode in the title bar, with Stop in its place while running. Other tools still
 
 ### Opening a project
 
-No wizard and no tour. A new project opens on a blank canvas with the Catalog open, one line saying to drag a part in, and two example projects. The first part dropped removes them. Then one quiet line above the tray says what the project is ready for: add another part, connect them, choose what a connection is made of, see what the checks ask. It reads the project, so each goes as soon as it's done, it's gone after that, and a project past 12 parts never shows it.
+No wizard, no tour, no checklist. **A control shows when it can do something now. Nothing is removed, only unfolded.** Everything is in Cmd+K and on its shortcut from the first second, and `Show every control` in Cmd+K unfolds the lot.
+
+| When | What shows |
+| --- | --- |
+| A new project | The canvas, `+`, `Add a part` in the middle, `Start from an example`, and the name. Tools, zoom and `?` stay quiet. |
+| First part | The sidebar slides in and what's drawn stays where it is on screen. The right column, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. |
+| First connection | The material chip and Checks. |
+| A network with a supply | Simulate. |
+
+Controls fade in over `--duration-base` in places held for them, so nothing shifts, and they stay for that project. A project that opens with something in it shows everything at once. Rulers are off by default, on `Option+R` and in Cmd+K, as the scale bar keeps real size in view.
+
+Information follows the same rule. On the canvas a part says its name, and a price only on hover or selection. A part's panel says what it is and what's wrong with it first, with facts one press away.
+
+### Adding parts: a trial
+
+A development switch keeps the other way of adding until they've been compared. With it on `Tray`, the sidebar has a Catalog tab and the rolls float in a tray at the foot of the canvas. Nothing unfolds there, as everything shows from the start, an undecided connection is dotted, and letting go on empty canvas cancels. A release build has only the add panel.
 
 ### Catalog
 
-Like a store. Search field first, then categories. A search also finds the everyday words packs give, such as "main switch". What it says a part is comes first, by its category and those words, so `solar` is a panel before a solar cable, and among equals the most common kind in the results comes first. A name wraps to two lines, and anything cut off in the window says itself in full 250 ms after the pointer rests on it. A part with no size isn't listed beside the same part of known size. The tray's `+` opens it on what's drawn with, whatever the last search was. Each result has a small drawing, name, size and `+`. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
+What the add panel shows. A search also finds the everyday words packs give, such as "main switch". What it says a part is comes first, by its category and those words, so `solar` is a panel before a solar cable, and among equals the most common kind in the results comes first. A name wraps to two lines, and anything cut off in the window says itself in full 250 ms after the pointer rests on it. A part with no size isn't listed beside the same part of known size. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
 
 ## Art guide
 
@@ -467,6 +495,5 @@ Viewed at about 120 px wide, a person who knows the product should name it. Zoom
 | Choice | Alternative | Why not now |
 | --- | --- | --- |
 | Tabs in the title bar for canvases | A canvas menu, a left sidebar | Both add chrome for what is two tabs today |
-| Rolls in a floating tray | Rolls on the tool rail | Tried both in the real app. In the rail they are cramped at 28 px with lengths that wrap, and far from the work. Tools stay on the left. A development-only switch keeps the rail to compare. |
 | Checks list in the right slot | Under the left panel | Checks point at the canvas, so the right slot keeps them beside it without changing the left panel |
 | One true-scale canvas | Schematic first, simplified until placed in a real-size frame | An open decision for the owner. True scale is recommended because it is one drawing, shows what fits and gives a length from the drawing. It has not yet been tested with connections. |

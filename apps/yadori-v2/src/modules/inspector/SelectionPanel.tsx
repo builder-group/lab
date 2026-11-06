@@ -284,10 +284,20 @@ const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 
 // MARK: - Part
 
-/** A part's facts, one press away. What it is and what's wrong with it come first. */
+const FACTS_KEY = 'yadori.facts-open';
+
+function readFactsOpen(): boolean {
+	try {
+		return window.localStorage.getItem(FACTS_KEY) === '1';
+	} catch {
+		return false;
+	}
+}
+
+/** A part's facts, one press away and staying open for the next part once opened. What it is and what's wrong with it come first. */
 const FoldedFacts: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
-	const [isOpen, setIsOpen] = React.useState(false);
+	const [isOpen, setIsOpen] = React.useState(readFactsOpen);
 
 	return (
 		<PanelSection testId="part-facts">
@@ -296,7 +306,13 @@ const FoldedFacts: React.FC<{ children: React.ReactNode }> = (props) => {
 				className="text-ui text-ink hover:text-ink-2 flex w-full items-center justify-between font-semibold"
 				data-testid="part-facts-toggle"
 				onClick={() => {
-					setIsOpen(!isOpen);
+					const next = !isOpen;
+					setIsOpen(next);
+					try {
+						window.localStorage.setItem(FACTS_KEY, next ? '1' : '0');
+					} catch {
+						// Storage is a convenience here. Without it, the facts start closed next time.
+					}
 				}}
 				type="button"
 			>
@@ -604,10 +620,12 @@ const MaterialChooser: React.FC<{ runIds: string[]; label: string | undefined }>
 	const [isOpen, setIsOpen] = React.useState(false);
 	const ref = React.useRef<HTMLButtonElement>(null);
 	const isAsked = useFeatureState(canvas.$isMaterialAsked);
-	if (isAsked && !isOpen) {
-		setIsOpen(true);
-		canvas.$isMaterialAsked.set(false);
-	}
+	React.useEffect(() => {
+		if (isAsked) {
+			setIsOpen(true);
+			canvas.$isMaterialAsked.set(false);
+		}
+	}, [canvas, isAsked]);
 
 	return (
 		<div className="text-ui flex min-h-[24px] items-center justify-between gap-3 py-[3px]">

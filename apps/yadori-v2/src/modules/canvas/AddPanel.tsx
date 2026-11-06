@@ -6,7 +6,7 @@ import { keySpec, searchCatalog, type TCatalogEntry } from '@/modules/catalog/ca
 import { PartThumb } from '@/modules/parts/PartThumb';
 import { originOf, portKindsOf, useProjectCx } from '@/modules/project';
 import { IconPlus, useShellCx } from '@/modules/shell';
-import { addShelves, connectsTo, entryKey, isCablesShelf, kindName, partTiles, recentEntries, tileName, tilesOf, type TAddTile } from './add-parts';
+import { addShelves, connectsTo, entryKey, kindName, partTiles, recentEntries, tileName, tilesOf, type TAddTile } from './add-parts';
 import type { TAddOrigin } from './AddCx';
 import { useCanvasCx } from './CanvasProvider';
 import { materialLook } from './looks';
@@ -17,20 +17,23 @@ import { portOf } from './scene';
 const WIDTH = 340;
 const MOST_HEIGHT = 560;
 const COLUMNS = 2;
+const SHELF_COLUMNS = 3;
 const TILE_ROW = 122;
+const SHELF_ROW = 90;
 const HEAD_ROW = 28;
 const OVERSCAN_ROWS = 2;
 
-type TRow = { type: 'head'; key: string; label: string } | { type: 'tiles'; key: string; tiles: TAddTile[]; isInFamily: boolean };
+type TRow = { type: 'head'; key: string; label: string } | { type: 'tiles'; key: string; tiles: TAddTile[]; isInFamily: boolean; isShelves: boolean };
 
 function heightOf(row: TRow): number {
-	return row.type === 'head' ? HEAD_ROW : TILE_ROW;
+	return row.type === 'head' ? HEAD_ROW : row.isShelves ? SHELF_ROW : TILE_ROW;
 }
 
-function rowsOfTiles(key: string, tiles: TAddTile[], isInFamily = false): TRow[] {
+function rowsOfTiles(key: string, tiles: TAddTile[], isInFamily = false, isShelves = false): TRow[] {
+	const columns = isShelves ? SHELF_COLUMNS : COLUMNS;
 	const rows: TRow[] = [];
-	for (let index = 0; index < tiles.length; index += COLUMNS) {
-		rows.push({ type: 'tiles', key: `${key}:${String(index)}`, tiles: tiles.slice(index, index + COLUMNS), isInFamily });
+	for (let index = 0; index < tiles.length; index += columns) {
+		rows.push({ type: 'tiles', key: `${key}:${String(index)}`, tiles: tiles.slice(index, index + columns), isInFamily, isShelves });
 	}
 	return rows;
 }
@@ -119,7 +122,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 		return [
 			...(recents.length > 0 ? [{ type: 'head' as const, key: 'recent', label: 'Recent' }, ...rowsOfTiles('recent', partTiles(recents))] : []),
 			...(recents.length > 0 ? [{ type: 'head' as const, key: 'all', label: 'All parts' }] : []),
-			...rowsOfTiles('shelves', shelves)
+			...rowsOfTiles('shelves', shelves, false, true)
 		];
 		// `shelfEntries` follows `shelf`
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- It's derived from `shelf` on each render
@@ -256,8 +259,6 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 	};
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
-		// Nothing typed here is a shortcut for the canvas
-		event.stopPropagation();
 		const tile = grid.flatMap((row) => row.tiles).find((one) => one.key === active) ?? firstTile;
 		switch (event.key) {
 			case 'ArrowDown':
@@ -383,7 +384,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 								{row.type === 'head' ? (
 									<div className="text-label text-ink-2 flex h-[28px] items-end px-3 pb-1 font-semibold">{row.label}</div>
 								) : (
-									<div className="grid grid-cols-2 gap-1 px-2">
+									<div className={cn('grid gap-1 px-2', row.isShelves ? 'grid-cols-3' : 'grid-cols-2')}>
 										{row.tiles.map((tile) => (
 											<Tile
 												isActive={tile.key === (active ?? (isSearching ? firstTile?.key : null))}
@@ -438,8 +439,8 @@ function tileRoll(definition: TCatalogEntry['part'], kinds: Map<string, Paramete
 	return { materialId: definition.id, name: definition.name, shortName: definition.name, definition, look: materialLook(definition, null, kinds), lengths: [], rollLength: null, left: null, demands: [], used: 0, rollCount: 0, isEstimate: false };
 }
 
-const TileDrawing: React.FC<{ entry: TCatalogEntry }> = (props) => {
-	const { entry } = props;
+const TileDrawing: React.FC<{ entry: TCatalogEntry; isSmall: boolean }> = (props) => {
+	const { entry, isSmall } = props;
 	const project = useProjectCx();
 	const packs = useFeatureState(project.$catalog);
 	if (entry.part.material != null) {
@@ -447,7 +448,7 @@ const TileDrawing: React.FC<{ entry: TCatalogEntry }> = (props) => {
 			<RollDisc
 				left={null}
 				roll={tileRoll(entry.part, portKindsOf(packs))}
-				size={52}
+				size={isSmall ? 36 : 52}
 			/>
 		);
 	}
@@ -455,9 +456,9 @@ const TileDrawing: React.FC<{ entry: TCatalogEntry }> = (props) => {
 	return (
 		<PartThumb
 			definition={entry.part}
-			height={64}
+			height={isSmall ? 44 : 64}
 			origin={originOf(entry.pack)}
-			width={138}
+			width={isSmall ? 84 : 138}
 		/>
 	);
 };
@@ -468,17 +469,17 @@ const Tile: React.FC<TTileProps> = (props) => {
 	const shell = useShellCx();
 	const sample = tile.type === 'shelf' ? tile.sample : tile.type === 'family' ? (tile.entries[0] ?? null) : tile.entry;
 	const name = tile.type === 'shelf' ? tile.label : tile.type === 'family' ? tile.name : tileName(tile, isInFamily);
-	const under = tile.type === 'shelf' ? `${String(tile.entries.length)} ${tile.entries.length === 1 ? 'part' : 'parts'}` : tile.type === 'family' ? `${String(tile.entries.length)} options` : keySpec(tile.entry.part);
+	const under = tile.type === 'shelf' ? String(tile.entries.length) : tile.type === 'family' ? `${String(tile.entries.length)} options` : keySpec(tile.entry.part);
 	const entry = tile.type === 'part' ? tile.entry : null;
 	const pressRef = React.useRef<{ x: number; y: number } | null>(null);
-	const isCables = tile.type === 'shelf' && isCablesShelf(tile.key);
+	const isShelf = tile.type === 'shelf';
 
 	return (
 		<div
-			className={cn('group/tile relative flex h-[118px] flex-col rounded-md p-1.5 text-left select-none', isActive ? 'bg-hover ring-accent-strong ring-1' : 'hover:bg-hover active:bg-press')}
+			className={cn('group/tile relative flex flex-col rounded-md p-1.5 text-left select-none', isShelf ? 'h-[86px]' : 'h-[118px]', isActive ? 'bg-hover ring-accent-strong ring-1' : 'hover:bg-hover active:bg-press')}
 			data-active={isActive}
 			data-part-id={entry?.part.id}
-			data-testid={tile.type === 'shelf' ? 'add-shelf' : tile.type === 'family' ? 'add-family' : 'add-part'}
+			data-testid={tile.type === 'shelf' ? 'add-shelf' : tile.type === 'family' ? 'add-family' : 'add-result'}
 			onClick={(event) => {
 				const press = pressRef.current;
 				if (press == null || Math.hypot(event.clientX - press.x, event.clientY - press.y) < 4) {
@@ -494,9 +495,9 @@ const Tile: React.FC<TTileProps> = (props) => {
 			role="button"
 			title={entry != null ? (entry.part.brand != null ? `${entry.part.brand} ${entry.part.name}` : entry.part.name) : undefined}
 		>
-			<div className="grid h-[64px] shrink-0 place-items-center">{sample != null ? isCables ? <RollDisc left={null} roll={tileRoll(sample.part, new Map())} size={52} /> : <TileDrawing entry={sample} /> : null}</div>
-			<div className="text-ui text-ink mt-1 line-clamp-2 leading-[15px]">{name}</div>
-			{under != null ? <div className="mono-tabular text-micro text-ink-2 mt-0.5 truncate">{under}</div> : null}
+			<div className={cn('grid shrink-0 place-items-center', isShelf ? 'h-[44px]' : 'h-[64px]')}>{sample != null ? <TileDrawing entry={sample} isSmall={isShelf} /> : null}</div>
+			<div className={cn('text-ui text-ink mt-1 leading-[15px]', isShelf ? 'truncate text-center' : 'line-clamp-2')}>{name}</div>
+			{under != null ? <div className={cn('mono-tabular text-micro text-ink-2 mt-0.5 truncate', isShelf && 'text-center')}>{under}</div> : null}
 			{isListed ? (
 				<span aria-label="On the parts list" className="text-ink-2 text-micro absolute top-1 left-1.5" title="On the parts list">
 					✓

@@ -16,6 +16,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 	const shell = useShellCx();
 	const stage = useFeatureState(shell.$stage);
 	const panel = useFeatureState(shell.$rightPanel);
+	const isOnPartsList = useFeatureState(shell.$view)?.type === 'parts-list';
 
 	return (
 		<header
@@ -38,7 +39,7 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 					<IconSidebar />
 				</button>
 			) : null}
-			<Unfolds from={UNFOLD.part}>
+			<Unfolds from={UNFOLD.part} isOpen={isOnPartsList}>
 				<CanvasTabs />
 			</Unfolds>
 			<DocumentName />

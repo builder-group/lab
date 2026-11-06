@@ -30,6 +30,9 @@ function readAdding(stored: TAdding | undefined): TAdding {
 	if (!import.meta.env.DEV) {
 		return 'panel';
 	}
+	if (typeof window === 'undefined') {
+		return stored ?? 'panel';
+	}
 	const asked = new URLSearchParams(window.location.search).get('adding');
 	return asked === 'tray' || asked === 'panel' ? asked : (stored ?? 'panel');
 }

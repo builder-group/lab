@@ -474,8 +474,8 @@ test.describe('what someone used to Figma expects', () => {
 		await page.evaluate((runId) => {
 			window.__yadoriCanvas.focusItems([{ kind: 'run', id: runId as string }]);
 		}, id);
-		const chip = page.getByTestId('suggestion-chip');
-		await chip.click();
+		const chip = page.getByTestId('material-chip');
+		await chip.getByTestId('material-offer').first().click();
 		await expect.poll(() => page.evaluate((runId) => window.__yadori.document().runs[runId as string]?.materialId, id)).not.toBeNull();
 		await expect(chip).toHaveCount(0);
 	});
@@ -492,7 +492,7 @@ test.describe('what someone used to Figma expects', () => {
 		expect(await page.evaluate(() => JSON.stringify(window.__yadori.document().placements))).toBe(placementsBefore);
 	});
 
-	test('should run an action, find a part and add from the Catalog with Cmd+K', async ({ page }) => {
+	test('should run an action, find a part and start adding one with Cmd+K', async ({ page }) => {
 		await openManyFindings(page);
 		await page.keyboard.press('Meta+k');
 		const input = page.getByTestId('command-palette-input');
@@ -509,6 +509,10 @@ test.describe('what someone used to Figma expects', () => {
 		await page.keyboard.press('Meta+k');
 		await input.fill('kissmann');
 		await page.getByTestId('command-palette-item').filter({ hasText: 'Kissmann' }).first().click();
+		// The same flow as the add panel: it's on the pointer, and goes down with a press or Enter
+		await expect(page.getByTestId('drop-ghost')).toBeVisible();
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('drop-ghost')).toHaveCount(0);
 		await expect.poll(() => page.evaluate(() => Object.values(window.__yadori.document().parts).some((part) => part.definition.name.includes('Kissmann')))).toBe(true);
 	});
 
@@ -558,11 +562,6 @@ test.describe('panels on a small window', () => {
 				};
 			});
 			expect(fits).toEqual({ isInWindow: true, cut: [] });
-			// The tray and the zoom float don't lie on each other
-			const tray = await page.getByTestId('roll-tray').boundingBox();
-			const zoom = await page.getByTestId('zoom-float').boundingBox();
-			const isApart = tray == null || zoom == null || tray.x >= zoom.x + zoom.width || tray.x + tray.width <= zoom.x || tray.y + tray.height <= zoom.y || tray.y >= zoom.y + zoom.height;
-			expect(isApart).toBe(true);
 		});
 	}
 });

@@ -234,15 +234,6 @@ test.describe('rolls', () => {
 		await page.keyboard.press('Escape');
 	});
 
-	test('should compare the tray and the rail', async ({ page }) => {
-		await open(page);
-		await page.screenshot({ path: `${SHOTS}/rolls-tray.png` });
-		await page.getByTestId('roll-place-switch').selectOption('rail');
-		await page.waitForTimeout(100);
-		await page.screenshot({ path: `${SHOTS}/rolls-rail.png` });
-		await expect(page.getByTestId('rail-rolls')).toBeVisible();
-		await page.getByTestId('roll-place-switch').selectOption('tray');
-	});
 });
 
 test.describe('selection and moving', () => {

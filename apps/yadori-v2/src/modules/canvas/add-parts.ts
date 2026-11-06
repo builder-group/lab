@@ -43,10 +43,6 @@ export function addShelves(packs: TCore.Pack[]): TAddTile[] {
 	return [...(materials.length > 0 ? [shelfOf(CABLES_AND_HOSES, 'Cables and hoses', materials)] : []), ...named];
 }
 
-export function isCablesShelf(key: string): boolean {
-	return key === CABLES_AND_HOSES;
-}
-
 /** What's on a shelf, with the versions one thing is sold in folded into one tile */
 export function tilesOf(entries: TCatalogEntry[]): TAddTile[] {
 	return catalogItems(entries).map(itemTile);
