@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A safety drain doesn't lead outside",
 		"explanation": "{device} drains into {end}, and its maker has it drain directly outside.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Lead the safety drain straight outside, on its own."
 	}
 }

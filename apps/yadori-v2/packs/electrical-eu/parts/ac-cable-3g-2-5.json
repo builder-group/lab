@@ -34,7 +34,8 @@
 			"outerDiameter": null,
 			"carries": {
 				"value": [
-					"ac-power"
+					"ac-power",
+					"chassis-earth"
 				],
 				"unit": null,
 				"source": "catalog"

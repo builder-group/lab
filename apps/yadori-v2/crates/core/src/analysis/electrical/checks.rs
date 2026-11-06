@@ -364,6 +364,15 @@ pub fn material_fix(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area
 }
 
 /// The smallest cable of at least this size that suits the connection: of the same type when there is one, then of any
+/// What's offered against a finding that a cable is too small: a larger one, and not a smaller one that a suggestion of several
+/// cables reads as, since one press only changes the one cable
+fn fix_by_larger_cable(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area: f64, parallel: u32) -> Option<Fix> {
+    if parallel > circuit.parallel || circuit.area.is_some_and(|current| area <= current + 1e-9) {
+        return None;
+    }
+    return material_fix(cx, circuit, model, area);
+}
+
 pub fn material_fix_at_least(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area: f64) -> Option<Fix> {
     let current = model.wires[circuit.wires[0]].material.and_then(|definition| definition.material.as_ref());
     let kind = current.map_or("cable", |material| material.kind.as_str());
@@ -2197,11 +2206,11 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
         let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("current", one_decimal(ib)), ("capacity", one_decimal(capacity.iz)), ("area", number(area))]);
         if severity == Severity::NotVerified {
             let reason = if circuit.is_stated_vehicle_side { "this is the vehicle's own wiring, which its body builder guide governs" } else { "a cable only falls short going by what's assumed here" };
-            output.fixes.extend(suggested.and_then(|size| material_fix(cx, circuit, &state.model, size)));
+            output.fixes.extend(suggested.and_then(|size| fix_by_larger_cable(cx, circuit, &state.model, size, circuit.sizing.parallel)));
             output.unverified_failure(reason, circuit, run_label(&state.model, circuit), format!("{} A against {} A", one_decimal(ib), one_decimal(capacity.iz)), working.assumptions);
             continue;
         }
-        let fix = suggested.and_then(|size| material_fix(cx, circuit, &state.model, size));
+        let fix = suggested.and_then(|size| fix_by_larger_cable(cx, circuit, &state.model, size, circuit.sizing.parallel));
         output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).with_fix(fix));
     }
 }
@@ -2526,7 +2535,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 };
                 if severity == Severity::NotVerified {
                     let reason = if circuit.is_stated_vehicle_side { "this is the vehicle's own wiring, which its body builder guide governs" } else { "a fuse only falls short going by what's assumed here" };
-                    output.fixes.extend(circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, &state.model, size.0)));
+                    output.fixes.extend(circuit.sizing.suggested.and_then(|size| fix_by_larger_cable(cx, circuit, &state.model, size.0, circuit.sizing.parallel)));
                     output.unverified_failure(reason, circuit, run_label(&state.model, circuit), format!("{} A fuse, this cable carries {} A", number(rating), one_decimal(capacity.iz)), working.assumptions);
                     continue;
                 }
@@ -2534,7 +2543,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 if makers_pair {
                     summary = format!("{summary} The device's maker gives this fuse with this cable, so the two differ.");
                 }
-                let fix = circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, &state.model, size.0));
+                let fix = circuit.sizing.suggested.and_then(|size| fix_by_larger_cable(cx, circuit, &state.model, size.0, circuit.sizing.parallel));
                 output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).on_placements(placements.iter().copied()).with_fix(fix));
             }
         }
@@ -2781,7 +2790,7 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
             // Parallel cables are compared as they stand, so the figures say what fails
             let in_parallel = |count: u32, size: f64| if count > 1 { format!("{count} × {}", number(size)) } else { number(size) };
             let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", device.name().to_string()), ("area", in_parallel(circuit.parallel, area)), ("needed", in_parallel(row.parallel, row.area))]);
-            let fix = material_fix(cx, circuit, &state.model, row.area);
+            let fix = fix_by_larger_cable(cx, circuit, &state.model, row.area, row.parallel);
             output.push(Finding::of_rule(rule, circuit.run_id.as_str(), rule.severity, summary, working).on_run(&circuit.run_id).on_placement(device.placement_id).with_fix(fix));
         }
     }
@@ -2896,7 +2905,8 @@ fn cable_insulation(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
             continue;
         };
         let Some(required) = circuit.input.device.required_insulation else {
-            if circuit.faces_a_battery() {
+            // It's a line of a maker's cable section, so one that gives no cable sizes has none to read, and that they're missing is said already
+            if circuit.faces_a_battery() && !circuit.input.device.cable_table.is_empty() {
                 output.missing_on_run("the maker's cable temperature class isn't stated", &circuit.run_id);
             }
             continue;

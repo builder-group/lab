@@ -49,6 +49,10 @@ pub fn attach(cx: &AnalysisContext, findings: &mut [Finding]) {
 
 fn larger_cable(cx: &AnalysisContext, state: &State, circuit: &Circuit) -> Option<Fix> {
     let suggested = circuit.sizing.suggested?.0;
+    // One cable can't stand in for a suggestion of several
+    if circuit.sizing.parallel > circuit.parallel {
+        return None;
+    }
     return circuit.area.filter(|&area| suggested > area + 1e-9).and_then(|_| material_fix_at_least(cx, circuit, &state.model, suggested));
 }
 
@@ -93,8 +97,10 @@ fn coordination_fixes(cx: &AnalysisContext, state: &State, circuit: &Circuit, te
     if test == Some("margin") {
         // Too close to what it carries, so a larger one, while the cable still holds it
         let wanted = circuit.sizing.fuse.as_ref().map(|choice| choice.rating.0).filter(|&wanted| rating.is_some_and(|rating| wanted > rating));
+        // And no further than its device's maker goes, which would swap one finding for another
+        let makers_most = makers_limit(state, circuit);
         if let (Some(fuse), Some(family), Some(wanted)) = (fuse, family, wanted) {
-            fixes.extend(fuse_of_family(cx, family, wanted, iz.unwrap_or(f64::INFINITY), false).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
+            fixes.extend(fuse_of_family(cx, family, wanted, iz.unwrap_or(f64::INFINITY).min(makers_most), false).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
         }
         return fixes;
     }
@@ -102,11 +108,25 @@ fn coordination_fixes(cx: &AnalysisContext, state: &State, circuit: &Circuit, te
     let Some(data) = state.data.as_ref().ok() else {
         return fixes;
     };
+    // A fuse shared by several devices carries them all, which no one cable's current says
+    let feeds: BTreeSet<usize> = state.circuits.iter().filter(|other| other.protection == circuit.protection).filter_map(|other| other.device.map(|(device, _)| device)).collect();
+    if feeds.len() > 1 {
+        return fixes;
+    }
     if let (Some(fuse), Some(family), Some(iz)) = (fuse, family, iz) {
         let most = if test == Some("overload") { 1.45 * iz / k2_of(data, fuse).0 } else { iz };
-        fixes.extend(fuse_of_family(cx, family, circuit.ib.unwrap_or(0.0), most, true).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
+        // A smaller fuse still has to hold what it carries with its family's margin, and what its device's maker asks at the least
+        let margin = data.family(family).map_or(1.0, |family| family.margin);
+        let least = (margin * circuit.ivd.or(circuit.ib).unwrap_or(0.0)).max(circuit.input.device.fuse_min.unwrap_or(0.0));
+        fixes.extend(fuse_of_family(cx, family, least, most.min(makers_limit(state, circuit)), true).and_then(|candidate| replace_fix(cx, &candidate, fuse.placement_id)));
     }
     return fixes;
+}
+
+/// The largest fuse a device's maker allows on what this fuse protects, from its own cable or any other behind the same fuse
+fn makers_limit(state: &State, circuit: &Circuit) -> f64 {
+    let limits = std::iter::once(circuit).chain(state.circuits.iter().filter(|other| other.protection == circuit.protection));
+    return limits.filter_map(|one| one.input.device.fuse_max.or(one.input.device.fuse_value)).fold(f64::INFINITY, f64::min);
 }
 
 fn fuse_in_maker_range(cx: &AnalysisContext, state: &State, circuit: &Circuit) -> Option<Fix> {
@@ -123,6 +143,10 @@ fn fuse_in_maker_range(cx: &AnalysisContext, state: &State, circuit: &Circuit) -
 /// a person to choose from
 fn protection_fixes(cx: &AnalysisContext, state: &State, run_id: &RunId, is_a_to_b: bool) -> Vec<Fix> {
     let circuit = state.circuits.iter().find(|circuit| &circuit.run_id == run_id);
+    // A fuse in one of several cables side by side protects that one, and the others carry on around it
+    if circuit.is_some_and(|circuit| circuit.parallel > 1) {
+        return Vec::new();
+    }
     let fits = |definition: &PartDefinition| rating_of(definition).is_some() && fits_between(cx, definition, run_id, is_a_to_b);
     if let Some(choice) = circuit.and_then(|circuit| circuit.sizing.fuse.as_ref()) {
         let mut parts = candidates(cx, |definition| fits(definition) && family_of(definition) == Some(choice.family.as_str()) && rating_of(definition).is_some_and(|rating| rating >= choice.rating.0 - 1e-9));
@@ -133,7 +157,7 @@ fn protection_fixes(cx: &AnalysisContext, state: &State, run_id: &RunId, is_a_to
     }
     let most = circuit.and_then(|circuit| capacity_of(state, circuit)).map_or(f64::INFINITY, |capacity| capacity.iz);
     // What it draws being known, the smallest that gives it its family's margin is a sensible start
-    if let Some(ib) = circuit.and_then(|circuit| circuit.ib) {
+    if let Some(ib) = circuit.and_then(|circuit| circuit.ib.or(circuit.floor.map(|floor| floor.ib))) {
         let data = state.data.as_ref().ok();
         let margin_of = |definition: &PartDefinition| family_of(definition).and_then(|family| data.and_then(|data| data.family(family))).map_or(1.0, |family| family.margin);
         let mut parts = candidates(cx, |definition| fits(definition) && rating_of(definition).is_some_and(|rating| rating >= margin_of(definition) * ib - 1e-9 && rating <= most + 1e-9));
@@ -244,6 +268,10 @@ fn required_part_fixes(cx: &AnalysisContext, state: &State, rule: &crate::pack::
     // A switch sits past the first fuse, so the fuse still guards it
     let past_fuse = way.iter().position(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind.is_protective()))).and_then(|at| way.get(at + 1)).copied().unwrap_or(first);
     let run_id = model.wires[past_fuse].run_id.clone();
+    // A switch in one of several cables side by side opens nothing
+    if state.circuits.iter().any(|circuit| circuit.run_id == run_id && circuit.parallel > 1) {
+        return Vec::new();
+    }
     let current = state.circuits.iter().find(|circuit| circuit.run_id == run_id).and_then(|circuit| circuit.ib).unwrap_or(0.0);
     let mut parts = candidates(cx, |definition| behaviour_named(definition, &[required]).is_some() && fits_between(cx, definition, &run_id, true));
     let rated = |definition: &PartDefinition| behaviour_named(definition, &[required]).and_then(|behaviour| known::<Amps>(&behaviour.facts, "rating"));

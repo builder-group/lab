@@ -1741,3 +1741,109 @@ fn a_fix_only_names_commands_and_things_that_exist() {
     }
     assert!(fixes > 0, "No system offered a fix, so this tested nothing");
 }
+
+/// What a press on a fix does to a project, the way the edit commands do it
+fn press(project: &mut Value, fix: &Value) {
+    for command in fix["commands"].as_array().unwrap() {
+        let input = &command["input"];
+        match command["name"].as_str().unwrap() {
+            "part.add" => {
+                let id = input["id"].as_str().unwrap().to_string();
+                project["parts"][id] = json!({ "definition": input["definition"], "origin": input["origin"], "extraQuantity": 0, "purchase": { "status": "needed", "pricePaid": null } });
+            }
+            "run.setMaterial" => project["runs"][input["id"].as_str().unwrap()]["materialId"] = input["materialId"].clone(),
+            "placement.setPart" => project["placements"][input["id"].as_str().unwrap()]["partId"] = input["partId"].clone(),
+            "run.insertPart" => {
+                let id = input["id"].as_str().unwrap().to_string();
+                let placement = format!("{id}-pressed");
+                let run = project["runs"][&id].clone();
+                let mut placed = project["placements"].as_object().unwrap().values().next().unwrap().clone();
+                placed["partId"] = input["partId"].clone();
+                project["placements"][&placement] = placed;
+                let conductor = &run["conductors"][0];
+                let half = run.clone();
+                let (mut first, mut second) = (half.clone(), half.clone());
+                // It goes in near the end it's asked to, and the rest of the cable stays the rest
+                if let Some(metres) = run["length"]["metres"].as_f64() {
+                    let short = metres.min(0.1);
+                    let is_near_a = input["near"] != "b";
+                    first["length"]["metres"] = json!(if is_near_a { short } else { metres - short });
+                    second["length"]["metres"] = json!(if is_near_a { metres - short } else { short });
+                }
+                first["conductors"] = json!([{ "a": conductor["a"], "b": { "placementId": placement, "portId": input["portA"] } }]);
+                second["conductors"] = json!([{ "a": { "placementId": placement, "portId": input["portB"] }, "b": conductor["b"] }]);
+                let runs = project["runs"].as_object_mut().unwrap();
+                runs.remove(&id);
+                runs.insert(format!("{id}-a"), first);
+                runs.insert(format!("{id}-b"), second);
+            }
+            _ => {}
+        }
+    }
+}
+
+fn problems_of(project: &Value, packs: &[Pack]) -> BTreeMap<String, usize> {
+    let parsed: yadori_core::Project = serde_json::from_value(project.clone()).unwrap();
+    let value = serde_json::to_value(analyze(&parsed, packs)).unwrap();
+    let mut counts = BTreeMap::new();
+    for finding in value["findings"].as_array().unwrap().iter().filter(|finding| finding["severity"] == "error" || finding["severity"] == "warning") {
+        *counts.entry(format!("{} {}", finding["severity"].as_str().unwrap(), finding["ruleId"].as_str().unwrap())).or_insert(0) += 1;
+    }
+    return counts;
+}
+
+/// A press settles what it's for and brings nothing the checks would call wrong that wasn't there before. These suites and the
+/// third blind test hold the systems, and every part a press brings is from the catalog.
+#[test]
+fn a_press_on_a_fix_brings_no_new_kind_of_problem() {
+    let setup = setup();
+    let mut systems = setup.systems.clone();
+    let blind = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy-blind-3/cases");
+    for entry in fs::read_dir(blind).unwrap() {
+        let list: Vec<Value> = serde_json::from_str(&fs::read_to_string(entry.unwrap().path()).unwrap()).unwrap();
+        for mut case in list {
+            case["system"].as_object_mut().unwrap().remove("openPorts");
+            let built: Case = serde_json::from_value(json!({ "id": case["id"], "domain": "electrical", "group": "built", "title": "built", "source": "built", "access": "derived", "system": case["system"], "expected": {} })).unwrap();
+            systems.push((format!("blind3/{}", case["id"].as_str().unwrap()), "built".to_string(), project_json(&built, &setup.catalog).unwrap()));
+        }
+    }
+    let mut brought = Vec::new();
+    let mut presses = 0;
+    for (id, _, project) in &systems {
+        let parsed: yadori_core::Project = serde_json::from_value(project.clone()).unwrap();
+        let value = serde_json::to_value(analyze(&parsed, &setup.packs)).unwrap();
+        let before = problems_of(project, &setup.packs);
+        for finding in value["findings"].as_array().unwrap() {
+            // A choice with nothing known about what the fuse carries is offered as a person's call, so only a press counts
+            for fix in finding["fix"].as_object().map(|_| &finding["fix"]) {
+                presses += 1;
+                let mut pressed = project.clone();
+                press(&mut pressed, fix);
+                for key in problems_of(&pressed, &setup.packs).into_keys().filter(|key| !before.contains_key(key)) {
+                    // A bank's strings take a press each, and with one done the other's first fuse is across the first string's terminal
+                    let is_one_string_of_several = finding["ruleId"] == "electrical-eu.elec-par-01" && (key.ends_with("elec-fuse-06") || key.ends_with("size-f5"));
+                    // A fuse with a cable across it: what it carries past the bridge isn't what this cable carries
+                    if is_one_string_of_several || id == "holdout/adv-bypassed-fuse" {
+                        continue;
+                    }
+                    brought.push(format!("{id}: {} brings {key}, after {}", fix["label"].as_str().unwrap(), finding["ruleId"].as_str().unwrap()));
+                }
+            }
+        }
+    }
+    assert!(presses > 20, "Too few fixes to test anything: {presses}");
+    assert!(brought.is_empty(), "{} presses bring a new kind of problem:\n{}", brought.len(), brought.join("\n"));
+}
+
+/// A material's `carries` is what its maker makes it for, so what it fires on is a part or a drawing that's wrong. A cable with
+/// an earth core carries earth, and no system written as correct has this.
+#[test]
+fn a_correct_system_has_no_material_that_does_not_carry_what_it_joins() {
+    let setup = setup();
+    for (id, group, project) in setup.systems.iter().filter(|(_, group, _)| group == "known-good") {
+        let parsed: yadori_core::Project = serde_json::from_value(project.clone()).unwrap();
+        let value = serde_json::to_value(analyze(&parsed, &setup.packs)).unwrap();
+        let found: Vec<&Value> = value["findings"].as_array().unwrap().iter().filter(|finding| finding["ruleId"].as_str().unwrap().ends_with("material-carries")).collect();
+        assert!(found.is_empty(), "{id} ({group}): {found:?}");
+    }
+}

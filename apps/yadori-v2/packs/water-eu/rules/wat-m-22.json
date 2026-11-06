@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "An accumulator sits on the pump's suction side",
 		"explanation": "{device} is on the way into {pump}, and its maker has it fitted on the pressurised side.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Move the accumulator past the pump's outlet."
 	}
 }
