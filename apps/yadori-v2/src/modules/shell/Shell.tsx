@@ -185,8 +185,9 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 			data-testid="right-slot"
 			style={{ width: panel != null ? width : 0 }}
 		>
+			{/* Held to the window's edge, so opening slides it in whole and never crops its text mid-word */}
 			<div
-				className="border-line relative h-full overflow-y-auto border-l"
+				className="border-line absolute top-0 right-0 h-full overflow-y-auto border-l"
 				style={{ width }}
 			>
 				{shown != null ? <RightPanelContent panel={shown} slots={slots} /> : null}

@@ -332,13 +332,13 @@ const BlockView: React.FC<{ block: TBlock }> = (props) => {
 		case 'code':
 			return block.language === 'formula' ? (
 				<pre
-					className="bg-panel mono-tabular text-title text-ink overflow-x-auto rounded-md px-3 py-3"
+					className="bg-panel mono-tabular text-title text-ink rounded-md px-3 py-3 break-words whitespace-pre-wrap"
 					data-testid="guide-formula"
 				>
 					{block.text}
 				</pre>
 			) : (
-				<pre className="bg-panel mono-tabular text-ui text-ink overflow-x-auto rounded-md px-3 py-2">{block.text}</pre>
+				<pre className="bg-panel mono-tabular text-ui text-ink rounded-md px-3 py-2 break-words whitespace-pre-wrap">{block.text}</pre>
 			);
 		case 'quote':
 			return (

@@ -100,7 +100,7 @@ const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
 				<div className={cn(isHeld && connect == null ? 'opacity-40' : null)}>
 					<RollDisc left={out.left} roll={roll} size={isVertical ? 28 : 34} />
 				</div>
-				<span className="mono-tabular text-micro text-ink-2 mt-0.5" data-testid="roll-left">
+				<span className="mono-tabular text-micro text-ink-2 mt-0.5 whitespace-nowrap" data-testid="roll-left">
 					{rollLabel(roll, out.left)}
 				</span>
 			</button>
@@ -111,17 +111,23 @@ const RollButton: React.FC<{ roll: TRoll; isVertical: boolean }> = (props) => {
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 /** Floats above the work, FigJam style: rolls you pick up and roll out */
+/** Narrower than this, the tray and the zoom float can't share the bottom edge */
+const NARROW_STAGE = 620;
+
 export const RollTray: React.FC = () => {
 	const cx = useCanvasCx();
 	const shell = useShellCx();
 	const rolls = useFeatureState(cx.$rolls);
+	const viewport = useFeatureState(cx.$viewport);
 
 	return (
 		<div
-			className="bg-control shadow-float absolute bottom-3 left-1/2 flex -translate-x-1/2 items-end gap-0.5 rounded-lg px-1 py-1"
+			className="bg-control shadow-float absolute left-1/2 flex -translate-x-1/2 items-end gap-0.5 overflow-x-auto rounded-lg px-1 py-1"
 			data-testid="roll-tray"
 			role="toolbar"
 			aria-label="Rolls"
+			// On a narrow canvas it sits above the zoom float rather than over it
+			style={{ bottom: viewport.width < NARROW_STAGE ? 46 : 12, maxWidth: viewport.width - 24 }}
 		>
 			{rolls.map((roll) => (
 				<RollButton isVertical={false} key={roll.materialId ?? 'undecided'} roll={roll} />

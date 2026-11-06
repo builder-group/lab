@@ -338,7 +338,7 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 				) : null}
 				<AssumedConditions
 					isShown={(primary?.sizing?.assumptions.length ?? 0) > 0}
-					opening={primary?.sizing?.suggested == null ? 'That is with the worst case assumed. Say how it really runs:' : 'Worked out for the worst case. Say how it really runs:'}
+					opening={hero == null ? 'That is with the worst case assumed. Say how it really runs:' : 'Its checks assume the worst case. Say how it really runs:'}
 					run={run}
 					runId={runId}
 				/>

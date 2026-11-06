@@ -435,3 +435,46 @@ test.describe('what someone used to Figma expects', () => {
 		await expect.poll(() => page.evaluate((partId) => window.__yadori.document().parts[partId as string]?.purchase.status, id)).toBe('bought');
 	});
 });
+
+test.describe('panels on a small window', () => {
+	for (const [width, height] of [
+		[1280, 800],
+		[1100, 700]
+	] as const) {
+		test(`should fit their text at ${String(width)} by ${String(height)}`, async ({ page }) => {
+			await page.setViewportSize({ width, height });
+			await openManyFindings(page);
+			await page.evaluate(() => {
+				const hook = window.__yadori;
+				hook.runAll([
+					{ name: 'run.setMaterial', input: { id: 'w-pump-pos', materialId: 'electrical-eu/h07v-k-25' } },
+					{ name: 'run.confirmLength', input: { id: 'w-pump-pos', metres: 300 } },
+					{ name: 'project.setConditions', input: { conditions: { installation: { value: 'on-surface', unit: null, source: null }, ambient: { value: 30, unit: 'degC', source: null }, circuitsInRoute: { value: 1, unit: null, source: null } } } }
+				]);
+				const finding = hook.analysis()?.findings.find((one) => one.runIds.includes('w-pump-pos') && one.guideId === 'voltage-drop' && one.severity === 'warning');
+				if (finding != null) {
+					window.__yadoriCanvas.focusFinding(finding);
+				}
+			});
+			await page.getByTestId('show-working').first().click();
+			await page.getByTestId('working-guide-link').first().click();
+			await expect(page.getByTestId('guide-numbers-note')).toBeVisible();
+			await page.waitForTimeout(350);
+
+			const fits = await page.evaluate(() => {
+				const slot = document.querySelector('[data-testid=right-slot]')?.getBoundingClientRect();
+				const held = [...document.querySelectorAll('[data-testid=guide-article] p, [data-testid=guide-article] pre, [data-testid=guide-article] li, [data-testid=guide-article] td, [data-testid=guide-article] h2')];
+				return {
+					isInWindow: slot != null && slot.right <= window.innerWidth + 0.5,
+					cut: held.filter((element) => (element.tagName === 'PRE' && element.scrollWidth > element.clientWidth + 1) || element.getBoundingClientRect().right > (slot?.right ?? 0)).map((element) => element.textContent?.slice(0, 40))
+				};
+			});
+			expect(fits).toEqual({ isInWindow: true, cut: [] });
+			// The tray and the zoom float don't lie on each other
+			const tray = await page.getByTestId('roll-tray').boundingBox();
+			const zoom = await page.getByTestId('zoom-float').boundingBox();
+			const isApart = tray == null || zoom == null || tray.x >= zoom.x + zoom.width || tray.x + tray.width <= zoom.x || tray.y + tray.height <= zoom.y || tray.y >= zoom.y + zoom.height;
+			expect(isApart).toBe(true);
+		});
+	}
+});
