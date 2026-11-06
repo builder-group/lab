@@ -122,7 +122,7 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 		expect(edit.changed.placements.added).toEqual(['battery-1']);
 		expect(edit.undo.label).toBe('Add the battery');
 		expect((await documentOf(page)).placements['battery-1'].x).toBe(100);
-		await expect(page.getByTestId('project-status')).toContainText('1 placed');
+		await expect(page.locator('[data-placement]')).toHaveCount(1);
 		await expect(page.getByTestId('agent-pill')).toContainText('Add the battery');
 		await expect(page.getByTestId('agent-pill')).toContainText('Claude Code');
 		await expect(page.locator('[data-agent-flash]')).toHaveCount(1);
@@ -140,14 +140,14 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 		// MARK: - Selection is "this"
 		await client.json('run_command', { name: 'selection.set', input: { items: [{ kind: 'placement', id: 'battery-1' }] } });
 		const selected = await client.json('get_state', { include: ['selection'] });
-		expect(selected.selection.items[0].name).toBe('Sample 12 V battery');
-		expect(selected.selection.items[0].ports.map((port: { id: string }) => port.id)).toEqual(['positive', 'negative']);
+		expect(selected.selection.items[0].name).toBe('Victron LiFePO4 12.8V/100Ah Smart');
+		expect(selected.selection.items[0].ports.map((port: { id: string }) => port.id)).toEqual(['b-pos', 'b-neg', 'bms']);
 
 		// MARK: - Undo and redo
 		const undone = await client.json('run_command', { name: 'edit.undo' });
 		expect(undone.undid).toBe('Add the battery');
 		expect((await documentOf(page)).placements).toEqual({});
-		await expect(page.getByTestId('project-status')).toContainText('0 placed');
+		await expect(page.locator('[data-placement]')).toHaveCount(0);
 		const redone = await client.json('run_command', { name: 'edit.redo' });
 		expect(redone.redid).toBe('Add the battery');
 		expect(Object.keys((await documentOf(page)).placements)).toEqual(['battery-1']);
@@ -183,7 +183,7 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 		expect(problems.find((problem) => problem.code === 'art-view-box-mismatch')?.fix).toContain('viewBox="0 0 200 46"');
 		expect(existsSync(join(userPacks, 'my-parts'))).toBe(false);
 
-		const unknownKind = await client.tool('add_part', { part, svg });
+		const unknownKind = await client.tool('add_part', { part: { ...part, ports: part['ports'].map((port: object) => ({ ...port, kind: 'made-up-kind' })) }, svg });
 		expect(JSON.parse(unknownKind.content[0]?.text ?? '{}').issues[0].code).toBe('unknown-port-kind');
 
 		// MARK: - Looking at the drawing before submitting it
@@ -215,7 +215,7 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 			label: 'Add the shunt',
 			commands: [
 				{ name: 'catalog.add', input: { partId: 'my-parts/victron-smartshunt-500a', id: 'shunt', place: { id: 'shunt-1', x: 500, y: 120 } } },
-				{ name: 'run.add', input: { id: 'battery-to-shunt', canvasId: 'canvas-1', conductors: [{ a: { placementId: 'battery-1', portId: 'negative' }, b: { placementId: 'shunt-1', portId: 'battery' } }] } }
+				{ name: 'run.add', input: { id: 'battery-to-shunt', canvasId: 'canvas-1', conductors: [{ a: { placementId: 'battery-1', portId: 'b-neg' }, b: { placementId: 'shunt-1', portId: 'battery' } }] } }
 			]
 		});
 		expect(placed.changed.runs.added).toEqual(['battery-to-shunt']);
@@ -257,7 +257,7 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 			const at = (x: number, y: number): number[] => [...(context?.getImageData(x, y, 1, 1).data ?? [])].slice(0, 3);
 			return { size: [image.width, image.height], inside: at(210, 160), margin: at(10, 10) };
 		}, canvas.content[0]?.data ?? '');
-		expect(pixels.size).toEqual([420, 320]);
+		expect(pixels.size).toEqual([420, 302]);
 		expect(pixels.inside).toEqual([255, 0, 0]);
 		expect(pixels.margin).not.toEqual([255, 0, 0]);
 
@@ -270,9 +270,9 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 		expect(readClosed.content[0]?.text).toContain('pass `file`');
 		const fileState = await client.json('get_state', { file: join(APP_ROOT, 'fixtures/example-van.yadori') });
 		expect(fileState.project.source).toBe('file');
-		const fileChecks = await client.json('check', { file: join(APP_ROOT, 'fixtures/example-van.yadori'), severity: ['error'] });
+		const fileChecks = await client.json('check', { file: join(APP_ROOT, 'fixtures/example-van.yadori'), severity: ['not-verified'] });
 		expect(fileChecks.total).toBeGreaterThan(0);
-		expect((await client.json('search_catalog', { query: 'smartshunt' })).total).toBe(1);
+		expect((await client.json('search_catalog', { query: 'smartshunt' })).total).toBe(2);
 		const closedAdd = await client.json('add_part', { part: { ...part, id: 'second-shunt' }, svg, portKinds, validateOnly: true });
 		expect(closedAdd.isWritten).toBe(false);
 		const written = await client.json('add_part', { part: { ...part, id: 'second-shunt' }, svg, portKinds });
@@ -307,7 +307,7 @@ test('should work from the CLI on files with no window', () => {
 	try {
 		expect(yadori('--help').stdout).toContain('Exit codes');
 		expect(yadori('nonsense').code).toBe(2);
-		expect(yadori('check', sample).code).toBe(1);
+		expect(yadori('check', sample).code).toBe(0);
 		expect(JSON.parse(yadori('check', sample, '--json').stdout).notice).toContain('not a statement');
 		expect(yadori('suggest', sample).code).toBe(0);
 		expect(yadori('simulate', sample, '--all-on').code).toBe(0);

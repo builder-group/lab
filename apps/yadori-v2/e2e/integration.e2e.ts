@@ -1,4 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { APP_ROOT, YADORI_BIN } from './mcp-client';
 
 /**
  * The whole app with the real core and the bundled packs, through a person's gestures. Nothing here is seeded or stood in
@@ -219,6 +224,9 @@ test.describe('the real app with the real packs', () => {
 		await wire(page, await portOn(page, BATTERY, 'b-neg'), await portOn(page, BUS, 't4'));
 		await expect.poll(() => runCount(page)).toBe(4);
 		await expect.poll(rollsOf).toBe(2);
+		// A long drag near the edge never scrolls the stage out from under the camera
+		expect(await page.getByTestId('canvas').evaluate((stage) => stage.scrollTop + stage.scrollLeft)).toBe(0);
+		await expect(page.getByText('A new roll joined the parts list')).toBeInViewport();
 		await shot(page, '03e-roll-emptied');
 
 		// The parts list says so
@@ -410,10 +418,40 @@ test.describe('the real app with the real packs', () => {
 		await expect.poll(() => page.evaluate(() => localStorage.getItem('yadori.project'))).toBe(saved);
 	});
 
+	test('should give the same checks from the CLI on the saved file as in the app', async ({ page }) => {
+		execFileSync('cargo', ['build', '-p', 'yadori-v2', '--quiet'], { cwd: APP_ROOT, stdio: 'inherit' });
+		await buildSystem(page);
+		await confirmLengths(page);
+		await page.keyboard.press('ControlOrMeta+s');
+		await expect.poll(() => page.evaluate(() => localStorage.getItem('yadori.project') != null)).toBe(true);
+		const saved = await page.evaluate(() => ({
+			text: localStorage.getItem('yadori.project') as string,
+			findings: (window.__yadori.analysis()?.findings ?? []).map((finding) => `${finding.instanceKey} ${finding.severity}`).sort()
+		}));
+		const folder = mkdtempSync(join(tmpdir(), 'yadori-check-'));
+		try {
+			const file = join(folder, 'saved.yadori');
+			writeFileSync(file, saved.text);
+			let output = '';
+			try {
+				output = execFileSync(YADORI_BIN, ['check', file, '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+			} catch (error) {
+				// Exit 1 means it found an open error, as the app does here
+				output = (error as { status: number; stdout: string }).stdout;
+				expect((error as { status: number }).status).toBe(1);
+			}
+			const cli = JSON.parse(output) as { findings: { instanceKey: string; severity: string }[] };
+			expect(cli.findings.map((finding) => `${finding.instanceKey} ${finding.severity}`).sort()).toEqual(saved.findings);
+		} finally {
+			rmSync(folder, { recursive: true, force: true });
+		}
+	});
+
 	test('should start from an honest example made of real parts', async ({ page }) => {
 		await start(page);
 		await page.getByTestId('start-from-example').click();
 		await expect.poll(() => page.evaluate(() => Object.keys(window.__yadori.document().placements).length)).toBeGreaterThan(8);
+		await page.waitForTimeout(1500);
 		await shot(page, '08-example');
 		const summary = await page.evaluate(() => {
 			const project = window.__yadori.document();

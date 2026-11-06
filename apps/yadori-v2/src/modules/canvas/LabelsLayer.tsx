@@ -136,7 +136,7 @@ const NoteLabel = React.memo<{ id: string; note: TCore.Note }>((props) => {
 			className="text-ui text-ink absolute top-0 left-0 px-1.5 py-1"
 			ref={ref}
 		>
-			{isEditing ? <InlineEditor className="w-56" initial={note.text} isMultiline testId="note-input" /> : <div className="whitespace-pre-wrap">{note.text}</div>}
+			{isEditing ? <InlineEditor className="w-56" initial={note.text} isMultiline testId="note-input" /> : <div className="w-max max-w-80 whitespace-pre-wrap">{note.text}</div>}
 		</div>
 	);
 });
@@ -239,7 +239,7 @@ const Pins: React.FC = () => {
 					return [];
 				}
 				const sorted = [...findings].sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity));
-				return [<Pin finding={sorted[0] as TCore.Finding} isExpanded={zoom >= 0.6} isOpen={findings.some((one) => one.instanceKey === openKey)} key={key} more={sorted.length - 1} pinKey={key} spot={spot} />];
+				return [<Pin finding={sorted[0] as TCore.Finding} isExpanded={zoom >= 0.6} isFarAway={zoom < 0.3} isOpen={findings.some((one) => one.instanceKey === openKey)} key={key} more={sorted.length - 1} pinKey={key} spot={spot} />];
 			})}
 		</>
 	);
@@ -280,14 +280,17 @@ function pointAlong(route: TSceneRun['route'], distance: number): { x: number; y
 }
 
 const Pin: React.FC<TPinProps> = (props) => {
-	const { finding, more, pinKey, spot, isExpanded, isOpen } = props;
+	const { finding, more, pinKey, spot, isExpanded, isFarAway, isOpen } = props;
 	const cx = useCanvasCx();
 	const [isHovered, setIsHovered] = React.useState(false);
 	const minPixels = finding.severity === 'not-verified' ? 28 : 0;
 	const ref = useLabel(`pin:${pinKey}`, spot.x, spot.y, spot.width, minPixels);
-	const isPill = finding.severity !== 'not-verified' || isHovered || isExpanded || isOpen;
+	// Zoomed far out, words would cover the parts they're about and take presses meant for them
+	const isPill = (finding.severity !== 'not-verified' && !isFarAway) || isHovered || isExpanded || isOpen;
 	// A roll in hand presses on ports, so a pin never gets in its way
 	const isHolding = useFeatureState(cx.$heldMaterial) !== undefined;
+	// So far out, a part is hardly bigger than its pin, and pressing it should take the part
+	const isTooSmallToPress = useFeatureState(cx.$zoom) < 0.1;
 
 	return (
 		<div
@@ -298,7 +301,7 @@ const Pin: React.FC<TPinProps> = (props) => {
 				aria-label={finding.title}
 				className={cn(
 					'flex h-[18px] max-w-44 -translate-y-full translate-x-0.5 items-center gap-1 rounded-full text-micro font-medium transition-shadow [transition-duration:var(--duration-fast)]',
-					isHolding ? 'pointer-events-none' : 'pointer-events-auto',
+					isHolding || isTooSmallToPress ? 'pointer-events-none' : 'pointer-events-auto',
 					isPill ? 'bg-control text-ink shadow-float pr-2 pl-1.5' : 'bg-control shadow-control w-[18px] justify-center',
 					isOpen ? 'outline-accent-strong outline-2' : null
 				)}
@@ -331,6 +334,7 @@ interface TPinProps {
 	pinKey: string;
 	spot: { x: number; y: number; width: number | null };
 	isExpanded: boolean;
+	isFarAway: boolean;
 	isOpen: boolean;
 }
 

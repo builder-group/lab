@@ -86,11 +86,20 @@ test('should pan and zoom a large project smoothly', async ({ page }) => {
 				break;
 			}
 			await page.mouse.up();
+			// A wire took the press and opened its panel, which would cover the next candidate
+			await page.keyboard.press('Escape');
+			await page.waitForTimeout(100);
 			if (selectAll) {
 				await page.keyboard.press('Meta+a');
 			}
 			await page.waitForTimeout(400);
 		}
+		expect(await page.evaluate(() => (window as unknown as { __yadoriCanvas: { $gesture: { value: string } } }).__yadoriCanvas.$gesture.value)).toBe('move');
+		// Parts overlap in this grid, so the one that moves is the one the press took
+		const held = await page.evaluate(() => {
+			const [ref] = (window as unknown as { __yadoriCanvas: { $selection: { value: { id: string }[] } } }).__yadoriCanvas.$selection.value;
+			return { id: ref?.id as string, startX: window.__yadori.document().placements[ref?.id as string]?.x };
+		});
 		const recording = page.evaluate(`(${measureFrames.toString()})(2000, () => {})`) as Promise<TFrameStats>;
 		for (let step = 0; step < 90; step++) {
 			const offset = step * 2;
@@ -106,8 +115,8 @@ test('should pan and zoom a large project smoothly', async ({ page }) => {
 		const before = Date.now();
 		await page.mouse.up();
 		await page.waitForTimeout(50);
-		const moved = await page.evaluate((id) => window.__yadori.document().placements[id]?.x, part.id);
-		expect(moved).not.toBe(part.startX);
+		const moved = await page.evaluate((id) => window.__yadori.document().placements[id]?.x, held.id);
+		expect(moved).not.toBe(held.startX);
 		console.log(`${mode}: ${JSON.stringify(stats)} commit about ${Date.now() - before - 50} ms (idle ${Math.round(commitMs)})`);
 		await page.keyboard.press('Meta+z');
 		await page.keyboard.press('Escape');

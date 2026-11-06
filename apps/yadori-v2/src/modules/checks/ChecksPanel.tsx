@@ -324,10 +324,10 @@ const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {
 					<h3 className="text-ui text-ink mb-1 font-semibold">Not covered by these checks</h3>
 					{items.map((item) => (
 						<div
-							className="text-ui flex min-h-[22px] items-baseline justify-between gap-3 py-[2px]"
+							className="text-ui py-[3px]"
 							key={item.id}
 						>
-							<span className="text-ink-2">
+							<p className="text-ink-2">
 								{item.what}{' '}
 								{item.guideId != null ? (
 									<button
@@ -343,8 +343,8 @@ const NotCovered: React.FC<{ items: TNotCovered[] }> = (props) => {
 								) : (
 									<span className="text-ink-3">No Guide article yet.</span>
 								)}
-							</span>
-							{item.standard != null ? <span className="mono-tabular text-micro text-ink-2 shrink-0 text-right">{item.standard}</span> : null}
+							</p>
+							{item.standard != null ? <p className="text-micro text-ink-3 break-words">{item.standard}</p> : null}
 						</div>
 					))}
 				</>

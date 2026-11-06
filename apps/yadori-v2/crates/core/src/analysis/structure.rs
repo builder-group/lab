@@ -134,6 +134,20 @@ fn measurements_on_dashed_boxes(cx: &AnalysisContext, output: &mut ModuleOutput)
     }
 }
 
+/// Two connections between the same two ports are one problem, with one key, naming both
+fn push_once(findings: &mut Vec<Finding>, finding: Finding) {
+    match findings.iter_mut().find(|other| other.instance_key == finding.instance_key) {
+        Some(other) => {
+            for run_id in finding.run_ids {
+                if !other.run_ids.contains(&run_id) {
+                    other.run_ids.push(run_id);
+                }
+            }
+        }
+        None => findings.push(finding),
+    }
+}
+
 impl CheckType for PortKindCompatibility {
     fn id(&self) -> &'static str {
         return PORT_KIND_COMPATIBILITY;
@@ -161,13 +175,13 @@ impl CheckType for PortKindCompatibility {
 
             let (Some(kind_a), Some(kind_b)) = (kind_a, kind_b) else {
                 let inputs = vec![kind_input("kind of port A", a.map(|port| port.kind.as_str()), kind_a), kind_input("kind of port B", b.map(|port| port.kind.as_str()), kind_b)];
-                findings.push(finding(rule, connection, Severity::NotVerified, render(&rule.wording.not_verified, &names), inputs, "A port kind isn't in any loaded pack, so the connection can't be compared."));
+                push_once(findings, finding(rule, connection, Severity::NotVerified, render(&rule.wording.not_verified, &names), inputs, "A port kind isn't in any loaded pack, so the connection can't be compared."));
                 continue;
             };
 
             if !cx.catalog.kinds_connect(kind_a, kind_b) {
                 let inputs = vec![WorkingValue::text("kind of port A", kind_a.name.clone()), WorkingValue::text("kind of port B", kind_b.name.clone())];
-                findings.push(finding(rule, connection, rule.severity, render(&rule.wording.explanation, &names), inputs, "Neither port kind lists the other in `connectsTo`."));
+                push_once(findings, finding(rule, connection, rule.severity, render(&rule.wording.explanation, &names), inputs, "Neither port kind lists the other in `connectsTo`."));
             }
         }
     }

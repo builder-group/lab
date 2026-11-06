@@ -94,9 +94,10 @@ export function fillPlaceholders(body: string, placeholders: Record<string, TGui
 }
 
 function formatPlaceholder(value: number | string, unit: string | null): string {
+	const text = typeof value === 'number' ? String(Math.round(value * 1000) / 1000) : value;
 	if (unit == null) {
-		return String(value);
+		return text;
 	}
 	const shown = { mm2: 'mm²', degC: '°C', mOhm: 'mΩ', 'L/min': 'l/min', percent: '%' }[unit] ?? unit;
-	return `${String(value)} ${shown}`;
+	return `${text} ${shown}`;
 }

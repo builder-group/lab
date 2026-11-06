@@ -39,9 +39,13 @@ test.describe('sidebar parts tab', () => {
 		}
 		await page.mouse.move(box.x + 40, box.y + 10);
 		await page.mouse.down();
-		await page.mouse.move(box.x + 300, box.y + 40, { steps: 4 });
+		await page.mouse.move(box.x + 150, box.y + 30, { steps: 4 });
 		await expect(page.getByTestId('drag-ghost')).toContainText('Monitor unit');
+		// Over the canvas the ghost becomes the part where it will land, and letting go places it
+		await page.mouse.move(box.x + 500, box.y + 200, { steps: 4 });
+		await expect(page.getByTestId('drop-ghost')).toBeVisible();
 		await page.mouse.up();
+		await expect.poll(() => page.evaluate(() => Object.values(window.__yadori.document().placements).filter((placement) => placement.partId === 'monitor').length)).toBe(1);
 	});
 });
 
@@ -390,7 +394,7 @@ test.describe('guide', () => {
 		await guide.getByTestId('guide-search').fill('leftovers');
 		await guide.getByTestId('guide-article-link').first().click();
 		await expect(guide.getByRole('heading', { name: 'Roll plan', level: 1 })).toBeVisible();
-		await expect(guide.getByTestId('guide-breadcrumb')).toContainText('Materials');
+		await expect(guide.getByTestId('guide-breadcrumb')).toContainText('About the app');
 		await expect(guide.getByTestId('guide-formula')).toBeVisible();
 	});
 

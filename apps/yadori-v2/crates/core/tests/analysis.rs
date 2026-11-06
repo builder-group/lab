@@ -221,6 +221,14 @@ fn instance_key_does_not_depend_on_which_way_it_was_drawn() {
 }
 
 #[test]
+fn the_same_two_ports_joined_twice_are_one_finding() {
+    let mut project = battery_on_can_bus();
+    project["joints"]["again"] = json!({ "a": port("a", "positive"), "b": port("b", "bus-in") });
+    let analysis = analyze(&parse(&project), &both_packs());
+    assert_eq!(analysis.findings.iter().filter(|finding| finding.rule_id.as_str() == "core-sample.port-kinds").count(), 1);
+}
+
+#[test]
 fn a_port_kind_not_in_any_pack_answers_not_verified() {
     let mut pack = sample_pack();
     pack.port_kinds.retain(|kind| kind.id.as_str() != "dc-negative");

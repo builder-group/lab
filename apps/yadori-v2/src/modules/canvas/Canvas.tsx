@@ -95,7 +95,7 @@ export const Canvas: React.FC = () => {
 	return (
 		<div
 			aria-label="Canvas"
-			className="canvas-stage bg-canvas absolute inset-0 touch-none overflow-hidden"
+			className="canvas-stage bg-canvas absolute inset-0 touch-none overflow-clip"
 			data-testid="canvas"
 			onContextMenu={(event) => {
 				event.preventDefault();
@@ -146,7 +146,7 @@ export const Canvas: React.FC = () => {
 				}}
 				style={{ left: -OVERSCAN, top: -OVERSCAN, transformOrigin: `${OVERSCAN}px ${OVERSCAN}px` }}
 			>
-				<svg className="absolute inset-0 size-full" data-testid="canvas-world-svg">
+				<svg className="absolute inset-0 size-full" data-canvas-id={scene?.canvasId} data-testid="canvas-world-svg">
 					<WorldLayer />
 				</svg>
 				<svg className="absolute inset-0 size-full" data-testid="canvas-overlay">

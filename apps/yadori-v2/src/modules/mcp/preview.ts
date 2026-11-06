@@ -1,7 +1,6 @@
 import type { TCore } from '@/environment/core';
 import type { TAgentRenderer, TBox } from './mcp-tools';
 
-const CANVAS_SELECTOR = '[data-testid="canvas"]';
 const WORLD_SELECTOR = '[data-testid="canvas-world"]';
 const MAX_HEIGHT_PX = 4096;
 const INLINED_STYLES = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'visibility', 'display', 'font-family', 'font-size', 'font-weight', 'text-anchor', 'dominant-baseline'];
@@ -55,8 +54,8 @@ function backgroundOf(root: Element): string {
 
 /** Clones the canvas with its styles written out, as an image has no stylesheet, and frames the world without the camera */
 function canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project): string | null {
-	const shown = document.querySelector<SVGSVGElement>(CANVAS_SELECTOR);
-	const world = shown?.querySelector<SVGGElement>(WORLD_SELECTOR);
+	const world = document.querySelector<SVGGElement>(WORLD_SELECTOR);
+	const shown = world?.ownerSVGElement;
 	if (shown == null || world == null) {
 		return null;
 	}
@@ -69,6 +68,7 @@ function canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project)
 	inlineStyles(shown, clone);
 	copyMissingReferences(clone);
 	clone.querySelector(WORLD_SELECTOR)?.removeAttribute('transform');
+	embedDrawings(clone, project);
 	for (const flash of clone.querySelectorAll('[data-agent-flash]')) {
 		flash.remove();
 	}
@@ -80,6 +80,21 @@ function canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project)
 	clone.setAttribute('data-preview-background', canvasBackground(shown));
 	clone.setAttribute('data-preview-parts', String(Object.keys(project.placements).length));
 	return new XMLSerializer().serializeToString(clone);
+}
+
+/** The canvas draws from rasters at a blob address, which a standalone image can't load, so it takes each part's own drawing */
+function embedDrawings(clone: SVGSVGElement, project: TCore.Project): void {
+	for (const group of clone.querySelectorAll('[data-placement]')) {
+		const placement = project.placements[group.getAttribute('data-placement') ?? ''];
+		const drawing = placement != null ? project.parts[placement.partId]?.definition.artSvg : null;
+		for (const image of group.querySelectorAll('image')) {
+			if (drawing != null) {
+				image.setAttribute('href', `data:image/svg+xml;charset=utf-8,${encodeURIComponent(drawing)}`);
+			} else {
+				image.remove();
+			}
+		}
+	}
 }
 
 function inlineStyles(source: Element, target: Element): void {

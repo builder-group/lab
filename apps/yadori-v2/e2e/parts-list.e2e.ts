@@ -180,7 +180,9 @@ test.describe('parts list peek', () => {
 		const peek = page.getByTestId('peek');
 		await peek.getByTestId('add-price-amount').fill('80');
 		await peek.getByRole('button', { name: 'Record' }).click();
-		await expect(row(page, 'tank').getByTestId('cell-each')).toHaveText('€ 80.00');
+		// Beside the peek the table has no room for the Each column, so it shows in the peek and in the row's total
+		await expect(peek.getByTestId('peek-each')).toContainText('80');
+		await expect(row(page, 'tank').getByTestId('cell-total')).toHaveText('€ 80');
 	});
 
 	test('should edit from the peek, the same as from the table', async ({ page }) => {

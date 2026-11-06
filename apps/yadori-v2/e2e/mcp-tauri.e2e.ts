@@ -105,7 +105,7 @@ test('should serve the open desktop app over its own socket', async () => {
 			label: 'Add the shunt',
 			commands: [
 				{ name: 'catalog.add', input: { partId: 'my-parts/victron-smartshunt-500a', id: 'shunt', place: { id: 'shunt-1', x: 500, y: 120 } } },
-				{ name: 'run.add', input: { id: 'to-shunt', canvasId: 'canvas-1', conductors: [{ a: { placementId: 'battery-1', portId: 'negative' }, b: { placementId: 'shunt-1', portId: 'battery' } }] } }
+				{ name: 'run.add', input: { id: 'to-shunt', canvasId: 'canvas-1', conductors: [{ a: { placementId: 'battery-1', portId: 'b-neg' }, b: { placementId: 'shunt-1', portId: 'battery' } }] } }
 			]
 		});
 		expect(placed.changed.runs.added).toEqual(['to-shunt']);

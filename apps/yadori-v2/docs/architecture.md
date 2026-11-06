@@ -93,7 +93,7 @@ The wording never says a system is safe. The app says to have a qualified person
 
 ## Editing
 
-All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; dragging from the catalog runs both as one edit. A part added to the list alone asks for one with `extraQuantity`, and placing it takes one from there, so the quantity doesn't grow. `part.edit` changes what's known about a part in this project, such as its name, price or size. A drag is a gesture: its commands make one Undo step, and analysis waits for the end.
+All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; dragging from the catalog runs both as one edit. A part added to the list alone asks for one with `extraQuantity`, and placing it takes one from there, so the quantity doesn't grow. `part.edit` changes what's known about a part in this project, such as its name, price or size, and `part.setFact` states a behaviour's fact, such as the rating of the fuse fitted. A drag is a gesture: its commands make one Undo step, and analysis waits for the end.
 
 ## Canvas
 
@@ -121,7 +121,7 @@ apps/yadori-v2/
 ├── src-tauri/          host, CLI, MCP
 ├── src/                app, following the React project structure
 ├── packs/              bundled catalog
-├── fixtures/           example projects
+├── fixtures/           the example project behind "start from an example"
 └── docs/
 ```
 

@@ -624,11 +624,11 @@ test.describe('simulate', () => {
 			cx.project.$analysis.set({
 				...analysis,
 				flows: {
-					runs: [{ runId: id, name: 'current', value: { value: 10, unit: 'A', source: null } }],
+					runs: [{ runId: id, name: 'current', value: { value: 10, unit: 'A', source: null }, isMoving: true, isEstimate: false }],
 					ports: [],
 					devices: [
-						{ placementId: 'fuse', behaviourType: 'fuse', state: 'blown' },
-						{ placementId: 'lamp', behaviourType: 'load', state: 'off' }
+						{ placementId: 'fuse', behaviourType: 'fuse', state: 'blown', control: null, hasActed: true },
+						{ placementId: 'lamp', behaviourType: 'load', state: 'off', control: 'on', hasActed: false }
 					]
 				}
 			});

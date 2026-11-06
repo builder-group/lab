@@ -2382,8 +2382,8 @@
     "fan": {
       "canvasId": "canvas-1",
       "partId": "electrical-eu/maxxair-maxxfan",
-      "x": 1500.0,
-      "y": 100.0,
+      "x": 1700.0,
+      "y": 120.0,
       "rotation": 0,
       "frameId": "frame-power",
       "groupId": null,
@@ -2402,8 +2402,8 @@
     "filter": {
       "canvasId": "canvas-1",
       "partId": "water-eu/yachticon-inline-65340",
-      "x": 700.0,
-      "y": 1350.0,
+      "x": 1400.0,
+      "y": 1360.0,
       "rotation": 0,
       "frameId": "frame-water",
       "groupId": null,
@@ -2432,8 +2432,8 @@
     "pump": {
       "canvasId": "canvas-1",
       "partId": "water-eu/shurflo-4008-101-e65",
-      "x": 1000.0,
-      "y": 1200.0,
+      "x": 1760.0,
+      "y": 1300.0,
       "rotation": 0,
       "frameId": "frame-water",
       "groupId": null,
@@ -2454,7 +2454,7 @@
       "partId": "water-eu/reimo-61199-fresh-80",
       "x": 80.0,
       "y": 1040.0,
-      "rotation": 0,
+      "rotation": 2,
       "frameId": "frame-water",
       "groupId": null,
       "label": null
@@ -2462,8 +2462,8 @@
     "tap": {
       "canvasId": "canvas-1",
       "partId": "water-eu/comet-novo",
-      "x": 1500.0,
-      "y": 1200.0,
+      "x": 2340.0,
+      "y": 1240.0,
       "rotation": 0,
       "frameId": "frame-water",
       "groupId": null,
@@ -2476,7 +2476,7 @@
       "name": "Power",
       "x": 0.0,
       "y": 0.0,
-      "width": 1800.0,
+      "width": 2300.0,
       "height": 900.0,
       "isRealSize": false,
       "groupId": null,
@@ -2487,7 +2487,7 @@
       "name": "Water",
       "x": 0.0,
       "y": 980.0,
-      "width": 1800.0,
+      "width": 2800.0,
       "height": 800.0,
       "isRealSize": false,
       "groupId": null,
@@ -2922,7 +2922,7 @@
     "about": {
       "canvasId": "canvas-1",
       "x": 80.0,
-      "y": 40.0,
+      "y": 720.0,
       "text": "An example to look around in, made from real catalog parts. It is not a design to copy: have a qualified person check any real installation."
     }
   },

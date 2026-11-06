@@ -167,12 +167,12 @@ export function benchPack(artOverride: Record<string, string> = {}): TCore.Pack 
 export async function seedBench(page: Page, artOverride: Record<string, string> = {}): Promise<void> {
 	await page.goto('/');
 	await page.waitForFunction(() => window.__yadori != null);
-	// The bundled packs load once, and would replace what's set here if they finished later
+	// The bundled packs load once, and would replace what's set here if they finished later. An invented domain stands alone.
 	await page.waitForFunction(() => window.__yadori.catalog().length > 0);
 	await page.evaluate((packText) => {
 		const hook = window.__yadori;
 		const pack = JSON.parse(packText) as TCore.Pack;
-		hook.setPacks([...hook.catalog().filter((other) => other.manifest.id !== pack.manifest.id), pack]);
+		hook.setPacks([pack]);
 		const canvasId = hook.document().canvases[0]?.id;
 		if (canvasId == null) {
 			throw new Error('No canvas');
@@ -276,10 +276,10 @@ export async function injectExplainedFindings(page: Page): Promise<void> {
 			flows: {
 				...analysis.flows,
 				devices: [
-					{ placementId: 'p1', behaviourType: 'pump', state: 'off' },
-					{ placementId: 'f1', behaviourType: 'breaker', state: 'tripped' },
-					{ placementId: 'f2', behaviourType: 'fuse', state: 'blown' },
-					{ placementId: 'b1', behaviourType: 'battery', state: 'connected' }
+					{ placementId: 'p1', behaviourType: 'pump', state: 'off', control: 'on', hasActed: false },
+					{ placementId: 'f1', behaviourType: 'breaker', state: 'tripped', control: 'open', hasActed: true },
+					{ placementId: 'f2', behaviourType: 'fuse', state: 'blown', control: null, hasActed: true },
+					{ placementId: 'b1', behaviourType: 'battery', state: 'connected', control: null, hasActed: false }
 				],
 				networks: [
 					{ id: 'n1', domain: 'bench', status: 'not-converged', iterations: 200, assumptions: ['Source resistance unknown'], placementIds: ['b1', 'i1'] },
@@ -287,8 +287,8 @@ export async function injectExplainedFindings(page: Page): Promise<void> {
 				]
 			},
 			notCovered: [
-				{ id: 'gas', what: 'Gas installation', standard: 'DVGW G 607', domain: 'gas', source: null },
-				{ id: 'mains', what: 'Mains wiring in the van', standard: 'DIN VDE 0100-721', domain: 'mains', source: null }
+				{ id: 'gas', what: 'Gas installation', standard: 'DVGW G 607', domain: 'gas', guideId: null, source: null },
+				{ id: 'mains', what: 'Mains wiring in the van', standard: 'DIN VDE 0100-721', domain: 'mains', guideId: null, source: null }
 			],
 			findings: [
 				finding('bench.fuse', 'error', 'Fuse above cable rating', { fix: { label: 'Use cable 70 mm²', commands: [{ name: 'run.setMaterial', input: { id: 'r5', materialId: 'cable-70' } }] } }),
@@ -320,9 +320,17 @@ export async function injectExplainedFindings(page: Page): Promise<void> {
 							{ test: 'voltage-drop-target', size: 6, answer: 'sized' },
 							{ test: 'short-circuit', size: null, answer: 'not-verified' }
 						],
+						reason: null,
+						parallel: 1,
+						fuse: null,
+						values: null,
+						statuses: null,
 						flags: [],
 						assumptions: [],
-						alternatives: []
+						alternatives: [],
+						options: [],
+						guidance: [],
+						notice: ''
 					}
 				}
 			]

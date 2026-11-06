@@ -6,9 +6,21 @@
 	"category": "monitoring",
 	"unit": "piece",
 	"body": {
-		"width": { "value": 120, "unit": "mm", "source": "datasheet" },
-		"height": { "value": 46, "unit": "mm", "source": "datasheet" },
-		"depth": { "value": 54, "unit": "mm", "source": "datasheet" }
+		"width": {
+			"value": 120,
+			"unit": "mm",
+			"source": "datasheet"
+		},
+		"height": {
+			"value": 46,
+			"unit": "mm",
+			"source": "datasheet"
+		},
+		"depth": {
+			"value": 54,
+			"unit": "mm",
+			"source": "datasheet"
+		}
 	},
 	"image": null,
 	"referenceImage": null,
@@ -19,7 +31,18 @@
 			"kind": "dc-power",
 			"x": 13,
 			"y": 23,
-			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" }, "polarity": { "value": "negative", "unit": null, "source": "datasheet" } }
+			"facts": {
+				"boltSize": {
+					"value": "M10",
+					"unit": null,
+					"source": "datasheet"
+				},
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "datasheet"
+				}
+			}
 		},
 		{
 			"id": "system",
@@ -27,7 +50,18 @@
 			"kind": "dc-power",
 			"x": 107,
 			"y": 23,
-			"facts": { "boltSize": { "value": "M10", "unit": null, "source": "datasheet" }, "polarity": { "value": "negative", "unit": null, "source": "datasheet" } }
+			"facts": {
+				"boltSize": {
+					"value": "M10",
+					"unit": null,
+					"source": "datasheet"
+				},
+				"polarity": {
+					"value": "negative",
+					"unit": null,
+					"source": "datasheet"
+				}
+			}
 		},
 		{
 			"id": "supply",
@@ -35,7 +69,21 @@
 			"kind": "dc-power",
 			"x": 36,
 			"y": 40,
-			"facts": { "voltageRange": { "value": { "min": 6.5, "max": 70 }, "unit": "V", "source": "datasheet" }, "polarity": { "value": "positive", "unit": null, "source": "datasheet" } }
+			"facts": {
+				"voltageRange": {
+					"value": {
+						"min": 6.5,
+						"max": 70
+					},
+					"unit": "V",
+					"source": "datasheet"
+				},
+				"polarity": {
+					"value": "positive",
+					"unit": null,
+					"source": "datasheet"
+				}
+			}
 		},
 		{
 			"id": "ve-direct",
@@ -49,7 +97,19 @@
 	"behaviours": [
 		{
 			"type": "shunt",
-			"facts": { "ratedCurrent": { "value": 500, "unit": "A", "source": "datasheet" } }
+			"facts": {
+				"ratedCurrent": {
+					"value": 500,
+					"unit": "A",
+					"source": "datasheet"
+				},
+				"rating": {
+					"value": 500,
+					"unit": "A",
+					"source": "datasheet"
+				},
+				"resistance": null
+			}
 		}
 	],
 	"material": null,

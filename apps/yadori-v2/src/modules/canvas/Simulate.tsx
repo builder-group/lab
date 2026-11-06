@@ -81,7 +81,7 @@ export const SimulateValues: React.FC = () => {
 						key={run.id}
 						style={{ transform: `translate(${point.x * camera.zoom + camera.x}px, ${point.y * camera.zoom + camera.y - 9}px) translateX(-50%)` }}
 					>
-						{reading.isEstimate ? '~' : ''}
+						{reading.isEstimate && reading.value !== 0 ? '~' : ''}
 						{Number(reading.value.toFixed(2))} {reading.unit ?? ''}
 					</div>
 				];
@@ -111,7 +111,7 @@ export const SimulateValues: React.FC = () => {
 					return [];
 				}
 				const isOn = operation === 'on' ? project.scenario.on.includes(item.id) : !(project.scenario.open ?? []).includes(item.id);
-				return [<LoadSwitch id={item.id} isOn={isOn} key={item.id} operation={operation} x={item.placement.x * camera.zoom + camera.x} y={item.placement.y * camera.zoom + camera.y} />];
+				return [<LoadSwitch id={item.id} isOn={isOn} key={item.id} operation={operation} x={(item.placement.x + item.shape.width) * camera.zoom + camera.x - 24} y={item.placement.y * camera.zoom + camera.y} />];
 			})}
 		</div>
 	);

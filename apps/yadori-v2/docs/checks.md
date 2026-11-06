@@ -24,9 +24,11 @@ The same fields reach the app, the CLI and agents.
 | `ruleId`, `instanceKey`, `severity`, `title`, `placementIds`, `runIds`, `isDismissed` | Finding | `instanceKey` stays with the same problem across edits, so a dismissal does too |
 | `kind`, `runId`, `placementId`, `value`, `isHandPicked`, `sizing` | Suggestion | `kind` is `cable-size` or `fuse-rating`. `isHandPicked` says a value exists: the suggestion stands beside it and never replaces it. |
 
-`Analysis.notCovered` lists `{ id, what, standard, domain, source }`: what the checks don't look at and which standard does, for the domains the project uses.
+`Analysis.notCovered` lists `{ id, what, standard, domain, guideId, source }`: what the checks don't look at and which standard does, for the domains the project uses. A `not-covered` rule's `guideId` param links its Guide article, and without one the app says there is none yet.
 
-`flows` holds, per run, `current`, `voltageDrop`, `worstPressure` and `flow`; per port, `voltage`; per device, `state`; per network, `status` and what its readings rest on. A reading has `isEstimate` when it rests on something unknown. A network that doesn't settle has `status: "not-converged"` and gives no readings.
+A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found.
+
+`flows` holds, per run, `current`, `voltageDrop`, `worstPressure`, `flow` and `polarity`, with `isMoving` on what travels along the connection; per port, `voltage`; per device, `state`, `control` (`on` through `scenario.on`, `open` through `scenario.open`, or null when it can't be operated) and `hasActed` when it opened by itself, as a blown fuse does; per network, `status` and what its readings rest on. A reading has `isEstimate` when it rests on something unknown. A network that doesn't settle has `status: "not-converged"` and gives no readings.
 
 ### Sizing
 

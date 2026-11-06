@@ -68,7 +68,7 @@ A part is a record with optional sections. Insulation has only a `unit` and a `p
 | `priceHistory` | Dated observations: `{ amount, currency, date, seller, link, recordedBy }` |
 | `sources` | By ID: `{ title, link, date, access, reading, kind }`, with `access` being `public`, `registration`, `paid` or `private`, `reading` being `read`, `read-part`, `second-hand` or `not-read`, and `kind` being `maker`, `standard`, `law`, `physics` or `derived` |
 
-A material sold by the roll has `unit: "piece"` and its price per roll. A material sold by the metre has `unit: "m"`. When it has `rollLengths`, you buy whole rolls, so its quantity is the metres in the planned rolls.
+A material sold by the roll has `unit: "piece"` and its price per roll. A material sold by the metre has `unit: "m"`. When it has `rollLengths`, you buy whole rolls, so its quantity is the metres in the planned rolls. Give the lengths a van build would buy, since a longest roll of 100 m never runs out on a canvas, and say where they come from in the fact `rollLengthsBasis`, marking them as assumed when no seller's length was confirmed.
 
 ### Facts
 
@@ -184,5 +184,7 @@ Adding a part to a project pins a copy of its definition with its `origin` (pack
 ## How a kind and a material look
 
 A port kind can say how its connections are drawn, and the app derives every colour, so any pack looks like one family: `hue` in degrees, or `neutral` as `dark` or `mid`, `pattern` as `solid`, `dash`, `hollow` or `multi`, and `icon`. A kind with none of these draws in a mid grey.
+
+A kind whose connections differ by a fact on the port gives `looksByFact`: `{ "fact": "polarity", "looks": { "positive": { "hue": 28 }, "negative": { "neutral": "dark" } } }`. Those colours come from the pack, and any fact and values will do: `water` colours by `medium`. A port that doesn't state the fact, such as a fuse's, takes the value the analysis works out for its connection. The electrical module does this for polarity, through whatever conducts.
 
 A material can name its own look with the facts `hue`, `neutral`, `pattern`, and `hues` for the conductors of a multi-core cable. With none of them it takes the look of the first kind in its `carries` fact, and on the canvas the look of what it joins. `carries` also says which ports light up with the roll in hand. `outerDiameter` in millimetres sets its width close up. A port's `polarity` fact colours it and its connection when the kind has no colour of its own.

@@ -1,4 +1,22 @@
 {
-	"domains": [{ "id": "communication", "name": "Communication", "analysis": null }],
-	"kinds": [{ "id": "ve-direct", "name": "VE.Direct", "domain": "communication", "connectsTo": ["ve-direct"] }]
+	"domains": [
+		{
+			"id": "communication",
+			"name": "Communication",
+			"analysis": null
+		}
+	],
+	"kinds": [
+		{
+			"id": "ve-direct",
+			"name": "VE.Direct",
+			"domain": "communication",
+			"connectsTo": [
+				"ve-direct"
+			],
+			"hue": 300,
+			"pattern": "dash",
+			"icon": "signal"
+		}
+	]
 }
