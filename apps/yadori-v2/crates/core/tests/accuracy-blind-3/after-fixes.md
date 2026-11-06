@@ -24,7 +24,7 @@ Not blind: the checks were fixed after reading `first-run.md`, so this measures 
 | same finding without the fault | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | open port not listed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | of the false alarms, findings no expectation named | 42 | 1 | 0 | 15 | 1 | 0 | 11 | 0 | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 6 | 0 | 0 | 2 | 0 | 0 |
-| Not-verified findings, all | 1277 | 1277 | 1277 | 408 | 408 | 408 | 402 | 402 | 402 | 181 | 181 | 181 | 128 | 128 | 128 | 115 | 115 | 115 | 43 | 43 | 43 |
+| Not-verified findings, all | 1199 | 1199 | 1199 | 381 | 381 | 381 | 376 | 376 | 376 | 173 | 173 | 173 | 119 | 119 | 119 | 109 | 109 | 109 | 41 | 41 | 41 |
 
 ## What true readings alone would score
 
@@ -291,12 +291,12 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
 
 - `adversarial.fuse-in-negative/unexpected:electrical-eu.size-t3-a`
   - expected: nothing from electrical-eu.size-t3-a
-  - answered: error [electrical-eu.size-t3-a] on ["mainf"] ["fan"]: Littelfuse MIDI 80 A is 80 A, and Busbar with red base, 6 studs to Maxxair Maxxfan carries 9.5 A, so the cable can overheat before the fuse opens.
+  - answered: error [electrical-eu.size-t3-a] on ["mainf"] ["fan"]: This cable carries 9.5 A and its fuse is 80 A, so the cable can overheat before the fuse opens.
   - why: The system was written without this problem
   - source: No finding of this kind was expected
 - `adversarial.fuse-in-negative/unexpected:electrical-eu.size-t3-b`
   - expected: nothing from electrical-eu.size-t3-b
-  - answered: warning [electrical-eu.size-t3-b] on ["mainf"] ["fan"]: Littelfuse MIDI 80 A only opens reliably well above 80 A, and Busbar with red base, 6 studs to Maxxair Maxxfan would need 82.8 A of capacity to survive that, where it has 9.5 A.
+  - answered: warning [electrical-eu.size-t3-b] on ["mainf"] ["fan"]: This fuse only opens reliably well above 80 A. The cable would need 82.8 A of capacity to survive that, and it has 9.5 A.
   - why: The system was written without this problem
   - source: No finding of this kind was expected
 - `adversarial.fuse-in-negative/unexpected:electrical-eu.size-t4b`
@@ -311,7 +311,7 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
   - source: No finding of this kind was expected
 - `adversarial.bank-over-inverter-max/unexpected:electrical-eu.elec-par-02`
   - expected: nothing from electrical-eu.elec-par-02
-  - answered: warning [electrical-eu.elec-par-02] on [] ["sys"]: Victron Busbar 250A 4P to Littelfuse MEGA 225 A is 70 mm², where the strings together ask for 140 mm². / warning [electrical-eu.elec-par-02] on [] ["sys2"]: Littelfuse MEGA 225 A to Victron Battery Switch 275A is 70 mm², where the strings together ask for 140 mm². / warning [electrical-eu.elec-par-02] on [] ["sys3"]: Victron Battery Switch 275A to Busbar with red base, 6 studs is 70 mm², where the strings together ask for 140 mm².
+  - answered: warning [electrical-eu.elec-par-02] on [] ["sys"]: This cable is 70 mm², where the strings together ask for 140 mm². / warning [electrical-eu.elec-par-02] on [] ["sys2"]: This cable is 70 mm², where the strings together ask for 140 mm². / warning [electrical-eu.elec-par-02] on [] ["sys3"]: This cable is 70 mm², where the strings together ask for 140 mm².
   - why: The system was written without this problem
   - source: No finding of this kind was expected
 - `adversarial.bank-over-inverter-max/unexpected:electrical-eu.elec-par-04`
@@ -356,7 +356,7 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
   - source: No finding of this kind was expected
 - `missing-data.cable-type-unstated/unexpected:electrical-eu.size-t1`
   - expected: nothing from electrical-eu.size-t1
-  - answered: error [electrical-eu.size-t1] on [] ["feed"]: Littelfuse MEGA 225 A to Victron Battery Switch 275A carries 271.6 A, and a 70 mm² cable here carries 225 A. / error [electrical-eu.size-t1] on [] ["feed2"]: Victron Battery Switch 275A to Busbar with red base, 6 studs carries 271.6 A, and a 70 mm² cable here carries 225 A. / error [electrical-eu.size-t1] on [] ["ret"]: Liontron LX 12.8V/200Ah to Victron Busbar 150A 4P carries 271.6 A, and a 70 mm² cable here carries 225 A.
+  - answered: error [electrical-eu.size-t1] on [] ["feed"]: This connection carries 271.6 A, and a 70 mm² cable here carries 225 A. / error [electrical-eu.size-t1] on [] ["feed2"]: This connection carries 271.6 A, and a 70 mm² cable here carries 225 A. / error [electrical-eu.size-t1] on [] ["ret"]: This connection carries 271.6 A, and a 70 mm² cable here carries 225 A.
   - why: The system was written without this problem
   - source: No finding of this kind was expected
 - `missing-data.cable-type-unstated/unexpected:electrical-eu.size-t3-c`
@@ -386,7 +386,7 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
   - source: No finding of this kind was expected
 - `charger-bank-range.with/unexpected:electrical-eu.elec-par-02`
   - expected: nothing from electrical-eu.elec-par-02
-  - answered: warning [electrical-eu.elec-par-02] on [] ["feed2"]: Victron Battery Switch 275A to Busbar with red base, 6 studs is 35 mm², where the strings together ask for 70 mm².
+  - answered: warning [electrical-eu.elec-par-02] on [] ["feed2"]: This cable is 35 mm², where the strings together ask for 70 mm².
   - why: The system was written without this problem
   - source: No finding of this kind was expected
 - `no-rcd-on-inverter.with/unexpected:electrical-eu.elec-earth-02`
