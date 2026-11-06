@@ -6,6 +6,8 @@ import { applyCommand, describeCommands, projectCommands, type TCommandCall, typ
 import { SId } from '@/modules/project/commands/schemas';
 import { originOf, pinnedDefinition } from '@/modules/project/catalog';
 import type { ProjectCx } from '@/modules/project/ProjectCx';
+import { rerouteCommands } from '@/modules/canvas/edits';
+import { buildScene } from '@/modules/canvas/scene';
 import { describeChanges, diffProjects, type TProjectChanges } from './changes';
 
 /** What only the window knows. Selection and the canvas in front never enter a document. */
@@ -57,6 +59,8 @@ const DEFAULT_PREVIEW_WIDTH = 1024;
 const MAX_PREVIEW_WIDTH = 2048;
 const FRAME_PADDING_MM = 60;
 const UNKNOWN_SIZE_MM = 120;
+/** Routes keep off names and notes as they take up room at this zoom, where a whole system still reads */
+const REROUTE_ZOOM = 0.3;
 
 // MARK: - App commands
 
@@ -78,6 +82,11 @@ const SCatalogAddInput = z.strictObject({
 	place: SPlaceInput.optional()
 });
 
+const SRerouteInput = z.strictObject({
+	ids: z.array(SId).optional(),
+	canvasId: SId.optional()
+});
+
 const SSelectionInput = z.strictObject({
 	items: z.array(z.strictObject({ kind: z.enum(['placement', 'run', 'joint', 'frame', 'note', 'part']), id: SId }))
 });
@@ -91,6 +100,7 @@ const SSaveAsInput = z.strictObject({ path: z.string().min(1), overwrite: z.bool
 /** Commands that aren't pure edits of the document. They go through `run_command` all the same, so a tool isn't needed. */
 const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] = [
 	{ name: 'catalog.add', description: "Add a Catalog part to the parts list, and place it when `place` is given. `id` is its name in this project and defaults to the Catalog's ID. Without `canvasId`, `place` uses the canvas in front of the person.", schema: SCatalogAddInput },
+	{ name: 'run.reroute', description: "Work out new routes around the parts, their names and the notes, as Reroute does for a person. `ids` picks connections, and without it every connection on the canvas gets one, so bends someone placed by hand go too. It can follow run.add and placement.move in the same list, and sees what they did. A run left with no route has no length until it gets one.", schema: SRerouteInput },
 	{ name: 'edit.undo', description: "Take back the last Undo step. It refuses a step that's the person's own unless `isPersonsEdit` is true: ask them first.", schema: SUndoInput },
 	{ name: 'edit.redo', description: 'Bring back what Undo took.', schema: SEmptyInput },
 	{ name: 'selection.set', description: 'Select things, so the person sees what you mean. Selection never enters Undo.', schema: SSelectionInput },
@@ -101,7 +111,7 @@ const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] =
 	{ name: 'catalog.reload', description: 'Read the packs from disk again, after their files changed outside the app.', schema: SEmptyInput }
 ];
 
-const BATCHABLE_APP_COMMANDS = new Set(['catalog.add']);
+const BATCHABLE_APP_COMMANDS = new Set(['catalog.add', 'run.reroute']);
 
 // MARK: - Tools
 
@@ -232,6 +242,9 @@ function runEdit(context: TToolContext, calls: { name: string; input?: unknown }
 }
 
 function expandCall(context: TToolContext, project: TCore.Project, call: { name: string; input?: unknown }): TResult<TCommandCall[], TCommandError> {
+	if (call.name === 'run.reroute') {
+		return expandReroute(project, call);
+	}
 	if (call.name !== 'catalog.add') {
 		return Ok([{ name: call.name, input: call.input ?? {} }]);
 	}
@@ -261,6 +274,21 @@ function expandCall(context: TToolContext, project: TCore.Project, call: { name:
 		steps.push({ name: 'placement.add', input: { ...place, canvasId, partId: projectId } });
 	}
 	return Ok(steps);
+}
+
+function expandReroute(project: TCore.Project, call: { name: string; input?: unknown }): TResult<TCommandCall[], TCommandError> {
+	const parsed = SRerouteInput.safeParse(call.input ?? {});
+	if (!parsed.success) {
+		return Err({ code: 'invalid-input', command: call.name, message: z.prettifyError(parsed.error), issues: parsed.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })) });
+	}
+	const { ids, canvasId } = parsed.data;
+	const missing = ids?.find((id) => project.runs[id] == null);
+	if (missing != null) {
+		return Err({ code: 'not-found', command: call.name, message: `No connection \`${missing}\`. get_state with \`include: ["runs"]\` lists them.` });
+	}
+	const canvases = canvasId != null ? [canvasId] : project.canvases.map((canvas) => canvas.id);
+	const wanted = ids != null ? new Set(ids) : null;
+	return Ok(canvases.flatMap((canvas) => rerouteCommands(buildScene(project, canvas, new Map(), REROUTE_ZOOM), (run) => wanted?.has(run.id) ?? true)));
 }
 
 async function runAppCommand(context: TToolContext, name: string, input: unknown): Promise<TToolOutcome> {

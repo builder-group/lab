@@ -123,6 +123,10 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 		.map(([id, frame]) => ({ id, frame, depth: frameDepth(project, frame) }))
 		.sort((a, b) => a.depth - b.depth);
 
+	scene.notes = Object.entries(project.notes)
+		.filter(([, note]) => note.canvasId === canvasId)
+		.map(([id, note]) => ({ id, note }));
+
 	for (const [id, run] of Object.entries(project.runs)) {
 		if (run.canvasId !== canvasId) {
 			continue;
@@ -144,9 +148,6 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 			scene.connectedPorts.add(portKey(joint.b));
 		}
 	}
-	scene.notes = Object.entries(project.notes)
-		.filter(([, note]) => note.canvasId === canvasId)
-		.map(([id, note]) => ({ id, note }));
 	layOutRuns(scene);
 	return scene;
 }
@@ -186,18 +187,19 @@ const NAME_BAND_MOST = 40;
 
 const partBoxes = new WeakMap<TScene, { zoom: number; boxes: TBox[] }>();
 
-/** What routes keep off, once per scene and zoom, as many routes ask: each part with its name. A dashed box's size follows the zoom. */
+/** What routes keep off, once per scene and zoom, as many routes ask: each part with its name, then each note. A dashed box's size follows the zoom. */
 export function boxesOfParts(scene: TScene): TBox[] {
 	const known = partBoxes.get(scene);
 	if (known != null && known.zoom === scene.zoom) {
 		return known.boxes;
 	}
 	const band = Math.min(NAME_BAND_PIXELS / scene.zoom, NAME_BAND_MOST);
-	const boxes = scene.placements.map((item) => {
+	const parts = scene.placements.map((item) => {
 		// A part's name sits above it, so routes stay out of that too
 		const box = boxOfPlacement(scene, item);
 		return { x: box.x, y: box.y - band, width: box.width, height: box.height + band };
 	});
+	const boxes = [...parts, ...scene.notes.map(({ note }) => boxOfNote(scene, note))];
 	partBoxes.set(scene, { zoom: scene.zoom, boxes });
 	return boxes;
 }

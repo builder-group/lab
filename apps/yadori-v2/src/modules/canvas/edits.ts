@@ -3,7 +3,17 @@ import { isInsideFrame, type TCommandCall } from '@/modules/project';
 import { boxInside, unionBox, type TBox, type TPoint } from './camera';
 import { partShape, placementPoint, shapeScale, sideOfPort } from './geometry';
 import { autoRoute, simplifyRoute, splitRoute, stretchEnd, stretchStart, translateRoute, type TAnchor } from './routes';
-import { boxOfPlacement, frameFamily, kindsConnect, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
+import { anchorOf, boxOfPlacement, frameFamily, kindsConnect, routeBetweenPorts, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
+
+/** New routes around the parts for the connections asked for. A person's bends go too, so it's only ever asked for. */
+export function rerouteCommands(scene: TScene, isAsked: (run: TSceneRun) => boolean): TCommandCall[] {
+	return scene.runs.flatMap((run) => {
+		const conductor = isAsked(run) ? run.run.conductors[0] : null;
+		const a = conductor != null ? anchorOf(scene, conductor.a) : null;
+		const b = conductor != null ? anchorOf(scene, conductor.b) : null;
+		return conductor != null && a != null && b != null ? [{ name: 'run.setRoute', input: { id: run.id, route: routeBetweenPorts(scene, conductor.a, a, conductor.b, b) } }] : [];
+	});
+}
 
 export function newId(prefix: string): string {
 	return `${prefix}-${crypto.randomUUID().slice(0, 8)}`;

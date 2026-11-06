@@ -378,4 +378,74 @@ describe('frameOf function', () => {
 	it('should answer null with nothing to frame', () => {
 		expect(frameOf(context.project.$document.value, CANVAS, null)).toBeNull();
 	});
+	describe('run.reroute', () => {
+		const portOf = (placementId: string, portId: string) => ({ placementId, portId });
+
+		async function twoParts(): Promise<void> {
+			const added = await runTool(context, 'run_command', {
+				commands: [
+					{ name: 'catalog.add', input: { partId: BATTERY, id: 'battery', place: { id: 'left', x: 0, y: 0 } } },
+					{ name: 'placement.add', input: { id: 'middle', canvasId: CANVAS, partId: 'battery', x: 500, y: 0 } },
+					{ name: 'placement.add', input: { id: 'right', canvasId: CANVAS, partId: 'battery', x: 1000, y: 0 } }
+				]
+			});
+			expect(added.reply.isError).toBe(false);
+		}
+
+		function portsOf(placementId: string): string[] {
+			const part = context.project.$document.value.placements[placementId]?.partId ?? '';
+			return (context.project.$document.value.parts[part]?.definition.ports ?? []).map((port) => port.id);
+		}
+
+		it('should give a new connection a route around what stands between, and a length', async () => {
+			await twoParts();
+			const [a = '', b = a] = portsOf('left');
+			const reply = await runTool(context, 'run_command', {
+				commands: [
+					{ name: 'run.add', input: { id: 'run', canvasId: CANVAS, conductors: [{ a: portOf('left', a), b: portOf('right', b) }] } },
+					{ name: 'run.reroute', input: { ids: ['run'] } }
+				]
+			});
+			expect(reply.reply.isError).toBe(false);
+			const run = context.project.$document.value.runs['run'];
+			expect(run?.route.length).toBeGreaterThanOrEqual(2);
+			expect(run?.length.metres).toBeGreaterThan(0);
+			const middle = context.project.$document.value.placements['middle'];
+			const route = run?.route ?? [];
+			for (let index = 0; index < route.length - 1; index++) {
+				const from = route[index] as TCore.Point;
+				const to = route[index + 1] as TCore.Point;
+				const isOverMiddle = Math.max(from.x, to.x) > (middle?.x ?? 0) && Math.min(from.x, to.x) < (middle?.x ?? 0) + 100 && Math.min(from.y, to.y) > 0 && Math.max(from.y, to.y) < 100;
+				expect(isOverMiddle).toBe(false);
+			}
+		});
+
+		it('should take every connection without ids and name a connection it does not have', async () => {
+			await twoParts();
+			const [a = '', b = a] = portsOf('left');
+			await runTool(context, 'run_command', { name: 'run.add', input: { id: 'run', canvasId: CANVAS, conductors: [{ a: portOf('left', a), b: portOf('middle', b) }] } });
+			await runTool(context, 'run_command', { name: 'run.reroute', input: {} });
+			expect(context.project.$document.value.runs['run']?.route.length).toBeGreaterThanOrEqual(2);
+			const missing = await runTool(context, 'run_command', { name: 'run.reroute', input: { ids: ['gone'] } });
+			expect(missing.reply.isError).toBe(true);
+			expect(textOf(missing.reply)).toContain('gone');
+			const bad = await runTool(context, 'run_command', { name: 'run.reroute', input: { id: 'run' } });
+			expect(bad.reply.isError).toBe(true);
+		});
+
+		it('should be one Undo step with what it follows', async () => {
+			await twoParts();
+			const before = context.project.$document.value;
+			const [a = '', b = a] = portsOf('left');
+			await runTool(context, 'run_command', {
+				label: 'Connect',
+				commands: [
+					{ name: 'run.add', input: { id: 'run', canvasId: CANVAS, conductors: [{ a: portOf('left', a), b: portOf('middle', b) }] } },
+					{ name: 'run.reroute', input: {} }
+				]
+			});
+			await runTool(context, 'run_command', { name: 'edit.undo', input: {} });
+			expect(context.project.$document.value).toBe(before);
+		});
+	});
 });
