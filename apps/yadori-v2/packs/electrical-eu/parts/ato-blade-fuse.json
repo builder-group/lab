@@ -104,6 +104,15 @@
 					"value": 1000,
 					"unit": "A",
 					"source": "ATO-LF"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Littelfuse ATO blade fuse",
+						"option": "Rating not chosen",
+						"order": 0
+					},
+					"unit": null,
+					"source": "ATO-LF"
 				}
 			}
 		}

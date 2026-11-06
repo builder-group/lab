@@ -114,6 +114,15 @@
 					"value": 1000,
 					"unit": "A",
 					"source": "LF-MIDI"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Littelfuse MIDI 32 V",
+						"option": "Rating not chosen",
+						"order": 0
+					},
+					"unit": null,
+					"source": "LF-MIDI"
 				}
 			}
 		}

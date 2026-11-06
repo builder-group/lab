@@ -1,0 +1,102 @@
+{
+	"id": "electrical-eu/bluesea-mrbf-125a",
+	"name": "Blue Sea MRBF 125 A",
+	"brand": "Blue Sea Systems",
+	"model": "MRBF Terminal Fuse 125 A, 5184",
+	"category": "fuse",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/mrbf-fuse.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "a",
+			"name": "A",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 13,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "layout"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "layout"
+				},
+				"connection": null
+			}
+		},
+		{
+			"id": "b",
+			"name": "B",
+			"kind": "dc-power",
+			"x": 20,
+			"y": 27,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "layout"
+				},
+				"positionBasis": {
+					"value": "Sensible position on the drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "layout"
+				},
+				"connection": null
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "fuse",
+			"facts": {
+				"rating": {
+					"value": 125,
+					"unit": "A",
+					"source": "BS-MRBF"
+				},
+				"family": {
+					"value": "mrbf",
+					"unit": null,
+					"source": "BS-MRBF"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Blue Sea MRBF fuse",
+						"option": "125 A",
+						"order": 125
+					},
+					"unit": null,
+					"source": "BS-MRBF"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"BS-MRBF": {
+			"title": "Blue Sea Systems MRBF Terminal Fuse listing. bluesea.com returned 403; read through a search tool: \"5184-BSS MRBF Terminal Fuse - 125A\"; 58 V DC",
+			"link": "https://bluesea.com/products/5184",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
+		},
+		"layout": {
+			"title": "Position on the catalog drawing. No source dimensions this port.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		}
+	}
+}

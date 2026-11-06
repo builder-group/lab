@@ -10,16 +10,16 @@
 		<rect x="26.03" y="1.6" width="273.34" height="1.2" rx="0.6" fill="#7DB6E3"/>
 	</g>
 	<g id="ears">
-		<circle cx="6" cy="7" r="7.92" fill="#1B568A"/>
+		<circle cx="7.92" cy="7.92" r="7.92" fill="#1B568A"/>
 		<circle cx="6" cy="7" r="6.38" fill="#2A80C2"/>
 		<circle cx="6" cy="7" r="3.3" fill="#123A5C"/>
-		<circle cx="319.4" cy="7" r="7.92" fill="#1B568A"/>
+		<circle cx="317.48" cy="7.92" r="7.92" fill="#1B568A"/>
 		<circle cx="319.4" cy="7" r="6.38" fill="#2A80C2"/>
 		<circle cx="319.4" cy="7" r="3.3" fill="#123A5C"/>
-		<circle cx="6" cy="224.9" r="7.92" fill="#1B568A"/>
+		<circle cx="7.92" cy="223.98" r="7.92" fill="#1B568A"/>
 		<circle cx="6" cy="224.9" r="6.38" fill="#2A80C2"/>
 		<circle cx="6" cy="224.9" r="3.3" fill="#123A5C"/>
-		<circle cx="319.4" cy="224.9" r="7.92" fill="#1B568A"/>
+		<circle cx="317.48" cy="223.98" r="7.92" fill="#1B568A"/>
 		<circle cx="319.4" cy="224.9" r="6.38" fill="#2A80C2"/>
 		<circle cx="319.4" cy="224.9" r="3.3" fill="#123A5C"/>
 	</g>

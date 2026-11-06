@@ -319,7 +319,8 @@ export function partFacts(definition: TCore.PartDefinition): TFactLine[] {
 	const { sources } = definition;
 	for (const behaviour of definition.behaviours ?? []) {
 		for (const [key, fact] of Object.entries(behaviour.facts ?? {})) {
-			if (!lines.has(key)) {
+			// Where the Catalog files the part, not something the part knows
+			if (key !== 'catalogGroup' && !lines.has(key)) {
 				lines.set(key, factLine(key, fact, sources, behaviour.type));
 			}
 		}

@@ -317,6 +317,27 @@
 					"value": 360,
 					"unit": "W",
 					"source": "VT-MPP"
+				},
+				"recommendedFuse": {
+					"value": 30,
+					"unit": "A",
+					"source": "VT-MPP-tab"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "VT-MPP-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "VT-MPP-tab"
 				}
 			}
 		}
@@ -350,6 +371,14 @@
 			"link": "https://www.votronic.de/en/travelling-offroad/solar-charge-controller/mpp-technology/",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"VT-MPP-tab": {
+			"title": "Montage- und Bedienungsanleitung Solar-Regler MPP CI, column MPP 360 CI: \"Gerätesicherung u. Sicherung nahe Aufbau-Batterie 30 A\"; \"+/- Batterie-Leitungen, max. 2m lang: 6-10 mm2\"",
+			"link": "https://www.votronic.de/wp-content/uploads/2023/08/1712_1717_1722_1730_d.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

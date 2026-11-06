@@ -1,0 +1,122 @@
+{
+	"id": "electrical-eu/miniature-breaker-32a",
+	"name": "Miniature breaker 32 A",
+	"brand": null,
+	"model": null,
+	"category": "MCB",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/din-mcb-1p.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "in-l",
+			"name": "Line in",
+			"kind": "ac-power",
+			"x": 5.75,
+			"y": 7.9,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "generic"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "generic"
+				},
+				"side": {
+					"value": "ac-input",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "out-l",
+			"name": "Line out",
+			"kind": "ac-power",
+			"x": 5.75,
+			"y": 80,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"positionBasis": {
+					"value": "Position on the catalog drawing. No source dimensions this port.",
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "generic"
+				},
+				"pole": {
+					"value": "L",
+					"unit": null,
+					"source": "generic"
+				},
+				"side": {
+					"value": "ac-output",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "breaker",
+			"facts": {
+				"rating": {
+					"value": 32,
+					"unit": "A",
+					"source": "generic"
+				},
+				"family": {
+					"value": "mcb-ac",
+					"unit": null,
+					"source": "generic"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Miniature breaker, 230 V",
+						"option": "32 A",
+						"order": 32
+					},
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		}
+	}
+}

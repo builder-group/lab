@@ -7,7 +7,7 @@ import { useProjectCx } from '@/modules/project';
 import { originOf } from '@/modules/project/catalog';
 import { IconPlus, useShellCx } from '@/modules/shell';
 import { PartThumb } from '@/modules/parts/PartThumb';
-import { catalogSections, keySpec, searchCatalog, type TCatalogEntry, type TCatalogSection } from './catalog-search';
+import { catalogGroupOf, catalogSections, keySpec, searchCatalog, type TCatalogEntry, type TCatalogSection } from './catalog-search';
 
 const PART_ROW = 44;
 const SECTION_ROW = 26;
@@ -16,7 +16,11 @@ const OVERSCAN = 6;
 /** Up to this many parts, every category starts open. Beyond it they start folded, so the list reads as a set of shelves. */
 const OPEN_ALL_UP_TO = 40;
 
-type TListRow = { type: 'pack'; key: string; label: string } | { type: 'section'; key: string; section: TCatalogSection; isOpen: boolean } | { type: 'part'; key: string; entry: TCatalogEntry };
+type TListRow =
+	| { type: 'pack'; key: string; label: string }
+	| { type: 'section'; key: string; section: TCatalogSection; isOpen: boolean }
+	| { type: 'family'; key: string; name: string; entries: TCatalogEntry[]; isOpen: boolean }
+	| { type: 'part'; key: string; entry: TCatalogEntry; isInFamily: boolean };
 
 function rowHeight(row: TListRow): number {
 	switch (row.type) {
@@ -24,6 +28,7 @@ function rowHeight(row: TListRow): number {
 			return PACK_ROW;
 		case 'section':
 			return SECTION_ROW;
+		case 'family':
 		case 'part':
 			return PART_ROW;
 	}
@@ -60,7 +65,7 @@ export const CatalogPanel: React.FC = () => {
 
 	const rows = React.useMemo((): TListRow[] => {
 		if (isSearching) {
-			return results.map((entry) => ({ type: 'part', key: `${entry.pack.manifest.id}/${entry.part.id}`, entry }));
+			return results.map((entry) => ({ type: 'part', key: `${entry.pack.manifest.id}/${entry.part.id}`, entry, isInFamily: false }));
 		}
 		const opensByDefault = partCount <= OPEN_ALL_UP_TO;
 		const list: TListRow[] = [];
@@ -71,8 +76,18 @@ export const CatalogPanel: React.FC = () => {
 			const isOpen = toggled.has(section.key) ? !opensByDefault : opensByDefault;
 			list.push({ type: 'section', key: `section:${section.key}`, section, isOpen });
 			if (isOpen) {
-				for (const entry of section.entries) {
-					list.push({ type: 'part', key: `${entry.pack.manifest.id}/${entry.part.id}`, entry });
+				for (const item of section.items) {
+					if (item.type === 'part') {
+						list.push({ type: 'part', key: `${item.entry.pack.manifest.id}/${item.entry.part.id}`, entry: item.entry, isInFamily: false });
+						continue;
+					}
+					const isFamilyOpen = toggled.has(item.key);
+					list.push({ type: 'family', key: item.key, name: item.name, entries: item.entries, isOpen: isFamilyOpen });
+					if (isFamilyOpen) {
+						for (const entry of item.entries) {
+							list.push({ type: 'part', key: `${entry.pack.manifest.id}/${entry.part.id}`, entry, isInFamily: true });
+						}
+					}
 				}
 			}
 		}
@@ -123,7 +138,7 @@ export const CatalogPanel: React.FC = () => {
 			case 'ArrowDown':
 			case 'ArrowUp': {
 				event.preventDefault();
-				const parts = rows.flatMap((row, index) => (row.type === 'part' ? [index] : []));
+				const parts = rows.flatMap((row, index) => (row.type === 'part' || row.type === 'family' ? [index] : []));
 				if (!parts.length) {
 					return;
 				}
@@ -143,6 +158,9 @@ export const CatalogPanel: React.FC = () => {
 				if (row?.type === 'part') {
 					event.preventDefault();
 					partsList.addCatalogPart(row.entry.pack, row.entry.part);
+				} else if (row?.type === 'family') {
+					event.preventDefault();
+					catalog.toggleSection(row.key);
 				}
 				break;
 			}
@@ -202,13 +220,25 @@ export const CatalogPanel: React.FC = () => {
 							<path d="M1 2.25h6L4 6Z" />
 						</svg>
 						<span className="min-w-0 flex-1 truncate">{row.section.label}</span>
-						<span className="mono-tabular text-micro text-ink-2 font-normal">{row.section.entries.length}</span>
+						<span className="mono-tabular text-micro text-ink-2 font-normal">{row.section.items.length}</span>
 					</button>
+				) : null}
+				{row.type === 'family' ? (
+					<FamilyRow
+						entries={row.entries}
+						isActive={index === active}
+						isOpen={row.isOpen}
+						name={row.name}
+						onToggle={() => {
+							catalog.toggleSection(row.key);
+						}}
+					/>
 				) : null}
 				{row.type === 'part' ? (
 					<CatalogRow
 						entry={row.entry}
 						isActive={index === active}
+						isInFamily={row.isInFamily}
 						isListed={listed.has(row.key)}
 						onAdd={() => {
 							partsList.addCatalogPart(row.entry.pack, row.entry.part);
@@ -287,14 +317,15 @@ function lowerBound(sorted: number[], value: number): number {
 }
 
 const CatalogRow: React.FC<TCatalogRowProps> = React.memo(function CatalogRow(props) {
-	const { entry, isListed, isActive, onAdd } = props;
+	const { entry, isListed, isActive, isInFamily, onAdd } = props;
 	const { pack, part } = entry;
 	const shell = useShellCx();
 	const spec = keySpec(part);
+	const name = isInFamily ? (catalogGroupOf(part)?.option ?? part.name) : part.name;
 
 	return (
 		<div
-			className={cn('group/row hover:bg-hover mx-1.5 flex h-[44px] items-center gap-2 rounded-sm pr-1 pl-1.5', isActive && 'bg-hover')}
+			className={cn('group/row hover:bg-hover mx-1.5 flex h-[44px] items-center gap-2 rounded-sm pr-1 pl-1.5', isActive && 'bg-hover', isInFamily && 'pl-6')}
 			data-part-id={part.id}
 			data-testid="catalog-part"
 			onPointerDown={(event) => {
@@ -311,7 +342,7 @@ const CatalogRow: React.FC<TCatalogRowProps> = React.memo(function CatalogRow(pr
 				width={36}
 			/>
 			<div className="min-w-0 flex-1">
-				<div className="text-ui text-ink truncate">{part.name}</div>
+				<div className="text-ui text-ink truncate">{name}</div>
 				{spec != null ? <div className="mono-tabular text-micro text-ink-2 truncate">{spec}</div> : null}
 			</div>
 			{isListed ? (
@@ -341,7 +372,55 @@ interface TCatalogRowProps {
 	entry: TCatalogEntry;
 	isListed: boolean;
 	isActive: boolean;
+	isInFamily: boolean;
 	onAdd: () => void;
+}
+
+/** The versions one thing is sold in, folded into a row. Clicking it unfolds them, and each drags or adds like any part. */
+const FamilyRow: React.FC<TFamilyRowProps> = (props) => {
+	const { entries, name, isOpen, isActive, onToggle } = props;
+	const first = entries[0];
+	if (first == null) {
+		return null;
+	}
+	return (
+		<button
+			aria-expanded={isOpen}
+			className={cn('hover:bg-hover mx-1.5 flex h-[44px] w-[calc(100%-12px)] items-center gap-2 rounded-sm pr-1 pl-1.5 text-left', isActive && 'bg-hover')}
+			data-testid="catalog-family"
+			onClick={onToggle}
+			type="button"
+		>
+			<PartThumb
+				definition={first.part}
+				height={28}
+				origin={originOf(first.pack)}
+				width={36}
+			/>
+			<span className="min-w-0 flex-1">
+				<span className="text-ui text-ink block truncate">{name}</span>
+				<span className="mono-tabular text-micro text-ink-2 block truncate">{entries.length} options</span>
+			</span>
+			<svg
+				aria-hidden
+				className={cn('text-ink-2 mr-1.5 shrink-0 transition-transform [transition-duration:var(--duration-fast)]', !isOpen && '-rotate-90')}
+				fill="currentColor"
+				height="8"
+				viewBox="0 0 8 8"
+				width="8"
+			>
+				<path d="M1 2.25h6L4 6Z" />
+			</svg>
+		</button>
+	);
+};
+
+interface TFamilyRowProps {
+	entries: TCatalogEntry[];
+	name: string;
+	isOpen: boolean;
+	isActive: boolean;
+	onToggle: () => void;
 }
 
 /** An empty result says how to get the part: the exact words to give an agent, or a plain box for now */

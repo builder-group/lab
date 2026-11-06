@@ -124,6 +124,15 @@
 					"value": 32,
 					"unit": "V",
 					"source": "V-FUSE-DS"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "MEGA fuse 32 V",
+						"option": "Rating not chosen",
+						"order": 0
+					},
+					"unit": null,
+					"source": "V-FUSE-DS"
 				}
 			}
 		}

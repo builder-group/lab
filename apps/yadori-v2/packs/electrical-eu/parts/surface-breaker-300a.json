@@ -60,6 +60,15 @@
 					"value": 300,
 					"unit": "A",
 					"source": "owner"
+				},
+				"catalogGroup": {
+					"value": {
+						"name": "Surface-mount breaker",
+						"option": "300 A",
+						"order": 300
+					},
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		}

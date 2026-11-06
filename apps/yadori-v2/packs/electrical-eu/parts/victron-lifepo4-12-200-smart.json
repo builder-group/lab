@@ -166,7 +166,7 @@
 				"maxDischargeCurrent": {
 					"value": 400,
 					"unit": "A",
-					"source": "owner"
+					"source": "V-LFP-tech"
 				},
 				"requiresExternalBms": {
 					"value": true,
@@ -176,7 +176,27 @@
 				"lowVoltage": {
 					"value": 11.2,
 					"unit": "V",
-					"source": "owner"
+					"source": "V-LFP-tech"
+				},
+				"maxSeries": {
+					"value": 4,
+					"unit": null,
+					"source": "V-LFP-ser"
+				},
+				"forbidsMidpointTap": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-mid"
+				},
+				"lowTemperatureChargeProtection": {
+					"value": true,
+					"unit": null,
+					"source": "V-LFP-atc"
+				},
+				"internalResistance": {
+					"value": 0.8,
+					"unit": "mohm",
+					"source": "V-LFP-ri"
 				}
 			}
 		}
@@ -190,17 +210,57 @@
 	},
 	"priceHistory": [],
 	"sources": {
-		"owner": {
-			"title": "Owner's van diagram (FigJam board)",
-			"link": null,
-			"date": "2026-11-05",
-			"access": "private"
-		},
 		"V-LFP-DS": {
 			"title": "12,8 and 25,6 Volt LiFePO4 batteries Smart datasheet, Victron Energy",
 			"link": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-LFP-atc": {
+			"title": "Lithium Smart battery manual: \"the lowest temperature at which the BMS allows battery charging\"; \"The default value is 5°C\". Holds only with its external BMS.",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-mid": {
+			"title": "Lithium Smart battery manual: \"Do not interconnect midpoints nor connect anything else at the midpoints\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-ri": {
+			"title": "Lithium Smart datasheet, row for 12,8/50 to 25,6/200: \"Internal resistance 2 mΩ 0.8 mΩ 0.9 mΩ 0.9 mΩ 0.8 mΩ 0.8 mΩ 1.6 mΩ 1.5 mΩ\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-12,8-&-25,6-Volt-lithium-iron-phosphate-batteries-Smart-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-ser": {
+			"title": "Lithium Smart battery manual: \"Connect a maximum of four 12.8V batteries or a maximum of two 25.6V batteries in series\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-LFP-tech": {
+			"title": "Lithium Smart battery manual, technical data for 12,8/50 to 25,6/200: \"End of discharge voltage 11.2V\"; \"Maximum continuous discharge current 100A 200A 320A 360A 400A 400A 200A 400A\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"owner": {
+			"title": "Owner's van diagram (FigJam board)",
+			"link": null,
+			"date": "2026-11-05",
+			"access": "private"
 		}
 	}
 }

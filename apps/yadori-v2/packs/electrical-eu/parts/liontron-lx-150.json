@@ -143,6 +143,16 @@
 					"value": 1,
 					"unit": null,
 					"source": "LT-150"
+				},
+				"chargeVoltage": {
+					"value": 14.6,
+					"unit": "V",
+					"source": "LT-150-v"
+				},
+				"lowTemperatureChargeProtection": {
+					"value": true,
+					"unit": null,
+					"source": "LT-cold"
 				}
 			}
 		}
@@ -157,11 +167,27 @@
 			"date": "2026-11-05",
 			"access": "public"
 		},
+		"LT-150-v": {
+			"title": "Datenblatt LiFePO4 Smart BMS 12,8V 150Ah, Liontron, hosted by greenakku.de: \"Ladeschlussspannung 14,2 – 14,6V\", the upper value used",
+			"link": "https://greenakku.de/media/58/cf/a7/1748797671/LISMART12150LX.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"LT-OV": {
 			"title": "Uebersicht LX Smart Serie 12V 2025 DE, manufacturer flyer on a reseller's server, Liontron, hosted by batterie24.de, 2025",
 			"link": "https://batterie24.de/media/5f/22/b2/1752042885/23231_Uebersicht_LX_Smart_Serie_12V_2025_DE.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"LT-cold": {
+			"title": "LX Smart Arctic Upgrade Kit handbook, Liontron, hosted by greenakku.de, on the LX Smart series: \"die Aufnahme des Ladestroms ab 0°C einstellt\"",
+			"link": "https://greenakku.de/media/b6/09/dc/1710779580/LIDUCSM12150LX-A_Handbuch%20(2).pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

@@ -92,6 +92,8 @@ A fact is `{ "value": 12, "unit": "V", "source": "datasheet" }`, or `null` when 
 }
 ```
 
+A thing sold in several versions, such as a fuse by its rating, is one part per version, each with its own facts, sharing one drawing. To keep the Catalog short, give each a fact on a behaviour, `catalogGroup`, as `{ "name": "MEGA fuse 32 V", "option": "150 A", "order": 150 }`. Parts with the same `name` fold into one row that unfolds into their `option`s, sorted by `order`. Search still finds each one. The analysis doesn't read this fact.
+
 Spell units as the core does: `mm`, `m`, `mm2`, `A`, `V`, `W`, `Ah`, `L`, `L/min`, `bar`, `degC`. A behaviour's facts that a module reads must use its unit, or validation answers `fact-unit-mismatch`.
 
 ### Drawings
