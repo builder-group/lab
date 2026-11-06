@@ -6,7 +6,10 @@ export type TSide = 'top' | 'right' | 'bottom' | 'left';
 
 const SIDES: TSide[] = ['top', 'right', 'bottom', 'left'];
 
-/** A dashed box keeps one size on screen at every zoom, so it never passes as real scale */
+/**
+ * A dashed box is 120 units across. Zoomed in past true size it keeps 120 pixels, so it never passes as real scale. Zoomed
+ * out it takes 120 millimetres and shrinks with everything else, so a project with many of them still fits on screen.
+ */
 export const UNKNOWN_BOX_PIXELS = 120;
 
 /** A part's shape as drawn: true size in millimetres, or the fixed dashed box in pixels */
@@ -90,9 +93,9 @@ function nearestSide(x: number, y: number, width: number, height: number): TSide
 	return distances.reduce((best, entry) => (entry[1] < best[1] ? entry : best))[0];
 }
 
-/** Millimetres per shape unit: 1 for a true-scale part, and shrinking with zoom for a dashed box */
+/** Millimetres per shape unit: 1 for a true-scale part, and for a dashed box too until zooming in past true size */
 export function shapeScale(shape: TPartShape, zoom: number): number {
-	return shape.isTrueScale ? 1 : 1 / zoom;
+	return shape.isTrueScale ? 1 : 1 / Math.max(zoom, 1);
 }
 
 /** Where the placement sits, after its rotation, in millimetres. `x` and `y` are its top-left at every rotation. */
@@ -138,7 +141,7 @@ export function sideOfPort(placement: TCore.Placement, shape: TPartShape, shapeP
 /** The SVG transform that draws a part's own units at its place on the canvas */
 export function placementTransform(placement: TCore.Placement, shape: TPartShape, zoom: number): string {
 	if (!shape.isTrueScale) {
-		return `translate(${placement.x} ${placement.y}) scale(${1 / zoom})`;
+		return `translate(${placement.x} ${placement.y}) scale(${shapeScale(shape, zoom)})`;
 	}
 	switch (placement.rotation % 4) {
 		case 1:

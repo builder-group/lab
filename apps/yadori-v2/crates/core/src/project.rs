@@ -26,9 +26,23 @@ pub struct Project {
     pub scenario: Scenario,
     /// Finding instance keys the person dismissed
     pub dismissed: BTreeSet<String>,
+    /// Conditions stated for the whole project. A connection's own conditions win over these.
+    #[serde(default)]
+    pub conditions: Facts,
 }
 
 impl Project {
+    /// The project as the checks read it, with what's stated for all of it on every connection
+    pub fn with_conditions_on_runs(&self) -> Self {
+        let mut project = self.clone();
+        for run in project.runs.values_mut() {
+            let mut conditions = self.conditions.clone();
+            conditions.extend(run.conditions.take().unwrap_or_default());
+            run.conditions = Some(conditions);
+        }
+        return project;
+    }
+
     /// A new project starts with one canvas
     pub fn empty() -> Self {
         return Self {
@@ -47,6 +61,7 @@ impl Project {
             notes: BTreeMap::new(),
             scenario: Scenario::default(),
             dismissed: BTreeSet::new(),
+            conditions: Facts::new(),
         };
     }
 }
@@ -123,6 +138,9 @@ pub struct Placement {
     pub frame_id: Option<FrameId>,
     pub group_id: Option<GroupId>,
     pub label: Option<String>,
+    /// Back to front on its canvas. Equal ones keep the order of their IDs.
+    #[serde(default)]
+    pub order: i32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]

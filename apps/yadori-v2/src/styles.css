@@ -207,6 +207,13 @@ button {
 	stroke-dasharray: calc(6px / var(--z, 1)) calc(6px / var(--z, 1));
 }
 
+.canvas-joint-line {
+	fill: none;
+	stroke: var(--color-ink-2);
+	stroke-width: calc(1.25px / var(--z, 1));
+	stroke-dasharray: calc(5px / var(--z, 1)) calc(4px / var(--z, 1));
+}
+
 .canvas-joint {
 	fill: var(--color-ink);
 	stroke: var(--color-canvas);

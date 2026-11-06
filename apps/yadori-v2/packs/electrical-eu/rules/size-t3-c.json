@@ -13,7 +13,9 @@
 	"table": null,
 	"params": {
 		"test": "margin",
-		"guideId": "fuse-margin"
+		"guideId": "fuse-margin",
+		"family": "fuse-protects-cable",
+		"rank": 1
 	},
 	"wording": {
 		"title": "The fuse has little margin",

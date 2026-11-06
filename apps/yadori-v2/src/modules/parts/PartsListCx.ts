@@ -687,7 +687,7 @@ export class PartsListCx {
 	}
 
 	/** Removes what's selected, or the cursor's row. What's still on a canvas stays, and the hint says why. */
-	private removeTargets(): boolean {
+	removeTargets(): boolean {
 		const targets = this.targets();
 		if (!targets.length) {
 			return false;

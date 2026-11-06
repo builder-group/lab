@@ -44,7 +44,7 @@ pub struct PackManifest {
 }
 
 /// `port-kinds.json`
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PortKindsFile {
     #[serde(default)]
@@ -54,7 +54,7 @@ pub struct PortKindsFile {
 }
 
 /// A family of connections, such as a communication bus or a diesel line
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Domain {
     pub id: DomainId,
@@ -62,6 +62,36 @@ pub struct Domain {
     /// The analysis module that checks this domain. With none, or one the core doesn't have, its checks answer
     /// "not verified" and everything else works normally.
     pub analysis: Option<String>,
+    /// What a person can state about this domain's connections, so the app can ask in the domain's own words
+    #[serde(default)]
+    pub conditions: Vec<ConditionDefinition>,
+}
+
+/// One thing a person can state about a connection, read by the domain's analysis as a fact on the run
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ConditionDefinition {
+    /// The fact's name on a run's conditions
+    pub id: String,
+    pub name: String,
+    pub unit: Option<String>,
+    /// What's assumed while nobody has stated it, for the person to read, or null if nothing is
+    #[serde(default)]
+    pub assumed: Option<String>,
+    /// `choice`, `number` or `flag`
+    pub input: String,
+    /// It can usually be said once for a whole project, such as how warm the place is
+    #[serde(default)]
+    pub is_project_wide: bool,
+    #[serde(default)]
+    pub options: Vec<ConditionOption>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct ConditionOption {
+    pub value: FactValue,
+    pub label: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]

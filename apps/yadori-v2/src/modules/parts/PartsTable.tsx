@@ -599,6 +599,44 @@ const PartRowView: React.FC<TPartRowViewProps> = (props) => {
 			data-part-id={row.id}
 			data-testid="part-row"
 			onClick={onClick}
+			onContextMenu={(event) => {
+				event.preventDefault();
+				// Acts on the selection when this row is in it, and otherwise on this row alone
+				if (!isSelected) {
+					partsList.clearSelection();
+					partsList.clickRow(rowKey, 'name', { shiftKey: false, metaKey: false });
+				}
+				shell.openContextMenu({
+					x: event.clientX,
+					y: event.clientY,
+					items: [
+						{
+							label: 'Open',
+							keys: '↩',
+							onPick: () => {
+								shell.openRight({ kind: 'peek', partId: row.id });
+							}
+						},
+						'separator',
+						...(['needed', 'ordered', 'bought'] as const).map((status, index) => ({
+							label: { needed: 'Needed', ordered: 'Ordered', bought: 'Bought' }[status],
+							keys: `⌥${String(index + 1)}`,
+							onPick: () => {
+								partsList.setStatus(status);
+							}
+						})),
+						'separator',
+						{
+							label: 'Remove from the list',
+							keys: '⌫',
+							isDisabled: row.placed > 0,
+							onPick: () => {
+								partsList.removeTargets();
+							}
+						}
+					]
+				});
+			}}
 			onDoubleClick={(event) => {
 				if (columnOf(event.target) === 'name') {
 					partsList.startEdit(null);

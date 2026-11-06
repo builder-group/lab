@@ -9,8 +9,8 @@
 		<rect x="11" y="11" width="158" height="158" fill="url(#shower-tray-g1)"/>
 	</g>
 	<g id="channels">
-		<path d="M10 2 2 10 170 178 178 170Z" fill="#1A1A19"/>
-		<path d="M170 2 178 10 10 178 2 170Z" fill="#1A1A19"/>
+		<path d="M11 11 169 169M169 11 11 169" fill="none" stroke="#C3C3BB" stroke-width="1.6"/>
+		<path d="M12 13 168 169M168 13 12 169" fill="none" stroke="#FAFAF6" stroke-width="0.8"/>
 	</g>
 	<g id="drains">
 		<circle cx="90" cy="41.4" r="5.4" fill="#8F8F88"/>

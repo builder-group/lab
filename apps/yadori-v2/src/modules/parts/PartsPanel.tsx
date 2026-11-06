@@ -177,6 +177,19 @@ const Row: React.FC<{ row: TPartRow; isSelected: boolean }> = React.memo(functio
 				data-part-id={row.id}
 				data-testid="sidebar-part"
 				onClick={onClick}
+				onKeyDown={(event) => {
+					if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+						return;
+					}
+					// Arrows walk the list and what's selected follows, rather than nudging what's on the canvas
+					event.preventDefault();
+					event.stopPropagation();
+					pressRef.current = null;
+					const rows = [...window.document.querySelectorAll<HTMLButtonElement>('[data-testid=sidebar-part]')];
+					const next = rows[rows.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)];
+					next?.focus();
+					next?.click();
+				}}
 				onPointerDown={(event) => {
 					pressRef.current = { x: event.clientX, y: event.clientY };
 					shell.drag.begin(event, { type: 'list-part', partId: row.id }, row.definition);

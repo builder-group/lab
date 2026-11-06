@@ -1,7 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { IconMinus, IconPlus, useShellCx } from '@/modules/shell';
-import { niceStep } from './camera';
+import { niceStep, screenToWorld } from './camera';
+import { openCanvasMenu } from './canvas-menu';
 import { useCanvasCx } from './CanvasProvider';
 import { LabelsLayer } from './LabelsLayer';
 import { Overlay } from './Overlay';
@@ -99,6 +100,8 @@ export const Canvas: React.FC = () => {
 			data-testid="canvas"
 			onContextMenu={(event) => {
 				event.preventDefault();
+				const box = event.currentTarget.getBoundingClientRect();
+				openCanvasMenu(cx, screenToWorld(cx.$camera.value, { x: event.clientX - box.left, y: event.clientY - box.top }), { x: event.clientX, y: event.clientY });
 			}}
 			onDragStart={(event) => {
 				event.preventDefault();

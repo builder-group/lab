@@ -4,7 +4,7 @@
 
 use super::modules::{check_params, AnalysisModule, BehaviourSpec, CheckType, FactSpec, ModuleOutput, ModuleResults};
 use super::structure::{domains_in_use, render};
-use super::{AnalysisContext, DeviceControl, DeviceState, Finding, NetworkState, NetworkStatus, RunReading, Severity, Working, WorkingValue};
+use super::{AnalysisContext, DeviceControl, DeviceState, Finding, Missing, NetworkState, NetworkStatus, RunReading, Severity, Working, WorkingValue};
 use crate::fact::{flag_of, known, text_of, value_of, Fact, FactValue, Facts};
 use crate::ids::{PlacementId, RunId};
 use crate::pack::Rule;
@@ -724,6 +724,7 @@ impl Output<'_> {
         let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working);
         finding.run_ids = runs.into_iter().collect();
         finding.placement_ids = placements.into_iter().collect();
+        finding.missing = missing.into_iter().map(|(reason, (run_ids, placement_ids))| Missing { reason, ask: None, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() }).collect();
         findings.push(finding);
     }
 }

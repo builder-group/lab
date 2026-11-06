@@ -22,11 +22,11 @@ import {
 	type TClip,
 	type TSplice
 } from './edits';
-import { partShape } from './geometry';
+import { partShape, shapeScale } from './geometry';
 import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
 import { rollsOf, type TRoll } from './rolls';
 import { fitRoute, routeBox, routePath } from './routes';
-import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
+import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, routeBetweenPorts, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
 import { SceneDom } from './scene-dom';
 import type { TGapMark, TGuide } from './snap';
 
@@ -395,7 +395,7 @@ export class CanvasCx {
 				const a = anchorOf(scene, conductor.a);
 				const b = anchorOf(scene, conductor.b);
 				if (a != null && b != null) {
-					run.route = fitRoute(run.run.route, a, b);
+					run.route = run.run.route.length >= 2 ? fitRoute(run.run.route, a, b) : routeBetweenPorts(scene, conductor.a, a, conductor.b, b);
 					run.box = routeBox(run.route);
 					this.dom.setRoutePath(run.id, routePath(run.route));
 				}
@@ -678,6 +678,22 @@ export class CanvasCx {
 		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
 	}
 
+	/** From a mark on one thing: that thing, and the check open in the list, even when the check gathers many things */
+	focusFindingOn(finding: Pick<TCore.Finding, 'instanceKey'>, ref: TItemRef): void {
+		this.focusItems([ref]);
+		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
+	}
+
+	/** Brings things close enough to tell apart */
+	zoomToItems(refs: TItemRef[]): void {
+		const box = this.selectionBox(refs);
+		if (box != null) {
+			const target = fitted(box, this.fitViewport(), 4);
+			const { zoom } = this.$camera.value;
+			this.animateCamera(target.zoom > zoom * 1.5 ? target : zoomedAt(target, { x: this.$viewport.value.width / 2, y: this.$viewport.value.height / 2 }, zoom * 1.5));
+		}
+	}
+
 	private showCanvasOf(refs: TItemRef[]): void {
 		const project = this.project.$document.value;
 		const canvasId = refs.map((ref) => canvasIdOf(project, ref)).find((id) => id != null);
@@ -799,6 +815,44 @@ export class CanvasCx {
 		}
 	}
 
+	/** One step or all the way, for the parts selected, as Cmd+] and Cmd+[ do. A step goes past the next part it overlaps. */
+	reorderSelection(move: 'forward' | 'backward' | 'front' | 'back'): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		const selected = new Set(this.$selection.value.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])));
+		if (selected.size === 0) {
+			return;
+		}
+		const ids = reorder(scene, selected, move);
+		if (ids.some((id, index) => id !== scene.placements[index]?.id)) {
+			this.project.run('placement.setOrder', { ids });
+		}
+	}
+
+	/** New routes around the parts, for the connections selected or those of the parts selected. A person's bends go too, so it's only ever asked for. */
+	rerouteSelection(): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		this.flushNudge();
+		const selection = this.$selection.value;
+		const parts = new Set(selection.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])));
+		const runs = new Set(selection.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : [])));
+		const commands = scene.runs.flatMap((run) => {
+			const conductor = run.run.conductors[0];
+			const isAsked = runs.has(run.id) || (conductor != null && (parts.has(conductor.a.placementId) || parts.has(conductor.b.placementId)));
+			const a = isAsked && conductor != null ? anchorOf(scene, conductor.a) : null;
+			const b = isAsked && conductor != null ? anchorOf(scene, conductor.b) : null;
+			return a != null && b != null && conductor != null ? [{ name: 'run.setRoute', input: { id: run.id, route: routeBetweenPorts(scene, conductor.a, a, conductor.b, b) } }] : [];
+		});
+		if (commands.length > 0) {
+			this.project.runAll(commands);
+		}
+	}
+
 	groupSelection(): void {
 		const scene = this.scene;
 		const grouped = scene != null ? groupCommands(scene, this.$selection.value) : null;
@@ -844,6 +898,10 @@ export class CanvasCx {
 		if (isDuplicateOk) {
 			this.select(refs);
 		}
+	}
+
+	get hasClip(): boolean {
+		return this.clip != null;
 	}
 
 	copySelection(): TClip | null {
@@ -988,7 +1046,7 @@ export class CanvasCx {
 		const rect = stage.getBoundingClientRect();
 		const world = screenToWorld(this.$camera.value, { x: drag.x - rect.left, y: drag.y - rect.top });
 		const shape = partShape(drag.definition);
-		const scale = shape.isTrueScale ? 1 : 1 / scene.zoom;
+		const scale = shapeScale(shape, scene.zoom);
 		const width = shape.width * scale;
 		const height = shape.height * scale;
 		const x = Math.round((world.x - width / 2) / GRID) * GRID;
@@ -1103,6 +1161,41 @@ export class CanvasCx {
 		};
 		this.edgePanFrame = requestAnimationFrame(step);
 	}
+}
+
+function reorder(scene: TScene, selected: ReadonlySet<string>, move: 'forward' | 'backward' | 'front' | 'back'): string[] {
+	const ids = scene.placements.map((item) => item.id);
+	if (move === 'front' || move === 'back') {
+		const chosen = ids.filter((id) => selected.has(id));
+		const rest = ids.filter((id) => !selected.has(id));
+		return move === 'front' ? [...rest, ...chosen] : [...chosen, ...rest];
+	}
+	const boxOf = (id: string): TBox | null => {
+		const item = scene.placementById.get(id);
+		return item != null ? boxOfPlacement(scene, item) : null;
+	};
+	const touches = (a: string, b: string): boolean => {
+		const boxA = boxOf(a);
+		const boxB = boxOf(b);
+		return boxA != null && boxB != null && boxesTouch(boxA, boxB);
+	};
+	const next = [...ids];
+	const step = move === 'forward' ? 1 : -1;
+	const order = move === 'forward' ? [...next].reverse() : next;
+	for (const id of order.filter((one) => selected.has(one))) {
+		const from = next.indexOf(id);
+		// Past whatever doesn't overlap it, so a press always changes what's seen
+		let to = from + step;
+		while (next[to] != null && !selected.has(next[to] as string) && !touches(id, next[to] as string)) {
+			to += step;
+		}
+		if (next[to] == null || selected.has(next[to] as string)) {
+			continue;
+		}
+		next.splice(from, 1);
+		next.splice(to, 0, id);
+	}
+	return next;
 }
 
 function gappedPath(route: TPoint[], splice: TSplice, box: TBox): string {

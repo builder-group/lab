@@ -23,6 +23,7 @@ The same fields reach the app, the CLI and agents.
 | `fix` | Both | `{ label, commands: [{ name, input }] }`, ordinary edit commands applied as one Undo step |
 | `ruleId`, `instanceKey`, `severity`, `title`, `placementIds`, `runIds`, `isDismissed` | Finding | `instanceKey` stays with the same problem across edits, so a dismissal does too |
 | `consequenceOf` | Finding | The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It keeps its own severity and stays in the list, and that one comes first. Null otherwise. |
+| `missing` | Finding | What stopped a check that couldn't run: `{ reason, ask, runIds, placementIds }`. `ask` is `length`, `material` or `condition:<id>` when a person can answer it, and null when only part data can. |
 | `kind`, `runId`, `placementId`, `value`, `isHandPicked`, `sizing` | Suggestion | `kind` is `cable-size` or `fuse-rating`. `isHandPicked` says a value exists: the suggestion stands beside it and never replaces it. |
 
 `Analysis.notCovered` lists `{ id, what, standard, domain, guideId, source }`: what the checks don't look at and which standard does, for the domains the project uses. A `not-covered` rule's `guideId` param links its Guide article, and without one the app says there is none yet.
@@ -126,7 +127,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `dead-end` | None | `{device}`, `{port}` |
 | `tank-mass` | None | `{device}`, `{mass}` |
 
-Every type also takes `guideId`, the Guide article for it. Wording for `notVerified` takes `{count}` and `{reason}`, since a check gathers what it couldn't verify into one finding per rule.
+Every type also takes `guideId`, the Guide article for it, and `family` and `rank` for rules that describe one problem: where several of a family fire on one place, the app shows the highest rank and keeps the others under it. It changes only how they're listed. Wording for `notVerified` takes `{count}` and `{reason}`, since a check gathers what it couldn't verify into one finding per rule.
 
 ## Add a rule
 
@@ -184,6 +185,8 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 On a device, for the cable that reaches it: `fuseMin`, `fuseMax`, `recommendedFuse` A, `terminalMaxArea` mm2, `requiredCableTemperature` degC, `maxVoltageDrop` V, `cableTable` as a list of `{ maxLength, area, parallel }`, `makerPair` as `{ fuse, area, parallel }`. Stated on a behaviour, the fuse, table and voltage facts describe the side facing the battery: an inverter's DC side, a controller's output and a converter's input. Any other side counts only what's stated on its port. An earth port is never how a device is fed, so its bond gets none of this.
 
 On a cable material: `crossSection` mm2 (required for checks), `cableType` (see the cable types table), `maxTemperature`, `shortCircuitTemperature` degC, `ratedVoltage`, `nominalVoltageLimit` V, `currentRating` A (with its stated conditions), `standard` text.
+
+A domain in `port-kinds.json` lists its `conditions`, so the app asks in the domain's words: `{ id, name, unit, assumed, input: choice | number | flag, isProjectWide, options: [{ value, label }] }`. `project.conditions` holds what's stated for the whole project, and a run's own win.
 
 On a run's `conditions`: `ambient` degC, `installation` (`free-air`, `on-surface`, `enclosed`, `in-insulation`), `circuitsInRoute` count, `circuitClass` (`main`, `charge`, `dcdc-input`, `critical`, `general`, `pv`, `ac`), `connections` count, `isVehicleSide`, `isSheathed`, `isExterior` flags, `fuseDistance` mm.
 

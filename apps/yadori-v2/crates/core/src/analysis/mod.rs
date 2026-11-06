@@ -77,6 +77,21 @@ pub struct Finding {
     /// The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
     /// finding at its own severity, and that one is where to start.
     pub consequence_of: Option<String>,
+    /// What stopped a check that couldn't run. Empty for a problem it found.
+    #[serde(default)]
+    pub missing: Vec<Missing>,
+}
+
+/// One reason a check couldn't run, what it concerns, and what would answer it, so one answer can settle many checks
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Missing {
+    pub reason: String,
+    /// `length`, `material`, or `condition:<id>` for a condition a pack's domain describes. Null when only the part's
+    /// own data can answer it.
+    pub ask: Option<String>,
+    pub run_ids: Vec<RunId>,
+    pub placement_ids: Vec<PlacementId>,
 }
 
 /// A rule's title names the problem. When it couldn't be checked, the title must not read as if the problem was found.
@@ -104,6 +119,7 @@ impl Finding {
             fix: None,
             is_dismissed: false,
             consequence_of: None,
+            missing: Vec::new(),
         };
     }
 
@@ -375,6 +391,14 @@ impl<'a> AnalysisContext<'a> {
 }
 
 pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
+    // What's stated for the whole project reads as if stated on each connection, unless that connection says otherwise
+    let with_conditions;
+    let project = if project.conditions.is_empty() {
+        project
+    } else {
+        with_conditions = project.with_conditions_on_runs();
+        &with_conditions
+    };
     let catalog = Catalog::new(packs);
     let graph = PortGraph::build(project);
     let cx = AnalysisContext::new(project, &catalog, &graph);

@@ -98,6 +98,26 @@ export type CircuitSizing = {
  */
 export type CommandValue = boolean | number | string | (CommandValue | null)[] | { [key in string]: CommandValue | null };
 
+/**  One thing a person can state about a connection, read by the domain's analysis as a fact on the run */
+export type ConditionDefinition = {
+	/**  The fact's name on a run's conditions */
+	id: string,
+	name: string,
+	unit: string | null,
+	/**  What's assumed while nobody has stated it, for the person to read, or null if nothing is */
+	assumed?: string | null,
+	/**  `choice`, `number` or `flag` */
+	input: string,
+	/**  It can usually be said once for a whole project, such as how warm the place is */
+	isProjectWide?: boolean,
+	options?: ConditionOption[],
+};
+
+export type ConditionOption = {
+	value: FactValue,
+	label: string,
+};
+
 export type Conductor = {
 	a: PortRef,
 	b: PortRef,
@@ -138,6 +158,8 @@ export type Domain = {
 	 *  "not verified" and everything else works normally.
 	 */
 	analysis: string | null,
+	/**  What a person can state about this domain's connections, so the app can ask in the domain's own words */
+	conditions?: ConditionDefinition[],
 };
 
 export type DomainId = string;
@@ -173,6 +195,8 @@ export type Finding = {
 	 *  finding at its own severity, and that one is where to start.
 	 */
 	consequenceOf: string | null,
+	/**  What stopped a check that couldn't run. Empty for a problem it found. */
+	missing?: Missing[],
 };
 
 /**  A fix is a description: applying it runs ordinary edit commands, as one Undo step */
@@ -299,6 +323,18 @@ export type Materials = {
 export type Metres = number;
 
 export type Millimetres = number;
+
+/**  One reason a check couldn't run, what it concerns, and what would answer it, so one answer can settle many checks */
+export type Missing = {
+	reason: string,
+	/**
+	 *  `length`, `material`, or `condition:<id>` for a condition a pack's domain describes. Null when only the part's
+	 *  own data can answer it.
+	 */
+	ask: string | null,
+	runIds: RunId[],
+	placementIds: PlacementId[],
+};
 
 export type Money = {
 	amount: number,
@@ -468,6 +504,8 @@ export type Placement = {
 	frameId: FrameId | null,
 	groupId: GroupId | null,
 	label: string | null,
+	/**  Back to front on its canvas. Equal ones keep the order of their IDs. */
+	order?: number,
 };
 
 export type PlacementId = string;
@@ -558,6 +596,8 @@ export type Project = {
 	scenario: Scenario,
 	/**  Finding instance keys the person dismissed */
 	dismissed: string[],
+	/**  Conditions stated for the whole project. A connection's own conditions win over these. */
+	conditions?: { [key in string]: Fact<FactValue> },
 };
 
 /**  One product or material on the parts list. The parts list belongs to the project and spans all canvases. */

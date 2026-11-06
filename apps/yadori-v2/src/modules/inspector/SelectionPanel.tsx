@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
-import { keySpec } from '@/modules/catalog/catalog-search';
+import { materialSize } from '@/modules/catalog/catalog-search';
 import { connectionName, jointName, placementName, portName } from '@/modules/parts/part-names';
 import { FactsTable, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
 import { RollBars } from '@/modules/parts/RollPlan';
@@ -9,6 +9,7 @@ import { addFromCatalogCommands, useProjectCx } from '@/modules/project';
 import { catalogParts } from '@/modules/project/catalog';
 import { useShellCx } from '@/modules/shell';
 import { findingView, readingView, suggestionView, type TFindingView, type TSuggestionView } from './analysis-fields';
+import { AssumedConditions, ConnectionConditions } from './Conditions';
 import { Explained, type TExplanation } from './Explain';
 import { formatFactValue, formatMetres, formatMoney, formatNumber, formatSize, humanise, parseNumberInput } from './format';
 import { ControlButton, FactRow, MenuList, PanelSection, Popover, SeverityGlyph, TextButton, TextField } from './kit';
@@ -97,25 +98,46 @@ function useThingFindings(placementIds: string[], runIds: string[]): TFindingVie
 const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 	const { findings } = props;
 	const shell = useShellCx();
+	const [showsWaiting, setShowsWaiting] = React.useState(false);
 	if (!findings.length) {
 		return null;
 	}
+	const found = findings.filter((finding) => finding.severity !== 'not-verified');
+	const waiting = findings.filter((finding) => finding.severity === 'not-verified');
+
+	const row = (finding: TFindingView): React.ReactElement => (
+		<button
+			className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-start gap-2 rounded-sm px-1 text-left [&>[role=img]]:mt-[7px]"
+			key={finding.instanceKey}
+			onClick={() => {
+				shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
+			}}
+			type="button"
+		>
+			<SeverityGlyph severity={finding.severity} />
+			<span className="min-w-0 flex-1 py-[3px]">{finding.title}</span>
+		</button>
+	);
 
 	return (
 		<PanelSection testId="thing-findings">
-			{findings.map((finding) => (
+			{found.map(row)}
+			{waiting.length === 1 ? waiting.map(row) : null}
+			{waiting.length > 1 ? (
 				<button
-					className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-start gap-2 rounded-sm px-1 text-left [&>[role=img]]:mt-[7px]"
-					key={finding.instanceKey}
+					aria-expanded={showsWaiting}
+					className="text-ui text-ink-2 hover:bg-hover hover:text-ink -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-center gap-2 rounded-sm px-1 text-left"
+					data-testid="thing-waiting"
 					onClick={() => {
-						shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
+						setShowsWaiting(!showsWaiting);
 					}}
 					type="button"
 				>
-					<SeverityGlyph severity={finding.severity} />
-					<span className="min-w-0 flex-1 py-[3px]">{finding.title}</span>
+					<SeverityGlyph severity="not-verified" />
+					<span className="min-w-0 flex-1 py-[3px]">{waiting.length} checks are waiting on something</span>
 				</button>
-			))}
+			) : null}
+			{waiting.length > 1 && showsWaiting ? waiting.map(row) : null}
 		</PanelSection>
 	);
 };
@@ -256,7 +278,7 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 	const about = connectionName(document, runId);
 	const readings = (analysis?.flows.runs ?? []).filter((reading) => reading.runId === runId).map(readingView);
 
-	const materialValue = material != null ? keySpec(material.definition) : null;
+	const materialValue = material != null ? materialSize(material.definition) : null;
 	const hero = materialValue ?? (primary?.value != null ? formatFactValue(primary.value.value, primary.value.unit) : null);
 	const heroExplanation: TExplanation | null = primary?.summary != null ? { summary: primary.summary, working: primary.working, source: primary.source, guideId: primary.guideId, sizing: primary.sizing, about } : null;
 	const kindName = material?.definition.material != null ? humanise(material.definition.material.kind) : 'Connection';
@@ -306,6 +328,20 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 						<div className="text-title text-ink font-semibold">Undecided</div>
 					)}
 				</div>
+				{hero == null && primary?.summary != null ? (
+					<p
+						className="text-ui text-ink-2 mt-1"
+						data-testid="connection-answer"
+					>
+						{primary.summary}
+					</p>
+				) : null}
+				<AssumedConditions
+					isShown={(primary?.sizing?.assumptions.length ?? 0) > 0}
+					opening={hero == null ? 'That is with the worst case assumed. Say how it really runs:' : 'Its checks assume the worst case. Say how it really runs:'}
+					run={run}
+					runId={runId}
+				/>
 			</div>
 			<ThingFindings findings={findings} />
 			<PanelSection>
@@ -619,26 +655,13 @@ const RollRow: React.FC<{ runId: string; materialId: string | null }> = (props) 
 	);
 };
 
-/** Tucked away until asked for. Conditions are a pack's facts, so they show by their own names. */
+/** What the checks read about how this runs, in its domain's words, and the spare length. Findable, and quiet until asked for. */
 const ConditionsSection: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 	const { runId, run } = props;
 	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
 	const [isOpen, setIsOpen] = React.useState(false);
-	const [name, setName] = React.useState('');
-	const [value, setValue] = React.useState('');
-	const conditions = run.conditions ?? {};
-	const entries = Object.entries(conditions);
-
-	const add = (): void => {
-		const key = name.trim();
-		if (key === '' || value.trim() === '') {
-			return;
-		}
-		const number = parseNumberInput(value);
-		project.run('run.setConditions', { id: runId, conditions: { ...conditions, [key]: { value: number ?? value.trim(), unit: null, source: null } } });
-		setName('');
-		setValue('');
-	};
+	const stated = new Set([...Object.keys(run.conditions ?? {}), ...Object.keys(document.conditions ?? {})]).size;
 
 	return (
 		<PanelSection>
@@ -652,10 +675,14 @@ const ConditionsSection: React.FC<{ runId: string; run: TCore.Run }> = (props) =
 				type="button"
 			>
 				<span>Conditions and spare length</span>
-				<span className="mono-tabular">{entries.length > 0 || run.extraMetres > 0 ? entries.length + (run.extraMetres > 0 ? 1 : 0) : ''}</span>
+				<span className="mono-tabular">{stated > 0 || run.extraMetres > 0 ? stated + (run.extraMetres > 0 ? 1 : 0) : ''}</span>
 			</button>
 			{isOpen ? (
 				<div className="mt-2 flex flex-col gap-1.5">
+					<ConnectionConditions
+						run={run}
+						runId={runId}
+					/>
 					<div className="text-ui flex min-h-[24px] items-center justify-between">
 						<span className="text-ink-2">Spare on the roll</span>
 						<input
@@ -673,54 +700,6 @@ const ConditionsSection: React.FC<{ runId: string; run: TCore.Run }> = (props) =
 							}}
 							placeholder="0 m"
 						/>
-					</div>
-					{entries.map(([key, fact]) => (
-						<FactRow
-							aside={
-								<button
-									aria-label={`Remove ${humanise(key)}`}
-									className="text-ink-2 hover:text-ink"
-									onClick={() => {
-										const rest = Object.fromEntries(entries.filter(([other]) => other !== key));
-										project.run('run.setConditions', { id: runId, conditions: Object.keys(rest).length > 0 ? rest : null });
-									}}
-									type="button"
-								>
-									×
-								</button>
-							}
-							key={key}
-							label={humanise(key)}
-							value={fact != null ? formatFactValue(fact.value, fact.unit) : 'unknown'}
-						/>
-					))}
-					<div className="grid grid-cols-[1fr_72px_auto] gap-1.5">
-						<TextField
-							aria-label="Condition"
-							onChange={(event) => {
-								setName(event.target.value);
-							}}
-							onKeyDown={(event) => {
-								event.stopPropagation();
-							}}
-							placeholder="Condition"
-							value={name}
-						/>
-						<TextField
-							aria-label="Value"
-							onChange={(event) => {
-								setValue(event.target.value);
-							}}
-							onKeyDown={(event) => {
-								event.stopPropagation();
-								if (event.key === 'Enter') {
-									add();
-								}
-							}}
-							placeholder="Value"
-							value={value}
-						/>
-						<ControlButton onClick={add}>Add</ControlButton>
 					</div>
 				</div>
 			) : null}

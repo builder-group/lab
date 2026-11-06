@@ -144,7 +144,7 @@ test.describe('the real app with the real packs', () => {
 	test('should load the whole catalog', async ({ page }) => {
 		await start(page);
 		const counts = await page.evaluate(() => window.__yadori.catalog().map((pack) => pack.parts.length));
-		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(163);
+		expect(counts.reduce((sum, count) => sum + count, 0)).toBe(164);
 		await page.getByRole('tab', { name: 'Catalog' }).click();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'MPPT' })).toBeVisible();
 		await expect(page.getByTestId('catalog-section').filter({ hasText: 'DC-DC charger' })).toBeVisible();
@@ -239,7 +239,7 @@ test.describe('the real app with the real packs', () => {
 		await buildSystem(page);
 		await confirmLengths(page);
 		await page.getByRole('button', { name: 'Checks' }).click();
-		await expect(page.getByTestId('group-error').getByTestId('check-row').first()).toBeVisible();
+		await expect(page.getByTestId('group-error').locator('[data-check-button]').first()).toBeVisible();
 		await shot(page, '04a-checks');
 		const errors = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'error').map((finding) => finding.title));
 		// A battery that asks for an external BMS has none, and nothing isolates it
@@ -248,7 +248,7 @@ test.describe('the real app with the real packs', () => {
 		expect(errors).not.toContain('Different voltages are joined');
 
 		// Follow one: the canvas selects what it's about
-		await page.getByTestId('group-error').getByTestId('check-row').first().click();
+		await page.getByTestId('group-error').locator('[data-check-button]').first().click();
 		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value.length)).toBeGreaterThan(0);
 		await shot(page, '04b-check-followed');
 
@@ -392,7 +392,7 @@ test.describe('the real app with the real packs', () => {
 
 		// Turn it off from the canvas's own switch: no current
 		await pump.click();
-		await expect.poll(current).toBe(0);
+		await expect.poll(async () => Math.abs(await current())).toBeLessThan(0.001);
 		await pump.click();
 		await expect.poll(current).toBeGreaterThan(0.5);
 

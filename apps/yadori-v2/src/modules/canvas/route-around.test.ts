@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import type { TBox, TPoint } from './camera';
+import { routeAround, routeBetween, routeIsClear, type TRouteEnd } from './route-around';
+
+const box = (x: number, y: number, width: number, height: number): TBox => ({ x, y, width, height });
+
+function end(x: number, y: number, side: TRouteEnd['side'], own: TBox | null = null): TRouteEnd {
+	return { x, y, side, own };
+}
+
+function isSquare(route: TPoint[]): boolean {
+	return route.every((point, index) => {
+		const next = route[index + 1];
+		return next == null || point.x === next.x || point.y === next.y;
+	});
+}
+
+describe('routeBetween', () => {
+	it('should leave a plain route alone when it touches nothing', () => {
+		const from = box(0, 0, 100, 100);
+		const to = box(400, 0, 100, 100);
+		const route = routeBetween(end(100, 50, 'right', from), end(400, 50, 'left', to), [from, to]);
+
+		expect(route).toEqual([{ x: 100, y: 50 }, { x: 400, y: 50 }]);
+	});
+
+	it('should go around a part in the way', () => {
+		const from = box(0, 0, 100, 100);
+		const to = box(800, 0, 100, 100);
+		const wall = box(350, -100, 200, 300);
+		const boxes = [from, to, wall];
+		const route = routeBetween(end(100, 50, 'right', from), end(800, 50, 'left', to), boxes);
+
+		expect(isSquare(route)).toBe(true);
+		expect(route[0]).toEqual({ x: 100, y: 50 });
+		expect(route.at(-1)).toEqual({ x: 800, y: 50 });
+		expect(routeIsClear(route, boxes, from, to)).toBe(true);
+		expect(route.length).toBeLessThanOrEqual(6);
+	});
+
+	it('should not go through the part it starts from when the way lies behind it', () => {
+		const from = box(0, 0, 100, 100);
+		const to = box(-400, 0, 100, 100);
+		const boxes = [from, to];
+		const route = routeBetween(end(100, 50, 'right', from), end(-300, 50, 'right', to), boxes);
+
+		expect(routeIsClear(route, boxes, from, to)).toBe(true);
+		expect(isSquare(route)).toBe(true);
+	});
+
+	it('should find a way through a gap between parts', () => {
+		const from = box(0, 0, 50, 50);
+		const to = box(600, 0, 50, 50);
+		const left = box(300, -1000, 50, 980);
+		const right = box(300, 70, 50, 980);
+		const boxes = [from, to, left, right];
+		const route = routeBetween(end(50, 25, 'right', from), end(600, 25, 'left', to), boxes);
+
+		expect(routeIsClear(route, boxes, from, to, 0)).toBe(true);
+	});
+
+	it('should give the same route for the same input', () => {
+		const from = box(0, 0, 100, 100);
+		const to = box(800, 300, 100, 100);
+		const boxes = [from, to, box(350, -100, 200, 500)];
+		const a = end(100, 50, 'right', from);
+		const b = end(800, 350, 'left', to);
+
+		expect(routeBetween(a, b, boxes)).toEqual(routeBetween(a, b, boxes));
+	});
+
+	it('should stay fast with 500 parts on the canvas', () => {
+		const boxes: TBox[] = [];
+		for (let row = 0; row < 25; row++) {
+			for (let column = 0; column < 20; column++) {
+				boxes.push(box(column * 500, row * 500, 300, 300));
+			}
+		}
+		const from = boxes[0] as TBox;
+		const to = boxes[boxes.length - 1] as TBox;
+		const startedAt = performance.now();
+		const route = routeAround(end(300, 150, 'right', from), end(9500, 12150, 'left', to), boxes);
+		const elapsed = performance.now() - startedAt;
+
+		expect(route).not.toBeNull();
+		expect(routeIsClear(route as TPoint[], boxes, from, to)).toBe(true);
+		expect(elapsed).toBeLessThan(250);
+	});
+});

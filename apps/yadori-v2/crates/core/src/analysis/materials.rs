@@ -2,7 +2,7 @@
 //! material by first-fit decreasing, so three 6 m runs on 10 m rolls take three rolls.
 
 use super::modules::built_in_finding;
-use super::{Finding, Severity, WorkingValue};
+use super::{Finding, Missing, Severity, WorkingValue};
 use crate::ids::{PartId, RunId};
 use crate::part::{Material, Price, StockUnit};
 use crate::project::{LengthStatus, Money, Project, ProjectPart, PurchaseStatus, Run};
@@ -119,6 +119,7 @@ pub fn plan(project: &Project) -> (Materials, Vec<Finding>) {
             "A connection has no known length".to_string(),
             "These routes aren't inside a real-size frame and no length was confirmed, so they aren't in the materials plan.".to_string(),
         );
+        finding.missing.push(Missing { reason: "a length isn't confirmed".to_string(), ask: Some("length".to_string()), run_ids: without_length.clone(), placement_ids: Vec::new() });
         finding.run_ids = without_length;
         findings.push(finding);
     }

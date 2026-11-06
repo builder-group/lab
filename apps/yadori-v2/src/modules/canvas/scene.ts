@@ -3,6 +3,7 @@ import { portKindsConnect } from '@/modules/project';
 import { boxContains, boxInside, boxesTouch, type TBox, type TPoint } from './camera';
 import { partShape, placementBox, placementPoint, shapeScale, sideOfPort, type TPartShape, type TShapePort } from './geometry';
 import { kindLook, materialLook, materialWidth, type TLineLook } from './looks';
+import { routeBetween, type TRouteEnd } from './route-around';
 import { fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
 
 /** A thing on a canvas that can be selected */
@@ -89,6 +90,7 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 		placements.push(item);
 		placementById.set(id, item);
 	}
+	placements.sort((a, b) => (a.placement.order ?? 0) - (b.placement.order ?? 0));
 
 	const scene: TScene = {
 		canvasId,
@@ -148,6 +150,47 @@ function frameDepth(project: TCore.Project, frame: TCore.Frame): number {
 	return depth;
 }
 
+const partBoxes = new WeakMap<TScene, { zoom: number; boxes: TBox[] }>();
+
+/** The boxes of the parts on a canvas, once per scene and zoom, as many routes ask. A dashed box's size follows the zoom. */
+export function boxesOfParts(scene: TScene): TBox[] {
+	const known = partBoxes.get(scene);
+	if (known != null && known.zoom === scene.zoom) {
+		return known.boxes;
+	}
+	const boxes = scene.placements.map((item) => boxOfPlacement(scene, item));
+	partBoxes.set(scene, { zoom: scene.zoom, boxes });
+	return boxes;
+}
+
+/** A route end with the part it's on, in the same box a route around that part sees */
+export function routeEndOf(scene: TScene, ref: TCore.PortRef, anchor: TAnchor): TRouteEnd {
+	const index = scene.placements.findIndex((item) => item.id === ref.placementId);
+	return { ...anchor, own: boxesOfParts(scene)[index] ?? null };
+}
+
+/** A route around the parts between two ports */
+export function routeBetweenPorts(scene: TScene, refA: TCore.PortRef, a: TAnchor, refB: TCore.PortRef, b: TAnchor): TPoint[] {
+	return routeBetween(routeEndOf(scene, refA, a), routeEndOf(scene, refB, b), boxesOfParts(scene));
+}
+
+const freshRoutes = new WeakMap<TCore.Run, { key: string; route: TPoint[] }>();
+
+/**
+ * A connection with no route of its own, as an agent or a file can make one. It stays as first worked out for as long as its
+ * ends don't move, so nothing shifts when other things do. Parts added later don't move it: Reroute does.
+ */
+function freshRoute(scene: TScene, run: TCore.Run, conductor: TCore.Conductor, a: TAnchor, b: TAnchor): TPoint[] {
+	const key = `${String(a.x)},${String(a.y)},${String(a.side)},${String(b.x)},${String(b.y)},${String(b.side)}`;
+	const known = freshRoutes.get(run);
+	if (known?.key === key) {
+		return known.route;
+	}
+	const route = routeBetweenPorts(scene, conductor.a, a, conductor.b, b);
+	freshRoutes.set(run, { key, route });
+	return route;
+}
+
 function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 	const conductor = run.conductors[0];
 	if (conductor == null) {
@@ -158,7 +201,7 @@ function buildRun(scene: TScene, id: string, run: TCore.Run): TSceneRun | null {
 	if (a == null || b == null) {
 		return null;
 	}
-	const route = fitRoute(run.route, a, b);
+	const route = run.route.length >= 2 ? fitRoute(run.route, a, b) : freshRoute(scene, run, conductor, a, b);
 	const material = run.materialId != null ? (scene.project.parts[run.materialId]?.definition ?? null) : null;
 	const port = portOf(scene, conductor.a);
 	const kind = scene.kinds.get(port?.port.kind ?? '');
@@ -201,11 +244,13 @@ export function boxOfFrame(frame: TCore.Frame): TBox {
 	return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
-/** A note's rough size, in millimetres, as it stays one size on screen */
+/** A note's rough size, in millimetres. It wraps at 320 px, and is that many millimetres until zooming in past true size. */
 export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
-	const longest = Math.max(...note.text.split('\n').map((line) => line.length), 4);
-	const lines = note.text.split('\n').length;
-	return { x: note.x, y: note.y, width: (longest * 6.6 + 12) / scene.zoom, height: (lines * 16 + 8) / scene.zoom };
+	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * 6.6);
+	const width = Math.min(Math.max(...lineWidths), 320);
+	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / 320), 0);
+	const scale = 1 / Math.max(scene.zoom, 1);
+	return { x: note.x, y: note.y, width: (width + 12) * scale, height: (lines * 16 + 8) * scale };
 }
 
 export function boxOfItem(scene: TScene, ref: TItemRef): TBox | null {
@@ -253,8 +298,10 @@ export type THit =
 
 export const PORT_HIT_PIXELS = 9;
 /** Below this many pixels a part is too small to aim at its ports, so pressing it moves it */
-const PORT_MIN_PART_PIXELS = 26;
+export const PORT_MIN_PART_PIXELS = 26;
 const RUN_HIT_PIXELS = 5;
+/** A part smaller than this on screen is still this easy to press, with its real size unchanged */
+export const TINY_PART_PIXELS = 16;
 
 /** The nearest port within reach. `all` also reaches ports on tiny parts, while drawing a connection. */
 export function hitPort(scene: TScene, world: TPoint, options: { reach?: number; all?: boolean; accept?: (ref: TCore.PortRef) => boolean } = {}): TCore.PortRef | null {
@@ -308,11 +355,44 @@ export function hitPlacement(scene: TScene, world: TPoint): string | null {
 	return null;
 }
 
+/** The smallest box a part takes for the pointer and for its outline, in millimetres. Its drawing stays its real size. */
+export function pressBox(box: TBox, zoom: number): TBox {
+	const least = TINY_PART_PIXELS / zoom;
+	const width = Math.max(box.width, least);
+	const height = Math.max(box.height, least);
+	return { x: box.x + box.width / 2 - width / 2, y: box.y + box.height / 2 - height / 2, width, height };
+}
+
+/** The tiny part nearest the pointer, within its press box. A part this small is hard to hit, and wires end right on it. */
+export function hitTinyPlacement(scene: TScene, world: TPoint): string | null {
+	const least = TINY_PART_PIXELS / scene.zoom;
+	let best: string | null = null;
+	let bestDistance = Infinity;
+	for (const item of scene.placements) {
+		const box = boxOfPlacement(scene, item);
+		if (box.width >= least && box.height >= least) {
+			continue;
+		}
+		if (boxContains(pressBox(box, scene.zoom), world)) {
+			const distance = Math.hypot(box.x + box.width / 2 - world.x, box.y + box.height / 2 - world.y);
+			if (distance < bestDistance) {
+				best = item.id;
+				bestDistance = distance;
+			}
+		}
+	}
+	return best;
+}
+
 /** Ports first, then what's drawn on top: connections, parts and notes, then frames with the innermost first */
 export function hitTest(scene: TScene, world: TPoint): THit | null {
 	const port = hitPort(scene, world);
 	if (port != null) {
 		return { kind: 'port', ...port };
+	}
+	const tiny = hitTinyPlacement(scene, world);
+	if (tiny != null) {
+		return { kind: 'placement', id: tiny };
 	}
 	for (const { id, joint } of scene.joints) {
 		const anchor = anchorOf(scene, joint.a);

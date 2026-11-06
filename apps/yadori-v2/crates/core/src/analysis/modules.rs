@@ -97,10 +97,12 @@ pub fn built_in_finding(instance_key: String, rule_id: &str, severity: Severity,
         fix: None,
         is_dismissed: false,
         consequence_of: None,
+        missing: Vec::new(),
     };
 }
 
-/// What a check type accepts: a rule may also name its Guide article with `guideId`
+/// What a check type accepts: a rule may also name its Guide article with `guideId`, and with `family` and `rank` say it
+/// describes one problem with other rules of that family, where the highest rank says it best
 pub fn check_params(rule: &Rule, required: &[&str], optional: &[&str]) -> Vec<String> {
     let mut problems = Vec::new();
     for name in required {
@@ -109,7 +111,7 @@ pub fn check_params(rule: &Rule, required: &[&str], optional: &[&str]) -> Vec<St
         }
     }
     for name in rule.params.keys() {
-        let is_known = name == "guideId" || required.contains(&name.as_str()) || optional.contains(&name.as_str());
+        let is_known = ["guideId", "family", "rank"].contains(&name.as_str()) || required.contains(&name.as_str()) || optional.contains(&name.as_str());
         if !is_known {
             problems.push(format!("this check type has no param `{name}`"));
         }
