@@ -201,10 +201,32 @@ test.describe('inside a selection', () => {
 		expect((await canvasState(page)).selection).toEqual([{ kind: 'placement', id: 'three' }]);
 	});
 
-	test('should give a group one outline, and keep a wire its own colour', async ({ page }) => {
+	test('should give a group one outline, not a mark on each of them', async ({ page }) => {
 		await grouped(page);
 		await expect(page.locator('[data-testid=selection-casing]')).toHaveCount(1);
 		await expect(page.locator('[data-testid=selection-core]')).toHaveCount(1);
+	});
+
+	test('should keep a selected connection its own colour, with a line on top and no band of the accent', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openWith(page, [{ id: 'a', part: 'lamp', x: 200, y: 200 }, { id: 'b', part: 'lamp', x: 700, y: 200 }], { x: 60, y: 60, zoom: 0.75 });
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			hook.run('run.add', { id: 'r', canvasId: hook.document().canvases[0]?.id as string, materialId: 'test/cable', route: [], conductors: [{ a: { placementId: 'a', portId: 'minus' }, b: { placementId: 'b', portId: 'plus' } }] });
+			window.__yadoriCanvas.select([{ kind: 'run', id: 'r' }]);
+		});
+		const strokes = await page.evaluate(() => {
+			const overlay = document.querySelector('[data-testid=canvas-overlay]');
+			const own = getComputedStyle(document.querySelector('[data-testid=canvas-world] [data-run=r] .canvas-run') as Element).stroke;
+			const redrawn = overlay?.querySelector('.canvas-run');
+			const core = overlay?.querySelector('[data-testid=selection-core]');
+			const casing = overlay?.querySelector('[data-testid=selection-casing]');
+			return { own, redrawn: redrawn != null ? getComputedStyle(redrawn).stroke : null, core: core?.getAttribute('stroke'), width: Number(casing?.getAttribute('stroke-width')) };
+		});
+		expect(strokes.redrawn).toBe(strokes.own);
+		expect(strokes.core).toBe('var(--color-canvas)');
+		// Its edge is a hairline each side of the gap, however wide the line
+		expect(strokes.width).toBeLessThan(10);
 	});
 });
 
@@ -294,7 +316,7 @@ test.describe('the board at rest', () => {
 		await expect(page.getByTestId('note').filter({ hasText: 'An example to look around in' }).first()).toBeVisible();
 
 		// Further out it leaves a mark, which opens on hover and on a press
-		await setCamera(page, 0.1, { x: 500, y: 500 });
+		await setCamera(page, 0.18, { x: 500, y: 500 });
 		const mark = page.getByTestId('note-mark').first();
 		await expect(mark).toBeVisible();
 		const box = await mark.boundingBox();

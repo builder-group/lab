@@ -3,7 +3,7 @@ import type { TPoint } from './camera';
 /** Parallel lines keep this far apart on screen, in pixels */
 const LANE_PIXELS = 4.5;
 /** So far out, a bundle can't take that much room */
-const LANE_PIXELS_FAR = 3;
+const LANE_PIXELS_FAR = 3.5;
 const FAR_ZOOM = 0.2;
 /** How far a line goes straight from a port before it steps aside into its lane, in pixels */
 const JOG_PIXELS = 14;

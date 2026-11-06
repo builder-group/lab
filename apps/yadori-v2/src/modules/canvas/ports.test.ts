@@ -66,6 +66,36 @@ describe('portLayout', () => {
 		expect(leastGap(layout.spots)).toBeGreaterThanOrEqual(10.5);
 	});
 
+	it('should leave most of a part free to grab, or step its rings outside', () => {
+		const bar = shape(150, 40, [[30, 20, 'top'], [60, 20, 'top'], [90, 20, 'top'], [120, 20, 'top']]);
+		const samples = 20;
+		for (const zoom of [0.15, 0.27, 0.36, 0.5, 0.75, 1, 1.5]) {
+			const layout = portLayout(bar, 0, zoom);
+			const width = Math.max(bar.width * zoom, 16);
+			const height = Math.max(bar.height * zoom, 16);
+			let free = 0;
+			for (let column = 0; column < samples; column++) {
+				for (let row = 0; row < samples; row++) {
+					const x = (bar.width * zoom) / 2 - width / 2 + (width * (column + 0.5)) / samples;
+					const y = (bar.height * zoom) / 2 - height / 2 + (height * (row + 0.5)) / samples;
+					if (layout.spots.every((spot) => Math.hypot(spot.x - x, spot.y - y) > layout.reach && Math.hypot(spot.realX - x, spot.realY - y) > layout.reach)) {
+						free += 1;
+					}
+				}
+			}
+			if (!layout.isStepped) {
+				expect(free / (samples * samples), `at ${String(zoom)}`).toBeGreaterThanOrEqual(0.55);
+			}
+		}
+		expect(portLayout(bar, 0, 0.27).isStepped).toBe(true);
+	});
+
+	it('should take a press on a small part no further than the ring is drawn', () => {
+		const layout = portLayout(shape(120, 60, [[0, 30, 'left'], [120, 30, 'right']]), 0, 0.5);
+		expect(layout.isStepped).toBe(false);
+		expect(layout.reach).toBeLessThanOrEqual(6);
+	});
+
 	it('should turn with the part', () => {
 		const layout = portLayout(fuse, 1, 2);
 		expect(layout.spots[0]?.side).toBe('top');

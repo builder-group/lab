@@ -20,7 +20,7 @@ const FREE_SHARE = 0.6;
 const LEAST_ROOM = 24;
 const REACH_TRIES = [PORT_REACH_PIXELS, 7.5, 6, 5];
 /** On a part this small, a ring takes a press no further than it's drawn */
-const SMALL_PART = 72;
+const SMALL_PART = 120;
 const SMALL_REACH_TRIES = [6, 5];
 
 /** One port's ring: where it's drawn, and where the port really is, in pixels from the part's top-left */

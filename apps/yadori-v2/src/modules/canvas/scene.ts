@@ -7,7 +7,7 @@ import { PORT_REACH_PIXELS, portLayout, TINY_PART_PIXELS, type TPortLayout } fro
 import { plainLanes, workOutLanes } from './lanes';
 import { NOTE_EXCERPT_CHARACTER, NOTE_EXCERPT_HEIGHT, NOTE_EXCERPT_LEAD, NOTE_LEAST_EXCERPT, NOTE_MARK_PIXELS, NOTE_SHORT_LENGTH, NOTE_WORDS_ZOOM, noteExcerpt, noteScale, type TNoteForm } from './notes';
 import { routeBetween, type TRouteEnd } from './route-around';
-import { fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
+import { autoRoute, fitRoute, nearestOnRoute, routeBox, type TAnchor } from './routes';
 
 /** A thing on a canvas that can be selected */
 export type TItemKind = 'placement' | 'frame' | 'run' | 'joint' | 'note';
@@ -448,6 +448,8 @@ export type THit =
 	| { kind: 'frame'; id: string; isEdge: boolean };
 
 const RUN_HIT_PIXELS = 5;
+const JOINT_HIT_PIXELS = 6;
+const JOINT_HIT_OVER_PART_PIXELS = 3;
 export { TINY_PART_PIXELS };
 
 function portLayoutOf(scene: TScene, item: TScenePlacement): TPortLayout {
@@ -649,6 +651,28 @@ export function hitTinyPlacement(scene: TScene, world: TPoint): string | null {
 	return best;
 }
 
+/** The joint under the pointer, at its dot or along the line between two parts drawn apart */
+function hitJoint(scene: TScene, world: TPoint, isOverPart: boolean): string | null {
+	const reach = (isOverPart ? JOINT_HIT_OVER_PART_PIXELS : JOINT_HIT_PIXELS) / scene.zoom;
+	for (const { id, joint } of scene.joints) {
+		const a = anchorOf(scene, joint.a);
+		const b = anchorOf(scene, joint.b);
+		if (a == null || b == null) {
+			continue;
+		}
+		if (Math.hypot(a.x - world.x, a.y - world.y) <= reach) {
+			return id;
+		}
+		if (!isOverPart && Math.hypot(a.x - b.x, a.y - b.y) > 1) {
+			const nearest = nearestOnRoute(autoRoute(a, b), world);
+			if (nearest != null && nearest.distance <= RUN_HIT_PIXELS / scene.zoom) {
+				return id;
+			}
+		}
+	}
+	return null;
+}
+
 /** Rings first, then what's drawn on top: connections, parts and notes, then frames with the innermost first */
 export function hitTest(scene: TScene, world: TPoint, showing: string | null = null): THit | null {
 	const port = hitPort(scene, world, showing);
@@ -659,14 +683,13 @@ export function hitTest(scene: TScene, world: TPoint, showing: string | null = n
 	if (tiny != null) {
 		return { kind: 'placement', id: tiny };
 	}
-	for (const { id, joint } of scene.joints) {
-		const anchor = anchorOf(scene, joint.a);
-		if (anchor != null && Math.hypot(anchor.x - world.x, anchor.y - world.y) * scene.zoom <= 6) {
-			return { kind: 'joint', id };
-		}
-	}
-	// Over a part, only a direct hit on a connection passing it counts. One ending on it is the part's: its body moves it.
+	// Over a part, what ends on it is the part's, as its body moves it: only a press right on a joint's dot takes that.
 	const placementUnder = hitPlacement(scene, world);
+	const jointHit = hitJoint(scene, world, placementUnder != null);
+	if (jointHit != null) {
+		return { kind: 'joint', id: jointHit };
+	}
+	// And only a direct hit on a connection passing over it counts.
 	const run = hitRun(scene, world, placementUnder != null ? 2 : RUN_HIT_PIXELS, placementUnder);
 	if (run != null) {
 		return run;

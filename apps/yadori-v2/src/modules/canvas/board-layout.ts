@@ -17,7 +17,7 @@ const NAME_GAP = 2;
 /** Narrower than this a name tells nothing */
 const NAME_LEAST_WIDTH = 54;
 /** A name on one line takes this much, past the part's own width if its neighbours leave room */
-const ONE_LINE_PIXELS = 150;
+const ONE_LINE_PIXELS = 180;
 /** And cut off, this much */
 const CUT_PIXELS = 96;
 /** A small part's name doesn't repeat this close on screen */

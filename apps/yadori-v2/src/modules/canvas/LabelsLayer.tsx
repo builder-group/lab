@@ -378,7 +378,7 @@ const Pins: React.FC<{ layout: TBoardLayout }> = (props) => {
 		return null;
 	}
 	const openKey = openPanel?.kind === 'checks' ? openPanel.instanceKey : null;
-	const spoken = whoSpeaks(marks, openKey, selected, zoom, cx.visibleWorldBox());
+	const spoken = whoSpeaks(marks, openKey, selected, zoom, cx.visibleWorldBox(), scene.placements.map((item) => boxOfPlacement(scene, item)));
 
 	return (
 		<>
@@ -419,7 +419,7 @@ const WORDS_HEIGHT = 24;
  * many places it covers, and the other marks stay marks. Two different findings don't say themselves on top of each other. With
  * many things selected, words would hide what's selected, so only an open check speaks.
  */
-function whoSpeaks(marks: TPinMark[], openKey: string | null, selected: ReadonlySet<string>, zoom: number, view: TBox): Map<string, TSpoken> {
+function whoSpeaks(marks: TPinMark[], openKey: string | null, selected: ReadonlySet<string>, zoom: number, view: TBox, parts: TBox[]): Map<string, TSpoken> {
 	const candidates: { mark: TPinMark; finding: TCore.Finding; isOpen: boolean }[] = [];
 	for (const mark of marks) {
 		const [thing] = mark.things;
@@ -437,9 +437,15 @@ function whoSpeaks(marks: TPinMark[], openKey: string | null, selected: Readonly
 	const spoken = new Map<string, TSpoken>();
 	const titles = new Set<string>();
 	const placed: TBox[] = [];
-	const inOrder = [...candidates].sort((a, b) => Number(isInView(b.mark)) - Number(isInView(a.mark)) || a.mark.y - b.mark.y || a.mark.x - b.mark.x);
+	const wordsAt = (mark: TPinMark): TBox => ({ x: mark.x * zoom, y: mark.y * zoom - WORDS_HEIGHT / 2, width: WORDS_PIXELS, height: WORDS_HEIGHT });
+	// Words go where they cover the least of the drawing
+	const covered = (mark: TPinMark): number => {
+		const box = wordsAt(mark);
+		return parts.filter((part) => boxesTouch({ x: part.x * zoom, y: part.y * zoom, width: part.width * zoom, height: part.height * zoom }, box)).length;
+	};
+	const inOrder = candidates.map((one) => ({ ...one, covers: covered(one.mark) })).sort((a, b) => Number(isInView(b.mark)) - Number(isInView(a.mark)) || a.covers - b.covers || a.mark.y - b.mark.y || a.mark.x - b.mark.x);
 	for (const { mark, finding, isOpen } of inOrder) {
-		const box = { x: mark.x * zoom, y: mark.y * zoom - WORDS_HEIGHT / 2, width: WORDS_PIXELS, height: WORDS_HEIGHT };
+		const box = wordsAt(mark);
 		if (titles.has(finding.title) || placed.some((other) => boxesTouch(other, box))) {
 			continue;
 		}

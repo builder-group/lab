@@ -55,6 +55,8 @@ function scaled(box: TBox, zoom: number): TBox {
 const RING_GAP = 2;
 /** With more than this selected, what holds them is a hairline too, as it may be spread across the board */
 const LIGHT_OUTLINE = 5;
+/** With more than this selected, a tint lies over a line and doesn't draw it again, so a drag stays quick */
+const MANY_LINES = 60;
 
 /**
  * A part's selection: a thin core stroke on a thin casing of the opposite lightness. The two differ by 9:1 in every theme, so
@@ -200,7 +202,14 @@ const HoverOutline: React.FC = () => {
 		if (run == null || cx.isSelected({ kind: 'run', id: run.id })) {
 			return null;
 		}
-		return <path d={routePath(run.drawn, zoom, 6)} fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={linePixels(zoom, run.look.pattern === 'hollow') + 4} />;
+		return (
+			<g>
+				<path d={routePath(run.drawn, zoom, 6)} fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={linePixels(zoom, run.look.pattern === 'hollow') + 5} />
+				<g data-distance={distanceOf(zoom)} style={{ '--z': zoom } as React.CSSProperties} transform={`scale(${zoom})`}>
+					<RunLines d={routePath(run.drawn)} run={run} />
+				</g>
+			</g>
+		);
 	}
 	if (hover.kind === 'placement' || hover.kind === 'note' || (hover.kind === 'frame' && hover.isEdge)) {
 		const ref: TItemRef = { kind: hover.kind, id: hover.id };
@@ -244,7 +253,7 @@ const SelectionMarks: React.FC = () => {
 			{items.map(({ ref, box }) => {
 				if (ref.kind === 'run') {
 					const run = scene.runById.get(ref.id);
-					return run != null ? <RunMark isHandled={single?.kind === 'run' && gesture == null} isLight={isMany} key={`run-${ref.id}`} route={draft?.runId === ref.id ? draft.route : run.drawn} run={run} zoom={zoom} /> : null;
+					return run != null ? <RunMark isHandled={single?.kind === 'run' && gesture == null} isLight={isMany} isManyLines={items.length > MANY_LINES} key={`run-${ref.id}`} route={draft?.runId === ref.id ? draft.route : run.drawn} run={run} zoom={zoom} /> : null;
 				}
 				if (ref.kind === 'joint') {
 					return <circle cx={box.x} cy={box.y} fill="none" key={`joint-${ref.id}`} r={6} stroke="var(--color-accent-strong)" strokeWidth={1.5} />;
@@ -285,21 +294,29 @@ function isWholeGroup(scene: TScene, selection: TItemRef[]): boolean {
  * a pixel off, with the canvas colour between, so it stands apart on any colour, brass included. One of several has only a soft
  * tint under it.
  */
-const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandled: boolean; isLight: boolean }> = (props) => {
-	const { run, route, zoom, isHandled, isLight } = props;
+const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandled: boolean; isLight: boolean; isManyLines: boolean }> = (props) => {
+	const { run, route, zoom, isHandled, isLight, isManyLines } = props;
 	const d = routePath(route, zoom, 6);
 	const line = Math.max(linePixels(zoom, run.look.pattern === 'hollow'), (run.width ?? 0) * zoom - 6);
+	const lineOnTop = (
+		<g data-distance={distanceOf(zoom)} style={{ '--z': zoom } as React.CSSProperties} transform={`scale(${zoom})`}>
+			<RunLines d={routePath(route)} run={run} />
+		</g>
+	);
 	if (isLight) {
-		return <path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 2.5} />;
+		return (
+			<g>
+				<path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 5} />
+				{isManyLines ? null : lineOnTop}
+			</g>
+		);
 	}
 
 	return (
 		<g>
 			<path d={d} data-testid="selection-casing" fill="none" stroke="var(--color-accent-strong)" strokeLinejoin="round" strokeWidth={line + 5} />
 			<path d={d} data-testid="selection-core" fill="none" stroke="var(--color-canvas)" strokeLinejoin="round" strokeWidth={line + 3} />
-			<g data-distance={distanceOf(zoom)} style={{ '--z': zoom } as React.CSSProperties} transform={`scale(${zoom})`}>
-				<RunLines d={routePath(route)} run={run} />
-			</g>
+			{lineOnTop}
 			{isHandled
 				? (route === run.drawn ? run.bends : route).map((point, index, handles) => {
 						const isEnd = index === 0 || index === handles.length - 1;

@@ -471,8 +471,9 @@ export class CanvasCx {
 	/** Everything that follows the zoom the drawing is drawn at, which lags the camera while a heavy view moves */
 	private drawAt(zoom: number): void {
 		if (zoom !== this.$zoom.value) {
-			this.$zoom.set(zoom);
+			// The scene first, as what renders on the new zoom reads it
 			this.onZoomChanged(zoom);
+			this.$zoom.set(zoom);
 		}
 	}
 
