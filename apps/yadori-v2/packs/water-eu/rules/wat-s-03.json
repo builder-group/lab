@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "A hose on drinking water names no certificate",
 		"explanation": "{device} names no drinking water certificate on its document.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a hose with a drinking water certificate."
 	}
 }

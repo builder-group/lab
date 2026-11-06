@@ -47,7 +47,7 @@ Port kinds and domains are data. Nothing in the core or the canvas knows a parti
 
 - A domain is a family of connections. `analysis` names the analysis module that checks it, currently `electrical` or `fluid`. With `null`, or a module the core doesn't have, its parts and connections draw, connect, plan rolls and cost as usual, and the project gets a `not-verified` finding saying the domain isn't analysed.
 - Two ports connect when either kind lists the other in `connectsTo`. A kind connects to itself only if it lists itself. Compatibility means they physically join: DC power with DC power, never water with a battery. Polarity and voltage problems are found by analysis, as series batteries join positive to negative.
-- `facts` says how a part's facts read to a person, by their name in its data: `{ "name": "Rated current", "asks": "whether it needs a filter before it", "values": { "lfp": "LiFePO₄" }, "isHidden": false }`. All optional. With none a fact reads as its name in words. `isHidden` keeps it for the checks and agents only, such as a note on where a number came from. `asks` is how a check names it when it isn't known.
+- `facts` says how a part's facts read to a person, by their name in its data. A fact that's a list or a record says how a row reads with `item`, such as `"{current} A at {voltage} V"`: `{ "name": "Rated current", "asks": "whether it needs a filter before it", "values": { "lfp": "LiFePO₄" }, "isHidden": false }`. All optional. With none a fact reads as its name in words. `isHidden` keeps it for the checks and agents only, such as a note on where a number came from. `asks` is how a check names it when it isn't known.
 - `tests` names what decides a result, by its ID: `{ "short": "A short circuit" }`.
 - `searchWords` gives everyday words a person might search for, by category or part ID: `{ "switch": ["main switch", "disconnect"] }`.
 - `passiveBehaviours` lists behaviours that something only passes through, which get no switch in Simulate: `["diesel-tank"]`.
@@ -135,7 +135,8 @@ A rule is data on top of a fixed set of check types. A pack adds any rule of an 
 	"wording": {
 		"title": "These ports don't connect",
 		"explanation": "{portA} and {portB} have port kinds that don't fit each other.",
-		"notVerified": "The port kind of {portA} or {portB} isn't in any loaded pack, so this connection can't be compared."
+		"notVerified": "The port kind of {portA} or {portB} isn't in any loaded pack, so this connection can't be compared.",
+		"toDo": "Delete this connection, and connect ports of the same kind."
 	}
 }
 ```

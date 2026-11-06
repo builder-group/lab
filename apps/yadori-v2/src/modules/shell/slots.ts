@@ -18,6 +18,8 @@ export interface TShellSlots {
 	toolRail: React.ComponentType;
 	/** One component per kind of right panel, given the panel it shows */
 	rightPanel: TRightPanelSlots;
+	/** At the foot of the right column while another panel holds it: what's selected */
+	selectionDock?: React.ComponentType;
 	/** Above everything, such as the search-everything field */
 	overlay?: React.ComponentType;
 }

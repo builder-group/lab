@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "The DC voltage is above the standard's scope",
 		"explanation": "{device} makes a {value} V system, and the standard for caravans stops at {limit} V nominal.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "This voltage is outside what the standard covers, so have a qualified person design this part."
 	}
 }

@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A bank mixes battery chemistries",
 		"explanation": "{device} are one bank of {chemistries}. One charger voltage can't suit them all, and a maker's manual asks for one model per bank where it can be.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Keep one battery chemistry in a bank, and put the other on its own bank with a charger between them."
 	}
 }

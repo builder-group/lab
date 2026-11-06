@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "A load's data doesn't add up",
 		"explanation": "{device} states {limit} A, and its power and voltage give {value} A.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Check this load's voltage, current and power against its data sheet."
 	}
 }

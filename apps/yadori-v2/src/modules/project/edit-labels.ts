@@ -25,6 +25,8 @@ const LABELS: Record<string, string> = {
 	'run.add': 'Connect',
 	'run.remove': 'Delete Connection',
 	'run.setMaterial': 'Choose Material',
+	'run.insertPart': 'Insert Part',
+	'placement.setPart': 'Change Part',
 	'run.setRoute': 'Move Connection',
 	'run.confirmLength': 'Confirm Length',
 	'run.unconfirmLength': 'Use Drawn Length',

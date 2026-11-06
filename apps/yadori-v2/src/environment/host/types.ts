@@ -29,6 +29,7 @@ export interface TMenuState {
 	isOnCanvas: boolean;
 	hasSelection: boolean;
 	canGroup: boolean;
+	canDistribute: boolean;
 	canUngroup: boolean;
 	hasPart: boolean;
 	isSimulating: boolean;
@@ -114,6 +115,15 @@ export type TMenuCommandId =
 	| 'arrange.front'
 	| 'arrange.back'
 	| 'arrange.rotate'
+	| 'arrange.align-left'
+	| 'arrange.align-center-x'
+	| 'arrange.align-right'
+	| 'arrange.align-top'
+	| 'arrange.align-center-y'
+	| 'arrange.align-bottom'
+	| 'arrange.distribute-x'
+	| 'arrange.distribute-y'
+	| 'view.rulers'
 	| 'view.parts-list'
 	| 'view.zoom-in'
 	| 'view.zoom-out'

@@ -20,6 +20,7 @@
 	"wording": {
 		"title": "A lithium battery could charge below freezing",
 		"explanation": "{device} states no protection against charging below its minimum temperature.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a battery with low-temperature charge protection, or keep the charger from running below freezing."
 	}
 }

@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The route is as hot as the cable's limit",
 		"explanation": "{run} sits in {ambient} °C air, and the cable's limit is {limit} °C.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Route the cable somewhere cooler, or use one with a higher temperature limit."
 	}
 }

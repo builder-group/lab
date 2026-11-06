@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "A device's only fuse is in its negative",
 		"explanation": "{device} has its fuse in the negative, so its positive has none against a fault to the chassis.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a fuse in the device's positive, close to where it's fed."
 	}
 }

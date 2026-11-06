@@ -541,7 +541,8 @@
 			"name": "Current"
 		},
 		"currentByVoltage": {
-			"name": "Current by voltage"
+			"name": "Current",
+			"item": "{current} A at {voltage} V"
 		},
 		"designation": {
 			"name": "Designation"
@@ -683,6 +684,10 @@
 		},
 		"maxTemperature": {
 			"name": "Highest temperature"
+		},
+		"maxPvPowerByVoltage": {
+			"name": "Most panel power",
+			"item": "{power} W at {voltage} V"
 		},
 		"maxVoltage": {
 			"name": "Highest voltage"

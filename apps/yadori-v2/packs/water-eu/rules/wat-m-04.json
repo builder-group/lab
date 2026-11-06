@@ -21,6 +21,7 @@
 	"wording": {
 		"title": "This boiler needs a check valve from a submersible pump",
 		"explanation": "{device} needs a check valve between {pump} and the first branch, and none is there.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a check valve between the submersible pump and the boiler."
 	}
 }

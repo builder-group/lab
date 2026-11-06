@@ -50,8 +50,9 @@ const Palette: React.FC = () => {
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const packs = useFeatureState(project.$catalog);
-	const { catalog } = usePanels();
+	const { catalog, partsList } = usePanels();
 	const selection = cx.$selection.value;
+	const isRulersShown = useFeatureState(cx.$isRulersShown);
 	const isOnCanvas = cx.scene != null;
 	const hasSelection = selection.length > 0;
 	const [query, setQuery] = React.useState('');
@@ -73,6 +74,8 @@ const Palette: React.FC = () => {
 			action('Show the parts list', () => { shell.showPartsList(); }, '⌘1'),
 			...document.canvases.map((canvas, index) => action(`Show ${canvas.name}`, () => { shell.showCanvas(canvas.id); }, `⌘${String(index + 2)}`)),
 			action('Search the Catalog', () => { catalog.focusSearch(); }),
+			action('Group the parts list', () => { shell.showPartsList(); partsList.$wantsGroupMenu.set(partsList.$wantsGroupMenu.value + 1); }, '⌥G'),
+			action('Filter the parts list', () => { shell.showPartsList(); partsList.$wantsFilterFocus.set(partsList.$wantsFilterFocus.value + 1); }, '/'),
 			action('Zoom to fit', () => { cx.zoomToFit(); }, '⇧1', !isOnCanvas),
 			action('Zoom to selection', () => { cx.zoomToSelection(); }, '⇧2', !hasSelection),
 			action('Zoom to 100%', () => { cx.zoomTo100(); }, '⌘0', !isOnCanvas),
@@ -85,6 +88,21 @@ const Palette: React.FC = () => {
 			action('Bring forward', () => { cx.reorderSelection('forward'); }, '⌘]', !hasSelection),
 			action('Send back', () => { cx.reorderSelection('backward'); }, '⌘[', !hasSelection),
 			action('Rotate', () => { cx.rotateSelection(1); }, '⇧R', !hasSelection),
+			action('Align left', () => { cx.alignSelection('left'); }, '⌥A', selection.length < 2),
+			action('Align horizontal centres', () => { cx.alignSelection('center-x'); }, '⌥H', selection.length < 2),
+			action('Align right', () => { cx.alignSelection('right'); }, '⌥D', selection.length < 2),
+			action('Align top', () => { cx.alignSelection('top'); }, '⌥W', selection.length < 2),
+			action('Align vertical centres', () => { cx.alignSelection('center-y'); }, '⌥V', selection.length < 2),
+			action('Align bottom', () => { cx.alignSelection('bottom'); }, '⌥S', selection.length < 2),
+			action('Distribute horizontally', () => { cx.distributeSelection('x'); }, '⌃⌥H', selection.length < 3),
+			action('Distribute vertically', () => { cx.distributeSelection('y'); }, '⌃⌥V', selection.length < 3),
+			action('Set the position or rotation', () => {
+				shell.openRight({ kind: 'selection' });
+				requestAnimationFrame(() => {
+					window.document.querySelector<HTMLInputElement>('[data-testid="position-x"]')?.select();
+				});
+			}, undefined, !hasSelection),
+			action(isRulersShown ? 'Hide the rulers' : 'Show the rulers', () => { cx.toggleRulers(); }, '⌥R', !isOnCanvas),
 			action('Reroute', () => { cx.rerouteSelection(); }, undefined, !hasSelection),
 			action('Undo', () => { cx.undo(); }, '⌘Z'),
 			action('Redo', () => { cx.redo(); }, '⇧⌘Z'),
@@ -137,7 +155,7 @@ const Palette: React.FC = () => {
 		}).slice(0, 6);
 
 		return [...parts, ...actions, ...fromCatalog].slice(0, MAX_SHOWN);
-	}, [query, document, packs, cx, shell, project, catalog, isOnCanvas, hasSelection, selection.length]);
+	}, [query, document, packs, cx, shell, project, catalog, isOnCanvas, hasSelection, selection.length, isRulersShown, partsList]);
 
 	const enabled = items.flatMap((item, index) => (item.isDisabled === true ? [] : [index]));
 	const activeIndex = enabled.includes(active) ? active : (enabled[0] ?? -1);

@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "Inverters share one fuse",
 		"explanation": "{device} protects {count} inverters, and each should have its own.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Give each inverter a fuse of its own."
 	}
 }

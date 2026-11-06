@@ -418,12 +418,15 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 	const shown = limit != null && !isExpanded ? [...askedFor, ...known.filter((fact) => !askedFor.includes(fact)), ...facts.filter((fact) => fact.isUnknown && !askedFor.includes(fact))].slice(0, Math.max(limit, askedFor.length)) : facts;
 	const size = formatSize(definition.body);
 
-	const sourceAside = (source: TCore.Source | null): React.ReactNode => {
-		if (!showsSources) {
+	// One source usually says many facts, so it's named under the first of them
+	const named = new Set<string>();
+	const sourceBelow = (source: TCore.Source | null): React.ReactNode => {
+		if (!showsSources || source == null || named.has(source.title)) {
 			return null;
 		}
+		named.add(source.title);
 		return (
-			<span className="text-micro text-ink-2 w-[108px] shrink-0 truncate text-right">
+			<span className="text-micro text-ink-2 block text-right">
 				{source?.link != null ? (
 					<a
 						className="underline decoration-[0.5px] underline-offset-2"
@@ -445,7 +448,7 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 		<div data-testid="part-facts">
 			{size != null ? (
 				<FactRow
-					aside={sourceAside(sizeSource)}
+					below={sourceBelow(sizeSource)}
 					label="Size"
 					title={sizeSource?.title}
 					value={size}
@@ -455,7 +458,7 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 				const unit = statedUnit(fact);
 				return (
 					<FactRow
-						aside={sourceAside(fact.source)}
+						below={sourceBelow(fact.source)}
 						key={fact.key}
 						label={fact.label}
 						title={fact.source?.title}
@@ -494,6 +497,7 @@ export const PortsList: React.FC<{ definition: TCore.PartDefinition }> = (props)
 	const { definition } = props;
 	const project = useProjectCx();
 	const packs = useFeatureState(project.$catalog);
+	const [isOpen, setIsOpen] = React.useState(false);
 	const ports = definition.ports ?? [];
 	if (!ports.length) {
 		return null;
@@ -501,18 +505,31 @@ export const PortsList: React.FC<{ definition: TCore.PartDefinition }> = (props)
 	const kinds = new Map(packs.flatMap((pack) => pack.portKinds).map((kind) => [kind.id, kind]));
 
 	return (
-		<PanelSection
-			testId="part-ports"
-			title="Ports"
-		>
-			{ports.map((port) => (
-				<FactRow
-					isMono={false}
-					key={port.id}
-					label={port.name}
-					value={<span className="text-ink-2">{kinds.get(port.kind)?.name ?? humanise(port.kind)}</span>}
-				/>
-			))}
+		<PanelSection testId="part-ports">
+			<button
+				aria-expanded={isOpen}
+				className="text-ui text-ink hover:text-ink-2 flex w-full items-center justify-between font-semibold"
+				data-testid="part-ports-toggle"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				type="button"
+			>
+				<span>Ports</span>
+				<span className="mono-tabular text-ink-2 font-normal">{ports.length}</span>
+			</button>
+			{isOpen ? (
+				<div className="mt-1.5">
+					{ports.map((port) => (
+						<FactRow
+							isMono={false}
+							key={port.id}
+							label={port.name}
+							value={<span className="text-ink-2">{kinds.get(port.kind)?.name ?? humanise(port.kind)}</span>}
+						/>
+					))}
+				</div>
+			) : null}
 		</PanelSection>
 	);
 };
@@ -522,6 +539,7 @@ export const SizeUnknown: React.FC<{ partId: string; definition: TCore.PartDefin
 	const { partId, definition } = props;
 	const project = useProjectCx();
 	const [error, setError] = React.useState<string | null>(null);
+	const [isWhyOpen, setIsWhyOpen] = React.useState(false);
 	const look = partLook(definition);
 	if (look.isTrueScale) {
 		return null;
@@ -546,7 +564,21 @@ export const SizeUnknown: React.FC<{ partId: string; definition: TCore.PartDefin
 			className="flex flex-col gap-2"
 			data-testid="size-unknown"
 		>
-			<p className="text-ui text-ink-2">Size unknown, so this part is not to scale and any length touching it is not verified.</p>
+			<p className="text-ui text-ink-2">
+				Size unknown, so not to scale.{' '}
+				{isWhyOpen ? (
+					'Any length touching it is not verified.'
+				) : (
+					<TextButton
+						data-testid="size-why"
+						onClick={() => {
+							setIsWhyOpen(true);
+						}}
+					>
+						Why
+					</TextButton>
+				)}
+			</p>
 			<TextField
 				aria-invalid={error != null}
 				data-testid="size-input"

@@ -293,7 +293,8 @@ fn family_of(packs: &[Pack], rule: &str) -> Option<String> {
 }
 
 /// Where a fact going leaves no finding, and rightly: what's left says nothing was wrong, or another rule took it over
-const GONE_WITH_THE_FACT: [(&str, &str, &str); 7] = [
+const GONE_WITH_THE_FACT: [(&str, &str, &str); 8] = [
+    ("carries", "material-carries", "What a material says it carries is the rule. With nothing said, nothing is held against it."),
     ("maxPressure", "wat-m-01", "What a boiler's ports state is a limit too, and it holds. That's an answer, read from another fact."),
     ("hasRelief", "wat-p-07", "With the part saying it has no relief gone, the relief pressure it also states says it has one."),
     ("nominalVoltage", "elec-std-12v", "A note about a voltage outside the standard's scope. It's said of what's known, and the voltage's own absence answers elsewhere."),
@@ -1705,4 +1706,33 @@ fn fixing_one_fault_leaves_unrelated_findings_unchanged() {
         }
     }
     assert!(problems.is_empty(), "{} findings lean on another fault:\n{}", problems.len(), problems.join("\n"));
+}
+
+/// A press on a fix runs edit commands, so it can only name what the app can do, on things that exist. Which part it brings
+/// comes from the catalog, and the part fits what it goes into.
+#[test]
+fn a_fix_only_names_commands_and_things_that_exist() {
+    let setup = setup();
+    let known = ["run.setMaterial", "run.insertPart", "placement.setPart", "part.add", "part.setFact", "run.setConditions"];
+    let mut fixes = 0;
+    for (id, _, project) in &setup.systems {
+        let parsed: yadori_core::Project = serde_json::from_value(project.clone()).unwrap();
+        let value = serde_json::to_value(analyze(&parsed, &setup.packs)).unwrap();
+        for finding in value["findings"].as_array().unwrap() {
+            let one = finding["fix"].as_object().map(|_| &finding["fix"]);
+            for fix in one.into_iter().chain(finding["choices"].as_array().into_iter().flatten()) {
+                fixes += 1;
+                for command in fix["commands"].as_array().unwrap() {
+                    let name = command["name"].as_str().unwrap();
+                    assert!(known.contains(&name), "{id}: {name} isn't a command a fix can use");
+                    if name == "run.insertPart" {
+                        let run = command["input"]["id"].as_str().unwrap();
+                        assert!(project["runs"].get(run).is_some(), "{id}: no connection {run}");
+                        assert_ne!(command["input"]["portA"], command["input"]["portB"], "{id}: one port can't be both sides");
+                    }
+                }
+            }
+        }
+    }
+    assert!(fixes > 0, "No system offered a fix, so this tested nothing");
 }

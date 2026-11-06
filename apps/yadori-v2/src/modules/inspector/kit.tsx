@@ -101,6 +101,13 @@ export const MenuList = <TId extends string>(props: TMenuListProps<TId>): React.
 	);
 	const [active, setActive] = React.useState(initial);
 	const ref = React.useRef<HTMLDivElement>(null);
+	// A search above it changes what's listed, so the place starts again from the top of what's left
+	const listed = items.map((item) => item.id).join('|');
+	const [seenListed, setSeenListed] = React.useState(listed);
+	if (listed !== seenListed) {
+		setSeenListed(listed);
+		setActive(Math.max(0, items.findIndex((item) => item.id === selected)));
+	}
 
 	React.useEffect(() => {
 		if (!leavesFocus) {
@@ -214,17 +221,18 @@ interface TPanelSectionProps {
 
 /** A label on the left, a value on the right, on one lane. Numbers are mono. */
 export const FactRow: React.FC<TFactRowProps> = (props) => {
-	const { label, value, isMono = true, aside, title, testId } = props;
+	const { label, value, isMono = true, aside, below, title, testId } = props;
 
 	return (
 		<div
-			className="text-ui flex min-h-[24px] items-baseline gap-3 py-[3px]"
+			className={cn('text-ui flex min-h-[24px] items-baseline gap-x-3 py-[3px]', below != null && 'flex-wrap')}
 			data-testid={testId}
 			title={title}
 		>
 			<span className="text-ink-2 shrink-0">{label}</span>
 			<span className={cn('text-ink min-w-0 flex-1 text-right', isMono && 'mono-tabular')}>{value}</span>
 			{aside}
+			{below != null ? <span className="w-full basis-full text-right">{below}</span> : null}
 		</div>
 	);
 };
@@ -234,6 +242,8 @@ interface TFactRowProps {
 	value: React.ReactNode;
 	isMono?: boolean;
 	aside?: React.ReactNode;
+	/** What the value rests on, on a line of its own under it */
+	below?: React.ReactNode;
 	title?: string;
 	testId?: string;
 }

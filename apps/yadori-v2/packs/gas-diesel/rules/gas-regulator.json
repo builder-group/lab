@@ -27,6 +27,7 @@
 	"wording": {
 		"title": "Gas reaches an appliance with no regulator",
 		"explanation": "{device} is fed from {source} with no regulator on the way.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a regulator between the cylinder and what it feeds."
 	}
 }

@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "A device is tapped from inside a series string",
 		"explanation": "{device} connects between two batteries of the {bank} bank, which this battery's maker says not to do.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Take the device off the middle of the string, and feed it through a converter from the whole bank."
 	}
 }

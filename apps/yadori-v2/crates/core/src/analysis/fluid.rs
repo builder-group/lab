@@ -2159,6 +2159,33 @@ fn tank_mass(_rule: &Rule, state: &State, output: &mut Output) {
     }
 }
 
+/// A valve the mains ask for, or a trap, put into the connection that leaves the part. Where no part in the packs is one, or
+/// more than one way leaves it, the finding says what to do in words.
+pub fn attach_remedies(cx: &AnalysisContext, findings: &mut [Finding]) {
+    use crate::analysis::remedies::{behaviour_named, candidates, fits_between, insert_fix, run_leaving, set_fixes, text_list};
+    for finding in findings.iter_mut().filter(|finding| finding.severity != Severity::NotVerified && finding.fix.is_none()) {
+        let Some(rule) = cx.catalog.rules().find(|rule| rule.id == finding.rule_id) else {
+            continue;
+        };
+        let valve_types = text_list(rule, "valveTypes");
+        let wants = |definition: &crate::part::PartDefinition| -> bool {
+            return match rule.check_type.as_str() {
+                "mains-needs" => behaviour_named(definition, &["valve"]).is_some_and(|valve| text_of(&valve.facts, "valveType").is_some_and(|kind| valve_types.contains(&kind))),
+                "fixture-trap" => behaviour_named(definition, &["trap"]).is_some(),
+                _ => false,
+            };
+        };
+        if !matches!(rule.check_type.as_str(), "mains-needs" | "fixture-trap") {
+            continue;
+        }
+        let Some((run_id, is_a_to_b)) = finding.placement_ids.first().and_then(|placement| run_leaving(cx, placement, |port| text_of(&port.facts, "flowDirection") != Some("in") && port.kind.as_str() == "water")) else {
+            continue;
+        };
+        let parts = candidates(cx, |definition| wants(definition) && fits_between(cx, definition, &run_id, is_a_to_b));
+        set_fixes(finding, parts.iter().take(4).filter_map(|candidate| insert_fix(cx, candidate, &run_id, is_a_to_b)).collect());
+    }
+}
+
 macro_rules! check {
     ($name:ident, $id:literal, $required:expr, $optional:expr, $run:ident) => {
         static $name: Check = Check { id: $id, required: $required, optional: $optional, run: $run };

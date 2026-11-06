@@ -8,6 +8,13 @@ const SIZE = 18;
 /** Millimetre rulers along the top and left, drawn to two small canvases so they cost almost nothing while panning */
 export const Rulers: React.FC = () => {
 	const cx = useCanvasCx();
+	const isShown = useFeatureState(cx.$isRulersShown);
+
+	return isShown ? <ShownRulers /> : null;
+};
+
+const ShownRulers: React.FC = () => {
+	const cx = useCanvasCx();
 	const topRef = React.useRef<HTMLCanvasElement>(null);
 	const leftRef = React.useRef<HTMLCanvasElement>(null);
 	const viewport = useFeatureState(cx.$viewport);

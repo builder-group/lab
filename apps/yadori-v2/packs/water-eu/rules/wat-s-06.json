@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "Water stands in an open branch",
 		"explanation": "{device} has nothing on {port}, so drinking water stands there.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Cap this branch short, or connect it to something that draws water."
 	}
 }

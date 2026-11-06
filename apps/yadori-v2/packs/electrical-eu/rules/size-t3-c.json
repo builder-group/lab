@@ -20,6 +20,7 @@
 	"wording": {
 		"title": "The fuse has little margin",
 		"explanation": "{device} is {rating} A against {current} A of design current, and {needed} A would leave the usual margin.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a larger fuse if the cable holds it, or a device that draws less."
 	}
 }

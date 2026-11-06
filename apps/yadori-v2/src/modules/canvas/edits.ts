@@ -3,7 +3,7 @@ import { isInsideFrame, type TCommandCall } from '@/modules/project';
 import { boxInside, unionBox, type TBox, type TPoint } from './camera';
 import { partShape, placementPoint, shapeScale, sideOfPort } from './geometry';
 import { autoRoute, simplifyRoute, splitRoute, stretchEnd, stretchStart, translateRoute, type TAnchor } from './routes';
-import { anchorOf, boxOfPlacement, frameFamily, kindsConnect, routeBetweenPorts, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
+import { anchorOf, boxOfItem, boxOfPlacement, frameFamily, groupOfItem, kindsConnect, routeBetweenPorts, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
 
 /** New routes around the parts for the connections asked for. A person's bends go too, so it's only ever asked for. */
 export function rerouteCommands(scene: TScene, isAsked: (run: TSceneRun) => boolean): TCommandCall[] {
@@ -570,3 +570,124 @@ export function spliceCommands(scene: TScene, splice: TSplice, placementId: stri
 	];
 }
 
+// MARK: - Align and distribute
+
+export type TAlignEdge = 'left' | 'center-x' | 'right' | 'top' | 'center-y' | 'bottom';
+
+/** What moves as one under align and distribute: a group whole, or one thing on its own */
+export function arrangeUnits(scene: TScene, selection: TItemRef[]): { refs: TItemRef[]; box: TBox }[] {
+	const groups = new Map<string, TItemRef[]>();
+	const units: TItemRef[][] = [];
+	for (const ref of selection) {
+		const groupId = ref.kind === 'placement' || ref.kind === 'frame' ? groupOfItem(scene, ref) : null;
+		if (groupId == null) {
+			units.push([ref]);
+		} else if (groups.has(groupId)) {
+			groups.get(groupId)?.push(ref);
+		} else {
+			const refs = [ref];
+			groups.set(groupId, refs);
+			units.push(refs);
+		}
+	}
+	return units.flatMap((refs) => {
+		const box = unionBox(refs.flatMap((ref) => boxOfItem(scene, ref) ?? []));
+		return box != null ? [{ refs, box }] : [];
+	});
+}
+
+/** Moves things by different amounts as one edit. A connection follows both its ends, each stretching only its own segment. */
+function moveEachCommands(scene: TScene, moves: { refs: TItemRef[]; dx: number; dy: number }[]): TCommandCall[] {
+	const byPlacement = new Map<string, { dx: number; dy: number }>();
+	const commands: TCommandCall[] = [];
+	for (const { refs, dx, dy } of moves) {
+		if (dx === 0 && dy === 0) {
+			continue;
+		}
+		const set = moveSetOf(scene, refs);
+		for (const id of set.placements) {
+			byPlacement.set(id, { dx, dy });
+		}
+		commands.push(...moveCommands({ ...scene, runs: [] }, set, dx, dy));
+	}
+	for (const run of scene.runs) {
+		const conductor = run.run.conductors[0];
+		const start = conductor != null ? byPlacement.get(conductor.a.placementId) : null;
+		const end = conductor != null ? byPlacement.get(conductor.b.placementId) : null;
+		if (start == null && end == null) {
+			continue;
+		}
+		const first = run.route[0];
+		const last = run.route.at(-1);
+		let route = run.route;
+		if (start != null && end != null && start.dx === end.dx && start.dy === end.dy) {
+			route = translateRoute(route, start.dx, start.dy);
+		} else {
+			route = start != null && first != null ? stretchStart(route, { x: first.x + start.dx, y: first.y + start.dy }) : route;
+			route = end != null && last != null ? stretchEnd(route, { x: last.x + end.dx, y: last.y + end.dy }) : route;
+		}
+		commands.push({ name: 'run.setRoute', input: { id: run.id, route: simplifyRoute(route) } });
+	}
+	return commands;
+}
+
+/** Lines things up along one edge of what's selected: the outermost one stays where it is */
+export function alignCommands(scene: TScene, selection: TItemRef[], edge: TAlignEdge): TCommandCall[] {
+	const units = arrangeUnits(scene, selection);
+	const whole = unionBox(units.map((unit) => unit.box));
+	if (units.length < 2 || whole == null) {
+		return [];
+	}
+	return moveEachCommands(
+		scene,
+		units.map(({ refs, box }) => {
+			switch (edge) {
+				case 'left':
+					return { refs, dx: whole.x - box.x, dy: 0 };
+				case 'center-x':
+					return { refs, dx: Math.round(whole.x + whole.width / 2 - (box.x + box.width / 2)), dy: 0 };
+				case 'right':
+					return { refs, dx: whole.x + whole.width - (box.x + box.width), dy: 0 };
+				case 'top':
+					return { refs, dx: 0, dy: whole.y - box.y };
+				case 'center-y':
+					return { refs, dx: 0, dy: Math.round(whole.y + whole.height / 2 - (box.y + box.height / 2)) };
+				case 'bottom':
+					return { refs, dx: 0, dy: whole.y + whole.height - (box.y + box.height) };
+			}
+		})
+	);
+}
+
+/** Equal gaps between things along one axis, with the first and last staying where they are */
+export function distributeCommands(scene: TScene, selection: TItemRef[], axis: 'x' | 'y'): TCommandCall[] {
+	const units = arrangeUnits(scene, selection);
+	if (units.length < 3) {
+		return [];
+	}
+	const start = (box: TBox): number => (axis === 'x' ? box.x : box.y);
+	const size = (box: TBox): number => (axis === 'x' ? box.width : box.height);
+	const sorted = [...units].sort((a, b) => start(a.box) - start(b.box));
+	const first = sorted[0]?.box as TBox;
+	const last = sorted.at(-1)?.box as TBox;
+	const taken = sorted.reduce((sum, unit) => sum + size(unit.box), 0);
+	const gap = (start(last) + size(last) - start(first) - taken) / (sorted.length - 1);
+	let at = start(first);
+	return moveEachCommands(
+		scene,
+		sorted.map(({ refs, box }) => {
+			const delta = Math.round(at - start(box));
+			at += size(box) + gap;
+			return { refs, dx: axis === 'x' ? delta : 0, dy: axis === 'y' ? delta : 0 };
+		})
+	);
+}
+
+/** Moves what's selected, as one, so its top-left is at this spot. A field left out stays. */
+export function moveToCommands(scene: TScene, selection: TItemRef[], target: { x?: number; y?: number }): TCommandCall[] {
+	const box = unionBox(selection.flatMap((ref) => boxOfItem(scene, ref) ?? []));
+	if (box == null) {
+		return [];
+	}
+	return moveEachCommands(scene, [{ refs: selection, dx: target.x != null ? target.x - box.x : 0, dy: target.y != null ? target.y - box.y : 0 }]);
+}

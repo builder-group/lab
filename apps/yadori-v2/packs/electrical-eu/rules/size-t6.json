@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The cable is larger than the terminal's size",
 		"explanation": "{device}'s terminal takes up to {limit} mm², and this cable is {area} mm².",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a cable this terminal takes, or join it through a busbar."
 	}
 }

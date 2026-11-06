@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "A bank has more batteries than its maker allows",
 		"explanation": "{device} is one of {series} batteries in this bank, and its maker gives {limit} at most.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use fewer batteries in the bank, or a battery its maker allows at this size."
 	}
 }

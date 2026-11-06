@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "A source is shorted",
 		"explanation": "{device} has its terminals joined with nothing to limit the current, which is a dead short.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Find the connection that joins positive to negative with nothing between them, and remove it."
 	}
 }

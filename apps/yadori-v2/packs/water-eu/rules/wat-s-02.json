@@ -26,6 +26,7 @@
 	"wording": {
 		"title": "A mains inlet has no backflow device",
 		"explanation": "{device} reaches {target} with no backflow device on the way.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a backflow device between the inlet and what it feeds."
 	}
 }

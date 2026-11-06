@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A fuse's voltage rating is too low",
 		"explanation": "{device} is rated {rated} V, and the system reaches {highest} V.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a fuse rated for this system's highest voltage."
 	}
 }

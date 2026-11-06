@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "The AC voltage is above the standard's scope",
 		"explanation": "{device} is {value} V, and the standard stops at {limit} V single phase.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "This voltage is outside what the standard covers, so have a qualified person design this part."
 	}
 }

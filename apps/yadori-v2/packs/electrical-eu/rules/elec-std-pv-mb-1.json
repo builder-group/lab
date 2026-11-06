@@ -25,6 +25,7 @@
 	"wording": {
 		"title": "The solar controller has no fuse to the battery",
 		"explanation": "{device} reaches the battery with no {required} on the way.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Put a fuse between the controller's output and the battery, close to the battery."
 	}
 }

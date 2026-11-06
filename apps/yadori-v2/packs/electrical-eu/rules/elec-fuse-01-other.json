@@ -21,6 +21,7 @@
 	"wording": {
 		"title": "A fuse may not stop the fault current",
 		"explanation": "{device} is rated to stop {rating} A, and this bank's short-circuit current is {isc} A, with no fuse on the path rated for it.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a fuse whose interrupt rating is above the fault current."
 	}
 }

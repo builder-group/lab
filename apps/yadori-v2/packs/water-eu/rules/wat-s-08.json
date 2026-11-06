@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A grey tank has no valve on its outlet",
 		"explanation": "{device} has no valve on its outlet, and grey water may only be emptied at a disposal point.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a valve on the outlet, so it's only emptied at a disposal point."
 	}
 }

@@ -18,6 +18,7 @@
 	"wording": {
 		"title": "The loads add up above the battery's limit",
 		"explanation": "{device} would give {value} A with everything on, and its maker gives {limit} A. Loads that never run together count here too.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Reduce what's switched on together, or add battery capacity, until the total is under the battery's limit."
 	}
 }

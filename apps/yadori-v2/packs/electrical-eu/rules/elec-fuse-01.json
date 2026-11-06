@@ -20,6 +20,7 @@
 	"wording": {
 		"title": "A fuse can't stop the fault current",
 		"explanation": "{device} is rated to stop {rating} A, and this lithium bank's short-circuit current is {isc} A, with no fuse on the path rated for it.",
-		"notVerified": "Not verified for {count}: {reason}. Most lithium batteries publish no short-circuit current, so this often stays open."
+		"notVerified": "Not verified for {count}: {reason}. Most lithium batteries publish no short-circuit current, so this often stays open.",
+		"toDo": "Choose a fuse whose interrupt rating is above the fault current."
 	}
 }

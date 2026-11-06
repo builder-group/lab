@@ -6,6 +6,7 @@ import { useProjectCx } from '@/modules/project';
 import { ContextMenu } from './ContextMenu';
 import { DragGhost } from './DragGhost';
 import { IconClose, IconSidebar } from './icons';
+import { PointerManners } from './PointerManners';
 import type { TRightPanel } from './ShellCx';
 import { useShellCx } from './ShellProvider';
 import type { TRightPanelSlots, TShellSlots } from './slots';
@@ -71,12 +72,13 @@ export const Shell: React.FC<TShellProps> = (props) => {
 					>
 						{view?.type === 'parts-list' ? <PartsList /> : view?.type === 'canvas' && isViewValid ? <Canvas /> : null}
 					</div>
-					<RightSlot slots={slots.rightPanel} />
+					<RightSlot dock={slots.selectionDock} slots={slots.rightPanel} />
 				</div>
 			</div>
 			<DragGhost />
 			<ContextMenu />
 			{slots.overlay != null ? <slots.overlay /> : null}
+			<PointerManners />
 		</main>
 	);
 };
@@ -243,7 +245,7 @@ interface TResizeHandleProps {
 
 /** Holds one thing at a time, at one width. Beside the parts list it slides in, and the content stays while it closes so nothing pops. */
 const RightSlot: React.FC<TRightSlotProps> = (props) => {
-	const { slots } = props;
+	const { slots, dock: Dock } = props;
 	const shell = useShellCx();
 	const panel = useFeatureState(shell.$rightPanel);
 	const view = useFeatureState(shell.$view);
@@ -265,15 +267,18 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 		>
 			{/* Held to the window's edge, so opening slides it in whole and never crops its text mid-word */}
 			<div
-				className="border-line absolute top-0 right-0 h-full overflow-y-auto border-l"
+				className="border-line absolute top-0 right-0 flex h-full flex-col border-l"
 				style={{ width }}
 			>
-				{/* Changing what the column shows is a quick settle, not a cut */}
-				{shown != null ? (
-					<div className="panel-change min-h-full" key={shown.kind}>
-						<RightPanelContent panel={shown} slots={slots} />
-					</div>
-				) : null}
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					{/* Changing what the column shows is a quick settle, not a cut */}
+					{shown != null ? (
+						<div className="panel-change min-h-full" key={shown.kind}>
+							<RightPanelContent panel={shown} slots={slots} />
+						</div>
+					) : null}
+				</div>
+				{shown != null && shown.kind !== 'selection' && shown.kind !== 'peek' && view?.type === 'canvas' && Dock != null ? <Dock /> : null}
 				{shown != null && shown.kind !== 'selection' ? (
 					<button
 						aria-label="Close"
@@ -308,6 +313,7 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 
 interface TRightSlotProps {
 	slots: TRightPanelSlots;
+	dock?: React.ComponentType;
 }
 
 const RightPanelContent: React.FC<{ panel: TRightPanel; slots: TRightPanelSlots }> = (props) => {

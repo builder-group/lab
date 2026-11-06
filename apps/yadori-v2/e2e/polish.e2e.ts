@@ -111,6 +111,7 @@ test.describe('the checks list', () => {
 		await row.click();
 		await expect(errors.getByTestId('check-places').getByTestId('check-row')).toHaveCount(8);
 		await errors.getByTestId('check-places').getByTestId('check-row').first().locator('button').first().click();
+		await errors.getByTestId('check-detail').getByTestId('show-working').click();
 		await expect(errors.getByTestId('check-detail')).toContainText('carries');
 		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value.length)).toBe(1);
 	});
@@ -123,6 +124,8 @@ test.describe('the checks list', () => {
 		await expect(section).not.toContainText('Not checked:');
 
 		const count = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0);
+		// What comes from a data sheet is folded under one row, a press away
+		await section.getByTestId('from-the-sheets').click();
 		const questions = section.getByTestId('question-row');
 		expect(await questions.count()).toBeLessThan(count / 2);
 		for (let index = 0; index < (await questions.count()); index++) {
@@ -158,6 +161,7 @@ test.describe('the checks list', () => {
 				window.__yadoriCanvas.focusFinding(finding);
 			}
 		});
+		await groups.getByTestId('check-detail').getByTestId('show-working').click();
 		await expect(groups.getByTestId('check-also').getByTestId('check-also-row')).toHaveCount(has.length - 1);
 	});
 
@@ -227,6 +231,7 @@ test.describe('a fault that others follow from', () => {
 		const rows = errors.getByTestId('check-follows').getByTestId('check-row');
 		await expect(rows).toHaveCount(3);
 		await rows.first().locator('button').first().click();
+		await errors.getByTestId('check-follows').getByTestId('check-detail').getByTestId('show-working').click();
 		await expect(errors.getByTestId('check-follows').getByTestId('check-detail')).toContainText('the wrong way round');
 		const errorCount = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'error' && !finding.isDismissed).length);
 		await expect(page.getByTestId('chip-error')).toContainText(String(errorCount));
@@ -462,7 +467,7 @@ test.describe('what someone used to Figma expects', () => {
 				{ name: 'project.setConditions', input: { conditions: { installation: { value: 'free-air', unit: null, source: null }, ambient: { value: 30, unit: 'degC', source: null }, circuitsInRoute: { value: 1, unit: null, source: null } } } },
 				...['w-pump-pos', 'w-pump-neg'].map((run) => ({ name: 'run.setMaterial', input: { id: run, materialId: null } }))
 			]);
-			const suggestion = hook.analysis()?.suggestions.find((one) => one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
+			const suggestion = hook.analysis()?.suggestions.find((one) => !one.isHandPicked && one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
 			return suggestion?.runId ?? null;
 		});
 		expect(id).not.toBeNull();

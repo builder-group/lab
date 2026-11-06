@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A hose's rating stops below the water's temperature",
 		"explanation": "{device} is rated to {limit} °C, and water at {temperature} °C can reach it.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a hose rated for this temperature, or keep hot water out of it."
 	}
 }

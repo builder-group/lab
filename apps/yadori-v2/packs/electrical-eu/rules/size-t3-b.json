@@ -19,7 +19,8 @@
 	},
 	"wording": {
 		"title": "The fuse may open too late for this cable",
-		"explanation": "{device} only opens reliably well above {rating} A, and {run} would need {needed} A of capacity to survive that, where it has {capacity} A.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"explanation": "This fuse only opens reliably well above {rating} A. The cable would need {needed} A of capacity to survive that, and it has {capacity} A.",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a thicker cable or a smaller fuse. A smaller fuse has to stay above what the device draws."
 	}
 }

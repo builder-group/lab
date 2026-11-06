@@ -19,6 +19,7 @@
 	"wording": {
 		"title": "A controller's solar leads are reversed",
 		"explanation": "{device} sees {voltage} V the wrong way round on its solar input, so it won't charge.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Swap the two solar leads at the controller."
 	}
 }

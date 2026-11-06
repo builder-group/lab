@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "An RCD on an inverter has no neutral to earth link",
 		"explanation": "{device} has no link between neutral and earth, so {rcd} can't trip on a fault to earth.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Join neutral to earth after the inverter, or use a part that states it does this itself."
 	}
 }

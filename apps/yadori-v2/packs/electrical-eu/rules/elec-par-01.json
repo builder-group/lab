@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A parallel string has no fuse of its own",
 		"explanation": "{device}'s string in the {bank} bank reaches another string with no fuse between them.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Give each parallel string its own fuse."
 	}
 }

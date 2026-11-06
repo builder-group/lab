@@ -16,7 +16,8 @@
 	},
 	"wording": {
 		"title": "The bank's main cable is thin for its strings",
-		"explanation": "{run} is {area} mm², where the strings together ask for {needed} mm².",
-		"notVerified": "Not verified for {count}: {reason}."
+		"explanation": "This cable is {area} mm², where the strings together ask for {needed} mm².",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Use a main cable at least as large as the strings together, or run a second one in parallel."
 	}
 }

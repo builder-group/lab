@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A short-circuit-only fuse is the cable's protection",
 		"explanation": "{device} at {rating} A is rated for short circuits only, so it doesn't protect against overload.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Add a fuse that protects against overload as well, or change to one."
 	}
 }

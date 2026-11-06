@@ -77,7 +77,7 @@ Every rule has an `id`, a `source` and a `severity`. A rule whose input is missi
 `analyze(project, packs) -> analysis` is a pure function. It runs after each finished edit, not during a drag. It returns:
 
 - `looks`: each part's look and `isTrueScale`, so the canvas, the panels and agents share one answer. `partLook` gives the same answer for a catalog part.
-- `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `summary`, the `working`, `source`, `guideId`, the placements and runs it concerns, and optional `fix` as ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo. See [checks.md](checks.md).
+- `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `summary`, the `working`, `source`, `fix`, `choices`, `toDo`, `guideId`, and the placements and runs it concerns. A `fix` is ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo. See [checks.md](checks.md).
 - `suggestions`: wire sizes and fuse ratings with their working. A value a person picked by hand is never overwritten.
 - `flows`: per run, current or water flow for the current scenario, voltage at each port, the state of each device, and how each network solved.
 - `notCovered`: what the checks don't look at, and which standard does.

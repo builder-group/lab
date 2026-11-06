@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A grey tank inlet sits below the full level",
 		"explanation": "{device}'s inlet is at {height} mm and its full level at {full} mm.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Raise the inlet above the tank's full level."
 	}
 }

@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "The voltage is above what the cable's sheet states",
 		"explanation": "{run} sees {voltage} V, and the cable's sheet states {limit} V.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Choose a cable rated for this voltage."
 	}
 }

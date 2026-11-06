@@ -16,17 +16,6 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 		]
 	},
 	{
-		group: 'View',
-		items: [
-			{ keys: '⇧1', action: 'Zoom to fit' },
-			{ keys: '⇧2', action: 'Zoom to selection' },
-			{ keys: '⇧0 or ⌘0', action: '100%' },
-			{ keys: '⌘+ ⌘−', action: 'Zoom in, out' },
-			{ keys: 'Pinch, ⌘ scroll', action: 'Zoom' },
-			{ keys: '⌘\\', action: 'Hide panels' }
-		]
-	},
-	{
 		group: 'Edit',
 		items: [
 			{ keys: '⌘A', action: 'Select all' },
@@ -35,9 +24,24 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 			{ keys: '⌘Z ⇧⌘Z', action: 'Undo, redo' },
 			{ keys: 'Arrows, ⇧ arrows', action: 'Nudge 1 mm, 10 mm' },
 			{ keys: '⇧R ⇧⌘R', action: 'Rotate a quarter turn' },
+			{ keys: '⌥A ⌥H ⌥D', action: 'Align left, centres, right' },
+			{ keys: '⌥W ⌥V ⌥S', action: 'Align top, centres, bottom' },
+			{ keys: '⌃⌥H ⌃⌥V', action: 'Distribute across, down' },
 			{ keys: '⌘ while dragging', action: 'Free of the grid, to 1 mm' },
 			{ keys: '⇧ while dragging', action: 'Keep to one axis' },
 			{ keys: '⌫', action: 'Delete' }
+		]
+	},
+	{
+		group: 'View',
+		items: [
+			{ keys: '⇧1', action: 'Zoom to fit' },
+			{ keys: '⇧2', action: 'Zoom to selection' },
+			{ keys: '⇧0 or ⌘0', action: '100%' },
+			{ keys: '⌘+ ⌘−', action: 'Zoom in, out' },
+			{ keys: 'Pinch, ⌘ scroll', action: 'Zoom' },
+			{ keys: '⌘\\', action: 'Hide panels' },
+			{ keys: '⌥R', action: 'Rulers, show and hide' }
 		]
 	},
 	{
@@ -178,6 +182,27 @@ function escape(cx: CanvasCx): boolean {
 	return true;
 }
 
+/** Option and a letter arranges. It reads the code, as Option turns the letter into another character. */
+function arrangeByKey(cx: CanvasCx, code: string, isControl: boolean): boolean {
+	if (isControl) {
+		if (code === 'KeyH' || code === 'KeyV') {
+			cx.distributeSelection(code === 'KeyH' ? 'x' : 'y');
+			return true;
+		}
+		return false;
+	}
+	const edge = ({ KeyA: 'left', KeyH: 'center-x', KeyD: 'right', KeyW: 'top', KeyV: 'center-y', KeyS: 'bottom' } as const)[code];
+	if (edge != null) {
+		cx.alignSelection(edge);
+		return true;
+	}
+	if (code === 'KeyR') {
+		cx.toggleRulers();
+		return true;
+	}
+	return false;
+}
+
 /** Keys for the whole window. Returns how to stop listening. */
 export function listenForShortcuts(cx: CanvasCx): () => void {
 	const { shell, project } = cx;
@@ -267,6 +292,8 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			cx.reorderSelection(isAlt ? (isForward ? 'front' : 'back') : isForward ? 'forward' : 'backward');
 		} else if (isShift && lower === 'r') {
 			cx.rotateSelection(isMeta ? 3 : 1);
+		} else if (isAlt && !isMeta && !isShift && arrangeByKey(cx, code, event.ctrlKey)) {
+			isHandled = true;
 		} else if (isMeta) {
 			// Copy, cut and paste arrive as their own events, also from the native menu
 			isHandled = false;

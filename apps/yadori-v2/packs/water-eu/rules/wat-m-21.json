@@ -17,6 +17,7 @@
 	"wording": {
 		"title": "A one-way valve is fitted against the flow",
 		"explanation": "{device} has the feed on its outlet side, so it holds the water back.",
-		"notVerified": "Not verified for {count}: {reason}."
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Turn the valve round, so its out port faces away from what feeds it."
 	}
 }
