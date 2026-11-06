@@ -275,6 +275,20 @@
 					"value": "440 W at 12 V; owner notes 720 W at 24 V",
 					"unit": null,
 					"source": "V-M100-DS"
+				},
+				"maxPvPowerByVoltage": {
+					"value": [
+						{
+							"voltage": 12,
+							"power": 440
+						},
+						{
+							"voltage": 24,
+							"power": 880
+						}
+					],
+					"unit": null,
+					"source": "V-M100-pw"
 				}
 			}
 		}
@@ -314,6 +328,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Manual_SmartSolar_MPPT_100-30__100-50/29694-MPPT_solar_charger_manual-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-M100-pw": {
+			"title": "SmartSolar MPPT 100/30 and 100/50 datasheet: nominal PV power 440 W at 12 V and 880 W at 24 V",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

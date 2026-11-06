@@ -582,6 +582,12 @@ fn device_limits(model: &Model, device: &Device, port: usize) -> DeviceLimits {
             .collect();
         limits.allows_parallel = limits.cable_table.iter().any(|row| row.parallel > 1);
     }
+    // One size a maker asks for at any length is a table with one row that never runs out
+    if limits.cable_table.is_empty() {
+        if let Some(area) = if is_whole_part_fact_here { device.fact::<SquareMillimetres>(model, port, "minCableArea") } else { known::<SquareMillimetres>(port_facts, "minCableArea") } {
+            limits.cable_table.push(DeviceCableRow { max_length: f64::INFINITY, area, parallel: 1 });
+        }
+    }
     if let Some(pair) = value("makerPair") {
         if let (Some(fuse), Some(area)) = (pair.field("fuse").and_then(FactValue::as_number), pair.field("area").and_then(FactValue::as_number)) {
             let parallel = pair.field("parallel").and_then(FactValue::as_number).map_or(1, |count| count as u32);

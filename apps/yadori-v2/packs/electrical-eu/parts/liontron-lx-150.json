@@ -169,6 +169,11 @@
 					"value": true,
 					"unit": null,
 					"source": "LT-cold"
+				},
+				"requiresExternalBms": {
+					"value": false,
+					"unit": null,
+					"source": "LT-150"
 				}
 			}
 		}

@@ -338,6 +338,11 @@
 					],
 					"unit": null,
 					"source": "VT-MPP-tab"
+				},
+				"minBatteryCapacity": {
+					"value": 70,
+					"unit": "Ah",
+					"source": "VT-MPP-P"
 				}
 			}
 		}

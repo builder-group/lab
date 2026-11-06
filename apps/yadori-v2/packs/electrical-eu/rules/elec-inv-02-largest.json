@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-inv-02-largest",
+	"type": "device-limit",
+	"severity": "warning",
+	"source": {
+		"title": "Makers' capacity tables, such as the Inverter Smart manual, section 3.2.1, and the Votronic charger instructions",
+		"link": "https://www.victronenergy.com/upload/documents/Inverter_Smart/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"limit": "battery-capacity-largest",
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "The bank is larger than the device's maker gives",
+		"explanation": "{device} is on {value} Ah, and its maker gives up to {limit} Ah.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

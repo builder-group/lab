@@ -338,6 +338,20 @@
 					"value": "220 W at 12 V",
 					"unit": null,
 					"source": "V-M75-DS"
+				},
+				"maxPvPowerByVoltage": {
+					"value": [
+						{
+							"voltage": 12,
+							"power": 220
+						},
+						{
+							"voltage": 24,
+							"power": 440
+						}
+					],
+					"unit": null,
+					"source": "V-M75-pw"
 				}
 			}
 		}
@@ -377,6 +391,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Manual_SmartSolar_MPPT_75-10_up_to_100-20/29694-MPPT_solar_charger_manual-pdf.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-M75-pw": {
+			"title": "SmartSolar MPPT 75/15 datasheet: nominal PV power 220 W at 12 V and 440 W at 24 V",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-75-10,-75-15,-100-15,-100-20_48V-EN.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

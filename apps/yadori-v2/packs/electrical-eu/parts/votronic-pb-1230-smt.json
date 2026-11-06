@@ -266,6 +266,16 @@
 					],
 					"unit": null,
 					"source": "VT-PB-tab"
+				},
+				"maxAcInputProtection": {
+					"value": 16,
+					"unit": "A",
+					"source": "VT-PB-ac"
+				},
+				"maxBatteryCapacity": {
+					"value": 350,
+					"unit": "Ah",
+					"source": "VT-PB-cap"
 				}
 			}
 		}
@@ -298,6 +308,22 @@
 			"title": "Votronic Pb 1215-1230 SMT manual, maker document on a reseller's server, hosted by offgridtec.com, Tabelle 1, column Pb 1230: \"4 mm 2x 0,5 … 1,3 m\", \"6 mm 2x 0,8 … 2,0 m\", \"10 mm 2x 1,3 … 3,3 m\"; \"Sicherung 1 ≥ 40 A\"",
 			"link": "https://www.offgridtec.com/media/product_attachements/Votronic_3114_Bedienungsanleitung.pdf",
 			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-PB-ac": {
+			"title": "Votronic Pb 1230 SMT instructions, safety note: only on a socket \"abgesichert max. 16 A\"",
+			"link": "https://www.offgridtec.com/media/product_attachements/Votronic_3114_Bedienungsanleitung.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-PB-cap": {
+			"title": "Votronic Pb 1230 SMT instructions, data: battery capacity by use 75 Ah to 350 Ah",
+			"link": "https://www.offgridtec.com/media/product_attachements/Votronic_3114_Bedienungsanleitung.pdf",
+			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
 			"kind": "maker"

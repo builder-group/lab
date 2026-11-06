@@ -58,6 +58,7 @@ static BEHAVIOURS: &[BehaviourSpec] = &[
             fact("terminalMaxArea", SquareMillimetres::UNIT),
             fact("requiredCableTemperature", Celsius::UNIT),
             fact("maxVoltageDrop", Volts::UNIT),
+            fact("minCableArea", SquareMillimetres::UNIT),
         ],
     },
     BehaviourSpec {
@@ -92,6 +93,9 @@ static BEHAVIOURS: &[BehaviourSpec] = &[
             fact("recommendedFuse", Amps::UNIT),
             fact("terminalMaxArea", SquareMillimetres::UNIT),
             fact("requiredCableTemperature", Celsius::UNIT),
+            fact("minCableArea", SquareMillimetres::UNIT),
+            fact("minBatteryCapacity", AmpHours::UNIT),
+            fact("maxBatteryCapacity", AmpHours::UNIT),
         ],
     },
     BehaviourSpec {
@@ -109,7 +113,9 @@ static BEHAVIOURS: &[BehaviourSpec] = &[
             fact("requiredCableTemperature", Celsius::UNIT),
             fact("internalFuseMaxCable", crate::units::Metres::UNIT),
             fact("minBatteryCapacity", AmpHours::UNIT),
+            fact("maxBatteryCapacity", AmpHours::UNIT),
             fact("maxAcInputProtection", Amps::UNIT),
+            fact("minCableArea", SquareMillimetres::UNIT),
         ],
     },
     BehaviourSpec {
@@ -128,6 +134,9 @@ static BEHAVIOURS: &[BehaviourSpec] = &[
             fact("fuseMax", Amps::UNIT),
             fact("terminalMaxArea", SquareMillimetres::UNIT),
             fact("designMinTemperature", Celsius::UNIT),
+            fact("minCableArea", SquareMillimetres::UNIT),
+            fact("minBatteryCapacity", AmpHours::UNIT),
+            fact("maxBatteryCapacity", AmpHours::UNIT),
         ],
     },
     BehaviourSpec { behaviour_type: "shore-inlet", facts: &[fact("nominalVoltage", Volts::UNIT), fact("ratedCurrent", Amps::UNIT)] },

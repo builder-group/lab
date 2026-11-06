@@ -584,3 +584,90 @@ fn a_note_is_asked_about_when_its_figures_differ_from_the_drawing() {
     let no_cable = json!({ "parts": { "bat": "electrical-eu/liontron-lx-150" }, "runs": [], "joints": [], "on": [] });
     assert!(is_quiet(&with_note(&setup, no_cable, "35 mm² main cable"), "elec-note-01"));
 }
+
+fn fused_part(part: &str, pos: &str, neg: &str, fuse: &str, cable: &str) -> Value {
+    return json!({
+        "parts": { "bat": "electrical-eu/liontron-lx-200", "f": format!("electrical-eu/{fuse}"), "dev": format!("{part}") },
+        "runs": [{ "a": "f.b", "b": format!("dev.{pos}"), "cable": format!("electrical-eu/{cable}"), "m": 1 }, { "a": format!("dev.{neg}"), "b": "bat.b-neg", "cable": format!("electrical-eu/{cable}"), "m": 1 }],
+        "joints": [["bat.b-pos", "f.a"]], "on": [], "conditions": surface()
+    });
+}
+
+/// A maker's minimum cable and largest fuse, from its manual and on the part, with what meets them and what doesn't
+#[test]
+fn a_pumps_makers_minimum_cable_and_largest_fuse_are_held_to() {
+    let setup = setup();
+    let thin = checked(&setup, fused_part("water-eu/fiamma-aqua-8f-7", "pos", "neg", "littelfuse-midi-40a", "h07v-k-1-5"));
+    assert!(says(&thin, "size-f4", "error"), "over the 15 A its maker gives: {:?}", findings_of(&thin, "size-f4"));
+
+    let right = checked(&setup, fused_part("water-eu/fiamma-aqua-8f-7", "pos", "neg", "ato-blade-fuse-10a", "h07v-k-2-5"));
+    assert!(is_quiet(&right, "size-t5"), "{:?}", findings_of(&right, "size-t5"));
+}
+
+/// A maker's largest bank, read only from a part that says so
+#[test]
+fn a_bank_is_held_to_its_makers_largest_only_where_the_part_gives_one() {
+    let setup = setup();
+    let bank = |part: &str, count: usize| {
+        let mut parts = json!({ "f": "electrical-eu/mega-fuse-200a", "fan": "electrical-eu/maxxair-maxxfan" });
+        let mut runs = vec![json!({ "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }), json!({ "a": "fan.neg", "b": "b0.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 1 })];
+        for index in 0..count {
+            parts[format!("b{index}")] = json!(part);
+            if index > 0 {
+                runs.push(json!({ "a": format!("b{}.b-pos", index - 1), "b": format!("b{index}.b-pos"), "cable": "electrical-eu/h07v-k-16", "m": 0.3 }));
+                runs.push(json!({ "a": format!("b{}.b-neg", index - 1), "b": format!("b{index}.b-neg"), "cable": "electrical-eu/h07v-k-16", "m": 0.3 }));
+            }
+        }
+        return json!({ "parts": parts, "runs": runs, "joints": [["b0.b-pos", "f.a"]], "on": [], "conditions": surface() });
+    };
+    assert!(says(&checked(&setup, bank("electrical-eu/victron-lifepo4-12-100-smart", 21)), "elec-ser-04", "error"));
+    assert!(is_quiet(&checked(&setup, bank("electrical-eu/victron-lifepo4-12-100-smart", 20)), "elec-ser-04"));
+    assert!(is_quiet(&checked(&setup, bank("electrical-eu/victron-agm-deep-cycle-12-110", 21)), "elec-ser-04"), "its part gives no such limit");
+}
+
+/// A maker's largest and smallest battery, on a charger as on an inverter
+#[test]
+fn a_chargers_makers_battery_range_is_held_to() {
+    let setup = setup();
+    let on_bank = |battery: &str| {
+        json!({
+            "parts": { "bat": format!("electrical-eu/{battery}"), "f": "electrical-eu/mega-fuse-40a", "dev": "electrical-eu/votronic-pb-1230-smt" },
+            "runs": [{ "a": "f.b", "b": "dev.batt-1-pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "dev.batt-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 1 }],
+            "joints": [["bat.b-pos", "f.a"]], "on": [], "conditions": surface()
+        })
+    };
+    assert!(is_quiet(&checked(&setup, on_bank("liontron-lx-150")), "elec-inv-02-largest"));
+    let many = |project: &mut Value| {
+        let battery = "electrical-eu/liontron-lx-150";
+        project["parts"][battery]["definition"]["behaviours"][0]["facts"]["capacity"] = json!({ "value": 400, "unit": "Ah", "source": null });
+    };
+    let mut large = project_of(&setup, on_bank("liontron-lx-150"));
+    many(&mut large);
+    assert!(says(&analysis_of(&setup, &large), "elec-inv-02-largest", "warning"));
+}
+
+/// A controller's nominal power is the row for the battery it's wired to
+#[test]
+fn a_controllers_power_is_read_at_the_voltage_it_is_wired_to() {
+    let setup = setup();
+    let system = |battery_count: usize, panels: usize| {
+        let mut parts = json!({ "mppt": "electrical-eu/victron-smartsolar-100-30", "f": "electrical-eu/mega-fuse-40a" });
+        let mut runs = vec![json!({ "a": "f.b", "b": "mppt.bat-pos", "cable": "electrical-eu/h07v-k-6", "m": 1 })];
+        for index in 0..battery_count {
+            parts[format!("b{index}")] = json!("electrical-eu/victron-agm-deep-cycle-12-110");
+            if index > 0 {
+                runs.push(json!({ "a": format!("b{}.b-neg", index - 1), "b": format!("b{index}.b-pos"), "cable": "electrical-eu/h07v-k-16", "m": 0.3 }));
+            }
+        }
+        runs.push(json!({ "a": "mppt.bat-neg", "b": format!("b{}.b-neg", battery_count - 1), "cable": "electrical-eu/h07v-k-6", "m": 1 }));
+        for index in 0..panels {
+            parts[format!("p{index}")] = json!("electrical-eu/solar-panel-200w-24v");
+            runs.push(json!({ "a": format!("p{index}.pos"), "b": "mppt.pv-pos", "cable": "electrical-eu/h07v-k-6", "m": 1 }));
+            runs.push(json!({ "a": format!("p{index}.neg"), "b": "mppt.pv-neg", "cable": "electrical-eu/h07v-k-6", "m": 1 }));
+        }
+        return json!({ "parts": parts, "runs": runs, "joints": [["b0.b-pos", "f.a"]], "on": [], "conditions": surface() });
+    };
+    // 600 W: past the 440 W it gives at 12 V, and under the 880 W at 24 V
+    assert!(says(&checked(&setup, system(1, 3)), "elec-pv-03", "info"));
+    assert!(is_quiet(&checked(&setup, system(2, 3)), "elec-pv-03"));
+}

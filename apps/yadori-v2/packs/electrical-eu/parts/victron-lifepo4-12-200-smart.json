@@ -197,6 +197,11 @@
 					"value": 0.8,
 					"unit": "mohm",
 					"source": "V-LFP-ri"
+				},
+				"maxInBank": {
+					"value": 20,
+					"unit": null,
+					"source": "V-LFP-bank"
 				}
 			}
 		}
@@ -261,6 +266,14 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"V-LFP-bank": {
+			"title": "Victron Lithium Smart battery manual, section 3.1: \"The maximum number of batteries in one system is 20\"",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

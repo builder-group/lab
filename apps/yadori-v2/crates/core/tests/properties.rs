@@ -992,7 +992,9 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 18] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 20] = [
+    ("electrical-eu.elec-ser-04", "Speaks on a bank past a maker's largest number, far past any system here"),
+    ("electrical-eu.elec-inv-02-largest", "Speaks on a bank past a device's largest, and silent where a part states none"),
     ("electrical-eu.elec-note-01", "Reads notes on the board, which no suite system has. Its own pairs build them."),
     ("electrical-eu.size-t2-t", "What it can't answer the hard limit's rule says for the family, and no holdout system lies between target and limit"),
     ("electrical-eu.elec-alt-01", "Compares chargers with an alternator's rating, and the holdout's chargers come in under it"),
@@ -1441,7 +1443,12 @@ fn an_rcd_on_a_floating_inverter_needs_a_neutral_earth_link() {
     assert!(found_on(&analysis_of(&setup, &built(&setup, floating_inverter(phoenix, json!([])))), "elec-inv-07", "error", "inv"));
     let linked = floating_inverter(phoenix, json!([{ "id": "r-npe", "a": "inv.ac-out-n", "b": "gnd.bolt", "cable": "electrical-eu/h07v-k-2-5", "m": 0.5 }]));
     assert!(findings_of(&analysis_of(&setup, &built(&setup, linked)), "elec-inv-07").is_empty());
-    let unstated = analysis_of(&setup, &built(&setup, floating_inverter("electrical-eu/victron-inverter-smart-12-1600", json!([]))));
+    // A part that links them itself answers it, and one that doesn't say can't be taken either way
+    let smart = "electrical-eu/victron-inverter-smart-12-1600";
+    let mut project = built(&setup, floating_inverter(smart, json!([])));
+    assert!(findings_of(&analysis_of(&setup, &project), "elec-inv-07").is_empty());
+    project["parts"][smart]["definition"]["behaviours"][0]["facts"].as_object_mut().unwrap().remove("hasNeutralEarthLink");
+    let unstated = analysis_of(&setup, &project);
     assert!(findings_of(&unstated, "elec-inv-07").iter().all(|finding| finding["severity"] == "not-verified"));
     assert!(!findings_of(&unstated, "elec-inv-07").is_empty());
 }

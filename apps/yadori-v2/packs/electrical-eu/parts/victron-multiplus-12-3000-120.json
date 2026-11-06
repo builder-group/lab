@@ -476,6 +476,21 @@
 					"value": true,
 					"unit": null,
 					"source": "V-MP-cond"
+				},
+				"hasNeutralEarthLink": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-ne"
+				},
+				"maxAcInputProtection": {
+					"value": 50,
+					"unit": "A",
+					"source": "V-MP-ac"
+				},
+				"maxBatteryCapacity": {
+					"value": 1200,
+					"unit": "Ah",
+					"source": "V-MP-cap"
 				}
 			}
 		}
@@ -524,6 +539,22 @@
 			"title": "MultiPlus 3k 230V manual: \"the casing must be connected to the chassis (of the vehicle)\", in a mobile installation",
 			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-3k-230V-16A-50A-(firmware-xxxx4xx)-EN-NL-FR-DE-ES-SE.pdf",
 			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP-ne": {
+			"title": "MultiPlus manual, AC connection: \"a ground relay ... automatically connects the Neutral output to the chassis if no external AC supply is available\"",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-3k-230V-16A-50A-(firmware-xxxx4xx)-EN-NL-FR-DE-ES-SE.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP-ac": {
+			"title": "MultiPlus manual, AC connection: \"The AC input must be protected by a fuse or magnetic circuit breaker rated at 50 A or less\" on the 50 A model, and 16 A on the 16 A model. The part doesn't say which, so the higher stands.",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-3k-230V-16A-50A-(firmware-xxxx4xx)-EN-NL-FR-DE-ES-SE.pdf",
+			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
 			"kind": "maker"

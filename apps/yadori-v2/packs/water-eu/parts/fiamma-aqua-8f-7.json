@@ -257,6 +257,16 @@
 					"value": 1.4,
 					"unit": "A",
 					"source": "FI-TECH"
+				},
+				"fuseMax": {
+					"value": 15,
+					"unit": "A",
+					"source": "FI-M-el"
+				},
+				"minCableArea": {
+					"value": 1.5,
+					"unit": "mm2",
+					"source": "FI-M-el"
 				}
 			}
 		}
@@ -328,6 +338,14 @@
 			"link": "https://www.reimo.com/camping-shop/wasser-sanitaer-campingtoilette/wasserpumpe-12v-shurflo-pumpe/",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"FI-M-el": {
+			"title": "Fiamma Aqua 8 instructions: \"a cable of 16AWG 1.5mm² minimum section protected by 7.5 A and 15 A switch ... Installing an oversized fuse can cause overheating\". Which size takes which isn't stated, so the higher stands.",
+			"link": "https://vancore.fr/wp-content/uploads/notice-fiamma-aqua-8-7L-10L.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

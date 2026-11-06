@@ -341,6 +341,11 @@
 					"value": true,
 					"unit": null,
 					"source": "TR-CAT-CD-rel"
+				},
+				"recommendsCheckValveWithPressurePump": {
+					"value": true,
+					"unit": null,
+					"source": "TR-CD-nrv"
 				}
 			}
 		},
@@ -404,6 +409,14 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"TR-CD-nrv": {
+			"title": "Truma Combi D 6 installation instructions, on a third-party site that refuses automated reads, seen through a search tool: \"We recommend installing a non return valve ... between the outlet to the cold-water cock and FrostControl\"",
+			"link": "https://www.manualslib.de/manual/477161/Truma-Combi-D-6.html?page=13",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
 		}
 	}
 }

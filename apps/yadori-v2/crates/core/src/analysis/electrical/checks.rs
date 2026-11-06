@@ -755,6 +755,28 @@ fn bank_mismatch(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut
 
 fn series_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
+    // `test: bank` holds the whole bank to a maker's largest number in one system. A part stating nothing has no such figure to be held to.
+    if rule.params.get("test").and_then(FactValue::as_text) == Some("bank") {
+        for bank in &model.banks {
+            let count = bank.batteries.len();
+            let tightest = bank.batteries.iter().filter_map(|&battery| number_of(model.devices[battery].facts, "maxInBank").map(|limit| (limit, battery))).min_by(|a, b| a.0.total_cmp(&b.0));
+            let Some((limit, battery)) = tightest else {
+                continue;
+            };
+            if count as f64 > limit {
+                let device = &model.devices[battery];
+                let working = Working {
+                    inputs: vec![WorkingValue::number("batteries in this bank", count as f64, "x"), WorkingValue::number("maker's limit", limit, "x")],
+                    method: "The bank's wiring gives how many batteries are in it, compared with the maker's largest.".to_string(),
+                    deciding: Some(WorkingValue::number("batteries in this bank", count as f64, "x")),
+                    ..Working::default()
+                };
+                let summary = render(&rule.wording.explanation, &[("device", device.name().to_string()), ("series", count.to_string()), ("limit", number(limit))]);
+                output.push(Finding::of_rule(rule, device.placement_id.as_str(), rule.severity, summary, working).on_placements(bank.batteries.iter().map(|&each| model.devices[each].placement_id)));
+            }
+        }
+        return;
+    }
     for bank in &model.banks {
         for &battery in &bank.batteries {
             let device = &model.devices[battery];
@@ -3000,20 +3022,26 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                 }
             }
         }
-        "battery-capacity" => {
+        "battery-capacity" | "battery-capacity-largest" => {
+            let name = if limit == "battery-capacity" { "minBatteryCapacity" } else { "maxBatteryCapacity" };
             for (index, device) in model.devices.iter().enumerate() {
-                if device.kind != DeviceKind::InverterCharger {
-                    continue;
-                }
-                let (Some(hot), _) = terminals(model, index, Some("dc")) else {
+                // What's asked of an inverter's maker, and read from any other part that gives it
+                let battery_side = match device.kind {
+                    DeviceKind::InverterCharger => Some("dc"),
+                    DeviceKind::Converter | DeviceKind::Mppt => Some("output"),
+                    _ => continue,
+                };
+                let (Some(hot), _) = terminals(model, index, battery_side) else {
                     continue;
                 };
                 let banks = model.banks_of_net(model.nets[hot]);
                 let Some(bank) = banks.first() else {
                     continue;
                 };
-                let Some(minimum) = known::<AmpHours>(device.facts, "minBatteryCapacity") else {
-                    output.missing_on_placement("the maker's smallest battery for a device isn't stated", device.placement_id);
+                let Some(bound) = known::<AmpHours>(device.facts, name) else {
+                    if limit == "battery-capacity" && device.kind == DeviceKind::InverterCharger {
+                        output.missing_on_placement("the maker's smallest battery for a device isn't stated", device.placement_id);
+                    }
                     continue;
                 };
                 let capacity = bank.batteries.iter().map(|&battery| known::<AmpHours>(model.devices[battery].facts, "capacity")).try_fold(0.0, |sum, value| value.map(|value| sum + value));
@@ -3021,8 +3049,11 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                     output.missing_on_placement("a battery's capacity isn't known", device.placement_id);
                     continue;
                 };
-                if capacity < minimum {
-                    report(output, device, capacity, minimum, "Ah", "The bank's capacity against the smallest the inverter's maker gives.");
+                if limit == "battery-capacity" && capacity < bound {
+                    report(output, device, capacity, bound, "Ah", "The bank's capacity against the smallest the device's maker gives.");
+                }
+                if limit == "battery-capacity-largest" && capacity > bound {
+                    report(output, device, capacity, bound, "Ah", "The bank's capacity against the largest the device's maker gives.");
                 }
             }
         }
@@ -3711,7 +3742,7 @@ check!(POLARITY, "reversed-polarity", &[], &["pvInput", "originExplanation", "un
 check!(VOLTAGE, "device-voltage", &[], &[], device_voltage);
 check!(BANK, "bank-voltage-mismatch", &[], &[], bank_mismatch);
 check!(CHEMISTRY, "bank-chemistry", &[], &[], bank_chemistry);
-check!(SERIES, "series-limit", &[], &[], series_limit);
+check!(SERIES, "series-limit", &[], &["test"], series_limit);
 check!(SERIES_MATCH, "series-match", &[], &[], series_match);
 check!(MIDPOINT, "midpoint-tap", &[], &["onlyWhenForbidden"], midpoint_tap);
 check!(STRING, "string-fuse", &[], &[], string_fuse);
