@@ -354,8 +354,9 @@ test.describe('the real app with the real packs', () => {
 			},
 			{ fuse: FUSE, blade: BLADE }
 		);
+		// A device-minimum finding links the same article through its own working, so it isn't the one that fills these numbers
 		for (const article of ['voltage-drop', 'fuse-coordination', 'far-end-fault']) {
-			const finding = await page.evaluate((id) => window.__yadori.analysis()?.findings.find((one) => one.guideId === id && one.working.formula != null)?.instanceKey ?? null, article);
+			const finding = await page.evaluate((id) => window.__yadori.analysis()?.findings.find((one) => one.guideId === id && one.working.formula != null && one.ruleId !== 'electrical-eu.size-d1')?.instanceKey ?? null, article);
 			expect(finding, article).not.toBeNull();
 			await page.evaluate((key) => {
 				const found = window.__yadori.analysis()?.findings.find((one) => one.instanceKey === key);
