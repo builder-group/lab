@@ -172,6 +172,12 @@ export function notCoveredList(analysis: TCore.Analysis | null): TNotCovered[] {
 	return analysis?.notCovered ?? [];
 }
 
+export type TNotConnected = TCore.NotConnected;
+
+export function notConnectedList(analysis: TCore.Analysis | null): TNotConnected[] {
+	return analysis?.notConnected ?? [];
+}
+
 /** A reading of what flows, marked when it rests on a length nobody has confirmed */
 export function readingView(reading: TCore.RunReading): TReadingView {
 	return { name: reading.name, value: reading.value, isEstimate: reading.isEstimate };
