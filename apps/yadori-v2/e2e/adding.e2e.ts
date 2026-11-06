@@ -668,6 +668,11 @@ test.describe('what first-time testers tripped on', () => {
 				hook.run('part.add', { id: partId, definition: { ...found?.part, artSvg: null }, origin: { packId: found?.pack.manifest.id, version: found?.pack.manifest.version } });
 				hook.run('placement.add', { id, canvasId, partId, x, y });
 			}
+		});
+		// The sidebar has opened with the first part, so the view is set once it's settled
+		await expect.poll(() => page.getByTestId('sidebar').getAttribute('aria-hidden')).toBe('false');
+		await page.waitForTimeout(500);
+		await page.evaluate(() => {
 			window.__yadoriCanvas.setCamera({ x: 40, y: 40, zoom: 1 });
 		});
 		await page.waitForTimeout(150);
@@ -678,6 +683,9 @@ test.describe('what first-time testers tripped on', () => {
 		await page.mouse.move(to.x, to.y, { steps: 10 });
 		await expect(page.getByTestId('refusal')).toContainText("DC power doesn't connect to Signal wire. Use Power +.");
 		await expect(page.locator('.canvas-snap-halo')).toHaveCount(1);
+		const line = await page.getByTestId('refusal').boundingBox();
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		expect((line?.x ?? 0) + (line?.width ?? 0)).toBeLessThanOrEqual((canvas?.x ?? 0) + (canvas?.width ?? 0));
 		await page.mouse.up();
 		expect(Object.keys((await documentOf(page)).runs)).toHaveLength(0);
 	});
