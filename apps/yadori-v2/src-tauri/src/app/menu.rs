@@ -29,12 +29,21 @@ const CUSTOM_ITEMS: [&str; 28] = [
     "arrange.front",
     "arrange.back",
     "arrange.rotate",
+    "arrange.align-left",
+    "arrange.align-center-x",
+    "arrange.align-right",
+    "arrange.align-top",
+    "arrange.align-center-y",
+    "arrange.align-bottom",
+    "arrange.distribute-x",
+    "arrange.distribute-y",
     "view.zoom-in",
     "view.zoom-out",
     "view.zoom-100",
     "view.zoom-fit",
     "view.zoom-selection",
     "view.hide-panels",
+    "view.rulers",
     "view.checks",
     "view.simulate",
     "view.parts-list",
@@ -66,6 +75,8 @@ pub struct MenuState {
     pub has_selection: bool,
     /// More than one thing is selected, so it can be grouped
     pub can_group: bool,
+    /// Three or more are selected, so they can be spread evenly
+    pub can_distribute: bool,
     /// What's selected sits in a group
     pub can_ungroup: bool,
     /// A part is selected, so it can change places in the stack and turn
@@ -153,6 +164,15 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &PredefinedMenuItem::separator(app)?,
             &item(app, items, "arrange.rotate", "Rotate", Some("Shift+R"))?,
             &PredefinedMenuItem::separator(app)?,
+            &item(app, items, "arrange.align-left", "Align Left", Some("Alt+A"))?,
+            &item(app, items, "arrange.align-center-x", "Align Horizontal Centers", Some("Alt+H"))?,
+            &item(app, items, "arrange.align-right", "Align Right", Some("Alt+D"))?,
+            &item(app, items, "arrange.align-top", "Align Top", Some("Alt+W"))?,
+            &item(app, items, "arrange.align-center-y", "Align Vertical Centers", Some("Alt+V"))?,
+            &item(app, items, "arrange.align-bottom", "Align Bottom", Some("Alt+S"))?,
+            &item(app, items, "arrange.distribute-x", "Distribute Horizontally", Some("Ctrl+Alt+H"))?,
+            &item(app, items, "arrange.distribute-y", "Distribute Vertically", Some("Ctrl+Alt+V"))?,
+            &PredefinedMenuItem::separator(app)?,
             &item(app, items, "arrange.group", "Group", Some("CmdOrCtrl+G"))?,
             &item(app, items, "arrange.ungroup", "Ungroup", Some("CmdOrCtrl+Shift+G"))?,
             &item(app, items, "arrange.frame-selection", "Frame Selection", Some("CmdOrCtrl+Alt+G"))?,
@@ -172,6 +192,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
             &item(app, items, "view.zoom-selection", "Zoom to Selection", Some("Shift+2"))?,
             &PredefinedMenuItem::separator(app)?,
             &item(app, items, "view.hide-panels", "Hide Panels", Some("CmdOrCtrl+\\"))?,
+            &item(app, items, "view.rulers", "Rulers", Some("Alt+R"))?,
             &item(app, items, "view.checks", "Checks", Some("C"))?,
             &item(app, items, "view.simulate", "Simulate", Some("S"))?,
         ],
@@ -248,6 +269,13 @@ pub fn menu_set_state(app: AppHandle, state: MenuState) {
         set(id, state.has_part);
     }
     set("arrange.group", state.can_group);
+    for id in ["arrange.align-left", "arrange.align-center-x", "arrange.align-right", "arrange.align-top", "arrange.align-center-y", "arrange.align-bottom"] {
+        set(id, state.is_on_canvas && state.can_group);
+    }
+    for id in ["arrange.distribute-x", "arrange.distribute-y"] {
+        set(id, state.is_on_canvas && state.can_distribute);
+    }
+    set("view.rulers", state.is_on_canvas);
     set("arrange.ungroup", state.can_ungroup);
     set("arrange.frame-selection", state.has_selection);
     for id in ["view.zoom-in", "view.zoom-out", "view.zoom-100", "view.zoom-fit"] {

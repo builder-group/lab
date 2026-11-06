@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { emptyProject, initCoreSync, type TCore } from '@/environment/core';
 import { applyCommands } from '@/modules/project';
-import { clipOf, deleteCommands, findSplice, groupCommands, moveCommands, moveSetOf, pasteCommands, rotateCommands, spliceCommands, ungroupCommands } from './edits';
+import { alignCommands, clipOf, deleteCommands, distributeCommands, moveToCommands, findSplice, groupCommands, moveCommands, moveSetOf, pasteCommands, rotateCommands, spliceCommands, ungroupCommands } from './edits';
 import { shortMaterialName } from './looks';
 import { planRolls, rollOut, rollsOf } from './rolls';
 import { buildScene, type TItemRef, type TScene } from './scene';
@@ -236,5 +236,53 @@ describe('shortMaterialName', () => {
 		expect(shortMaterialName('AC cable 3G2.5')).toBe('3G2.5');
 		expect(shortMaterialName('Cable 6 mm², red')).toBe('6 mm²');
 		expect(shortMaterialName('VE.Direct cable')).toBe('VE.Direct cable');
+	});
+});
+
+describe('alignCommands and distributeCommands', () => {
+	function three(): TCore.Project {
+		const part = definition('box', 100, 50, [['a', 'power', 0, 25], ['b', 'power', 100, 25]]);
+		const start = emptyProject();
+		const canvasId = start.canvases[0]?.id as string;
+		return run(start, [
+			{ name: 'part.add', input: { id: 'box', definition: part } },
+			{ name: 'placement.add', input: { id: 'one', canvasId, partId: 'box', x: 0, y: 0 } },
+			{ name: 'placement.add', input: { id: 'two', canvasId, partId: 'box', x: 300, y: 80 } },
+			{ name: 'placement.add', input: { id: 'three', canvasId, partId: 'box', x: 1000, y: 200 } },
+			{ name: 'run.add', input: { id: 'wire', canvasId, route: [{ x: 100, y: 25 }, { x: 300, y: 25 }, { x: 300, y: 105 }], conductors: [{ a: { placementId: 'one', portId: 'b' }, b: { placementId: 'two', portId: 'a' } }] } }
+		]);
+	}
+	const refs: TItemRef[] = ['one', 'two', 'three'].map((id) => ({ kind: 'placement', id }));
+
+	it('should line up to the outermost edge, and the outermost stays', () => {
+		const project = three();
+		const next = run(project, alignCommands(sceneOf(project), refs, 'bottom'));
+		expect(next.placements['three']?.y).toBe(200);
+		expect(next.placements['one']?.y).toBe(200);
+		expect(next.placements['two']?.y).toBe(200);
+	});
+
+	it('should keep a connection on the ports of both ends when they move by different amounts', () => {
+		const project = three();
+		const next = run(project, alignCommands(sceneOf(project), refs, 'right'));
+		const route = next.runs['wire']?.route ?? [];
+		expect(route[0]).toEqual({ x: 100 + 1000, y: 25 });
+		expect(route.at(-1)).toEqual({ x: 300 + 700, y: 105 });
+	});
+
+	it('should even out the gaps, with the first and last staying', () => {
+		const project = three();
+		const next = run(project, distributeCommands(sceneOf(project), refs, 'x'));
+		expect(next.placements['one']?.x).toBe(0);
+		expect(next.placements['three']?.x).toBe(1000);
+		expect(next.placements['two']?.x).toBe(500);
+	});
+
+	it('should move what is selected as one to a spot', () => {
+		const project = three();
+		const next = run(project, moveToCommands(sceneOf(project), refs.slice(0, 2), { x: 50 }));
+		expect(next.placements['one']?.x).toBe(50);
+		expect(next.placements['two']?.x).toBe(350);
+		expect(next.placements['three']?.x).toBe(1000);
 	});
 });

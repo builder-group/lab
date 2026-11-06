@@ -1,25 +1,30 @@
 import { createState } from 'feature-state';
 import type { TCore } from '@/environment/core';
 import { host, type TMenuCommandId } from '@/environment/host';
-import { originOf, pinnedDefinition, portKindsOf, type ProjectCx } from '@/modules/project';
+import { originOf, pinnedDefinition, portKindsOf, type ProjectCx, type TCommandCall } from '@/modules/project';
 import type { ShellCx, TPartDrag, TPartDropTarget } from '@/modules/shell';
 import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
 import { boxesTouch, clampZoom, fitted, screenToWorld, unionBox, zoomedAt, type TBox, type TCamera, type TPoint } from './camera';
 import {
+	alignCommands,
+	arrangeUnits,
 	clipOf,
 	deleteCommands,
+	distributeCommands,
 	findSplice,
 	frameSelectionCommands,
 	groupCommands,
 	moveCommands,
 	moveSetIsEmpty,
 	moveSetOf,
+	moveToCommands,
 	newId,
 	pasteCommands,
 	rerouteCommands,
 	rotateCommands,
 	spliceCommands,
 	ungroupCommands,
+	type TAlignEdge,
 	type TClip,
 	type TSplice
 } from './edits';
@@ -125,6 +130,7 @@ function publishMenuState(cx: CanvasCx): () => void {
 			isOnCanvas: shell.$view.value?.type === 'canvas',
 			hasSelection: selection.length > 0,
 			canGroup: selection.length > 1,
+			canDistribute: selection.length > 2,
 			canUngroup: parts.some((placement) => placement?.groupId != null),
 			hasPart: parts.length > 0,
 			isSimulating: shell.$isSimulating.value,
@@ -152,6 +158,16 @@ function keepWithin(start: number, size: number, screen: number, margin: number)
 		return Math.max(screen - margin - (start + size), margin - start);
 	}
 	return start < margin && start + size < screen - margin ? margin - start : 0;
+}
+
+const RULERS_KEY = 'yadori.rulers';
+
+function readRulersShown(): boolean {
+	try {
+		return window.localStorage.getItem(RULERS_KEY) !== '0';
+	} catch {
+		return true;
+	}
 }
 
 export class CanvasCx {
@@ -189,6 +205,7 @@ export class CanvasCx {
 	readonly $jointSnap = createState<TPoint | null>(null);
 	readonly $isSoundOn = createState(false);
 	readonly $isHelpOpen = createState(false);
+	readonly $isRulersShown = createState(readRulersShown());
 	readonly $isSpaceHeld = createState(false);
 	/** How far the selection has moved in the drag in progress, so its outline follows */
 	readonly $moveOffset = createState<{ dx: number; dy: number } | null>(null);
@@ -311,6 +328,33 @@ export class CanvasCx {
 			},
 			'arrange.rotate': () => {
 				this.rotateSelection(1);
+			},
+			'arrange.align-left': () => {
+				this.alignSelection('left');
+			},
+			'arrange.align-center-x': () => {
+				this.alignSelection('center-x');
+			},
+			'arrange.align-right': () => {
+				this.alignSelection('right');
+			},
+			'arrange.align-top': () => {
+				this.alignSelection('top');
+			},
+			'arrange.align-center-y': () => {
+				this.alignSelection('center-y');
+			},
+			'arrange.align-bottom': () => {
+				this.alignSelection('bottom');
+			},
+			'arrange.distribute-x': () => {
+				this.distributeSelection('x');
+			},
+			'arrange.distribute-y': () => {
+				this.distributeSelection('y');
+			},
+			'view.rulers': () => {
+				this.toggleRulers();
 			},
 			'view.parts-list': () => {
 				this.shell.showPartsList();
@@ -984,6 +1028,53 @@ export class CanvasCx {
 			this.nudgeTimer = null;
 			this.project.commitGesture();
 		}, 450);
+	}
+
+	toggleRulers(): void {
+		const isShown = !this.$isRulersShown.value;
+		this.$isRulersShown.set(isShown);
+		try {
+			window.localStorage.setItem(RULERS_KEY, isShown ? '1' : '0');
+		} catch {
+			// Storage is a convenience here. Without it, the rulers start shown next time.
+		}
+	}
+
+	selectionUnits(): number {
+		return this.scene != null ? arrangeUnits(this.scene, this.$selection.value.filter((ref) => ref.kind === 'placement' || ref.kind === 'frame' || ref.kind === 'note')).length : 0;
+	}
+
+	alignSelection(edge: TAlignEdge): void {
+		this.runArrange((scene, selection) => alignCommands(scene, selection, edge));
+	}
+
+	distributeSelection(axis: 'x' | 'y'): void {
+		this.runArrange((scene, selection) => distributeCommands(scene, selection, axis));
+	}
+
+	/** Moves what's selected as one, so its top-left is at this spot */
+	moveSelectionTo(target: { x?: number; y?: number }): void {
+		this.runArrange((scene, selection) => moveToCommands(scene, selection, target));
+	}
+
+	/** Sets one part's rotation in quarter turns, keeping its connections on its ports */
+	rotateSelectionTo(rotation: number): void {
+		const placement = this.scene?.placementById.get(this.$selection.value[0]?.id ?? '')?.placement;
+		const turns = placement != null ? (rotation - placement.rotation + 4) % 4 : 0;
+		for (let index = 0; index < (turns === 3 ? 1 : turns); index++) {
+			this.rotateSelection(turns === 3 ? 3 : 1);
+		}
+	}
+
+	private runArrange(commandsFor: (scene: TScene, selection: TItemRef[]) => TCommandCall[]): void {
+		const scene = this.scene;
+		if (scene != null) {
+			this.flushNudge();
+			const commands = commandsFor(scene, this.$selection.value.filter((ref) => ref.kind === 'placement' || ref.kind === 'frame' || ref.kind === 'note'));
+			if (commands.length > 0) {
+				this.project.runAll(commands);
+			}
+		}
 	}
 
 	rotateSelection(turns: 1 | 3): void {

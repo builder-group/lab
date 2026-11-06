@@ -104,6 +104,27 @@ function escape(cx: CanvasCx): boolean {
 	return true;
 }
 
+/** Option and a letter arranges, as in Figma. The code, as Option turns the letter into another character. */
+function arrangeByKey(cx: CanvasCx, code: string, isControl: boolean): boolean {
+	if (isControl) {
+		if (code === 'KeyH' || code === 'KeyV') {
+			cx.distributeSelection(code === 'KeyH' ? 'x' : 'y');
+			return true;
+		}
+		return false;
+	}
+	const edge = ({ KeyA: 'left', KeyH: 'center-x', KeyD: 'right', KeyW: 'top', KeyV: 'center-y', KeyS: 'bottom' } as const)[code];
+	if (edge != null) {
+		cx.alignSelection(edge);
+		return true;
+	}
+	if (code === 'KeyR') {
+		cx.toggleRulers();
+		return true;
+	}
+	return false;
+}
+
 /** Keys for the whole window. Returns how to stop listening. */
 export function listenForShortcuts(cx: CanvasCx): () => void {
 	const { shell, project } = cx;
@@ -174,6 +195,8 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			cx.reorderSelection(isAlt ? (isForward ? 'front' : 'back') : isForward ? 'forward' : 'backward');
 		} else if (isShift && lower === 'r') {
 			cx.rotateSelection(isMeta ? 3 : 1);
+		} else if (isAlt && !isMeta && !isShift && arrangeByKey(cx, code, event.ctrlKey)) {
+			isHandled = true;
 		} else if (isMeta) {
 			// Copy, cut and paste arrive as their own events, also from the native menu
 			isHandled = false;
