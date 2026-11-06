@@ -17,7 +17,7 @@
 | Silent passes, where not verified was due | 14 | 3 | 3 |
 | Known-good systems fully correct | 2 of 14 | 2 of 14 | 6 of 14 |
 | Known-bad systems fully correct | 18 of 44 | 20 of 44 | 28 of 44 |
-| Adversarial systems fully correct | 3 of 24 | 3 of 24 | 17 of 24 |
+| Adversarial systems fully correct | 3 of 24 | 3 of 24 | 18 of 24 |
 | Missing-data systems fully correct | 4 of 8 | 5 of 8 | 6 of 8 |
 
 The files are `first-run.md`, `after-mapping.md` and `corrected-run.md`. `corrections.json` holds all 76 corrections, each with its reason and source wording. I wrote them after seeing the results, so they deserve a second reader. I re-read the failures, not every pass: `bad-dead-end-branch` passed for the wrong reason, and others may too.
@@ -27,7 +27,7 @@ The files are `first-run.md`, `after-mapping.md` and `corrected-run.md`. `correc
 - **Topic keywords:** my words missed the rule's wording, for example "interrupt" against "A fuse can't stop the fault current". Mapping to rule IDs fixes these.
 - **Main switch, 38 systems:** I left the switch out and forgot to tolerate it. VDE 0100-721 summary: each independent installation "needs its own main isolating switch".
 - **H07V-K on a surface:** I set `on-surface`, and the pack's table reads the makers as requiring enclosed laying, so the warning is right. It fired 245 times.
-- **Severity set too high, 15 expectations** (`lower` in `corrections.json`):
+- **Severity set too high, 12 expectations** (`lower` in `corrections.json`):
   - MultiPlus-II: "DC cables should be copper, with a 90ºC (194ºF) rating".
   - Lithium Smart: "Avoid short circuits, very deep discharges and excessive charge or discharge currents".
   - Maker tables are called "sizing recommendations".
@@ -132,7 +132,7 @@ I didn't check the remaining parts against a maker's document. The values I did 
 | 119 | 11 % | EMC mark, low-temperature charge, series limit |
 | 106 | 10 % | Heights, length, ambient, fuse distance: what a person enters |
 | 63 | 6 % | Battery short-circuit current |
-| 98 | 9 % | Earth port, PV, cable type, other |
+| 101 | 10 % | Earth port, PV, cable type, other |
 
 So about 77 % rest on a fact missing from a real part.
 
@@ -153,7 +153,7 @@ The only rated protection in the catalog is 16, 60, 100, 150 and 300 A. Nothing 
 
 **No, not yet.** When the checks raise a problem, it's usually real. But a quiet result can't be relied on, and clean systems still draw false errors.
 
-- Real catalog parts defeat checks that the accuracy suite passes. Mains water into a Therme with no reducer gives nothing. Shore power to a charger with no RCD gives no RCD finding. Both are silent, not "not verified".
+- Real catalog parts defeat checks. Mains water into a Therme with no reducer gives nothing. Shore power to a charger with no RCD gives no RCD finding. Both are silent, not "not verified".
 - 8 of the 14 known-good systems still come back wrong after my own mistakes are removed. The largest single cause is the BMS false error, in 11 systems.
 - Part data decides many answers: an assumed efficiency produced an error on a maker's own cable table.
 - 58 % of findings are not verified, so the honest answer is usually "couldn't check" rather than a pass.
