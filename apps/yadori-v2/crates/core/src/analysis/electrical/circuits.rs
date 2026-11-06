@@ -821,8 +821,15 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         let position = wire_branch[hot_wire];
         let branch = design.network.branches[position];
         let known_flow: &[f64] = if design.discharge[position].abs() >= design.charge[position].abs() { &design.discharge } else { &design.charge };
-        // With nothing known on this cable, what an unknown device would draw says where it leads, and not what others carry
-        let flow: &[f64] = if known_flow[position].abs() > NEGLIGIBLE { known_flow } else { &design.unknown };
+        // With nothing known on this cable, what an unknown device would draw or feed says where it leads, and not what others carry
+        let is_unknown_feed = known_flow[position].abs() <= NEGLIGIBLE && design.unknown_draw[position].abs() <= NEGLIGIBLE && design.unknown_feed[position].abs() > NEGLIGIBLE;
+        let flow: &[f64] = if known_flow[position].abs() > NEGLIGIBLE {
+            known_flow
+        } else if is_unknown_feed {
+            &design.unknown_feed
+        } else {
+            &design.unknown_draw
+        };
         let direction = flow[position];
         let has_direction = direction.abs() > NEGLIGIBLE;
         let (upstream_end, downstream_end) = if !has_direction || direction > 0.0 { (branch.a, branch.b) } else { (branch.b, branch.a) };
@@ -858,7 +865,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             is_unprotected = protection.is_empty();
         }
         // A charger's cable is fed from the battery in a fault, so what protects it is the fuse on the way to the battery
-        let is_charge_flow = design.charge[position].abs() > design.discharge[position].abs();
+        let is_charge_flow = design.charge[position].abs() > design.discharge[position].abs() || is_unknown_feed;
         if protection.is_empty() && is_charge_flow {
             protection = downstream_protection(model, &design, &graph, flow, downstream_end);
             is_unprotected = protection.is_empty();

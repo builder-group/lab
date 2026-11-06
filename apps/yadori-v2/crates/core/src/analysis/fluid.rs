@@ -249,6 +249,10 @@ pub struct State<'a> {
     worst_at_node: Vec<Option<Worst>>,
     /// Whether a place was reached by a source whose pressure isn't known
     has_unknown_source: Vec<bool>,
+    /// The hottest water that can reach a place, whatever's known of the pressure behind it. Infinite when how hot isn't known.
+    hottest_at_node: Vec<Option<f64>>,
+    /// Boilers that say they have a relief and not at what pressure, closed in with this place
+    has_unknown_relief: Vec<bool>,
     /// What heating alone can reach here: a boiler's relief pressure, on the lines closed in with it
     relief_at_node: Vec<Option<f64>>,
 }
@@ -359,9 +363,10 @@ fn device_of<'a>(kind: Kind, placement_id: &'a PlacementId, definition: &'a Part
 }
 
 /// Walks out from every source, keeping per node the highest pressure and the hottest water that can reach it
-fn work_out_worst(model: &Model) -> (Vec<Option<Worst>>, Vec<bool>) {
+fn work_out_worst(model: &Model) -> (Vec<Option<Worst>>, Vec<bool>, Vec<Option<f64>>) {
     let mut worst: Vec<Option<Worst>> = vec![None; model.node_count];
     let mut unknown_source = vec![false; model.node_count];
+    let mut hottest: Vec<Option<f64>> = vec![None; model.node_count];
     for (index, device) in model.devices.iter().enumerate() {
         let start_pressure = match device.kind {
             Kind::Pump => Some(pump_worst(device)),
@@ -395,6 +400,9 @@ fn work_out_worst(model: &Model) -> (Vec<Option<Worst>>, Vec<bool>) {
             if here.is_nan() {
                 seen_unknown.insert(node);
             }
+            if let Some(temperature) = temperature {
+                hottest[node] = Some(hottest[node].map_or(temperature, |value: f64| value.max(temperature)));
+            }
             if here.is_nan() {
                 unknown_source[node] = true;
             } else {
@@ -427,9 +435,10 @@ fn work_out_worst(model: &Model) -> (Vec<Option<Worst>>, Vec<bool>) {
                         None => next_pressure = f64::NAN,
                         Some(false) => {}
                     }
+                    // Hot water may or may not come through a valve that doesn't say what it is
                     if crossed.is_unknown_valve() {
                         next_pressure = f64::NAN;
-                        next_temperature = None;
+                        next_temperature = temperature.map(|_| f64::INFINITY);
                     }
                     if crossed.is_reducer() {
                         match known::<Bar>(crossed.facts, "outletPressure") {
@@ -450,25 +459,30 @@ fn work_out_worst(model: &Model) -> (Vec<Option<Worst>>, Vec<bool>) {
             }
         }
     }
-    return (worst, unknown_source);
+    return (worst, unknown_source, hottest);
 }
 
 /// A boiler's relief pressure on everything closed in with it: heating can raise those lines to it, whatever the pump does.
 /// Pumps and check valves are where the closed section ends.
-fn work_out_relief(model: &Model) -> Vec<Option<f64>> {
+fn work_out_relief(model: &Model) -> (Vec<Option<f64>>, Vec<bool>) {
     let mut relief: Vec<Option<f64>> = vec![None; model.node_count];
+    let mut unknown = vec![false; model.node_count];
     for device in model.devices.iter().filter(|device| device.kind == Kind::Boiler) {
-        let Some(pressure) = known::<Bar>(device.facts, "reliefPressure") else {
+        let pressure = known::<Bar>(device.facts, "reliefPressure");
+        if pressure.is_none() && device.flag("hasRelief") != Some(true) {
             continue;
-        };
+        }
         for &port in &device.ports {
             let (nodes, _) = reach(model, model.nodes[port], |crossed| crossed.kind == Kind::Pump || crossed.is_check_valve() || crossed.is_unknown_valve() || crossed.is_open_to_air(model) != Some(false));
             for node in nodes {
-                relief[node] = Some(relief[node].map_or(pressure, |value: f64| value.max(pressure)));
+                match pressure {
+                    Some(pressure) => relief[node] = Some(relief[node].map_or(pressure, |value: f64| value.max(pressure))),
+                    None => unknown[node] = true,
+                }
             }
         }
     }
-    return relief;
+    return (relief, unknown);
 }
 
 /// Shut-off plus tolerance, whether the tolerance was known, and whether the sheet is clear about the shut-off
@@ -589,8 +603,8 @@ impl AnalysisModule for Fluid {
             return;
         }
         let model = build_model(cx);
-        let (worst_at_node, has_unknown_source) = work_out_worst(&model);
-        let relief_at_node = work_out_relief(&model);
+        let (worst_at_node, has_unknown_source, hottest_at_node) = work_out_worst(&model);
+        let (relief_at_node, has_unknown_relief) = work_out_relief(&model);
         write_flows(cx, &model, &worst_at_node, output);
         let has_rules = cx.catalog.rules().any(|rule| CHECK_TYPES.iter().any(|check| check.id() == rule.check_type));
         if !has_rules {
@@ -602,7 +616,7 @@ impl AnalysisModule for Fluid {
                 "No loaded pack has water rules, so these connections are not verified. Have a qualified person check the installation.".to_string(),
             ));
         }
-        let _ = cx.fluid.set(State { model, worst_at_node, has_unknown_source, relief_at_node });
+        let _ = cx.fluid.set(State { model, worst_at_node, has_unknown_source, hottest_at_node, has_unknown_relief, relief_at_node });
     }
 }
 
@@ -906,6 +920,11 @@ fn compare_joined_systems(rule: &Rule, model: &Model, output: &mut Output) {
                 output.missing_placement("a joined push-fit's system isn't known", &first.reference.placement_id);
                 output.missing_placement("a joined push-fit's system isn't known", &second.reference.placement_id);
             }
+            // One side says what system it is, and the other might not be
+            (Some(_), None) | (None, Some(_)) => {
+                output.missing_placement("a joined port's system isn't known", &first.reference.placement_id);
+                output.missing_placement("a joined port's system isn't known", &second.reference.placement_id);
+            }
             _ => {}
         }
     }
@@ -1001,6 +1020,9 @@ fn pressure_limit(rule: &Rule, state: &State, output: &mut Output) {
         if pushes.is_empty() && has_unknown_source {
             output.missing_placement("a pump or inlet's pressure isn't known", device.placement_id);
         }
+        if pushes.is_empty() && scope != "boiler" && nodes.iter().any(|&node| state.has_unknown_relief[node]) {
+            output.missing_placement("the pressure a boiler's relief lets through isn't known", device.placement_id);
+        }
         for (severity, pressure, limit_value) in pushes {
             if severity == Severity::NotVerified {
                 output.missing_placement(if worst.is_resolved { "a pump's shut-off tolerance isn't known" } else { "a pump's sheet disagrees with itself about its shut-off" }, device.placement_id);
@@ -1058,6 +1080,8 @@ fn pressure_limit(rule: &Rule, state: &State, output: &mut Output) {
                 output.missing_run("a pump's shut-off isn't known exactly", hose.run_id);
             } else if has_unknown_source {
                 output.missing_run("a pump or inlet's pressure isn't known", hose.run_id);
+            } else if state.has_unknown_relief[model.nodes[hose.a]] || state.has_unknown_relief[model.nodes[hose.b]] {
+                output.missing_run("the pressure a boiler's relief lets through isn't known", hose.run_id);
             }
         }
     }
@@ -1075,7 +1099,7 @@ fn with_relief(worst: Worst, relief: Option<f64>) -> Worst {
 fn hose_temperature(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     for hose in &model.hoses {
-        let at = |port: usize| state.worst_at_node[model.nodes[port]].and_then(|worst| worst.temperature);
+        let at = |port: usize| state.hottest_at_node[model.nodes[port]];
         let temperature = match (at(hose.a), at(hose.b)) {
             (Some(a), Some(b)) => Some(a.max(b)),
             (a, b) => a.or(b),
@@ -1137,8 +1161,8 @@ fn valve_requirement(rule: &Rule, state: &State, output: &mut Output) {
         };
         // A boiler whose data says nothing about valves can't be taken to need none
         if ["requiresCheckValveWithSubmersible", "forbidsCheckValveWithSubmersible", "recommendsCheckValveWithPressurePump"].iter().all(|name| device.flag(name).is_none()) {
-            let (feeding, _) = reach(model, model.nodes[inlet], |_| false);
-            if devices_on(model, &feeding).into_iter().any(|index| model.devices[index].kind == Kind::Pump && model.devices[index].text("pumpType") == Some(pump_type)) {
+            let is_fed_by_one = model.devices.iter().filter(|candidate| candidate.kind == Kind::Pump && candidate.text("pumpType") == Some(pump_type)).any(|pump| pump.outlet(model).is_some_and(|port| reach(model, model.nodes[port], |_| false).0.contains(&model.nodes[inlet])));
+            if is_fed_by_one {
                 output.missing_placement("a boiler's word on a one-way valve isn't stated", device.placement_id);
             }
             continue;
@@ -1172,6 +1196,11 @@ fn valve_requirement(rule: &Rule, state: &State, output: &mut Output) {
             let has_built_in = pump.flag("hasBuiltInCheckValve") == Some(true);
             let has_valve_in_place = if is_before_first_branch { check_valve_before_first_branch(model, model.nodes[start]) } else { !open_way.contains(&model.nodes[inlet]) };
             let is_wrong = if is_forbid { !open_way.contains(&model.nodes[inlet]) && !has_built_in } else { !has_built_in && !has_valve_in_place };
+            // A valve that doesn't say what it is might be the one that's forbidden
+            if is_forbid && !is_wrong && !has_built_in && !reach(model, model.nodes[start], |crossed| crossed.is_check_valve() || crossed.is_unknown_valve()).0.contains(&model.nodes[inlet]) {
+                output.missing_placement("a valve on the way doesn't say what kind it is", device.placement_id);
+                continue;
+            }
             if is_wrong && is_flag_unknown {
                 output.missing_placement("a boiler's word on a one-way valve isn't stated", device.placement_id);
                 continue;
@@ -1198,13 +1227,8 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     let flag = text_param(rule, "flag").unwrap_or("");
     for device in model.devices.iter().filter(|device| device.kind == Kind::Boiler) {
-        match device.flag(flag) {
-            Some(true) => {}
-            Some(false) => continue,
-            None => {
-                output.missing_placement("whether a boiler needs a drain valve isn't stated", device.placement_id);
-                continue;
-            }
+        if device.flag(flag) == Some(false) {
+            continue;
         }
         let Some(inlet) = device.inlet(model).or_else(|| device.ports.first().copied()) else {
             continue;
@@ -1215,6 +1239,11 @@ fn drain_valve_required(rule: &Rule, state: &State, output: &mut Output) {
         let (short_of_valves, _) = reach(model, model.nodes[inlet], |crossed| crossed.kind == Kind::Pump || crossed.kind == Kind::Valve);
         let reaches_drain = |nodes: &BTreeSet<usize>| devices_on(model, nodes).into_iter().any(|index| model.devices[index].kind == Kind::DrainOutlet);
         let has = on_the_way.iter().any(|&index| model.devices[index].is_drain_valve()) || (reaches_drain(&nodes) && !reaches_drain(&short_of_valves));
+        // One fitted answers it, whatever the maker asks
+        if !has && device.flag(flag).is_none() {
+            output.missing_placement("whether a boiler needs a drain valve isn't stated", device.placement_id);
+            continue;
+        }
         if !has && on_the_way.iter().any(|&index| model.devices[index].is_unknown_valve()) {
             output.missing_placement("a valve on the way doesn't say what kind it is", device.placement_id);
             continue;
@@ -1349,7 +1378,7 @@ fn pump_liquid_temperature(_rule: &Rule, state: &State, output: &mut Output) {
         };
         // Water at the outlet reaches the pump unless its own check valve holds it back
         let outlet = device.outlet(model).filter(|_| device.flag("hasBuiltInCheckValve") != Some(true));
-        let hottest = [Some(inlet), outlet].into_iter().flatten().filter_map(|port| state.worst_at_node[model.nodes[port]].and_then(|worst| worst.temperature)).reduce(f64::max);
+        let hottest = [Some(inlet), outlet].into_iter().flatten().filter_map(|port| state.hottest_at_node[model.nodes[port]]).reduce(f64::max);
         let Some(temperature) = hottest else {
             continue;
         };
@@ -1475,13 +1504,17 @@ fn pump_installation(rule: &Rule, state: &State, output: &mut Output) {
                         output.missing_run("a connection has no hose chosen yet", hose.run_id);
                         continue;
                     };
-                    let (Some(is_flexible), Some(length)) = (flag_of(facts, "isFlexible"), hose.length) else {
+                    // A rigid pipe at the pump has answered this, whatever its length
+                    let is_flexible = flag_of(facts, "isFlexible");
+                    let is_settled_rigid = is_flexible == Some(false);
+                    if !is_settled_rigid && (is_flexible.is_none() || hose.length.is_none()) {
                         output.missing_run("whether a hose is flexible, or its confirmed length, isn't known", hose.run_id);
                         continue;
-                    };
-                    if !is_flexible || length < minimum {
+                    }
+                    if is_settled_rigid || hose.length.is_some_and(|length| length < minimum) {
+                        let length_input = hose.length.map_or_else(|| WorkingValue::unknown("length"), |length| WorkingValue::number("length", length, Metres::UNIT));
                         let working = Working {
-                            inputs: vec![WorkingValue::number("length", length, Metres::UNIT), WorkingValue::number("maker's length", minimum, Metres::UNIT)],
+                            inputs: vec![length_input, WorkingValue::number("maker's length", minimum, Metres::UNIT)],
                             method: "The pump's maker asks for flexible hose at its ports.".to_string(),
                             ..Working::default()
                         };
@@ -1803,15 +1836,17 @@ fn heated_volume_relief(_rule: &Rule, state: &State, output: &mut Output) {
 fn switched_taps(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
     for device in model.devices.iter().filter(|device| device.kind == Kind::Boiler) {
-        match device.flag("requiresSwitchedTaps") {
-            Some(true) => {}
-            Some(false) => continue,
-            None => {
-                output.missing_placement("whether a boiler needs switched taps isn't stated", device.placement_id);
-                continue;
-            }
+        if device.flag("requiresSwitchedTaps") == Some(false) {
+            continue;
         }
         let (nodes, _) = reach_from_ports(model, &device.ports, |candidate| candidate.kind == Kind::Pump);
+        // With no tap on it there's nothing to ask
+        if device.flag("requiresSwitchedTaps").is_none() {
+            if devices_on(model, &nodes).into_iter().any(|index| model.devices[index].kind == Kind::Outlet) {
+                output.missing_placement("whether a boiler needs switched taps isn't stated", device.placement_id);
+            }
+            continue;
+        }
         for index in devices_on(model, &nodes) {
             let tap = &model.devices[index];
             if tap.kind != Kind::Outlet {
@@ -1870,6 +1905,14 @@ fn dead_end(_rule: &Rule, state: &State, output: &mut Output) {
     let mut node_ports: BTreeMap<usize, u32> = BTreeMap::new();
     for &node in &model.nodes {
         *node_ports.entry(node).or_insert(0) += 1;
+    }
+    // A valve that doesn't say what it is might be a shut-off with nothing after it
+    for device in model.devices.iter().filter(|device| device.is_unknown_valve()) {
+        let is_potable = device.ports.iter().any(|&port| model.ports[port].medium().is_some_and(|medium| medium.starts_with("potable")));
+        let is_fed = device.ports.iter().any(|&port| connected.contains(&model.nodes[port]) && (state.worst_at_node[model.nodes[port]].is_some() || state.has_unknown_source[model.nodes[port]]));
+        if is_potable && is_fed && device.ports.iter().any(|&port| !connected.contains(&model.nodes[port]) && node_ports.get(&model.nodes[port]).copied().unwrap_or(0) <= 1) {
+            output.missing_placement("a valve on the way doesn't say what kind it is", device.placement_id);
+        }
     }
     // A branch under pressure that ends at a shut-off with nothing after it is capped too, only further along
     for device in model.devices.iter().filter(|device| device.kind == Kind::Valve && device.text("valveType") == Some("shutoff")) {

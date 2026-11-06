@@ -336,6 +336,8 @@ pub struct Model<'a> {
     pub series_mismatches: Vec<SeriesMismatch>,
     /// Batteries in a series string whose capacity can't be compared
     pub series_unknown: Vec<usize>,
+    /// Batteries in parallel whose voltages can't be compared
+    pub parallel_unknown: Vec<usize>,
     pub unrecognised_banks: Vec<Vec<usize>>,
     /// Net to the devices with a port on it
     pub net_devices: Vec<Vec<usize>>,
@@ -610,6 +612,7 @@ impl<'a> Model<'a> {
             bank_mismatches: Vec::new(),
             series_mismatches: Vec::new(),
             series_unknown: Vec::new(),
+            parallel_unknown: Vec::new(),
             unrecognised_banks: Vec::new(),
             net_devices: vec![Vec::new(); net_count],
             network_of_net: Vec::new(),
@@ -706,6 +709,8 @@ impl<'a> Model<'a> {
             edges.push(Edge { pos: self.nets[hot], neg: self.nets[cold], batteries: vec![index], series: 1, strings: 1, voltage, capacity: known::<AmpHours>(device.facts, "capacity"), models: device.definition.brand.as_deref().zip(device.definition.model.as_deref()).into_iter().collect(), midpoints: Vec::new() });
         }
 
+        let mut parallel_unknown: Vec<usize> = Vec::new();
+        let mut is_parallel_uneven = false;
         let mut changed = true;
         while changed {
             changed = false;
@@ -733,6 +738,10 @@ impl<'a> Model<'a> {
                             let mut batteries = edge.batteries.clone();
                             batteries.extend(other.batteries.iter().copied());
                             self.bank_mismatches.push(BankMismatch { batteries, voltages: (edge.voltage, other.voltage) });
+                        }
+                        if edge.voltage.is_none() || other.voltage.is_none() {
+                            parallel_unknown.extend(edge.batteries.iter().chain(&other.batteries).copied());
+                            is_parallel_uneven = is_parallel_uneven || edge.series != other.series;
                         }
                         edge.batteries.extend(other.batteries);
                         edge.strings += other.strings;
@@ -768,8 +777,12 @@ impl<'a> Model<'a> {
                     continue;
                 }
                 let capacities = upper.capacity.zip(lower.capacity);
-                if capacities.is_none() {
-                    self.series_unknown.extend(upper.batteries.iter().chain(&lower.batteries).copied());
+                // Batteries of one part can't differ from each other, whatever that part states
+                let involved_now: Vec<usize> = upper.batteries.iter().chain(&lower.batteries).copied().collect();
+                let is_one_part = involved_now.iter().all(|&battery| std::ptr::eq(self.devices[battery].definition, self.devices[involved_now[0]].definition));
+                let is_model_known_different = !upper.models.is_empty() && !lower.models.is_empty() && upper.models != lower.models;
+                if capacities.is_none() && !is_one_part && !is_model_known_different {
+                    self.series_unknown.extend(involved_now.iter().copied());
                 }
                 let is_capacity_different = capacities.is_some_and(|(a, b)| (a - b).abs() > 0.05 * a.max(b));
                 // A part with no brand and model stated can't differ by them
@@ -810,6 +823,11 @@ impl<'a> Model<'a> {
             }
         }
 
+        // Strings of the same part and the same length can't differ from each other, whatever that part's voltage is
+        let is_all_one_part = parallel_unknown.iter().all(|&battery| std::ptr::eq(self.devices[battery].definition, self.devices[parallel_unknown[0]].definition));
+        if !is_all_one_part || is_parallel_uneven {
+            self.parallel_unknown = parallel_unknown;
+        }
         // Two remaining banks that share a net in a way no rule reduces are not recognised, and say so
         let mut touches: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for (index, edge) in edges.iter().enumerate() {

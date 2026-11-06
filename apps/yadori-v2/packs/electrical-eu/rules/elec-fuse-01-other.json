@@ -14,7 +14,9 @@
 	"params": {
 		"chemistry": "lfp",
 		"otherChemistry": true,
-		"guideId": "interrupt-rating"
+		"guideId": "interrupt-rating",
+		"family": "interrupt-rating",
+		"rank": 1
 	},
 	"wording": {
 		"title": "A fuse may not stop the fault current",

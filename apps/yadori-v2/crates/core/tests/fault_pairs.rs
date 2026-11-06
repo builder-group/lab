@@ -177,3 +177,110 @@ fn a_reversal_needs_no_voltage_to_be_seen() {
     assert!(is_quiet(&analysis, "elec-reversed-polarity"));
     assert!(says(&analysis, "elec-device-voltage", "not-verified"), "with the battery's voltage gone, whether the fan runs on it isn't known");
 }
+
+/// A maker's table with no length: at its largest size a cable meets every row, and below its smallest it meets none
+#[test]
+fn a_makers_cable_table_answers_without_a_length_where_it_can() {
+    let setup = setup();
+    let inverter = |cable: &str| {
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-200", "f": "electrical-eu/mega-fuse-250a", "inv": "electrical-eu/victron-inverter-smart-12-2000" },
+            "runs": [{ "id": "feed", "a": "f.b", "b": "inv.dc-pos", "cable": format!("electrical-eu/{cable}") }, { "a": "inv.dc-neg", "b": "bat.b-neg", "cable": format!("electrical-eu/{cable}") }],
+            "joints": [["bat.b-pos", "f.a"]], "on": ["inv"], "conditions": surface()
+        })
+    };
+    let thin = checked(&setup, inverter("h07v-k-10"));
+    assert!(says(&thin, "size-t5", "warning"), "below every row of the table: {:?}", findings_of(&thin, "size-t5"));
+    let thick = checked(&setup, inverter("h07v-k-70"));
+    assert!(is_quiet(&thick, "size-t5"), "at the table's largest: {:?}", findings_of(&thick, "size-t5"));
+}
+
+/// Two cables between the same two points of different sizes don't need a length to be told apart
+#[test]
+fn parallel_cables_known_to_differ_need_no_more_measuring() {
+    let setup = setup();
+    let system = |second: &str| {
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-200", "f": "electrical-eu/mega-fuse-150a", "bp": "electrical-eu/victron-busbar-150a-4p", "fan": "electrical-eu/maxxair-maxxfan" },
+            "runs": [
+                { "a": "f.b", "b": "bp.t1", "cable": "electrical-eu/h07v-k-25" }, { "a": "f.b", "b": "bp.t2", "cable": format!("electrical-eu/{second}") },
+                { "a": "bp.t3", "b": "fan.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "a": "fan.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }
+            ],
+            "joints": [["bat.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
+        })
+    };
+    assert!(says(&checked(&setup, system("h07v-k-16")), "elec-par-03", "warning"));
+    let same = checked(&setup, system("h07v-k-25"));
+    assert!(says(&same, "elec-par-03", "not-verified"), "the same size, with lengths still to confirm");
+}
+
+/// Taken off the first battery on both poles, the second has more cable on its way whatever its length turns out to be
+#[test]
+fn a_bank_taken_off_one_end_needs_no_length_to_read_uneven() {
+    let setup = setup();
+    // Nothing on the first battery's way, and a cable on the second's
+    let lopsided = json!({
+        "parts": { "a": "electrical-eu/liontron-lx-150", "b": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-150a", "fb": "electrical-eu/mega-fuse-150a", "fan": "electrical-eu/maxxair-maxxfan" },
+        "runs": [
+            { "a": "fb.b", "b": "f.a", "cable": "electrical-eu/h07v-k-50" }, { "a": "b.b-neg", "b": "a.b-neg", "cable": "electrical-eu/h07v-k-50" },
+            { "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "fan.neg", "b": "a.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 1 }
+        ],
+        "joints": [["a.b-pos", "f.a"], ["b.b-pos", "fb.a"]], "on": ["fan"], "conditions": surface()
+    });
+    let analysis = checked(&setup, lopsided);
+    assert!(says(&analysis, "elec-par-04", "warning"), "{:?}", findings_of(&analysis, "elec-par-04"));
+
+    // A cable on each way, and nothing to tell them apart yet
+    let even = json!({
+        "parts": { "a": "electrical-eu/liontron-lx-150", "b": "electrical-eu/liontron-lx-150", "fa": "electrical-eu/mega-fuse-150a", "fb": "electrical-eu/mega-fuse-150a", "bp": "electrical-eu/victron-busbar-150a-4p", "bn": "electrical-eu/victron-busbar-150a-4p", "fan": "electrical-eu/maxxair-maxxfan" },
+        "runs": [
+            { "a": "fa.b", "b": "bp.t1", "cable": "electrical-eu/h07v-k-50" }, { "a": "fb.b", "b": "bp.t2", "cable": "electrical-eu/h07v-k-50" },
+            { "a": "a.b-neg", "b": "bn.t1", "cable": "electrical-eu/h07v-k-50" }, { "a": "b.b-neg", "b": "bn.t2", "cable": "electrical-eu/h07v-k-50" },
+            { "a": "bp.t3", "b": "fan.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "fan.neg", "b": "bn.t3", "cable": "electrical-eu/h07v-k-16", "m": 1 }
+        ],
+        "joints": [["a.b-pos", "fa.a"], ["b.b-pos", "fb.a"]], "on": ["fan"], "conditions": surface()
+    });
+    let analysis = checked(&setup, even);
+    assert!(says(&analysis, "elec-par-04", "not-verified"), "{:?}", findings_of(&analysis, "elec-par-04"));
+}
+
+/// The same part twice can't differ from itself, however little it states
+#[test]
+fn batteries_of_one_part_need_no_figures_to_match() {
+    let setup = setup();
+    let system = |second: &str| {
+        json!({
+            "parts": { "a": "electrical-eu/victron-agm-deep-cycle-12-110", "b": format!("electrical-eu/{second}"), "f": "electrical-eu/mega-fuse-60a", "fan": "electrical-eu/maxxair-maxxfan" },
+            "runs": [{ "a": "a.b-neg", "b": "b.b-pos", "cable": "electrical-eu/h07v-k-16", "m": 0.3 }, { "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-16", "m": 1 }, { "a": "fan.neg", "b": "b.b-neg", "cable": "electrical-eu/h07v-k-16", "m": 1 }],
+            "joints": [["a.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
+        })
+    };
+    let mut same = project_of(&setup, system("victron-agm-deep-cycle-12-110"));
+    without(&mut same, "electrical-eu/victron-agm-deep-cycle-12-110", &["capacity", "chemistry"]);
+    let analysis = analysis_of(&setup, &same);
+    assert!(is_quiet(&analysis, "elec-ser-03"), "{:?}", findings_of(&analysis, "elec-ser-03"));
+    assert!(is_quiet(&analysis, "elec-bank-chemistry"), "{:?}", findings_of(&analysis, "elec-bank-chemistry"));
+
+    let mut different = project_of(&setup, system("victron-agm-super-cycle-12-100"));
+    without(&mut different, "electrical-eu/victron-agm-deep-cycle-12-110", &["capacity"]);
+    assert!(says(&analysis_of(&setup, &different), "elec-ser-03", "error"), "two models in one string have answered this with one capacity gone");
+}
+
+/// Below its minimum at the battery is below it at the device, whatever the cable
+#[test]
+fn a_device_short_of_voltage_at_the_battery_needs_no_length() {
+    let setup = setup();
+    let system = |low_battery: bool| {
+        let mut project = project_of(&setup, json!({
+            "parts": { "bat": "electrical-eu/victron-agm-super-cycle-12-100", "f": "electrical-eu/mega-fuse-60a", "fan": "electrical-eu/maxxair-maxxfan" },
+            "runs": [{ "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-16" }, { "a": "fan.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-16" }],
+            "joints": [["bat.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
+        }));
+        let behaviours = project["parts"]["electrical-eu/maxxair-maxxfan"]["definition"]["behaviours"].as_array_mut().unwrap();
+        let minimum = if low_battery { 40.0 } else { 1.0 };
+        behaviours[0]["facts"]["minVoltage"] = json!({ "value": minimum, "unit": "V", "source": null });
+        return project;
+    };
+    assert!(says(&analysis_of(&setup, &system(true)), "size-d1", "warning"));
+    assert!(says(&analysis_of(&setup, &system(false)), "size-d1", "not-verified"), "above it at the battery, the drop still has to be read");
+}

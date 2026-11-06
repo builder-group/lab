@@ -261,7 +261,8 @@ pub struct DesignCurrents {
     pub charge: Vec<f64>,
     /// By branch: how much current a device with unknown data would add. Non-zero means the design current is a floor.
     pub unknown: Vec<f64>,
-    /// By branch: how much of that is something feeding, and not drawing
+    /// By branch: that for what draws, and for what feeds
+    pub unknown_draw: Vec<f64>,
     pub unknown_feed: Vec<f64>,
     pub assumptions_by_device: BTreeMap<usize, Vec<String>>,
 }
@@ -339,6 +340,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
     let mut discharge_vd_kindest = Vec::new();
     let mut charge = Vec::new();
     let mut unknown = Vec::new();
+    let mut unknown_draw = Vec::new();
     let mut unknown_feed = Vec::new();
     let mut has_kindest = false;
     for (index, device) in model.devices.iter().enumerate() {
@@ -366,7 +368,10 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
                     }
                     // A part with no way of drawing from this side, such as a mains charger's DC side, draws nothing
                     None if draws_nothing(model, index, entry) => {}
-                    None => unknown.push(Injection { hot, cold, amps: 1.0 }),
+                    None => {
+                        unknown.push(Injection { hot, cold, amps: 1.0 });
+                        unknown_draw.push(Injection { hot, cold, amps: 1.0 });
+                    }
                 }
             }
         }
@@ -385,7 +390,12 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
                     // A feed is a draw the other way round
                     Some(amps) => charge.push(Injection { hot, cold, amps: -amps }),
                     // A plain inverter publishes no charge current, and what it draws still sizes the cable
-                    None if device.kind == DeviceKind::InverterCharger && entry.ib.is_some() => {}
+                    // One with a mains input does charge, by a current nobody states
+                    None if device.kind == DeviceKind::InverterCharger && entry.ib.is_some() => {
+                        if model.devices[index].ports.iter().any(|&port| model.ports[port].side == Some("ac-input")) {
+                            unknown_feed.push(Injection { hot, cold, amps: -1.0 });
+                        }
+                    }
                     None => {
                         unknown.push(Injection { hot, cold, amps: 1.0 });
                         unknown_feed.push(Injection { hot, cold, amps: -1.0 });
@@ -417,6 +427,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
     let (discharge_kindest_currents, discharge_vd_kindest_currents) = if has_kindest { (to_branches(&discharge_kindest), to_branches(&discharge_vd_kindest)) } else { (discharge_currents.clone(), discharge_vd_currents.clone()) };
     let charge_currents = to_branches(&charge);
     let unknown_currents = to_branches(&unknown);
+    let unknown_draw_currents = to_branches(&unknown_draw);
     let unknown_feed_currents = to_branches(&unknown_feed);
     let assumptions_by_device = currents.iter().map(|(index, entry)| (*index, entry.assumptions.clone())).collect();
     return DesignCurrents {
@@ -427,6 +438,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
         discharge_vd_kindest: discharge_vd_kindest_currents,
         charge: charge_currents,
         unknown: unknown_currents,
+        unknown_draw: unknown_draw_currents,
         unknown_feed: unknown_feed_currents,
         assumptions_by_device,
     };

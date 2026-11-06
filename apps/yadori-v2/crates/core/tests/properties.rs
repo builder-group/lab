@@ -293,7 +293,9 @@ fn family_of(packs: &[Pack], rule: &str) -> Option<String> {
 }
 
 /// Where a fact going leaves no finding, and rightly: what's left says nothing was wrong, or another rule took it over
-const GONE_WITH_THE_FACT: [(&str, &str, &str); 5] = [
+const GONE_WITH_THE_FACT: [(&str, &str, &str); 7] = [
+    ("maxPressure", "wat-m-01", "What a boiler's ports state is a limit too, and it holds. That's an answer, read from another fact."),
+    ("hasRelief", "wat-p-07", "With the part saying it has no relief gone, the relief pressure it also states says it has one."),
     ("nominalVoltage", "elec-std-12v", "A note about a voltage outside the standard's scope. It's said of what's known, and the voltage's own absence answers elsewhere."),
     ("minBatteryCapacity", "elec-inv-02", "The maker's figure is the rule. With it gone, the rule asks for it."),
     ("hasEmcApproval", "elec-emc-01", "Stating no mark is the finding, and with no statement the rule asks."),

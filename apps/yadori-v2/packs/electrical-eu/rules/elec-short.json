@@ -12,7 +12,9 @@
 	},
 	"table": null,
 	"params": {
-		"guideId": "short-circuit"
+		"guideId": "short-circuit",
+		"family": "source-conflict",
+		"rank": 2
 	},
 	"wording": {
 		"title": "A source is shorted",
