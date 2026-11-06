@@ -13,8 +13,8 @@ export interface TAppearance {
 
 export const THEME_LABELS: Record<TTheme, string> = {
 	native: 'Native Mac',
-	grounded: 'Grounded natural',
-	neutral: 'Neutral quiet'
+	grounded: 'Grounded',
+	neutral: 'Neutral'
 };
 
 const STORAGE_KEY = 'yadori.appearance';

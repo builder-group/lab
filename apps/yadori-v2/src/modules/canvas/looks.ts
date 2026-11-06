@@ -12,7 +12,7 @@ export interface TLineLook {
 const NEUTRAL: Record<string, string> = { dark: 'var(--kind-neutral-dark)', mid: 'var(--kind-neutral-mid)' };
 
 function hueLook(hue: number): Pick<TLineLook, 'color' | 'tint'> {
-	return { color: `oklch(0.56 0.15 ${hue})`, tint: `oklch(0.955 0.025 ${hue})` };
+	return { color: `oklch(var(--kind-line-l) var(--kind-line-c) ${hue})`, tint: `oklch(var(--kind-tint-l) var(--kind-tint-c) ${hue})` };
 }
 
 function look(hue: number | null | undefined, neutral: string | null | undefined): Pick<TLineLook, 'color' | 'tint'> {

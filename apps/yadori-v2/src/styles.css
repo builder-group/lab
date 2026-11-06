@@ -29,6 +29,7 @@
 	--color-on-accent: #000;
 	--color-selection: #000;
 	--color-error: #000;
+	--color-on-error: #000;
 	--color-warning: #000;
 	--color-ok: #000;
 	--color-not-verified: #000;
@@ -129,6 +130,10 @@ button {
 :focus-visible {
 	outline: 2px solid var(--color-accent-strong);
 	outline-offset: 1px;
+}
+
+::selection {
+	background: var(--color-accent-tint);
 }
 
 .mono-tabular {

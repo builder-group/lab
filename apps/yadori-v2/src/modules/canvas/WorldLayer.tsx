@@ -5,6 +5,7 @@ import { artKey } from './art';
 import { useCanvasCx } from './CanvasProvider';
 import { placementTransform, type TPartShape } from './geometry';
 import { autoRoute, routePath } from './routes';
+import { RunLines } from './RunLines';
 import { anchorOf, type TSceneRun } from './scene';
 import { SimulateFlows } from './Simulate';
 
@@ -188,19 +189,8 @@ const DashedBox: React.FC<{ definition: TCore.PartDefinition; size: number; artU
 
 const RunView = React.memo<{ run: TSceneRun; d: string; isSettling: boolean }>((props) => {
 	const { run, d, isSettling } = props;
-	const { look, isUndecided, width, id } = { ...run, id: run.id };
-	const style = { '--line': look.color, '--w': width != null ? `${width}px` : '0px' } as React.CSSProperties;
-	const pattern = isUndecided ? 'undecided' : look.pattern;
 
-	return (
-		<g className={isSettling ? 'canvas-run-settle' : undefined} data-pattern={pattern} data-run={id} style={style}>
-			<path className="canvas-run" d={d} />
-			{pattern === 'hollow' ? <path className="canvas-run-bore" d={d} /> : null}
-			{pattern === 'multi' || look.stripes.length > 1 ? (
-				<path className="canvas-run-stripe" d={d} style={{ '--stripe': look.stripes[1] ?? 'var(--color-canvas)' } as React.CSSProperties} />
-			) : null}
-		</g>
-	);
+	return <RunLines className={isSettling ? 'canvas-run-settle' : undefined} d={d} data-run={run.id} run={run} />;
 }, (previous, next) => previous.d === next.d && previous.isSettling === next.isSettling && previous.run.look.color === next.run.look.color && previous.run.look.pattern === next.run.look.pattern && previous.run.isUndecided === next.run.isUndecided && previous.run.width === next.run.width && previous.run.look.stripes[1] === next.run.look.stripes[1]);
 
 const JointMark: React.FC<{ id: string; joint: TCore.Joint }> = (props) => {

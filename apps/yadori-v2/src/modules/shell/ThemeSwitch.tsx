@@ -18,6 +18,7 @@ export const ThemeSwitch: React.FC = () => {
 			className="border-line text-micro text-ink-2 flex w-[var(--size-left-panel)] shrink-0 items-center gap-1 border-t px-2 py-1"
 			data-testid="theme-switch"
 		>
+			<span className="text-ink-3 shrink-0 font-medium">Dev</span>
 			<select
 				aria-label="Theme"
 				className="min-w-0 flex-1 bg-transparent outline-none"

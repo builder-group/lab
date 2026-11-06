@@ -18,19 +18,19 @@ export const AgentPill: React.FC<TAgentPillProps> = (props) => {
 	return (
 		<div className="pointer-events-none fixed inset-x-0 bottom-10 z-50 flex flex-col items-center gap-2" role="status" aria-live="polite" data-testid="agent-pill">
 			{notice != null && (
-				<div className={cn(PANEL, 'pointer-events-auto max-w-120 rounded-lg px-3 py-1.5', notice.isError ? 'text-[var(--color-error,#cf2e1c)]' : 'text-ink')}>{notice.text}</div>
+				<div className={cn(PANEL, 'pointer-events-auto max-w-120 rounded-lg px-3 py-1.5', notice.isError ? 'text-error' : 'text-ink')}>{notice.text}</div>
 			)}
 			{line != null && (
 				<div className={cn(PANEL, 'text-ink pointer-events-auto flex max-w-120 items-center gap-2 rounded-full py-1 pr-1 pl-3')}>
-					<span className={cn('size-1.5 shrink-0 rounded-full bg-[var(--color-accent,#2b62f0)]', activity != null && 'motion-safe:animate-pulse')} aria-hidden />
+					<span className={cn('size-1.5 shrink-0 rounded-full bg-accent', activity != null && 'motion-safe:animate-pulse')} aria-hidden />
 					<span className="truncate py-0.5">
 						<span className="font-medium">{line.who}</span>
-						<span className="text-[var(--color-ink-2,#6b6b66)]"> {line.words}</span>
+						<span className="text-ink-2"> {line.words}</span>
 					</span>
 					{activity == null && lastEdit != null ? (
 						<button
 							type="button"
-							className="shrink-0 rounded-full px-2 py-0.5 font-medium hover:bg-[var(--color-hover,#f4f4f2)]"
+							className="shrink-0 rounded-full px-2 py-0.5 font-medium hover:bg-hover"
 							onClick={() => {
 								cx.undoLastEdit();
 							}}
@@ -51,4 +51,4 @@ interface TAgentPillProps {
 	cx: McpCx;
 }
 
-const PANEL = 'border-line border bg-[var(--color-panel,#ffffff)] text-xs shadow-md';
+const PANEL = 'border-line border bg-panel text-xs shadow-md';
