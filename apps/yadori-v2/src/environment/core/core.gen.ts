@@ -168,6 +168,11 @@ export type Finding = {
 	runIds: RunId[],
 	fix: Fix | null,
 	isDismissed: boolean,
+	/**
+	 *  The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
+	 *  finding at its own severity, and that one is where to start.
+	 */
+	consequenceOf: string | null,
 };
 
 /**  A fix is a description: applying it runs ordinary edit commands, as one Undo step */

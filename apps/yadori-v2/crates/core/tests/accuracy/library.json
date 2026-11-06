@@ -398,6 +398,7 @@
 			},
 			"facts": {
 				"family": "midi-32",
+				"k2": 1.5,
 				"maxVoltage": 32,
 				"interruptRating": 2000
 			}

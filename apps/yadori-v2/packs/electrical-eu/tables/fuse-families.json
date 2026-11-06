@@ -49,6 +49,10 @@
 		{
 			"id": "ratings",
 			"unit": null
+		},
+		{
+			"id": "source",
+			"unit": null
 		}
 	],
 	"rows": [
@@ -86,7 +90,8 @@
 				40
 			],
 			1.25,
-			[]
+			[],
+			"Blue Sea Systems' fuse guide and Littelfuse's sheet"
 		],
 		[
 			"mini-blade",
@@ -109,7 +114,8 @@
 				30
 			],
 			1.25,
-			[]
+			[],
+			"Blue Sea Systems' fuse guide"
 		],
 		[
 			"maxi",
@@ -133,7 +139,8 @@
 				80
 			],
 			1.25,
-			[]
+			[],
+			"Blue Sea Systems' fuse guide"
 		],
 		[
 			"midi-32",
@@ -166,7 +173,8 @@
 					"rating": 50,
 					"coldResistance": 1.04
 				}
-			]
+			],
+			"Littelfuse's MIDI sheet"
 		],
 		[
 			"mega-32",
@@ -274,7 +282,8 @@
 					"i2t": 2050000,
 					"coldResistance": 0.092
 				}
-			]
+			],
+			"Littelfuse's MEGA sheet"
 		],
 		[
 			"midi-58",
@@ -292,7 +301,8 @@
 				100
 			],
 			1.25,
-			[]
+			[],
+			"Victron's fuse sheet"
 		],
 		[
 			"mega-58",
@@ -314,7 +324,8 @@
 				300
 			],
 			1.25,
-			[]
+			[],
+			"Victron's Wiring Unlimited, for Littelfuse"
 		],
 		[
 			"mrbf",
@@ -355,7 +366,8 @@
 				300
 			],
 			1.25,
-			[]
+			[],
+			"Blue Sea Systems' fuse guide"
 		],
 		[
 			"anl",
@@ -394,7 +406,8 @@
 				750
 			],
 			1.25,
-			[]
+			[],
+			"Bussmann's ANL sheet"
 		],
 		[
 			"class-t",
@@ -438,7 +451,8 @@
 				600
 			],
 			1.25,
-			[]
+			[],
+			"Eaton's JJN sheet"
 		],
 		[
 			"nh-gg",
@@ -477,7 +491,8 @@
 				630
 			],
 			1.25,
-			[]
+			[],
+			"IEC 60269, and Littelfuse's NH sheet"
 		],
 		[
 			"mcb-dc",
@@ -500,7 +515,8 @@
 				63
 			],
 			1.0,
-			[]
+			[],
+			"IEC 60898, and ABB's and Eaton's sheets"
 		],
 		[
 			"mcb-ac",
@@ -523,7 +539,8 @@
 				63
 			],
 			1.0,
-			[]
+			[],
+			"IEC 60898"
 		],
 		[
 			"thermal-187",
@@ -565,7 +582,8 @@
 				200
 			],
 			1.25,
-			[]
+			[],
+			"the Cooper Bussmann Series 187 sheet"
 		],
 		[
 			"cnn",
@@ -604,7 +622,8 @@
 				800
 			],
 			1.25,
-			[]
+			[],
+			"the sources this table names"
 		]
 	]
 }

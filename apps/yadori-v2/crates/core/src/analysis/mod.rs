@@ -74,6 +74,9 @@ pub struct Finding {
     pub run_ids: Vec<RunId>,
     pub fix: Option<Fix>,
     pub is_dismissed: bool,
+    /// The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
+    /// finding at its own severity, and that one is where to start.
+    pub consequence_of: Option<String>,
 }
 
 /// A rule's title names the problem. When it couldn't be checked, the title must not read as if the problem was found.
@@ -100,6 +103,7 @@ impl Finding {
             run_ids: Vec::new(),
             fix: None,
             is_dismissed: false,
+            consequence_of: None,
         };
     }
 
@@ -387,10 +391,12 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     let budget = budget::work_out(project, &materials);
 
     let mut findings = output.findings;
+    electrical::mark_consequences(&cx, &mut findings);
     for finding in &mut findings {
         finding.is_dismissed = project.dismissed.contains(&finding.instance_key);
     }
-    findings.sort_by(|a, b| a.severity.cmp(&b.severity).then_with(|| a.instance_key.cmp(&b.instance_key)));
+    // Within a severity, where to start comes before what follows from it
+    findings.sort_by(|a, b| a.severity.cmp(&b.severity).then_with(|| a.consequence_of.is_some().cmp(&b.consequence_of.is_some())).then_with(|| a.instance_key.cmp(&b.instance_key)));
 
     return Analysis {
         looks: project.parts.iter().map(|(id, part)| (id.clone(), part.definition.look())).collect(),

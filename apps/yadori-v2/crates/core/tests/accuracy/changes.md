@@ -80,6 +80,10 @@ Baseline after merging the newer analysis: 175 of 216 systems fully correct, 318
 
 `A-BOND-THINDC`, `A-ACIN-THIN`, `A-MAIN-THIN`, `A-BMS-PLAIN`, `A-BMS-OFF`, `A-BMS-BYPASS`, `A-VEH-OVER`, `A-K2-UNPUB`, `A-K2-PUB`, `A-CHASSIS-CU`, `A-RANGE-PART`, `A-RANGE-PART-LO`, `A-CHG-THIN`, `A-2INV-MAINS`, `W-A33`, `W-A34`. These were written after the rules were read, so they're less independent. Each proves a fix doesn't hide its matching bad system, or covers a blind spot found while fixing, and each rests on a named source.
 
+## A family's figure on a part that doesn't state it
+
+A value that reaches a check through the family table is now an assumption, naming whose sheet it comes from, so a failure resting on it alone answers not verified. `fuse-midi` in `library.json` states `k2: 1.5` itself, the Littelfuse figure `A-K2-PUB` already cites, so that case still asks about a part stating its overload point. No case changed.
+
 ## Kept failing, on purpose
 
 `ignored.json` is empty now. What the app doesn't look at is in the report's last section, listed as not covered: a base vehicle, where a battery sits, parking tilt, pump curves and target flow have no place in the format yet.

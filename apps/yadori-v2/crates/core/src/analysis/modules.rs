@@ -96,6 +96,7 @@ pub fn built_in_finding(instance_key: String, rule_id: &str, severity: Severity,
         run_ids: Vec::new(),
         fix: None,
         is_dismissed: false,
+        consequence_of: None,
     };
 }
 

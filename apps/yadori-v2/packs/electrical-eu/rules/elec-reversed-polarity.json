@@ -12,6 +12,7 @@
 	},
 	"table": null,
 	"params": {
+		"originExplanation": "{run} is where the polarity turns over: {count} parts past it read reversed, and each may be wired right on its own. Start here.",
 		"guideId": "polarity"
 	},
 	"wording": {

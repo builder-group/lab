@@ -44,7 +44,9 @@ You want one obvious place to cut the power in a fault, or while you work on the
 
 ## What the app does
 
-It reports a source that feeds an installation with no main switch on the way. This comes from a publisher's summary and not the clause itself, because the standard is paid. A UK article on the same European document also mentions a notice at the isolator.
+It reports a battery that feeds an installation with no main switch on the way, as a warning. This comes from a publisher's summary and not the clause itself, because the standard is paid, so whether it reaches a 12 V battery isn't known. Victron's Wiring Unlimited says an isolator may not even be necessary. A UK article on the same European document also mentions a notice at the isolator.
+
+A breaker whose part says it can be switched by hand counts as the switch, and one whose part doesn't say answers not verified. A switch in the negative counts too, as it opens the same loop. The vehicle's own starter battery is left out, since the standard is about the living installation and not the vehicle's circuits.
 
 ## What it doesn't cover
 

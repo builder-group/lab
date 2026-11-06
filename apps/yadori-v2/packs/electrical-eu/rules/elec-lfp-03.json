@@ -16,12 +16,15 @@
 		"to": [
 			"load",
 			"converter",
-			"inverter-charger"
+			"inverter-charger",
+			"mppt"
 		],
 		"through": [
 			"bms"
 		],
 		"whenFlag": "requiresExternalBms",
+		"signalAnswers": true,
+		"countChargers": true,
 		"guideId": "battery-banks"
 	},
 	"wording": {

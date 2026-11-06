@@ -22,11 +22,12 @@ The same fields reach the app, the CLI and agents.
 | `guideId` | Both | The Guide article, `guide/<guideId>.md` |
 | `fix` | Both | `{ label, commands: [{ name, input }] }`, ordinary edit commands applied as one Undo step |
 | `ruleId`, `instanceKey`, `severity`, `title`, `placementIds`, `runIds`, `isDismissed` | Finding | `instanceKey` stays with the same problem across edits, so a dismissal does too |
+| `consequenceOf` | Finding | The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It keeps its own severity and stays in the list, and that one comes first. Null otherwise. |
 | `kind`, `runId`, `placementId`, `value`, `isHandPicked`, `sizing` | Suggestion | `kind` is `cable-size` or `fuse-rating`. `isHandPicked` says a value exists: the suggestion stands beside it and never replaces it. |
 
 `Analysis.notCovered` lists `{ id, what, standard, domain, guideId, source }`: what the checks don't look at and which standard does, for the domains the project uses. A `not-covered` rule's `guideId` param links its Guide article, and without one the app says there is none yet.
 
-A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found.
+A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found. A rule says one reason once: every cable or part it holds for is on that one finding, and where the reason is a failure that rests on an assumption, each case's numbers are in its `working.inputs`.
 
 `flows` holds, per run, `current`, `voltageDrop`, `worstPressure`, `flow` and `polarity`, with `isMoving` on what travels along the connection; per port, `voltage`; per device, `state`, `control` (`on` through `scenario.on`, `open` through `scenario.open`, or null when it can't be operated) and `hasActed` when it opened by itself, as a blown fuse does; per network, `status` and what its readings rest on. A reading has `isEstimate` when it rests on something unknown. A network that doesn't settle has `status: "not-converged"` and gives no readings. A charger holding a network with no battery marks its readings as estimates, as what it holds then isn't on its sheet.
 
@@ -61,13 +62,14 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | --- | --- | --- |
 | `cable-sizing` | `ampacity`, `resistance`, `grouping`, `voltageDrop`, `fuseFamilies`, `cableTypes`, `settings`: table IDs | `{size}`, `{fuse}`, `{test}`. Gives suggestions. |
 | `source-short` | None | `{device}` |
-| `reversed-polarity` | `pvInput`: looks at a controller's solar input alone | `{device}`, `{voltage}` |
+| `reversed-polarity` | `pvInput`: looks at a controller's solar input alone. `originExplanation`: wording for the finding on the connection where a network's polarity turns over, with `{run}` and `{count}` | `{device}`, `{voltage}` |
 | `device-voltage` | None | `{device}`, `{supply}`, `{range}` |
 | `bank-voltage-mismatch` | None | `{device}`, `{a}`, `{b}` |
 | `series-limit` | None | `{device}`, `{series}`, `{limit}` |
 | `series-match` | None. Compares capacity, and brand and model where a part states them, along a series string. | `{device}` |
 | `midpoint-tap` | `onlyWhenForbidden` | `{device}`, `{bank}` |
 | `string-fuse` | None | `{device}`, `{bank}` |
+| `bank-take-off` | `lengthTolerancePercent`. Each string's cable, both poles together, to where the bank is taken off. Diagonal connection or equal cables to busbars pass. | `{bank}`, `{shortest}`, `{longest}` |
 | `main-cable-area` | None | `{run}`, `{needed}`, `{area}` |
 | `unfused-branch` | `test`: `negative-only` asks for a device whose only fuse is in its negative | `{device}` |
 | `shared-inverter-fuse` | None | `{device}`, `{count}` |
@@ -89,7 +91,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `cable-installation` | `test`: `cable`, `closed-conduit` | `{run}` |
 | `device-minimum-voltage` | None | `{device}`, `{voltage}`, `{minimum}` |
 | `device-limit` | `limit`: `pv-voc`, `pv-isc`, `pv-power`, `pv-hot-vmp`, `pv-high-voltage`, `discharge`, `charge`, `battery-capacity`, `ac-input-protection`, `system-dc-voltage`, `system-ac-voltage`, `system-12v-note`, `load-consistency`. `thresholdVolts`, `marginVolts`. | `{device}`, `{value}`, `{limit}` |
-| `required-in-path` | `from`, `to`, `through`, `side`, `whenFlag`, `chemistry`, `aboveVolts` | `{device}`, `{required}` |
+| `required-in-path` | `from`, `to`, `through`, `side`, `whenFlag`, `chemistry`, `aboveVolts`. `signalAnswers`: a device of that kind wired by signal cable counts as there, and answers not verified on whether it controls anything. `exceptVehicleBattery`: leaves out the vehicle's own battery. `countChargers`: what charges a battery counts as well as what it feeds. | `{device}`, `{required}` |
 | `required-earth` | `behaviours` | `{device}` |
 | `device-flag` | `behaviour`, `fact`, `chemistry` | `{device}` |
 | `alternator-direct` | `chemistry` | `{device}` |
@@ -150,6 +152,8 @@ Your own value goes in your own pack: you can buy a standard, read it and write 
 
 3. `yadori pack validate <folder>`.
 
+**Main switch:** `elec-std-main` is a `warning`, and says the clause wasn't read. Its source is a publisher's summary of DIN VDE 0100-721, whose reach for a 12 V DC battery is unknown, and Wiring Unlimited 4.7 says an isolator may not be needed. It stands until someone reads the clause.
+
 A rule is `error` only when its source says must, in words such as must, shall, mandatory or do not. A maker's imperative with a hard number counts as must, such as "Connect a maximum of four 12.8V batteries". A source's advice, such as "should", stays `warning`, and so does a printed maximum on its own, unless the maker says must or states that going over it means damage or danger. A second-hand or unread source can't make an `error`. Physics, such as a dead short, is the exception. Never write that something is safe. Keep rule IDs stable, since dismissals and the accuracy suite refer to them.
 
 A new check type needs a new core version: implement `CheckType` in the owning module, list it in `CHECK_TYPES`, and add it here.
@@ -164,9 +168,9 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 
 | Behaviour | Facts |
 | --- | --- |
-| `battery` | `nominalVoltage` V, `capacity` Ah, `chemistry` (`lfp`, `agm`, `gel`, `lead-acid`), `chargeVoltage` V, `lowVoltage` V, `maxDischargeCurrent` A, `maxChargeCurrent` A, `shortCircuitCurrent` A (only a published value, never a BMS limit or a pack's "up to" resistance), `internalResistance` mohm, `isResistanceMeasured` flag (a person measured that resistance, the only way it gives a short-circuit current), `maxSeries` count, `forbidsMidpointTap`, `requiresExternalBms`, `lowTemperatureChargeProtection` flags |
+| `battery` | `nominalVoltage` V, `capacity` Ah, `chemistry` (`lfp`, `agm`, `gel`, `lead-acid`), `chargeVoltage` V, `lowVoltage` V, `maxDischargeCurrent` A, `maxChargeCurrent` A, `shortCircuitCurrent` A (only a published value, never a BMS limit or a pack's "up to" resistance), `internalResistance` mohm, `isResistanceMeasured` flag (a person measured that resistance, the only way it gives a short-circuit current), `maxSeries` count, `forbidsMidpointTap`, `requiresExternalBms`, `lowTemperatureChargeProtection` flags, `coldCranking` text or `isVehicleBattery` flag: this is the vehicle's own battery, which rules on the living installation leave out, as does a run stated `isVehicleSide` on it |
 | `load` | `nominalVoltage`, `minVoltage`, `maxVoltage`, `cutOutVoltage`, `cutInVoltage` V, `ratedCurrent` A or `ratedPower` W, `efficiency` %, `isSafetyCritical`, `hasEmcApproval` flags |
-| `fuse`, `breaker` | `rating` A, `family` (see the fuse families table), `maxVoltage` V, `interruptRating` A, `i2t` A2s, `resistance` mohm, `k2` number, `isShortCircuitOnly`, `servesAsSwitch` flags |
+| `fuse`, `breaker` | `rating` A, `family` (see the fuse families table), `maxVoltage` V, `interruptRating` A, `i2t` A2s, `resistance` mohm, `k2` number, `m5` number (the multiple of its rating that opens it within 5 s), `isShortCircuitOnly`, `servesAsSwitch` flags. A breaker with `servesAsSwitch` answers for a main switch, and one that doesn't say answers not verified. |
 | `switch`, `shunt`, `rcd`, `bms` | `rating` A, `resistance` mohm. On a `bms`, `limitsAlternatorCurrent` flag: its maker says it limits what an alternator delivers. |
 | `busbar`, `chassis`, `balancer`, `monitor` | None read |
 | `converter` | `inputNominalVoltage`, `inputVoltageMin`, `inputVoltageMax`, `outputVoltage`, `outputNominalVoltage` V, `maxPower` W, `efficiency` %, `maxInputCurrent` A, `outputCurrent` A, `hasInternalFuse` flag |
@@ -184,12 +188,12 @@ On a run's `conditions`: `ambient` degC, `installation` (`free-air`, `on-surface
 
 ### Water
 
-On a port: `flowDirection` (`in`, `out`), `family` (`barb`, `push-fit`, `socket`, `thread`), `sizeBasis` (`inner-diameter`, `outer-diameter`), `size`, `bore` mm, `system` text, `medium` (`potable-cold`, `potable-hot`, `grey`, `black`), `heightAboveReference` mm, `purpose` (`inlet`, `drain`, `vent`, `capped`), `ratings` as `[{ pressureBar, temperatureC }]`, `maxPressure` bar.
+On a port: `flowDirection` (`in`, `out`), `family` (`barb`, `push-fit`, `socket`, `thread`), `sizeBasis` (`inner-diameter`, `outer-diameter`), `size`, `bore` mm, `system` text, `nominalSize` (inside one `system`, what mates), `medium` (`potable-cold`, `potable-hot`, `grey`, `black`), `heightAboveReference` mm, `purpose` (`inlet`, `drain`, `vent`, `capped`), `ratings` as `[{ pressureBar, temperatureC }]`, `maxPressure` bar.
 
 | Behaviour | Facts |
 | --- | --- |
 | `pump` | `pumpType` (`pressure`, `submersible`), `shutOffPressure`, `shutOffTolerance`, `restartPressure`, `inletMaxPressure`, `maxPressure` bar, `maxLiquidTemperature` degC, `minPipeBore` mm, `primeHeight`, `minFlexibleHose` m, `maxFlow` L/min, `hasBuiltInCheckValve`, `requiresStrainer`, `isShutOffUnresolved` flags |
-| `tank` | `capacity` L, `contents` (`fresh`, `grey`, `black`), `fullLevelHeight` mm, `hasVent` flag |
+| `tank` | `capacity` L, `contents` (`fresh`, `grey`, `black`), `fullLevelHeight` mm, `hasVent` flag. A vent stops pressure and backflow, and one nobody states leaves what's past it unknown. |
 | `boiler` | `capacity` L, `maxPressure` bar (what may feed it), `reliefPressure` bar (what heating can raise the lines closed in with it to), `maxTemperature` degC, `ratings`, flags `requiresCheckValveWithSubmersible`, `forbidsCheckValveWithSubmersible`, `recommendsCheckValveWithPressurePump`, `requiresDrainValve`, `requiresSwitchedTaps`, `hasRelief` |
 | `valve` | `valveType` (`check`, `reducer`, `safety-drain`, `drain`, `shutoff`, `relief`, `backflow-preventer`, `pipe-interrupter`, `mixer`), `outletPressure` bar, `maxPressure` bar |
 | `outlet` | `hasSwitch` flag, `maxPressure` bar |
@@ -211,11 +215,33 @@ Limits stay on the part because they differ by device: one boiler requires a che
 
 ## How the network solves
 
-Ports join through joints, busbars and a device's same-polarity ports. Runs and pass-through devices have resistance. Batteries are a voltage with their internal resistance, or a small fixed one when it's unknown, and the readings say so. Constant-power loads iterate on the voltage, bounded at 200 rounds. Converters link networks by power and efficiency, and a charger feeding a battery is a current. Battery banks are recognised by collapsing series and parallel pairs, so 2S2P and 2P2S read alike. A layout that doesn't collapse answers `not-verified`.
+Ports join through joints, busbars and a device's same-polarity ports. Runs and pass-through devices have resistance. A network's voltage is what its batteries, panels and shore inlet set. A charger, a converter's output, an alternator or an inverter's DC side takes that voltage, so a wrong one is that device's own `device-voltage` finding, and they only set a voltage where nothing else does. A network that gets two voltages gets one `bank-voltage-mismatch` naming what's in it, and no voltage readings inside it. Batteries are a voltage with their internal resistance, or a small fixed one when it's unknown, and the readings say so. Constant-power loads iterate on the voltage, bounded at 200 rounds. Converters link networks by power and efficiency, and a charger feeding a battery is a current. Battery banks are recognised by collapsing series and parallel pairs, so 2S2P and 2P2S read alike. A layout that doesn't collapse answers `not-verified`.
+
+A cable size between the table's rows, as AWG sizes are, reads between them for current and scales from the row below for resistance, and says so in `assumptions`. A failure there has to hold on the row above to be an answer. The main cable of a parallel bank is the one that carries everything the bank feeds: a device's own cable counts only when nothing else is on the bank. A cable carrying nothing has no direction, so both its ends count.
 
 A cable's design current is what's solved on it. With nothing solved, the device at its end says what it will carry, for that side only. An inverter's mains input takes its inlet breaker's rating, and its mains output its continuous power over its AC voltage. An earth conductor carries nothing in normal use, gets no size suggestion and skips current, voltage drop and cable voltage. A charger's cable is protected by the fuse on its way to the battery, since that's what feeds a fault. A return over the chassis answers `not-verified` on voltage drop, as its resistance can't be known. A bond beside a copper return doesn't count.
 
 A run stated as `isVehicleSide` answers `not-verified` on current and on fuse coordination, naming the general table's figures, because the vehicle's own guide governs it. A run that only touches an alternator isn't stated, and those tests still count. A coordination failure that rests only on an assumed `k2` also answers `not-verified`.
+
+A value that reaches a check through the fuse family table, and not from the part, is an assumption that names its source, such as "typical for MEGA 32 V, from Littelfuse's MEGA sheet". That covers `k2`, `i2t`, the 5 s opening multiple, the interrupt rating, the voltage rating and whether a rating is for short circuits only. A failure resting on one alone answers `not-verified`. A sizing suggestion may use them, and says so in `guidance`. The margin isn't one of these: it's the method's own figure for the kind of fuse.
+
+The method reports a margin it can't meet. Where a device's maker stops the fuse below `margin × Ib`, as on the Orion-Tr's 60 A, `fuse-coordination` with `test: margin` still warns, as the worked example does with `margin_not_met`, and says the maker's figure stands.
+
+## What holds for every system
+
+`crates/core/tests/properties.rs` tests these over every system in both suites and on systems built from the catalog. A failure means a check rests on the wrong thing, not that a case changed. `YADORI_PROPERTY_FULL=1` removes every fact of every part in every system, which takes a minute or two.
+
+| Property | How it's tested |
+| --- | --- |
+| An assumption can't produce a found problem. What isn't known answers `not-verified`. | Removing any one fact never adds an error or a warning. The few exceptions are listed with why: a family's figure taking over is a fact too. |
+| A finding resting on an assumption names it. | A number that moves when a fact goes missing has to name more in `working.assumptions`. |
+| Nothing rests on how a project is written down. | Reversing a part's ports, renaming placements and turning a cable round change no answer. |
+| A check follows the real topology. | A closed part in a cable changes no answer about how things are joined. A neutral bond changes none about the DC side. A bridged fuse protects nothing, and a string is held to its own fuse. |
+| A part's sides are separate. | Per side across the catalog: a device's voltage, shore power at a charger's mains input, and no question about a side a part doesn't have. |
+| One fault says where it starts. | A crossed feed gets one finding on the connection, and the parts past it point to it with `consequenceOf`, at their own severity. |
+| A correct real system has no errors. | Known-good holdout systems, with the few true errors listed with why. |
+| Each rule answers. | On real parts each rule answers somewhere, or has its reason written down. A rule whose fact is missing answers `not-verified`, never nothing. |
+| One thing to answer reads once. | No rule says one not-verified sentence twice in a system. |
 
 ## Accuracy suite
 

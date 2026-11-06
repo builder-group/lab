@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-par-04",
+	"type": "bank-take-off",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.4, and Wiring Unlimited p.16: connect a parallel bank diagonally, with cables of equal length",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"lengthTolerancePercent": 5,
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "A bank's strings don't share evenly",
+		"explanation": "The strings of this {bank} bank have {shortest} m and {longest} m of cable to where the bank is taken off, so the shorter one carries more. Connect it diagonally, or with equal cables to busbars.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

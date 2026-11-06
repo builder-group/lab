@@ -96,6 +96,8 @@ pub struct FuseFamily {
     pub steps: Vec<f64>,
     pub margin: f64,
     pub ratings: BTreeMap<u64, FuseRatingData>,
+    /// Whose sheet the family's figures come from. A part that states only its family is judged by these, so it's said.
+    pub source: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -105,6 +107,11 @@ pub struct FuseRatingData {
 }
 
 impl FuseFamily {
+    /// Says a figure reached a check through this table and not from the part
+    pub fn typical(&self, what: &str) -> String {
+        return format!("{what} is typical for {}, from {}: the part states none of its own", self.name, self.source.as_deref().unwrap_or("this family's table"));
+    }
+
     /// The rating this family publishes at a voltage: the entry at the lowest published voltage at or above it
     pub fn interrupt_at(&self, voltage: f64) -> Option<f64> {
         return self.interrupt.iter().filter(|(rated, _)| *rated >= voltage).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, amps)| *amps);
@@ -255,12 +262,34 @@ impl SizingData {
         return self.ampacity.iter().map(|(area, _)| *area);
     }
 
+    /// The current a size carries. A size between two rows, as AWG sizes are, reads between them.
     pub fn base_current(&self, area: f64, installation: Installation) -> Option<f64> {
-        return self.ampacity.iter().find(|(size, _)| same(*size, area)).and_then(|(_, cells)| cells[installation.column()]);
+        if let Some((_, cells)) = self.ampacity.iter().find(|(size, _)| same(*size, area)) {
+            return cells[installation.column()];
+        }
+        let below = self.ampacity.iter().filter(|(size, _)| *size < area).max_by(|a, b| a.0.total_cmp(&b.0))?;
+        let above = self.ampacity.iter().filter(|(size, _)| *size > area).min_by(|a, b| a.0.total_cmp(&b.0))?;
+        let (low, high) = (below.1[installation.column()]?, above.1[installation.column()]?);
+        return Some(low + (high - low) * (area - below.0) / (above.0 - below.0));
     }
 
+    /// Resistance goes with copper area, so a size between two rows scales from the row below it
     pub fn resistance_20(&self, area: f64) -> Option<f64> {
-        return self.resistance.iter().find(|(size, _)| same(*size, area)).map(|(_, value)| *value);
+        if let Some((_, value)) = self.resistance.iter().find(|(size, _)| same(*size, area)) {
+            return Some(*value);
+        }
+        let row = self.resistance.iter().filter(|(size, _)| *size < area).max_by(|a, b| a.0.total_cmp(&b.0)).or_else(|| self.resistance.iter().min_by(|a, b| a.0.total_cmp(&b.0)))?;
+        return Some(row.1 * row.0 / area);
+    }
+
+    /// Says how a size between the table's rows is read. Null for a size that has a row.
+    pub fn between_rows(&self, area: f64) -> Option<(f64, f64)> {
+        if self.ampacity.iter().any(|(size, _)| same(*size, area)) {
+            return None;
+        }
+        let below = self.ampacity.iter().map(|(size, _)| *size).filter(|size| *size < area).fold(f64::NEG_INFINITY, f64::max);
+        let above = self.ampacity.iter().map(|(size, _)| *size).filter(|size| *size > area).fold(f64::INFINITY, f64::min);
+        return (below.is_finite() && above.is_finite()).then_some((below, above));
     }
 
     /// Between two rows the lower factor applies, so a count rounds up to the next row
@@ -321,6 +350,7 @@ fn parse_family(row: &[Option<FactValue>]) -> Option<FuseFamily> {
         steps: list(7).iter().filter_map(FactValue::as_number).collect(),
         margin: number(row, 8)?,
         ratings,
+        source: text(row, 10).map(str::to_string),
     });
 }
 
@@ -655,6 +685,12 @@ impl Conditions<'_> {
     pub fn voltage_drop(&self, area: f64, parallel: u32) -> Option<f64> {
         let theta = self.conductor_temperature(area, parallel)?;
         let r = self.resistance_at(area, theta)?;
+        return Some(self.ivd * (2.0 * self.length? * r / f64::from(parallel) + self.contacts) / 1000.0);
+    }
+
+    /// The drop with the conductor at the air's temperature, with no heating from the current
+    pub fn cold_voltage_drop(&self, area: f64, parallel: u32) -> Option<f64> {
+        let r = self.resistance_at(area, self.ambient)?;
         return Some(self.ivd * (2.0 * self.length? * r / f64::from(parallel) + self.contacts) / 1000.0);
     }
 
@@ -1124,6 +1160,11 @@ pub fn size_circuit(input: &CircuitInput, data: &SizingData) -> CircuitSizing {
         },
     };
     let mut guidance = Vec::new();
+    // A suggestion may use a family's figures, and says whose they are
+    if let Some((family, rating)) = fuse.filter(|(family, rating)| family.k2.is_some() || family.m5_at(*rating).is_some() || family.rating_data(*rating).i2t.is_some()) {
+        let _ = rating;
+        guidance.push(format!("The fuse figures here are typical for {}, from {}. A part stating its own replaces them.", family.name, family.source.as_deref().unwrap_or("this family's table")));
+    }
     if input.is_lithium && input.isc.is_none() {
         if let Some((family, _)) = fuse {
             if let Some(rating) = family.interrupt_at(max_voltage).filter(|_| family.id != "class-t" && family.id != "nh-gg") {

@@ -112,6 +112,11 @@
 					"value": 1500,
 					"unit": "A",
 					"source": "BS-7144"
+				},
+				"servesAsSwitch": {
+					"value": true,
+					"unit": null,
+					"source": "C187"
 				}
 			}
 		}
@@ -123,6 +128,12 @@
 		"BS-7144": {
 			"title": "187-Series Circuit Breaker Surface Mount 100A. bluesea.com returned 403; values come from the search tool's excerpt, Blue Sea Systems (second-hand)",
 			"link": "https://www.bluesea.com/products/7144/187-Series_Circuit_Breaker_-_Surface_Mount_100A",
+			"date": "2026-11-05",
+			"access": "public"
+		},
+		"C187": {
+			"title": "Series 187 thermal circuit breaker sheet, third-party copy, Cooper Bussmann: the 187 type as a manual reset breaker with on-off switching",
+			"link": "https://plaisance-pratique.com/IMG/pdf/BUS_Tns_Series_187_MRCB.pdf",
 			"date": "2026-11-05",
 			"access": "public"
 		}
