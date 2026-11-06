@@ -200,3 +200,34 @@ test.describe('conditions on a connection', () => {
 		expect(await page.evaluate(() => window.__yadori.document().conditions?.['ambient']?.value)).toBe(30);
 	});
 });
+
+test.describe('tiny parts at true size', () => {
+	test('should take a press near a tiny part, name it on hover, and mark it when selected', async ({ page }) => {
+		await openManyFindings(page);
+		await atZoom(page, 0.5);
+		const canvas = await page.getByTestId('canvas').boundingBox();
+		const spot = await page.evaluate(() => {
+			const item = window.__yadoriCanvas.$scene.value?.placementById.get('fuse-0');
+			const camera = window.__yadoriCanvas.$camera.value;
+			return { x: camera.x + ((item?.placement.x ?? 0) + (item?.shape.width ?? 0) / 2) * camera.zoom, y: camera.y + ((item?.placement.y ?? 0) + (item?.shape.height ?? 0) / 2) * camera.zoom, width: (item?.shape.width ?? 0) * camera.zoom };
+		});
+		// Its drawing is under 10 pixels wide here, and a press just off it still takes it
+		expect(spot.width).toBeLessThan(10);
+		await page.mouse.move((canvas?.x ?? 0) + spot.x + 7, (canvas?.y ?? 0) + spot.y - 6);
+		await expect(page.getByTestId('hover-tip')).toContainText('ATO blade fuse');
+		await page.mouse.down();
+		await page.mouse.up();
+		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value)).toEqual([{ kind: 'placement', id: 'fuse-0' }]);
+	});
+
+	test('should keep their real size, with a ring and a name when there is room', async ({ page }) => {
+		await openManyFindings(page);
+		await atZoom(page, 0.5);
+		await expect(page.getByTestId('tiny-locators').locator('circle').first()).toBeAttached();
+		await expect(page.getByTestId('tiny-part-name').filter({ hasText: 'ATO blade fuse' }).first()).toBeVisible();
+		// A name doesn't repeat right beside itself
+		expect(await page.getByTestId('tiny-part-name').filter({ hasText: 'ATO blade fuse' }).count()).toBeLessThan(6);
+		const width = await page.evaluate(() => document.querySelector('[data-placement="fuse-0"]')?.getBoundingClientRect().width ?? 0);
+		expect(Math.abs(width - 19.05 * 0.5)).toBeLessThan(3);
+	});
+});

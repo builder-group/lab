@@ -7,7 +7,7 @@ import { partShape, placementPoint } from './geometry';
 import { frameHandles } from './gestures';
 import { materialPortKinds, portLook } from './looks';
 import { routePath } from './routes';
-import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, portKey, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
+import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, PORT_MIN_PART_PIXELS, portKey, pressBox, TINY_PART_PIXELS, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
 
 const CORNER = 8;
 
@@ -28,6 +28,7 @@ export const Overlay: React.FC = () => {
 			}}
 		>
 			<FrameTarget />
+			<TinyLocators />
 			<HoverOutline />
 			<SelectionMarks />
 			<SpliceMark />
@@ -90,6 +91,43 @@ const FrameTarget: React.FC = () => {
 	);
 };
 
+/**
+ * A part far smaller than its surroundings stays findable: its drawing keeps its real size, with a hairline ring of one size
+ * on screen around it. So far out that every part is tiny, the rings would only be noise.
+ */
+const TinyLocators: React.FC = () => {
+	const cx = useCanvasCx();
+	const zoom = useFeatureState(cx.$zoom);
+	const scene = useFeatureState(cx.$scene);
+	const gesture = useFeatureState(cx.$gesture);
+	if (scene == null || zoom < 0.12 || gesture === 'connect') {
+		return null;
+	}
+
+	return (
+		<g data-testid="tiny-locators" pointerEvents="none">
+			{scene.placements.flatMap((item) => {
+				const box = boxOfPlacement(scene, item);
+				if (!item.shape.isTrueScale || Math.max(box.width, box.height) * zoom >= TINY_PART_PIXELS) {
+					return [];
+				}
+				return [
+					<circle
+						cx={(box.x + box.width / 2) * zoom}
+						cy={(box.y + box.height / 2) * zoom}
+						fill="none"
+						key={item.id}
+						r={TINY_PART_PIXELS / 2 + 2}
+						stroke="var(--color-ink-3)"
+						strokeOpacity={0.55}
+						strokeWidth={0.75}
+					/>
+				];
+			})}
+		</g>
+	);
+};
+
 const HoverOutline: React.FC = () => {
 	const cx = useCanvasCx();
 	const hover = useFeatureState(cx.$hover);
@@ -112,7 +150,7 @@ const HoverOutline: React.FC = () => {
 		if (box == null || cx.isSelected(ref)) {
 			return null;
 		}
-		const screen = scaled(box, zoom);
+		const screen = scaled(hover.kind === 'placement' ? pressBox(box, zoom) : box, zoom);
 		return <rect fill="none" height={screen.height} stroke="var(--color-selection)" strokeOpacity={0.75} strokeWidth={1} width={screen.width} x={screen.x} y={screen.y} />;
 	}
 	return null;
@@ -134,7 +172,8 @@ const SelectionMarks: React.FC = () => {
 	const translate = offset != null ? `translate(${offset.dx * zoom} ${offset.dy * zoom})` : undefined;
 	const items = selection.flatMap((ref) => {
 		const box = ref.kind === 'frame' && frameResize?.id === ref.id ? frameResize.box : boxOfItem(scene, ref);
-		return box != null ? [{ ref, box: scaled(box, zoom) }] : [];
+		// However small a part is on screen, what marks it as selected can be seen
+		return box != null ? [{ ref, box: scaled(ref.kind === 'placement' ? pressBox(box, zoom) : box, zoom) }] : [];
 	});
 	const isMany = items.length > 1;
 	const single = selection.length === 1 ? selection[0] : null;
@@ -400,7 +439,8 @@ const Ports: React.FC = () => {
 	if (!showsAll && (hoveredId == null || gesture != null)) {
 		return null;
 	}
-	const items = showsAll ? scene.placements : scene.placements.filter((item) => item.id === hoveredId);
+	// A press on a part this small takes the part, so its ports aren't offered
+	const items = showsAll ? scene.placements : scene.placements.filter((item) => item.id === hoveredId && Math.min(item.shape.width, item.shape.height) * (item.shape.isTrueScale ? zoom : 1) >= PORT_MIN_PART_PIXELS);
 	const view = cx.visibleWorldBox();
 	const margin = 40 / zoom;
 	const padded = { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 };

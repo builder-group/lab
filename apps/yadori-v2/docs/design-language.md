@@ -234,6 +234,7 @@ Yadori's own keys:
 - A dropped part inside a frame belongs to it. Frames nest and groups nest, as in Figma.
 - Parts snap to alignment guides, to equal spacing with the space marked, and otherwise to a 10 mm grid. Ports also line up with the far ends of their wires. Cmd held while dragging frees it to 1 mm, and Shift keeps it to one axis. Modifiers act at once, also in the middle of a drag.
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
+- Real size is the design, so a tiny part stays tiny, and stays easy to find and press. Under 16 px on screen it takes a press as if it were 16 px, ahead of the wires that end on it, and gets a hairline ring of one size around its drawing, down to 12% zoom. Selection and hover mark that same box. Its name shows above it when there's room, as on a map: not over a part or another name, and not repeating within 260 px, from 30% zoom. The tip names it on hover.
 - A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
 
 ### Connections

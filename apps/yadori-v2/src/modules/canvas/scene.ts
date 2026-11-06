@@ -253,8 +253,10 @@ export type THit =
 
 export const PORT_HIT_PIXELS = 9;
 /** Below this many pixels a part is too small to aim at its ports, so pressing it moves it */
-const PORT_MIN_PART_PIXELS = 26;
+export const PORT_MIN_PART_PIXELS = 26;
 const RUN_HIT_PIXELS = 5;
+/** A part smaller than this on screen is still this easy to press, with its real size unchanged */
+export const TINY_PART_PIXELS = 16;
 
 /** The nearest port within reach. `all` also reaches ports on tiny parts, while drawing a connection. */
 export function hitPort(scene: TScene, world: TPoint, options: { reach?: number; all?: boolean; accept?: (ref: TCore.PortRef) => boolean } = {}): TCore.PortRef | null {
@@ -308,11 +310,44 @@ export function hitPlacement(scene: TScene, world: TPoint): string | null {
 	return null;
 }
 
+/** The smallest box a part takes for the pointer and for its outline, in millimetres. Its drawing stays its real size. */
+export function pressBox(box: TBox, zoom: number): TBox {
+	const least = TINY_PART_PIXELS / zoom;
+	const width = Math.max(box.width, least);
+	const height = Math.max(box.height, least);
+	return { x: box.x + box.width / 2 - width / 2, y: box.y + box.height / 2 - height / 2, width, height };
+}
+
+/** The tiny part nearest the pointer, within its press box. A part this small is hard to hit, and wires end right on it. */
+export function hitTinyPlacement(scene: TScene, world: TPoint): string | null {
+	const least = TINY_PART_PIXELS / scene.zoom;
+	let best: string | null = null;
+	let bestDistance = Infinity;
+	for (const item of scene.placements) {
+		const box = boxOfPlacement(scene, item);
+		if (box.width >= least && box.height >= least) {
+			continue;
+		}
+		if (boxContains(pressBox(box, scene.zoom), world)) {
+			const distance = Math.hypot(box.x + box.width / 2 - world.x, box.y + box.height / 2 - world.y);
+			if (distance < bestDistance) {
+				best = item.id;
+				bestDistance = distance;
+			}
+		}
+	}
+	return best;
+}
+
 /** Ports first, then what's drawn on top: connections, parts and notes, then frames with the innermost first */
 export function hitTest(scene: TScene, world: TPoint): THit | null {
 	const port = hitPort(scene, world);
 	if (port != null) {
 		return { kind: 'port', ...port };
+	}
+	const tiny = hitTinyPlacement(scene, world);
+	if (tiny != null) {
+		return { kind: 'placement', id: tiny };
 	}
 	for (const { id, joint } of scene.joints) {
 		const anchor = anchorOf(scene, joint.a);
