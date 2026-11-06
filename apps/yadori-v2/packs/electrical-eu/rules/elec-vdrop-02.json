@@ -13,7 +13,9 @@
 	"table": null,
 	"params": {
 		"level": "advisory",
-		"guideId": "voltage-drop"
+		"guideId": "voltage-drop",
+		"family": "voltage-drop",
+		"rank": 1
 	},
 	"wording": {
 		"title": "The voltage drop is above the 2.5 % advice",

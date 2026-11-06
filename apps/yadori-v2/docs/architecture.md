@@ -20,7 +20,7 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 
 - `parts`: everything in this project, keyed by ID. Each holds a pinned copy of its definition, so a project opens without its pack, plus `origin` (pack and version), `extraQuantity`, and purchase facts: status `needed | ordered | bought`, and price paid. A part with no placement, such as insulation, appears only in the parts list.
 - `canvases`: the project's editors, each `{ id, name, kind }`. The first kind is `connections`, for anything wired or piped. The parts list belongs to the project and spans all canvases, so a later kind, such as an extrusion editor, adds a canvas and not a new parts list.
-- `placements`: a part on a canvas, in millimetres. `canvasId`, `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`. `x` and `y` are canvas coordinates, also inside a frame. A part's quantity counts its placements across all canvases.
+- `placements`: a part on a canvas, in millimetres. `canvasId`, `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`, and `order`, back to front. `x` and `y` are canvas coordinates, also inside a frame. A part's quantity counts its placements across all canvases.
 - `frames`: named rectangles on a canvas that contain placements. `canvasId`, `name`, `x`, `y`, `width`, `height`, `groupId`, and `parentId` for the frame it sits in. `isRealSize` says drawn distances inside it mean real distances.
 - `groups`: named sets of placements and frames, with `parentId` for the group it sits in. Membership is the `groupId` on each member.
 - `runs`: one physical cable or hose on a canvas. `canvasId`, `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
@@ -28,6 +28,7 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 - `notes`: text on a canvas, with its `canvasId`.
 - `scenario`: simulation inputs: `on` for loads, chargers and available sources, and `open` for opened switches and breakers.
 - `dismissed`: finding instance keys the person dismissed. A dismissed finding stays visible as dismissed.
+- `conditions`: installation conditions stated for the whole project, as facts. The checks read them as if stated on every run, and a run's own win.
 
 Everything but `canvases` is keyed by ID in a sorted map, so saved files diff cleanly. Coordinates are millimetres everywhere. One canvas unit is one millimetre. A run's or joint's ports must be on its canvas, so a connection doesn't cross canvases.
 
@@ -105,7 +106,7 @@ SVG in the DOM, with one transformed world group in millimetres. **Why SVG:** th
 - **A heavy view moves as one composited layer.** Above 240 things to redraw, panning and zooming move the layer, which extends past the viewport, and it is redrawn when the camera rests or runs past what it covers. Fewer than that, it redraws every frame and stays crisp.
 - **A drag updates only what moved** directly in the DOM, and commits as one Undo step at the end.
 
-Connections are drawn directly from port to port, or with a roll from the tray. The undecided roll covers choosing material later. Routes are square with draggable bends, and only the segment at a moved port stretches. Everything is in `src/modules/canvas`, and `src/modules/shell` owns the window and the part drag contract.
+Connections are drawn directly from port to port, or with a roll from the tray. The undecided roll covers choosing material later. Routes are square with draggable bends, and only the segment at a moved port stretches. A new route goes around the parts when its plain shape would cross one, searching the lines along the edges of what's near its ends (`route-around.ts`). It only runs when a route is made or Reroute is asked for, so a route never shifts by itself and a person's bends stay. Everything is in `src/modules/canvas`, and `src/modules/shell` owns the window and the part drag contract.
 
 ## Agents
 

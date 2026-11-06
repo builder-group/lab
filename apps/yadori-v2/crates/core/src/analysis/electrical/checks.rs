@@ -8,7 +8,7 @@ use super::solver::Element;
 use super::{state_of, State};
 use crate::analysis::modules::{check_params, CheckType, ModuleResults};
 use crate::analysis::structure::render;
-use crate::analysis::{AnalysisContext, CommandValue, Finding, Fix, FixCommand, Severity, Working, WorkingValue};
+use crate::analysis::{AnalysisContext, CommandValue, Finding, Fix, FixCommand, Missing, Severity, Working, WorkingValue};
 use crate::fact::{known, text_of, FactValue};
 use crate::ids::{PlacementId, RunId};
 use crate::pack::Rule;
@@ -49,7 +49,16 @@ struct Output<'a> {
 }
 
 impl Output<'_> {
-    fn push(&mut self, finding: Finding) {
+    fn push(&mut self, mut finding: Finding) {
+        // Only what it assumed stands between this and an answer, so stating that is what answers it
+        if finding.severity == Severity::NotVerified && finding.working.assumptions.iter().any(|assumption| ["Installation unknown", "Temperature unknown", "Bundling unknown"].iter().any(|start| assumption.starts_with(start))) {
+            finding.missing.push(Missing {
+                reason: "the conditions it runs in aren't stated".to_string(),
+                ask: Some("condition:installation".to_string()),
+                run_ids: finding.run_ids.clone(),
+                placement_ids: finding.placement_ids.clone(),
+            });
+        }
         self.findings.push(finding);
     }
 
@@ -83,8 +92,24 @@ impl Output<'_> {
         let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working);
         finding.run_ids = runs.into_iter().collect();
         finding.placement_ids = placements.into_iter().collect();
+        finding.missing = missing
+            .into_iter()
+            .map(|(reason, (run_ids, placement_ids))| Missing { ask: ask_of(&reason).map(str::to_string), reason, run_ids: run_ids.into_iter().collect(), placement_ids: placement_ids.into_iter().collect() })
+            .collect();
         findings.push(finding);
     }
+}
+
+/// What a person can state to answer a reason a check couldn't run. Other reasons are facts about a part.
+fn ask_of(reason: &str) -> Option<&'static str> {
+    return match reason {
+        "how the cable is laid isn't known" => Some("condition:installation"),
+        "the ambient temperature or the cable's limit isn't known" => Some("condition:ambient"),
+        "the distance from the battery to the fuse isn't entered" => Some("condition:fuseDistance"),
+        "a length isn't confirmed" => Some("length"),
+        "a connection has no cable chosen yet" => Some("material"),
+        _ => None,
+    };
 }
 
 fn number(value: f64) -> String {
@@ -172,8 +197,8 @@ fn k2_of(data: &SizingData, device: &Device) -> (f64, bool) {
 }
 
 /// Replaces a thin cable with the suggested size, when a part with that size exists
-fn material_fix(cx: &AnalysisContext, circuit: &Circuit, state: &State, area: f64) -> Option<Fix> {
-    let current = state.model.wires[circuit.wires[0]].material;
+pub fn material_fix(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area: f64) -> Option<Fix> {
+    let current = model.wires[circuit.wires[0]].material;
     let kind = current.and_then(|definition| definition.material.as_ref()).map_or("cable", |material| material.kind.as_str());
     let cable_type = current.and_then(|definition| definition.material.as_ref()).and_then(|material| text_of(&material.facts, "cableType"));
     let matches = |definition: &crate::part::PartDefinition| -> bool {
@@ -912,7 +937,7 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
         } else {
             render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("current", one_decimal(ib)), ("capacity", one_decimal(capacity.iz)), ("area", number(area))])
         };
-        let fix = suggested.and_then(|size| material_fix(cx, circuit, state, size));
+        let fix = suggested.and_then(|size| material_fix(cx, circuit, &state.model, size));
         output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).with_fix(fix));
     }
 }
@@ -1132,7 +1157,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 } else {
                     render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", names.join(", ")), ("rating", number(rating)), ("capacity", one_decimal(capacity.iz)), ("needed", one_decimal(needed)), ("area", number(area))])
                 };
-                let fix = circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, state, size.0));
+                let fix = circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, &state.model, size.0));
                 output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).on_placement(placement).with_fix(fix));
             }
         }
@@ -1263,7 +1288,7 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
                 ..Working::default()
             };
             let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", device.name().to_string()), ("area", number(area)), ("needed", number(row.area))]);
-            let fix = material_fix(cx, circuit, state, row.area);
+            let fix = material_fix(cx, circuit, &state.model, row.area);
             output.push(Finding::of_rule(rule, circuit.run_id.as_str(), rule.severity, summary, working).on_run(&circuit.run_id).on_placement(device.placement_id).with_fix(fix));
         }
     }

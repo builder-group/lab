@@ -1,0 +1,163 @@
+import type { TCore } from '@/environment/core';
+import { humanise } from '@/modules/inspector/format';
+import { SEVERITY_ORDER, type TFindingView } from '@/modules/inspector/analysis-fields';
+
+/** Rules that describe one problem, from the packs: a family, and which of them says it best */
+export type TRuleFamilies = Map<string, { family: string; rank: number }>;
+
+export function ruleFamilies(packs: TCore.Pack[]): TRuleFamilies {
+	const families: TRuleFamilies = new Map();
+	for (const pack of packs) {
+		for (const rule of pack.rules) {
+			const { family, rank } = (rule.params ?? {}) as Record<string, TCore.FactValue | undefined>;
+			if (typeof family === 'string') {
+				families.set(rule.id, { family, rank: typeof rank === 'number' ? rank : 0 });
+			}
+		}
+	}
+	return families;
+}
+
+/** One finding in the list, with what other rules say about the same problem in the same place */
+export interface TCheckInstance {
+	finding: TFindingView;
+	also: TFindingView[];
+}
+
+/** One rule's findings, under one row with a count */
+export interface TCheckGroup {
+	key: string;
+	severity: TCore.Severity;
+	title: string;
+	instances: TCheckInstance[];
+}
+
+function placeOf(finding: TFindingView): string {
+	return `${finding.runIds.join(',')}|${finding.placementIds.join(',')}`;
+}
+
+function severityRank(severity: TCore.Severity): number {
+	return SEVERITY_ORDER.indexOf(severity);
+}
+
+/**
+ * Several rules can describe one problem, such as a voltage drop above its target, its limit and an advice line. In each
+ * place, the worst and then the highest ranked speaks, and the others stay reachable from it. Nothing is lost: every finding
+ * comes back, as an instance or under one.
+ */
+export function foldFamilies(findings: TFindingView[], families: TRuleFamilies): TCheckInstance[] {
+	const byProblem = new Map<string, TFindingView[]>();
+	const instances: TCheckInstance[] = [];
+	for (const finding of findings) {
+		const member = families.get(finding.ruleId);
+		if (member == null) {
+			instances.push({ finding, also: [] });
+			continue;
+		}
+		const key = `${member.family}|${placeOf(finding)}`;
+		byProblem.set(key, [...(byProblem.get(key) ?? []), finding]);
+	}
+	const rankOf = (finding: TFindingView): number => families.get(finding.ruleId)?.rank ?? 0;
+	for (const members of byProblem.values()) {
+		const [first, ...rest] = [...members].sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || rankOf(b) - rankOf(a));
+		if (first != null) {
+			instances.push({ finding: first, also: rest });
+		}
+	}
+	return instances;
+}
+
+/** One row per rule, most places first within a severity, and otherwise in the order the checks gave */
+export function groupInstances(instances: TCheckInstance[]): TCheckGroup[] {
+	const groups = new Map<string, TCheckGroup>();
+	for (const instance of instances) {
+		const { finding } = instance;
+		const key = `${finding.severity}|${finding.ruleId}|${finding.title}`;
+		const group = groups.get(key);
+		if (group != null) {
+			group.instances.push(instance);
+		} else {
+			groups.set(key, { key, severity: finding.severity, title: finding.title, instances: [instance] });
+		}
+	}
+	return [...groups.values()].sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || b.instances.length - a.instances.length);
+}
+
+/** What a check that couldn't run waits for. One answer can settle many checks, so they gather under it. */
+export interface TQuestion {
+	key: string;
+	/** `length`, `material`, `conditions` or a single `condition:<id>`, when a person can answer it here */
+	ask: string | null;
+	title: string;
+	findings: TFindingView[];
+	runIds: string[];
+	placementIds: string[];
+}
+
+/** The key one reason gathers under. Conditions said once for the project are one question, whichever a check names. */
+function questionKey(missing: TCore.Missing, projectWide: ReadonlySet<string>): string {
+	if (missing.ask != null) {
+		return missing.ask.startsWith('condition:') && projectWide.has(missing.ask.slice('condition:'.length)) ? 'conditions' : missing.ask;
+	}
+	return missing.reason;
+}
+
+/** "the battery's short-circuit current isn't published" to a sentence. A fact's own name comes out as words. */
+export function reasonSentence(reason: string): string {
+	const words = reason.replace(/`([^`]+)`/g, (_, name: string) => humanise(name));
+	return `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
+}
+
+/** Without the words a section's heading already says */
+export function questionCheckTitle(title: string): string {
+	const words = title.replace(/^Not checked: /, '');
+	return `${words.slice(0, 1).toUpperCase()}${words.slice(1)}`;
+}
+
+/**
+ * Says what stops the checks once. A check waiting on several things goes under the one that most checks wait on, as that's
+ * the most useful one to answer, and the questions come most useful first.
+ */
+export function gatherQuestions(findings: TFindingView[], projectWide: ReadonlySet<string> = new Set()): TQuestion[] {
+	const waiting = new Map<string, number>();
+	for (const finding of findings) {
+		for (const key of new Set(finding.missing.map((missing) => questionKey(missing, projectWide)))) {
+			waiting.set(key, (waiting.get(key) ?? 0) + 1);
+		}
+	}
+
+	const questions = new Map<string, TQuestion & { runs: Set<string>; placements: Set<string> }>();
+	for (const finding of findings) {
+		const best = [...finding.missing].sort((a, b) => {
+			const byCount = (waiting.get(questionKey(b, projectWide)) ?? 0) - (waiting.get(questionKey(a, projectWide)) ?? 0);
+			return byCount !== 0 ? byCount : Number(b.ask != null) - Number(a.ask != null);
+		})[0];
+		const key = best != null ? questionKey(best, projectWide) : finding.ruleId;
+		let question = questions.get(key);
+		if (question == null) {
+			const ask = best?.ask != null ? key : null;
+			question = {
+				key,
+				ask,
+				title: ask === 'conditions' ? 'The installation conditions aren\'t stated' : best != null ? reasonSentence(best.reason) : questionCheckTitle(finding.title),
+				findings: [],
+				runIds: [],
+				placementIds: [],
+				runs: new Set(),
+				placements: new Set()
+			};
+			questions.set(key, question);
+		}
+		question.findings.push(finding);
+		const covered = finding.missing.filter((missing) => questionKey(missing, projectWide) === key);
+		for (const id of covered.length > 0 ? covered.flatMap((missing) => missing.runIds) : finding.runIds) {
+			question.runs.add(id);
+		}
+		for (const id of covered.length > 0 ? covered.flatMap((missing) => missing.placementIds) : finding.placementIds) {
+			question.placements.add(id);
+		}
+	}
+	return [...questions.values()]
+		.map(({ runs, placements, ...question }) => ({ ...question, runIds: [...runs], placementIds: [...placements] }))
+		.sort((a, b) => Number(b.ask === 'conditions') - Number(a.ask === 'conditions') || Number(b.ask != null) - Number(a.ask != null) || b.findings.length - a.findings.length);
+}

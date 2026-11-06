@@ -13,7 +13,9 @@
 	"table": null,
 	"params": {
 		"test": "overload",
-		"guideId": "fuse-coordination"
+		"guideId": "fuse-coordination",
+		"family": "fuse-protects-cable",
+		"rank": 2
 	},
 	"wording": {
 		"title": "The fuse may open too late for this cable",

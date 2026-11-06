@@ -20,6 +20,7 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 | Check | One rule applied to the project. A problem it finds is shown as a check on the canvas. | Issue, validation, error |
 | Not verified | The check could not run because something is unknown. Never a pass. | Unknown result, skipped |
 | Suggestion | A proposed wire size or fuse rating, with its working shown. | Recommendation, auto-size |
+| Condition | Something a person states about how a connection runs, such as how it's laid or how warm it gets. A pack's domain describes them. One can hold for the whole project. | Setting, environment |
 | Simulate | Turn loads on and off and see current and flow. | Run, test mode |
 | Guide | The in-app documentation: formulas, methods and links to sources, readable offline. Every formula has a stable ID that checks and suggestions link to. | Help desk, docs, wiki |
 | Budget | What the parts list costs: known total, bought so far, and whether the total is complete. | Costs |

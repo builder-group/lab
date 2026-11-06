@@ -281,6 +281,7 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: St
         run_ids,
         fix: None,
         is_dismissed: false,
+        missing: Vec::new(),
     };
 }
 

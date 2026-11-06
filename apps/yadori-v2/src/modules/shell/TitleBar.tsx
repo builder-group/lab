@@ -208,16 +208,16 @@ const ChecksButton: React.FC = () => {
 			<span>Checks</span>
 			{errors > 0 ? <Count value={errors}><span className="bg-error size-2 rounded-full" /></Count> : null}
 			{warnings > 0 ? <Count value={warnings}><span className="bg-warning size-2 rounded-[2px]" /></Count> : null}
-			{notVerified > 0 ? <Count value={notVerified}><span className="border-not-verified size-2 rounded-full border border-dashed" /></Count> : null}
+			{notVerified > 0 ? <Count isQuiet value={notVerified}><span className="border-not-verified size-2 rounded-full border border-dashed" /></Count> : null}
 		</TitleButton>
 	);
 };
 
-const Count: React.FC<{ value: number; children: React.ReactNode }> = (props) => {
-	const { value, children } = props;
+const Count: React.FC<{ value: number; isQuiet?: boolean; children: React.ReactNode }> = (props) => {
+	const { value, isQuiet = false, children } = props;
 
 	return (
-		<span className="text-micro text-ink-2 mono-tabular flex items-center gap-1">
+		<span className={cn('text-micro mono-tabular flex items-center gap-1', isQuiet ? 'text-ink-3' : 'text-ink-2')}>
 			{children}
 			{value}
 		</span>

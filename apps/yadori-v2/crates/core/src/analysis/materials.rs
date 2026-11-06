@@ -2,7 +2,7 @@
 //! material by first-fit decreasing, so three 6 m runs on 10 m rolls take three rolls.
 
 use super::modules::built_in_finding;
-use super::{Finding, Severity, WorkingValue};
+use super::{Finding, Missing, Severity, WorkingValue};
 use crate::ids::{PartId, RunId};
 use crate::part::{Material, Price, StockUnit};
 use crate::project::{LengthStatus, Money, Project, ProjectPart, PurchaseStatus, Run};
@@ -119,6 +119,7 @@ pub fn plan(project: &Project) -> (Materials, Vec<Finding>) {
                 "Its route isn't inside a real-size frame and no length was confirmed, so it isn't in the materials plan.".to_string(),
             );
             finding.run_ids.push(id.clone());
+            finding.missing.push(Missing { reason: "a length isn't confirmed".to_string(), ask: Some("length".to_string()), run_ids: vec![id.clone()], placement_ids: Vec::new() });
             findings.push(finding);
         }
         match &run.material_id {

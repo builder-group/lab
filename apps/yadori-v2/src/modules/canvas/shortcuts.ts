@@ -55,7 +55,9 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 			{ keys: 'S', action: 'Simulate' },
 			{ keys: 'Tab', action: 'Next part' },
 			{ keys: '⌘1 ⌘2', action: 'Parts list, first canvas' },
-			{ keys: '⌘K', action: 'Search the Catalog' },
+			{ keys: '⌘K', action: 'Find a part or an action' },
+			{ keys: '⌘]  ⌘[', action: 'Bring forward, send back' },
+			{ keys: '⌥⌘]  ⌥⌘[', action: 'To the front, to the back' },
 			{ keys: '?', action: 'These shortcuts' }
 		]
 	}
@@ -104,8 +106,6 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			}
 		} else if (isMeta && key === '\\') {
 			shell.togglePanels();
-		} else if (isMeta && lower === 'k') {
-			shell.requestCatalogSearch();
 		} else if (isMeta && lower === 'z') {
 			if (isShift) {
 				cx.redo();
@@ -151,6 +151,9 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			cx.zoomToFit();
 		} else if (isShift && code === 'Digit2') {
 			cx.zoomToSelection();
+		} else if (isMeta && (code === 'BracketRight' || code === 'BracketLeft')) {
+			const isForward = code === 'BracketRight';
+			cx.reorderSelection(isAlt ? (isForward ? 'front' : 'back') : isForward ? 'forward' : 'backward');
 		} else if (isShift && lower === 'r') {
 			cx.rotateSelection(isMeta ? 3 : 1);
 		} else if (isMeta) {

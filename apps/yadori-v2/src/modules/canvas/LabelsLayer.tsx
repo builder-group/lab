@@ -4,12 +4,13 @@ import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
-import { boxesTouch } from './camera';
+import { boxesTouch, type TBox, type TPoint } from './camera';
 import { useCanvasCx } from './CanvasProvider';
+import { shapeScale } from './geometry';
 import { formatMetres } from './rolls';
 import { nearestOnRoute, routeLength } from './routes';
 import { pinMarks, pinThings, pointAlong, type TPinMark, type TPinThing } from './pins';
-import { portOf, type THit, type TScenePlacement, type TSceneRun } from './scene';
+import { boxOfPlacement, portOf, TINY_PART_PIXELS, type THit, type TScenePlacement, type TSceneRun } from './scene';
 import type { TLabelEntry } from './scene-dom';
 
 /**
@@ -41,27 +42,29 @@ export const LabelsLayer: React.FC = () => {
 				<NoteLabel id={id} key={id} note={note} />
 			))}
 			<NewNote />
+			<TinyPartNames />
 			{!isSimulating ? <Pins /> : null}
 			{!isSimulating ? <RunTags /> : null}
+			{!isSimulating ? <SuggestionChip /> : null}
 			<HoverTip />
 		</div>
 	);
 };
 
-function useLabel(key: string, x: number, y: number, worldWidth: number | null, minPixels: number): (element: HTMLElement | null) => void {
+function useLabel(key: string, x: number, y: number, worldWidth: number | null, minPixels: number, isShrinking = false): (element: HTMLElement | null) => void {
 	const cx = useCanvasCx();
 	const entryRef = React.useRef<TLabelEntry | null>(null);
 	const elementRef = React.useRef<HTMLElement | null>(null);
 
 	React.useLayoutEffect(() => {
 		if (elementRef.current != null) {
-			entryRef.current = { element: elementRef.current, x, y, worldWidth, minPixels };
+			entryRef.current = { element: elementRef.current, x, y, worldWidth, minPixels, isShrinking };
 			cx.dom.registerLabel(key, entryRef.current);
 		}
 		return () => {
 			cx.dom.registerLabel(key, null);
 		};
-	}, [cx, key, x, y, worldWidth, minPixels]);
+	}, [cx, key, x, y, worldWidth, minPixels, isShrinking]);
 
 	return React.useCallback((element: HTMLElement | null) => {
 		elementRef.current = element;
@@ -129,12 +132,13 @@ const NoteLabel = React.memo<{ id: string; note: TCore.Note }>((props) => {
 	const { id, note } = props;
 	const cx = useCanvasCx();
 	const editing = useFeatureState(cx.$editing);
-	const ref = useLabel(`note:${id}`, note.x, note.y, null, 0);
 	const isEditing = editing?.kind === 'note' && editing.id === id;
+	// A note is 13 px text at true size and shrinks with the canvas below it, so many notes never bury a zoomed-out project. Editing keeps it readable.
+	const ref = useLabel(`note:${id}`, note.x, note.y, null, 0, !isEditing);
 
 	return (
 		<div
-			className="text-ui text-ink absolute top-0 left-0 px-1.5 py-1"
+			className="text-ui text-ink absolute top-0 left-0 origin-top-left px-1.5 py-1"
 			ref={ref}
 		>
 			{isEditing ? <InlineEditor className="w-56" initial={note.text} isMultiline testId="note-input" /> : <div className="w-max max-w-80 whitespace-pre-wrap">{note.text}</div>}
@@ -199,6 +203,72 @@ const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; className
 	};
 
 	return isMultiline ? <textarea {...shared} rows={2} /> : <input {...shared} />;
+};
+
+// MARK: - Tiny parts
+
+const TINY_NAME_PIXELS = 15;
+const TINY_NAME_MIN_ZOOM = 0.3;
+/** The same name doesn't repeat closer than this on screen */
+const TINY_NAME_REPEAT_PIXELS = 260;
+
+/**
+ * A part too small for its name above it keeps its name when there's room, as a map does: not over a part, a name or the
+ * same name close by. On hover the tip says it anyway.
+ */
+const TinyPartNames: React.FC = () => {
+	const cx = useCanvasCx();
+	const scene = useFeatureState(cx.$scene);
+	const zoom = useFeatureState(cx.$zoom);
+	const gesture = useFeatureState(cx.$gesture);
+	const names = React.useMemo(() => {
+		if (scene == null || zoom < TINY_NAME_MIN_ZOOM) {
+			return [];
+		}
+		const parts = scene.placements.map((item) => boxOfPlacement(scene, item));
+		const taken: TBox[] = [];
+		const placed: { id: string; text: string; x: number; y: number }[] = [];
+		const seen = new Map<string, TPoint[]>();
+		for (const item of scene.placements) {
+			const box = boxOfPlacement(scene, item);
+			const text = item.placement.label ?? item.definition.name;
+			if (!item.shape.isTrueScale || box.width * zoom >= DETAIL_MIN_PIXELS) {
+				if (item.shape.isTrueScale) {
+					taken.push({ x: box.x, y: box.y - 17 / zoom, width: Math.max(box.width, 72 / zoom), height: 17 / zoom });
+				}
+				continue;
+			}
+			const width = (Math.min(text.length, 22) * 6.2 + 4) / zoom;
+			const height = TINY_NAME_PIXELS / zoom;
+			const name = { x: box.x + box.width / 2 - width / 2, y: box.y - height - 6 / zoom, width, height };
+			const center = { x: box.x + box.width / 2, y: box.y };
+			const isRepeat = (seen.get(text) ?? []).some((other) => Math.hypot(other.x - center.x, other.y - center.y) * zoom < TINY_NAME_REPEAT_PIXELS);
+			if (!isRepeat && !parts.some((part) => part !== box && boxesTouch(part, name)) && !taken.some((other) => boxesTouch(other, name))) {
+				taken.push(name);
+				seen.set(text, [...(seen.get(text) ?? []), center]);
+				placed.push({ id: item.id, text, x: center.x, y: box.y });
+			}
+		}
+		return placed;
+	}, [scene, zoom]);
+	if (gesture != null && gesture !== 'pan' && gesture !== 'marquee') {
+		return null;
+	}
+
+	return (
+		<>
+			{names.map((name) => (
+				<div
+					className="text-label text-ink-2 absolute top-0 left-0 max-w-36 truncate font-medium whitespace-nowrap"
+					data-testid="tiny-part-name"
+					key={name.id}
+					style={{ transform: `translate(${name.x * zoom}px, ${name.y * zoom - 8}px) translate(-50%, -100%)` }}
+				>
+					{name.text}
+				</div>
+			))}
+		</>
+	);
 };
 
 // MARK: - Pins
@@ -422,10 +492,21 @@ const RunTags: React.FC = () => {
 	const zoom = useFeatureState(cx.$zoom);
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
+	const findings = useFeatureState(cx.project.$analysis)?.findings;
 	if (scene == null || gesture != null) {
 		return null;
 	}
-	const selected = new Set(selection.filter((ref) => ref.kind === 'run').map((ref) => ref.id));
+	// Tags on many at once would bury the drawing, whatever selected them
+	const selectedRuns = selection.filter((ref) => ref.kind === 'run');
+	const selected = new Set(selectedRuns.length <= 3 ? selectedRuns.map((ref) => ref.id) : []);
+	// Selected, a pin says its words on the line, and the panel says what it is
+	for (const finding of findings ?? []) {
+		if (!finding.isDismissed && finding.severity !== 'info') {
+			for (const id of finding.runIds) {
+				selected.delete(id);
+			}
+		}
+	}
 	const isClose = zoom >= 1.5;
 	const view = cx.visibleWorldBox();
 	const runs = scene.runs.filter((run) => selected.has(run.id) || (isClose && boxesTouch(run.box, view)));
@@ -447,6 +528,43 @@ const RunTags: React.FC = () => {
 				);
 			})}
 		</>
+	);
+};
+
+/** Right after a connection is drawn, or when one is selected: what the app suggests for it, one press from accepted */
+const SuggestionChip: React.FC = () => {
+	const cx = useCanvasCx();
+	const selection = useFeatureState(cx.$selection);
+	const scene = useFeatureState(cx.$scene);
+	const zoom = useFeatureState(cx.$zoom);
+	const gesture = useFeatureState(cx.$gesture);
+	const analysis = useFeatureState(cx.project.$analysis);
+	const [only] = selection;
+	const run = only?.kind === 'run' && selection.length === 1 ? scene?.runById.get(only.id) : null;
+	if (run == null || run.run.materialId != null || gesture != null) {
+		return null;
+	}
+	const fix = analysis?.suggestions.find((one) => one.runId === run.id && one.fix?.commands.some((command) => command.name === 'run.setMaterial'))?.fix;
+	if (fix == null) {
+		return null;
+	}
+	const spot = pointAlong(run.route, routeLength(run.route) * 0.75);
+
+	return (
+		<button
+			className="bg-accent text-on-accent shadow-float text-label pointer-events-auto absolute top-0 left-0 h-[22px] rounded-full px-2.5 font-medium whitespace-nowrap"
+			data-testid="suggestion-chip"
+			onClick={() => {
+				cx.project.runAll(fix.commands);
+			}}
+			onPointerDown={(event) => {
+				event.stopPropagation();
+			}}
+			style={{ transform: `translate(${spot.x * zoom}px, ${spot.y * zoom}px) translate(-50%, -50%)` }}
+			type="button"
+		>
+			{fix.label}
+		</button>
 	);
 };
 
@@ -478,6 +596,13 @@ const HoverTip: React.FC = () => {
 			const material = run.run.materialId != null ? scene.project.parts[run.run.materialId]?.definition.name : null;
 			text = `${material ?? 'Undecided'}  ${runLengthText(run)}`;
 			point = nearestOnRoute(run.route, hover.point)?.point ?? hover.point;
+		}
+	} else if (hover.kind === 'placement') {
+		const item = scene.placementById.get(hover.id);
+		// A name that has no room of its own says itself on hover
+		if (item?.shape.isTrueScale === true && Math.max(item.shape.width, item.shape.height) * zoom < DETAIL_MIN_PIXELS) {
+			text = item.placement.label ?? item.definition.name;
+			point = { x: item.placement.x + item.shape.width / 2, y: item.placement.y - TINY_PART_PIXELS / 2 / zoom };
 		}
 	}
 	if (text == null || point == null) {

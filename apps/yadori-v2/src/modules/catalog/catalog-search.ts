@@ -44,12 +44,19 @@ function compareNames(a: string, b: string): number {
 	return a.localeCompare(b, undefined, { numeric: true });
 }
 
-/** The one thing to know at a glance: its size, or for what you draw with its first fact and roll length, or its unit */
+/** What you draw with is known by its size: an area, then a diameter, then whatever else it measures */
+export function materialSize(part: TCore.PartDefinition): string | null {
+	const facts = Object.values(part.material?.facts ?? {}).flatMap((fact) => (fact != null && typeof fact.value !== 'object' ? [fact] : []));
+	const measured = facts.filter((fact) => typeof fact.value === 'number');
+	const fact = measured.find((one) => one.unit === 'mm2') ?? measured.find((one) => one.unit === 'mm') ?? measured.find((one) => one.unit != null) ?? facts[0];
+	return fact != null ? formatFactValue(fact.value, fact.unit) : null;
+}
+
+/** The one thing to know at a glance: its size, or for what you draw with its size and roll length, or its unit */
 export function keySpec(part: TCore.PartDefinition): string | null {
 	if (part.material != null) {
-		const firstFact = Object.values(part.material.facts ?? {}).find((fact) => fact != null && typeof fact.value !== 'object');
 		const rolls = part.material.rollLengths ?? [];
-		const pieces = [firstFact != null ? formatFactValue(firstFact.value, firstFact.unit) : null, rolls.length > 0 ? `${rolls.join(' or ')} m roll` : part.unit !== 'piece' ? `by the ${formatUnit(part.unit)}` : null];
+		const pieces = [materialSize(part), rolls.length > 0 ? `${rolls.join(' or ')} m roll` : part.unit !== 'piece' ? `by the ${formatUnit(part.unit)}` : null];
 		const text = pieces.filter((piece) => piece != null).join(', ');
 		return text !== '' ? text : null;
 	}

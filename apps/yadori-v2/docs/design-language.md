@@ -140,7 +140,13 @@ A calm reference, never a support desk. The article opens beside the canvas at 4
 
 ### Checks
 
-The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
+The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed.
+
+What a check found gathers per rule, under one row with a count that opens to the places. Rules a pack marks as one family, such as a voltage drop above its target and above its limit, fold together in each place: the worst and highest ranked speaks and the others stay under it, each with its own source and Dismiss. Filtering to one severity shows that severity on its own.
+
+Not verified reads as "tell me more". The section says once that nothing was found and asks for what it needs, as one row per thing that stops the checks, however many checks wait on it, with the most useful first. A check waiting on two things goes under the one more checks wait on. Where a person can answer, the answer is there: chips for conditions that hold for the whole project, a confirm per length, a chip per connection for what differs, or the suggestion's button. The rows open to the places and to the checks waiting, and a row can dismiss all it holds.
+
+**Conditions.** A pack's domain describes what can be stated about its connections, with options and with what's assumed meanwhile. One marked project-wide is stated once for the project and read as if stated on every connection, unless that connection says otherwise. They appear in three places, one at a time per screen: a row in Not verified while checks wait on them, otherwise at the foot of the list; right under a connection's value while it rests on an assumption, with the assumed value dashed; and in full in the connection's panel. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
 
 Size labels never sit on every connection. They appear on hover, on selection, at high zoom and while simulating.
 
@@ -173,9 +179,9 @@ A part's look comes from what is known. It must be obvious at a glance that a da
 | Image, no size | A photo inside a dashed box with "size unknown" | Not real |
 | Neither | The name inside a dashed box with "size unknown" | Not real |
 
-A dashed box is 120 by 120 px, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
+A dashed box is 120 by 120 px at true size, 9 px radius, a 1.5 px dashed ink 3 line and a `--art-unknown-fill` ground. What marks it out:
 
-- It keeps one size at every zoom, while real parts shrink and grow around it.
+- Zoomed in past true size it keeps 120 px, while real parts grow around it. Zoomed out it takes 120 mm and shrinks with them, so a project with many of them still fits on screen.
 - It has no size badge and shows no measurement when selected.
 - Any length that touches it is not verified.
 - In the parts table it is a small dashed thumbnail.
@@ -204,12 +210,14 @@ These follow Figma and Paper, so nothing needs learning.
 | Cmd+Z, Cmd+Shift+Z | Undo, redo |
 | Arrows, Shift+arrows | Nudge 1 mm, 10 mm |
 | Shift+R, Shift+Cmd+R | Rotate a quarter turn clockwise, anticlockwise |
-| Cmd+] and Cmd+[ | Bring forward, send back |
+| Cmd+] and Cmd+[ | Bring forward, send back, one overlapping part at a time. With Option, to the front and back. Parts only: a frame or a note keeps its place. |
 | Enter, Shift+Enter | Into a group or frame, out of it |
 | Cmd+click | Select through a group |
 | Cmd+\ | Hide panels |
 | Backspace | Delete |
 | Esc | Put the roll down, cancel, deselect |
+
+A right click, or Ctrl+click, takes what's under the pointer and offers what can be done with it: on the canvas, on a part or connection, and on a row of the parts list.
 
 Yadori's own keys:
 
@@ -220,7 +228,7 @@ Yadori's own keys:
 | S | Simulate |
 | ? | Shortcuts and the Guide |
 | Cmd+1, Cmd+2 | Parts list, first canvas |
-| Cmd+K | Search the Catalog |
+| Cmd+K | Find a part or an action: anything the app can do, what's on this project, and what's in the Catalog, from one field |
 
 ### Selection, frames and zoom
 
@@ -228,13 +236,15 @@ Yadori's own keys:
 - A dropped part inside a frame belongs to it. Frames nest and groups nest, as in Figma.
 - Parts snap to alignment guides, to equal spacing with the space marked, and otherwise to a 10 mm grid. Ports also line up with the far ends of their wires. Cmd held while dragging frees it to 1 mm, and Shift keeps it to one axis. Modifiers act at once, also in the middle of a drag.
 - Labels and ports stay one size on screen at every zoom, over a world in millimetres. Fine details hide when a part is below 40 px wide.
+- Real size is the design, so a tiny part stays tiny, and stays easy to find and press. Under 16 px on screen it takes a press as if it were 16 px, ahead of the wires that end on it, and gets a hairline ring of one size around its drawing, down to 12% zoom. Selection and hover mark that same box. Its name shows above it when there's room, as on a map: not over a part or another name, and not repeating within 260 px, from 30% zoom. The tip names it on hover.
+- A note is the exception. It's 13 px text at true size and shrinks with the canvas below it, hiding below 15 %, so many notes never bury a zoomed-out project.
 - A small float at the bottom left of the canvas shows a scale bar in real millimetres beside the zoom level.
 
 ### Connections
 
 There are two ways to draw, and neither needs a size first.
 
-**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port. The connection starts undecided, and a suggestion chip appears as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
+**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port. The connection starts undecided and stays selected, and a suggestion chip appears on it as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
 
 **Roll it out.** Pick up a roll with a click or R. The roll rides just below the pointer, so the port stays in view, and ports light as above. Press on a port and drag. As you drag:
 
@@ -245,7 +255,7 @@ There are two ways to draw, and neither needs a size first.
 
 On reaching a port the line snaps within 12 px and settles with a small overshoot of 1.5 px over 220 ms. Roll-out stays active for the next connection until Esc.
 
-Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches.
+Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches. A new route goes around the parts when its plain shape would cross one, with few bends, and keeps 14 mm clear. It doesn't shift by itself afterwards, so the person's bends are always kept. Reroute asks for a fresh one.
 
 ### Dropping parts
 
@@ -273,7 +283,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Simulate
 
-A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches, and switches that can be opened. A network that has no readings says so plainly at the top, with why. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`.
+A mode in the title bar, with Stop in its place while running. Other tools still work. The right slot lists loads with switches, and switches that can be opened. A network that has no readings says so plainly at the top, with why. Pins hide. Values appear on connections in the pack's unit, such as `10 A` or `6.2 L/min`, only where something is moving, and on a connection under the pointer or selected even when nothing is. A value keeps off the drawings. A part's switch sits beside its top corner, or the next side that's clear of the values.
 
 ### Opening a project
 

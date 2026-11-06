@@ -37,6 +37,14 @@ export const RIGHT_PANEL_WIDTH: Record<TRightPanel['kind'], number> = {
  * Owns the window's layout: which view is showing, the sidebar and the right slot. Panels change these through its
  * methods, and read them from its `$` states. It knows nothing about parts or checks, so every panel can come and go.
  */
+export type TContextItem = 'separator' | { label: string; keys?: string; isDisabled?: boolean; onPick: () => void };
+
+export interface TContextMenu {
+	x: number;
+	y: number;
+	items: TContextItem[];
+}
+
 export class ShellCx {
 	readonly $view = createState<TShellView | null>(null);
 	readonly $sidebarTab = createState<TSidebarTab>('parts');
@@ -61,6 +69,11 @@ export class ShellCx {
 		}
 	);
 
+	/** The menu open at the pointer, whatever opened it */
+	readonly $contextMenu = createState<TContextMenu | null>(null);
+	/** The search-everything field */
+	readonly $isPaletteOpen = createState(false);
+
 	/** Goes up each time Cmd+K asks for the Catalog's search. The Catalog focuses its field when it changes. */
 	readonly $catalogSearchRequest = createState(0);
 
@@ -83,6 +96,14 @@ export class ShellCx {
 			scheme.removeEventListener('change', apply);
 			stopAppearance();
 		};
+	}
+
+	openContextMenu(menu: TContextMenu): void {
+		this.$contextMenu.set(menu);
+	}
+
+	closeContextMenu(): void {
+		this.$contextMenu.set(null);
 	}
 
 	// MARK: - View
