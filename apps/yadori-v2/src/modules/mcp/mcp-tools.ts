@@ -6,7 +6,11 @@ import { applyCommand, describeCommands, projectCommands, type TCommandCall, typ
 import { SId } from '@/modules/project/commands/schemas';
 import { originOf, pinnedDefinition } from '@/modules/project/catalog';
 import type { ProjectCx } from '@/modules/project/ProjectCx';
+import type { TMeasure } from '@/modules/canvas/board-layout';
+import { rerouteCommands } from '@/modules/canvas/edits';
+import { buildScene } from '@/modules/canvas/scene';
 import { describeChanges, diffProjects, type TProjectChanges } from './changes';
+import { checkLayout } from './layout-check';
 
 /** What only the window knows. Selection and the canvas in front never enter a document. */
 export interface TAgentView {
@@ -24,7 +28,9 @@ export interface TSelectionRef {
 export interface TAgentRenderer {
 	rasterize(svg: string, width: number): Promise<{ data: string; width: number; height: number }>;
 	/** The canvas on screen, as standalone SVG. Null when it isn't on screen. */
-	canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project): string | null;
+	canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project, pixelWidth: number): string | null;
+	/** How wide text is on the board, where there's a browser to ask */
+	measure?: TMeasure;
 }
 
 export interface TBox {
@@ -57,6 +63,8 @@ const DEFAULT_PREVIEW_WIDTH = 1024;
 const MAX_PREVIEW_WIDTH = 2048;
 const FRAME_PADDING_MM = 60;
 const UNKNOWN_SIZE_MM = 120;
+/** Routes keep off names and notes as they take up room at this zoom, where a whole system still reads */
+const REROUTE_ZOOM = 0.3;
 
 // MARK: - App commands
 
@@ -78,6 +86,16 @@ const SCatalogAddInput = z.strictObject({
 	place: SPlaceInput.optional()
 });
 
+const SRerouteInput = z.strictObject({
+	ids: z.array(SId).optional(),
+	canvasId: SId.optional()
+});
+
+const SLayoutCheckInput = z.strictObject({
+	zoom: z.number().min(0.05).max(4).optional(),
+	canvasId: SId.optional()
+});
+
 const SSelectionInput = z.strictObject({
 	items: z.array(z.strictObject({ kind: z.enum(['placement', 'run', 'joint', 'frame', 'note', 'part']), id: SId }))
 });
@@ -91,6 +109,8 @@ const SSaveAsInput = z.strictObject({ path: z.string().min(1), overwrite: z.bool
 /** Commands that aren't pure edits of the document. They go through `run_command` all the same, so a tool isn't needed. */
 const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] = [
 	{ name: 'catalog.add', description: "Add a Catalog part to the parts list, and place it when `place` is given. `id` is its name in this project and defaults to the Catalog's ID. Without `canvasId`, `place` uses the canvas in front of the person.", schema: SCatalogAddInput },
+	{ name: 'run.reroute', description: "Work out new routes around the parts, their names and the notes, as Reroute does for a person. `ids` picks connections, and without it every connection on the canvas gets one, so bends someone placed by hand go too. It can follow run.add and placement.move in the same list, and sees what they did. A run left with no route has no length until it gets one.", schema: SRerouteInput },
+	{ name: 'layout.check', description: 'Changes nothing. Says what reads badly at a zoom, 0.3 unless given: parts and notes on each other, frames overlapping, things outside their frame, connections over parts or notes, and parts with no room for a name. A small part whose name shows close by counts too, as on a map. Run it before saying a layout is done, then look with preview.', schema: SLayoutCheckInput },
 	{ name: 'edit.undo', description: "Take back the last Undo step. It refuses a step that's the person's own unless `isPersonsEdit` is true: ask them first.", schema: SUndoInput },
 	{ name: 'edit.redo', description: 'Bring back what Undo took.', schema: SEmptyInput },
 	{ name: 'selection.set', description: 'Select things, so the person sees what you mean. Selection never enters Undo.', schema: SSelectionInput },
@@ -101,7 +121,7 @@ const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] =
 	{ name: 'catalog.reload', description: 'Read the packs from disk again, after their files changed outside the app.', schema: SEmptyInput }
 ];
 
-const BATCHABLE_APP_COMMANDS = new Set(['catalog.add']);
+const BATCHABLE_APP_COMMANDS = new Set(['catalog.add', 'run.reroute']);
 
 // MARK: - Tools
 
@@ -232,6 +252,9 @@ function runEdit(context: TToolContext, calls: { name: string; input?: unknown }
 }
 
 function expandCall(context: TToolContext, project: TCore.Project, call: { name: string; input?: unknown }): TResult<TCommandCall[], TCommandError> {
+	if (call.name === 'run.reroute') {
+		return expandReroute(project, call);
+	}
 	if (call.name !== 'catalog.add') {
 		return Ok([{ name: call.name, input: call.input ?? {} }]);
 	}
@@ -263,6 +286,21 @@ function expandCall(context: TToolContext, project: TCore.Project, call: { name:
 	return Ok(steps);
 }
 
+function expandReroute(project: TCore.Project, call: { name: string; input?: unknown }): TResult<TCommandCall[], TCommandError> {
+	const parsed = SRerouteInput.safeParse(call.input ?? {});
+	if (!parsed.success) {
+		return Err({ code: 'invalid-input', command: call.name, message: z.prettifyError(parsed.error), issues: parsed.error.issues.map((issue) => ({ path: issue.path.join('.'), message: issue.message })) });
+	}
+	const { ids, canvasId } = parsed.data;
+	const missing = ids?.find((id) => project.runs[id] == null);
+	if (missing != null) {
+		return Err({ code: 'not-found', command: call.name, message: `No connection \`${missing}\`. get_state with \`include: ["runs"]\` lists them.` });
+	}
+	const canvases = canvasId != null ? [canvasId] : project.canvases.map((canvas) => canvas.id);
+	const wanted = ids != null ? new Set(ids) : null;
+	return Ok(canvases.flatMap((canvas) => rerouteCommands(buildScene(project, canvas, new Map(), REROUTE_ZOOM), (run) => wanted?.has(run.id) ?? true)));
+}
+
 async function runAppCommand(context: TToolContext, name: string, input: unknown): Promise<TToolOutcome> {
 	const { project: cx, view, labels, bridge } = context;
 	const command = APP_COMMANDS.find((candidate) => candidate.name === name);
@@ -278,6 +316,14 @@ async function runAppCommand(context: TToolContext, name: string, input: unknown
 	const refuseUnsaved = (): TToolOutcome => ({ reply: failedJson({ code: 'unsaved-changes', command: name, message: 'The project has unsaved edits. Save them, or ask the person and pass `discardChanges: true`.' }) });
 
 	switch (name) {
+		case 'layout.check': {
+			const project = cx.$document.value;
+			const canvasId = (value['canvasId'] as string | undefined) ?? view.activeCanvasId() ?? project.canvases[0]?.id;
+			if (canvasId == null) {
+				return { reply: failed('This project has no canvas.') };
+			}
+			return { reply: json(checkLayout(project, canvasId, (value['zoom'] as number | undefined) ?? REROUTE_ZOOM, context.renderer.measure)) };
+		}
 		case 'edit.undo': {
 			const before = cx.$document.value;
 			if (!cx.$canUndo.value) {
@@ -418,11 +464,11 @@ async function preview(context: TToolContext, args: unknown): Promise<TToolOutco
 		return { reply: failed('This project has no canvas.') };
 	}
 	const frame = frameOf(project, target, ids ?? null);
-	const canvas = context.renderer.canvasSvg(target, frame, project);
+	const canvas = context.renderer.canvasSvg(target, frame, project, pixelWidth);
 	if (canvas == null) {
 		return { reply: failed(`Canvas \`${target}\` isn't on screen, so it can't be captured. Ask the person to open it.`) };
 	}
-	return previewSvg(context, canvas, pixelWidth, `Canvas ${target}. One unit is one millimetre.`);
+	return previewSvg(context, canvas, pixelWidth, `Canvas ${target}. One unit is one millimetre. Names, frames, sizes and notes show as they do at this zoom, so a larger width shows more of them.`);
 }
 
 async function previewSvg(context: TToolContext, svg: string, width: number, words: string): Promise<TToolOutcome> {

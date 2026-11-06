@@ -293,7 +293,7 @@ There are two ways to draw, and neither needs a size first.
 
 On reaching a port the line snaps within 12 px and settles with a small overshoot of 1.5 px over 220 ms. Roll-out stays active for the next connection until Esc.
 
-Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches. A new route goes around the parts and their names when its plain shape would cross one, with few bends, and keeps 14 mm clear. It doesn't shift by itself afterwards, so the person's bends are always kept. Reroute asks for a fresh one.
+Routes are square with draggable bends and keep their shape when a part moves: only the segment that touches the moved port stretches. A new route goes around the parts, their names and the notes when its plain shape would cross one, with few bends, and keeps 14 mm clear. It doesn't shift by itself afterwards, so the person's bends are always kept. Reroute asks for a fresh one.
 
 ### Dropping parts
 

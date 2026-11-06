@@ -1,6 +1,7 @@
 //! The read tools, over a project from the open app or from a file: one code path, so the answer is the same either way
 //! and the CLI shares it. Every list is bounded, so a large project doesn't flood an agent.
 
+use crate::modules::catalog::shape::{part_shape, tidy};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use yadori_core::analysis::{Analysis, Finding, Severity};
@@ -372,6 +373,8 @@ fn placements(view: &ProjectView, filter: &Filter) -> Value {
 
 fn placement_entry(project: &Project, id: &str, placement: &Placement) -> Value {
     let definition = project.parts.get(&placement.part_id).map(|part| &part.definition);
+    let shape = definition.map(|definition| part_shape(definition, definition.art_svg.as_deref()));
+    let rotation = u32::from(placement.rotation);
     let ports: Vec<Value> = definition
         .map(|definition| {
             return definition
@@ -382,12 +385,24 @@ fn placement_entry(project: &Project, id: &str, placement: &Placement) -> Value 
                         placement_id: PlacementId::new(id),
                         port_id: port.id.clone(),
                     };
-                    return json!({ "id": port.id, "name": port.name, "kind": port.kind, "connectedTo": connections_of(project, &reference) });
+                    let mut entry = json!({ "id": port.id, "name": port.name, "kind": port.kind, "connectedTo": connections_of(project, &reference) });
+                    let placed = shape.as_ref().and_then(|shape| shape.ports.iter().find(|candidate| candidate.id == port.id.as_str()).map(|candidate| shape.turned_port(candidate, rotation)));
+                    if let Some((x, y, side)) = placed {
+                        entry["x"] = json!(tidy(placement.x.0 + x));
+                        entry["y"] = json!(tidy(placement.y.0 + y));
+                        entry["side"] = json!(side);
+                    }
+                    return entry;
                 })
                 .collect();
         })
         .unwrap_or_default();
+    let box_ = shape.as_ref().map(|shape| {
+        let (width, height) = shape.turned_size(rotation);
+        return json!({ "x": placement.x.0, "y": placement.y.0, "width": tidy(width), "height": tidy(height), "isTrueScale": shape.is_true_scale });
+    });
     return json!({
+        "box": box_,
         "id": id,
         "partId": placement.part_id,
         "name": definition.map(|definition| definition.name.as_str()),
@@ -425,7 +440,13 @@ fn connections_of(project: &Project, port: &PortRef) -> Vec<Value> {
 
 fn runs(view: &ProjectView, filter: &Filter) -> Value {
     let project = &view.project;
-    let items = project.runs.iter().filter(|(id, run)| filter.keeps(id.as_str(), Some(run.canvas_id.as_str()), run.material_id.as_ref().map_or("", |material| material.as_str()))).map(|(id, run)| run_entry(project, id.as_str(), run)).collect();
+    let items = project.runs.iter().filter(|(id, run)| filter.keeps(id.as_str(), Some(run.canvas_id.as_str()), run.material_id.as_ref().map_or("", |material| material.as_str()))).map(|(id, run)| {
+        let mut entry = run_entry(project, id.as_str(), run);
+        if filter.is_detailed {
+            entry["route"] = json!(run.route);
+        }
+        return entry;
+    }).collect();
     return filter.section(items);
 }
 
@@ -526,10 +547,31 @@ mod tests {
         assert_eq!(found["placements"]["total"], 1);
         assert_eq!(found["placements"]["items"][0]["id"], id);
         assert!(found["placements"]["items"][0]["ports"].is_array());
+        assert!(found["placements"]["items"][0]["box"]["width"].is_number());
         let none = get_state(&view, &[], &json!({ "include": ["placements"], "query": "wormhole" })).unwrap();
         assert_eq!(none["placements"]["total"], 0);
         let other_canvas = get_state(&view, &[], &json!({ "include": ["placements"], "canvasId": "nope" })).unwrap();
         assert_eq!(other_canvas["placements"]["total"], 0);
+    }
+
+    #[test]
+    fn a_placements_ports_say_where_they_are_on_the_canvas() {
+        let view = file_view();
+        let state = get_state(&view, &[], &json!({ "include": ["placements"], "limit": 500 })).unwrap();
+        let items = state["placements"]["items"].as_array().unwrap();
+        let (entry, port) = items.iter().find_map(|item| item["ports"].as_array().unwrap().first().map(|port| (item, port))).unwrap();
+        let reach = |key: &str, size: &str| port[key].as_f64().unwrap() - entry[key].as_f64().unwrap() <= entry["box"][size].as_f64().unwrap() + 0.01;
+        assert!(reach("x", "width") && reach("y", "height"));
+        assert!(port["side"].is_string());
+    }
+
+    #[test]
+    fn a_route_shows_only_when_asked_for_in_detail() {
+        let view = file_view();
+        let short = get_state(&view, &[], &json!({ "include": ["runs"] })).unwrap();
+        assert!(short["runs"]["items"][0].get("route").is_none());
+        let long = get_state(&view, &[], &json!({ "include": ["runs"], "detail": true })).unwrap();
+        assert!(long["runs"]["items"][0]["route"].is_array());
     }
 
     #[test]

@@ -4,7 +4,11 @@ Everything is a named command, the same ones a person's gestures run. `list_comm
 
 ## Coordinates
 
-Millimetres everywhere, with one canvas unit being one millimetre. `x` and `y` are a part's top-left. Ports sit in millimetres from that top-left, and a part's real size decides how much room it takes, so leave real gaps. `get_state` with `include: ["placements"]` shows where things are, and `search_catalog` shows each part's `widthMm` and `heightMm`. A part of unknown size is a dashed box, 120 by 120 millimetres until the person zooms in past true size, and isn't true scale. Leave room for it.
+Millimetres everywhere, with one canvas unit being one millimetre. `x` and `y` are a part's top-left, whichever way it's turned. A part's real size decides how much room it takes, so leave real gaps.
+
+`search_catalog` gives each part's `shape`, its width and height on the canvas, and each port's `x`, `y` from the top-left and the `side` it faces. `get_state` with `include: ["placements"]` gives each placement's `box` and each port's place on the canvas, turned and all. Use these, not a definition's own port numbers: a part of unknown size is a dashed box, 120 millimetres along its longer side, with its ports moved to fit. A dashed box isn't true scale, and zoomed in past true size it stays 120 pixels, so these numbers hold at 100 % and further out.
+
+Further out, words take more room in millimetres. A name is about 50 millimetres high at 30 %, and a long one wraps or is cut. A note is 320 pixels wide at most, 13 pixel text, and shows at 60 % size from there down to 28 %, where it hides, so it's largest just above that: twice its size at 100 %. Leave a part room for its name, and a note room to itself.
 
 ## Add and place a part
 
@@ -27,6 +31,10 @@ Millimetres everywhere, with one canvas unit being one millimetre. `x` and `y` a
 A connection is a run: one physical cable or hose, with one conductor per core. A two-core cable is one run with two conductors. `materialId` is a part on the parts list with a `material` section, or null for undecided, which is fine: choosing later is normal. Ask `list_commands` with `prefix: "run."` for the input.
 
 Two ports joined with no cable, such as a fuse bolted to a battery terminal, are a joint: `joint.add`.
+
+## Routes
+
+A connection's `route` is its line, port to port, in square steps. Leave it out and add `run.reroute` to the same list, and the app works it out around the parts, their names and the notes, as Reroute does for a person. `run.reroute` with no `ids` redoes every connection, so do it once the parts are where they'll stay, and again after moving them. It also drops bends someone placed by hand, so ask first on a project a person has worked on. A run with no route has no drawn length until it gets one. Lines sharing a way spread into lanes by themselves.
 
 Ports connect when their kinds allow it. `search_catalog` with `isPortKindsListed` lists every kind and what it `connectsTo`.
 
@@ -52,4 +60,4 @@ A finding's `fix` lists ordinary commands. Pass them to `run_command` as `comman
 
 ## See your work
 
-`preview` with no arguments shows the canvas; with `ids`, it frames those. Look before you tell the person it's done.
+`layout.check` changes nothing and lists what reads badly at a zoom: parts and notes on each other, frames overlapping, connections over parts or notes, parts with no room for a name. `preview` with no arguments shows the canvas, with its names, frame titles, sizes and notes as the window has them at that zoom, and `ids` frames those. A larger `width` is closer in. Look before you tell the person it's done.

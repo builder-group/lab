@@ -78,6 +78,90 @@ test.beforeAll(() => {
 	execFileSync('cargo', ['build', '-p', 'yadori-v2', '--quiet'], { cwd: APP_ROOT, stdio: 'inherit' });
 });
 
+test('should say where ports land as the canvas has them, route around parts, and refuse what it does not take', async ({ page }) => {
+	const temporary = shortTemporaryFolder();
+	const socketPath = join(temporary, 's.sock');
+	await page.goto('/');
+	await page.waitForFunction(() => window.__yadoriMcp != null && window.__yadori.catalog().length > 0);
+	const host = await startTestHost(page, socketPath);
+	const client = new McpClient(YADORI_BIN, { YADORI_MCP_SOCKET: socketPath, YADORI_USER_PACKS: join(temporary, 'packs') });
+
+	try {
+		await client.initialize('claude-code');
+
+		// MARK: - A misspelled argument fails, here and on a read
+		const misspelled = await client.tool('get_state', { includes: ['runs'] });
+		expect(misspelled.isError).toBe(true);
+		expect(misspelled.content[0]?.text).toContain('`includes`');
+		expect((await client.tool('run_command', { name: 'selection.set', input: { items: [] }, labels: 'x' })).isError).toBe(true);
+
+		// MARK: - True size, a dashed box with a drawing, turned, and the Catalog says the same before placing
+		const parts = ['electrical-eu/victron-lynx-power-in', 'water-eu/l-port-valve', 'electrical-eu/junction-stud-5-16', 'gas-diesel/truma-combi-d'];
+		const edit = await client.json('run_command', {
+			commands: parts.flatMap((partId, index) => [
+				{ name: 'catalog.add', input: { partId, id: `part-${String(index)}`, place: { id: `plain-${String(index)}`, x: index * 700, y: 0 } } },
+				{ name: 'catalog.add', input: { partId, id: `part-${String(index)}`, place: { id: `turned-${String(index)}`, x: index * 700, y: 900, rotation: 1 } } }
+			])
+		});
+		expect(edit.changed.placements.added).toHaveLength(parts.length * 2);
+
+		const state = await client.json('get_state', { include: ['placements'], limit: 100 });
+		const drawn = await page.evaluate(async () => {
+			const geometry = (await import(/* @vite-ignore */ `${'/src/modules/canvas/geometry.ts'}`)) as typeof import('../src/modules/canvas/geometry');
+			const scene = window.__yadoriCanvas.scene;
+			return Object.fromEntries(
+				(scene?.placements ?? []).map((item) => [
+					item.id,
+					{
+						box: geometry.placementBox(item.placement, item.shape, 1),
+						ports: item.shape.ports.map((port) => ({ id: port.port.id, ...geometry.placementPoint(item.placement, item.shape, 1, port), side: geometry.sideOfPort(item.placement, item.shape, port) }))
+					}
+				])
+			);
+		});
+		expect(state.placements.items).toHaveLength(parts.length * 2);
+		for (const item of state.placements.items) {
+			const expected = drawn[item.id];
+			expect(item.box.width).toBeCloseTo(expected?.box.width ?? 0, 1);
+			expect(item.box.height).toBeCloseTo(expected?.box.height ?? 0, 1);
+			for (const port of item.ports) {
+				const shown = expected?.ports.find((candidate: { id: string }) => candidate.id === port.id);
+				expect(port.x, `${item.id as string} ${port.id as string} x`).toBeCloseTo(shown?.x ?? Number.NaN, 1);
+				expect(port.y, `${item.id as string} ${port.id as string} y`).toBeCloseTo(shown?.y ?? Number.NaN, 1);
+				expect(port.side, `${item.id as string} ${port.id as string} side`).toBe(shown?.side);
+			}
+		}
+		const found = await client.json('search_catalog', { id: 'water-eu/l-port-valve' });
+		const plain = state.placements.items.find((item: { id: string }) => item.id === 'plain-1');
+		expect(found.shape.width).toBeCloseTo(plain.box.width, 1);
+		expect(found.shape.ports[0].x + plain.x).toBeCloseTo(plain.ports.find((port: { id: string }) => port.id === found.shape.ports[0].id).x, 1);
+
+		// MARK: - A route around what stands between, saved, so it stays
+		const ends = await client.json('get_state', { include: ['placements'], ids: ['plain-0', 'plain-2', 'plain-1'] });
+		const portOf = (id: string): { placementId: string; portId: string } => ({ placementId: id, portId: ends.placements.items.find((item: { id: string }) => item.id === id).ports[0].id });
+		await client.json('run_command', {
+			commands: [
+				{ name: 'placement.move', input: { id: 'plain-1', x: 450, y: 0 } },
+				{ name: 'run.add', input: { id: 'around', canvasId: 'canvas-1', conductors: [{ a: portOf('plain-0'), b: portOf('plain-2') }] } },
+				{ name: 'run.reroute', input: { ids: ['around'] } }
+			]
+		});
+		const run = (await documentOf(page)).runs['around'];
+		expect(run.route.length).toBeGreaterThan(2);
+		expect(run.length.metres).toBeGreaterThan(0);
+		const valve = (await client.json('get_state', { include: ['placements'], ids: ['plain-1'] })).placements.items[0].box;
+		for (let index = 0; index < run.route.length - 1; index++) {
+			const [a, b] = [run.route[index], run.route[index + 1]];
+			const isOver = Math.max(a.x, b.x) > valve.x && Math.min(a.x, b.x) < valve.x + valve.width && Math.max(a.y, b.y) > valve.y && Math.min(a.y, b.y) < valve.y + valve.height;
+			expect(isOver).toBe(false);
+		}
+	} finally {
+		client.close();
+		await stopTestHost(host);
+		rmSync(temporary, { recursive: true, force: true });
+	}
+});
+
 test('should connect, edit, undo and add a real part from a scripted client', async ({ page }) => {
 	const temporary = shortTemporaryFolder();
 	const socketPath = join(temporary, 's.sock');

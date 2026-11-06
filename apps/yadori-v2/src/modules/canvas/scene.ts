@@ -123,6 +123,10 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 		.map(([id, frame]) => ({ id, frame, depth: frameDepth(project, frame) }))
 		.sort((a, b) => a.depth - b.depth);
 
+	scene.notes = Object.entries(project.notes)
+		.filter(([, note]) => note.canvasId === canvasId)
+		.map(([id, note]) => ({ id, note }));
+
 	for (const [id, run] of Object.entries(project.runs)) {
 		if (run.canvasId !== canvasId) {
 			continue;
@@ -144,9 +148,6 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 			scene.connectedPorts.add(portKey(joint.b));
 		}
 	}
-	scene.notes = Object.entries(project.notes)
-		.filter(([, note]) => note.canvasId === canvasId)
-		.map(([id, note]) => ({ id, note }));
 	layOutRuns(scene);
 	return scene;
 }
@@ -186,18 +187,19 @@ const NAME_BAND_MOST = 40;
 
 const partBoxes = new WeakMap<TScene, { zoom: number; boxes: TBox[] }>();
 
-/** What routes keep off, once per scene and zoom, as many routes ask: each part with its name. A dashed box's size follows the zoom. */
+/** What routes keep off, once per scene and zoom, as many routes ask: each part with its name, then each note. A dashed box's size follows the zoom. */
 export function boxesOfParts(scene: TScene): TBox[] {
 	const known = partBoxes.get(scene);
 	if (known != null && known.zoom === scene.zoom) {
 		return known.boxes;
 	}
 	const band = Math.min(NAME_BAND_PIXELS / scene.zoom, NAME_BAND_MOST);
-	const boxes = scene.placements.map((item) => {
+	const parts = scene.placements.map((item) => {
 		// A part's name sits above it, so routes stay out of that too
 		const box = boxOfPlacement(scene, item);
 		return { x: box.x, y: box.y - band, width: box.width, height: box.height + band };
 	});
+	const boxes = [...parts, ...scene.notes.map(({ note }) => boxOfNote(scene, note))];
 	partBoxes.set(scene, { zoom: scene.zoom, boxes });
 	return boxes;
 }
@@ -284,11 +286,16 @@ export function boxOfFrame(frame: TCore.Frame): TBox {
 	return { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
 }
 
+const NOTE_CHARACTER_PIXELS = 7.2;
+const NOTE_WIDTH_PIXELS = 320;
+/** Words don't fill a line to its end */
+const NOTE_WRAP_PIXELS = 280;
+
 /** A note's rough size, in millimetres. It wraps at 320 px of its own text, however large it's drawn. A hidden note keeps its true size. */
 export function boxOfNote(scene: TScene, note: TCore.Note): TBox {
-	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * 6.6);
-	const width = Math.min(Math.max(...lineWidths), 320);
-	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / 320), 0);
+	const lineWidths = note.text.split('\n').map((line) => Math.max(line.length, 4) * NOTE_CHARACTER_PIXELS);
+	const width = Math.min(Math.max(...lineWidths), NOTE_WIDTH_PIXELS);
+	const lines = lineWidths.reduce((total, lineWidth) => total + Math.ceil(lineWidth / NOTE_WRAP_PIXELS), 0);
 	const scale = scene.zoom < NOTE_MIN_ZOOM ? 1 : noteScale(scene.zoom) / scene.zoom;
 	return { x: note.x, y: note.y, width: (width + 12) * scale, height: (lines * 16 + 8) * scale };
 }

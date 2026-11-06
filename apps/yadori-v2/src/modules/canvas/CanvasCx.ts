@@ -16,6 +16,7 @@ import {
 	moveSetOf,
 	newId,
 	pasteCommands,
+	rerouteCommands,
 	rotateCommands,
 	spliceCommands,
 	ungroupCommands,
@@ -923,7 +924,7 @@ export class CanvasCx {
 		}
 	}
 
-	/** New routes around the parts, for the connections selected or those of the parts selected. A person's bends go too, so it's only ever asked for. */
+	/** New routes around the parts, for the connections selected or those of the parts selected */
 	rerouteSelection(): void {
 		const scene = this.scene;
 		if (scene == null) {
@@ -933,12 +934,9 @@ export class CanvasCx {
 		const selection = this.$selection.value;
 		const parts = new Set(selection.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])));
 		const runs = new Set(selection.flatMap((ref) => (ref.kind === 'run' ? [ref.id] : [])));
-		const commands = scene.runs.flatMap((run) => {
+		const commands = rerouteCommands(scene, (run) => {
 			const conductor = run.run.conductors[0];
-			const isAsked = runs.has(run.id) || (conductor != null && (parts.has(conductor.a.placementId) || parts.has(conductor.b.placementId)));
-			const a = isAsked && conductor != null ? anchorOf(scene, conductor.a) : null;
-			const b = isAsked && conductor != null ? anchorOf(scene, conductor.b) : null;
-			return a != null && b != null && conductor != null ? [{ name: 'run.setRoute', input: { id: run.id, route: routeBetweenPorts(scene, conductor.a, a, conductor.b, b) } }] : [];
+			return runs.has(run.id) || (conductor != null && (parts.has(conductor.a.placementId) || parts.has(conductor.b.placementId)));
 		});
 		if (commands.length > 0) {
 			this.project.runAll(commands);
