@@ -110,7 +110,7 @@ const TYPING_GAP_MS = 250;
 
 /**
  * Words typed on the canvas must not fire what their letters stand for: "Solar" would start Simulate and pick up a roll, and
- * neither is something to undo. As in Figma, a letter only acts with nothing being typed and never on a repeat. Here it also
+ * neither is something to undo. A letter only acts with nothing being typed and never on a repeat, and it
  * waits a moment: another letter close behind means someone is typing, and all of them are dropped. Anything else that follows,
  * a press or another key, acts on it at once, so working fast never feels the wait.
  */
@@ -141,9 +141,10 @@ function createLetterGate() {
 				}, LETTER_WAIT_MS);
 			}
 		},
-		/** Acts now on a letter still waiting */
+		/** Something other than a letter came next, so no one is typing, and a letter still waiting acts now */
 		flush(): void {
 			const held = pending;
+			lastAt = -Infinity;
 			clear();
 			held?.();
 		},

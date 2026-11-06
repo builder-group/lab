@@ -616,7 +616,7 @@ test.describe('camera', () => {
 		await open(page, [...SYSTEM]);
 		const document = await page.evaluate(() => window.__yadori.document());
 		const canvasId = document.canvases[0]?.id as string;
-		await page.evaluate((id) => window.__yadori.run('note.add', { id: 'note', canvasId: id, x: 40, y: 400, text: 'A note' }), canvasId);
+		await page.evaluate((id) => window.__yadori.run('note.add', { id: 'note', canvasId: id, x: -300, y: 40, text: 'A note' }), canvasId);
 		const note = page.getByTestId('labels').getByText('A note');
 		const setZoom = (zoom: number): Promise<void> =>
 			page.evaluate((value) => {
