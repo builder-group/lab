@@ -153,7 +153,7 @@
 			"access": "public"
 		},
 		"ABB-S201-R": {
-			"title": "S201-C10 technical data sheet, third-party copy, ABB, hosted by Gescan: \"Rated Current (I n ) 10 A\"; \"breaking capacities (up to 6 kA at 230/400 V AC)\"",
+			"title": "S201-C10 technical data sheet, third-party copy, ABB, hosted by Gescan: \"Rated Current (I n ) 10 A\"; \"Rated Short-Circuit Capacity (I cn ) (230 / 400 V AC) 6 kA\"",
 			"link": "https://cdn.gescan.com/PIM_Docs/Docs/STEP_ASSETS_PDF/15973164.pdf",
 			"date": null,
 			"access": "public",

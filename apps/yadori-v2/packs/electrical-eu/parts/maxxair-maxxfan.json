@@ -69,7 +69,7 @@
 				"nominalVoltage": {
 					"value": 12,
 					"unit": "V",
-					"source": "owner"
+					"source": "MX-G"
 				},
 				"nominalVoltageNote": {
 					"value": "12 V",
@@ -85,6 +85,11 @@
 					"value": "0.2-2.3 A by speed, the upper value used",
 					"unit": null,
 					"source": "owner"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "MX-G"
 				}
 			}
 		}
@@ -98,6 +103,14 @@
 	},
 	"priceHistory": [],
 	"sources": {
+		"MX-G": {
+			"title": "MaxxFan Deluxe operating guide, Airxcel / Maxxair, hosted by Forest River: \"requires a minimum 12 Volt DC, 5 amp service\"; \"self-resetting fuse on the circuit board\"",
+			"link": "https://forestriverinc.com/files/Component-Manuals/Interior%20Equipment/MaxxAir%20-%20Exhaust%20Fan%20Model%20All%20MaxxFan%20Deluxe%20Operating%20Guide.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"owner": {
 			"title": "Owner's van diagram (FigJam board)",
 			"link": null,

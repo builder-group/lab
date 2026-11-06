@@ -282,6 +282,16 @@
 					"value": true,
 					"unit": null,
 					"source": "PEN-4008-chk"
+				},
+				"requiresStrainer": {
+					"value": true,
+					"unit": null,
+					"source": "PEN-4008-IM"
+				},
+				"minPipeBore": {
+					"value": 13,
+					"unit": "mm",
+					"source": "PEN-4008-IM"
 				}
 			}
 		},
@@ -315,6 +325,14 @@
 			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"PEN-4008-IM": {
+			"title": "Pentair SHURFLO 4008 RV Revolution installation and operation manual, third-party copy that refused automated access, read through a search tool: \"must use an adequate 50-mesh strainer\"; \"minimum of 1/2\\\" [13mm] Inner Diameter plumbing\"",
+			"link": "https://manualmachine.com/pentair/shurflo4008rvrevolution/20536176-installation--operation-manual",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
 		},
 		"PEN-4008-chk": {
 			"title": "SHURflo Revolution 4008-101-A65 [E65] data sheet, Rev. 04/16: \"Check Valve: (1-way operation) Prevents Reverse Flow\"",

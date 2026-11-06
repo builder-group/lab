@@ -278,6 +278,16 @@
 					"value": "Do not install the fuel line inside the cabin of a vehicle",
 					"unit": null,
 					"source": "manual"
+				},
+				"ratedPower": {
+					"value": 29,
+					"unit": "W",
+					"source": "AU-P"
+				},
+				"recommendedFuse": {
+					"value": 25,
+					"unit": "A",
+					"source": "AU-F"
 				}
 			}
 		}
@@ -286,6 +296,22 @@
 	"price": null,
 	"priceHistory": [],
 	"sources": {
+		"AU-F": {
+			"title": "Autoterm Air heaters installation manual, 2023: \"check if connectors are properly connected and if the 25A fuses are good\"",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"AU-P": {
+			"title": "Autoterm Air heaters installation manual, 2023, table AIR-2D-12 and AIR-2D-24: \"Power consumption, W: 29 10 29 10\", max and min",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"manual": {
 			"title": "Autoterm Air heaters installation manual, 2023",
 			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",

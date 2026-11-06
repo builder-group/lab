@@ -432,6 +432,21 @@
 					],
 					"unit": null,
 					"source": "V-MP-M"
+				},
+				"efficiency": {
+					"value": 93,
+					"unit": "%",
+					"source": "V-MP-eff"
+				},
+				"minBatteryCapacity": {
+					"value": 400,
+					"unit": "Ah",
+					"source": "V-MP-cap"
+				},
+				"forbidsClosedConduit": {
+					"value": true,
+					"unit": null,
+					"source": "V-MP-cond"
 				}
 			}
 		}
@@ -451,6 +466,30 @@
 			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-3k-230V-16A-50A-(firmware-xxxx4xx)-EN-NL-FR-DE-ES-SE.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-MP-cap": {
+			"title": "MultiPlus 3k 230V manual: \"Recommended battery capacity (Ah) 400–1200 200–700 100–400\", for 12, 24 and 48 V",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-3k-230V-16A-50A-(firmware-xxxx4xx)-EN-NL-FR-DE-ES-SE.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP-cond": {
+			"title": "MultiPlus 3k 230V manual: \"Do not locate battery cables in a closed conduit.\"",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-3k-230V-16A-50A-(firmware-xxxx4xx)-EN-NL-FR-DE-ES-SE.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"V-MP-eff": {
+			"title": "MultiPlus inverter/charger 800VA-5kVA datasheet, columns C 12/800 to 24/5000: \"Maximum efficiency (%) 92 / 94 93 / 94 93 / 94 93 / 94 93 / 94 / 95 94 / 95\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-inverter-charger-800VA-5kVA-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

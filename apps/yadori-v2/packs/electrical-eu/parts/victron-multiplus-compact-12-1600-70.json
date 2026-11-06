@@ -418,6 +418,16 @@
 					],
 					"unit": null,
 					"source": "V-MPC-M"
+				},
+				"efficiency": {
+					"value": 93,
+					"unit": "%",
+					"source": "V-MP-eff"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "V-MPC-fuse"
 				}
 			}
 		}
@@ -432,6 +442,14 @@
 			"date": "2026-11-05",
 			"access": "public"
 		},
+		"V-MP-eff": {
+			"title": "MultiPlus inverter/charger 800VA-5kVA datasheet, columns C 12/800 to 24/5000: \"Maximum efficiency (%) 92 / 94 93 / 94 93 / 94 93 / 94 93 / 94 / 95 94 / 95\"",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-MultiPlus-inverter-charger-800VA-5kVA-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
 		"V-MPC-DD": {
 			"title": "Dimension drawing MultiPlus Compact 12/1200, 12/1600, 24/1200, 24/1600, Victron Energy",
 			"link": "https://www.victronenergy.com/upload/documents/MultiPlus-Compact-12V-24V-1200VA-1600VA.pdf",
@@ -443,6 +461,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-MPC-fuse": {
+			"title": "MultiPlus Compact manual: \"Safety fuse inside the MultiPlus Compact can be damaged\"; \"The internal DC fuse is defective\"",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-MultiPlus-Compact-800-1200-1600-EN-NL-FR-DE-ES.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

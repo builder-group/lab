@@ -135,6 +135,32 @@
 					"value": "output",
 					"unit": null,
 					"source": "VT-VCC"
+				},
+				"recommendedFuse": {
+					"value": 40,
+					"unit": "A",
+					"source": "VT-VCC-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 3,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 5,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "VT-VCC-tab"
 				}
 			}
 		},
@@ -327,6 +353,32 @@
 					"value": 39,
 					"unit": "A",
 					"source": "VT-VCC"
+				},
+				"recommendedFuse": {
+					"value": 50,
+					"unit": "A",
+					"source": "VT-VCC-tab"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 3.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 6,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "VT-VCC-tab"
 				}
 			}
 		}
@@ -354,6 +406,14 @@
 			"link": "https://www.votronic.de/wp-content/uploads/2023/08/3324_d.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"VT-VCC-tab": {
+			"title": "Montage- und Bedienungsanleitung VCC 1212-30, 12/2024, Tabelle 1: \"6 mm² bis 3,5 m 50 A 0,8 … 2,0 m 0,8 … 2,0 m 40 A\"; \"10 mm² bis 6 m 50 A\"; \"16 mm² bis 10 m 50 A\"",
+			"link": "https://www.votronic.de/wp-content/uploads/2023/08/3324_d.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

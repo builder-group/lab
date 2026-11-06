@@ -310,6 +310,11 @@
 					"value": 25,
 					"unit": "mm2",
 					"source": "V-INV-M"
+				},
+				"hasInternalFuse": {
+					"value": true,
+					"unit": null,
+					"source": "V-INV-fuse"
 				}
 			}
 		}
@@ -349,6 +354,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-INV-fuse": {
+			"title": "Inverter VE.Direct, Smart and SUN manual, rev 02, 01/2026, internal fuse table: \"12/800 16mm² 25mm² 150A, 32V, MIDI Yes\"",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }
