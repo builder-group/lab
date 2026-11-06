@@ -212,14 +212,21 @@ fn a_mains_inlet_needs_a_reducer_before_a_boiler() {
 fn drinking_water_joining_grey_water_without_a_safety_device_is_an_error() {
     let mut grey_tank = part("grey", "tank", json!({ "contents": text("grey"), "capacity": fact(40.0, "L") }), vec![json!({ "id": "in", "name": "in", "kind": "water", "x": 0, "y": 0, "facts": { "medium": text("grey") } })]);
     grey_tank["id"] = json!("grey");
+    let fresh = || part("fresh", "tank", json!({ "contents": text("fresh"), "hasVent": flag(true) }), vec![water_port("pickup", "out")]);
     let mut system = System::new();
-    system.place("p", pump(1.0, Some(0.0))).place("g", grey_tank.clone());
-    system.pipe(("p", "out"), ("g", "in"));
+    system.place("t", fresh()).place("p", pump(1.0, Some(0.0))).place("g", grey_tank.clone());
+    system.pipe(("t", "pickup"), ("p", "in")).pipe(("p", "out"), ("g", "in"));
     assert_eq!(answer(&system.analyze(), "wat-s-01"), Some(Severity::Error));
 
+    // A pump made for drinking water with none reaching it carries what it's drawn for
+    let mut no_drinking_water = System::new();
+    no_drinking_water.place("p", pump(1.0, Some(0.0))).place("g", grey_tank.clone());
+    no_drinking_water.pipe(("p", "out"), ("g", "in"));
+    assert_eq!(answer(&no_drinking_water.analyze(), "wat-s-01"), None);
+
     let mut guarded = System::new();
-    guarded.place("p", pump(1.0, Some(0.0))).place("v", valve("check")).place("g", grey_tank);
-    guarded.pipe(("p", "out"), ("v", "in")).pipe(("v", "out"), ("g", "in"));
+    guarded.place("t", fresh()).place("p", pump(1.0, Some(0.0))).place("v", valve("check")).place("g", grey_tank);
+    guarded.pipe(("t", "pickup"), ("p", "in")).pipe(("p", "out"), ("v", "in")).pipe(("v", "out"), ("g", "in"));
     assert_eq!(answer(&guarded.analyze(), "wat-s-01"), None);
 }
 
