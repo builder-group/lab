@@ -283,7 +283,7 @@ test.describe('the real app with the real packs', () => {
 	test('should give real checks, follow one to the canvas, show this project in the Guide, apply a fix and undo it', async ({ page }) => {
 		await buildSystem(page);
 		await confirmLengths(page);
-		await page.getByRole('button', { name: 'Checks' }).click();
+		await page.getByTestId('checks-button').click();
 		await expect(page.getByTestId('group-error').locator('[data-check-button]').first()).toBeVisible();
 		await shot(page, '04a-checks');
 		const titles = (severity: string): Promise<string[] | undefined> => page.evaluate((wanted) => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === wanted).map((finding) => finding.title), severity);
@@ -333,7 +333,7 @@ test.describe('the real app with the real packs', () => {
 		await shot(page, '04e-guide-project-numbers');
 
 		// Apply the fix, then undo it
-		await page.getByTestId('title-bar').getByRole('button', { name: 'Checks' }).click();
+		await page.getByTestId('title-bar').getByTestId('checks-button').click();
 		const before = await page.evaluate(() => window.__yadori.document());
 		await page.evaluate((key) => {
 			const finding = window.__yadori.analysis()?.findings.find((one) => one.instanceKey === key);

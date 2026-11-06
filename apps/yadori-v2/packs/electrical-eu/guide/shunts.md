@@ -57,6 +57,8 @@ A {{resistance}} shunt carrying {{current}} loses {{drop}}. The app counts this 
 
 A load or charger connected straight to the battery negative bypasses the shunt. The state of charge then drifts, with no warning.
 
+A second shunt on one branch, such as a fridge's, measures that branch and isn't the bank's monitor. The app tells them apart from the wiring: one with more on its battery side than past it, or with another shunt nearer the bank, is a branch's.
+
 ## What makers say
 
 Victron's 500 A SmartShunt has M10 studs. One is the battery side, and all other negatives go on the load side. It's marked with a direction. Its small supply wire goes to the battery positive.

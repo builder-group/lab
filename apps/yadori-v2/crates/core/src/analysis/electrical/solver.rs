@@ -327,7 +327,7 @@ pub fn output_has_battery(model: &Model, device: usize) -> bool {
 }
 
 /// A mains charger has no AC output for its DC side to supply, so it never draws from the battery, whatever it states
-fn draws_nothing(model: &Model, device: usize, _entry: &DeviceCurrents) -> bool {
+fn draws_nothing(model: &Model, device: usize) -> bool {
     return model.devices[device].kind == DeviceKind::InverterCharger && !has_side(model, device, "ac-output");
 }
 
@@ -367,7 +367,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
                         has_kindest = has_kindest || entry.ib_kindest.is_some() || entry.ivd_kindest.is_some();
                     }
                     // A part with no way of drawing from this side, such as a mains charger's DC side, draws nothing
-                    None if draws_nothing(model, index, entry) => {}
+                    None if draws_nothing(model, index) => {}
                     None => {
                         unknown.push(Injection { hot, cold, amps: 1.0 });
                         unknown_draw.push(Injection { hot, cold, amps: 1.0 });

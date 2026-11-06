@@ -286,7 +286,10 @@ export async function injectExplainedFindings(page: Page): Promise<void> {
 					{ id: 'n2', domain: 'bench', status: 'solved', iterations: 3, assumptions: [], placementIds: ['p1'] }
 				]
 			},
-			notConnected: [],
+			notConnected: [
+				{ placementId: 'p1', partName: 'Bench pump', isWholePart: false, ports: [{ portId: 'return', name: 'Return' }] },
+				{ placementId: 'b2', partName: 'Storage block 200', isWholePart: true, ports: [{ portId: 'pos', name: 'Positive' }] }
+			],
 			notCovered: [
 				{ id: 'gas', what: 'Gas installation', standard: 'DVGW G 607', domain: 'gas', guideId: null, source: null },
 				{ id: 'mains', what: 'Mains wiring in the van', standard: 'DIN VDE 0100-721', domain: 'mains', guideId: null, source: null }

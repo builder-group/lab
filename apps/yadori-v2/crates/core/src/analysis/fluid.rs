@@ -1697,13 +1697,11 @@ fn drain_flow(model: &Model) -> DrainFlow {
         for other in (0..model.ports.len()).filter(|&other| model.nodes[other] == node && other != port) {
             pending.push((other, model.ports[other].height().or(last_height)));
         }
-        if let Some(device) = model.ports[port].device.map(|device| &model.devices[device]) {
-            if !matches!(device.kind, Kind::Tank | Kind::Pump | Kind::Boiler | Kind::Outlet) {
-                for &other in device.ports.iter().filter(|&&other| other != port && goes_on_through(&model.ports[port], &model.ports[other])) {
-                    if model.ports[port].direction() != Some("out") {
-                        pending.push((other, model.ports[other].height().or(last_height)));
-                    }
-                }
+        // Water that arrived by this port goes on through the part, unless this is where it was leaving from
+        let device = model.ports[port].device.map(|device| &model.devices[device]).filter(|device| !matches!(device.kind, Kind::Tank | Kind::Pump | Kind::Boiler | Kind::Outlet));
+        if let Some(device) = device.filter(|_| model.ports[port].direction() != Some("out")) {
+            for &other in device.ports.iter().filter(|&&other| other != port && goes_on_through(&model.ports[port], &model.ports[other])) {
+                pending.push((other, model.ports[other].height().or(last_height)));
             }
         }
     }
@@ -2130,10 +2128,9 @@ fn reaches_tank_without_trap(model: &Model, starts: &[usize]) -> (bool, bool) {
 /// A fixture draining to a tank passes a trap on the way
 fn fixture_trap(_rule: &Rule, state: &State, output: &mut Output) {
     let model = &state.model;
-    for (index, device) in model.devices.iter().enumerate().filter(|(index, _)| starts_a_drain(model, *index)) {
+    for (_, device) in model.devices.iter().enumerate().filter(|(index, _)| starts_a_drain(model, *index)) {
         let lets_out: Vec<usize> = device.ports.iter().copied().filter(|&port| is_drain_water(&model.ports[port]) && model.ports[port].direction() == Some("out") && is_connected(model, port)).collect();
         let (reaches_tank, passed_backwards) = reaches_tank_without_trap(model, &lets_out);
-        let _ = index;
         if reaches_tank {
             let working = Working {
                 inputs: vec![WorkingValue::text("fixture", device.name())],

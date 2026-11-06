@@ -19,6 +19,7 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 | Roll | What you draw with: a length of cable or hose you pick up. The undecided roll means no material chosen yet. | Spool, marker |
 | Check | One rule applied to the project. A problem it finds is shown as a check on the canvas. | Issue, validation, error |
 | Not verified | The check could not run because something is unknown. Never a pass. | Unknown result, skipped |
+| Not connected | A part or port nothing is on yet. A person may still be drawing it, so it's no fault and no question. | Unconnected, floating, open |
 | Suggestion | A proposed wire size or fuse rating, with its working shown. | Recommendation, auto-size |
 | Condition | Something a person states about how a connection runs, such as how it's laid or how warm it gets. A pack's domain describes them. One can hold for the whole project. | Setting, environment |
 | Simulate | Turn loads on and off and see current and flow. | Run, test mode |
