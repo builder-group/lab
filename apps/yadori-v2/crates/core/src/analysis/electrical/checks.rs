@@ -60,6 +60,8 @@ const ON_TOP: &str = "This counts only the devices with a stated current. What t
 /// How an assumption about a run's conditions starts
 const CONDITION_ASSUMPTIONS: [&str; 3] = ["Installation unknown", "Temperature unknown", "Bundling unknown"];
 const CONDITIONS_REASON: &str = "the conditions it runs in aren't stated";
+/// A fuse nobody has chosen yet: the one answer that settles everything that hangs on which fuse it is
+const FUSE_RATING_REASON: &str = "a fuse's rating isn't known";
 /// What a person says once for the project, or per connection
 const PROTECTED_REASON: &str = "whether a cable is protected along its way isn't stated";
 
@@ -178,7 +180,7 @@ fn question_of(reason: &str) -> String {
         "whether a device carries a vehicle EMC mark isn't stated"
     } else if reason.starts_with("the maker's") {
         "what the devices' makers ask of their cables isn't stated"
-    } else if reason.starts_with("the battery's short-circuit") {
+    } else if reason.starts_with("the battery's short-circuit") || reason == FUSE_RATING_REASON {
         reason
     } else if reason.contains("battery") || reason.contains("bank") || reason.contains("BMS") {
         "what a battery's sheet says isn't stated"
@@ -1219,7 +1221,7 @@ fn unfused_branch(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
                 match positive_stands_above_negative(state, bank, hot, cold) {
                     Ok(is_above) => is_bare_on_positive || is_above,
                     Err(()) => {
-                        output.missing_on_placement("a fuse's rating isn't known", device.placement_id);
+                        output.missing_on_placement(FUSE_RATING_REASON, device.placement_id);
                         continue;
                     }
                 }
@@ -1358,7 +1360,7 @@ fn interrupt_rating(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
                 continue;
             }
             let Some((rating, from_family)) = interrupt_of(device, data, voltage) else {
-                output.missing_on_placement("a fuse's interrupt rating at this voltage isn't known", device.placement_id);
+                output.missing_on_placement(if is_unchosen(device) { FUSE_RATING_REASON } else { "a fuse's interrupt rating at this voltage isn't known" }, device.placement_id);
                 continue;
             };
             let Some(isc) = isc else {
@@ -1384,6 +1386,11 @@ fn interrupt_rating(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
             }
         }
     }
+}
+
+/// A fuse or holder that doesn't say what it is: no rating, and no family to go by, so what it interrupts or stands waits on which fuse it is
+fn is_unchosen(device: &Device) -> bool {
+    return known::<Amps>(device.facts, "rating").is_none() && device.text("family").is_none();
 }
 
 /// A part on the mains side, which a bond between neutral and chassis puts in one network with the DC side
@@ -1454,7 +1461,7 @@ fn fuse_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
         let stated = device.volts("maxVoltage");
         let family = device.text("family").and_then(|id| data.family(id));
         let Some(rated) = stated.or_else(|| family.and_then(|family| family.max_voltage)) else {
-            output.missing_on_placement("a fuse's voltage rating isn't known", device.placement_id);
+            output.missing_on_placement(if is_unchosen(device) { FUSE_RATING_REASON } else { "a fuse's voltage rating isn't known" }, device.placement_id);
             continue;
         };
         let Some(port) = device.ports.first() else {
@@ -1492,7 +1499,7 @@ fn short_circuit_only(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
     for (circuit, index) in state.circuits.iter().flat_map(|circuit| circuit.protection.iter().map(move |&index| (circuit, index))) {
         let device = &state.model.devices[index];
         let Some(rating) = known::<Amps>(device.facts, "rating") else {
-            output.missing_on_placement("a fuse's rating isn't known", device.placement_id);
+            output.missing_on_placement(FUSE_RATING_REASON, device.placement_id);
             continue;
         };
         let family = device.text("family").and_then(|id| data.family(id));
@@ -1556,7 +1563,7 @@ fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
             if circuit.protection.is_empty() {
                 continue;
             }
-            output.missing_on_run("a fuse's rating isn't known", &circuit.run_id);
+            output.missing_on_run(FUSE_RATING_REASON, &circuit.run_id);
             continue;
         };
         if nearest.get(&device_index).is_some_and(|smallest| rating > *smallest) {
@@ -1603,7 +1610,7 @@ fn required_fuse(rule: &Rule, state: &State, output: &mut Output) {
         };
         let Some((rating, _)) = protection_rating(state, circuit) else {
             if !circuit.protection.is_empty() {
-                output.missing_on_run("a fuse's rating isn't known", &circuit.run_id);
+                output.missing_on_run(FUSE_RATING_REASON, &circuit.run_id);
             }
             continue;
         };
@@ -1763,7 +1770,9 @@ fn main_fuse(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Out
             }
             for (fuses, wires) in bare_zone(state, hot).branches {
                 // A busbar with no fuse before it is where several fuses go, however many there are yet
-                let reaches_busbar = wires.iter().any(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Busbar)));
+                // A holder with one fuse in it is that fuse, and shares nothing out
+                let is_one_fuse_holder = |device: &Device| device.ports.iter().filter(|&&port| crate::fact::flag_of(model.ports[port].facts, "fuseSlot") == Some(true)).count() == 1;
+                let reaches_busbar = wires.iter().any(|&wire| [model.wires[wire].a, model.wires[wire].b].iter().any(|&port| model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Busbar && !is_one_fuse_holder(device))));
                 if fuses.is_empty() || (fuses.len() < 2 && !(reaches_busbar && bank.strings == 1)) {
                     continue;
                 }
@@ -1823,7 +1832,7 @@ fn ground_cable(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
         }
         let Some(rating) = what_a_fault_passes(state, &terminals_here, &fuses) else {
             for (_, circuit) in &bonding {
-                output.missing_on_run("a fuse's rating isn't known", &circuit.run_id);
+                output.missing_on_run(FUSE_RATING_REASON, &circuit.run_id);
             }
             continue;
         };
@@ -2346,7 +2355,10 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
             continue;
         }
         let Some((rating, _)) = protection_rating(state, circuit) else {
-            output.missing_on_run("a fuse's rating isn't known", &circuit.run_id);
+            output.missing_on_run(FUSE_RATING_REASON, &circuit.run_id);
+            if test == "rating" {
+                output.details.extend(fuse_that_fits(state, data, circuit));
+            }
             continue;
         };
         let names: Vec<&str> = circuit.protection.iter().map(|&device| state.model.devices[device].name()).collect();
@@ -2524,6 +2536,26 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
     }
 }
 
+/// What's already known of the fuse a cable is waiting for: what its cable takes, what's on it asks for, and what its device's maker gives
+fn fuse_that_fits(state: &State, data: &SizingData, circuit: &Circuit) -> Option<WorkingValue> {
+    let conditions_assumed = circuit.area.and_then(|area| capacity(circuit, data, area)).is_some_and(|capacity| !capacity.assumptions.is_empty());
+    let takes = circuit.area.and_then(|area| capacity(circuit, data, area)).map(|capacity| capacity.iz);
+    let limits = &circuit.input.device;
+    let most = [takes, limits.fuse_max, limits.fuse_value].into_iter().flatten().reduce(f64::min);
+    let margin = circuit.protection.iter().filter_map(|&device| state.model.devices[device].text("family").and_then(|id| data.family(id))).map(|family| family.margin).reduce(f64::max).unwrap_or(DC_FUSE_MARGIN);
+    let draws = circuit.ivd.or(circuit.ib).map(|current| margin * current);
+    let least = [draws, limits.fuse_min].into_iter().flatten().reduce(f64::max);
+    let said = match (least, most) {
+        (Some(least), Some(most)) if least > most + 1e-9 => format!("no fuse fits yet: what's on it asks for {} A or more, and {} A is the most for this cable", one_decimal(least), one_decimal(most)),
+        (Some(least), Some(most)) => format!("a fuse from {} A to {} A", one_decimal(least), one_decimal(most)),
+        (None, Some(most)) => format!("a fuse up to {} A", one_decimal(most)),
+        (Some(least), None) => format!("a fuse from {} A", one_decimal(least)),
+        (None, None) => return None,
+    };
+    let assumed = if conditions_assumed { ", going by conditions assumed here" } else { "" };
+    return Some(WorkingValue::text(&run_label(&state.model, circuit), format!("{said}{assumed}")));
+}
+
 /// Whether it's the fuse or the cable that's out of step, when what's on the cable is known: a fuse that leaves its margin over what
 /// flows and still suits this cable is the one to change.
 fn which_to_change(state: &State, data: &SizingData, circuit: &Circuit, protecting: &[usize], capacity: f64) -> Option<String> {
@@ -2605,7 +2637,7 @@ fn short_circuit_withstand(rule: &Rule, _cx: &AnalysisContext, state: &State, ou
         let stated_i2t = known::<AmpSquaredSeconds>(device.facts, "i2t");
         let family = device.text("family").and_then(|id| data.family(id));
         let Some(i2t) = stated_i2t.or_else(|| family.and_then(|family| family.rating_data(rating?).i2t)) else {
-            output.missing_on_run("a fuse's let-through energy isn't published", &circuit.run_id);
+            output.missing_on_run(if rating.is_none() { FUSE_RATING_REASON } else { "a fuse's let-through energy isn't published" }, &circuit.run_id);
             continue;
         };
         let stated_start = circuit.max_temperature;
@@ -2654,8 +2686,12 @@ fn far_end_fault(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut
         let Some(area) = chosen_area(circuit, output) else {
             continue;
         };
-        let (Some(rating), Some(voltage)) = (known::<Amps>(device.facts, "rating"), circuit.input.low_voltage.or(circuit.nominal)) else {
-            output.missing_on_run("a fuse's rating or the system voltage isn't known", &circuit.run_id);
+        let Some(rating) = known::<Amps>(device.facts, "rating") else {
+            output.missing_on_run(FUSE_RATING_REASON, &circuit.run_id);
+            continue;
+        };
+        let Some(voltage) = circuit.input.low_voltage.or(circuit.nominal) else {
+            output.missing_on_run("the system voltage isn't known", &circuit.run_id);
             continue;
         };
         if circuit.input.length.is_none() {

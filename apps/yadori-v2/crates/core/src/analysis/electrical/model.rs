@@ -506,6 +506,22 @@ impl<'a> Model<'a> {
             }
         }
 
+        let slots = open_fuse_slots(cx, &ports, &devices, &port_index);
+        let held_fuses: Vec<(usize, usize)> = slots.iter().map(|(&holder, _)| holder).enumerate().map(|(offset, holder)| (holder, devices.len() + offset)).collect();
+        for &(holder, fuse) in &held_fuses {
+            let (placement_id, definition, facts) = (devices[holder].placement_id, devices[holder].definition, devices[holder].facts);
+            let held = &slots[&holder];
+            let mut fuse_ports: Vec<usize> = held.iter().map(|&(_, root)| root).collect();
+            fuse_ports.sort_unstable();
+            fuse_ports.dedup();
+            fuse_ports.extend(held.iter().map(|&(slot, _)| slot));
+            for &(slot, _) in held {
+                ports[slot].device = Some(fuse);
+            }
+            devices.push(Device { kind: DeviceKind::Fuse, placement_id, definition, facts, ports: fuse_ports });
+        }
+        let is_open_slot = |port: usize| slots.values().flatten().any(|&(slot, _)| slot == port);
+
         // Nodes joined with no resistance
         let mut hard_union = UnionFind::new(ports.len());
         for joint in cx.project.joints.values() {
@@ -518,12 +534,19 @@ impl<'a> Model<'a> {
             match device.kind {
                 DeviceKind::Busbar | DeviceKind::Chassis => {
                     let mut by_pole: BTreeMap<Option<&str>, Vec<usize>> = BTreeMap::new();
-                    for &port in &device.ports {
+                    for port in device.ports.iter().copied().filter(|&port| !is_open_slot(port)) {
                         by_pole.entry(ports[port].pole).or_default().push(port);
                     }
                     for members in by_pole.values() {
                         for pair in members.windows(2) {
                             hard_union.union(pair[0], pair[1]);
+                        }
+                    }
+                }
+                DeviceKind::Fuse if held_fuses.iter().any(|&(_, fuse)| fuse == index) => {
+                    for (holder, fuse) in held_fuses.iter().copied() {
+                        if fuse == index {
+                            bridges.extend(slots[&holder].iter().map(|&(slot, root)| Bridge { device: fuse, a: root, b: slot }));
                         }
                     }
                 }
@@ -1139,6 +1162,36 @@ fn signal_peers<'a>(cx: &AnalysisContext<'a>, is_electrical: &impl Fn(&crate::id
         }
     }
     return peers;
+}
+
+/// A part that holds fuses, as a fuse block or a holder does: a port with `fuseSlot` is reached through a fuse the part holds, whose
+/// rating nobody has stated. A fuse that states its rating, right against that port or the holder's other side, is what's fitted
+/// there, and the slot is only the way through to it. Per holder: each slot still open, with the port on its pole it's fed from.
+fn open_fuse_slots(cx: &AnalysisContext, ports: &[EPort], devices: &[Device], port_index: &HashMap<PortRef, usize>) -> BTreeMap<usize, Vec<(usize, usize)>> {
+    let mut neighbours: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+    let ends = cx.project.joints.values().map(|joint| (&joint.a, &joint.b)).chain(cx.project.runs.values().flat_map(|run| run.conductors.iter().map(|conductor| (&conductor.a, &conductor.b))));
+    for (a, b) in ends {
+        if let (Some(&a), Some(&b)) = (port_index.get(a), port_index.get(b)) {
+            neighbours.entry(a).or_default().push(b);
+            neighbours.entry(b).or_default().push(a);
+        }
+    }
+    let beside_a_rated_fuse = |port: usize| neighbours.get(&port).is_some_and(|others| others.iter().any(|&other| ports[other].device.is_some_and(|device| devices[device].kind.is_protective() && known::<Amps>(devices[device].facts, "rating").is_some())));
+    let mut open: BTreeMap<usize, Vec<(usize, usize)>> = BTreeMap::new();
+    for (index, device) in devices.iter().enumerate().filter(|(_, device)| device.kind == DeviceKind::Busbar) {
+        let is_slot = |port: usize| crate::fact::flag_of(ports[port].facts, "fuseSlot") == Some(true);
+        let slots: Vec<usize> = device.ports.iter().copied().filter(|&port| is_slot(port)).collect();
+        for &slot in &slots {
+            let Some(root) = device.ports.iter().copied().find(|&port| !is_slot(port) && ports[port].pole == ports[slot].pole) else {
+                continue;
+            };
+            let is_fitted = beside_a_rated_fuse(slot) || (slots.len() == 1 && beside_a_rated_fuse(root));
+            if !is_fitted && neighbours.contains_key(&slot) {
+                open.entry(index).or_default().push((slot, root));
+            }
+        }
+    }
+    return open;
 }
 
 fn device_of<'a>(kind: DeviceKind, placement_id: &'a PlacementId, definition: &'a PartDefinition, behaviour: &'a Behaviour, ports: Vec<usize>) -> Device<'a> {

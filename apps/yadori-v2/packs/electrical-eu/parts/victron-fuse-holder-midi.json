@@ -71,6 +71,11 @@
 					"value": "hex stud; size unknown",
 					"unit": null,
 					"source": "V-FHMIDI-DD"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "V-FUSE-DS"
 				}
 			}
 		}
@@ -98,7 +103,8 @@
 					"value": "Stud size is not labelled on the drawing",
 					"unit": null,
 					"source": "V-FUSE-DS"
-				}
+				},
+				"rating": null
 			}
 		}
 	],

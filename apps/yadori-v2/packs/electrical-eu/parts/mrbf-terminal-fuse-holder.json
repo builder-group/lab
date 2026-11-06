@@ -64,13 +64,18 @@
 					"unit": null,
 					"source": "CF-BAR"
 				},
-				"connection": null
+				"connection": null,
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "CF-BAR"
+				}
 			}
 		}
 	],
 	"behaviours": [
 		{
-			"type": "fuse",
+			"type": "busbar",
 			"facts": {
 				"rating": null,
 				"range": {

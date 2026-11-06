@@ -110,6 +110,11 @@
 					"value": "positive",
 					"unit": null,
 					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -142,6 +147,11 @@
 				},
 				"pole": {
 					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
 					"unit": null,
 					"source": "owner"
 				}
@@ -178,6 +188,11 @@
 					"value": "positive",
 					"unit": null,
 					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -210,6 +225,11 @@
 				},
 				"pole": {
 					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
 					"unit": null,
 					"source": "owner"
 				}
@@ -246,6 +266,11 @@
 					"value": "positive",
 					"unit": null,
 					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -278,6 +303,11 @@
 				},
 				"pole": {
 					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
 					"unit": null,
 					"source": "owner"
 				}
@@ -314,6 +344,11 @@
 					"value": "positive",
 					"unit": null,
 					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -346,6 +381,11 @@
 				},
 				"pole": {
 					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
 					"unit": null,
 					"source": "owner"
 				}
@@ -382,6 +422,11 @@
 					"value": "positive",
 					"unit": null,
 					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -414,6 +459,11 @@
 				},
 				"pole": {
 					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
 					"unit": null,
 					"source": "owner"
 				}
@@ -450,6 +500,11 @@
 					"value": "positive",
 					"unit": null,
 					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "owner"
 				}
 			}
 		},
@@ -482,6 +537,11 @@
 				},
 				"pole": {
 					"value": "positive",
+					"unit": null,
+					"source": "owner"
+				},
+				"fuseSlot": {
+					"value": true,
 					"unit": null,
 					"source": "owner"
 				}
@@ -700,7 +760,8 @@
 					"value": "The owner uses one at 12 V and one at 24 V",
 					"unit": null,
 					"source": "owner"
-				}
+				},
+				"rating": null
 			}
 		}
 	],

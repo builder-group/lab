@@ -42,6 +42,8 @@ The same fields reach the app, the CLI and agents.
 
 The Checks panel asks by `question`, so one answer clears every check waiting on it. Rules of one `family` say one thing they can't answer once, the highest rank speaking, and answering it brings the rest back with their own answers. A domain whose `not-covered` line has `wholeDomain`, such as signal and data cables that no check's answer can rest on, is that line and no finding. A domain a `domain-notice` speaks for isn't also said to be unanalysed. A vehicle's own battery isn't asked for a current limit.
 
+A fuse with no rating, as an empty holder is, stops only what hangs on the rating. Everything about the cable's current, drop, distance and what it's on still answers, and nothing reads as bare. What waits says so under one question, `a fuse's rating isn't known`, and the fuse check's `working.inputs` say per cable what's known already of the fuse that fits: what the cable takes, what's on it asks for, and what its device's maker gives.
+
 ### The order
 
 `Analysis.findings` comes in the order a person should meet it. What's found comes first, then what couldn't be checked, then what's only said. Within each, the most dangerous comes first, and within one danger an error before a warning, so a fire a source only advises against stays ahead of a port that doesn't fit. Where to start stands by the worst that follows from it, and ahead of it.
@@ -217,6 +219,8 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 
 ### Ports
 
+`fuseSlot` flag: the port is reached through a fuse the part holds, as on a holder or a fuse block's circuit. The holder's other ports on that pole feed it. That fuse has the rating the part states, or none, and a fuse stating its rating right against the slot or a one-slot holder's other side is what's fitted there, so the slot is only the way through to it.
+
 `polarity`: `positive`, `negative`, `line`, `neutral` or `earth`. Compatibility is about what physically joins, so all DC ports share the kind `dc-power`, and polarity is what the analysis reads. `side`: `input`, `output`, `dc`, `ac-input`, `ac-output`. `pole`: ports of a pass-through part that share a pole conduct, for a two-pole breaker.
 
 | Behaviour | Facts |
@@ -225,7 +229,7 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 | `load` | `nominalVoltage`, `minVoltage`, `maxVoltage`, `cutOutVoltage`, `cutInVoltage` V, `ratedCurrent` A or `ratedPower` W, or `currentByVoltage` as a list of `{ voltage, current }` for a part that runs on several: the row for the supply it's on is read, none fits is its `device-voltage` finding, and no supply gives no current. `efficiency` %, `isSafetyCritical`, `hasEmcApproval` flags |
 | `fuse`, `breaker` | `rating` A, `family` (see the fuse families table), `maxVoltage` V, `interruptRating` A, `i2t` A2s, `resistance` mohm, `k2` number, `m5` number (the multiple of its rating that opens it within 5 s), `isShortCircuitOnly`, `servesAsSwitch` flags. A breaker with `servesAsSwitch` answers for a main switch, and one that doesn't say answers not verified. |
 | `switch`, `shunt`, `rcd`, `bms` | `rating` A, `resistance` mohm. On a `bms`, `limitsAlternatorCurrent` flag: its maker says it limits what an alternator delivers. On an `rcd`, `residualCurrent` mA, and `hasContentsUnstated` flag: a panel that doesn't say what's in it answers not verified for what it might hold. |
-| `busbar`, `chassis`, `balancer`, `monitor` | None read |
+| `busbar`, `chassis`, `balancer`, `monitor` | None read, but `busbar` on a holder also takes the `fuse` facts, and its port `fuseSlot` |
 | `converter` | `inputNominalVoltage`, `inputVoltageMin`, `inputVoltageMax`, `outputVoltage`, `outputNominalVoltage` V, `maxPower` W, `efficiency` %, `maxInputCurrent` A, `outputCurrent` A, `minBatteryCapacity`, `maxBatteryCapacity` Ah, `hasInternalFuse` flag |
 | `inverter-charger` | `nominalVoltage`, `acVoltage`, `inputVoltageMin`, `inputVoltageMax` V, `continuousPower`, `continuousApparentPower`, `peakPower` W, `efficiency` %, `chargeCurrent` A, `minBatteryCapacity`, `maxBatteryCapacity` Ah, `maxAcInputProtection` A, `internalFuseMaxCable` m, `hasInternalFuse`, `hasNeutralEarthLink` flags, `forbidsClosedConduit` flag, a line of a maker's cable table, so asked only of a device with a table |
 | `mppt` | `nominalVoltage` V, `outputCurrent` A, `maxPvVoltage` V, `maxPvCurrent` A, `maxPvPower` W, or `maxPvPowerByVoltage` as a list of `{ voltage, power }`, `minBatteryCapacity`, `maxBatteryCapacity` Ah, `designMinTemperature` degC |

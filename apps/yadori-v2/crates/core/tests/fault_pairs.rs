@@ -1088,3 +1088,66 @@ fn the_most_dangerous_problem_comes_first_and_repeats_fold() {
     let last_found = positions("error").into_iter().chain(positions("warning")).max().unwrap();
     assert!(positions("not-verified").iter().all(|&index| index > last_found));
 }
+
+/// A holder with no fuse named in it: a fuse is there, so nothing reads as bare, and what doesn't hang on its rating still answers
+#[test]
+fn a_holder_with_no_rating_stops_only_what_hangs_on_its_rating() {
+    let setup = setup();
+    for (holder, from, to) in [("victron-fuse-holder-mega", "f.a", "f.b"), ("mrbf-terminal-fuse-holder", "f.battery", "f.load")] {
+        let system = |feed: &str| {
+            json!({
+                "parts": { "bat": "electrical-eu/liontron-lx-150", "f": format!("electrical-eu/{holder}"), "inv": "electrical-eu/victron-multiplus-ii-12-3000-120" },
+                "runs": [{ "id": "feed", "a": to, "b": "inv.dc-pos", "cable": feed, "m": 1.5 }, { "id": "return", "a": "inv.dc-neg", "b": "bat.b-neg", "cable": feed, "m": 1.5 }],
+                "joints": [["bat.b-pos", from]], "on": ["inv"], "conditions": surface()
+            })
+        };
+        let thin = checked(&setup, system("electrical-eu/h07v-k-25"));
+        assert!(is_quiet(&thin, "elec-fuse-04"), "{holder}: a holder is a fuse: {:?}", findings_of(&thin, "elec-fuse-04"));
+        assert!(is_quiet(&thin, "elec-fuse-06"), "{holder}: one fuse shares nothing out");
+        assert!(says(&thin, "size-t1", "error"), "{holder}: the cable's current doesn't hang on the fuse");
+        assert!(says(&thin, "size-t2-h", "warning"), "{holder}: nor does its drop");
+        assert!(says(&thin, "size-t3-a", "not-verified"), "{holder}: what does, says so");
+        let waiting = &findings_of(&thin, "size-t3-a")[0];
+        assert_eq!(waiting["missing"][0]["question"], "a fuse's rating isn't known", "{holder}: one answer settles it");
+        let said = waiting["working"]["inputs"].to_string();
+        assert!(said.contains("no fuse fits yet") && said.contains("110"), "{holder}: what it's waiting for: {said}");
+        for rule in ["size-t4", "size-t4b"] {
+            assert_eq!(findings_of(&thin, rule)[0]["missing"][0]["reason"], "a fuse's rating isn't known", "{holder} {rule}");
+        }
+    }
+}
+
+/// A fuse block's circuits each have a fuse, which a person may also draw on its own beside the block
+#[test]
+fn a_fuse_block_protects_its_circuits_and_a_fuse_drawn_beside_it_is_what_is_fitted() {
+    let setup = setup();
+    let empty = checked(
+        &setup,
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-150", "main": "electrical-eu/mega-fuse-40a", "block": "electrical-eu/blade-fuse-block-12-way", "fan": "electrical-eu/maxxair-maxxfan" },
+            "runs": [
+                { "id": "feed", "a": "main.b", "b": "block.feed-pos", "cable": "electrical-eu/h07v-k-6", "m": 1 }, { "id": "back", "a": "block.feed-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-6", "m": 1 },
+                { "id": "fan", "a": "block.out-1", "b": "fan.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 2 }, { "id": "fan-back", "a": "fan.neg", "b": "block.neg-1", "cable": "electrical-eu/h07v-k-1-5", "m": 2 }
+            ],
+            "joints": [["bat.b-pos", "main.a"]], "on": ["fan"], "conditions": surface()
+        }),
+    );
+    let t3 = findings_of(&empty, "size-t3-a");
+    assert!(!t3.iter().any(|finding| finding["severity"] == "error" && finding["runIds"][0] == "fan"), "the main fuse isn't the fan cable's: {t3:?}");
+    assert!(t3.iter().any(|finding| finding["severity"] == "not-verified" && finding["runIds"].as_array().unwrap().iter().any(|run| run == "fan")), "{t3:?}");
+    assert!(is_quiet(&empty, "elec-fuse-04"));
+
+    let fitted = checked(
+        &setup,
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-150", "main": "electrical-eu/mega-fuse-40a", "block": "electrical-eu/blade-fuse-block-12-way", "blade": "electrical-eu/littelfuse-ato-30a", "fan": "electrical-eu/maxxair-maxxfan" },
+            "runs": [
+                { "id": "feed", "a": "main.b", "b": "block.feed-pos", "cable": "electrical-eu/h07v-k-6", "m": 1 }, { "id": "back", "a": "block.feed-neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-6", "m": 1 },
+                { "id": "fan", "a": "blade.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 2 }, { "id": "fan-back", "a": "fan.neg", "b": "block.neg-1", "cable": "electrical-eu/h07v-k-1-5", "m": 2 }
+            ],
+            "joints": [["bat.b-pos", "main.a"], ["block.out-1", "blade.a"]], "on": ["fan"], "conditions": surface()
+        }),
+    );
+    let t3 = findings_of(&fitted, "size-t3-a");
+    assert!(t3.iter().any(|finding| finding["severity"] == "error" && finding["runIds"][0] == "fan" && finding["summary"].as_str().unwrap().contains("30 A")), "the fitted fuse is what's held against the cable: {t3:?}");
+}

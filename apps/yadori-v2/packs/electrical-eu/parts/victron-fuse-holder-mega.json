@@ -71,6 +71,11 @@
 					"value": "stud M8",
 					"unit": null,
 					"source": "V-FHMEGA-DD"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "V-FUSE-DS"
 				}
 			}
 		}
@@ -93,7 +98,8 @@
 					"value": "Surface. 2 slots R3 x 6 mm in end lugs",
 					"unit": null,
 					"source": "V-FHMEGA-DD"
-				}
+				},
+				"rating": null
 			}
 		}
 	],
