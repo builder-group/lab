@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
-import { keySpec } from '@/modules/catalog/catalog-search';
+import { materialSize } from '@/modules/catalog/catalog-search';
 import { connectionName, jointName, placementName, portName } from '@/modules/parts/part-names';
 import { FactsTable, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
 import { RollBars } from '@/modules/parts/RollPlan';
@@ -278,7 +278,7 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 	const about = connectionName(document, runId);
 	const readings = (analysis?.flows.runs ?? []).filter((reading) => reading.runId === runId).map(readingView);
 
-	const materialValue = material != null ? keySpec(material.definition) : null;
+	const materialValue = material != null ? materialSize(material.definition) : null;
 	const hero = materialValue ?? (primary?.value != null ? formatFactValue(primary.value.value, primary.value.unit) : null);
 	const heroExplanation: TExplanation | null = primary?.summary != null ? { summary: primary.summary, working: primary.working, source: primary.source, guideId: primary.guideId, sizing: primary.sizing, about } : null;
 	const kindName = material?.definition.material != null ? humanise(material.definition.material.kind) : 'Connection';

@@ -499,6 +499,8 @@ export type Placement = {
 	frameId: FrameId | null,
 	groupId: GroupId | null,
 	label: string | null,
+	/**  Back to front on its canvas. Equal ones keep the order of their IDs. */
+	order?: number,
 };
 
 export type PlacementId = string;

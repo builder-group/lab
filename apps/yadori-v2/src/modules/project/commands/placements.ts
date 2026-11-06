@@ -53,7 +53,9 @@ export const placementCommands = [
 			}
 			// A part wanted on the list and now placed is the same one, so the quantity doesn't grow
 			const parts = part.extraQuantity >= 1 ? { ...project.parts, [placement.partId]: { ...part, extraQuantity: part.extraQuantity - 1 } } : project.parts;
-			return ok({ ...project, parts, placements: { ...project.placements, [id]: placement } });
+			// A new part lands on top of what's there
+			const order = Math.max(0, ...Object.values(project.placements).map((other) => (other.canvasId === placement.canvasId ? (other.order ?? 0) + 1 : 0)));
+			return ok({ ...project, parts, placements: { ...project.placements, [id]: { ...placement, order } } });
 		}
 	),
 	defineCommand(
@@ -63,6 +65,18 @@ export const placementCommands = [
 		(project, { id, x, y }) => {
 			const placement = requireEntry(project.placements, id, 'Placement');
 			return ok({ ...project, placements: { ...project.placements, [id]: { ...placement, x, y } } });
+		}
+	),
+	defineCommand(
+		'placement.setOrder',
+		'Set the drawing order of placements on a canvas, back to front.',
+		z.strictObject({ ids: z.array(SId) }),
+		(project, { ids }) => {
+			const placements = { ...project.placements };
+			ids.forEach((id, order) => {
+				placements[id] = { ...requireEntry(project.placements, id, 'Placement'), order };
+			});
+			return ok({ ...project, placements });
 		}
 	),
 	defineCommand(

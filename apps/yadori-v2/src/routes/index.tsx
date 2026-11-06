@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import React from 'react';
-import { Canvas, CanvasProvider, ToolRail, type TItemRef, useCanvasCx } from '@/modules/canvas';
+import { Canvas, CanvasProvider, CommandPalette, ToolRail, type TItemRef, useCanvasCx } from '@/modules/canvas';
 import { CatalogCx, CatalogPanel } from '@/modules/catalog';
 import { ChecksPanel } from '@/modules/checks';
 import { GuideCx, GuidePanel } from '@/modules/guide';
@@ -56,20 +56,6 @@ const Window: React.FC = () => {
 		});
 	}, [canvas, mcp, project, shell]);
 
-	// Cmd+K goes to the Catalog's search from anywhere
-	React.useEffect(() => {
-		const onKeyDown = (event: KeyboardEvent): void => {
-			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-				event.preventDefault();
-				panels.catalog.focusSearch();
-			}
-		};
-		window.addEventListener('keydown', onKeyDown);
-		return () => {
-			window.removeEventListener('keydown', onKeyDown);
-		};
-	}, [panels]);
-
 	return (
 		<PanelsProvider panels={panels}>
 			<Shell slots={SLOTS} />
@@ -84,6 +70,7 @@ const SLOTS: TShellSlots = {
 	partsList: PartsList,
 	canvas: Canvas,
 	toolRail: ToolRail,
+	overlay: CommandPalette,
 	rightPanel: {
 		selection: SelectionPanel,
 		checks: ChecksPanel,

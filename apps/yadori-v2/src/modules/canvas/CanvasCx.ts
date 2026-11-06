@@ -815,6 +815,22 @@ export class CanvasCx {
 		}
 	}
 
+	/** One step or all the way, for the parts selected, as Cmd+] and Cmd+[ do. A step goes past the next part it overlaps. */
+	reorderSelection(move: 'forward' | 'backward' | 'front' | 'back'): void {
+		const scene = this.scene;
+		if (scene == null) {
+			return;
+		}
+		const selected = new Set(this.$selection.value.flatMap((ref) => (ref.kind === 'placement' ? [ref.id] : [])));
+		if (selected.size === 0) {
+			return;
+		}
+		const ids = reorder(scene, selected, move);
+		if (ids.some((id, index) => id !== scene.placements[index]?.id)) {
+			this.project.run('placement.setOrder', { ids });
+		}
+	}
+
 	/** New routes around the parts, for the connections selected or those of the parts selected. A person's bends go too, so it's only ever asked for. */
 	rerouteSelection(): void {
 		const scene = this.scene;
@@ -882,6 +898,10 @@ export class CanvasCx {
 		if (isDuplicateOk) {
 			this.select(refs);
 		}
+	}
+
+	get hasClip(): boolean {
+		return this.clip != null;
 	}
 
 	copySelection(): TClip | null {
@@ -1141,6 +1161,41 @@ export class CanvasCx {
 		};
 		this.edgePanFrame = requestAnimationFrame(step);
 	}
+}
+
+function reorder(scene: TScene, selected: ReadonlySet<string>, move: 'forward' | 'backward' | 'front' | 'back'): string[] {
+	const ids = scene.placements.map((item) => item.id);
+	if (move === 'front' || move === 'back') {
+		const chosen = ids.filter((id) => selected.has(id));
+		const rest = ids.filter((id) => !selected.has(id));
+		return move === 'front' ? [...rest, ...chosen] : [...chosen, ...rest];
+	}
+	const boxOf = (id: string): TBox | null => {
+		const item = scene.placementById.get(id);
+		return item != null ? boxOfPlacement(scene, item) : null;
+	};
+	const touches = (a: string, b: string): boolean => {
+		const boxA = boxOf(a);
+		const boxB = boxOf(b);
+		return boxA != null && boxB != null && boxesTouch(boxA, boxB);
+	};
+	const next = [...ids];
+	const step = move === 'forward' ? 1 : -1;
+	const order = move === 'forward' ? [...next].reverse() : next;
+	for (const id of order.filter((one) => selected.has(one))) {
+		const from = next.indexOf(id);
+		// Past whatever doesn't overlap it, so a press always changes what's seen
+		let to = from + step;
+		while (next[to] != null && !selected.has(next[to] as string) && !touches(id, next[to] as string)) {
+			to += step;
+		}
+		if (next[to] == null || selected.has(next[to] as string)) {
+			continue;
+		}
+		next.splice(from, 1);
+		next.splice(to, 0, id);
+	}
+	return next;
 }
 
 function gappedPath(route: TPoint[], splice: TSplice, box: TBox): string {

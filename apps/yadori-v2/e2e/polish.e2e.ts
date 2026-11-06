@@ -326,3 +326,112 @@ test.describe('routes around parts', () => {
 		expect(crossings).toBe(0);
 	});
 });
+
+test.describe('what someone used to Figma expects', () => {
+	test('should open a menu on a right click, on a part and on empty canvas', async ({ page }) => {
+		await openWith(page, [{ id: 'bat', part: 'battery', x: 100, y: 100 }], { x: 40, y: 40, zoom: 0.5 });
+		await page.waitForTimeout(250);
+		const canvas = canvasOn(page);
+		const onPart = await canvas.screen(250, 200);
+		await page.mouse.click(onPart.x, onPart.y, { button: 'right' });
+		const menu = page.getByTestId('context-menu');
+		await expect(menu.getByRole('menuitem', { name: 'Duplicate' })).toBeVisible();
+		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value)).toEqual([{ kind: 'placement', id: 'bat' }]);
+		await menu.getByRole('menuitem', { name: 'Duplicate' }).click();
+		await expect(menu).toHaveCount(0);
+		await expect.poll(() => page.evaluate(() => Object.keys(window.__yadori.document().placements).length)).toBe(2);
+
+		const empty = await canvas.screen(1000, 700);
+		await page.mouse.click(empty.x, empty.y, { button: 'right' });
+		await expect(menu.getByRole('menuitem', { name: 'Zoom to fit' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(menu).toHaveCount(0);
+	});
+
+	test('should reorder overlapping parts with Cmd+] and Cmd+[, as one Undo step each', async ({ page }) => {
+		await openWith(
+			page,
+			[
+				{ id: 'a', part: 'battery', x: 100, y: 100 },
+				{ id: 'b', part: 'battery', x: 200, y: 150 }
+			],
+			{ x: 40, y: 40, zoom: 0.5 }
+		);
+		await page.waitForTimeout(250);
+		const order = (): Promise<string[]> => page.evaluate(() => window.__yadoriCanvas.$scene.value?.placements.map((item) => item.id) ?? []);
+		expect(await order()).toEqual(['a', 'b']);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.select([{ kind: 'placement', id: 'a' }]);
+		});
+		await page.keyboard.press('Meta+]');
+		await expect.poll(order).toEqual(['b', 'a']);
+		await page.keyboard.press('Meta+[');
+		await expect.poll(order).toEqual(['a', 'b']);
+		await page.keyboard.press('Meta+z');
+		await expect.poll(order).toEqual(['b', 'a']);
+	});
+
+	test('should offer the suggestion on a connection with no material', async ({ page }) => {
+		await openManyFindings(page);
+		const id = await page.evaluate(() => {
+			const hook = window.__yadori;
+			hook.runAll([
+				{ name: 'project.setConditions', input: { conditions: { installation: { value: 'free-air', unit: null, source: null }, ambient: { value: 30, unit: 'degC', source: null }, circuitsInRoute: { value: 1, unit: null, source: null } } } },
+				...['w-pump-pos', 'w-pump-neg'].map((run) => ({ name: 'run.setMaterial', input: { id: run, materialId: null } }))
+			]);
+			const suggestion = hook.analysis()?.suggestions.find((one) => one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
+			return suggestion?.runId ?? null;
+		});
+		expect(id).not.toBeNull();
+		await page.evaluate((runId) => {
+			window.__yadoriCanvas.focusItems([{ kind: 'run', id: runId as string }]);
+		}, id);
+		const chip = page.getByTestId('suggestion-chip');
+		await chip.click();
+		await expect.poll(() => page.evaluate((runId) => window.__yadori.document().runs[runId as string]?.materialId, id)).not.toBeNull();
+		await expect(chip).toHaveCount(0);
+	});
+
+	test('should walk the sidebar with arrows, and what is selected follows', async ({ page }) => {
+		await openManyFindings(page);
+		const rows = page.getByTestId('sidebar-part');
+		await rows.first().focus();
+		await page.keyboard.press('ArrowDown');
+		await expect(rows.nth(1)).toBeFocused();
+		const placementsBefore = await page.evaluate(() => JSON.stringify(window.__yadori.document().placements));
+		await page.keyboard.press('ArrowDown');
+		await expect(rows.nth(2)).toBeFocused();
+		expect(await page.evaluate(() => JSON.stringify(window.__yadori.document().placements))).toBe(placementsBefore);
+	});
+
+	test('should run an action, find a part and add from the Catalog with Cmd+K', async ({ page }) => {
+		await openManyFindings(page);
+		await page.keyboard.press('Meta+k');
+		const input = page.getByTestId('command-palette-input');
+		await expect(input).toBeFocused();
+		await input.fill('zoom to fit');
+		await page.keyboard.press('Enter');
+		await expect(page.getByTestId('command-palette')).toHaveCount(0);
+
+		await page.keyboard.press('Meta+k');
+		await input.fill('phoenix');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value)).toEqual([{ kind: 'placement', id: 'inverter' }]);
+
+		await page.keyboard.press('Meta+k');
+		await input.fill('kissmann');
+		await page.getByTestId('command-palette-item').filter({ hasText: 'Kissmann' }).first().click();
+		await expect.poll(() => page.evaluate(() => Object.values(window.__yadori.document().parts).some((part) => part.definition.name.includes('Kissmann')))).toBe(true);
+	});
+
+	test('should offer a menu on a row of the parts list, acting on what is selected', async ({ page }) => {
+		await openManyFindings(page);
+		await page.getByTestId('parts-list-tab').click();
+		const row = page.getByTestId('part-row').first();
+		await row.click({ button: 'right' });
+		const menu = page.getByTestId('context-menu');
+		await menu.getByRole('menuitem', { name: 'Bought' }).click();
+		const id = await row.getAttribute('data-part-id');
+		await expect.poll(() => page.evaluate((partId) => window.__yadori.document().parts[partId as string]?.purchase.status, id)).toBe('bought');
+	});
+});

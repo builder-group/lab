@@ -138,6 +138,9 @@ pub struct Placement {
     pub frame_id: Option<FrameId>,
     pub group_id: Option<GroupId>,
     pub label: Option<String>,
+    /// Back to front on its canvas. Equal ones keep the order of their IDs.
+    #[serde(default)]
+    pub order: i32,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]

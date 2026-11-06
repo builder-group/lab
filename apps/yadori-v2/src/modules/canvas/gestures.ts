@@ -267,7 +267,8 @@ export function createPointerRouter(cx: CanvasCx) {
 				start(new PanGesture(cx, pointer), 'pan');
 				return;
 			}
-			if (event.button !== 0) {
+			// Ctrl+click is the Mac's right click, and the menu comes from its own event
+			if (event.button !== 0 || (event.ctrlKey && !event.metaKey)) {
 				return;
 			}
 			const frameLabel = (event.target as Element).closest?.('[data-frame-label]')?.getAttribute('data-frame-label');

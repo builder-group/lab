@@ -3,6 +3,7 @@ import React from 'react';
 import { host } from '@/environment/host';
 import { cn } from '@/lib';
 import { useProjectCx } from '@/modules/project';
+import { ContextMenu } from './ContextMenu';
 import { DragGhost } from './DragGhost';
 import { IconClose, IconSidebar } from './icons';
 import { RIGHT_PANEL_WIDTH, type TRightPanel } from './ShellCx';
@@ -60,6 +61,8 @@ export const Shell: React.FC<TShellProps> = (props) => {
 				</div>
 			</div>
 			<DragGhost />
+			<ContextMenu />
+			{slots.overlay != null ? <slots.overlay /> : null}
 		</main>
 	);
 };

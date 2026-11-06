@@ -197,8 +197,8 @@ fn k2_of(data: &SizingData, device: &Device) -> (f64, bool) {
 }
 
 /// Replaces a thin cable with the suggested size, when a part with that size exists
-fn material_fix(cx: &AnalysisContext, circuit: &Circuit, state: &State, area: f64) -> Option<Fix> {
-    let current = state.model.wires[circuit.wires[0]].material;
+pub fn material_fix(cx: &AnalysisContext, circuit: &Circuit, model: &Model, area: f64) -> Option<Fix> {
+    let current = model.wires[circuit.wires[0]].material;
     let kind = current.and_then(|definition| definition.material.as_ref()).map_or("cable", |material| material.kind.as_str());
     let cable_type = current.and_then(|definition| definition.material.as_ref()).and_then(|material| text_of(&material.facts, "cableType"));
     let matches = |definition: &crate::part::PartDefinition| -> bool {
@@ -937,7 +937,7 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
         } else {
             render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("current", one_decimal(ib)), ("capacity", one_decimal(capacity.iz)), ("area", number(area))])
         };
-        let fix = suggested.and_then(|size| material_fix(cx, circuit, state, size));
+        let fix = suggested.and_then(|size| material_fix(cx, circuit, &state.model, size));
         output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).with_fix(fix));
     }
 }
@@ -1157,7 +1157,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 } else {
                     render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", names.join(", ")), ("rating", number(rating)), ("capacity", one_decimal(capacity.iz)), ("needed", one_decimal(needed)), ("area", number(area))])
                 };
-                let fix = circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, state, size.0));
+                let fix = circuit.sizing.suggested.and_then(|size| material_fix(cx, circuit, &state.model, size.0));
                 output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).on_placement(placement).with_fix(fix));
             }
         }
@@ -1288,7 +1288,7 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
                 ..Working::default()
             };
             let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", device.name().to_string()), ("area", number(area)), ("needed", number(row.area))]);
-            let fix = material_fix(cx, circuit, state, row.area);
+            let fix = material_fix(cx, circuit, &state.model, row.area);
             output.push(Finding::of_rule(rule, circuit.run_id.as_str(), rule.severity, summary, working).on_run(&circuit.run_id).on_placement(device.placement_id).with_fix(fix));
         }
     }

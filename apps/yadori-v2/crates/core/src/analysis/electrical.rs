@@ -531,7 +531,8 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
         working: working.clone(),
         source: Some(rule.source.clone()),
         guide_id: Some("cable-sizing".to_string()),
-        fix: None,
+        // One press takes it, while nothing has been chosen yet. A choice already made stays.
+        fix: if circuit.is_undecided { sizing.suggested.and_then(|size| checks::material_fix(cx, circuit, model, size.0)) } else { None },
         is_hand_picked,
         sizing: Some(sizing.clone()),
     });

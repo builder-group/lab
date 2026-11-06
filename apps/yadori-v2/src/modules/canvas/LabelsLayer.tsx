@@ -44,6 +44,7 @@ export const LabelsLayer: React.FC = () => {
 			<TinyPartNames />
 			{!isSimulating ? <Pins /> : null}
 			{!isSimulating ? <RunTags /> : null}
+			{!isSimulating ? <SuggestionChip /> : null}
 			<HoverTip />
 		</div>
 	);
@@ -495,6 +496,15 @@ const RunTags: React.FC = () => {
 	// Tags on many at once would bury the drawing, whatever selected them
 	const selectedRuns = selection.filter((ref) => ref.kind === 'run');
 	const selected = new Set(selectedRuns.length <= 3 ? selectedRuns.map((ref) => ref.id) : []);
+	// Selected, a pin says its words on the line, and the panel says what it is
+	const findings = useFeatureState(cx.project.$analysis)?.findings;
+	for (const finding of findings ?? []) {
+		if (!finding.isDismissed && finding.severity !== 'info') {
+			for (const id of finding.runIds) {
+				selected.delete(id);
+			}
+		}
+	}
 	const isClose = zoom >= 1.5;
 	const view = cx.visibleWorldBox();
 	const runs = scene.runs.filter((run) => selected.has(run.id) || (isClose && boxesTouch(run.box, view)));
@@ -516,6 +526,43 @@ const RunTags: React.FC = () => {
 				);
 			})}
 		</>
+	);
+};
+
+/** Right after a connection is drawn, or when one is selected: what the app suggests for it, one press from accepted */
+const SuggestionChip: React.FC = () => {
+	const cx = useCanvasCx();
+	const selection = useFeatureState(cx.$selection);
+	const scene = useFeatureState(cx.$scene);
+	const zoom = useFeatureState(cx.$zoom);
+	const gesture = useFeatureState(cx.$gesture);
+	const analysis = useFeatureState(cx.project.$analysis);
+	const [only] = selection;
+	const run = only?.kind === 'run' && selection.length === 1 ? scene?.runById.get(only.id) : null;
+	if (run == null || run.run.materialId != null || gesture != null) {
+		return null;
+	}
+	const fix = analysis?.suggestions.find((one) => one.runId === run.id && one.fix?.commands.some((command) => command.name === 'run.setMaterial'))?.fix;
+	if (fix == null) {
+		return null;
+	}
+	const spot = pointAlong(run.route, routeLength(run.route) * 0.75);
+
+	return (
+		<button
+			className="bg-accent text-on-accent shadow-float text-label pointer-events-auto absolute top-0 left-0 h-[22px] rounded-full px-2.5 font-medium whitespace-nowrap"
+			data-testid="suggestion-chip"
+			onClick={() => {
+				cx.project.runAll(fix.commands);
+			}}
+			onPointerDown={(event) => {
+				event.stopPropagation();
+			}}
+			style={{ transform: `translate(${spot.x * zoom}px, ${spot.y * zoom}px) translate(-50%, -50%)` }}
+			type="button"
+		>
+			{fix.label}
+		</button>
 	);
 };
 

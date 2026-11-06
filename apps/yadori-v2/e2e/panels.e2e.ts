@@ -102,9 +102,11 @@ test.describe('catalog tab', () => {
 		expect(await page.evaluate(() => window.__yadori.document().parts['whale-gulper-220']?.definition.name)).toBe('Whale Gulper 220');
 	});
 
-	test('should focus the search from anywhere with Cmd+K', async ({ page }) => {
+	test('should reach the search from anywhere with Cmd+K', async ({ page }) => {
 		await page.getByRole('tab', { name: 'Parts', exact: true }).click();
 		await page.keyboard.press('Meta+k');
+		await page.getByTestId('command-palette-input').fill('search the catalog');
+		await page.keyboard.press('Enter');
 		await expect(page.getByTestId('catalog-search')).toBeFocused();
 	});
 

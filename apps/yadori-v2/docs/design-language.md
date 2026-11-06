@@ -210,12 +210,14 @@ These follow Figma and Paper, so nothing needs learning.
 | Cmd+Z, Cmd+Shift+Z | Undo, redo |
 | Arrows, Shift+arrows | Nudge 1 mm, 10 mm |
 | Shift+R, Shift+Cmd+R | Rotate a quarter turn clockwise, anticlockwise |
-| Cmd+] and Cmd+[ | Bring forward, send back |
+| Cmd+] and Cmd+[ | Bring forward, send back, one overlapping part at a time. With Option, to the front and back. Parts only: a frame or a note keeps its place. |
 | Enter, Shift+Enter | Into a group or frame, out of it |
 | Cmd+click | Select through a group |
 | Cmd+\ | Hide panels |
 | Backspace | Delete |
 | Esc | Put the roll down, cancel, deselect |
+
+A right click, or Ctrl+click, takes what's under the pointer and offers what can be done with it: on the canvas, on a part or connection, and on a row of the parts list.
 
 Yadori's own keys:
 
@@ -226,7 +228,7 @@ Yadori's own keys:
 | S | Simulate |
 | ? | Shortcuts and the Guide |
 | Cmd+1, Cmd+2 | Parts list, first canvas |
-| Cmd+K | Search the Catalog |
+| Cmd+K | Find a part or an action: anything the app can do, what's on this project, and what's in the Catalog, from one field |
 
 ### Selection, frames and zoom
 
@@ -241,7 +243,7 @@ Yadori's own keys:
 
 There are two ways to draw, and neither needs a size first.
 
-**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port. The connection starts undecided, and a suggestion chip appears as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
+**Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port. The connection starts undecided and stays selected, and a suggestion chip appears on it as soon as the app has what it needs, one click to accept. Release on empty canvas cancels without a sound or message.
 
 **Roll it out.** Pick up a roll with a click or R. The roll rides just below the pointer, so the port stays in view, and ports light as above. Press on a port and drag. As you drag:
 

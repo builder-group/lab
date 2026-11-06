@@ -90,6 +90,7 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 		placements.push(item);
 		placementById.set(id, item);
 	}
+	placements.sort((a, b) => (a.placement.order ?? 0) - (b.placement.order ?? 0));
 
 	const scene: TScene = {
 		canvasId,
