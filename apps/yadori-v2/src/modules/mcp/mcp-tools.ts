@@ -26,7 +26,7 @@ export interface TSelectionRef {
 export interface TAgentRenderer {
 	rasterize(svg: string, width: number): Promise<{ data: string; width: number; height: number }>;
 	/** The canvas on screen, as standalone SVG. Null when it isn't on screen. */
-	canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project): string | null;
+	canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project, pixelWidth: number): string | null;
 }
 
 export interface TBox {
@@ -446,11 +446,11 @@ async function preview(context: TToolContext, args: unknown): Promise<TToolOutco
 		return { reply: failed('This project has no canvas.') };
 	}
 	const frame = frameOf(project, target, ids ?? null);
-	const canvas = context.renderer.canvasSvg(target, frame, project);
+	const canvas = context.renderer.canvasSvg(target, frame, project, pixelWidth);
 	if (canvas == null) {
 		return { reply: failed(`Canvas \`${target}\` isn't on screen, so it can't be captured. Ask the person to open it.`) };
 	}
-	return previewSvg(context, canvas, pixelWidth, `Canvas ${target}. One unit is one millimetre.`);
+	return previewSvg(context, canvas, pixelWidth, `Canvas ${target}. One unit is one millimetre. Names, frames, sizes and notes show as they do at this zoom, so a larger width shows more of them.`);
 }
 
 async function previewSvg(context: TToolContext, svg: string, width: number, words: string): Promise<TToolOutcome> {

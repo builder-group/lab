@@ -1,5 +1,6 @@
 import type { TCore } from '@/environment/core';
 import type { TAgentRenderer, TBox } from './mcp-tools';
+import { previewTexts, type TPreviewFont, type TPreviewText } from './preview-text';
 
 const WORLD_SELECTOR = '[data-testid="canvas-world"]';
 const MAX_HEIGHT_PX = 4096;
@@ -53,7 +54,7 @@ function backgroundOf(root: Element): string {
 }
 
 /** Clones the canvas with its styles written out, as an image has no stylesheet, and frames the world without the camera */
-function canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project): string | null {
+function canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project, pixelWidth: number): string | null {
 	const world = document.querySelector<SVGGElement>(WORLD_SELECTOR);
 	const shown = world?.ownerSVGElement;
 	if (shown == null || world == null) {
@@ -79,7 +80,48 @@ function canvasSvg(canvasId: string, frame: TBox | null, project: TCore.Project)
 	clone.removeAttribute('style');
 	clone.setAttribute('data-preview-background', canvasBackground(shown));
 	clone.setAttribute('data-preview-parts', String(Object.keys(project.placements).length));
+	appendTexts(clone, previewTexts(project, canvasId, box, pixelWidth / box.width, measureText));
 	return new XMLSerializer().serializeToString(clone);
+}
+
+const FONT_CSS: Record<TPreviewFont, { weight: string; family: string }> = {
+	name: { weight: '500', family: '--font-ui' },
+	frame: { weight: '600', family: '--font-ui' },
+	size: { weight: '400', family: '--font-mono' },
+	note: { weight: '400', family: '--font-ui' }
+};
+
+let measuring: CanvasRenderingContext2D | null = null;
+
+/** How wide a text is at one pixel per unit of its font size */
+function measureText(text: string, font: TPreviewFont, size: number): number {
+	measuring ??= document.createElement('canvas').getContext('2d');
+	if (measuring == null) {
+		return text.length * size * 0.55;
+	}
+	measuring.font = `${FONT_CSS[font].weight} ${String(size)}px ${tokenOf(FONT_CSS[font].family)}`;
+	return measuring.measureText(text).width;
+}
+
+/** Names, titles, sizes and notes are HTML over the canvas, which an image of its SVG leaves out, so they're written in */
+function appendTexts(clone: SVGSVGElement, texts: TPreviewText[]): void {
+	const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+	const ink = tokenOf('--color-ink');
+	const ground = canvasToken();
+	for (const text of texts) {
+		const element = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+		element.setAttribute('x', String(text.x));
+		element.setAttribute('y', String(text.y));
+		element.setAttribute('text-anchor', text.anchor);
+		element.setAttribute('style', `font-family:${tokenOf(FONT_CSS[text.font].family)};font-weight:${FONT_CSS[text.font].weight};font-size:${String(text.size)}px;fill:${ink};stroke:${ground};stroke-width:${String(text.size / 3.5)}px;paint-order:stroke`);
+		element.textContent = text.text;
+		group.append(element);
+	}
+	clone.append(group);
+}
+
+function tokenOf(name: string): string {
+	return getComputedStyle(document.documentElement).getPropertyValue(name);
 }
 
 /** The canvas draws from rasters at a blob address, which a standalone image can't load, so it takes each part's own drawing */
