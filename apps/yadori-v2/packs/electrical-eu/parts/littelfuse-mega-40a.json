@@ -107,6 +107,16 @@
 					},
 					"unit": null,
 					"source": "LF-MEGA-R"
+				},
+				"k2": {
+					"value": 1.35,
+					"unit": null,
+					"source": "LF-MEGA-t"
+				},
+				"m5": {
+					"value": 3.5,
+					"unit": null,
+					"source": "LF-MEGA-t"
 				}
 			}
 		}
@@ -117,6 +127,14 @@
 	"sources": {
 		"LF-MEGA-R": {
 			"title": "MEGA and MEGA Clear Top Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz: \"0298040._ 40 132 2.510 8700\"; \"Interrupting Rating: 2000A @ 32 VDC\"",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LF-MEGA-t": {
+			"title": "MEGA Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz, column 40-250: \"135 120 s / 1800 s\"; \"350 0.300 s / 5 s\"",
 			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
 			"date": null,
 			"access": "public",

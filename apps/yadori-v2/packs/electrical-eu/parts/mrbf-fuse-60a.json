@@ -74,6 +74,11 @@
 					},
 					"unit": null,
 					"source": "owner"
+				},
+				"maxVoltage": {
+					"value": 58,
+					"unit": "V",
+					"source": "family-voltage"
 				}
 			}
 		}
@@ -87,6 +92,14 @@
 	},
 	"priceHistory": [],
 	"sources": {
+		"family-voltage": {
+			"title": "Every MRBF listing read names 58 V DC, from Blue Sea and from Cooper Bussmann, through a search tool: \"Up to 58V DC\"",
+			"link": "https://www.currentconnected.com/product/cooper-bussmann-mrbf-terminal-fuse-30a-250a",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "derived"
+		},
 		"owner": {
 			"title": "Owner's van diagram (FigJam board)",
 			"link": null,

@@ -103,6 +103,16 @@
 					},
 					"unit": null,
 					"source": "LF-ATO"
+				},
+				"k2": {
+					"value": 1.35,
+					"unit": null,
+					"source": "LF-ATO-t"
+				},
+				"m5": {
+					"value": 2,
+					"unit": null,
+					"source": "LF-ATO-t"
 				}
 			}
 		}
@@ -125,6 +135,14 @@
 		},
 		"LF-ATO": {
 			"title": "ATO Blade Fuse Rated 32V, Littelfuse catalogue 2006, pp. 42-43, third-party copy hosted by UBC: \"0257005_ 5 A 128 mV 17.85 mΩ 26 A²s\"; \"Interrupting Ratings: 1000A @ 32 VDC\"",
+			"link": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LF-ATO-t": {
+			"title": "ATO Blade Fuse Rated 32V, Littelfuse catalogue 2006, third-party copy hosted by UBC, opening time min / max: \"135 ... / 600 s\"; \"200 ... / 5.0 s\"",
 			"link": "https://projectlab2019.phas.ubc.ca/projectlab.engphys.ubc.ca/wp-content/phys253/files/datasheets-elec/bladefuse0257010PXPV_10A_BatteryFuse.pdf",
 			"date": null,
 			"access": "public",

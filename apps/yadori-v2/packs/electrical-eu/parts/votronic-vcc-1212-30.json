@@ -195,6 +195,27 @@
 					"value": "output",
 					"unit": null,
 					"source": "VT-VCC"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 3,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 5,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "VT-VCC-tab"
 				}
 			}
 		},

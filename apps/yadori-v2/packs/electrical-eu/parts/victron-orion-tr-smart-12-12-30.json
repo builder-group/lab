@@ -161,6 +161,11 @@
 					],
 					"unit": null,
 					"source": "V-ORT-tab"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
 				}
 			}
 		},
@@ -195,6 +200,32 @@
 					"value": "output",
 					"unit": null,
 					"source": "V-ORT-DD"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "V-ORT-max"
+				},
+				"cableTable": {
+					"value": [
+						{
+							"maxLength": 0.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					],
+					"unit": null,
+					"source": "V-ORT-tab"
 				}
 			}
 		},
@@ -360,6 +391,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"V-ORT-max": {
+			"title": "Orion-Tr Smart manual, specifications: \"Maximum cable cross-section 16 mm² AWG6\"",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		},
 		"V-ORT-tab": {
 			"title": "Orion-Tr Smart DC-DC Charger Isolated manual, Rev 14, 02/2026, section 4.2, for input or output: \"12V 60A 6mm2 10mm2 10mm2 16mm2 16mm2\" at 0.5, 1, 2, 5, 10 m",

@@ -72,6 +72,11 @@
 					},
 					"unit": null,
 					"source": "generic"
+				},
+				"maxVoltage": {
+					"value": 58,
+					"unit": "V",
+					"source": "family-voltage"
 				}
 			}
 		}
@@ -80,6 +85,14 @@
 	"price": null,
 	"priceHistory": [],
 	"sources": {
+		"family-voltage": {
+			"title": "Every MRBF listing read names 58 V DC, from Blue Sea and from Cooper Bussmann, through a search tool: \"Up to 58V DC\"",
+			"link": "https://www.currentconnected.com/product/cooper-bussmann-mrbf-terminal-fuse-30a-250a",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "derived"
+		},
 		"generic": {
 			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
 			"link": null,

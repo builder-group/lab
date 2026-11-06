@@ -113,6 +113,16 @@
 					},
 					"unit": null,
 					"source": "LF-MIDI-R"
+				},
+				"k2": {
+					"value": 1.5,
+					"unit": null,
+					"source": "LF-MIDI-t"
+				},
+				"m5": {
+					"value": 3,
+					"unit": null,
+					"source": "LF-MIDI-t"
 				}
 			}
 		}
@@ -129,6 +139,14 @@
 		},
 		"LF-MIDI-R": {
 			"title": "Clear MIDI style bolt-down fuse 32V, Littelfuse Transportation Products Catalog, (c) 2012, third-party copy hosted by theelectricaldepot.com: \"0498125._ 125 A 71 mV 0.394 mΩ 73200\"; \"Interrupting Rating: 1000A @ 32 VDC\"",
+			"link": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LF-MIDI-t": {
+			"title": "Clear MIDI 32V, Littelfuse catalogue, (c) 2012, third-party copy hosted by theelectricaldepot.com, column 30-125A: \"150 90 s / 3,600 s\"; \"300 0.3 s / 3 s\", the first row within 5 s",
 			"link": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf",
 			"date": null,
 			"access": "public",

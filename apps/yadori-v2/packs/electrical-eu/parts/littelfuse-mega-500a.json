@@ -112,6 +112,11 @@
 					},
 					"unit": null,
 					"source": "LF-MEGA-R"
+				},
+				"m5": {
+					"value": 3.5,
+					"unit": null,
+					"source": "LF-MEGA-t"
 				}
 			}
 		}
@@ -122,6 +127,14 @@
 	"sources": {
 		"LF-MEGA-R": {
 			"title": "MEGA and MEGA Clear Top Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz: \"0298500._ 500 58 0.092 2050000\"; \"Interrupting Rating: 2000A @ 32 VDC\"; \"Short Circuit Protector only\"",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LF-MEGA-t": {
+			"title": "MEGA Fuse Rated 32V, Littelfuse data sheet, third-party copy hosted by enika.cz, column 300-500: \"350 0.500 s / 5 s\"; no overload row, as it is a short circuit protector",
 			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
 			"date": null,
 			"access": "public",

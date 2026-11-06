@@ -72,6 +72,11 @@
 					},
 					"unit": null,
 					"source": "generic"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "family-voltage"
 				}
 			}
 		}
@@ -80,6 +85,14 @@
 	"price": null,
 	"priceHistory": [],
 	"sources": {
+		"family-voltage": {
+			"title": "The family is named by its voltage: a fuse of this family is rated this, whoever makes it.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
 		"generic": {
 			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
 			"link": null,

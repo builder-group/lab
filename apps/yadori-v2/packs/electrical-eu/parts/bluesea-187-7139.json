@@ -87,6 +87,11 @@
 					},
 					"unit": null,
 					"source": "BS-187-R"
+				},
+				"servesAsSwitch": {
+					"value": true,
+					"unit": null,
+					"source": "C187"
 				}
 			}
 		}
@@ -108,6 +113,14 @@
 			"link": "https://www.bluesea.com/products/7144/187-Series_Circuit_Breaker_-_Surface_Mount_100A",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"C187": {
+			"title": "Series 187 sheet, Cooper Bussmann, third-party copy, the 187 type at 25-200 A: \"A manual reset circuit breaker with On-Off switch capability\". Blue Sea 187-Series pages, read through a search tool: \"combines switching and circuit protection into a single device\"; not to switch high inrush loads such as motor starting",
+			"link": "https://plaisance-pratique.com/IMG/pdf/BUS_Tns_Series_187_MRCB.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "second-hand",
+			"kind": "maker"
 		}
 	}
 }

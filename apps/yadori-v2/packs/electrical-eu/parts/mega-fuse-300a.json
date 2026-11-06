@@ -82,6 +82,11 @@
 					},
 					"unit": null,
 					"source": "owner"
+				},
+				"maxVoltage": {
+					"value": 32,
+					"unit": "V",
+					"source": "family-voltage"
 				}
 			}
 		}
@@ -95,6 +100,14 @@
 	},
 	"priceHistory": [],
 	"sources": {
+		"family-voltage": {
+			"title": "The family is named by its voltage: a fuse of this family is rated this, whoever makes it.",
+			"link": null,
+			"date": null,
+			"access": "public",
+			"reading": null,
+			"kind": "derived"
+		},
 		"owner": {
 			"title": "Owner's van diagram (FigJam board)",
 			"link": null,
