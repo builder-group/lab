@@ -1,0 +1,206 @@
+{
+ "ac-input-breaker": {
+  "what": "AC input protection above the maker's limit",
+  "ruleIds": []
+ },
+ "alternator-capacity": {
+  "what": "A DC-DC charger's draw against the alternator's spare current",
+  "ruleIds": []
+ },
+ "alternator-lfp-direct": {
+  "what": "A lithium bank on the alternator with no current-limiting device",
+  "ruleIds": []
+ },
+ "balancer-advice": {
+  "what": "A series lead-acid bank without a balancer",
+  "ruleIds": []
+ },
+ "boiler-check-valve": {
+  "what": "No non-return valve with a pressure pump on a boiler",
+  "ruleIds": []
+ },
+ "boiler-drain-valve": {
+  "what": "A boiler without the drain valve its maker requires",
+  "ruleIds": []
+ },
+ "branch-fuse": {
+  "what": "A consumer without its own fuse",
+  "ruleIds": []
+ },
+ "cable-current": {
+  "what": "A cable carrying more than it can at its conditions",
+  "ruleIds": []
+ },
+ "cable-temperature": {
+  "what": "A cable's temperature rating against the maker's requirement",
+  "ruleIds": []
+ },
+ "charge-limit": {
+  "what": "Total charge above a battery's limit",
+  "ruleIds": []
+ },
+ "closed-conduit": {
+  "what": "Battery cables in a closed conduit against the maker's wording",
+  "ruleIds": []
+ },
+ "device-cable-table": {
+  "what": "A cable below the maker's table for its length",
+  "ruleIds": []
+ },
+ "device-fuse-range": {
+  "what": "A fuse outside the maker's stated range or value",
+  "ruleIds": []
+ },
+ "discharge-limit": {
+  "what": "Total discharge above a battery's continuous limit",
+  "ruleIds": []
+ },
+ "flow-direction": {
+  "what": "A one-way part fitted against the flow",
+  "ruleIds": []
+ },
+ "fuse-above-cable": {
+  "what": "A fuse larger than the cable it protects can carry",
+  "ruleIds": []
+ },
+ "fuse-distance": {
+  "what": "A fuse far from the source of the cable it protects",
+  "ruleIds": []
+ },
+ "fuse-voltage": {
+  "what": "A fuse rated below the system's voltage",
+  "ruleIds": []
+ },
+ "gas-regulator": {
+  "what": "A gas appliance with no regulator",
+  "ruleIds": []
+ },
+ "ground-cable": {
+  "what": "A DC ground cable too thin for the fault current",
+  "ruleIds": []
+ },
+ "heater-fuel-pump": {
+  "what": "A diesel heater fed with no fuel pump",
+  "ruleIds": []
+ },
+ "hose-rating": {
+  "what": "A hose's pressure and temperature rating against what it must carry",
+  "ruleIds": []
+ },
+ "interrupt-rating": {
+  "what": "A fuse that can't interrupt the bank's short-circuit current",
+  "ruleIds": []
+ },
+ "inverter-chassis": {
+  "what": "An inverter chassis not bonded",
+  "ruleIds": []
+ },
+ "inverter-shared-fuse": {
+  "what": "Several inverters on one fuse",
+  "ruleIds": []
+ },
+ "load-voltage-mismatch": {
+  "what": "A load on a system whose voltage isn't its own",
+  "ruleIds": []
+ },
+ "main-fuse": {
+  "what": "No main fuse at the battery",
+  "ruleIds": []
+ },
+ "main-switch": {
+  "what": "No main isolating switch",
+  "ruleIds": []
+ },
+ "maker-external-fuse": {
+  "what": "A long battery cable without the extra fuse the inverter's maker requires",
+  "ruleIds": []
+ },
+ "maker-fuse": {
+  "what": "A fuse different from what the maker's diagram says",
+  "ruleIds": []
+ },
+ "midpoint-tap": {
+  "what": "Something connected at the midpoint of a series bank",
+  "ruleIds": []
+ },
+ "min-battery-capacity": {
+  "what": "A bank below the maker's minimum capacity",
+  "ruleIds": []
+ },
+ "neutral-earth-link": {
+  "what": "A floating inverter with an RCD and no neutral to earth link",
+  "ruleIds": []
+ },
+ "parallel-battery-fuse": {
+  "what": "Batteries in parallel without a fuse each",
+  "ruleIds": []
+ },
+ "port-mismatch": {
+  "what": "Ports and materials that don't physically mate",
+  "ruleIds": []
+ },
+ "potable-grey-cross": {
+  "what": "Potable water connected to grey with no safety device",
+  "ruleIds": []
+ },
+ "pump-bore": {
+  "what": "Line bore at a pump against its minimum",
+  "ruleIds": []
+ },
+ "pump-over-heater": {
+  "what": "Pump or supply pressure above a water heater's limit",
+  "ruleIds": []
+ },
+ "pump-strainer": {
+  "what": "No strainer before a pump that asks for one",
+  "ruleIds": []
+ },
+ "pv-exterior-cable": {
+  "what": "An outside solar cable that isn't solar cable",
+  "ruleIds": []
+ },
+ "pv-grounded": {
+  "what": "A PV pole connected to earth",
+  "ruleIds": []
+ },
+ "pv-voltage": {
+  "what": "Array voltage against the controller's maximum",
+  "ruleIds": []
+ },
+ "rcd-missing": {
+  "what": "No RCD on an AC circuit",
+  "ruleIds": []
+ },
+ "rcd-residual": {
+  "what": "An RCD's residual current",
+  "ruleIds": []
+ },
+ "reverse-polarity": {
+  "what": "Positive and negative swapped at a device",
+  "ruleIds": []
+ },
+ "series-not-allowed": {
+  "what": "Batteries in series beyond what the maker allows",
+  "ruleIds": []
+ },
+ "shore-pe": {
+  "what": "A shore inlet with no protective conductor",
+  "ruleIds": []
+ },
+ "shunt-bypass": {
+  "what": "A load or charger on the battery side of a shunt",
+  "ruleIds": []
+ },
+ "tank-vent": {
+  "what": "A tank with no air path",
+  "ruleIds": []
+ },
+ "unconnected-port": {
+  "what": "A port of a device left unconnected",
+  "ruleIds": []
+ },
+ "voltage-drop": {
+  "what": "Voltage drop around the loop too high",
+  "ruleIds": []
+ }
+}
