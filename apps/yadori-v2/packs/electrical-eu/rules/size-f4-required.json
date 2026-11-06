@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.size-f4-required",
+	"type": "device-fuse-range",
+	"severity": "error",
+	"source": {
+		"title": "The device maker's manual, a fuse it says not to change",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-coordination",
+		"test": "required"
+	},
+	"wording": {
+		"title": "The fuse is not the one the device's maker allows",
+		"explanation": "{device} has a {rating} A fuse where its maker allows only {limit} A.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

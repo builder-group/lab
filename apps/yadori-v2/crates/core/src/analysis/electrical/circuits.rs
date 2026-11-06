@@ -149,7 +149,7 @@ pub fn device_currents(model: &Model, data: &SizingData) -> BTreeMap<usize, Devi
                 // What a behaviour states describes the side facing the battery, so with its mains side in use it says nothing
                 if is_mixed_system && is_ac {
                     entry.assumptions.push(format!("{name}: which of its DC and mains sides its figures describe isn't stated"));
-                } else if let Some(amps) = known::<Amps>(device.facts, "ratedCurrent") {
+                } else if let Some(amps) = device.rated_current(seen.map(f64::abs)) {
                     entry.ib = Some(amps);
                     entry.ivd = Some(amps);
                 } else if let (Some(watts), Some(nominal)) = (known::<Watts>(device.facts, "ratedPower"), nominal) {

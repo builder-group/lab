@@ -1,3 +1,4 @@
 {
-	"electrical-eu.elec-std-main": "Most systems here are a single circuit and leave out the main switch on purpose, as the research's test systems do: each tests one thing. The dedicated cases A-MAIN-NONE, A-MAIN-SW and A-MAIN-BRK judge this rule."
+	"electrical-eu.elec-std-main": "Most systems here are a single circuit and leave out the main switch on purpose, as the research's test systems do: each tests one thing. The dedicated cases A-MAIN-NONE, A-MAIN-SW and A-MAIN-BRK judge this rule.",
+	"electrical-eu.elec-std-rcd": "Single circuits that test one thing leave out the RCD on purpose. Wiring Unlimited p.63 calls it compulsory in all AC installations, and the dedicated cases judge this rule."
 }

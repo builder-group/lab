@@ -5,9 +5,10 @@ use super::graph::{Connection, ConnectionVia};
 use super::modules::{self, built_in_finding, check_params, AnalysisModule, BehaviourSpec, CheckType, ModuleOutput, ModuleResults};
 use super::{guide_id_of, AnalysisContext, Finding, NotCovered, Severity, Working, WorkingValue};
 use crate::ids::{DomainId, PlacementId, RunId};
+use crate::project::PortRef;
 use crate::pack::{Domain, PortKind, Rule};
 use crate::project::LengthStatus;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Structure;
 pub static MODULE: Structure = Structure;
@@ -23,13 +24,17 @@ pub const DOMAIN_NOTICE: &str = "domain-notice";
 pub struct NotCoveredLine;
 pub const NOT_COVERED: &str = "not-covered";
 
+/// From a part of one behaviour, along one kind of port, everything that takes it has to come through a part of another
+pub struct RequiredBetween;
+pub const REQUIRED_BETWEEN: &str = "required-between";
+
 impl AnalysisModule for Structure {
     fn id(&self) -> &'static str {
         return "structure";
     }
 
     fn check_types(&self) -> &'static [&'static dyn CheckType] {
-        return &[&PortKindCompatibility, &DomainNotice, &NotCoveredLine];
+        return &[&PortKindCompatibility, &DomainNotice, &NotCoveredLine, &RequiredBetween];
     }
 
     fn behaviours(&self) -> &'static [BehaviourSpec] {
@@ -94,9 +99,11 @@ fn domains_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
 
 fn behaviours_without_module(cx: &AnalysisContext, output: &mut ModuleOutput) {
     let mut by_behaviour: std::collections::BTreeMap<&str, Vec<&crate::ids::PartId>> = std::collections::BTreeMap::new();
+    // A rule that follows a behaviour knows it, whichever module has it
+    let read_by_a_rule: std::collections::BTreeSet<&str> = cx.catalog.rules().filter(|rule| rule.check_type == REQUIRED_BETWEEN).flat_map(|rule| ["from", "through", "reads"].into_iter().flat_map(|name| text_list(rule, name))).collect();
     for (part_id, part) in &cx.project.parts {
         for behaviour in &part.definition.behaviours {
-            if modules::behaviour_spec(&behaviour.behaviour_type).is_none() {
+            if modules::behaviour_spec(&behaviour.behaviour_type).is_none() && !read_by_a_rule.contains(behaviour.behaviour_type.as_str()) {
                 by_behaviour.entry(&behaviour.behaviour_type).or_default().push(part_id);
             }
         }
@@ -218,6 +225,63 @@ impl CheckType for DomainNotice {
         // This one says what isn't looked at, so its title stands as written
         finding.title = rule.wording.title.clone();
         findings.push(finding);
+    }
+}
+
+fn text_list<'r>(rule: &'r Rule, name: &str) -> Vec<&'r str> {
+    return rule.params.get(name).and_then(|value| value.as_list()).map(|list| list.iter().filter_map(|item| item.as_text()).collect()).unwrap_or_default();
+}
+
+impl CheckType for RequiredBetween {
+    fn id(&self) -> &'static str {
+        return REQUIRED_BETWEEN;
+    }
+
+    fn validate_rule(&self, rule: &Rule) -> Vec<String> {
+        return check_params(rule, &["from", "through", "portKind"], &["reads"]);
+    }
+
+    /// Follows the connections of one port kind out from each part named in `from`. A part in `through` ends that way, as it
+    /// answers for what's past it. A part with no further port of that kind is what the kind ends up in, and it's a finding.
+    fn run(&self, rule: &Rule, cx: &AnalysisContext, _results: &ModuleResults, findings: &mut Vec<Finding>) {
+        let from = text_list(rule, "from");
+        let through = text_list(rule, "through");
+        let Some(kind) = rule.params.get("portKind").and_then(|value| value.as_text()) else {
+            return;
+        };
+        let has_behaviour = |placement: &PlacementId, names: &[&str]| cx.definition_of(placement).is_some_and(|definition| definition.behaviours.iter().any(|behaviour| names.contains(&behaviour.behaviour_type.as_str())));
+        let ports_of = |placement: &PlacementId| -> Vec<PortRef> { cx.definition_of(placement).map(|definition| definition.ports.iter().filter(|port| port.kind.as_str() == kind).map(|port| PortRef { placement_id: placement.clone(), port_id: port.id.clone() }).collect()).unwrap_or_default() };
+        for (source, _) in cx.project.placements.iter().filter(|(id, _)| has_behaviour(id, &from)) {
+            let mut seen: BTreeSet<&PlacementId> = BTreeSet::from([source]);
+            let mut pending = ports_of(source);
+            let mut ends: BTreeSet<PlacementId> = BTreeSet::new();
+            while let Some(port) = pending.pop() {
+                for next in cx.graph.neighbours(&port) {
+                    let Some((placement, _)) = cx.project.placements.get_key_value(&next.placement_id) else {
+                        continue;
+                    };
+                    if !seen.insert(placement) || has_behaviour(placement, &through) || has_behaviour(placement, &from) {
+                        continue;
+                    }
+                    let onward: Vec<PortRef> = ports_of(placement).into_iter().filter(|other| other != next).collect();
+                    if onward.is_empty() {
+                        ends.insert(placement.clone());
+                    }
+                    pending.extend(onward);
+                }
+            }
+            let source_name = cx.definition_of(source).map_or("", |definition| definition.name.as_str());
+            for end in ends {
+                let name = cx.definition_of(&end).map_or("", |definition| definition.name.as_str());
+                let working = Working {
+                    inputs: vec![WorkingValue::text("fed from", source_name), WorkingValue::text("reaches", name)],
+                    method: "Following the connections out from this part reaches this one without passing the part the rule asks for.".to_string(),
+                    ..Working::default()
+                };
+                let summary = render(&rule.wording.explanation, &[("device", name.to_string()), ("source", source_name.to_string())]);
+                findings.push(Finding::of_rule(rule, &format!("{source}:{end}"), rule.severity, summary, working).on_placement(&end).on_placement(source));
+            }
+        }
     }
 }
 

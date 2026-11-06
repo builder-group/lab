@@ -288,6 +288,11 @@
 					"value": 25,
 					"unit": "A",
 					"source": "AU-F"
+				},
+				"requiredFuse": {
+					"value": 25,
+					"unit": "A",
+					"source": "AU-F-only"
 				}
 			}
 		}
@@ -317,6 +322,14 @@
 			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"AU-F-only": {
+			"title": "Autoterm Air heaters installation manual, 2023, p.5: \"Do not use fuses rated differently from indicated on the electric circuit diagram.\" The diagram names 25 A.",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

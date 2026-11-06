@@ -317,8 +317,10 @@ pub fn output_has_battery(model: &Model, device: usize) -> bool {
     let Some(hot) = hot else {
         return false;
     };
-    let network = model.network_of_net[model.nets[hot]];
-    return model.banks.iter().any(|bank| model.network_of_net[bank.pos_net] == network) || model.devices.iter().any(|candidate| candidate.kind == DeviceKind::Battery && candidate.ports.iter().any(|&port| model.network_of_net[model.nets[port]] == network));
+    // Only a battery on the output's own conductor. A common negative joins a converter's output to the battery it draws from
+    // without charging it, so a shared return says nothing.
+    let net = model.nets[hot];
+    return model.devices.iter().any(|candidate| candidate.kind == DeviceKind::Battery && candidate.ports.iter().any(|&port| model.nets[port] == net));
 }
 
 /// A mains charger: it states what it feeds and has no AC output for its DC side to supply, so it never draws from the battery
@@ -577,7 +579,7 @@ fn solve_scenario(model: &Model, data: Option<&SizingData>, input: &SimulationIn
                     load_state.insert(index, DeviceRun::Off);
                     continue;
                 }
-                let current = known::<Amps>(device.facts, "ratedCurrent");
+                let current = device.rated_current(model.voltage_across(hot, cold).map(f64::abs));
                 let power = known::<Watts>(device.facts, "ratedPower");
                 let kind = match (current, power) {
                     (Some(amps), _) => DrawKind::Current(amps),

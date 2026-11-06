@@ -66,28 +66,22 @@
 		{
 			"type": "load",
 			"facts": {
-				"nominalVoltage": {
-					"value": 24,
-					"unit": "V",
-					"source": "owner-wiring"
-				},
-				"ratedCurrent": {
-					"value": 1.67,
-					"unit": "A",
-					"source": "owner-wiring"
-				},
-				"current12V": {
-					"value": 3.33,
-					"unit": "A",
-					"source": "owner-wiring"
-				},
-				"current24V": {
-					"value": 1.67,
-					"unit": "A",
-					"source": "owner-wiring"
-				},
 				"note": {
-					"value": "Runs on 12 V or 24 V by the owner's note. nominalVoltage and ratedCurrent state the owner's 24 V wiring. On 12 V it draws the 12 V current.",
+					"value": "Runs on 12 V or 24 V by the owner's note, with the current at each.",
+					"unit": null,
+					"source": "owner-wiring"
+				},
+				"currentByVoltage": {
+					"value": [
+						{
+							"voltage": 12,
+							"current": 3.33
+						},
+						{
+							"voltage": 24,
+							"current": 1.67
+						}
+					],
 					"unit": null,
 					"source": "owner-wiring"
 				}

@@ -1,6 +1,11 @@
 {
 	"art": "art/water-source.svg",
-	"behaviours": [],
+	"behaviours": [
+		{
+			"type": "mains-inlet",
+			"facts": {}
+		}
+	],
 	"body": null,
 	"brand": null,
 	"category": "inlet",
