@@ -17,19 +17,19 @@
 	"unit": "piece",
 	"body": {
 		"width": {
-			"value": 68.4,
+			"value": 68.58,
 			"unit": "mm",
-			"source": "EA-AMG-300"
+			"source": "LF-MEGA-size"
 		},
 		"height": {
-			"value": 16.76,
+			"value": 19.05,
 			"unit": "mm",
-			"source": "EA-AMG-300"
+			"source": "LF-MEGA-size"
 		},
 		"depth": {
-			"value": 9,
+			"value": 10.72,
 			"unit": "mm",
-			"source": "EA-AMG-300"
+			"source": "LF-MEGA-size"
 		}
 	},
 	"art": "art/mega-fuse.svg",
@@ -40,18 +40,18 @@
 			"id": "a",
 			"name": "A",
 			"kind": "dc-power",
-			"x": 8.8,
-			"y": 8.38,
+			"x": 8.89,
+			"y": 9.525,
 			"facts": {
 				"positionApproximate": {
-					"value": true,
+					"value": false,
 					"unit": null,
-					"source": "LF-MEGA"
+					"source": "LF-MEGA-size"
 				},
 				"positionBasis": {
-					"value": "end tab",
+					"value": "Bolt holes 50.8 mm apart on the data sheet",
 					"unit": null,
-					"source": "LF-MEGA"
+					"source": "LF-MEGA-size"
 				},
 				"connection": {
 					"value": "M8 bolt hole Ø 8.6 second-hand",
@@ -64,18 +64,18 @@
 			"id": "b",
 			"name": "B",
 			"kind": "dc-power",
-			"x": 59.6,
-			"y": 8.38,
+			"x": 59.69,
+			"y": 9.525,
 			"facts": {
 				"positionApproximate": {
-					"value": true,
+					"value": false,
 					"unit": null,
-					"source": "LF-MEGA"
+					"source": "LF-MEGA-size"
 				},
 				"positionBasis": {
-					"value": "opposite end tab",
+					"value": "Bolt holes 50.8 mm apart on the data sheet",
 					"unit": null,
-					"source": "LF-MEGA"
+					"source": "LF-MEGA-size"
 				},
 				"connection": {
 					"value": "M8 bolt hole Ø 8.6 second-hand",
@@ -170,6 +170,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Midi,-Mega-and-ANL-fuses,-and-fuse-holders-EN-.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"LF-MEGA-size": {
+			"title": "MEGA Fuse Rated 32V, dimensions drawing, Littelfuse data sheet, third-party copy hosted by enika.cz: 68.58 long, 19.05 across the housing, 9.9 thick for 40-250 A and 10.72 for 300-500 A, holes 50.8 apart",
+			"link": "https://www.enika.cz/data/files/produkty/komponenty/jisteni/298.pdf",
+			"date": "2026-11-06",
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

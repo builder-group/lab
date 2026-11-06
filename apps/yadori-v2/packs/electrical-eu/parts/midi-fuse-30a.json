@@ -6,7 +6,23 @@
 	"category": "fuse",
 	"links": [],
 	"unit": "piece",
-	"body": null,
+	"body": {
+		"width": {
+			"value": 41,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"height": {
+			"value": 10,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		},
+		"depth": {
+			"value": 12,
+			"unit": "mm",
+			"source": "LF-MIDI"
+		}
+	},
 	"art": "art/midi-fuse.svg",
 	"image": null,
 	"referenceImage": null,
@@ -94,12 +110,18 @@
 			"kind": "derived"
 		},
 		"generic": {
-			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies, so it states nothing else.",
+			"title": "For a part of unknown brand: the rating is one this family is sold in, from this pack's fuse family table. No maker's sheet applies to the part, so it states nothing else but the size of the format, from the source named on the size.",
 			"link": null,
 			"date": null,
 			"access": "public",
 			"reading": null,
 			"kind": "derived"
+		},
+		"LF-MIDI": {
+			"title": "Clear MIDI style bolt-down fuse 32V, Transportation Products Catalog page, third-party copy, Littelfuse, hosted by theelectricaldepot.com, (c) 2012. Another maker's MIDI fuse lands on the same 30 mm hole centres, ISO 8820-5.",
+			"link": "https://theelectricaldepot.com/pdf/littlefuse/midi%20fuses.pdf",
+			"date": "2026-11-05",
+			"access": "public"
 		}
 	}
 }
