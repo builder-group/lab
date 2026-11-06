@@ -3688,6 +3688,9 @@ fn figures_in_note(text: &str) -> Vec<NoteFigure> {
 /// the drawing and the note may each be right about something else.
 fn note_figures(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
+    if cx.project.notes.is_empty() {
+        return;
+    }
     let mut voltages: Vec<f64> = model.banks.iter().filter_map(|bank| bank.nominal).collect();
     let mut amp_hours: Vec<f64> = Vec::new();
     let mut series: Vec<u32> = Vec::new();
