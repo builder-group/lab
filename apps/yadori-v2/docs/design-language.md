@@ -114,7 +114,7 @@ Under Reduce Motion everything becomes an immediate change, with no spin, settle
 - **Roll tray.** Floats at the bottom middle of the canvas, FigJam style, with the undecided roll, then the project's rolls, then `+` to the Catalog. Rolls are physical things sitting directly above the work.
 - **Roll.** A 34 px flanged spool. The wound part thins as it empties, in the material's colour, with the remaining metres below, and a mark on the hub turns as it unspools. The undecided roll is a dashed ring. Hollow materials show a white bore. A multi-core roll shows its conductors as concentric rings. A material cut to any length shows the metres drawn so far instead.
 - **Left panel.** A segmented control, Parts and Catalog. Parts is grouped as Not placed, Placed and List only. A hollow ring means not placed, a dot means placed, a half dot means partly placed and a dash means list only. The count reads `placed/needed`.
-- **Check pin.** A named pill on the thing it concerns, on connections as well as parts. Not verified collapses to a small ring until hover or zoom. Pins hide while dragging and simulating.
+- **Check pin.** A quiet mark on the thing it concerns, on connections as well as parts: 9 px with the severity's shape, sitting outside a part's corner or on a stretch of a connection that no part covers, never on a drawing or a name. Its words appear on hover and on selection, up to three things at once. Marks closer than 22 px on screen collapse into one with a count, and a press zooms in on them. A problem found always marks its thing. Not verified is a question and not a problem, so its ring shows only while the checks list is open or on the thing under the pointer or selected. Pins hide while dragging and simulating.
 - **Tooltip and hint.** Ink pills. One hint at a time, only during a gesture.
 - **Frame.** A hairline rectangle with its name above, as in Figma. A real-size frame shows `1:1` after its name. Groups have no visible box until selected.
 
@@ -140,7 +140,7 @@ A calm reference, never a support desk. The article opens beside the canvas at 4
 
 ### Checks
 
-The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin. A pin shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
+The count in the title bar shows the three severities. It opens a quiet list in the right slot, never a modal, so the canvas stays visible. Severity chips filter it. Clicking a row pans to the problem and opens its pin in words. A row shows the name, one sentence, the deciding numbers, the source, then a fix as an ordinary edit with Undo, Show working and Dismiss. A dismissed check stays visible as dismissed. The foot of the list says what the checks do not cover and which standard does, then says once to have a qualified person check the installation.
 
 Size labels never sit on every connection. They appear on hover, on selection, at high zoom and while simulating.
 

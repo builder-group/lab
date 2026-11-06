@@ -8,7 +8,8 @@ import { boxesTouch } from './camera';
 import { useCanvasCx } from './CanvasProvider';
 import { formatMetres } from './rolls';
 import { nearestOnRoute, routeLength } from './routes';
-import { portOf, type TScene, type TScenePlacement, type TSceneRun } from './scene';
+import { pinMarks, pinThings, pointAlong, type TPinMark, type TPinThing } from './pins';
+import { portOf, type THit, type TScenePlacement, type TSceneRun } from './scene';
 import type { TLabelEntry } from './scene-dom';
 
 /**
@@ -202,114 +203,120 @@ const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; className
 
 // MARK: - Pins
 
-const SEVERITY_ORDER: TCore.Severity[] = ['error', 'warning', 'not-verified', 'info'];
+function keyOfHit(hit: THit | null): string | null {
+	if (hit?.kind === 'placement' || hit?.kind === 'port') {
+		return `p:${hit.kind === 'port' ? hit.placementId : hit.id}`;
+	}
+	return hit?.kind === 'run' ? `r:${hit.id}` : null;
+}
 
-/** Checks on the thing they concern. Not verified stays a small ring until hover or zoom. Hidden while dragging. */
+/**
+ * Checks on the thing they concern, as quiet as a comment pin: a small mark at rest, its words on hover or selection. A
+ * problem found always marks its thing. Not verified only shows while the checks are open or on the thing being looked at,
+ * since it's a question and not a problem. Marks that crowd on screen collapse into one, and hide while dragging.
+ */
 const Pins: React.FC = () => {
 	const cx = useCanvasCx();
 	const shell = useShellCx();
-	const project = cx.project;
-	const analysis = useFeatureState(project.$analysis);
+	const analysis = useFeatureState(cx.project.$analysis);
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
 	const openPanel = useFeatureState(shell.$rightPanel);
 	const zoom = useFeatureState(cx.$zoom);
+	const selection = useFeatureState(cx.$selection);
+	const [hoverKey, setHoverKey] = React.useState<string | null>(null);
+
+	// A hover carries the pointer, and only what it's over matters here
+	React.useEffect(
+		() =>
+			cx.$hover.listen(({ value }) => {
+				setHoverKey(keyOfHit(value));
+			}),
+		[cx]
+	);
+
+	const things = React.useMemo(() => (scene != null && analysis != null ? pinThings(scene, analysis.findings) : []), [scene, analysis]);
+	const selected = React.useMemo(() => new Set(selection.flatMap((ref) => (ref.kind === 'placement' ? [`p:${ref.id}`] : ref.kind === 'run' ? [`r:${ref.id}`] : []))), [selection]);
+	const areChecksOpen = openPanel?.kind === 'checks';
+	const marks = React.useMemo(() => {
+		if (scene == null) {
+			return [];
+		}
+		const standAlone = new Set(selected);
+		if (hoverKey != null) {
+			standAlone.add(hoverKey);
+		}
+		const shown = things.filter((thing) => thing.worst !== 'not-verified' || areChecksOpen || standAlone.has(thing.key));
+		return pinMarks(scene, shown, zoom, standAlone);
+	}, [scene, things, zoom, areChecksOpen, selected, hoverKey]);
 	if (scene == null || analysis == null || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
 		return null;
 	}
-
-	// One pin per thing, showing the worst, with a count of the rest
-	const byThing = new Map<string, TCore.Finding[]>();
-	for (const finding of analysis.findings) {
-		if (finding.isDismissed || finding.severity === 'info') {
-			continue;
-		}
-		const key = finding.placementIds[0] != null ? `p:${finding.placementIds[0]}` : finding.runIds[0] != null ? `r:${finding.runIds[0]}` : null;
-		if (key != null) {
-			byThing.set(key, [...(byThing.get(key) ?? []), finding]);
-		}
-	}
 	const openKey = openPanel?.kind === 'checks' ? openPanel.instanceKey : null;
+	// With many selected, words would hide what's selected
+	const namesSelected = selected.size <= 3;
 
 	return (
 		<>
-			{[...byThing.entries()].flatMap(([key, findings]) => {
-				const spot = pinSpot(scene, key);
-				if (spot == null) {
-					return [];
-				}
-				const sorted = [...findings].sort((a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity));
-				return [<Pin finding={sorted[0] as TCore.Finding} isExpanded={zoom >= 0.6} isFarAway={zoom < 0.3} isOpen={findings.some((one) => one.instanceKey === openKey)} key={key} more={sorted.length - 1} pinKey={key} spot={spot} />];
+			{marks.map((mark) => {
+				const [only] = mark.things;
+				return mark.things.length === 1 && only != null ? (
+					<Pin
+						isNamed={namesSelected && selected.has(only.key)}
+						isOpen={only.findings.some((one) => one.instanceKey === openKey)}
+						key={mark.key}
+						mark={mark}
+						thing={only}
+					/>
+				) : (
+					<PinCluster
+						key={mark.key}
+						mark={mark}
+					/>
+				);
 			})}
 		</>
 	);
 };
 
-function pinSpot(scene: TScene, key: string): { x: number; y: number; width: number | null } | null {
-	const id = key.slice(2);
-	if (key.startsWith('p:')) {
-		const item = scene.placementById.get(id);
-		if (item == null) {
-			return null;
-		}
-		const isSideways = item.placement.rotation % 2 === 1 && item.shape.isTrueScale;
-		const scale = item.shape.isTrueScale ? 1 : 1 / scene.zoom;
-		const width = (isSideways ? item.shape.height : item.shape.width) * scale;
-		return { x: item.placement.x + width, y: item.placement.y, width: item.shape.isTrueScale ? width : null };
-	}
-	const run = scene.runById.get(id);
-	if (run == null) {
-		return null;
-	}
-	const middle = pointAlong(run.route, routeLength(run.route) / 2);
-	return { x: middle.x, y: middle.y, width: null };
-}
-
-function pointAlong(route: TSceneRun['route'], distance: number): { x: number; y: number } {
-	let left = distance;
-	for (let index = 0; index < route.length - 1; index++) {
-		const from = route[index] as { x: number; y: number };
-		const to = route[index + 1] as { x: number; y: number };
-		const length = Math.hypot(to.x - from.x, to.y - from.y);
-		if (left <= length && length > 0) {
-			return { x: from.x + ((to.x - from.x) * left) / length, y: from.y + ((to.y - from.y) * left) / length };
-		}
-		left -= length;
-	}
-	return route[0] ?? { x: 0, y: 0 };
-}
-
-const Pin: React.FC<TPinProps> = (props) => {
-	const { finding, more, pinKey, spot, isExpanded, isFarAway, isOpen } = props;
+const Pin = React.memo<TPinProps>((props) => {
+	const { mark, thing, isNamed, isOpen } = props;
 	const cx = useCanvasCx();
 	const [isHovered, setIsHovered] = React.useState(false);
-	const minPixels = finding.severity === 'not-verified' ? 28 : 0;
-	const ref = useLabel(`pin:${pinKey}`, spot.x, spot.y, spot.width, minPixels);
-	// Zoomed far out, words would cover the parts they're about and take presses meant for them
-	const isPill = (finding.severity !== 'not-verified' && !isFarAway) || isHovered || isExpanded || isOpen;
+	const ref = useLabel(`pin:${mark.key}`, mark.x, mark.y, null, 0);
 	// A roll in hand presses on ports, so a pin never gets in its way
 	const isHolding = useFeatureState(cx.$heldMaterial) !== undefined;
 	// So far out, a part is hardly bigger than its pin, and pressing it should take the part
 	const isTooSmallToPress = useFeatureState(cx.$zoom) < 0.1;
+	const [first] = thing.findings;
+	if (first == null) {
+		return null;
+	}
+	const isPill = isHovered || isNamed || isOpen;
+	const found = thing.findings.filter((finding) => finding.severity !== 'not-verified').length;
+	const words = found > 0 || thing.findings.length === 1 ? first.title : `${String(thing.findings.length)} checks couldn't run here`;
+	const more = found > 0 ? found - 1 : 0;
 
 	return (
 		<div
-			className="absolute top-0 left-0"
+			className={cn('absolute top-0 left-0 size-0', isPill && 'z-10')}
 			ref={ref}
 		>
 			<button
-				aria-label={finding.title}
+				aria-label={words}
 				className={cn(
-					'flex h-[18px] max-w-44 -translate-y-full translate-x-0.5 items-center gap-1 rounded-full text-micro font-medium transition-shadow [transition-duration:var(--duration-fast)]',
-					isHolding || isTooSmallToPress ? 'pointer-events-none' : 'pointer-events-auto',
-					isPill ? 'bg-control text-ink shadow-float pr-2 pl-1.5' : 'bg-control shadow-control w-[18px] justify-center',
-					isOpen ? 'outline-accent-strong outline-2' : null
+					'absolute top-[-10px] left-[-10px] flex h-5 min-w-5 items-center justify-start whitespace-nowrap',
+					isHolding || isTooSmallToPress ? 'pointer-events-none' : 'pointer-events-auto'
 				)}
+				data-severity={thing.worst}
 				data-testid="check-pin"
 				onClick={() => {
-					cx.focusFinding(finding);
+					cx.focusFindingOn(first, thing.ref);
 				}}
 				onPointerDown={(event) => {
+					event.stopPropagation();
+				}}
+				onPointerMove={(event) => {
 					event.stopPropagation();
 				}}
 				onPointerEnter={() => {
@@ -320,23 +327,79 @@ const Pin: React.FC<TPinProps> = (props) => {
 				}}
 				type="button"
 			>
-				<SeverityMark severity={finding.severity} />
-				{isPill ? <span className="truncate">{finding.title}</span> : null}
-				{isPill && more > 0 ? <span className="text-ink-3 mono-tabular">+{more}</span> : null}
+				{isPill ? (
+					<span
+						className={cn('bg-control text-ink shadow-float text-label flex h-[22px] items-center gap-1.5 rounded-full pr-2 pl-[6px] font-medium', isOpen && 'outline-accent-strong outline-2')}
+						data-testid="check-pin-words"
+					>
+						<SeverityMark severity={thing.worst} />
+						<span>{words}</span>
+						{more > 0 ? <span className="text-ink-2 mono-tabular text-micro">+{more}</span> : null}
+					</span>
+				) : (
+					<span className="grid size-5 place-items-center">
+						<RestingMark severity={thing.worst} />
+					</span>
+				)}
 			</button>
 		</div>
 	);
-};
+});
 
 interface TPinProps {
-	finding: TCore.Finding;
-	more: number;
-	pinKey: string;
-	spot: { x: number; y: number; width: number | null };
-	isExpanded: boolean;
-	isFarAway: boolean;
+	mark: TPinMark;
+	thing: TPinThing;
+	isNamed: boolean;
 	isOpen: boolean;
 }
+
+/** Several things close together on screen. A press brings them close enough to tell apart. */
+const PinCluster = React.memo<{ mark: TPinMark }>((props) => {
+	const { mark } = props;
+	const cx = useCanvasCx();
+	const ref = useLabel(`pin:${mark.key}`, mark.x, mark.y, null, 0);
+	const isHolding = useFeatureState(cx.$heldMaterial) !== undefined;
+
+	return (
+		<div
+			className="absolute top-0 left-0 size-0"
+			ref={ref}
+		>
+			<button
+				aria-label={`${String(mark.things.length)} things with checks. Zoom in.`}
+				className={cn('bg-control shadow-control text-micro text-ink-2 mono-tabular absolute top-[-9px] left-[-9px] flex h-[18px] items-center gap-1 rounded-full pr-1.5 pl-[5px]', isHolding ? 'pointer-events-none' : 'pointer-events-auto')}
+				data-severity={mark.worst}
+				data-testid="check-pin-cluster"
+				onClick={() => {
+					cx.zoomToItems(mark.things.map((thing) => thing.ref));
+				}}
+				onPointerDown={(event) => {
+					event.stopPropagation();
+				}}
+				onPointerMove={(event) => {
+					event.stopPropagation();
+				}}
+				title="Zoom in to tell them apart"
+				type="button"
+			>
+				<SeverityMark severity={mark.worst} />
+				{mark.things.length}
+			</button>
+		</div>
+	);
+});
+
+/** A mark at rest. A hairline of canvas around it keeps it apart from the line it sits on. */
+const RestingMark: React.FC<{ severity: TCore.Severity }> = (props) => {
+	const { severity } = props;
+	if (severity === 'error') {
+		return <span className="bg-error ring-canvas size-[9px] rounded-full ring-[1.5px]" />;
+	}
+	if (severity === 'warning') {
+		return <span className="bg-warning ring-canvas size-[9px] rounded-[2px] ring-[1.5px]" />;
+	}
+	return <span className="bg-canvas border-not-verified size-[9px] rounded-full border border-dashed" />;
+};
 
 /** Severity uses shape as well as colour: a round dot, a square, and a dashed ring */
 export const SeverityMark: React.FC<{ severity: TCore.Severity }> = (props) => {

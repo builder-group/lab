@@ -678,6 +678,22 @@ export class CanvasCx {
 		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
 	}
 
+	/** From a mark on one thing: that thing, and the check open in the list, even when the check gathers many things */
+	focusFindingOn(finding: Pick<TCore.Finding, 'instanceKey'>, ref: TItemRef): void {
+		this.focusItems([ref]);
+		this.shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
+	}
+
+	/** Brings things close enough to tell apart */
+	zoomToItems(refs: TItemRef[]): void {
+		const box = this.selectionBox(refs);
+		if (box != null) {
+			const target = fitted(box, this.fitViewport(), 4);
+			const { zoom } = this.$camera.value;
+			this.animateCamera(target.zoom > zoom * 1.5 ? target : zoomedAt(target, { x: this.$viewport.value.width / 2, y: this.$viewport.value.height / 2 }, zoom * 1.5));
+		}
+	}
+
 	private showCanvasOf(refs: TItemRef[]): void {
 		const project = this.project.$document.value;
 		const canvasId = refs.map((ref) => canvasIdOf(project, ref)).find((id) => id != null);
