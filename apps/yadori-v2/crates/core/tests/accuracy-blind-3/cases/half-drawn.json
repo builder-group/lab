@@ -1,0 +1,750 @@
+[
+ {
+  "id": "half-drawn.inverter-no-ac-yet",
+  "group": "half-drawn",
+  "domain": "electrical",
+  "title": "An inverter whose AC side and earth aren't drawn yet, on a cable far too thin",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-200",
+    "mainf": "electrical-eu/littelfuse-mega-225a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "f_fan": "electrical-eu/littelfuse-ato-5a",
+    "fan": "electrical-eu/maxxair-maxxfan",
+    "inv": "electrical-eu/victron-multiplus-compact-12-1600-70",
+    "f_inv": "electrical-eu/littelfuse-mega-200a"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 0.5,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-70",
+     "m": 1.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fan",
+     "a": "f_fan.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "fan.neg"
+      ]
+     ]
+    },
+    {
+     "id": "dc",
+     "a": "f_inv.b",
+     "b": "inv.dc-pos",
+     "cable": "electrical-eu/h07v-k-16",
+     "m": 3.0,
+     "conditions": {
+      "installation": "free-air",
+      "ambient": 30,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     },
+     "also": [
+      [
+       "neg.t3",
+       "inv.dc-neg"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_fan.a"
+    ],
+    [
+     "pos.t3",
+     "f_inv.a"
+    ]
+   ],
+   "on": [
+    "fan"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "device-cable-table",
+     "severity": "error",
+     "on": [
+      "dc",
+      "inv"
+     ],
+     "why": "Compact 12/1600: 70 mm² from 1.5 m to 5 m",
+     "source": "E ELEC-INV-01, part's cable table",
+     "quote": "Inverter DC fuse or cable differs from maker's table",
+     "access": "read",
+     "value": 70,
+     "tol": 0.5,
+     "unit": "mm²"
+    },
+    {
+     "topic": "cable-current-capacity",
+     "severity": "error",
+     "on": [
+      "dc"
+     ],
+     "why": "16 mm² in free air at 30 °C carries 90 A; the inverter draws about 147 A at cut-out",
+     "source": "S 2 T1 and 3.4, table of lowest public values",
+     "quote": "The tests a cable must pass",
+     "access": "second-hand",
+     "value": 90,
+     "tol": 15,
+     "unit": "A"
+    },
+    {
+     "topic": "fuse-over-cable",
+     "severity": "error",
+     "on": [
+      "dc",
+      "f_inv"
+     ],
+     "why": "200 A on about 90 A",
+     "source": "S 5.2, on DIN VDE 0100-430 as reported by ABB",
+     "quote": "The cable must satisfy In ≤ Iz",
+     "access": "second-hand",
+     "value": 90,
+     "tol": 15,
+     "unit": "A"
+    }
+   ],
+   "quiet": [
+    {
+     "topic": "rcd-missing",
+     "on": [
+      "inv"
+     ],
+     "answered": false,
+     "why": "The AC side is unfinished",
+     "source": "docs: what isn't connected is no fault"
+    },
+    {
+     "topic": "inverter-bonding",
+     "on": [
+      "inv"
+     ],
+     "answered": false,
+     "why": "The earth lug is unfinished",
+     "source": "docs: what isn't connected is no fault"
+    }
+   ],
+   "numbers": [
+    {
+     "reading": "current",
+     "min": 2.0,
+     "max": 2.6,
+     "why": "MaxxFan rated 2.3 A",
+     "source": "MaxxFan part facts",
+     "runs": [
+      "fan"
+     ]
+    }
+   ],
+   "listedOpen": [
+    "inv.ac-out-l",
+    "inv.ac-out-n",
+    "inv.pe",
+    "inv.ac-in-l"
+   ]
+  }
+ },
+ {
+  "id": "half-drawn.pump-not-finished",
+  "group": "half-drawn",
+  "domain": "water",
+  "title": "A pump with no outlet or power yet, on a suction hose too thin for it",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "tank": "water-eu/water-tank-107l",
+    "inlet_w": "water-eu/water-filler-inlet",
+    "strainer": "water-eu/yachticon-inline-65340",
+    "pump": "water-eu/shurflo-4008-101-e65"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fill",
+     "a": "inlet_w.out",
+     "b": "tank.fill",
+     "cable": "water-eu/filler-hose-40",
+     "m": 1.0
+    },
+    {
+     "id": "w1",
+     "a": "tank.pickup",
+     "b": "strainer.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.5
+    },
+    {
+     "id": "w2",
+     "a": "strainer.out",
+     "b": "pump.in",
+     "cable": "water-eu/barb-hose-10",
+     "m": 0.6
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ]
+   ],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "pipe-bore",
+     "severity": "error",
+     "on": [
+      "w2",
+      "pump"
+     ],
+     "why": "The part states 13 mm; the hose is 10 mm",
+     "source": "W PUMP-TK2-ID",
+     "quote": "Plumbing must have at least 13 mm inner diameter",
+     "access": "read",
+     "alsoRight": [
+      "warning"
+     ],
+     "value": 13,
+     "tol": 0.5,
+     "unit": "mm"
+    }
+   ],
+   "quiet": [
+    {
+     "topic": "load-current",
+     "on": [
+      "pump"
+     ],
+     "answered": false,
+     "why": "Power isn't drawn yet",
+     "source": "docs: what isn't connected is no fault"
+    }
+   ],
+   "listedOpen": [
+    "pump.out",
+    "pump.pos",
+    "pump.neg"
+   ]
+  }
+ },
+ {
+  "id": "half-drawn.no-return-yet",
+  "group": "half-drawn",
+  "domain": "electrical",
+  "title": "A fan with its positive drawn and no return yet, under a 40 A fuse",
+  "system": {
+   "parts": {
+    "bat": "electrical-eu/liontron-lx-150",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "f_fan": "electrical-eu/littelfuse-ato-40a",
+    "fan": "electrical-eu/maxxair-maxxfan"
+   },
+   "runs": [
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "bat.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fan",
+     "a": "f_fan.b",
+     "b": "fan.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     }
+    }
+   ],
+   "joints": [
+    [
+     "bat.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_fan.a"
+    ]
+   ],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "fuse-over-cable",
+     "severity": "error",
+     "on": [
+      "fan",
+      "f_fan"
+     ],
+     "why": "The fuse and the cable are both drawn, and 40 A is on about 9.6 A",
+     "source": "S 5.2, on DIN VDE 0100-430 as reported by ABB",
+     "quote": "The cable must satisfy In ≤ Iz",
+     "access": "second-hand",
+     "value": 9.57,
+     "tol": 1.5,
+     "unit": "A"
+    }
+   ],
+   "quiet": [
+    {
+     "topic": "polarity",
+     "on": [
+      "fan"
+     ],
+     "answered": false,
+     "why": "A missing return isn't a reversal",
+     "source": "docs: what isn't connected is no fault"
+    }
+   ],
+   "listedOpen": [
+    "fan.neg"
+   ]
+  }
+ },
+ {
+  "id": "half-drawn.controller-placed-only",
+  "group": "half-drawn",
+  "domain": "electrical",
+  "title": "A controller placed with nothing on it, in a system with a real series fault",
+  "system": {
+   "parts": {
+    "batA": "electrical-eu/liontron-lx-200",
+    "batB": "electrical-eu/liontron-lx-200",
+    "mainf": "electrical-eu/littelfuse-midi-80a",
+    "sw": "electrical-eu/victron-battery-switch-275",
+    "pos": "electrical-eu/busbar-red-6-stud",
+    "neg": "electrical-eu/victron-busbar-150a-4p",
+    "gnd": "electrical-eu/chassis-ground-point",
+    "mppt": "electrical-eu/victron-smartsolar-100-30",
+    "f_fr": "electrical-eu/littelfuse-ato-5a",
+    "fr": "electrical-eu/kissmann-kb-43"
+   },
+   "runs": [
+    {
+     "id": "link",
+     "a": "batA.b-pos",
+     "b": "batB.b-neg",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.3,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed",
+     "a": "mainf.b",
+     "b": "sw.a",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "feed2",
+     "a": "sw.b",
+     "b": "pos.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "ret",
+     "a": "batA.b-neg",
+     "b": "neg.t1",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 1.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "earth",
+     "a": "neg.t4",
+     "b": "gnd.bolt",
+     "cable": "electrical-eu/h07v-k-35",
+     "m": 0.5,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "main"
+     }
+    },
+    {
+     "id": "fr",
+     "a": "f_fr.b",
+     "b": "fr.pos",
+     "cable": "electrical-eu/h07v-k-1-5",
+     "m": 3.0,
+     "conditions": {
+      "installation": "enclosed",
+      "ambient": 40,
+      "circuitsInRoute": 1,
+      "isSheathed": true,
+      "circuitClass": "general"
+     },
+     "also": [
+      [
+       "neg.t2",
+       "fr.neg"
+      ]
+     ]
+    }
+   ],
+   "joints": [
+    [
+     "batB.b-pos",
+     "mainf.a"
+    ],
+    [
+     "pos.t2",
+     "f_fr.a"
+    ]
+   ],
+   "on": [
+    "fr"
+   ],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "series-limit",
+     "severity": "error",
+     "on": [
+      "batA",
+      "batB"
+     ],
+     "why": "The Liontron LX 200's part facts give maxSeries 1",
+     "source": "E ELEC-SER-01",
+     "quote": "Series count above maker's limit",
+     "access": "read",
+     "value": 2,
+     "tol": 1,
+     "unit": "in series"
+    }
+   ],
+   "quiet": [
+    {
+     "topic": "device-fuse-range",
+     "on": [
+      "mppt"
+     ],
+     "answered": false,
+     "why": "Nothing is on it yet",
+     "source": "docs: what isn't connected is no fault"
+    }
+   ],
+   "numbers": [
+    {
+     "reading": "current",
+     "min": 1.4,
+     "max": 2.0,
+     "why": "Kissmann 1.67 A at 24 V",
+     "source": "Kissmann part facts",
+     "runs": [
+      "fr"
+     ]
+    }
+   ],
+   "listedOpen": [
+    "mppt.bat-pos",
+    "mppt.pv-pos"
+   ]
+  }
+ },
+ {
+  "id": "half-drawn.tap-without-supply",
+  "group": "half-drawn",
+  "domain": "water",
+  "title": "A tap with no supply yet, and a sink draining into the fresh tank",
+  "system": {
+   "parts": {
+    "tank": "water-eu/water-tank-107l",
+    "tap": "water-eu/kitchen-faucet",
+    "sink": "water-eu/kitchen-sink",
+    "trap": "water-eu/sink-trap",
+    "grey": "water-eu/reimo-61054-grey-93"
+   },
+   "runs": [
+    {
+     "id": "w_s",
+     "a": "sink.waste",
+     "b": "trap.in",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 0.2
+    },
+    {
+     "id": "w_t",
+     "a": "trap.out",
+     "b": "tank.vent",
+     "cable": "water-eu/reich-waste-pipe-65160",
+     "m": 1.0
+    }
+   ],
+   "joints": [
+    [
+     "tap.spout",
+     "sink.tap"
+    ]
+   ],
+   "on": [],
+   "open": []
+  },
+  "expected": {
+   "flag": [
+    {
+     "topic": "cross-connection",
+     "severity": "error",
+     "on": [
+      "w_t",
+      "tank",
+      "trap"
+     ],
+     "why": "Grey water into a potable tank, drawn in full",
+     "source": "W WATER-TRINKWV-13",
+     "quote": "A connection to a non-potable system requires a safety device",
+     "access": "read"
+    }
+   ],
+   "quiet": [
+    {
+     "topic": "trap",
+     "on": [
+      "sink",
+      "w_s"
+     ],
+     "answered": false,
+     "why": "A trap is drawn",
+     "source": "W WAT-S-09"
+    }
+   ],
+   "listedOpen": [
+    "tap.cold",
+    "tap.hot",
+    "tank.pickup",
+    "grey.inlet"
+   ]
+  }
+ }
+]

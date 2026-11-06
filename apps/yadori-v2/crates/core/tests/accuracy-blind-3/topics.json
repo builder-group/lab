@@ -1,0 +1,190 @@
+{
+ "fuse-over-cable": {
+  "what": "A fuse larger than its cable carries (In ≤ Iz, I2 ≤ 1.45 Iz)",
+  "ruleIds": []
+ },
+ "cable-current-capacity": {
+  "what": "A cable's derated capacity below the current it carries",
+  "ruleIds": []
+ },
+ "voltage-drop": {
+  "what": "Loop voltage drop above its limit, or unknowable without a length",
+  "ruleIds": []
+ },
+ "string-fuse": {
+  "what": "A parallel battery without its own positive fuse",
+  "ruleIds": []
+ },
+ "system-cable-area": {
+  "what": "The cable after a parallel bank smaller than strings times string area",
+  "ruleIds": []
+ },
+ "series-limit": {
+  "what": "More batteries in series than the maker allows",
+  "ruleIds": []
+ },
+ "midpoint-tap": {
+  "what": "A load taken from the middle of a series string",
+  "ruleIds": []
+ },
+ "battery-capacity-range": {
+  "what": "Bank capacity outside a device maker's range",
+  "ruleIds": []
+ },
+ "device-fuse-range": {
+  "what": "A fuse outside a device maker's stated range",
+  "ruleIds": []
+ },
+ "device-fuse-limit": {
+  "what": "A fuse above what a device's maker names",
+  "ruleIds": []
+ },
+ "polarity": {
+  "what": "Positive and negative reversed, through whatever conducts",
+  "ruleIds": []
+ },
+ "rcd-missing": {
+  "what": "No RCD where AC needs one, or nothing says whether there is one",
+  "ruleIds": []
+ },
+ "inverter-bonding": {
+  "what": "An inverter's case not bonded to the chassis",
+  "ruleIds": []
+ },
+ "neutral-earth-link": {
+  "what": "No neutral-earth link in inverter mode",
+  "ruleIds": []
+ },
+ "ac-input-protection": {
+  "what": "AC input breaker above the maker's limit",
+  "ruleIds": []
+ },
+ "device-cable-table": {
+  "what": "A cable below the maker's table for its length",
+  "ruleIds": []
+ },
+ "shared-inverter-fuse": {
+  "what": "Several inverters behind one fuse",
+  "ruleIds": []
+ },
+ "main-switch": {
+  "what": "No main isolating switch",
+  "ruleIds": []
+ },
+ "fuse-distance": {
+  "what": "The first fuse far from the battery",
+  "ruleIds": []
+ },
+ "branch-unprotected": {
+  "what": "A branch whose cable only an upstream fuse covers, whatever fuse exists elsewhere",
+  "ruleIds": []
+ },
+ "short-circuit-only-fuse": {
+  "what": "A short-circuit-only fuse as the overload protection",
+  "ruleIds": []
+ },
+ "lfp-alternator": {
+  "what": "A lithium bank on an alternator with nothing limiting current",
+  "ruleIds": []
+ },
+ "voltage-mismatch": {
+  "what": "A device on a voltage it isn't for",
+  "ruleIds": []
+ },
+ "heater-pressure": {
+  "what": "Worst-case pressure at a boiler over its limit",
+  "ruleIds": []
+ },
+ "component-pressure": {
+  "what": "Worst-case pressure at a tap or pipe over its rating",
+  "ruleIds": []
+ },
+ "drain-valve": {
+  "what": "A boiler without the safety or drain valve its maker asks for",
+  "ruleIds": []
+ },
+ "cross-connection": {
+  "what": "Non-potable water connected to potable with no safety device",
+  "ruleIds": []
+ },
+ "trap": {
+  "what": "A fixture draining to a tank with no trap",
+  "ruleIds": []
+ },
+ "strainer": {
+  "what": "No strainer on the pump's inlet side",
+  "ruleIds": []
+ },
+ "pipe-bore": {
+  "what": "Pipe bore at a pump under the maker's minimum",
+  "ruleIds": []
+ },
+ "mains-reducer": {
+  "what": "City water to a boiler with no reducer",
+  "ruleIds": []
+ },
+ "accumulator-side": {
+  "what": "An accumulator on the suction side",
+  "ruleIds": []
+ },
+ "frost-drain-outside": {
+  "what": "A safety drain not led outside",
+  "ruleIds": []
+ },
+ "gas-regulator": {
+  "what": "A gas appliance with no 30 mbar regulator",
+  "ruleIds": []
+ },
+ "grey-closable": {
+  "what": "A grey tank with no closable outlet",
+  "ruleIds": []
+ },
+ "positive-unfused": {
+  "what": "A fuse on the negative and none on the positive",
+  "ruleIds": []
+ },
+ "pv-over-power": {
+  "what": "PV power above the controller's nominal",
+  "ruleIds": []
+ },
+ "fuse-under-load": {
+  "what": "A fuse smaller than the current behind it",
+  "ruleIds": []
+ },
+ "bms": {
+  "what": "A lithium battery that needs a BMS, with load or charge not under one",
+  "ruleIds": []
+ },
+ "check-valve-direction": {
+  "what": "A one-way valve fitted against the flow",
+  "ruleIds": []
+ },
+ "fuse-margin": {
+  "what": "A fuse under the 1.25 margin on its current",
+  "ruleIds": []
+ },
+ "interrupt-rating": {
+  "what": "A fuse's interrupt rating against the battery's short-circuit current",
+  "ruleIds": []
+ },
+ "pv-voltage": {
+  "what": "Array open-circuit voltage against the controller's limit",
+  "ruleIds": []
+ },
+ "drain-fall": {
+  "what": "Whether a drain falls to the tank",
+  "ruleIds": []
+ },
+ "tank-vent": {
+  "what": "Whether a tank has an air path",
+  "ruleIds": []
+ },
+ "insulation-temperature": {
+  "what": "Cable insulation against a device's temperature requirement",
+  "ruleIds": []
+ },
+ "load-current": {
+  "what": "A load whose current can't be known",
+  "ruleIds": []
+ }
+}
