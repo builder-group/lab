@@ -40,7 +40,7 @@
 			"name": "Pickup",
 			"kind": "diesel",
 			"x": 426,
-			"y": 28,
+			"y": 16,
 			"facts": {
 				"positionApproximate": {
 					"value": true,
@@ -64,7 +64,7 @@
 			"name": "Vent",
 			"kind": "air",
 			"x": 496,
-			"y": 28,
+			"y": 18,
 			"facts": {
 				"positionApproximate": {
 					"value": true,

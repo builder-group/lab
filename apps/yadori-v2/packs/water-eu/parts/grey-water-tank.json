@@ -45,7 +45,7 @@
 			"name": "Inlet 2",
 			"kind": "water",
 			"x": 426,
-			"y": 28,
+			"y": 16,
 			"facts": {
 				"positionApproximate": {
 					"value": true,

@@ -44,7 +44,7 @@
 			"id": "out",
 			"name": "Hose",
 			"kind": "water",
-			"x": 136,
+			"x": 147,
 			"y": 38.5,
 			"facts": {
 				"positionApproximate": {
