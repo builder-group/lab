@@ -563,7 +563,13 @@
 					"why": "Liquid max 54 C, and 80 C water can reach it"
 				}
 			],
-			"unexpected": "errors"
+			"unexpected": "errors",
+			"tolerate": [
+				{
+					"topic": "check-valve-recommended",
+					"why": "True: the pump here has no check valve"
+				}
+			]
 		}
 	},
 	{
@@ -713,8 +719,7 @@
 				{
 					"topic": "mains-reducer",
 					"min": "error",
-					"why": "Truma: 'a pressure reducer must be deployed' on a central water supply",
-					"on": "combi"
+					"why": "Truma: 'a pressure reducer must be deployed' on a central water supply"
 				}
 			],
 			"tolerate": [
@@ -727,7 +732,8 @@
 					"why": "Mains can reach a pump outlet"
 				}
 			]
-		}
+		},
+		"notes": "After the first run: The finding sits on the mains inlet and names the boiler in its text, so the subject was too strict."
 	},
 	{
 		"id": "W-A12",
@@ -972,10 +978,12 @@
 				{
 					"topic": "grey-outlet",
 					"min": "info",
-					"why": "It has to empty somewhere closable"
+					"why": "It has to empty somewhere closable",
+					"orNotVerified": true
 				}
 			]
-		}
+		},
+		"notes": "After the first run: water-gas.md lists missing as not verified for this rule, and a part with no drain port is unknown, not proven to lack one."
 	},
 	{
 		"id": "W-A16",
@@ -1129,6 +1137,16 @@
 						"primeHeight": null,
 						"minPipeBore": null,
 						"minFlexibleHose": null
+					},
+					"ports": {
+						"in": {
+							"size": 10,
+							"bore": 10
+						},
+						"out": {
+							"size": 10,
+							"bore": 10
+						}
 					}
 				},
 				"tap": "tap"
@@ -1161,7 +1179,8 @@
 					"why": "Citation check: the manual's 1.8 m is a mounting distance for best performance, and the pump can pull further"
 				}
 			]
-		}
+		},
+		"notes": "After the first run: My pump's 13 mm ports met 10 mm hose, an error in the fixture"
 	},
 	{
 		"id": "W-A20",
@@ -1748,6 +1767,239 @@
 					"why": "3.0 bar passes and 3.8 bar fails a 3.2 bar limit. It may flag on the stricter or answer not verified, but must not pass",
 					"on": "combi",
 					"orNotVerified": true
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A29",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "Mains through a backflow device to a cold tap, with no boiler and no reducer",
+		"source": "Truma Combi (E) installation instructions, re-read; water-gas.md WAT-M-02: 'connected to heater'",
+		"access": "read",
+		"notes": "Added after the first run.",
+		"system": {
+			"parts": {
+				"mains": {
+					"use": "mains",
+					"facts": {
+						"supplyPressure": 3
+					}
+				},
+				"bf": {
+					"use": "valve",
+					"facts": {
+						"valveType": "backflow-preventer"
+					}
+				},
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"mains.out",
+					"bf.in",
+					"hose10",
+					2
+				],
+				[
+					"bf.out",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "mains-reducer",
+					"why": "Truma's reducer rule is about a boiler. A tap isn't one"
+				},
+				{
+					"topic": "mains-backflow",
+					"answered": true,
+					"why": "The device is there"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A30",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "A boiler stating both an inlet limit and a rating pair",
+		"source": "Truma Combi (E) installation instructions, re-read; state.md",
+		"access": "read",
+		"notes": "Added after the first run.",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": {
+					"use": "tk7",
+					"facts": {
+						"shutOffPressure": 2.5,
+						"shutOffTolerance": 0.4
+					}
+				},
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": {
+					"use": "combi",
+					"facts": {
+						"ratings": [
+							{
+								"pressureBar": 4.5,
+								"temperatureC": 80
+							}
+						]
+					}
+				},
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "heater-pressure",
+					"min": "error",
+					"on": "combi",
+					"why": "2.9 bar above the 2.8 bar limit. A wider rating pair on the same part mustn't hide it: state.md, stricter wins"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A31",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "An open tee branch with nothing connected",
+		"source": "water-gas.md WAT-S-06",
+		"access": "second-hand",
+		"notes": "Added after the first run.",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"tap": "tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "dead-end",
+					"min": "warning",
+					"why": "A branch with no outlet"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A32",
+		"domain": "water",
+		"group": "known-bad",
+		"title": "Grey tank whose drain has no valve",
+		"source": "WHG and local notes in water-gas.md WAT-S-08",
+		"access": "read-part",
+		"notes": "Added after the first run.",
+		"system": {
+			"parts": {
+				"sink": "sink",
+				"tr": "trap",
+				"grey": "tank-grey"
+			},
+			"pipes": [
+				[
+					"tr.out",
+					"grey.in",
+					"drain25",
+					1.5
+				]
+			],
+			"joints": [
+				[
+					"sink.out",
+					"tr.in"
+				]
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "grey-outlet",
+					"min": "info",
+					"why": "It needs a closable outlet"
 				}
 			]
 		}

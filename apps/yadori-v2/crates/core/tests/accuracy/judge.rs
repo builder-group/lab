@@ -19,22 +19,6 @@ pub enum Failure {
     NotDisclosed,
 }
 
-impl Failure {
-    pub fn label(self) -> &'static str {
-        return match self {
-            Failure::MissedError => "missed error",
-            Failure::MissedWarning => "missed warning",
-            Failure::MissedInfo => "missed info",
-            Failure::FalseAlarm => "false alarm",
-            Failure::NotVerifiedButAnswerExists => "not verified where a real answer exists",
-            Failure::AnsweredWithoutItsInput => "answered without its input",
-            Failure::SilentPass => "silent pass where not verified is due",
-            Failure::WrongNumber => "wrong number",
-            Failure::NotDisclosed => "not disclosed as not covered",
-        };
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct Outcome {
     pub case_id: String,
@@ -106,6 +90,7 @@ fn names(finding: &Value, subject: &str) -> bool {
 struct Judge<'a> {
     case: &'a Case,
     topics: &'a BTreeMap<String, Topic>,
+    background: &'a BTreeMap<String, String>,
     findings: Vec<Value>,
     suggestions: Vec<Value>,
     lines: Vec<Value>,
@@ -251,6 +236,9 @@ impl Judge<'_> {
                     return true;
                 }
             }
+            if topic.sizing_overall.iter().any(|status| status == &text(sizing, "status")) {
+                return true;
+            }
             for name in &topic.sizing_statuses {
                 if sizing["statuses"][name].as_str() == Some("not-verified") {
                     return true;
@@ -290,25 +278,40 @@ impl Judge<'_> {
     fn judge_numbers(&mut self) {
         let case = self.case;
         for check in &case.expected.numbers {
-            let reading = match (&check.run, &check.port) {
-                (Some(run), _) => first_reading(&self.flows["runs"], |entry| text(entry, "runId") == *run && text(entry, "name") == check.reading),
-                (_, Some(port)) => {
-                    let (placement, id) = port.split_once('.').unwrap_or((port, ""));
-                    first_reading(&self.flows["ports"], |entry| entry["port"]["placementId"].as_str() == Some(placement) && entry["port"]["portId"].as_str() == Some(id) && text(entry, "name") == check.reading)
+            let place = check.run.as_deref().or(check.port.as_deref()).unwrap_or_default();
+            let across = check.minus.as_ref().map_or(String::new(), |other| format!(" less {other}"));
+            let expected = format!("{} on {place}{across} within {}..{}", check.reading, check.min, check.max);
+            let port_reading = |flows: &Value, port: &str, name: &str| -> Option<(f64, Option<bool>)> {
+                let (placement, id) = port.split_once('.').unwrap_or((port, ""));
+                let entry = first_reading(&flows["ports"], |entry| entry["port"]["placementId"].as_str() == Some(placement) && entry["port"]["portId"].as_str() == Some(id) && text(entry, "name") == name)?;
+                return Some((entry["value"]["value"].as_f64()?, entry["isEstimate"].as_bool()));
+            };
+            let reading: Option<(f64, Option<bool>)> = match (&check.run, &check.port) {
+                (Some(run), _) => {
+                    // A two-core run has one reading per conductor. A drop adds up around the loop, a current doesn't.
+                    let entries: Vec<&Value> = self.flows["runs"].as_array().into_iter().flatten().filter(|entry| text(entry, "runId") == *run && text(entry, "name") == check.reading).collect();
+                    let values: Vec<f64> = entries.iter().filter_map(|entry| entry["value"]["value"].as_f64()).collect();
+                    let is_estimate = entries.first().and_then(|entry| entry["isEstimate"].as_bool());
+                    if values.is_empty() {
+                        None
+                    } else if check.reading == "voltageDrop" {
+                        Some((values.iter().sum(), is_estimate))
+                    } else {
+                        Some((values[0], is_estimate))
+                    }
                 }
+                (_, Some(port)) => match (port_reading(&self.flows, port, &check.reading), &check.minus) {
+                    (Some((value, is_estimate)), Some(other)) => port_reading(&self.flows, other, &check.reading).map(|(low, _)| (value - low, is_estimate)),
+                    (found, _) => found,
+                },
                 _ => panic!("{}: a number check needs a run or a port", case.id),
             };
-            let place = check.run.as_deref().or(check.port.as_deref()).unwrap_or_default();
-            let expected = format!("{} on {place} within {}..{}", check.reading, check.min, check.max);
             let (failure, actual) = match reading {
                 None => (Some(Failure::WrongNumber), "no reading".to_string()),
-                Some(entry) => {
-                    let value = entry["value"]["value"].as_f64();
-                    let is_estimate = entry["isEstimate"].as_bool();
-                    let actual = format!("{value:?}, estimate {is_estimate:?}");
-                    let in_range = value.is_some_and(|got| got >= check.min && got <= check.max);
+                Some((value, is_estimate)) => {
+                    let in_range = value >= check.min && value <= check.max;
                     let estimate_ok = check.estimate.is_none_or(|want| is_estimate == Some(want));
-                    (if in_range && estimate_ok { None } else { Some(Failure::WrongNumber) }, actual)
+                    (if in_range && estimate_ok { None } else { Some(Failure::WrongNumber) }, format!("{value:.3}, estimate {is_estimate:?}"))
                 }
             };
             self.push(format!("number:{}@{place}", check.reading), &format!("reading-{}", check.reading), expected, actual, &check.why, check.source.as_ref(), check.access.as_ref(), failure, false);
@@ -398,7 +401,7 @@ impl Judge<'_> {
 
         let mut by_rule: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for finding in &self.findings {
-            if rank(&text(finding, "severity")) < floor {
+            if rank(&text(finding, "severity")) < floor || self.background.contains_key(&text(finding, "ruleId")) {
                 continue;
             }
             let is_known = known.iter().any(|topic| finding_in_topic(self.topic(topic), finding));
@@ -421,10 +424,11 @@ fn deciding(finding: &Value) -> Option<f64> {
     return finding["working"]["deciding"]["value"].as_f64();
 }
 
-pub fn judge(case: &Case, topics: &BTreeMap<String, Topic>, analysis: &Value) -> Vec<Outcome> {
+pub fn judge(case: &Case, topics: &BTreeMap<String, Topic>, background: &BTreeMap<String, String>, analysis: &Value) -> Vec<Outcome> {
     let mut judge = Judge {
         case,
         topics,
+        background,
         findings: analysis["findings"].as_array().cloned().unwrap_or_default(),
         suggestions: analysis["suggestions"].as_array().cloned().unwrap_or_default(),
         lines: analysis["notCovered"].as_array().cloned().unwrap_or_default(),

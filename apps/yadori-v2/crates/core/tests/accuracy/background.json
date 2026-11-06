@@ -1,0 +1,3 @@
+{
+	"electrical-eu.elec-std-main": "Most systems here are a single circuit and leave out the main switch on purpose, as the research's test systems do: each tests one thing. The dedicated cases A-MAIN-NONE, A-MAIN-SW and A-MAIN-BRK judge this rule."
+}

@@ -207,3 +207,28 @@ Limits stay on the part because they differ by device: one boiler requires a che
 ## How the network solves
 
 Ports join through joints, busbars and a device's same-polarity ports. Runs and pass-through devices have resistance. Batteries are a voltage with their internal resistance, or a small fixed one when it's unknown, and the readings say so. Constant-power loads iterate on the voltage, bounded at 200 rounds. Converters link networks by power and efficiency, and a charger feeding a battery is a current. Battery banks are recognised by collapsing series and parallel pairs, so 2S2P and 2P2S read alike. A layout that doesn't collapse answers `not-verified`.
+
+## Accuracy suite
+
+`crates/core/tests/accuracy/` measures whether these checks can be trusted. Each case is one small system and what its answer must be, written from the sources and not from the rules. A person or agent changing a rule or a check runs it.
+
+```sh
+pnpm --filter @lab/yadori-v2 test:accuracy     # cargo test -p yadori-core --test accuracy
+pnpm --filter @lab/yadori-v2 accuracy:report   # writes crates/core/tests/accuracy/accuracy-report.md
+```
+
+`YADORI_ACCURACY_EXPORT=<folder>` on the report also writes each system as a `.yadori` file to open in the app. `YADORI_ACCURACY_DUMP=<file>` writes the answers as JSON.
+
+| File | Holds |
+| --- | --- |
+| `cases/*.json` | The systems and their `expected`: `flag` with a minimum severity, `noFlag`, `notVerified`, `notCovered`, `numbers`, `sizing`, `states`, and `tolerate` for true findings a case isn't about |
+| `library.json` | The parts the cases are built from, with the sources' values |
+| `topics.json` | What each topic means, and which rule IDs answer it |
+| `ignored.json` | Failures known and kept, each with the reason and a fix |
+| `background.json` | Rules small systems earn by leaving something out on purpose |
+| `changes.md` | Every change since the first run, and why |
+| `first-run/` | The first run, saved before any rule was read |
+
+The test run is green only on purpose. A failure must be on `ignored.json`, and an entry that starts passing must come off it, so a fix shows up as a test to update. The report counts every ignored failure as a failure, and lists missed errors first.
+
+After fixing a check, take its entries off `ignored.json` and run the report. If a check and an expectation disagree, go back to the source and judge. Change an expectation only with a reason from the source, and write it in `changes.md`.

@@ -216,7 +216,7 @@ pub fn normalize(case: &mut Case) {
                 id: Some("bond".to_string()),
                 a: format!("{inv}.case"),
                 b: "ch.earth".to_string(),
-                cable: Some("h07v2-k:16".to_string()),
+                cable: Some("tri:16".to_string()),
                 m: Some(1.0),
                 status: None,
                 conditions: Some(bond_conditions),

@@ -274,7 +274,7 @@
 							"m1.pv-neg"
 						]
 					],
-					"cable": "h07v2-k:4",
+					"cable": "tri:4",
 					"m": 3,
 					"conditions": {
 						"set": "s30",
@@ -398,7 +398,7 @@
 							"bat.negative"
 						]
 					],
-					"cable": "h07v2-k:16",
+					"cable": "tri:16",
 					"m": 1,
 					"conditions": {
 						"set": "s30",
@@ -492,7 +492,7 @@
 							"dcdc.out-neg"
 						]
 					],
-					"cable": "h07v2-k:6",
+					"cable": "tri:6",
 					"m": 1,
 					"conditions": {
 						"set": "s30",
@@ -585,7 +585,7 @@
 							"dcdc.out-neg"
 						]
 					],
-					"cable": "h07v2-k:6",
+					"cable": "tri:6",
 					"m": 1,
 					"conditions": {
 						"set": "s30",
@@ -665,7 +665,7 @@
 							"bat.negative"
 						]
 					],
-					"cable": "h07v2-k:16",
+					"cable": "tri:16",
 					"m": 3,
 					"conditions": {
 						"set": "s30",
@@ -884,7 +884,7 @@
 							"house.negative"
 						]
 					],
-					"cable": "h07v2-k:10",
+					"cable": "tri:10",
 					"m": 1,
 					"conditions": {
 						"set": "s30",
@@ -1033,7 +1033,7 @@
 							"neg.p2"
 						]
 					],
-					"cable": "h07v2-k:6",
+					"cable": "tri:6",
 					"m": 1,
 					"conditions": {
 						"set": "s30",
@@ -1050,7 +1050,7 @@
 							"neg.p3"
 						]
 					],
-					"cable": "h07v2-k:6",
+					"cable": "tri:6",
 					"m": 1,
 					"conditions": {
 						"set": "s30",
@@ -1303,7 +1303,7 @@
 							"dcdc.out-neg"
 						]
 					],
-					"cable": "h07v2-k:10",
+					"cable": "tri:10",
 					"m": 1,
 					"conditions": {
 						"set": "s30",
@@ -1352,12 +1352,22 @@
 						"efficiency": 90,
 						"inputVoltageMin": 10.5,
 						"minBatteryCapacity": null,
-						"requiredCableTemperature": null,
-						"recommendedFuse": null,
-						"makerPair": null,
-						"cableTable": null,
-						"chargeCurrent": null,
-						"forbidsClosedConduit": false
+						"chargeCurrent": null
+					},
+					"ports": {
+						"dc-pos": {
+							"recommendedFuse": null,
+							"makerPair": null,
+							"cableTable": null,
+							"requiredCableTemperature": null,
+							"forbidsClosedConduit": false
+						},
+						"dc-neg": {
+							"makerPair": null,
+							"cableTable": null,
+							"requiredCableTemperature": null,
+							"forbidsClosedConduit": false
+						}
 					}
 				}
 			},

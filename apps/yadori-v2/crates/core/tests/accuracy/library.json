@@ -1,351 +1,1825 @@
 {
 	"$comment": "Parts the accuracy cases are built from. Values are copied from research/electrical.md, sizing-method.md, water-gas.md and, where noted, re-read in the maker's own document. 'shop' marks second-hand values. A case overrides any fact.",
 	"units": {
-		"nominalVoltage": "V", "chargeVoltage": "V", "lowVoltage": "V", "minVoltage": "V", "maxVoltage": "V", "cutOutVoltage": "V", "cutInVoltage": "V",
-		"inputNominalVoltage": "V", "inputVoltageMin": "V", "inputVoltageMax": "V", "outputVoltage": "V", "outputNominalVoltage": "V", "acVoltage": "V",
-		"maxPvVoltage": "V", "openCircuitVoltage": "V", "maxPowerVoltage": "V", "ratedVoltage": "V", "nominalVoltageLimit": "V", "maxVoltageDrop": "V",
-		"capacity": "Ah", "minBatteryCapacity": "Ah",
-		"maxDischargeCurrent": "A", "maxChargeCurrent": "A", "shortCircuitCurrent": "A", "ratedCurrent": "A", "rating": "A", "interruptRating": "A",
-		"maxInputCurrent": "A", "outputCurrent": "A", "chargeCurrent": "A", "maxAcInputProtection": "A", "maxPvCurrent": "A", "maxPowerCurrent": "A",
-		"fuseMin": "A", "fuseMax": "A", "recommendedFuse": "A", "currentRating": "A",
-		"internalResistance": "mohm", "resistance": "mohm", "i2t": "A2s",
-		"ratedPower": "W", "maxPower": "W", "continuousPower": "W", "continuousApparentPower": "W", "peakPower": "W", "maxPvPower": "W",
-		"efficiency": "%", "vocTemperatureCoefficient": "%",
-		"designMinTemperature": "degC", "requiredCableTemperature": "degC", "maxTemperature": "degC", "shortCircuitTemperature": "degC", "ambient": "degC", "maxLiquidTemperature": "degC",
-		"crossSection": "mm2", "terminalMaxArea": "mm2",
-		"fuseDistance": "mm", "heightAboveReference": "mm", "fullLevelHeight": "mm", "size": "mm", "bore": "mm", "innerDiameter": "mm", "outerDiameter": "mm", "minPipeBore": "mm",
-		"shutOffPressure": "bar", "shutOffTolerance": "bar", "restartPressure": "bar", "inletMaxPressure": "bar", "maxPressure": "bar", "outletPressure": "bar", "supplyPressure": "bar", "preCharge": "bar",
-		"primeHeight": "m", "minFlexibleHose": "m", "maxFlow": "L/min"
+		"nominalVoltage": "V",
+		"chargeVoltage": "V",
+		"lowVoltage": "V",
+		"minVoltage": "V",
+		"maxVoltage": "V",
+		"cutOutVoltage": "V",
+		"cutInVoltage": "V",
+		"inputNominalVoltage": "V",
+		"inputVoltageMin": "V",
+		"inputVoltageMax": "V",
+		"outputVoltage": "V",
+		"outputNominalVoltage": "V",
+		"acVoltage": "V",
+		"maxPvVoltage": "V",
+		"openCircuitVoltage": "V",
+		"maxPowerVoltage": "V",
+		"ratedVoltage": "V",
+		"nominalVoltageLimit": "V",
+		"maxVoltageDrop": "V",
+		"capacity": "Ah",
+		"minBatteryCapacity": "Ah",
+		"maxDischargeCurrent": "A",
+		"maxChargeCurrent": "A",
+		"shortCircuitCurrent": "A",
+		"ratedCurrent": "A",
+		"rating": "A",
+		"interruptRating": "A",
+		"maxInputCurrent": "A",
+		"outputCurrent": "A",
+		"chargeCurrent": "A",
+		"maxAcInputProtection": "A",
+		"maxPvCurrent": "A",
+		"maxPowerCurrent": "A",
+		"fuseMin": "A",
+		"fuseMax": "A",
+		"recommendedFuse": "A",
+		"currentRating": "A",
+		"internalResistance": "mohm",
+		"resistance": "mohm",
+		"i2t": "A2s",
+		"ratedPower": "W",
+		"maxPower": "W",
+		"continuousPower": "W",
+		"continuousApparentPower": "W",
+		"peakPower": "W",
+		"maxPvPower": "W",
+		"efficiency": "%",
+		"vocTemperatureCoefficient": "%",
+		"designMinTemperature": "degC",
+		"requiredCableTemperature": "degC",
+		"maxTemperature": "degC",
+		"shortCircuitTemperature": "degC",
+		"ambient": "degC",
+		"maxLiquidTemperature": "degC",
+		"crossSection": "mm2",
+		"terminalMaxArea": "mm2",
+		"fuseDistance": "mm",
+		"heightAboveReference": "mm",
+		"fullLevelHeight": "mm",
+		"size": "mm",
+		"bore": "mm",
+		"innerDiameter": "mm",
+		"outerDiameter": "mm",
+		"minPipeBore": "mm",
+		"shutOffPressure": "bar",
+		"shutOffTolerance": "bar",
+		"restartPressure": "bar",
+		"inletMaxPressure": "bar",
+		"maxPressure": "bar",
+		"outletPressure": "bar",
+		"supplyPressure": "bar",
+		"preCharge": "bar",
+		"primeHeight": "m",
+		"minFlexibleHose": "m",
+		"maxFlow": "L/min"
 	},
-	"behaviourUnits": { "tank": { "capacity": "L" }, "boiler": { "capacity": "L" } },
+	"behaviourUnits": {
+		"tank": {
+			"capacity": "L"
+		},
+		"boiler": {
+			"capacity": "L"
+		}
+	},
 	"conditionSets": {
-		"s30": { "ambient": 30, "installation": "on-surface", "circuitsInRoute": 1 },
-		"s40": { "ambient": 40, "installation": "on-surface", "circuitsInRoute": 1 },
-		"f40": { "ambient": 40, "installation": "free-air", "circuitsInRoute": 1 },
-		"e40": { "ambient": 40, "installation": "enclosed", "circuitsInRoute": 1 },
-		"f30": { "ambient": 30, "installation": "free-air", "circuitsInRoute": 1 }
+		"s30": {
+			"ambient": 30,
+			"installation": "on-surface",
+			"circuitsInRoute": 1
+		},
+		"s40": {
+			"ambient": 40,
+			"installation": "on-surface",
+			"circuitsInRoute": 1
+		},
+		"f40": {
+			"ambient": 40,
+			"installation": "free-air",
+			"circuitsInRoute": 1
+		},
+		"e40": {
+			"ambient": 40,
+			"installation": "enclosed",
+			"circuitsInRoute": 1
+		},
+		"f30": {
+			"ambient": 30,
+			"installation": "free-air",
+			"circuitsInRoute": 1
+		}
 	},
 	"cableTypes": {
-		"h07v-k": { "cableType": "h07v-k", "maxTemperature": 70, "ratedVoltage": 750 },
-		"h07v2-k": { "cableType": "h07v2-k", "maxTemperature": 90, "ratedVoltage": 750 },
-		"flry": { "cableType": "flry", "maxTemperature": 105 },
-		"h01n2-d": { "cableType": "h01n2-d", "maxTemperature": 85, "ratedVoltage": 100 },
-		"h07rn-f": { "cableType": "h07rn-f", "maxTemperature": 60, "ratedVoltage": 750 },
-		"tri": { "cableType": "tri-rated", "maxTemperature": 90 },
-		"bare": {}
+		"h07v-k": {
+			"cableType": "h07v-k",
+			"maxTemperature": 70,
+			"ratedVoltage": 750,
+			"standard": "EN 50525-2-31"
+		},
+		"h07v2-k": {
+			"cableType": "h07v2-k",
+			"maxTemperature": 90,
+			"ratedVoltage": 750
+		},
+		"flry": {
+			"cableType": "flry",
+			"maxTemperature": 105
+		},
+		"h01n2-d": {
+			"cableType": "h01n2-d",
+			"maxTemperature": 85,
+			"ratedVoltage": 100
+		},
+		"h07rn-f": {
+			"cableType": "h07rn-f",
+			"maxTemperature": 60,
+			"ratedVoltage": 750
+		},
+		"tri": {
+			"cableType": "tri-rated",
+			"maxTemperature": 90
+		},
+		"bare": {},
+		"solar": {
+			"maxTemperature": 90,
+			"standard": "EN 50618"
+		}
 	},
 	"hoses": {
-		"hose10": { "kind": "hose", "facts": { "innerDiameter": 10, "outerDiameter": 15, "bore": 10, "ratings": [{ "pressureBar": 4.5, "temperatureC": 80 }], "isFlexible": true, "potableCertificate": "ktw-w270" } },
-		"hose10-35": { "kind": "hose", "facts": { "innerDiameter": 10, "outerDiameter": 15, "bore": 10, "ratings": [{ "pressureBar": 3.5, "temperatureC": 80 }], "isFlexible": true, "potableCertificate": "ktw-w270" } },
-		"hose10-unrated": { "kind": "hose", "facts": { "innerDiameter": 10, "outerDiameter": 15, "bore": 10, "isFlexible": true } },
-		"hose13": { "kind": "hose", "facts": { "innerDiameter": 13, "outerDiameter": 19, "bore": 13, "ratings": [{ "pressureBar": 6, "temperatureC": 60 }], "isFlexible": true, "potableCertificate": "ktw-w270" } },
-		"garden": { "kind": "hose", "facts": { "innerDiameter": 13, "outerDiameter": 19, "bore": 13, "ratings": [{ "pressureBar": 6, "temperatureC": 40 }], "isFlexible": true, "isGardenOrClearHose": true, "potableCertificate": "none" } },
-		"drain25": { "kind": "hose", "facts": { "innerDiameter": 25, "outerDiameter": 30, "bore": 25, "isFlexible": true } },
-		"jg12x9": { "kind": "hose", "facts": { "innerDiameter": 9, "outerDiameter": 12, "bore": 9, "system": "jg-speedfit", "ratings": [{ "pressureBar": 10, "temperatureC": 20 }, { "pressureBar": 6, "temperatureC": 65 }], "isFlexible": false } },
-		"jg10x7": { "kind": "hose", "facts": { "innerDiameter": 7, "outerDiameter": 10, "bore": 7, "system": "jg-speedfit", "ratings": [{ "pressureBar": 10, "temperatureC": 20 }, { "pressureBar": 6, "temperatureC": 65 }], "isFlexible": false } },
-		"tube15": { "kind": "hose", "facts": { "innerDiameter": 12, "outerDiameter": 15, "bore": 12, "system": "jg-speedfit", "ratings": [{ "pressureBar": 10, "temperatureC": 23 }], "isFlexible": false } }
+		"hose10": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 10,
+				"outerDiameter": 15,
+				"bore": 10,
+				"ratings": [
+					{
+						"pressureBar": 4.5,
+						"temperatureC": 80
+					}
+				],
+				"isFlexible": true,
+				"potableCertificate": "ktw-w270"
+			}
+		},
+		"hose10-35": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 10,
+				"outerDiameter": 15,
+				"bore": 10,
+				"ratings": [
+					{
+						"pressureBar": 3.5,
+						"temperatureC": 80
+					}
+				],
+				"isFlexible": true,
+				"potableCertificate": "ktw-w270"
+			}
+		},
+		"hose10-unrated": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 10,
+				"outerDiameter": 15,
+				"bore": 10,
+				"isFlexible": true
+			}
+		},
+		"hose13": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 13,
+				"outerDiameter": 19,
+				"bore": 13,
+				"ratings": [
+					{
+						"pressureBar": 6,
+						"temperatureC": 60
+					}
+				],
+				"isFlexible": true,
+				"potableCertificate": "ktw-w270"
+			}
+		},
+		"garden": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 13,
+				"outerDiameter": 19,
+				"bore": 13,
+				"ratings": [
+					{
+						"pressureBar": 6,
+						"temperatureC": 40
+					}
+				],
+				"isFlexible": true,
+				"isGardenOrClearHose": true,
+				"potableCertificate": "none"
+			}
+		},
+		"drain25": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 25,
+				"outerDiameter": 30,
+				"bore": 25,
+				"isFlexible": true
+			}
+		},
+		"jg12x9": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 9,
+				"outerDiameter": 12,
+				"bore": 9,
+				"system": "jg-speedfit",
+				"ratings": [
+					{
+						"pressureBar": 10,
+						"temperatureC": 20
+					},
+					{
+						"pressureBar": 6,
+						"temperatureC": 65
+					}
+				],
+				"isFlexible": false
+			}
+		},
+		"jg10x7": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 7,
+				"outerDiameter": 10,
+				"bore": 7,
+				"system": "jg-speedfit",
+				"ratings": [
+					{
+						"pressureBar": 10,
+						"temperatureC": 20
+					},
+					{
+						"pressureBar": 6,
+						"temperatureC": 65
+					}
+				],
+				"isFlexible": false
+			}
+		},
+		"tube15": {
+			"kind": "hose",
+			"facts": {
+				"innerDiameter": 12,
+				"outerDiameter": 15,
+				"bore": 12,
+				"system": "jg-speedfit",
+				"ratings": [
+					{
+						"pressureBar": 10,
+						"temperatureC": 23
+					}
+				],
+				"isFlexible": false
+			}
+		}
 	},
 	"templates": {
 		"agm": {
-			"type": "battery", "kind": "dc-power",
-			"ports": { "positive": { "polarity": "positive" }, "negative": { "polarity": "negative" } },
-			"facts": { "nominalVoltage": 12, "capacity": 100, "chemistry": "agm", "chargeVoltage": 14.4, "shortCircuitCurrent": 2100 }
+			"type": "battery",
+			"kind": "dc-power",
+			"ports": {
+				"positive": {
+					"polarity": "positive"
+				},
+				"negative": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 12,
+				"capacity": 100,
+				"chemistry": "agm",
+				"chargeVoltage": 14.4,
+				"shortCircuitCurrent": 2100
+			}
 		},
 		"lfp": {
-			"type": "battery", "kind": "dc-power",
-			"ports": { "positive": { "polarity": "positive" }, "negative": { "polarity": "negative" } },
-			"facts": { "nominalVoltage": 12.8, "capacity": 100, "chemistry": "lfp", "chargeVoltage": 14.4, "maxDischargeCurrent": 200, "maxChargeCurrent": 200, "lowTemperatureChargeProtection": true }
+			"type": "battery",
+			"kind": "dc-power",
+			"ports": {
+				"positive": {
+					"polarity": "positive"
+				},
+				"negative": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 12.8,
+				"capacity": 100,
+				"chemistry": "lfp",
+				"chargeVoltage": 14.4,
+				"maxDischargeCurrent": 200,
+				"maxChargeCurrent": 200,
+				"lowTemperatureChargeProtection": true
+			}
 		},
 		"lfp-smart": {
-			"type": "battery", "kind": "dc-power",
-			"ports": { "positive": { "polarity": "positive" }, "negative": { "polarity": "negative" } },
-			"facts": { "nominalVoltage": 12.8, "capacity": 100, "chemistry": "lfp", "chargeVoltage": 14.4, "maxDischargeCurrent": 200, "maxChargeCurrent": 200, "maxSeries": 4, "forbidsMidpointTap": true, "requiresExternalBms": true }
+			"type": "battery",
+			"kind": "dc-power",
+			"ports": {
+				"positive": {
+					"polarity": "positive"
+				},
+				"negative": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 12.8,
+				"capacity": 100,
+				"chemistry": "lfp",
+				"chargeVoltage": 14.4,
+				"maxDischargeCurrent": 200,
+				"maxChargeCurrent": 200,
+				"maxSeries": 4,
+				"forbidsMidpointTap": true,
+				"requiresExternalBms": true
+			}
 		},
-		"fuse": { "type": "fuse", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": {} },
-		"fuse-blade": { "type": "fuse", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "family": "blade", "maxVoltage": 32, "interruptRating": 1000 } },
-		"fuse-mega": { "type": "fuse", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "family": "mega-32", "maxVoltage": 32, "interruptRating": 2000 } },
-		"fuse-midi": { "type": "fuse", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "family": "midi-32", "maxVoltage": 32, "interruptRating": 2000 } },
-		"fuse-anl": { "type": "fuse", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "family": "anl", "maxVoltage": 80, "interruptRating": 6000 } },
-		"fuse-t": { "type": "fuse", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "family": "class-t", "maxVoltage": 160, "interruptRating": 20000 } },
-		"fuse-mrbf": { "type": "fuse", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "family": "mrbf", "maxVoltage": 58, "interruptRating": 2000 } },
-		"switch": { "type": "switch", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "rating": 500, "resistance": 0.1 } },
-		"shunt": { "type": "shunt", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "rating": 500, "resistance": 0.1 } },
-		"bus-pos": { "type": "busbar", "kind": "dc-power", "ports": { "p1": { "polarity": "positive" }, "p2": { "polarity": "positive" }, "p3": { "polarity": "positive" }, "p4": { "polarity": "positive" }, "p5": { "polarity": "positive" }, "p6": { "polarity": "positive" } }, "facts": {} },
-		"bus-neg": { "type": "busbar", "kind": "dc-power", "ports": { "p1": { "polarity": "negative" }, "p2": { "polarity": "negative" }, "p3": { "polarity": "negative" }, "p4": { "polarity": "negative" }, "p5": { "polarity": "negative" }, "p6": { "polarity": "negative" } }, "facts": {} },
-		"chassis": { "type": "chassis", "kind": "chassis-earth", "ports": { "earth": { "polarity": "earth" } }, "facts": {} },
+		"fuse": {
+			"type": "fuse",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {}
+		},
+		"fuse-blade": {
+			"type": "fuse",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"family": "blade",
+				"maxVoltage": 32,
+				"interruptRating": 1000
+			}
+		},
+		"fuse-mega": {
+			"type": "fuse",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"family": "mega-32",
+				"maxVoltage": 32,
+				"interruptRating": 2000
+			}
+		},
+		"fuse-midi": {
+			"type": "fuse",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"family": "midi-32",
+				"maxVoltage": 32,
+				"interruptRating": 2000
+			}
+		},
+		"fuse-anl": {
+			"type": "fuse",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"family": "anl",
+				"maxVoltage": 80,
+				"interruptRating": 6000
+			}
+		},
+		"fuse-t": {
+			"type": "fuse",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"family": "class-t",
+				"maxVoltage": 160,
+				"interruptRating": 20000
+			}
+		},
+		"fuse-mrbf": {
+			"type": "fuse",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"family": "mrbf",
+				"maxVoltage": 58,
+				"interruptRating": 2000
+			}
+		},
+		"switch": {
+			"type": "switch",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"rating": 500,
+				"resistance": 0.1
+			}
+		},
+		"shunt": {
+			"type": "shunt",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {
+				"rating": 500,
+				"resistance": 0.1
+			}
+		},
+		"bus-pos": {
+			"type": "busbar",
+			"kind": "dc-power",
+			"ports": {
+				"p1": {
+					"polarity": "positive"
+				},
+				"p2": {
+					"polarity": "positive"
+				},
+				"p3": {
+					"polarity": "positive"
+				},
+				"p4": {
+					"polarity": "positive"
+				},
+				"p5": {
+					"polarity": "positive"
+				},
+				"p6": {
+					"polarity": "positive"
+				}
+			},
+			"facts": {}
+		},
+		"bus-neg": {
+			"type": "busbar",
+			"kind": "dc-power",
+			"ports": {
+				"p1": {
+					"polarity": "negative"
+				},
+				"p2": {
+					"polarity": "negative"
+				},
+				"p3": {
+					"polarity": "negative"
+				},
+				"p4": {
+					"polarity": "negative"
+				},
+				"p5": {
+					"polarity": "negative"
+				},
+				"p6": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {}
+		},
+		"chassis": {
+			"type": "chassis",
+			"kind": "chassis-earth",
+			"ports": {
+				"earth": {
+					"polarity": "earth"
+				}
+			},
+			"facts": {}
+		},
 		"load": {
-			"type": "load", "kind": "dc-power",
-			"ports": { "positive": { "polarity": "positive" }, "negative": { "polarity": "negative" } },
-			"facts": { "nominalVoltage": 12 }
+			"type": "load",
+			"kind": "dc-power",
+			"ports": {
+				"positive": {
+					"polarity": "positive"
+				},
+				"negative": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 12
+			}
 		},
 		"secop-12": {
-			"type": "load", "kind": "dc-power",
-			"ports": { "positive": { "polarity": "positive" }, "negative": { "polarity": "negative" } },
-			"facts": { "nominalVoltage": 12, "ratedCurrent": 6.85, "cutOutVoltage": 10.4, "cutInVoltage": 11.7, "recommendedFuse": 15, "cableTable": [{ "maxLength": 2.5, "area": 2.5, "parallel": 1 }, { "maxLength": 4, "area": 4, "parallel": 1 }, { "maxLength": 6, "area": 6, "parallel": 1 }, { "maxLength": 10, "area": 10, "parallel": 1 }] }
+			"type": "load",
+			"kind": "dc-power",
+			"ports": {
+				"positive": {
+					"polarity": "positive"
+				},
+				"negative": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 12,
+				"ratedCurrent": 6.85,
+				"cutOutVoltage": 10.4,
+				"cutInVoltage": 11.7,
+				"recommendedFuse": 15,
+				"cableTable": [
+					{
+						"maxLength": 2.5,
+						"area": 2.5,
+						"parallel": 1
+					},
+					{
+						"maxLength": 4,
+						"area": 4,
+						"parallel": 1
+					},
+					{
+						"maxLength": 6,
+						"area": 6,
+						"parallel": 1
+					},
+					{
+						"maxLength": 10,
+						"area": 10,
+						"parallel": 1
+					}
+				]
+			}
 		},
 		"load-ac": {
-			"type": "load", "kind": "ac-power",
-			"ports": { "line": { "polarity": "line" }, "neutral": { "polarity": "neutral" }, "earth": { "polarity": "earth" } },
-			"facts": { "nominalVoltage": 230 }
+			"type": "load",
+			"kind": "ac-power",
+			"ports": {
+				"line": {
+					"polarity": "line"
+				},
+				"neutral": {
+					"polarity": "neutral"
+				},
+				"earth": {
+					"polarity": "earth"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 230
+			}
 		},
 		"shore": {
-			"type": "shore-inlet", "kind": "ac-power",
-			"ports": { "line": { "polarity": "line" }, "neutral": { "polarity": "neutral" }, "earth": { "polarity": "earth" } },
-			"facts": { "nominalVoltage": 230, "ratedCurrent": 16 }
+			"type": "shore-inlet",
+			"kind": "ac-power",
+			"ports": {
+				"line": {
+					"polarity": "line"
+				},
+				"neutral": {
+					"polarity": "neutral"
+				},
+				"earth": {
+					"polarity": "earth"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 230,
+				"ratedCurrent": 16
+			}
 		},
 		"mcb-2p": {
-			"type": "breaker", "kind": "ac-power",
-			"ports": { "l-in": { "polarity": "line", "pole": "L" }, "l-out": { "polarity": "line", "pole": "L" }, "n-in": { "polarity": "neutral", "pole": "N" }, "n-out": { "polarity": "neutral", "pole": "N" } },
-			"facts": { "rating": 16, "family": "mcb-ac", "maxVoltage": 230 }
+			"type": "breaker",
+			"kind": "ac-power",
+			"ports": {
+				"l-in": {
+					"polarity": "line",
+					"pole": "L"
+				},
+				"l-out": {
+					"polarity": "line",
+					"pole": "L"
+				},
+				"n-in": {
+					"polarity": "neutral",
+					"pole": "N"
+				},
+				"n-out": {
+					"polarity": "neutral",
+					"pole": "N"
+				}
+			},
+			"facts": {
+				"rating": 16,
+				"family": "mcb-ac",
+				"maxVoltage": 230
+			}
 		},
 		"rcd-2p": {
-			"type": "rcd", "kind": "ac-power",
-			"ports": { "l-in": { "polarity": "line", "pole": "L" }, "l-out": { "polarity": "line", "pole": "L" }, "n-in": { "polarity": "neutral", "pole": "N" }, "n-out": { "polarity": "neutral", "pole": "N" } },
-			"facts": { "rating": 40 }
+			"type": "rcd",
+			"kind": "ac-power",
+			"ports": {
+				"l-in": {
+					"polarity": "line",
+					"pole": "L"
+				},
+				"l-out": {
+					"polarity": "line",
+					"pole": "L"
+				},
+				"n-in": {
+					"polarity": "neutral",
+					"pole": "N"
+				},
+				"n-out": {
+					"polarity": "neutral",
+					"pole": "N"
+				}
+			},
+			"facts": {
+				"rating": 40
+			}
 		},
 		"orion-12-24": {
-			"type": "converter", "kind": "dc-power",
+			"type": "converter",
+			"kind": "dc-power",
 			"ports": {
-				"in-pos": { "polarity": "positive", "side": "input", "recommendedFuse": 60, "terminalMaxArea": 16, "cableTable": [{ "maxLength": 0.5, "area": 6, "parallel": 1 }, { "maxLength": 1, "area": 10, "parallel": 1 }, { "maxLength": 2, "area": 10, "parallel": 1 }, { "maxLength": 5, "area": 16, "parallel": 1 }, { "maxLength": 10, "area": 16, "parallel": 1 }] },
-				"in-neg": { "polarity": "negative", "side": "input" },
-				"out-pos": { "polarity": "positive", "side": "output", "recommendedFuse": 30, "terminalMaxArea": 16, "cableTable": [{ "maxLength": 0.5, "area": 4, "parallel": 1 }, { "maxLength": 1, "area": 6, "parallel": 1 }, { "maxLength": 2, "area": 6, "parallel": 1 }, { "maxLength": 5, "area": 10, "parallel": 1 }, { "maxLength": 10, "area": 10, "parallel": 1 }] },
-				"out-neg": { "polarity": "negative", "side": "output" }
+				"in-pos": {
+					"polarity": "positive",
+					"side": "input",
+					"recommendedFuse": 60,
+					"terminalMaxArea": 16,
+					"cableTable": [
+						{
+							"maxLength": 0.5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 1,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 5,
+							"area": 16,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 16,
+							"parallel": 1
+						}
+					]
+				},
+				"in-neg": {
+					"polarity": "negative",
+					"side": "input"
+				},
+				"out-pos": {
+					"polarity": "positive",
+					"side": "output",
+					"recommendedFuse": 30,
+					"terminalMaxArea": 16,
+					"cableTable": [
+						{
+							"maxLength": 0.5,
+							"area": 4,
+							"parallel": 1
+						},
+						{
+							"maxLength": 1,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 5,
+							"area": 10,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 10,
+							"parallel": 1
+						}
+					]
+				},
+				"out-neg": {
+					"polarity": "negative",
+					"side": "output"
+				}
 			},
-			"facts": { "inputNominalVoltage": 12, "inputVoltageMin": 10, "inputVoltageMax": 17, "outputVoltage": 24.2, "outputNominalVoltage": 24, "maxPower": 430, "efficiency": 88, "hasInternalFuse": true }
+			"facts": {
+				"inputNominalVoltage": 12,
+				"inputVoltageMin": 10,
+				"inputVoltageMax": 17,
+				"outputVoltage": 24.2,
+				"outputNominalVoltage": 24,
+				"maxPower": 430,
+				"efficiency": 88,
+				"hasInternalFuse": true
+			}
 		},
 		"orion-24-12": {
-			"type": "converter", "kind": "dc-power",
+			"type": "converter",
+			"kind": "dc-power",
 			"ports": {
-				"in-pos": { "polarity": "positive", "side": "input", "terminalMaxArea": 6 },
-				"in-neg": { "polarity": "negative", "side": "input" },
-				"out-pos": { "polarity": "positive", "side": "output", "terminalMaxArea": 6 },
-				"out-neg": { "polarity": "negative", "side": "output" }
+				"in-pos": {
+					"polarity": "positive",
+					"side": "input",
+					"terminalMaxArea": 6
+				},
+				"in-neg": {
+					"polarity": "negative",
+					"side": "input"
+				},
+				"out-pos": {
+					"polarity": "positive",
+					"side": "output",
+					"terminalMaxArea": 6
+				},
+				"out-neg": {
+					"polarity": "negative",
+					"side": "output"
+				}
 			},
-			"facts": { "inputNominalVoltage": 24, "inputVoltageMin": 16, "inputVoltageMax": 35, "outputVoltage": 12.2, "outputNominalVoltage": 12, "maxPower": 110, "efficiency": 85, "hasInternalFuse": true }
+			"facts": {
+				"inputNominalVoltage": 24,
+				"inputVoltageMin": 16,
+				"inputVoltageMax": 35,
+				"outputVoltage": 12.2,
+				"outputNominalVoltage": 12,
+				"maxPower": 110,
+				"efficiency": 85,
+				"hasInternalFuse": true
+			}
 		},
 		"orion-48-12": {
-			"type": "converter", "kind": "dc-power",
+			"type": "converter",
+			"kind": "dc-power",
 			"ports": {
-				"in-pos": { "polarity": "positive", "side": "input", "recommendedFuse": 20, "cableTable": [{ "maxLength": 0.5, "area": 2.5, "parallel": 1 }, { "maxLength": 1, "area": 4, "parallel": 1 }, { "maxLength": 2, "area": 4, "parallel": 1 }, { "maxLength": 5, "area": 6, "parallel": 1 }, { "maxLength": 10, "area": 6, "parallel": 1 }] },
-				"in-neg": { "polarity": "negative", "side": "input" },
-				"out-pos": { "polarity": "positive", "side": "output" },
-				"out-neg": { "polarity": "negative", "side": "output" }
+				"in-pos": {
+					"polarity": "positive",
+					"side": "input",
+					"recommendedFuse": 20,
+					"cableTable": [
+						{
+							"maxLength": 0.5,
+							"area": 2.5,
+							"parallel": 1
+						},
+						{
+							"maxLength": 1,
+							"area": 4,
+							"parallel": 1
+						},
+						{
+							"maxLength": 2,
+							"area": 4,
+							"parallel": 1
+						},
+						{
+							"maxLength": 5,
+							"area": 6,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 6,
+							"parallel": 1
+						}
+					]
+				},
+				"in-neg": {
+					"polarity": "negative",
+					"side": "input"
+				},
+				"out-pos": {
+					"polarity": "positive",
+					"side": "output"
+				},
+				"out-neg": {
+					"polarity": "negative",
+					"side": "output"
+				}
 			},
-			"facts": { "inputNominalVoltage": 48, "inputVoltageMin": 40, "inputVoltageMax": 70, "outputVoltage": 12.2, "outputNominalVoltage": 12, "maxPower": 430, "efficiency": 87 }
+			"facts": {
+				"inputNominalVoltage": 48,
+				"inputVoltageMin": 40,
+				"inputVoltageMax": 70,
+				"outputVoltage": 12.2,
+				"outputNominalVoltage": 12,
+				"maxPower": 430,
+				"efficiency": 87
+			}
 		},
 		"charger": {
-			"type": "converter", "kind": "dc-power",
+			"type": "converter",
+			"kind": "dc-power",
 			"ports": {
-				"in-l": { "kind": "ac-power", "polarity": "line", "side": "input" },
-				"in-n": { "kind": "ac-power", "polarity": "neutral", "side": "input" },
-				"out-pos": { "polarity": "positive", "side": "output" },
-				"out-neg": { "polarity": "negative", "side": "output" }
+				"in-l": {
+					"kind": "ac-power",
+					"polarity": "line",
+					"side": "input"
+				},
+				"in-n": {
+					"kind": "ac-power",
+					"polarity": "neutral",
+					"side": "input"
+				},
+				"out-pos": {
+					"polarity": "positive",
+					"side": "output"
+				},
+				"out-neg": {
+					"polarity": "negative",
+					"side": "output"
+				}
 			},
-			"facts": { "inputNominalVoltage": 230, "outputVoltage": 14.4, "outputNominalVoltage": 12, "outputCurrent": 30, "efficiency": 90 }
+			"facts": {
+				"inputNominalVoltage": 230,
+				"outputVoltage": 14.4,
+				"outputNominalVoltage": 12,
+				"outputCurrent": 30,
+				"efficiency": 90
+			}
 		},
 		"mp2-12": {
-			"type": "inverter-charger", "kind": "dc-power",
+			"type": "inverter-charger",
+			"kind": "dc-power",
 			"ports": {
-				"dc-pos": { "polarity": "positive", "side": "dc" }, "dc-neg": { "polarity": "negative", "side": "dc" },
-				"in-l": { "kind": "ac-power", "polarity": "line", "side": "ac-input" }, "in-n": { "kind": "ac-power", "polarity": "neutral", "side": "ac-input" }, "in-pe": { "kind": "ac-power", "polarity": "earth", "side": "ac-input" },
-				"out-l": { "kind": "ac-power", "polarity": "line", "side": "ac-output" }, "out-n": { "kind": "ac-power", "polarity": "neutral", "side": "ac-output" }, "out-pe": { "kind": "ac-power", "polarity": "earth", "side": "ac-output" },
-				"case": { "kind": "chassis-earth", "polarity": "earth" }
+				"dc-pos": {
+					"polarity": "positive",
+					"side": "dc",
+					"recommendedFuse": 400,
+					"makerPair": {
+						"fuse": 400,
+						"area": 50,
+						"parallel": 2
+					},
+					"cableTable": [
+						{
+							"maxLength": 5,
+							"area": 50,
+							"parallel": 2
+						},
+						{
+							"maxLength": 10,
+							"area": 70,
+							"parallel": 2
+						}
+					],
+					"requiredCableTemperature": 90
+				},
+				"dc-neg": {
+					"polarity": "negative",
+					"side": "dc",
+					"makerPair": {
+						"fuse": 400,
+						"area": 50,
+						"parallel": 2
+					},
+					"cableTable": [
+						{
+							"maxLength": 5,
+							"area": 50,
+							"parallel": 2
+						},
+						{
+							"maxLength": 10,
+							"area": 70,
+							"parallel": 2
+						}
+					],
+					"requiredCableTemperature": 90
+				},
+				"in-l": {
+					"kind": "ac-power",
+					"polarity": "line",
+					"side": "ac-input"
+				},
+				"in-n": {
+					"kind": "ac-power",
+					"polarity": "neutral",
+					"side": "ac-input"
+				},
+				"in-pe": {
+					"kind": "ac-power",
+					"polarity": "earth",
+					"side": "ac-input"
+				},
+				"out-l": {
+					"kind": "ac-power",
+					"polarity": "line",
+					"side": "ac-output"
+				},
+				"out-n": {
+					"kind": "ac-power",
+					"polarity": "neutral",
+					"side": "ac-output"
+				},
+				"out-pe": {
+					"kind": "ac-power",
+					"polarity": "earth",
+					"side": "ac-output"
+				},
+				"case": {
+					"kind": "chassis-earth",
+					"polarity": "earth"
+				}
 			},
-			"facts": { "nominalVoltage": 12, "acVoltage": 230, "inputVoltageMin": 9.5, "inputVoltageMax": 17, "continuousPower": 2400, "continuousApparentPower": 3000, "peakPower": 5500, "efficiency": 93, "chargeCurrent": 120, "minBatteryCapacity": 400, "maxAcInputProtection": 32, "forbidsClosedConduit": true, "requiredCableTemperature": 90, "recommendedFuse": 400, "makerPair": { "fuse": 400, "area": 50, "parallel": 2 }, "cableTable": [{ "maxLength": 5, "area": 50, "parallel": 2 }, { "maxLength": 10, "area": 70, "parallel": 2 }] }
+			"facts": {
+				"nominalVoltage": 12,
+				"acVoltage": 230,
+				"inputVoltageMin": 9.5,
+				"inputVoltageMax": 17,
+				"continuousPower": 2400,
+				"continuousApparentPower": 3000,
+				"peakPower": 5500,
+				"efficiency": 93,
+				"chargeCurrent": 120,
+				"minBatteryCapacity": 400,
+				"maxAcInputProtection": 32,
+				"forbidsClosedConduit": true
+			}
 		},
 		"mp2-24": {
-			"type": "inverter-charger", "kind": "dc-power",
+			"type": "inverter-charger",
+			"kind": "dc-power",
 			"ports": {
-				"dc-pos": { "polarity": "positive", "side": "dc" }, "dc-neg": { "polarity": "negative", "side": "dc" },
-				"in-l": { "kind": "ac-power", "polarity": "line", "side": "ac-input" }, "in-n": { "kind": "ac-power", "polarity": "neutral", "side": "ac-input" }, "in-pe": { "kind": "ac-power", "polarity": "earth", "side": "ac-input" },
-				"out-l": { "kind": "ac-power", "polarity": "line", "side": "ac-output" }, "out-n": { "kind": "ac-power", "polarity": "neutral", "side": "ac-output" }, "out-pe": { "kind": "ac-power", "polarity": "earth", "side": "ac-output" },
-				"case": { "kind": "chassis-earth", "polarity": "earth" }
+				"dc-pos": {
+					"polarity": "positive",
+					"side": "dc",
+					"recommendedFuse": 300,
+					"makerPair": {
+						"fuse": 300,
+						"area": 50,
+						"parallel": 1
+					},
+					"cableTable": [
+						{
+							"maxLength": 5,
+							"area": 50,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 95,
+							"parallel": 1
+						}
+					],
+					"requiredCableTemperature": 90
+				},
+				"dc-neg": {
+					"polarity": "negative",
+					"side": "dc",
+					"makerPair": {
+						"fuse": 300,
+						"area": 50,
+						"parallel": 1
+					},
+					"cableTable": [
+						{
+							"maxLength": 5,
+							"area": 50,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 95,
+							"parallel": 1
+						}
+					],
+					"requiredCableTemperature": 90
+				},
+				"in-l": {
+					"kind": "ac-power",
+					"polarity": "line",
+					"side": "ac-input"
+				},
+				"in-n": {
+					"kind": "ac-power",
+					"polarity": "neutral",
+					"side": "ac-input"
+				},
+				"in-pe": {
+					"kind": "ac-power",
+					"polarity": "earth",
+					"side": "ac-input"
+				},
+				"out-l": {
+					"kind": "ac-power",
+					"polarity": "line",
+					"side": "ac-output"
+				},
+				"out-n": {
+					"kind": "ac-power",
+					"polarity": "neutral",
+					"side": "ac-output"
+				},
+				"out-pe": {
+					"kind": "ac-power",
+					"polarity": "earth",
+					"side": "ac-output"
+				},
+				"case": {
+					"kind": "chassis-earth",
+					"polarity": "earth"
+				}
 			},
-			"facts": { "nominalVoltage": 24, "acVoltage": 230, "inputVoltageMin": 19, "inputVoltageMax": 33, "continuousPower": 2400, "continuousApparentPower": 3000, "peakPower": 5500, "efficiency": 94, "chargeCurrent": 70, "minBatteryCapacity": 200, "maxAcInputProtection": 32, "forbidsClosedConduit": true, "requiredCableTemperature": 90, "recommendedFuse": 300, "makerPair": { "fuse": 300, "area": 50, "parallel": 1 }, "cableTable": [{ "maxLength": 5, "area": 50, "parallel": 1 }, { "maxLength": 10, "area": 95, "parallel": 1 }] }
+			"facts": {
+				"nominalVoltage": 24,
+				"acVoltage": 230,
+				"inputVoltageMin": 19,
+				"inputVoltageMax": 33,
+				"continuousPower": 2400,
+				"continuousApparentPower": 3000,
+				"peakPower": 5500,
+				"efficiency": 94,
+				"chargeCurrent": 70,
+				"minBatteryCapacity": 200,
+				"maxAcInputProtection": 32,
+				"forbidsClosedConduit": true
+			}
 		},
 		"mp2-48": {
-			"type": "inverter-charger", "kind": "dc-power",
+			"type": "inverter-charger",
+			"kind": "dc-power",
 			"ports": {
-				"dc-pos": { "polarity": "positive", "side": "dc" }, "dc-neg": { "polarity": "negative", "side": "dc" },
-				"in-l": { "kind": "ac-power", "polarity": "line", "side": "ac-input" }, "in-n": { "kind": "ac-power", "polarity": "neutral", "side": "ac-input" }, "in-pe": { "kind": "ac-power", "polarity": "earth", "side": "ac-input" },
-				"out-l": { "kind": "ac-power", "polarity": "line", "side": "ac-output" }, "out-n": { "kind": "ac-power", "polarity": "neutral", "side": "ac-output" }, "out-pe": { "kind": "ac-power", "polarity": "earth", "side": "ac-output" },
-				"case": { "kind": "chassis-earth", "polarity": "earth" }
+				"dc-pos": {
+					"polarity": "positive",
+					"side": "dc",
+					"recommendedFuse": 125,
+					"makerPair": {
+						"fuse": 125,
+						"area": 35,
+						"parallel": 1
+					},
+					"cableTable": [
+						{
+							"maxLength": 5,
+							"area": 35,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 70,
+							"parallel": 1
+						}
+					],
+					"requiredCableTemperature": 90
+				},
+				"dc-neg": {
+					"polarity": "negative",
+					"side": "dc",
+					"makerPair": {
+						"fuse": 125,
+						"area": 35,
+						"parallel": 1
+					},
+					"cableTable": [
+						{
+							"maxLength": 5,
+							"area": 35,
+							"parallel": 1
+						},
+						{
+							"maxLength": 10,
+							"area": 70,
+							"parallel": 1
+						}
+					],
+					"requiredCableTemperature": 90
+				},
+				"in-l": {
+					"kind": "ac-power",
+					"polarity": "line",
+					"side": "ac-input"
+				},
+				"in-n": {
+					"kind": "ac-power",
+					"polarity": "neutral",
+					"side": "ac-input"
+				},
+				"in-pe": {
+					"kind": "ac-power",
+					"polarity": "earth",
+					"side": "ac-input"
+				},
+				"out-l": {
+					"kind": "ac-power",
+					"polarity": "line",
+					"side": "ac-output"
+				},
+				"out-n": {
+					"kind": "ac-power",
+					"polarity": "neutral",
+					"side": "ac-output"
+				},
+				"out-pe": {
+					"kind": "ac-power",
+					"polarity": "earth",
+					"side": "ac-output"
+				},
+				"case": {
+					"kind": "chassis-earth",
+					"polarity": "earth"
+				}
 			},
-			"facts": { "nominalVoltage": 48, "acVoltage": 230, "inputVoltageMin": 38, "inputVoltageMax": 66, "continuousPower": 2400, "continuousApparentPower": 3000, "peakPower": 5500, "efficiency": 95, "chargeCurrent": 35, "minBatteryCapacity": 100, "maxAcInputProtection": 32, "forbidsClosedConduit": true, "requiredCableTemperature": 90, "recommendedFuse": 125, "makerPair": { "fuse": 125, "area": 35, "parallel": 1 }, "cableTable": [{ "maxLength": 5, "area": 35, "parallel": 1 }, { "maxLength": 10, "area": 70, "parallel": 1 }] }
+			"facts": {
+				"nominalVoltage": 48,
+				"acVoltage": 230,
+				"inputVoltageMin": 38,
+				"inputVoltageMax": 66,
+				"continuousPower": 2400,
+				"continuousApparentPower": 3000,
+				"peakPower": 5500,
+				"efficiency": 95,
+				"chargeCurrent": 35,
+				"minBatteryCapacity": 100,
+				"maxAcInputProtection": 32,
+				"forbidsClosedConduit": true
+			}
 		},
 		"mppt-100-30": {
-			"type": "mppt", "kind": "dc-power",
+			"type": "mppt",
+			"kind": "dc-power",
 			"ports": {
-				"pv-pos": { "polarity": "positive", "side": "input" }, "pv-neg": { "polarity": "negative", "side": "input" },
-				"bat-pos": { "polarity": "positive", "side": "output", "fuseMin": 35, "fuseMax": 40, "terminalMaxArea": 16 }, "bat-neg": { "polarity": "negative", "side": "output", "terminalMaxArea": 16 }
+				"pv-pos": {
+					"polarity": "positive",
+					"side": "input"
+				},
+				"pv-neg": {
+					"polarity": "negative",
+					"side": "input"
+				},
+				"bat-pos": {
+					"polarity": "positive",
+					"side": "output",
+					"fuseMin": 35,
+					"fuseMax": 40,
+					"terminalMaxArea": 16
+				},
+				"bat-neg": {
+					"polarity": "negative",
+					"side": "output",
+					"terminalMaxArea": 16
+				}
 			},
-			"facts": { "outputCurrent": 30, "maxPvVoltage": 100, "maxPvCurrent": 35 }
+			"facts": {
+				"outputCurrent": 30,
+				"maxPvVoltage": 100,
+				"maxPvCurrent": 35
+			}
 		},
 		"mppt-75-15": {
-			"type": "mppt", "kind": "dc-power",
+			"type": "mppt",
+			"kind": "dc-power",
 			"ports": {
-				"pv-pos": { "polarity": "positive", "side": "input" }, "pv-neg": { "polarity": "negative", "side": "input" },
-				"bat-pos": { "polarity": "positive", "side": "output", "terminalMaxArea": 6 }, "bat-neg": { "polarity": "negative", "side": "output", "terminalMaxArea": 6 }
+				"pv-pos": {
+					"polarity": "positive",
+					"side": "input"
+				},
+				"pv-neg": {
+					"polarity": "negative",
+					"side": "input"
+				},
+				"bat-pos": {
+					"polarity": "positive",
+					"side": "output",
+					"terminalMaxArea": 6
+				},
+				"bat-neg": {
+					"polarity": "negative",
+					"side": "output",
+					"terminalMaxArea": 6
+				}
 			},
-			"facts": { "outputCurrent": 15, "maxPvVoltage": 75, "maxPvCurrent": 15 }
+			"facts": {
+				"outputCurrent": 15,
+				"maxPvVoltage": 75,
+				"maxPvCurrent": 15
+			}
 		},
 		"panel": {
-			"type": "solar-panel", "kind": "dc-power",
-			"ports": { "positive": { "polarity": "positive" }, "negative": { "polarity": "negative" } },
-			"facts": { "ratedPower": 100, "openCircuitVoltage": 22, "maxPowerVoltage": 18, "shortCircuitCurrent": 5, "maxPowerCurrent": 4.5, "vocTemperatureCoefficient": -0.3 }
+			"type": "solar-panel",
+			"kind": "dc-power",
+			"ports": {
+				"positive": {
+					"polarity": "positive"
+				},
+				"negative": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {
+				"ratedPower": 100,
+				"openCircuitVoltage": 22,
+				"maxPowerVoltage": 18,
+				"shortCircuitCurrent": 5,
+				"maxPowerCurrent": 4.5,
+				"vocTemperatureCoefficient": -0.3
+			}
 		},
 		"alternator": {
-			"type": "alternator", "kind": "dc-power",
-			"ports": { "positive": { "polarity": "positive" }, "negative": { "polarity": "negative" } },
-			"facts": { "nominalVoltage": 12, "ratedCurrent": 150 }
+			"type": "alternator",
+			"kind": "dc-power",
+			"ports": {
+				"positive": {
+					"polarity": "positive"
+				},
+				"negative": {
+					"polarity": "negative"
+				}
+			},
+			"facts": {
+				"nominalVoltage": 12,
+				"ratedCurrent": 150
+			}
 		},
 		"tank-fresh": {
-			"type": "tank", "kind": "water",
+			"type": "tank",
+			"kind": "water",
 			"ports": {
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold", "heightAboveReference": 100 },
-				"vent": { "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "purpose": "vent", "medium": "potable-cold", "heightAboveReference": 400 },
-				"drain": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "purpose": "drain", "medium": "potable-cold", "heightAboveReference": 50 }
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold",
+					"heightAboveReference": 100
+				},
+				"vent": {
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"purpose": "vent",
+					"medium": "potable-cold",
+					"heightAboveReference": 400
+				},
+				"drain": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"purpose": "drain",
+					"medium": "potable-cold",
+					"heightAboveReference": 50
+				}
 			},
-			"facts": { "capacity": 100, "contents": "fresh", "hasVent": true }
+			"facts": {
+				"capacity": 100,
+				"contents": "fresh",
+				"hasVent": true
+			}
 		},
 		"tank-grey": {
-			"type": "tank", "kind": "water",
+			"type": "tank",
+			"kind": "water",
 			"ports": {
-				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 25, "bore": 25, "purpose": "inlet", "medium": "grey", "heightAboveReference": 300 },
-				"drain": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 25, "purpose": "drain", "medium": "grey", "heightAboveReference": 50 }
+				"in": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 25,
+					"bore": 25,
+					"purpose": "inlet",
+					"medium": "grey",
+					"heightAboveReference": 300
+				},
+				"drain": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 25,
+					"purpose": "drain",
+					"medium": "grey",
+					"heightAboveReference": 50
+				}
 			},
-			"facts": { "capacity": 60, "contents": "grey", "hasVent": true, "fullLevelHeight": 250 }
+			"facts": {
+				"capacity": 60,
+				"contents": "grey",
+				"hasVent": true,
+				"fullLevelHeight": 250
+			}
 		},
 		"tk7": {
 			"$comment": "SHURflo 2095-204-112. Ports modelled as 10 mm barbs through the adapter the sheet's NPSM ports need.",
-			"type": "pump", "kind": "water",
+			"type": "pump",
+			"kind": "water",
 			"ports": {
-				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+				"in": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
 			},
-			"facts": { "pumpType": "pressure", "shutOffPressure": 1.4, "shutOffTolerance": 0.4, "restartPressure": 0.8, "inletMaxPressure": 2.1, "maxLiquidTemperature": 54, "primeHeight": 2.7, "maxFlow": 7, "hasBuiltInCheckValve": true }
+			"facts": {
+				"pumpType": "pressure",
+				"shutOffPressure": 1.4,
+				"shutOffTolerance": 0.4,
+				"restartPressure": 0.8,
+				"inletMaxPressure": 2.1,
+				"maxLiquidTemperature": 54,
+				"primeHeight": 2.7,
+				"maxFlow": 7,
+				"hasBuiltInCheckValve": true
+			}
 		},
 		"shurflo-4009": {
 			"$comment": "Sheet prints shut-off 3.0 bar and 55 PSI (3.8 bar). Citation check: unresolved. Modelled with both: 3.0 as printed in bar, flagged unresolved.",
-			"type": "pump", "kind": "water",
+			"type": "pump",
+			"kind": "water",
 			"ports": {
-				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 13, "bore": 13, "medium": "potable-cold" },
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 13, "bore": 13, "medium": "potable-cold" }
+				"in": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 13,
+					"bore": 13,
+					"medium": "potable-cold"
+				},
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 13,
+					"bore": 13,
+					"medium": "potable-cold"
+				}
 			},
-			"facts": { "pumpType": "pressure", "shutOffPressure": 3.0, "restartPressure": 2.8, "inletMaxPressure": 2.1, "maxLiquidTemperature": 54, "primeHeight": 1.82, "minPipeBore": 13, "minFlexibleHose": 0.5, "requiresStrainer": true, "isShutOffUnresolved": true }
+			"facts": {
+				"pumpType": "pressure",
+				"shutOffPressure": 3.0,
+				"restartPressure": 2.8,
+				"inletMaxPressure": 2.1,
+				"maxLiquidTemperature": 54,
+				"primeHeight": 1.82,
+				"minPipeBore": 13,
+				"minFlexibleHose": 0.5,
+				"requiresStrainer": true,
+				"isShutOffUnresolved": true
+			}
 		},
 		"sub": {
 			"$comment": "Comet VIP 12 V, 0.65 bar, shop data (second-hand).",
-			"type": "pump", "kind": "water",
+			"type": "pump",
+			"kind": "water",
 			"ports": {
-				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+				"in": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
 			},
-			"facts": { "pumpType": "submersible", "shutOffPressure": 0.65 }
+			"facts": {
+				"pumpType": "submersible",
+				"shutOffPressure": 0.65
+			}
 		},
 		"combi": {
-			"type": "boiler", "kind": "water",
+			"type": "boiler",
+			"kind": "water",
 			"ports": {
-				"cold": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"hot": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-hot" }
+				"cold": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"hot": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-hot"
+				}
 			},
-			"facts": { "capacity": 10, "maxPressure": 2.8, "maxTemperature": 80, "ratings": [{ "pressureBar": 4.5, "temperatureC": 80 }], "requiresCheckValveWithSubmersible": true, "recommendsCheckValveWithPressurePump": true, "requiresDrainValve": true, "hasRelief": true }
+			"facts": {
+				"capacity": 10,
+				"maxPressure": 2.8,
+				"maxTemperature": 80,
+				"requiresCheckValveWithSubmersible": true,
+				"recommendsCheckValveWithPressurePump": true,
+				"requiresDrainValve": true,
+				"hasRelief": true
+			}
 		},
 		"therme": {
-			"type": "boiler", "kind": "water",
+			"type": "boiler",
+			"kind": "water",
 			"ports": {
-				"cold": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"hot": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-hot" }
+				"cold": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"hot": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-hot"
+				}
 			},
-			"facts": { "capacity": 14, "maxPressure": 1.2, "forbidsCheckValveWithSubmersible": true, "requiresSwitchedTaps": true }
+			"facts": {
+				"capacity": 14,
+				"maxPressure": 1.2,
+				"forbidsCheckValveWithSubmersible": true,
+				"requiresSwitchedTaps": true
+			}
 		},
 		"valve": {
-			"type": "valve", "kind": "water",
+			"type": "valve",
+			"kind": "water",
 			"ports": {
-				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+				"in": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
 			},
-			"facts": { "valveType": "check" }
+			"facts": {
+				"valveType": "check"
+			}
 		},
 		"tee": {
-			"type": "manifold", "kind": "water",
+			"type": "manifold",
+			"kind": "water",
 			"ports": {
-				"a": { "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"b": { "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"c": { "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+				"a": {
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"b": {
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"c": {
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
 			},
 			"facts": {}
 		},
 		"strainer": {
-			"type": "filter", "kind": "water",
+			"type": "filter",
+			"kind": "water",
 			"ports": {
-				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+				"in": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
 			},
 			"facts": {}
 		},
 		"tap": {
-			"type": "outlet", "kind": "water",
+			"type": "outlet",
+			"kind": "water",
 			"ports": {
-				"cold": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+				"cold": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
 			},
 			"facts": {}
 		},
 		"mixer-tap": {
-			"type": "outlet", "kind": "water",
+			"type": "outlet",
+			"kind": "water",
 			"ports": {
-				"cold": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"hot": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-hot" }
+				"cold": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"hot": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-hot"
+				}
 			},
-			"facts": { "hasSwitch": true }
+			"facts": {
+				"hasSwitch": true
+			}
 		},
 		"mains": {
-			"type": "mains-inlet", "kind": "water",
-			"ports": { "out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" } },
-			"facts": { "supplyPressure": 3 }
+			"type": "mains-inlet",
+			"kind": "water",
+			"ports": {
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
+			},
+			"facts": {
+				"supplyPressure": 3
+			}
 		},
 		"sink": {
-			"type": "drain-outlet", "kind": "water",
-			"ports": { "out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 25, "bore": 25, "purpose": "drain", "medium": "grey", "heightAboveReference": 330 } },
+			"type": "drain-outlet",
+			"kind": "water",
+			"ports": {
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 25,
+					"bore": 25,
+					"purpose": "drain",
+					"medium": "grey",
+					"heightAboveReference": 330
+				}
+			},
 			"facts": {}
 		},
 		"trap": {
-			"type": "trap", "kind": "water",
+			"type": "trap",
+			"kind": "water",
 			"ports": {
-				"in": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 25, "bore": 25, "medium": "grey", "heightAboveReference": 330 },
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 25, "bore": 25, "medium": "grey", "heightAboveReference": 330 }
+				"in": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 25,
+					"bore": 25,
+					"medium": "grey",
+					"heightAboveReference": 330
+				},
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 25,
+					"bore": 25,
+					"medium": "grey",
+					"heightAboveReference": 330
+				}
 			},
 			"facts": {}
 		},
-		"bms": { "type": "bms", "kind": "dc-power", "ports": { "a": {}, "b": {} }, "facts": { "rating": 100 } },
-		"mix-valve": {
-			"type": "valve", "kind": "water",
+		"bms": {
+			"type": "bms",
+			"kind": "dc-power",
 			"ports": {
-				"cold": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" },
-				"hot": { "flowDirection": "in", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-hot" },
-				"out": { "flowDirection": "out", "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-hot" }
+				"a": {},
+				"b": {}
 			},
-			"facts": { "valveType": "mixer" }
+			"facts": {
+				"rating": 100
+			}
+		},
+		"mix-valve": {
+			"type": "valve",
+			"kind": "water",
+			"ports": {
+				"cold": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				},
+				"hot": {
+					"flowDirection": "in",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-hot"
+				},
+				"out": {
+					"flowDirection": "out",
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-hot"
+				}
+			},
+			"facts": {
+				"valveType": "mixer"
+			}
 		},
 		"adapter-12-10": {
-			"type": "fitting", "kind": "water",
+			"type": "fitting",
+			"kind": "water",
 			"ports": {
-				"tube": { "family": "push-fit", "sizeBasis": "outer-diameter", "size": 12, "system": "jg-speedfit", "medium": "potable-cold" },
-				"barb": { "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" }
+				"tube": {
+					"family": "push-fit",
+					"sizeBasis": "outer-diameter",
+					"size": 12,
+					"system": "jg-speedfit",
+					"medium": "potable-cold"
+				},
+				"barb": {
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
 			},
 			"facts": {}
 		},
 		"accumulator": {
-			"type": "accumulator", "kind": "water",
-			"ports": { "a": { "family": "barb", "sizeBasis": "inner-diameter", "size": 10, "bore": 10, "medium": "potable-cold" } },
-			"facts": { "preCharge": 0.8, "maxPressure": 8.6 }
+			"type": "accumulator",
+			"kind": "water",
+			"ports": {
+				"a": {
+					"family": "barb",
+					"sizeBasis": "inner-diameter",
+					"size": 10,
+					"bore": 10,
+					"medium": "potable-cold"
+				}
+			},
+			"facts": {
+				"preCharge": 0.8,
+				"maxPressure": 8.6
+			}
 		},
-		"h2-store": { "type": "hydrogen-store", "kind": "h2", "ports": { "out": {} }, "facts": {} },
-		"h2-cell": { "type": "fuel-cell", "kind": "h2", "ports": { "in": {} }, "facts": {} },
-		"orphan-a": { "type": "gadget", "kind": "not-in-any-pack", "ports": { "a": {} }, "facts": {} },
-		"diesel-tank": { "type": "fuel-tank", "kind": "diesel", "ports": { "out": {} }, "facts": {} },
-		"diesel-heater": { "type": "heater", "kind": "diesel", "ports": { "in": {} }, "facts": {} },
-		"gas-cooker": { "type": "gas-appliance", "kind": "gas", "ports": { "gas": {} }, "facts": {} },
-		"gas-bottle": { "type": "gas-supply", "kind": "gas", "ports": { "out": {} }, "facts": {} }
+		"h2-store": {
+			"type": "hydrogen-store",
+			"kind": "h2",
+			"ports": {
+				"out": {}
+			},
+			"facts": {}
+		},
+		"h2-cell": {
+			"type": "fuel-cell",
+			"kind": "h2",
+			"ports": {
+				"in": {}
+			},
+			"facts": {}
+		},
+		"orphan-a": {
+			"type": "gadget",
+			"kind": "not-in-any-pack",
+			"ports": {
+				"a": {}
+			},
+			"facts": {}
+		},
+		"diesel-tank": {
+			"type": "fuel-tank",
+			"kind": "diesel",
+			"ports": {
+				"out": {}
+			},
+			"facts": {}
+		},
+		"diesel-heater": {
+			"type": "heater",
+			"kind": "diesel",
+			"ports": {
+				"in": {}
+			},
+			"facts": {}
+		},
+		"gas-cooker": {
+			"type": "gas-appliance",
+			"kind": "gas",
+			"ports": {
+				"gas": {}
+			},
+			"facts": {}
+		},
+		"gas-bottle": {
+			"type": "gas-supply",
+			"kind": "gas",
+			"ports": {
+				"out": {}
+			},
+			"facts": {}
+		},
+		"breaker-dc": {
+			"type": "breaker",
+			"kind": "dc-power",
+			"ports": {
+				"a": {},
+				"b": {}
+			},
+			"facts": {}
+		}
 	}
 }

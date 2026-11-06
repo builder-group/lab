@@ -17,7 +17,9 @@ pub struct Case {
     pub source: String,
     /// `read`, `read-part`, `second-hand`, `not-read` or `derived`
     pub access: String,
+    /// For the person reading the case
     #[serde(default)]
+    #[allow(dead_code)]
     pub notes: Option<String>,
     pub system: System,
     pub expected: Expected,
@@ -230,6 +232,9 @@ pub struct NumberCheck {
     /// `placement.port`
     #[serde(default)]
     pub port: Option<String>,
+    /// A second port to take away, for the voltage across a device
+    #[serde(default)]
+    pub minus: Option<String>,
     /// `voltageDrop`, `current`, `worstPressure`, `flow` or `voltage`
     pub reading: String,
     pub min: f64,
@@ -291,6 +296,8 @@ pub struct StateCheck {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Tolerate {
     pub topic: String,
+    /// For the person reading the case
+    #[allow(dead_code)]
     pub why: String,
 }
 
@@ -298,6 +305,7 @@ pub struct Tolerate {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Topic {
     /// What the topic means, in words a person checks
+    #[allow(dead_code)]
     pub what: String,
     /// Words that find it before rule IDs are mapped. Lowercase, matched in the rule ID, title and summary.
     #[serde(default)]
@@ -313,6 +321,9 @@ pub struct Topic {
     /// `statuses` names that answer this topic with not verified
     #[serde(default)]
     pub sizing_statuses: Vec<String>,
+    /// Overall sizing statuses that also answer this topic with not verified
+    #[serde(default)]
+    pub sizing_overall: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]

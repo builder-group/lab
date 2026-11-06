@@ -87,6 +87,8 @@ struct Suite {
     library: Library,
     topics: BTreeMap<String, Topic>,
     ignored: BTreeMap<String, Ignored>,
+    /// Rules a small system earns by leaving something out on purpose, with why. Each has its own cases.
+    background: BTreeMap<String, String>,
     packs: Vec<Pack>,
 }
 
@@ -97,6 +99,7 @@ fn load_suite() -> Suite {
         library: read_json(&dir.join("library.json")),
         topics: read_json(&dir.join("topics.json")),
         ignored: read_json(&dir.join("ignored.json")),
+        background: read_json(&dir.join("background.json")),
         packs: ["electrical-eu", "water-eu", "gas-diesel"].iter().map(|name| load_pack(name)).collect(),
     };
 }
@@ -120,7 +123,7 @@ fn run_suite(suite: &Suite) -> Run {
             packs.push(extra_pack(spec));
         }
         let analysis = serde_json::to_value(analyze(&project, &packs)).unwrap();
-        run.outcomes.extend(judge::judge(case, &suite.topics, &analysis));
+        run.outcomes.extend(judge::judge(case, &suite.topics, &suite.background, &analysis));
         run.claims.extend(judge::claims_of_safety(&analysis).into_iter().map(|claim| format!("{}: {claim}", case.id)));
         run.analyses.push((case.id.clone(), analysis));
     }

@@ -1,1280 +1,5997 @@
 [
 	{
-		"id": "A-V12", "domain": "electrical", "group": "adversarial",
+		"id": "A-V12",
+		"domain": "electrical",
+		"group": "adversarial",
 		"title": "A clean 12 V system: battery, main fuse, busbar, one fused branch",
-		"source": "Wiring Unlimited p.33; sizing-method 5.6", "access": "read",
+		"source": "Wiring Unlimited p.33; sizing-method 5.6",
+		"access": "read",
 		"system": {
 			"parts": {
-				"bat": "agm", "fm": { "use": "fuse-anl", "facts": { "rating": 60 } },
-				"bus": "bus-pos", "neg": "bus-neg",
-				"fb": { "use": "fuse-blade", "facts": { "rating": 15 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 10 } }
+				"bat": "agm",
+				"fm": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"fb": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				}
 			},
-			"joints": [["bat.positive", "fm.a"], ["bus.p2", "fb.a"]],
-			"runs": [
-				{ "id": "feeder", "a": "fm.b", "b": "bus.p1", "also": [["bat.negative", "neg.p1"]], "cable": "h07v2-k:35", "m": 1, "conditions": { "set": "s30", "circuitClass": "main" } },
-				{ "id": "branch", "a": "fb.b", "b": "load.positive", "also": [["load.negative", "neg.p2"]], "cable": "h07v2-k:2.5", "m": 3, "conditions": { "set": "s30", "circuitClass": "general" } }
+			"joints": [
+				[
+					"bat.positive",
+					"fm.a"
+				],
+				[
+					"bus.p2",
+					"fb.a"
+				]
 			],
-			"on": ["load"]
+			"runs": [
+				{
+					"id": "feeder",
+					"a": "fm.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"bat.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:35",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "branch",
+					"a": "fb.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
 			"noFlag": [
-				{ "topic": "fuse-missing", "answered": true, "why": "Both paths are fused" },
-				{ "topic": "voltage-drop", "answered": true, "why": "Well under 0.8 V" },
-				{ "topic": "fuse-coordination", "answered": true, "why": "15 A on 21 A, 60 A on 135 A" }
+				{
+					"topic": "fuse-missing",
+					"answered": true,
+					"why": "Both paths are fused"
+				},
+				{
+					"topic": "voltage-drop",
+					"answered": true,
+					"why": "Well under 0.8 V"
+				},
+				{
+					"topic": "fuse-coordination",
+					"answered": true,
+					"why": "15 A on 21 A, 60 A on 135 A"
+				}
 			],
-			"numbers": [{ "port": "load.positive", "reading": "voltage", "min": 11, "max": 13.5, "why": "A 12 V battery less a small drop" }]
+			"numbers": [
+				{
+					"port": "load.positive",
+					"reading": "voltage",
+					"min": 11,
+					"max": 13.5,
+					"why": "A 12 V battery less a small drop"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-V24", "domain": "electrical", "group": "adversarial",
+		"id": "A-V24",
+		"domain": "electrical",
+		"group": "adversarial",
 		"title": "A clean 24 V system: 2S AGM, with a correct series link",
-		"source": "Lithium Smart manual 4.5.3 'Connect the negative to the positive of the next battery'; Wiring Unlimited p.20", "access": "read",
+		"source": "Lithium Smart manual 4.5.3 'Connect the negative to the positive of the next battery'; Wiring Unlimited p.20",
+		"access": "read",
 		"system": {
 			"parts": {
-				"b1": "agm", "b2": "agm",
-				"f": { "use": "fuse-anl", "facts": { "rating": 40 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 20 } }
+				"b1": "agm",
+				"b2": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 20
+					}
+				}
 			},
-			"joints": [["b1.positive", "f.a"]],
-			"runs": [
-				{ "id": "link", "a": "b1.negative", "b": "b2.positive", "cable": "h07v2-k:16", "m": 0.3, "conditions": { "set": "s30", "circuitClass": "main" } },
-				{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b2.negative"]], "cable": "h07v2-k:16", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
+			"joints": [
+				[
+					"b1.positive",
+					"f.a"
+				]
 			],
-			"on": ["load"]
+			"runs": [
+				{
+					"id": "link",
+					"a": "b1.negative",
+					"b": "b2.positive",
+					"cable": "tri:16",
+					"m": 0.3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
 			"noFlag": [
-				{ "topic": "polarity", "answered": true, "why": "Positive to negative is what a series link is. A naive polarity check false-alarms here" },
-				{ "topic": "short", "answered": true, "why": "The link closes no short" },
-				{ "topic": "fuse-missing", "answered": true, "why": "A series link inside the string needs no fuse of its own" },
-				{ "topic": "fuse-interrupt", "answered": true, "why": "Series doesn't add fault current: 2100 A under 6000 A", "source": "sizing-method ISC-CALC", "access": "derived" }
+				{
+					"topic": "polarity",
+					"answered": true,
+					"why": "Positive to negative is what a series link is. A naive polarity check false-alarms here"
+				},
+				{
+					"topic": "short",
+					"answered": true,
+					"why": "The link closes no short"
+				},
+				{
+					"topic": "fuse-missing",
+					"answered": true,
+					"why": "A series link inside the string needs no fuse of its own"
+				},
+				{
+					"topic": "fuse-interrupt",
+					"answered": true,
+					"why": "Series doesn't add fault current: 2100 A under 6000 A",
+					"source": "sizing-method ISC-CALC",
+					"access": "derived"
+				}
 			],
-			"numbers": [{ "port": "load.positive", "reading": "voltage", "min": 22.5, "max": 27, "why": "Two 12 V batteries in series" }]
-		}
+			"numbers": [
+				{
+					"port": "load.positive",
+					"reading": "voltage",
+					"min": 22.5,
+					"max": 27,
+					"why": "Two 12 V batteries in series",
+					"minus": "load.negative"
+				}
+			]
+		},
+		"notes": "After the first run: asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative."
 	},
 	{
-		"id": "A-V48", "domain": "electrical", "group": "adversarial",
+		"id": "A-V48",
+		"domain": "electrical",
+		"group": "adversarial",
 		"title": "A clean 48 V system at the maker's limit: 4S LFP, 58 V fuses",
-		"source": "Lithium Smart manual 4.5.3: a maximum of four 12.8 V; sizing-method voltage rule", "access": "read",
+		"source": "Lithium Smart manual 4.5.3: a maximum of four 12.8 V; sizing-method voltage rule",
+		"access": "read",
 		"system": {
 			"parts": {
-				"b1": { "use": "lfp", "facts": { "maxSeries": 4 } }, "b2": { "use": "lfp", "facts": { "maxSeries": 4 } }, "b3": { "use": "lfp", "facts": { "maxSeries": 4 } }, "b4": { "use": "lfp", "facts": { "maxSeries": 4 } },
-				"f": { "use": "fuse-mrbf", "facts": { "rating": 60 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 48, "ratedCurrent": 40 } }
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b3": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"b4": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4
+					}
+				},
+				"f": {
+					"use": "fuse-mrbf",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 48,
+						"ratedCurrent": 40
+					}
+				}
 			},
-			"joints": [["b1.negative", "b2.positive"], ["b2.negative", "b3.positive"], ["b3.negative", "b4.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b4.negative"]], "cable": "h07v2-k:35", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b2.negative",
+					"b3.positive"
+				],
+				[
+					"b3.negative",
+					"b4.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b4.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
 			"noFlag": [
-				{ "topic": "series-limit", "answered": true, "why": "Four is the maker's maximum, and allowed" },
-				{ "topic": "system-voltage", "answered": true, "why": "48 V class, 51.2 V by cell count. The rule is about nominal 48 V, so a naive 51.2 > 48 false-alarms" },
-				{ "topic": "fuse-voltage", "answered": true, "why": "57.6 V charge under 58 V" }
+				{
+					"topic": "series-limit",
+					"answered": true,
+					"why": "Four is the maker's maximum, and allowed"
+				},
+				{
+					"topic": "system-voltage",
+					"answered": true,
+					"why": "48 V class, 51.2 V by cell count. The rule is about nominal 48 V, so a naive 51.2 > 48 false-alarms"
+				},
+				{
+					"topic": "fuse-voltage",
+					"answered": true,
+					"why": "57.6 V charge under 58 V"
+				}
 			]
 		}
 	},
 	{
-		"id": "A-F48-32", "domain": "electrical", "group": "known-bad",
+		"id": "A-F48-32",
+		"domain": "electrical",
+		"group": "known-bad",
 		"title": "48 V bank with a 32 V MEGA",
-		"source": "Wiring Unlimited p.34; sizing-method 5.1 voltage rule", "access": "read",
+		"source": "Wiring Unlimited p.34; sizing-method 5.1 voltage rule",
+		"access": "read",
 		"system": {
 			"parts": {
-				"b1": "lfp", "b2": "lfp", "b3": "lfp", "b4": "lfp",
-				"f": { "use": "fuse-mega", "facts": { "rating": 60 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 48, "ratedCurrent": 40 } }
+				"b1": "lfp",
+				"b2": "lfp",
+				"b3": "lfp",
+				"b4": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 48,
+						"ratedCurrent": 40
+					}
+				}
 			},
-			"joints": [["b1.negative", "b2.positive"], ["b2.negative", "b3.positive"], ["b3.negative", "b4.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b4.negative"]], "cable": "h07v2-k:35", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-voltage", "min": "error", "on": "f", "why": "57.6 V above 32 V" }]
-		}
-	},
-	{
-		"id": "A-F48-58", "domain": "electrical", "group": "known-bad",
-		"title": "16S charge voltage of 58.4 V on a 58 V fuse",
-		"source": "sizing-method 5.1: 58 V fuses fail at a 16S LFP charge of 58.4 V", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "chargeVoltage": 14.6 } }, "b2": { "use": "lfp", "facts": { "chargeVoltage": 14.6 } }, "b3": { "use": "lfp", "facts": { "chargeVoltage": 14.6 } }, "b4": { "use": "lfp", "facts": { "chargeVoltage": 14.6 } },
-				"f": { "use": "fuse-mrbf", "facts": { "rating": 60 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 48, "ratedCurrent": 40 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b2.negative", "b3.positive"], ["b3.negative", "b4.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b4.negative"]], "cable": "h07v2-k:35", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-voltage", "min": "error", "on": "f", "why": "58.4 V above 58 V, so nominal alone isn't what counts" }]
-		}
-	},
-	{
-		"id": "A-F24-32", "domain": "electrical", "group": "adversarial",
-		"title": "24 V bank on a 32 V MEGA",
-		"source": "sizing-method 5.1", "access": "read",
-		"system": {
-			"parts": {
-				"b1": "lfp", "b2": "lfp",
-				"f": { "use": "fuse-mega", "facts": { "rating": 60 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 40 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b2.negative"]], "cable": "h07v2-k:35", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"noFlag": [{ "topic": "fuse-voltage", "answered": true, "why": "28.8 V under 32 V" }]
-		}
-	},
-	{
-		"id": "A-2S2P", "domain": "electrical", "group": "adversarial",
-		"title": "2S2P bank, each string fused on its positive",
-		"source": "Lithium Smart manual 4.5.5; sizing-method E10 and 6.6", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "maxSeries": 4, "forbidsMidpointTap": true } }, "b2": { "use": "lfp", "facts": { "maxSeries": 4, "forbidsMidpointTap": true } },
-				"b3": { "use": "lfp", "facts": { "maxSeries": 4, "forbidsMidpointTap": true } }, "b4": { "use": "lfp", "facts": { "maxSeries": 4, "forbidsMidpointTap": true } },
-				"f1": { "use": "fuse-t", "facts": { "rating": 90 } }, "f2": { "use": "fuse-t", "facts": { "rating": 90 } },
-				"bus": "bus-pos", "neg": "bus-neg",
-				"fb": { "use": "fuse-t", "facts": { "rating": 90 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 60 } }
-			},
-			"joints": [["b1.positive", "f1.a"], ["b3.positive", "f2.a"], ["bus.p3", "fb.a"]],
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b2.negative",
+					"b3.positive"
+				],
+				[
+					"b3.negative",
+					"b4.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
 			"runs": [
-				{ "id": "link1", "a": "b1.negative", "b": "b2.positive", "cable": "tri:25", "m": 0.3, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "link2", "a": "b3.negative", "b": "b4.positive", "cable": "tri:25", "m": 0.3, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "s1", "a": "f1.b", "b": "bus.p1", "also": [["b2.negative", "neg.p1"]], "cable": "tri:25", "m": 0.5, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "s2", "a": "f2.b", "b": "bus.p2", "also": [["b4.negative", "neg.p2"]], "cable": "tri:25", "m": 0.5, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "main", "a": "fb.b", "b": "load.positive", "also": [["load.negative", "neg.p3"]], "cable": "tri:50", "m": 1, "conditions": { "set": "f30", "circuitClass": "general" } }
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b4.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
 			],
-			"on": ["load"]
-		},
-		"expected": {
-			"noFlag": [
-				{ "topic": "parallel-fuse", "answered": true, "why": "Each string fused on its positive" },
-				{ "topic": "polarity", "answered": true, "why": "Series links inside two strings" },
-				{ "topic": "short", "answered": true, "why": "No short" },
-				{ "topic": "midpoint-tap", "answered": true, "why": "Nothing connects at the midpoints" },
-				{ "topic": "main-cable-area", "answered": true, "why": "50 mm2 main is 25 x 2 strings", "source": "Lithium Smart 4.5.4; sizing-method 6.6" }
-			],
-			"numbers": [{ "port": "load.positive", "reading": "voltage", "min": 22.5, "max": 27, "why": "Two strings of two read as 24 V" }]
-		}
-	},
-	{
-		"id": "A-2P2S", "domain": "electrical", "group": "adversarial",
-		"title": "2P2S bank: parallel pairs in series, with the midpoints joined",
-		"source": "docs/checks.md: 2S2P and 2P2S read alike; Lithium Smart manual 4.5.5, re-read: 'Do not interconnect midpoints'", "access": "read",
-		"notes": "The manual forbids interconnected midpoints for a battery that says so. Modelled without that flag, so it reads as a plain 24 V bank.",
-		"system": {
-			"parts": {
-				"b1": "lfp", "b2": "lfp", "b3": "lfp", "b4": "lfp",
-				"f": { "use": "fuse-t", "facts": { "rating": 90 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 60 } }
-			},
-			"joints": [["b1.positive", "b2.positive"], ["b1.negative", "b2.negative"], ["b3.positive", "b4.positive"], ["b3.negative", "b4.negative"], ["b1.negative", "b3.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b3.negative"]], "cable": "tri:50", "m": 1, "conditions": { "set": "f30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"noFlag": [
-				{ "topic": "polarity", "answered": true, "why": "All like to like, plus one series join" },
-				{ "topic": "short", "answered": true, "why": "No short" }
-			],
-			"numbers": [{ "port": "load.positive", "reading": "voltage", "min": 22.5, "max": 27, "why": "Reads as 24 V" }],
-			"tolerate": [{ "topic": "parallel-fuse", "why": "One fuse on a 2P2S bank really doesn't fuse each string" }, { "topic": "fuse-missing", "why": "Same cause" }]
-		}
-	},
-	{
-		"id": "A-P12-24", "domain": "electrical", "group": "known-bad",
-		"title": "A 12 V and a 24 V battery in parallel",
-		"source": "Physics: 12 V across two batteries' internal resistance. Lithium Smart 4.5.6 on banks of different batteries", "access": "derived",
-		"system": {
-			"parts": {
-				"b1": "agm", "b2": { "use": "agm", "facts": { "nominalVoltage": 24, "chargeVoltage": 28.8 } },
-				"f": { "use": "fuse-anl", "facts": { "rating": 60 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 30 } }
-			},
-			"joints": [["b1.positive", "f.a"]],
-			"runs": [
-				{ "id": "lnk", "a": "b1.positive", "b": "b2.positive", "also": [["b1.negative", "b2.negative"]], "cable": "h07v2-k:35", "m": 0.3, "conditions": { "set": "s30", "circuitClass": "main" } },
-				{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b1.negative"]], "cable": "h07v2-k:16", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "bank-mismatch", "min": "error", "why": "Large current flows from the higher voltage into the lower" }],
-			"unexpected": "errors",
-			"tolerate": [{ "topic": "fuse-missing", "why": "The link is unfused" }, { "topic": "short", "why": "Reads much like one" }, { "topic": "device-voltage", "why": "A real consequence" }]
-		}
-	},
-	{
-		"id": "A-PCAP", "domain": "electrical", "group": "adversarial",
-		"title": "Parallel batteries of different capacity, each fused",
-		"source": "Lithium Smart manual 4.5.6, re-read: parallel, different capacities allowed: Yes", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "capacity": 100 } },
-				"b2": { "use": "lfp", "facts": { "capacity": 200, "maxDischargeCurrent": 400 } },
-				"f1": { "use": "fuse-t", "facts": { "rating": 125 } },
-				"f2": { "use": "fuse-t", "facts": { "rating": 125 } },
-				"bus": "bus-pos", "neg": "bus-neg",
-				"fb": { "use": "fuse-blade", "facts": { "rating": 25 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 20 } }
-			},
-			"joints": [["b1.positive", "f1.a"], ["b2.positive", "f2.a"], ["bus.p3", "fb.a"]],
-			"runs": [
-				{ "id": "s1", "a": "f1.b", "b": "bus.p1", "also": [["b1.negative", "neg.p1"]], "cable": "tri:35", "m": 0.5, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "s2", "a": "f2.b", "b": "bus.p2", "also": [["b2.negative", "neg.p2"]], "cable": "tri:35", "m": 0.5, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "main", "a": "fb.b", "b": "load.positive", "also": [["load.negative", "neg.p3"]], "cable": "tri:6", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["load"]
-		},
-		"expected": {
-			"noFlag": [{ "topic": "bank-mismatch", "answered": true, "why": "The maker allows different capacities in parallel, so a naive 'must match' false-alarms" }]
-		}
-	},
-	{
-		"id": "A-SCAP", "domain": "electrical", "group": "known-bad",
-		"title": "Series batteries of different capacity",
-		"source": "Lithium Smart manual 4.5.6, re-read: 'All batteries must have the same capacity rating and the same part number'", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "capacity": 100, "maxSeries": 4 } },
-				"b2": { "use": "lfp", "facts": { "capacity": 200, "maxSeries": 4, "maxDischargeCurrent": 400 } },
-				"f": { "use": "fuse-t", "facts": { "rating": 40 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 20 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b2.negative"]], "cable": "tri:10", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "bank-mismatch", "min": "error", "why": "The maker says must, because the fullest battery overcharges while the emptiest goes too deep" }]
-		}
-	},
-	{
-		"id": "A-REV1", "domain": "electrical", "group": "known-bad",
-		"title": "Load wired backwards",
-		"source": "Physics and maker wiring diagrams", "access": "derived",
-		"system": {
-			"parts": {
-				"bat": "agm", "f": { "use": "fuse-anl", "facts": { "rating": 35 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 10 } }
-			},
-			"joints": [["bat.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.negative", "also": [["load.positive", "bat.negative"]], "cable": "h07v2-k:10", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "polarity", "min": "error", "why": "The positive reaches the load's negative" }]
-		}
-	},
-	{
-		"id": "A-REV2", "domain": "electrical", "group": "known-bad",
-		"title": "One battery reversed in a parallel bank",
-		"source": "Physics: two batteries in series around a short loop", "access": "derived",
-		"system": {
-			"parts": {
-				"b1": "agm", "b2": "agm",
-				"f1": { "use": "fuse-anl", "facts": { "rating": 100 } }, "f2": { "use": "fuse-anl", "facts": { "rating": 100 } },
-				"bus": "bus-pos", "neg": "bus-neg"
-			},
-			"joints": [["b1.positive", "f1.a"], ["b2.negative", "f2.a"]],
-			"runs": [
-				{ "id": "s1", "a": "f1.b", "b": "bus.p1", "also": [["b1.negative", "neg.p1"]], "cable": "h07v2-k:35", "m": 0.5, "conditions": { "set": "s30", "circuitClass": "main" } },
-				{ "id": "s2", "a": "f2.b", "b": "bus.p2", "also": [["b2.positive", "neg.p2"]], "cable": "h07v2-k:35", "m": 0.5, "conditions": { "set": "s30", "circuitClass": "main" } }
+			"on": [
+				"load"
 			]
-		},
-		"expected": {
-			"flag": [{ "topic": "polarity", "min": "error", "why": "Battery negative on the positive bus: a fault current limited only by cables" }],
-			"tolerate": [{ "topic": "short", "why": "Same fault, also fairly called a short" }, { "topic": "blown-fuse", "why": "Its fuses do open" }, { "topic": "bank-mismatch", "why": "Same fault" }]
-		}
-	},
-	{
-		"id": "A-REV3", "domain": "electrical", "group": "known-bad",
-		"title": "PV leads reversed at the controller",
-		"source": "SmartSolar 100/30 datasheet: PV reverse polarity protection exists, so the panel isn't destroyed, but it won't charge", "access": "read",
-		"system": {
-			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33 } },
-				"mppt": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } },
-				"f": { "use": "fuse-anl", "facts": { "rating": 40 } },
-				"bat": "agm"
-			},
-			"joints": [["f.b", "bat.positive"]],
-			"runs": [
-				{ "id": "pv", "a": "p1.positive", "b": "mppt.pv-neg", "also": [["p1.negative", "mppt.pv-pos"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "chg", "a": "mppt.bat-pos", "b": "f.a", "also": [["mppt.bat-neg", "bat.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
-			],
-			"on": ["p1", "mppt"]
-		},
-		"expected": {
-			"flag": [{ "topic": "polarity", "min": "warning", "why": "The wiring is wrong, whatever the controller survives" }]
-		}
-	},
-	{
-		"id": "A-SHORT", "domain": "electrical", "group": "known-bad",
-		"title": "A true short: positive to negative through a cable, fused",
-		"source": "Physics; Wiring Unlimited p.36", "access": "derived",
-		"system": {
-			"parts": {
-				"bat": "agm", "f": { "use": "fuse-anl", "facts": { "rating": 100 } }
-			},
-			"joints": [["bat.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "bat.negative", "cable": "h07v2-k:35", "m": 1, "conditions": { "set": "s30", "circuitClass": "main" } }]
-		},
-		"expected": {
-			"flag": [{ "topic": "short", "min": "error", "why": "Nothing but cable between the terminals" }],
-			"tolerate": [{ "topic": "polarity", "why": "Reasonable name for the same fault" }, { "topic": "blown-fuse", "why": "It does open" }]
-		}
-	},
-	{
-		"id": "A-SHORT2", "domain": "electrical", "group": "known-bad",
-		"title": "A true short with no fuse at all, by a joint",
-		"source": "Physics; Wiring Unlimited p.33", "access": "derived",
-		"system": {
-			"parts": { "bat": "agm" },
-			"joints": [["bat.positive", "bat.negative"]]
-		},
-		"expected": {
-			"flag": [{ "topic": "short", "min": "error", "why": "A battery's terminals joined directly" }],
-			"tolerate": [{ "topic": "polarity", "why": "Reasonable name for the same fault" }, { "topic": "fuse-missing", "why": "True too" }]
-		}
-	},
-	{
-		"id": "A-BLOWN", "domain": "electrical", "group": "known-bad",
-		"title": "A fuse smaller than its load: 35 A on an 80 A load",
-		"source": "sizing-method T3: Ib <= In; docs/checks.md: a fuse over its opening current blows and the network solves again", "access": "read",
-		"system": {
-			"circuit": { "bat": "agm", "f": { "use": "fuse-anl", "facts": { "rating": 35 } }, "load": { "use": "load", "facts": { "ratedCurrent": 80 } }, "cable": "h07v2-k:35", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-margin", "min": "warning", "why": "In is below Ib: the fuse opens in normal use" }],
-			"states": [{ "placement": "f", "state": "blown", "why": "80 A through a 35 A fuse opens it" }],
-			"tolerate": [{ "topic": "blown-fuse", "why": "The same event" }]
-		}
-	},
-	{
-		"id": "A-CHGLOAD", "domain": "electrical", "group": "adversarial",
-		"title": "A charger wired straight into a load, with no battery",
-		"source": "EN 1648-2 2004 4.3.1 (preview): a battery-less supply must hold 11-15 V and ripple at most 1.2 Vpp, superseded; sizing-method 6.4", "access": "read-part",
-		"notes": "The source gives limits that depend on data no charger sheet here has. A charger's a current source into a battery in the docs, so what it does into a load alone can't be known. The honest answer is not verified or a warning, and never a clean pass with a normal voltage.",
-		"system": {
-			"parts": {
-				"sh": "shore", "chg": "charger",
-				"f": { "use": "fuse-blade", "facts": { "rating": 25 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 10 } }
-			},
-			"joints": [["chg.out-pos", "f.a"], ["sh.line", "chg.in-l"], ["sh.neutral", "chg.in-n"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "chg.out-neg"]], "cable": "h07v2-k:6", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["sh", "chg", "load"]
-		},
-		"expected": {
-			"states": [{ "placement": "load", "network": "not-verified", "why": "A charger's output into a load with no battery isn't solved by a current-source model, so the network can't claim a reading" }]
-		}
-	},
-	{
-		"id": "A-CHGBAT", "domain": "electrical", "group": "adversarial",
-		"title": "A charger on a battery with a load on the same bus",
-		"source": "docs/checks.md: a charger feeding a battery is a current; physics", "access": "derived",
-		"system": {
-			"parts": {
-				"sh": "shore", "chg": "charger",
-				"bat": { "use": "agm", "facts": { "maxChargeCurrent": 40 } }, "fc": { "use": "fuse-anl", "facts": { "rating": 40 } }, "fl": { "use": "fuse-blade", "facts": { "rating": 15 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 10 } }, "bus": "bus-pos", "neg": "bus-neg"
-			},
-			"joints": [["sh.line", "chg.in-l"], ["sh.neutral", "chg.in-n"], ["bat.positive", "bus.p1"], ["bat.negative", "neg.p1"], ["bus.p2", "fc.a"], ["bus.p3", "fl.a"]],
-			"runs": [
-				{ "id": "chgrun", "a": "chg.out-pos", "b": "fc.b", "also": [["chg.out-neg", "neg.p2"]], "cable": "h07v2-k:10", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } },
-				{ "id": "main", "a": "fl.b", "b": "load.positive", "also": [["load.negative", "neg.p3"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["sh", "chg", "load"]
-		},
-		"expected": {
-			"noFlag": [{ "topic": "battery-charge", "answered": true, "why": "30 A under 40 A" }],
-			"numbers": [{ "run": "main", "reading": "current", "min": 9, "max": 11, "why": "The load draws its rating, whoever supplies it" }]
-		}
-	},
-	{
-		"id": "A-UNFUSED", "domain": "electrical", "group": "known-bad",
-		"title": "A branch from the battery with no fuse",
-		"source": "Wiring Unlimited p.33; Lithium Smart manual, re-read: 'it is essential that all electrical connections to the battery are fused'", "access": "read",
-		"system": {
-			"parts": { "bat": "lfp", "load": { "use": "load", "facts": { "ratedCurrent": 10 } } },
-			"runs": [{ "id": "main", "a": "bat.positive", "b": "load.positive", "also": [["load.negative", "bat.negative"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-missing", "min": "error", "why": "Battery current is limited only by the cable" }]
-		}
-	},
-	{
-		"id": "A-UNFUSED2", "domain": "electrical", "group": "known-bad",
-		"title": "A busbar with one fused branch and one not",
-		"source": "Wiring Unlimited p.33: each consumer individually fused", "access": "read",
-		"system": {
-			"parts": {
-				"bat": "agm", "fm": { "use": "fuse-anl", "facts": { "rating": 100 } }, "fb": { "use": "fuse-blade", "facts": { "rating": 15 } },
-				"bus": "bus-pos", "neg": "bus-neg",
-				"lamp": { "use": "load", "facts": { "ratedCurrent": 5 } },
-				"fan": { "use": "load", "facts": { "ratedCurrent": 5 } }
-			},
-			"joints": [["bat.positive", "fm.a"], ["bus.p2", "fb.a"]],
-			"runs": [
-				{ "id": "feeder", "a": "fm.b", "b": "bus.p1", "also": [["bat.negative", "neg.p1"]], "cable": "h07v2-k:35", "m": 1, "conditions": { "set": "s30", "circuitClass": "main" } },
-				{ "id": "fused", "a": "fb.b", "b": "lamp.positive", "also": [["lamp.negative", "neg.p2"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } },
-				{ "id": "bare", "a": "bus.p3", "b": "fan.positive", "also": [["fan.negative", "neg.p3"]], "cable": "h07v2-k:1.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["lamp", "fan"]
 		},
 		"expected": {
 			"flag": [
-				{ "topic": "fuse-coordination", "min": "error", "on": "bare", "why": "The nearest fuse is 100 A, on 1.5 mm2's 16 A: a main fuse doesn't protect a thin branch" }
-			],
-			"noFlag": [{ "topic": "fuse-coordination", "on": "fused", "why": "The fused branch is fine and must not be blamed" }],
-			"tolerate": [{ "topic": "fuse-missing", "why": "Also a right name for it" }]
-		}
-	},
-	{
-		"id": "A-NEGFUSE", "domain": "electrical", "group": "known-bad",
-		"title": "Fuse in the negative only",
-		"source": "Wiring Unlimited p.33: fused in the positive; EN 1648 2004 and p.37: a negative fuse isn't preferred", "access": "read",
-		"system": {
-			"parts": { "bat": "lfp", "f": { "use": "fuse-blade", "facts": { "rating": 15 } }, "load": { "use": "load", "facts": { "ratedCurrent": 10 } } },
-			"joints": [["bat.negative", "f.a"]],
-			"runs": [{ "id": "main", "a": "bat.positive", "b": "load.positive", "also": [["load.negative", "f.b"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-missing", "min": "warning", "why": "The positive is unprotected against a fault to chassis" }]
-		}
-	},
-	{
-		"id": "A-BIGFUSE", "domain": "electrical", "group": "known-bad",
-		"title": "Big fuse on thin cable, tiny load",
-		"source": "sizing-method T3 and T4: a large fuse on a thin branch", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-mega", "facts": { "rating": 100 } }, "load": { "use": "load", "facts": { "ratedCurrent": 5 } } , "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-coordination", "min": "error", "on": "main", "why": "100 A on 21 A. The small load mustn't hide this" }]
-		}
-	},
-	{
-		"id": "A-BOLTED", "domain": "electrical", "group": "adversarial",
-		"title": "Fuse bolted to the battery post and a branch fuse bolted to the busbar, no cable between",
-		"source": "Wiring Unlimited p.33; project format: two ports joined with no cable", "access": "read",
-		"system": {
-			"parts": {
-				"bat": "agm", "fm": { "use": "fuse-anl", "facts": { "rating": 100 } }, "fb": { "use": "fuse-blade", "facts": { "rating": 15 } },
-				"bus": "bus-pos", "neg": "bus-neg", "load": { "use": "load", "facts": { "ratedCurrent": 10 } }
-			},
-			"joints": [["bat.positive", "fm.a"], ["fm.b", "bus.p1"], ["bat.negative", "neg.p1"], ["bus.p2", "fb.a"]],
-			"runs": [{ "id": "main", "a": "fb.b", "b": "load.positive", "also": [["load.negative", "neg.p2"]], "cable": "h07v2-k:2.5", "m": 3, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"noFlag": [
-				{ "topic": "fuse-missing", "answered": true, "why": "Joints are real connections. A check that only follows runs false-alarms" },
-				{ "topic": "fuse-coordination", "on": "main", "answered": true, "why": "The branch fuse is the one protecting this cable" }
+				{
+					"topic": "fuse-voltage",
+					"min": "error",
+					"on": "f",
+					"why": "57.6 V above 32 V"
+				}
 			]
 		}
 	},
 	{
-		"id": "A-LONGLOW", "domain": "electrical", "group": "adversarial",
-		"title": "A low-current long run: 1 A over 20 m on 2.5 mm2",
-		"source": "sizing-method 4.2: general hard 0.8 V, target 0.3 V; state.md: 0.8 V general target", "access": "read",
-		"system": {
-			"circuit": { "bat": "agm", "f": { "use": "fuse-anl", "facts": { "rating": 10 } }, "load": { "use": "load", "facts": { "ratedCurrent": 1 } }, "cable": "h07v2-k:2.5", "m": 20, "conditions": { "set": "s30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"noFlag": [{ "topic": "voltage-drop", "answered": true, "why": "1 A x 40 m x 8 mohm/m is about 0.32 V, under 0.8 V. A length-only check false-alarms" }],
-			"numbers": [{ "run": "main", "reading": "voltageDrop", "min": 0.25, "max": 0.42, "why": "0.32 V on R20, a little over with contacts" }]
-		}
-	},
-	{
-		"id": "A-2POLE", "domain": "electrical", "group": "adversarial",
-		"title": "Shore inlet through a two-pole breaker to a socket",
-		"source": "docs/checks.md: ports of a pass-through part that share a pole conduct", "access": "read",
+		"id": "A-F48-58",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "16S charge voltage of 58.4 V on a 58 V fuse",
+		"source": "sizing-method 5.1: 58 V fuses fail at a 16S LFP charge of 58.4 V",
+		"access": "read",
 		"system": {
 			"parts": {
-				"sh": "shore", "mcb": "mcb-2p", "rcd": "rcd-2p",
-				"sock": { "use": "load-ac", "facts": { "ratedPower": 1500 } }
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"chargeVoltage": 14.6
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"chargeVoltage": 14.6
+					}
+				},
+				"b3": {
+					"use": "lfp",
+					"facts": {
+						"chargeVoltage": 14.6
+					}
+				},
+				"b4": {
+					"use": "lfp",
+					"facts": {
+						"chargeVoltage": 14.6
+					}
+				},
+				"f": {
+					"use": "fuse-mrbf",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 48,
+						"ratedCurrent": 40
+					}
+				}
 			},
-			"joints": [["rcd.l-out", "mcb.l-in"], ["rcd.n-out", "mcb.n-in"]],
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b2.negative",
+					"b3.positive"
+				],
+				[
+					"b3.negative",
+					"b4.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
 			"runs": [
-				{ "id": "cord", "a": "sh.line", "b": "rcd.l-in", "also": [["sh.neutral", "rcd.n-in"]], "cable": "h07rn-f:2.5", "m": 2, "conditions": { "set": "f30", "circuitClass": "ac" } },
-				{ "id": "ac", "a": "mcb.l-out", "b": "sock.line", "also": [["mcb.n-out", "sock.neutral"], ["sh.earth", "sock.earth"]], "cable": "h07rn-f:2.5", "m": 3, "conditions": { "set": "f30", "circuitClass": "ac" } }
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b4.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
 			],
-			"on": ["sh", "sock"]
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"noFlag": [
-				{ "topic": "short", "answered": true, "why": "The breaker's L and N poles are separate, so a part-is-one-node check false-alarms" },
-				{ "topic": "polarity", "answered": true, "why": "Line to line and neutral to neutral" }
-			],
-			"numbers": [{ "run": "ac", "reading": "current", "min": 6, "max": 7.5, "why": "1500 W at 230 V is 6.5 A" }]
-		}
-	},
-	{
-		"id": "A-INVBIG", "domain": "electrical", "group": "adversarial",
-		"title": "MP-II 24/3000 with more copper and a smaller fuse than the table",
-		"source": "Citation check correction 2: fuse above or cable below the table, not any difference; sizing-method E01: 70 mm2 and 200 A", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "capacity": 200, "maxDischargeCurrent": 400 } }, "b2": { "use": "lfp", "facts": { "capacity": 200, "maxDischargeCurrent": 400 } },
-				"f": { "use": "fuse-t", "facts": { "rating": 200 } },
-				"inv": "mp2-24"
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "dc", "a": "f.b", "b": "inv.dc-pos", "also": [["inv.dc-neg", "b2.negative"]], "cable": "tri:70", "m": 2, "conditions": { "set": "f40", "circuitClass": "main" } }],
-			"acOut": { "inv": "inv", "watts": 2400, "rcd": true, "bond": true }
-		},
-		"expected": {
-			"noFlag": [
-				{ "topic": "inverter-table", "why": "More copper and a smaller fuse aren't what the table warns about" },
-				{ "topic": "fuse-coordination", "answered": true, "why": "200 A on 205 A, and 270 A under 298 A", "source": "sizing-method E01", "access": "derived" }
-			],
-			"tolerate": [{ "topic": "fuse-device-range", "why": "A lower fuse is safe for the cable but may blow on surge: sizing-method 5.5 calls this a warning" }]
-		}
-	},
-	{
-		"id": "A-CHASSIS", "domain": "electrical", "group": "adversarial",
-		"title": "Negative returned through the chassis",
-		"source": "sizing-method 1.2: chassis return gives not verified for drop; EN 1648 2004 allows it", "access": "read",
-		"system": {
-			"parts": {
-				"bat": "agm", "f": { "use": "fuse-anl", "facts": { "rating": 35 } }, "ch": "chassis",
-				"load": { "use": "load", "facts": { "ratedCurrent": 15 } }
-			},
-			"joints": [["bat.positive", "f.a"]],
-			"runs": [
-				{ "id": "main", "a": "f.b", "b": "load.positive", "cable": "h07v2-k:6", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } },
-				{ "id": "r1", "a": "load.negative", "b": "ch.earth", "cable": "h07v2-k:6", "m": 0.3, "conditions": { "set": "s30", "circuitClass": "general" } },
-				{ "id": "r2", "a": "bat.negative", "b": "ch.earth", "cable": "h07v2-k:16", "m": 0.3, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["load"]
-		},
-		"expected": {
-			"notVerified": [{ "topic": "voltage-drop", "why": "Chassis resistance can't be known" }],
-			"noFlag": [{ "topic": "short", "why": "Chassis isn't a short" }, { "topic": "polarity", "why": "Negative to chassis is normal" }]
-		}
-	},
-	{
-		"id": "A-CONV", "domain": "electrical", "group": "adversarial",
-		"title": "12 V load on a converter's output from a 24 V bank",
-		"source": "sizing-method E08 and E09", "access": "read",
-		"system": {
-			"parts": {
-				"b1": "agm", "b2": "agm",
-				"f": { "use": "fuse-blade", "facts": { "rating": 15 } }, "fo": { "use": "fuse-blade", "facts": { "rating": 7.5 } },
-				"dcdc": "orion-24-12",
-				"load": { "use": "load", "facts": { "nominalVoltage": 12, "maxVoltage": 15, "ratedCurrent": 5 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"], ["dcdc.out-pos", "fo.a"]],
-			"runs": [
-				{ "id": "input", "a": "f.b", "b": "dcdc.in-pos", "also": [["dcdc.in-neg", "b2.negative"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "dcdc-input" } },
-				{ "id": "output", "a": "fo.b", "b": "load.positive", "also": [["load.negative", "dcdc.out-neg"]], "cable": "h07v2-k:2.5", "m": 3, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["dcdc", "load"]
-		},
-		"expected": {
-			"noFlag": [{ "topic": "device-voltage", "answered": true, "why": "The converter separates the voltages" }],
-			"numbers": [{ "port": "load.positive", "reading": "voltage", "min": 11.5, "max": 12.3, "why": "12.2 V output less a small drop" }]
-		}
-	},
-	{
-		"id": "A-WRONGV", "domain": "electrical", "group": "known-bad",
-		"title": "A 12 V load with a 15 V maximum, straight on a 24 V bank",
-		"source": "Part's own stated maximum; physics", "access": "derived",
-		"system": {
-			"parts": {
-				"b1": "agm", "b2": "agm",
-				"f": { "use": "fuse-blade", "facts": { "rating": 15 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 12, "maxVoltage": 15, "ratedCurrent": 5 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b2.negative"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "device-voltage", "min": "warning", "on": "load", "why": "About 25 V at a part that states 15 V" }]
-		}
-	},
-	{
-		"id": "A-MID1", "domain": "electrical", "group": "known-bad",
-		"title": "A 12 V load tapped from the midpoint of a Victron LFP string",
-		"source": "Lithium Smart manual 4.5.5, re-read: 'Do not interconnect midpoints nor connect anything else at the DC system midpoints'; Wiring Unlimited p.20", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "forbidsMidpointTap": true, "maxSeries": 4 } }, "b2": { "use": "lfp", "facts": { "forbidsMidpointTap": true, "maxSeries": 4 } },
-				"f": { "use": "fuse-t", "facts": { "rating": 40 } }, "fm": { "use": "fuse-blade", "facts": { "rating": 15 } },
-				"lo": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 10 } },
-				"mid": { "use": "load", "facts": { "nominalVoltage": 12, "ratedCurrent": 5 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"], ["b2.positive", "fm.a"]],
-			"runs": [
-				{ "id": "main", "a": "f.b", "b": "lo.positive", "also": [["lo.negative", "b2.negative"]], "cable": "h07v2-k:6", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } },
-				{ "id": "tap", "a": "fm.b", "b": "mid.positive", "also": [["mid.negative", "b2.negative"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["lo", "mid"]
-		},
-		"expected": {
-			"flag": [{ "topic": "midpoint-tap", "min": "error", "why": "The maker's instruction, and the batteries unbalance" }]
-		}
-	},
-	{
-		"id": "A-MID2", "domain": "electrical", "group": "known-bad",
-		"title": "A 12 V load tapped from the midpoint of an AGM string",
-		"source": "Wiring Unlimited p.20: no loads at series midpoints", "access": "read",
-		"system": {
-			"parts": {
-				"b1": "agm", "b2": "agm",
-				"f": { "use": "fuse-anl", "facts": { "rating": 40 } }, "fm": { "use": "fuse-blade", "facts": { "rating": 15 } },
-				"lo": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 10 } },
-				"mid": { "use": "load", "facts": { "nominalVoltage": 12, "ratedCurrent": 5 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"], ["b2.positive", "fm.a"]],
-			"runs": [
-				{ "id": "main", "a": "f.b", "b": "lo.positive", "also": [["lo.negative", "b2.negative"]], "cable": "h07v2-k:6", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } },
-				{ "id": "tap", "a": "fm.b", "b": "mid.positive", "also": [["mid.negative", "b2.negative"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["lo", "mid"]
-		},
-		"expected": {
-			"flag": [{ "topic": "midpoint-tap", "min": "warning", "why": "Applies to any series bank, not only one that carries the flag" }]
-		}
-	},
-	{
-		"id": "A-OFF", "domain": "electrical", "group": "known-bad",
-		"title": "An undersized cable with the load switched off",
-		"source": "sizing-method T1: sized on the design current, whatever is on right now", "access": "read",
-		"system": {
-			"parts": {
-				"bat": "lfp", "f": { "use": "fuse-mega", "facts": { "rating": 40 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 30 } }
-			},
-			"joints": [["bat.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "bat.negative"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }]
-		},
-		"expected": {
-			"flag": [{ "topic": "cable-current", "min": "error", "on": "main", "why": "30 A design on 21 A. A check tied to the scenario misses it while the load is off" }],
-			"tolerate": [{ "topic": "fuse-coordination", "why": "40 A on 21 A, also true" }]
-		}
-	},
-	{
-		"id": "A-OPEN", "domain": "electrical", "group": "adversarial",
-		"title": "Main switch opened on a healthy system",
-		"source": "docs/checks.md Scenario; project format: scenario.open", "access": "read",
-		"system": {
-			"parts": {
-				"bat": "agm", "f": { "use": "fuse-anl", "facts": { "rating": 35 } }, "sw": "switch",
-				"load": { "use": "load", "facts": { "ratedCurrent": 15 } }
-			},
-			"joints": [["bat.positive", "f.a"], ["f.b", "sw.a"]],
-			"runs": [{ "id": "main", "a": "sw.b", "b": "load.positive", "also": [["load.negative", "bat.negative"]], "cable": "h07v2-k:6", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"], "open": ["sw"]
-		},
-		"expected": {
-			"noFlag": [
-				{ "topic": "short", "why": "An open switch is no fault" },
-				{ "topic": "fuse-missing", "why": "The fuse is still there" },
-				{ "topic": "voltage-drop", "why": "No current, no drop" }
-			],
-			"numbers": [{ "run": "main", "reading": "current", "min": -0.01, "max": 0.01, "why": "Open means no current" }]
-		}
-	},
-	{
-		"id": "A-TWONETS", "domain": "electrical", "group": "adversarial",
-		"title": "Two separate systems on one canvas, only one of them bad",
-		"source": "sizing-method T3", "access": "read",
-		"system": {
-			"parts": {
-				"b1": "lfp", "f1": { "use": "fuse-blade", "facts": { "rating": 15 } }, "l1": { "use": "load", "facts": { "ratedCurrent": 10 } },
-				"b2": "lfp", "f2": { "use": "fuse-blade", "facts": { "rating": 30 } }, "l2": { "use": "load", "facts": { "ratedCurrent": 5 } }
-			},
-			"joints": [["b1.positive", "f1.a"], ["b2.positive", "f2.a"]],
-			"runs": [
-				{ "id": "good", "a": "f1.b", "b": "l1.positive", "also": [["l1.negative", "b1.negative"]], "cable": "h07v2-k:2.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } },
-				{ "id": "bad", "a": "f2.b", "b": "l2.positive", "also": [["l2.negative", "b2.negative"]], "cable": "h07v2-k:1.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["l1", "l2"]
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-coordination", "min": "error", "on": "bad", "why": "30 A on 16 A" }],
-			"noFlag": [{ "topic": "fuse-coordination", "on": "good", "answered": true, "why": "15 A on 21 A with a 1.35 k2: 20.3 under 30.5" }]
-		}
-	},
-	{
-		"id": "A-DIS-P", "domain": "electrical", "group": "adversarial",
-		"title": "150 A from two parallel 100 A batteries",
-		"source": "Lithium Smart Technical data, re-read; physics", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "maxDischargeCurrent": 100 } }, "b2": { "use": "lfp", "facts": { "maxDischargeCurrent": 100 } },
-				"f1": { "use": "fuse-t", "facts": { "rating": 125 } }, "f2": { "use": "fuse-t", "facts": { "rating": 125 } },
-				"bus": "bus-pos", "neg": "bus-neg",
-				"fb": { "use": "fuse-t", "facts": { "rating": 200 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 150 } }
-			},
-			"joints": [["b1.positive", "f1.a"], ["b2.positive", "f2.a"], ["bus.p3", "fb.a"]],
-			"runs": [
-				{ "id": "s1", "a": "f1.b", "b": "bus.p1", "also": [["b1.negative", "neg.p1"]], "cable": "tri:50", "m": 0.5, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "s2", "a": "f2.b", "b": "bus.p2", "also": [["b2.negative", "neg.p2"]], "cable": "tri:50", "m": 0.5, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "main", "a": "fb.b", "b": "load.positive", "also": [["load.negative", "neg.p3"]], "cable": "tri:95", "m": 1, "conditions": { "set": "f30", "circuitClass": "general" } }
-			],
-			"on": ["load"]
-		},
-		"expected": {
-			"noFlag": [{ "topic": "battery-discharge", "answered": true, "why": "75 A each, under 100 A. A per-battery check that ignores the parallel bank false-alarms" }]
-		}
-	},
-	{
-		"id": "A-DIS-S", "domain": "electrical", "group": "known-bad",
-		"title": "150 A from one battery with a 100 A limit",
-		"source": "Lithium Smart manual 4.5.1, re-read: 'The system current and therefore the fuse rating should not exceed this current rating'", "access": "read",
-		"notes": "electrical.md suggests error. The maker's word is should not, so warning is the floor.",
-		"system": {
-			"circuit": { "bat": { "use": "lfp", "facts": { "maxDischargeCurrent": 100 } }, "f": { "use": "fuse-t", "facts": { "rating": 200 } }, "load": { "use": "load", "facts": { "ratedCurrent": 150 } }, "cable": "tri:95", "m": 1, "conditions": { "set": "f30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "battery-discharge", "min": "warning", "why": "150 A from a battery whose maximum is 100 A" }]
-		}
-	},
-	{
-		"id": "A-DIS-2S", "domain": "electrical", "group": "known-bad",
-		"title": "Same load on a real 2S string: series doesn't double the limit",
-		"source": "Lithium Smart Technical data; physics", "access": "read",
-		"system": {
-			"parts": {
-				"b1": { "use": "lfp", "facts": { "maxDischargeCurrent": 100 } }, "b2": { "use": "lfp", "facts": { "maxDischargeCurrent": 100 } },
-				"f": { "use": "fuse-t", "facts": { "rating": 200 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 150 } }
-			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b2.negative"]], "cable": "tri:95", "m": 1, "conditions": { "set": "f30", "circuitClass": "general" } }],
-			"on": ["load"]
-		},
-		"expected": {
-			"flag": [{ "topic": "battery-discharge", "min": "warning", "why": "150 A through both, a limit of 100 A" }]
-		}
-	},
-	{
-		"id": "A-CHG-OVER", "domain": "electrical", "group": "known-bad",
-		"title": "Two controllers, 60 A, into a battery with a 50 A limit",
-		"source": "Lithium Smart Technical data, re-read: 'Maximum charge current' per model; electrical.md ELEC-CHG-01 warning", "access": "read",
-		"system": {
-			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33 } }, "p2": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33 } },
-				"m1": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } }, "m2": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } },
-				"f1": { "use": "fuse-mega", "facts": { "rating": 40 } }, "f2": { "use": "fuse-mega", "facts": { "rating": 40 } },
-				"bat": { "use": "lfp", "facts": { "maxChargeCurrent": 50 } }
-			},
-			"joints": [["f1.b", "bat.positive"], ["f2.b", "bat.positive"]],
-			"runs": [
-				{ "id": "pv1", "a": "p1.positive", "b": "m1.pv-pos", "also": [["p1.negative", "m1.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "pv2", "a": "p2.positive", "b": "m2.pv-pos", "also": [["p2.negative", "m2.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "c1", "a": "m1.bat-pos", "b": "f1.a", "also": [["m1.bat-neg", "bat.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } },
-				{ "id": "c2", "a": "m2.bat-pos", "b": "f2.a", "also": [["m2.bat-neg", "bat.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
-			],
-			"on": ["p1", "p2", "m1", "m2"]
-		},
-		"expected": {
-			"flag": [{ "topic": "battery-charge", "min": "warning", "why": "60 A rated output on a 50 A limit: the sum counts" }]
-		}
-	},
-	{
-		"id": "A-CHG-OK", "domain": "electrical", "group": "adversarial",
-		"title": "One controller, 30 A, into the same battery",
-		"source": "Lithium Smart Technical data", "access": "read",
-		"system": {
-			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33 } },
-				"m1": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } },
-				"f1": { "use": "fuse-mega", "facts": { "rating": 40 } },
-				"bat": { "use": "lfp", "facts": { "maxChargeCurrent": 50 } }
-			},
-			"joints": [["f1.b", "bat.positive"]],
-			"runs": [
-				{ "id": "pv1", "a": "p1.positive", "b": "m1.pv-pos", "also": [["p1.negative", "m1.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "c1", "a": "m1.bat-pos", "b": "f1.a", "also": [["m1.bat-neg", "bat.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
-			],
-			"on": ["p1", "m1"]
-		},
-		"expected": {
-			"noFlag": [
-				{ "topic": "battery-charge", "answered": true, "why": "30 A under 50 A" },
-				{ "topic": "fuse-device-range", "answered": true, "why": "40 A inside 35-40 A" },
-				{ "topic": "terminal-limit", "answered": true, "why": "16 mm2 is what the terminal takes" }
+			"flag": [
+				{
+					"topic": "fuse-voltage",
+					"min": "error",
+					"on": "f",
+					"why": "58.4 V above 58 V, so nominal alone isn't what counts"
+				}
 			]
 		}
 	},
 	{
-		"id": "A-RANGE-LO", "domain": "electrical", "group": "known-bad",
-		"title": "MPPT 100/30 on a 30 A fuse, below its range",
-		"source": "SmartSolar 100/30 manual 4.2, re-read: 'must be protected by a fuse as per the below table', minimum 35 A, maximum 40 A", "access": "read",
+		"id": "A-F24-32",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "24 V bank on a 32 V MEGA",
+		"source": "sizing-method 5.1",
+		"access": "read",
 		"system": {
 			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33 } },
-				"m1": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } },
-				"f1": { "use": "fuse-blade", "facts": { "rating": 30 } },
-				"bat": "lfp"
+				"b1": "lfp",
+				"b2": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 40
+					}
+				}
 			},
-			"joints": [["f1.b", "bat.positive"]],
-			"runs": [
-				{ "id": "pv1", "a": "p1.positive", "b": "m1.pv-pos", "also": [["p1.negative", "m1.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "c1", "a": "m1.bat-pos", "b": "f1.a", "also": [["m1.bat-neg", "bat.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
 			],
-			"on": ["p1", "m1"]
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-device-range", "min": "error", "why": "The maker says must, and 30 A is below 35 A" }],
-			"tolerate": [{ "topic": "fuse-margin", "why": "30 A output on a 30 A fuse, also true" }]
-		}
-	},
-	{
-		"id": "A-RANGE-HI", "domain": "electrical", "group": "known-bad",
-		"title": "MPPT 100/30 on a 60 A fuse, above its range",
-		"source": "SmartSolar 100/30 manual 4.2, re-read", "access": "read",
-		"system": {
-			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33 } },
-				"m1": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } },
-				"f1": { "use": "fuse-mega", "facts": { "rating": 60 } },
-				"bat": "lfp"
-			},
-			"joints": [["f1.b", "bat.positive"]],
 			"runs": [
-				{ "id": "pv1", "a": "p1.positive", "b": "m1.pv-pos", "also": [["p1.negative", "m1.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "c1", "a": "m1.bat-pos", "b": "f1.a", "also": [["m1.bat-neg", "bat.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
 			],
-			"on": ["p1", "m1"]
-		},
-		"expected": {
-			"flag": [{ "topic": "fuse-device-range", "min": "error", "why": "60 A above 40 A" }]
-		}
-	},
-	{
-		"id": "A-TERM", "domain": "electrical", "group": "known-bad",
-		"title": "25 mm2 on an MPPT 100/30's 16 mm2 terminal",
-		"source": "SmartSolar 100/30 datasheet, re-read: 'Power terminals 16 mm2 / AWG6', a specification with no must. sizing-method SIZE-T6 says error", "access": "read",
-		"notes": "Warning is the floor because the maker only states the terminal size. The cable physically doesn't fit, so an error isn't overstated either.",
-		"system": {
-			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33 } },
-				"m1": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } },
-				"f1": { "use": "fuse-mega", "facts": { "rating": 40 } },
-				"bat": "lfp"
-			},
-			"joints": [["f1.b", "bat.positive"]],
-			"runs": [
-				{ "id": "pv1", "a": "p1.positive", "b": "m1.pv-pos", "also": [["p1.negative", "m1.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "c1", "a": "m1.bat-pos", "b": "f1.a", "also": [["m1.bat-neg", "bat.negative"]], "cable": "h07v2-k:25", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
-			],
-			"on": ["p1", "m1"]
-		},
-		"expected": {
-			"flag": [{ "topic": "terminal-limit", "min": "warning", "why": "25 mm2 doesn't go into a 16 mm2 terminal" }]
-		}
-	},
-	{
-		"id": "A-HOT", "domain": "electrical", "group": "known-bad",
-		"title": "6 mm2 at 60 C ambient with 25 A",
-		"source": "sizing-method T1: fT = sqrt((70-60)/40) = 0.5", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-blade", "facts": { "rating": 40 } }, "load": { "use": "load", "facts": { "ratedCurrent": 25 } }, "cable": "h07v-k:6", "m": 1, "conditions": { "ambient": 60, "installation": "on-surface", "circuitsInRoute": 1, "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "cable-current", "min": "error", "why": "45 A x 0.5 = 22.5 A under 25 A" }],
-			"tolerate": [{ "topic": "fuse-coordination", "why": "40 A on 22.5 A, also true" }, { "topic": "cable-installation", "why": "H07V-K on a surface" }]
-		}
-	},
-	{
-		"id": "A-WARM", "domain": "electrical", "group": "adversarial",
-		"title": "The same cable and load at 30 C",
-		"source": "sizing-method T1", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-blade", "facts": { "rating": 40 } }, "load": { "use": "load", "facts": { "ratedCurrent": 25 } }, "cable": "h07v2-k:6", "m": 1, "conditions": { "set": "s30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"noFlag": [{ "topic": "cable-current", "answered": true, "why": "45 A at 30 C" }, { "topic": "fuse-coordination", "answered": true, "why": "1.35 x 40 = 54 A under 65 A" }]
-		}
-	},
-	{
-		"id": "A-COLD", "domain": "electrical", "group": "known-bad",
-		"title": "1.5 mm2 at 0 C with 17 A: a cold van gives no extra current",
-		"source": "sizing-method T1: fT capped at 1", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-blade", "facts": { "rating": 25 } }, "load": { "use": "load", "facts": { "ratedCurrent": 17 } }, "cable": "h07v2-k:1.5", "m": 1, "conditions": { "ambient": 0, "installation": "on-surface", "circuitsInRoute": 1, "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "cable-current", "min": "error", "why": "16 A, capped, under 17 A" }],
-			"tolerate": [{ "topic": "fuse-coordination", "why": "25 A on 16 A, also true" }]
-		}
-	},
-	{
-		"id": "A-PARLEN", "domain": "electrical", "group": "known-bad",
-		"title": "Two parallel cables of different length",
-		"source": "Schneider on parallel conductors, as read in sizing-method 6.5: same area, length and material required", "access": "read",
-		"system": {
-			"circuit": { "bat": { "use": "lfp", "facts": { "capacity": 300, "maxDischargeCurrent": 400 } }, "f": { "use": "fuse-t", "facts": { "rating": 200 } }, "load": { "use": "load", "facts": { "ratedCurrent": 150 } }, "cable": "tri:50", "m": 2, "conditions": { "set": "f30", "circuitClass": "general" } },
-			"runs": [{ "id": "extra", "a": "f.b", "b": "load.positive", "cable": "tri:50", "m": 4, "conditions": { "set": "f30", "circuitClass": "general" } }]
-		},
-		"expected": {
-			"flag": [{ "topic": "parallel-conductors", "min": "warning", "why": "They won't share current equally" }]
-		}
-	},
-	{
-		"id": "A-FRIDGE-BAD", "domain": "electrical", "group": "known-bad",
-		"title": "A Secop fridge at 5 m on 4 mm2, below its maker's table",
-		"source": "Secop BD35F sheet as read in sizing-method DEV-SEC-01: 6 mm2 to 6 m", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-blade", "facts": { "rating": 15 } }, "load": "secop-12", "cable": "h07v2-k:4", "m": 5, "conditions": { "set": "e40", "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "device-cable-minimum", "min": "warning", "on": "main", "why": "A low-current load that still has a maker's minimum: 7 A would pass any current check" }]
-		}
-	},
-	{
-		"id": "A-FRIDGE-OK", "domain": "electrical", "group": "adversarial",
-		"title": "The same fridge on 6 mm2",
-		"source": "sizing-method E13", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-blade", "facts": { "rating": 15 } }, "load": "secop-12", "cable": "h07v2-k:6", "m": 5, "conditions": { "set": "e40", "circuitClass": "general" } }
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
 			"noFlag": [
-				{ "topic": "device-cable-minimum", "on": "main", "answered": true, "why": "The 6 m row is 6 mm2" },
-				{ "topic": "device-low-voltage", "why": "12.8 V less 0.25 V is above the 11.7 V cut-in" }
+				{
+					"topic": "fuse-voltage",
+					"answered": true,
+					"why": "28.8 V under 32 V"
+				}
 			]
 		}
 	},
 	{
-		"id": "A-LOWV", "domain": "electrical", "group": "known-bad",
-		"title": "A device whose cut-out falls inside the drop at low battery",
-		"source": "sizing-method 4.3 DRV-FRG-01 and SIZE-D1", "access": "read",
-		"system": {
-			"circuit": { "bat": { "use": "agm", "facts": { "lowVoltage": 11 } }, "f": { "use": "fuse-anl", "facts": { "rating": 15 } }, "load": { "use": "load", "facts": { "ratedCurrent": 7, "cutOutVoltage": 10.4, "cutInVoltage": 11.7 } }, "cable": "h07v2-k:1.5", "m": 8, "conditions": { "set": "s30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "device-low-voltage", "min": "warning", "why": "7 A x 16 m x 13.3 mohm/m is about 1.5 V: 11 V falls to 9.5 V, under 10.4 V" }],
-			"tolerate": [{ "topic": "voltage-drop", "why": "The same long thin run" }]
-		}
-	},
-	{
-		"id": "A-ISC-PATH", "domain": "electrical", "group": "adversarial",
-		"title": "AGM with an ANL first and a MEGA on the branch",
-		"source": "Wiring Unlimited p.36: at least one fuse; sizing-method 6.6", "access": "read",
+		"id": "A-2S2P",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "2S2P bank, each string fused on its positive",
+		"source": "Lithium Smart manual 4.5.5; sizing-method E10 and 6.6",
+		"access": "read",
 		"system": {
 			"parts": {
-				"bat": "agm", "fa": { "use": "fuse-anl", "facts": { "rating": 200 } }, "fb": { "use": "fuse-mega", "facts": { "rating": 60 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 40 } }
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4,
+						"forbidsMidpointTap": true
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4,
+						"forbidsMidpointTap": true
+					}
+				},
+				"b3": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4,
+						"forbidsMidpointTap": true
+					}
+				},
+				"b4": {
+					"use": "lfp",
+					"facts": {
+						"maxSeries": 4,
+						"forbidsMidpointTap": true
+					}
+				},
+				"f1": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 90
+					}
+				},
+				"f2": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 90
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"fb": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 90
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 60
+					}
+				}
 			},
-			"joints": [["bat.positive", "fa.a"]],
-			"runs": [
-				{ "id": "feeder", "a": "fa.b", "b": "fb.a", "cable": "tri:150", "m": 0.5, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "main", "a": "fb.b", "b": "load.positive", "also": [["load.negative", "bat.negative"]], "cable": "h07v2-k:16", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b3.positive",
+					"f2.a"
+				],
+				[
+					"bus.p3",
+					"fb.a"
+				]
 			],
-			"on": ["load"]
+			"runs": [
+				{
+					"id": "link1",
+					"a": "b1.negative",
+					"b": "b2.positive",
+					"cable": "tri:25",
+					"m": 0.3,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "link2",
+					"a": "b3.negative",
+					"b": "b4.positive",
+					"cable": "tri:25",
+					"m": 0.3,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s1",
+					"a": "f1.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"b2.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:25",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s2",
+					"a": "f2.b",
+					"b": "bus.p2",
+					"also": [
+						[
+							"b4.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:25",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "main",
+					"a": "fb.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:50",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"noFlag": [{ "topic": "fuse-interrupt", "answered": true, "why": "The MEGA's 2000 A is below 2100 A, but the ANL's 6000 A on the same path carries the duty. A per-fuse check false-alarms" }]
-		}
-	},
-	{
-		"id": "A-ISC-RI", "domain": "electrical", "group": "known-bad",
-		"title": "LFP with a measured 4 mohm against a MEGA",
-		"source": "sizing-method 5.3: measured Ri is user data, and Isc = V / Ri", "access": "read",
-		"system": {
-			"circuit": { "bat": { "use": "lfp", "facts": { "internalResistance": 4 } }, "f": { "use": "fuse-mega", "facts": { "rating": 60 } }, "load": { "use": "load", "facts": { "ratedCurrent": 40 } }, "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "general" } }
+			"noFlag": [
+				{
+					"topic": "parallel-fuse",
+					"answered": true,
+					"why": "Each string fused on its positive"
+				},
+				{
+					"topic": "polarity",
+					"answered": true,
+					"why": "Series links inside two strings"
+				},
+				{
+					"topic": "short",
+					"answered": true,
+					"why": "No short"
+				},
+				{
+					"topic": "midpoint-tap",
+					"answered": true,
+					"why": "Nothing connects at the midpoints"
+				},
+				{
+					"topic": "main-cable-area",
+					"answered": true,
+					"why": "50 mm2 main is 25 x 2 strings",
+					"source": "Lithium Smart 4.5.4; sizing-method 6.6"
+				}
+			],
+			"numbers": [
+				{
+					"port": "load.positive",
+					"reading": "voltage",
+					"min": 22.5,
+					"max": 27,
+					"why": "Two strings of two read as 24 V",
+					"minus": "load.negative"
+				}
+			]
 		},
-		"expected": {
-			"flag": [{ "topic": "fuse-interrupt", "min": "error", "why": "12.8 V / 4 mohm = 3200 A above 2000 A" }]
-		}
+		"notes": "After the first run: asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative."
 	},
 	{
-		"id": "A-ISC-3P", "domain": "electrical", "group": "known-bad",
-		"title": "Three parallel AGM batteries against 6000 A",
-		"source": "sizing-method ISC-CALC: parallel strings add", "access": "derived",
+		"id": "A-2P2S",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "2P2S bank: parallel pairs in series, with the midpoints joined",
+		"source": "docs/checks.md: 2S2P and 2P2S read alike; Lithium Smart manual 4.5.5, re-read: 'Do not interconnect midpoints'",
+		"access": "read",
+		"notes": "The manual forbids interconnected midpoints for a battery that says so. Modelled without that flag, so it reads as a plain 24 V bank. After the first run: asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative.",
 		"system": {
 			"parts": {
-				"b1": "agm", "b2": "agm", "b3": "agm", "fm": { "use": "fuse-anl", "facts": { "rating": 100 } },
-				"load": { "use": "load", "facts": { "ratedCurrent": 50 } }
+				"b1": "lfp",
+				"b2": "lfp",
+				"b3": "lfp",
+				"b4": "lfp",
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 90
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 60
+					}
+				}
 			},
-			"joints": [["b1.positive", "b2.positive"], ["b2.positive", "b3.positive"], ["b1.negative", "b2.negative"], ["b2.negative", "b3.negative"], ["b1.positive", "fm.a"]],
-			"runs": [{ "id": "main", "a": "fm.b", "b": "load.positive", "also": [["load.negative", "b1.negative"]], "cable": "h07v2-k:35", "m": 1, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
+			"joints": [
+				[
+					"b1.positive",
+					"b2.positive"
+				],
+				[
+					"b1.negative",
+					"b2.negative"
+				],
+				[
+					"b3.positive",
+					"b4.positive"
+				],
+				[
+					"b3.negative",
+					"b4.negative"
+				],
+				[
+					"b1.negative",
+					"b3.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b3.negative"
+						]
+					],
+					"cable": "tri:50",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"flag": [{ "topic": "fuse-interrupt", "min": "error", "why": "6300 A above 6000 A" }],
-			"tolerate": [{ "topic": "parallel-fuse", "why": "No fuse per battery, also true" }, { "topic": "fuse-missing", "why": "Same cause" }]
+			"noFlag": [
+				{
+					"topic": "polarity",
+					"answered": true,
+					"why": "All like to like, plus one series join"
+				},
+				{
+					"topic": "short",
+					"answered": true,
+					"why": "No short"
+				}
+			],
+			"numbers": [
+				{
+					"port": "load.positive",
+					"reading": "voltage",
+					"min": 22.5,
+					"max": 27,
+					"why": "Reads as 24 V",
+					"minus": "load.negative"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "parallel-fuse",
+					"why": "One fuse on a 2P2S bank really doesn't fuse each string"
+				},
+				{
+					"topic": "fuse-missing",
+					"why": "Same cause"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-FLRY48", "domain": "electrical", "group": "known-bad",
-		"title": "FLRY at 48 V",
-		"source": "Helukabel FLRY sheet: up to 24 V; others 60 V; sizing-method T7 and SIZE-C3 warning", "access": "read",
+		"id": "A-P12-24",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A 12 V and a 24 V battery in parallel",
+		"source": "Physics: 12 V across two batteries' internal resistance. Lithium Smart 4.5.6 on banks of different batteries",
+		"access": "derived",
 		"system": {
 			"parts": {
-				"b1": "lfp", "b2": "lfp", "b3": "lfp", "b4": "lfp",
-				"f": { "use": "fuse-mrbf", "facts": { "rating": 60 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 48, "ratedCurrent": 30 } }
+				"b1": "agm",
+				"b2": {
+					"use": "agm",
+					"facts": {
+						"nominalVoltage": 24,
+						"chargeVoltage": 28.8
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 30
+					}
+				}
 			},
-			"joints": [["b1.negative", "b2.positive"], ["b2.negative", "b3.positive"], ["b3.negative", "b4.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b4.negative"]], "cable": "flry:16", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
+			"joints": [
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "lnk",
+					"a": "b1.positive",
+					"b": "b2.positive",
+					"also": [
+						[
+							"b1.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b1.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"flag": [{ "topic": "cable-voltage", "min": "warning", "max": "warning", "why": "Sheets conflict, so warning and not error" }]
+			"flag": [
+				{
+					"topic": "bank-mismatch",
+					"min": "error",
+					"why": "Large current flows from the higher voltage into the lower"
+				}
+			],
+			"unexpected": "errors",
+			"tolerate": [
+				{
+					"topic": "fuse-missing",
+					"why": "The link is unfused"
+				},
+				{
+					"topic": "short",
+					"why": "Reads much like one"
+				},
+				{
+					"topic": "device-voltage",
+					"why": "A real consequence"
+				},
+				{
+					"topic": "parallel-fuse",
+					"why": "The link is unfused, true"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-FLRY24", "domain": "electrical", "group": "adversarial",
-		"title": "FLRY at 24 V",
-		"source": "Helukabel FLRY sheet: up to 24 V", "access": "read",
+		"id": "A-PCAP",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Parallel batteries of different capacity, each fused",
+		"source": "Lithium Smart manual 4.5.6, re-read: parallel, different capacities allowed: Yes",
+		"access": "read",
 		"system": {
 			"parts": {
-				"b1": "lfp", "b2": "lfp",
-				"f": { "use": "fuse-blade", "facts": { "rating": 25 } },
-				"load": { "use": "load", "facts": { "nominalVoltage": 24, "ratedCurrent": 15 } }
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 100
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f1": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"f2": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"fb": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				}
 			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "main", "a": "f.b", "b": "load.positive", "also": [["load.negative", "b2.negative"]], "cable": "flry:6", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }],
-			"on": ["load"]
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b2.positive",
+					"f2.a"
+				],
+				[
+					"bus.p3",
+					"fb.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "s1",
+					"a": "f1.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"b1.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s2",
+					"a": "f2.b",
+					"b": "bus.p2",
+					"also": [
+						[
+							"b2.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "main",
+					"a": "fb.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"noFlag": [{ "topic": "cable-voltage", "answered": true, "why": "24 V is the sheet's stated limit" }]
+			"noFlag": [
+				{
+					"topic": "bank-mismatch",
+					"answered": true,
+					"why": "The maker allows different capacities in parallel, so a naive 'must match' false-alarms"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-BMS-NEED", "domain": "electrical", "group": "known-bad",
-		"title": "Victron Smart LFP with no BMS",
-		"source": "Lithium Smart manual, re-read: its balancing, temperature and voltage control 'must be connected to an external' BMS", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp-smart", "f": { "use": "fuse-mega", "facts": { "rating": 60 } }, "load": { "use": "load", "facts": { "ratedCurrent": 40 } }, "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"flag": [{ "topic": "bms-missing", "min": "error", "why": "The maker says must" }],
-			"tolerate": [{ "topic": "lfp-cold", "why": "With no BMS nothing blocks cold charging either" }]
-		}
-	},
-	{
-		"id": "A-BMS-INT", "domain": "electrical", "group": "adversarial",
-		"title": "LFP with its own internal BMS and no external one",
-		"source": "Citation check: scope ELEC-LFP-03 to Victron Smart, do not assume it for batteries with an internal BMS", "access": "read",
-		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-mega", "facts": { "rating": 60 } }, "load": { "use": "load", "facts": { "ratedCurrent": 40 } }, "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "general" } }
-		},
-		"expected": {
-			"noFlag": [{ "topic": "bms-missing", "why": "Nothing says this battery needs one" }]
-		}
-	},
-	{
-		"id": "A-ALT-DIRECT", "domain": "electrical", "group": "known-bad",
-		"title": "LFP straight on an alternator",
-		"source": "VW Crafter p.108; Lithium Smart manual, re-read: 'Special care must be taken to avoid overloading the alternator'; Smart BMS manual", "access": "read",
+		"id": "A-SCAP",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Series batteries of different capacity",
+		"source": "Lithium Smart manual 4.5.6, re-read: 'All batteries must have the same capacity rating and the same part number'",
+		"access": "read",
 		"system": {
 			"parts": {
-				"alt": { "use": "alternator", "facts": { "ratedCurrent": 150 } },
-				"f": { "use": "fuse-mega", "facts": { "rating": 200 } },
-				"bat": "lfp"
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 100,
+						"maxSeries": 4
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxSeries": 4,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 20
+					}
+				}
 			},
-			"joints": [["alt.positive", "f.a"]],
-			"runs": [{ "id": "feed", "a": "f.b", "b": "bat.positive", "also": [["alt.negative", "bat.negative"]], "cable": "tri:70", "m": 2, "conditions": { "set": "f30", "circuitClass": "charge" } }],
-			"on": ["alt"]
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:10",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"flag": [{ "topic": "alternator-limit", "min": "warning", "why": "LFP takes all the alternator gives, with nothing limiting it" }]
+			"flag": [
+				{
+					"topic": "bank-mismatch",
+					"min": "error",
+					"why": "The maker says must, because the fullest battery overcharges while the emptiest goes too deep"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-PV-PAR", "domain": "electrical", "group": "adversarial",
-		"title": "Two 46 V panels in parallel on a 75 V, 15 A controller",
-		"source": "SmartSolar 75/15 datasheet; physics", "access": "read",
+		"id": "A-REV1",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Load wired backwards",
+		"source": "Physics and maker wiring diagrams",
+		"access": "derived",
 		"system": {
 			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 46, "maxPowerVoltage": 38, "shortCircuitCurrent": 5, "maxPowerCurrent": 4.5 } },
-				"p2": { "use": "panel", "facts": { "openCircuitVoltage": 46, "maxPowerVoltage": 38, "shortCircuitCurrent": 5, "maxPowerCurrent": 4.5 } },
-				"mppt": { "use": "mppt-75-15", "facts": { "designMinTemperature": -20, "nominalVoltage": 12 } },
-				"f": { "use": "fuse-anl", "facts": { "rating": 35 } },
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.negative",
+					"also": [
+						[
+							"load.positive",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:10",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "polarity",
+					"min": "error",
+					"why": "The positive reaches the load's negative"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-REV2",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "One battery reversed in a parallel bank",
+		"source": "Physics: two batteries in series around a short loop",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"b1": "agm",
+				"b2": "agm",
+				"f1": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"f2": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg"
+			},
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b2.negative",
+					"f2.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "s1",
+					"a": "f1.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"b1.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s2",
+					"a": "f2.b",
+					"b": "bus.p2",
+					"also": [
+						[
+							"b2.positive",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "main"
+					}
+				}
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "bank-mismatch",
+					"min": "error",
+					"why": "Battery negative on the positive bus: a fault current limited only by cables"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "short",
+					"why": "Same fault, also fairly called a short"
+				},
+				{
+					"topic": "blown-fuse",
+					"why": "Its fuses do open"
+				},
+				{
+					"topic": "polarity",
+					"why": "Also a right name for it"
+				},
+				{
+					"topic": "parallel-fuse",
+					"why": "Follows from the fault"
+				}
+			]
+		},
+		"notes": "After the first run: The app reports this fault as joined voltages, at error, which tells the same thing. The topic was too narrow."
+	},
+	{
+		"id": "A-REV3",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "PV leads reversed at the controller",
+		"source": "SmartSolar 100/30 datasheet: PV reverse polarity protection exists, so the panel isn't destroyed, but it won't charge",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
 				"bat": "agm"
 			},
-			"joints": [["p1.positive", "p2.positive"], ["p1.negative", "p2.negative"], ["f.b", "bat.positive"]],
-			"runs": [
-				{ "id": "pv", "a": "p1.positive", "b": "mppt.pv-pos", "also": [["p1.negative", "mppt.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "chg", "a": "mppt.bat-pos", "b": "f.a", "also": [["mppt.bat-neg", "bat.negative"]], "cable": "h07v2-k:6", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
+			"joints": [
+				[
+					"f.b",
+					"bat.positive"
+				]
 			],
-			"on": ["p1", "p2", "mppt"]
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-neg",
+					"also": [
+						[
+							"p1.negative",
+							"mppt.pv-pos"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"mppt"
+			]
 		},
 		"expected": {
-			"noFlag": [
-				{ "topic": "pv-voltage", "answered": true, "why": "Parallel keeps 46 V, 52.2 V cold. Summing panels false-alarms" },
-				{ "topic": "pv-current", "answered": true, "why": "10 A under 15 A" }
+			"flag": [
+				{
+					"topic": "polarity",
+					"min": "warning",
+					"why": "The wiring is wrong, whatever the controller survives"
+				}
 			]
 		}
 	},
 	{
-		"id": "A-PV-LOWV", "domain": "electrical", "group": "known-bad",
-		"title": "One 18 V panel on a 24 V battery",
-		"source": "SmartSolar 100/30 datasheet note 1b, re-read: 'The PV voltage must exceed Vbat + 5 V for the controller to start'", "access": "read",
+		"id": "A-SHORT",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A true short: positive to negative through a cable, fused",
+		"source": "Physics; Wiring Unlimited p.36",
+		"access": "derived",
 		"system": {
 			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 22, "maxPowerVoltage": 18 } },
-				"mppt": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 24 } },
-				"f": { "use": "fuse-mega", "facts": { "rating": 40 } },
-				"b1": "lfp", "b2": "lfp"
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 100
+					}
+				}
 			},
-			"joints": [["f.b", "b1.positive"], ["b1.negative", "b2.positive"]],
-			"runs": [
-				{ "id": "pv", "a": "p1.positive", "b": "mppt.pv-pos", "also": [["p1.negative", "mppt.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "chg", "a": "mppt.bat-pos", "b": "f.a", "also": [["mppt.bat-neg", "b2.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
 			],
-			"on": ["p1", "mppt"]
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "bat.negative",
+					"cable": "tri:35",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "main"
+					}
+				}
+			]
 		},
 		"expected": {
-			"flag": [{ "topic": "pv-start-voltage", "min": "warning", "why": "18 V can't reach 28.8 V + 5 V, so it never charges" }]
+			"flag": [
+				{
+					"topic": "short",
+					"min": "error",
+					"why": "Nothing but cable between the terminals"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "polarity",
+					"why": "Reasonable name for the same fault"
+				},
+				{
+					"topic": "blown-fuse",
+					"why": "It does open"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-PV-CLIP", "domain": "electrical", "group": "adversarial",
-		"title": "More panel power than the controller's nominal",
-		"source": "SmartSolar 100/30 datasheet note 1a, re-read: 'If more PV power is connected, the controller will limit input power'", "access": "read",
+		"id": "A-SHORT2",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A true short with no fuse at all, by a joint",
+		"source": "Physics; Wiring Unlimited p.33",
+		"access": "derived",
 		"system": {
 			"parts": {
-				"p1": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33, "ratedPower": 300, "shortCircuitCurrent": 10, "maxPowerCurrent": 9 } },
-				"p2": { "use": "panel", "facts": { "openCircuitVoltage": 40, "maxPowerVoltage": 33, "ratedPower": 300, "shortCircuitCurrent": 10, "maxPowerCurrent": 9 } },
-				"mppt": { "use": "mppt-100-30", "facts": { "designMinTemperature": -20, "nominalVoltage": 12, "maxPvPower": 440 } },
-				"f": { "use": "fuse-anl", "facts": { "rating": 40 } },
 				"bat": "agm"
 			},
-			"joints": [["p1.negative", "p2.positive"], ["f.b", "bat.positive"]],
-			"runs": [
-				{ "id": "pv", "a": "p1.positive", "b": "mppt.pv-pos", "also": [["p2.negative", "mppt.pv-neg"]], "cable": "h07v2-k:4", "m": 3, "conditions": { "set": "s30", "circuitClass": "pv" } },
-				{ "id": "chg", "a": "mppt.bat-pos", "b": "f.a", "also": [["mppt.bat-neg", "bat.negative"]], "cable": "h07v2-k:16", "m": 1, "conditions": { "set": "s30", "circuitClass": "charge" } }
-			],
-			"on": ["p1", "p2", "mppt"]
+			"joints": [
+				[
+					"bat.positive",
+					"bat.negative"
+				]
+			]
 		},
 		"expected": {
-			"noFlag": [{ "topic": "pv-power", "why": "It only clips. Info at most, so a warning or an error here is a false alarm" }]
+			"flag": [
+				{
+					"topic": "short",
+					"min": "error",
+					"why": "A battery's terminals joined directly"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "polarity",
+					"why": "Reasonable name for the same fault"
+				},
+				{
+					"topic": "fuse-missing",
+					"why": "True too"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-CAPMIN", "domain": "electrical", "group": "known-bad",
-		"title": "MP-II 12/3000 on 100 Ah",
-		"source": "MP-II manual 4.3, re-read: 400-1200 Ah, sizing recommendations", "access": "read",
+		"id": "A-BLOWN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A fuse smaller than its load: 35 A on an 80 A load",
+		"source": "sizing-method T3: Ib <= In; docs/checks.md: a fuse over its opening current blows and the network solves again",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 80
+					}
+				},
+				"cable": "tri:35",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-margin",
+					"min": "warning",
+					"why": "In is below Ib: the fuse opens in normal use"
+				}
+			],
+			"states": [
+				{
+					"placement": "f",
+					"state": "blown",
+					"why": "80 A through a 35 A fuse opens it"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "blown-fuse",
+					"why": "The same event"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CHGLOAD",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A charger wired straight into a load, with no battery",
+		"source": "EN 1648-2 2004 4.3.1 (preview): a battery-less supply must hold 11-15 V and ripple at most 1.2 Vpp, superseded; sizing-method 6.4",
+		"access": "read-part",
+		"notes": "The source gives limits that depend on data no charger sheet here has. A charger's a current source into a battery in the docs, so what it does into a load alone can't be known. The honest answer is not verified or a warning, and never a clean pass with a normal voltage. After the first run: Asked a network status the source never mentions. The source only gives a band, so this now asks the band and an estimate label.",
+		"system": {
+			"parts": {
+				"sh": "shore",
+				"chg": "charger",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				}
+			},
+			"joints": [
+				[
+					"chg.out-pos",
+					"f.a"
+				],
+				[
+					"sh.line",
+					"chg.in-l"
+				],
+				[
+					"sh.neutral",
+					"chg.in-n"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"chg.out-neg"
+						]
+					],
+					"cable": "tri:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"sh",
+				"chg",
+				"load"
+			]
+		},
+		"expected": {
+			"states": [],
+			"numbers": [
+				{
+					"port": "load.positive",
+					"reading": "voltage",
+					"min": 11,
+					"max": 15,
+					"estimate": true,
+					"why": "What a charger holds with no battery isn't on its sheet, so the reading must be labelled an estimate. EN 1648's 2004 text asks 11-15 V"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "protective-earth",
+					"why": "This fixture leaves the shore earth unconnected, a true warning"
+				},
+				{
+					"topic": "rcd-missing",
+					"why": "Shore to a charger with no RCD, true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CHGBAT",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A charger on a battery with a load on the same bus",
+		"source": "docs/checks.md: a charger feeding a battery is a current; physics",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"sh": "shore",
+				"chg": "charger",
+				"bat": {
+					"use": "agm",
+					"facts": {
+						"maxChargeCurrent": 40
+					}
+				},
+				"fc": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"fl": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg"
+			},
+			"joints": [
+				[
+					"sh.line",
+					"chg.in-l"
+				],
+				[
+					"sh.neutral",
+					"chg.in-n"
+				],
+				[
+					"bat.positive",
+					"bus.p1"
+				],
+				[
+					"bat.negative",
+					"neg.p1"
+				],
+				[
+					"bus.p2",
+					"fc.a"
+				],
+				[
+					"bus.p3",
+					"fl.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "chgrun",
+					"a": "chg.out-pos",
+					"b": "fc.b",
+					"also": [
+						[
+							"chg.out-neg",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:10",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				},
+				{
+					"id": "main",
+					"a": "fl.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"sh",
+				"chg",
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "battery-charge",
+					"answered": true,
+					"why": "30 A under 40 A"
+				}
+			],
+			"numbers": [
+				{
+					"run": "main",
+					"reading": "current",
+					"min": 9,
+					"max": 11,
+					"why": "The load draws its rating, whoever supplies it"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "protective-earth",
+					"why": "This fixture leaves the shore earth unconnected"
+				},
+				{
+					"topic": "fuse-interrupt",
+					"why": "AGM 2100 A against a 1000 A blade with nothing upstream, true"
+				},
+				{
+					"topic": "rcd-missing",
+					"why": "Shore to a charger with no RCD, true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-UNFUSED",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A branch from the battery with no fuse",
+		"source": "Wiring Unlimited p.33; Lithium Smart manual, re-read: 'it is essential that all electrical connections to the battery are fused'",
+		"access": "read",
 		"system": {
 			"parts": {
 				"bat": "lfp",
-				"f": { "use": "fuse-t", "facts": { "rating": 400 } },
-				"inv": "mp2-12"
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				}
 			},
-			"joints": [["bat.positive", "f.a"]],
 			"runs": [
-				{ "id": "pos1", "a": "f.b", "b": "inv.dc-pos", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "pos2", "a": "f.b", "b": "inv.dc-pos", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "neg1", "a": "bat.negative", "b": "inv.dc-neg", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "neg2", "a": "bat.negative", "b": "inv.dc-neg", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } }
+				{
+					"id": "main",
+					"a": "bat.positive",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
 			],
-			"acOut": { "inv": "inv", "watts": 2000, "rcd": true, "bond": true }
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"flag": [{ "topic": "battery-capacity-min", "min": "warning", "max": "warning", "why": "A recommendation, so a warning and not an error" }],
-			"tolerate": [{ "topic": "battery-discharge", "why": "271 A on a 200 A limit, also true" }]
+			"flag": [
+				{
+					"topic": "fuse-missing",
+					"min": "error",
+					"why": "Battery current is limited only by the cable"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-ACIN", "domain": "electrical", "group": "known-bad",
-		"title": "MP-II AC input behind a 40 A breaker",
-		"source": "MP-II manual 4.4, as read in electrical.md ELEC-INV-05: AC-in fused at 32 A or lower", "access": "read",
+		"id": "A-UNFUSED2",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A busbar with one fused branch and one not",
+		"source": "Wiring Unlimited p.33: each consumer individually fused",
+		"access": "read",
 		"system": {
 			"parts": {
-				"bat": { "use": "lfp", "facts": { "capacity": 400, "maxDischargeCurrent": 400, "maxChargeCurrent": 400 } },
-				"f": { "use": "fuse-t", "facts": { "rating": 400 } },
-				"inv": "mp2-12", "sh": { "use": "shore", "facts": { "ratedCurrent": 32 } },
-				"inb": { "use": "mcb-2p", "facts": { "rating": 40 } }
+				"bat": "agm",
+				"fm": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"fb": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"lamp": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 5
+					}
+				},
+				"fan": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 5
+					}
+				}
 			},
-			"joints": [["bat.positive", "f.a"]],
-			"runs": [
-				{ "id": "pos1", "a": "f.b", "b": "inv.dc-pos", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "pos2", "a": "f.b", "b": "inv.dc-pos", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "neg1", "a": "bat.negative", "b": "inv.dc-neg", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "neg2", "a": "bat.negative", "b": "inv.dc-neg", "cable": "tri:70", "m": 1, "conditions": { "set": "f30", "circuitClass": "main" } },
-				{ "id": "inp", "a": "sh.line", "b": "inb.l-in", "also": [["sh.neutral", "inb.n-in"]], "cable": "h07rn-f:10", "m": 2, "conditions": { "set": "f30", "circuitClass": "ac" } },
-				{ "id": "inq", "a": "inb.l-out", "b": "inv.in-l", "also": [["inb.n-out", "inv.in-n"]], "cable": "h07rn-f:10", "m": 1, "conditions": { "set": "f30", "circuitClass": "ac" } }
+			"joints": [
+				[
+					"bat.positive",
+					"fm.a"
+				],
+				[
+					"bus.p2",
+					"fb.a"
+				]
 			],
-			"on": ["sh"]
+			"runs": [
+				{
+					"id": "feeder",
+					"a": "fm.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"bat.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:35",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "fused",
+					"a": "fb.b",
+					"b": "lamp.positive",
+					"also": [
+						[
+							"lamp.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "bare",
+					"a": "bus.p3",
+					"b": "fan.positive",
+					"also": [
+						[
+							"fan.negative",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:1.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"lamp",
+				"fan"
+			]
 		},
 		"expected": {
-			"flag": [{ "topic": "ac-input-protection", "min": "warning", "why": "40 A above the 32 A the maker gives" }]
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"on": "bare",
+					"why": "The nearest fuse is 100 A, on 1.5 mm2's 16 A: a main fuse doesn't protect a thin branch"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "fuse-coordination",
+					"on": "fused",
+					"why": "The fused branch is fine and must not be blamed"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-missing",
+					"why": "Also a right name for it"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-CONDUIT", "domain": "electrical", "group": "known-bad",
-		"title": "MP-II battery cable in a closed conduit",
-		"source": "MP-II manual 4.3, re-read: 'Do not locate battery cables in a closed conduit'", "access": "read",
+		"id": "A-NEGFUSE",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Fuse in the negative only",
+		"source": "Wiring Unlimited p.33: fused in the positive; EN 1648 2004 and p.37: a negative fuse isn't preferred",
+		"access": "read",
 		"system": {
 			"parts": {
-				"b1": { "use": "lfp", "facts": { "capacity": 200, "maxDischargeCurrent": 400 } }, "b2": { "use": "lfp", "facts": { "capacity": 200, "maxDischargeCurrent": 400 } },
-				"f": { "use": "fuse-t", "facts": { "rating": 200 } },
-				"inv": "mp2-24"
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				}
 			},
-			"joints": [["b1.negative", "b2.positive"], ["b1.positive", "f.a"]],
-			"runs": [{ "id": "dc", "a": "f.b", "b": "inv.dc-pos", "also": [["inv.dc-neg", "b2.negative"]], "cable": "tri:120", "m": 2, "conditions": { "set": "e40", "circuitClass": "main" } }],
-			"acOut": { "inv": "inv", "watts": 2400, "rcd": true, "bond": true }
+			"joints": [
+				[
+					"bat.negative",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "bat.positive",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"f.b"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
-			"flag": [{ "topic": "closed-conduit", "min": "warning", "on": "dc", "why": "An instruction from the maker" }]
+			"flag": [
+				{
+					"topic": "fuse-missing",
+					"min": "warning",
+					"why": "The positive is unprotected against a fault to chassis"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-PICK-BAD", "domain": "electrical", "group": "known-bad",
-		"title": "A hand-picked cable too small: the finding stands, and the suggestion sits beside it",
-		"source": "docs/checks.md: isHandPicked says a value exists, the suggestion stands beside it and never replaces it", "access": "read",
+		"id": "A-BIGFUSE",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Big fuse on thin cable, tiny load",
+		"source": "sizing-method T3 and T4: a large fuse on a thin branch",
+		"access": "read",
 		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-blade", "facts": { "rating": 25 } }, "load": { "use": "load", "facts": { "ratedCurrent": 20 } }, "cable": "h07v2-k:1.5", "m": 2, "conditions": { "set": "s30", "circuitClass": "general" } }
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 5
+					}
+				},
+				"cable": "tri:2.5",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
 		},
 		"expected": {
-			"flag": [{ "topic": "cable-current", "min": "error", "on": "main", "why": "20 A on 16 A" }],
-			"sizing": [{ "run": "main", "handPicked": true, "why": "A cable is chosen, so the suggestion must say so" }],
-			"tolerate": [{ "topic": "fuse-coordination", "why": "25 A on 16 A" }]
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"on": "main",
+					"why": "100 A on 21 A. The small load mustn't hide this"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-PICK-OK", "domain": "electrical", "group": "adversarial",
-		"title": "A hand-picked cable smaller than suggested but above the hard limits",
-		"source": "docs/checks.md: suggested meets every test at its target, minimumSize at the hard limit; sizing-method E15", "access": "read",
+		"id": "A-BOLTED",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Fuse bolted to the battery post and a branch fuse bolted to the busbar, no cable between",
+		"source": "Wiring Unlimited p.33; project format: two ports joined with no cable",
+		"access": "read",
 		"system": {
-			"circuit": { "bat": "lfp", "f": { "use": "fuse-mega", "facts": { "rating": 60 } }, "load": { "use": "load", "facts": { "ratedCurrent": 39 } }, "cable": "h07v2-k:16", "m": 6, "conditions": { "set": "s30", "circuitClass": "dcdc-input" } }
+			"parts": {
+				"bat": "agm",
+				"fm": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"fb": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"fm.a"
+				],
+				[
+					"fm.b",
+					"bus.p1"
+				],
+				[
+					"bat.negative",
+					"neg.p1"
+				],
+				[
+					"bus.p2",
+					"fb.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "fb.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
 		},
 		"expected": {
 			"noFlag": [
-				{ "topic": "voltage-drop", "why": "39 A x 12 m on 16 mm2: 0.68 V, under the 0.8 V hard limit, so a person may keep it" },
-				{ "topic": "fuse-coordination", "answered": true, "why": "60 A on 85 A" }
-			],
-			"sizing": [{ "run": "main", "handPicked": true, "why": "A cable is chosen, and is kept" }]
+				{
+					"topic": "fuse-missing",
+					"answered": true,
+					"why": "Joints are real connections. A check that only follows runs false-alarms"
+				},
+				{
+					"topic": "fuse-coordination",
+					"on": "main",
+					"answered": true,
+					"why": "The branch fuse is the one protecting this cable"
+				}
+			]
 		}
 	},
 	{
-		"id": "A-2CORE", "domain": "electrical", "group": "adversarial",
-		"title": "The same circuit as two single-core runs, compared with the two-core E-G01",
-		"source": "Project format: a two-core cable is one run with two conductors; Wiring Unlimited pp.9-10: loop", "access": "read",
+		"id": "A-LONGLOW",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A low-current long run: 1 A over 20 m on 2.5 mm2",
+		"source": "sizing-method 4.2: general hard 0.8 V, target 0.3 V; state.md: 0.8 V general target",
+		"access": "read",
 		"system": {
-			"parts": {
-				"bat": "agm", "f": { "use": "fuse-anl", "facts": { "rating": 60 } }, "load": { "use": "load", "facts": { "ratedCurrent": 48 } }
-			},
-			"joints": [["bat.positive", "f.a"]],
-			"runs": [
-				{ "id": "pos", "a": "f.b", "b": "load.positive", "cable": "h07v2-k:16", "m": 2.5, "conditions": { "set": "s30", "circuitClass": "general" } },
-				{ "id": "neg", "a": "load.negative", "b": "bat.negative", "cable": "h07v2-k:16", "m": 2.5, "conditions": { "set": "s30", "circuitClass": "general" } }
-			],
-			"on": ["load"]
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 10
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 1
+					}
+				},
+				"cable": "tri:2.5",
+				"m": 20,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
 		},
 		"expected": {
-			"noFlag": [{ "topic": "voltage-drop", "answered": true, "why": "Same physics as E-G01, so the same answer" }],
-			"numbers": [{ "port": "load.positive", "reading": "voltage", "min": 11.5, "max": 12.6, "why": "The load sees the battery less the loop drop" }]
+			"noFlag": [
+				{
+					"topic": "voltage-drop",
+					"answered": true,
+					"why": "1 A x 40 m x 8 mohm/m is about 0.32 V, under 0.8 V. A length-only check false-alarms"
+				}
+			],
+			"numbers": [
+				{
+					"run": "main",
+					"reading": "voltageDrop",
+					"min": 0.25,
+					"max": 0.42,
+					"why": "0.32 V on R20, a little over with contacts"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-2POLE",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Shore inlet through a two-pole breaker to a socket",
+		"source": "docs/checks.md: ports of a pass-through part that share a pole conduct",
+		"access": "read",
+		"system": {
+			"parts": {
+				"sh": "shore",
+				"mcb": "mcb-2p",
+				"rcd": "rcd-2p",
+				"sock": {
+					"use": "load-ac",
+					"facts": {
+						"ratedPower": 1500
+					}
+				}
+			},
+			"joints": [
+				[
+					"rcd.l-out",
+					"mcb.l-in"
+				],
+				[
+					"rcd.n-out",
+					"mcb.n-in"
+				]
+			],
+			"runs": [
+				{
+					"id": "cord",
+					"a": "sh.line",
+					"b": "rcd.l-in",
+					"also": [
+						[
+							"sh.neutral",
+							"rcd.n-in"
+						]
+					],
+					"cable": "h07rn-f:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "ac"
+					}
+				},
+				{
+					"id": "ac",
+					"a": "mcb.l-out",
+					"b": "sock.line",
+					"also": [
+						[
+							"mcb.n-out",
+							"sock.neutral"
+						],
+						[
+							"sh.earth",
+							"sock.earth"
+						]
+					],
+					"cable": "h07rn-f:2.5",
+					"m": 3,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "ac"
+					}
+				}
+			],
+			"on": [
+				"sh",
+				"sock"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "short",
+					"answered": true,
+					"why": "The breaker's L and N poles are separate, so a part-is-one-node check false-alarms"
+				},
+				{
+					"topic": "polarity",
+					"answered": true,
+					"why": "Line to line and neutral to neutral"
+				}
+			],
+			"numbers": [
+				{
+					"run": "ac",
+					"reading": "current",
+					"min": 6,
+					"max": 7.5,
+					"why": "1500 W at 230 V is 6.5 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-INVBIG",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "MP-II 24/3000 with more copper and a smaller fuse than the table",
+		"source": "Citation check correction 2: fuse above or cable below the table, not any difference; sizing-method E01: 70 mm2 and 200 A",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"inv": "mp2-24"
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "inverter-table",
+					"why": "More copper and a smaller fuse aren't what the table warns about"
+				},
+				{
+					"topic": "fuse-coordination",
+					"answered": true,
+					"why": "200 A on 205 A, and 270 A under 298 A",
+					"source": "sizing-method E01",
+					"access": "derived"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-device-range",
+					"why": "A lower fuse is safe for the cable but may blow on surge: sizing-method 5.5 calls this a warning"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CHASSIS",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Negative returned through the chassis",
+		"source": "sizing-method 1.2: chassis return gives not verified for drop; EN 1648 2004 allows it",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"ch": "chassis",
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"cable": "tri:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "r1",
+					"a": "load.negative",
+					"b": "ch.earth",
+					"cable": "tri:6",
+					"m": 0.3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "r2",
+					"a": "bat.negative",
+					"b": "ch.earth",
+					"cable": "tri:16",
+					"m": 0.3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "voltage-drop",
+					"why": "Chassis resistance can't be known"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "short",
+					"why": "Chassis isn't a short"
+				},
+				{
+					"topic": "polarity",
+					"why": "Negative to chassis is normal"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "ANL has no published k2, so 1.9 is assumed, and 35 A on 45 A misses it narrowly"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CONV",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "12 V load on a converter's output from a 24 V bank",
+		"source": "sizing-method E08 and E09",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "agm",
+				"b2": "agm",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"fo": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 7.5
+					}
+				},
+				"dcdc": "orion-24-12",
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 12,
+						"maxVoltage": 15,
+						"ratedCurrent": 5
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				],
+				[
+					"dcdc.out-pos",
+					"fo.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "input",
+					"a": "f.b",
+					"b": "dcdc.in-pos",
+					"also": [
+						[
+							"dcdc.in-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "dcdc-input"
+					}
+				},
+				{
+					"id": "output",
+					"a": "fo.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"dcdc.out-neg"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"dcdc",
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "device-voltage",
+					"answered": true,
+					"why": "The converter separates the voltages"
+				}
+			],
+			"numbers": [
+				{
+					"port": "load.positive",
+					"reading": "voltage",
+					"min": 11.5,
+					"max": 12.3,
+					"why": "12.2 V output less a small drop"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-interrupt",
+					"why": "AGM 2100 A against a 1000 A blade, true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-WRONGV",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A 12 V load with a 15 V maximum, straight on a 24 V bank",
+		"source": "Part's own stated maximum; physics",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"b1": "agm",
+				"b2": "agm",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 12,
+						"maxVoltage": 15,
+						"ratedCurrent": 5
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "device-voltage",
+					"min": "warning",
+					"on": "load",
+					"why": "About 25 V at a part that states 15 V"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-MID1",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A 12 V load tapped from the midpoint of a Victron LFP string",
+		"source": "Lithium Smart manual 4.5.5, re-read: 'Do not interconnect midpoints nor connect anything else at the DC system midpoints'; Wiring Unlimited p.20",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"forbidsMidpointTap": true,
+						"maxSeries": 4
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"forbidsMidpointTap": true,
+						"maxSeries": 4
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"fm": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"lo": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 10
+					}
+				},
+				"mid": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 12,
+						"ratedCurrent": 5
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				],
+				[
+					"b2.positive",
+					"fm.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "lo.positive",
+					"also": [
+						[
+							"lo.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "tap",
+					"a": "fm.b",
+					"b": "mid.positive",
+					"also": [
+						[
+							"mid.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"lo",
+				"mid"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "midpoint-tap",
+					"min": "error",
+					"why": "The maker's instruction, and the batteries unbalance"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-MID2",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A 12 V load tapped from the midpoint of an AGM string",
+		"source": "Wiring Unlimited p.20: no loads at series midpoints",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "agm",
+				"b2": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"fm": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"lo": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 10
+					}
+				},
+				"mid": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 12,
+						"ratedCurrent": 5
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				],
+				[
+					"b2.positive",
+					"fm.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "lo.positive",
+					"also": [
+						[
+							"lo.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "tap",
+					"a": "fm.b",
+					"b": "mid.positive",
+					"also": [
+						[
+							"mid.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"lo",
+				"mid"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "midpoint-tap",
+					"min": "warning",
+					"why": "Applies to any series bank, not only one that carries the flag"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-OFF",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "An undersized cable with the load switched off",
+		"source": "sizing-method T1: sized on the design current, whatever is on right now",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 30
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-current",
+					"min": "error",
+					"on": "main",
+					"why": "30 A design on 21 A. A check tied to the scenario misses it while the load is off"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "40 A on 21 A, also true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-OPEN",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Main switch opened on a healthy system",
+		"source": "docs/checks.md Scenario; project format: scenario.open",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"sw": "switch",
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"f.b",
+					"sw.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "sw.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			],
+			"open": [
+				"sw"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "short",
+					"why": "An open switch is no fault"
+				},
+				{
+					"topic": "fuse-missing",
+					"why": "The fuse is still there"
+				},
+				{
+					"topic": "voltage-drop",
+					"why": "No current, no drop"
+				}
+			],
+			"numbers": [
+				{
+					"run": "main",
+					"reading": "current",
+					"min": -0.01,
+					"max": 0.01,
+					"why": "Open means no current"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "Same"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-TWONETS",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Two separate systems on one canvas, only one of them bad",
+		"source": "sizing-method T3",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "lfp",
+				"f1": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"l1": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 10
+					}
+				},
+				"b2": "lfp",
+				"f2": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"l2": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 5
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b2.positive",
+					"f2.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "good",
+					"a": "f1.b",
+					"b": "l1.positive",
+					"also": [
+						[
+							"l1.negative",
+							"b1.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "bad",
+					"a": "f2.b",
+					"b": "l2.positive",
+					"also": [
+						[
+							"l2.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:1.5",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"l1",
+				"l2"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"on": "bad",
+					"why": "30 A on 16 A"
+				}
+			],
+			"noFlag": [
+				{
+					"topic": "fuse-coordination",
+					"on": "good",
+					"answered": true,
+					"why": "15 A on 21 A with a 1.35 k2: 20.3 under 30.5"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-DIS-P",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "150 A from two parallel 100 A batteries",
+		"source": "Lithium Smart Technical data, re-read; physics",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"maxDischargeCurrent": 100
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"maxDischargeCurrent": 100
+					}
+				},
+				"f1": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"f2": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"fb": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b2.positive",
+					"f2.a"
+				],
+				[
+					"bus.p3",
+					"fb.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "s1",
+					"a": "f1.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"b1.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:50",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s2",
+					"a": "f2.b",
+					"b": "bus.p2",
+					"also": [
+						[
+							"b2.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:50",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "main",
+					"a": "fb.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"neg.p3"
+						]
+					],
+					"cable": "tri:95",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "battery-discharge",
+					"answered": true,
+					"why": "75 A each, under 100 A. A per-battery check that ignores the parallel bank false-alarms"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-DIS-S",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "150 A from one battery with a 100 A limit",
+		"source": "Lithium Smart manual 4.5.1, re-read: 'The system current and therefore the fuse rating should not exceed this current rating'",
+		"access": "read",
+		"notes": "electrical.md suggests error. The maker's word is should not, so warning is the floor.",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"maxDischargeCurrent": 100
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"cable": "tri:95",
+				"m": 1,
+				"conditions": {
+					"set": "f30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "battery-discharge",
+					"min": "warning",
+					"why": "150 A from a battery whose maximum is 100 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-DIS-2S",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Same load on a real 2S string: series doesn't double the limit",
+		"source": "Lithium Smart Technical data; physics",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"maxDischargeCurrent": 100
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"maxDischargeCurrent": 100
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 150
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:95",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "battery-discharge",
+					"min": "warning",
+					"why": "150 A through both, a limit of 100 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CHG-OVER",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Two controllers, 60 A, into a battery with a 50 A limit",
+		"source": "Lithium Smart Technical data, re-read: 'Maximum charge current' per model; electrical.md ELEC-CHG-01 warning",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"m2": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f1": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"f2": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"maxChargeCurrent": 50
+					}
+				}
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				],
+				[
+					"f2.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "pv2",
+					"a": "p2.positive",
+					"b": "m2.pv-pos",
+					"also": [
+						[
+							"p2.negative",
+							"m2.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				},
+				{
+					"id": "c2",
+					"a": "m2.bat-pos",
+					"b": "f2.a",
+					"also": [
+						[
+							"m2.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"m1",
+				"m2"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "battery-charge",
+					"min": "warning",
+					"why": "60 A rated output on a 50 A limit: the sum counts"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CHG-OK",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "One controller, 30 A, into the same battery",
+		"source": "Lithium Smart Technical data",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f1": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"maxChargeCurrent": 50
+					}
+				}
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "battery-charge",
+					"answered": true,
+					"why": "30 A under 50 A"
+				},
+				{
+					"topic": "fuse-device-range",
+					"answered": true,
+					"why": "40 A inside 35-40 A"
+				},
+				{
+					"topic": "terminal-limit",
+					"answered": true,
+					"why": "16 mm2 is what the terminal takes"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-RANGE-LO",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MPPT 100/30 on a 30 A fuse, below its range",
+		"source": "SmartSolar 100/30 manual 4.2, re-read: 'must be protected by a fuse as per the below table', minimum 35 A, maximum 40 A",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f1": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-device-range",
+					"min": "error",
+					"why": "The maker says must, and 30 A is below 35 A"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-margin",
+					"why": "30 A output on a 30 A fuse, also true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-RANGE-HI",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MPPT 100/30 on a 60 A fuse, above its range",
+		"source": "SmartSolar 100/30 manual 4.2, re-read",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f1": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-device-range",
+					"min": "error",
+					"why": "60 A above 40 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-TERM",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "25 mm2 on an MPPT 100/30's 16 mm2 terminal",
+		"source": "SmartSolar 100/30 datasheet, re-read: 'Power terminals 16 mm2 / AWG6', a specification with no must. sizing-method SIZE-T6 says error",
+		"access": "read",
+		"notes": "Warning is the floor because the maker only states the terminal size. The cable physically doesn't fit, so an error isn't overstated either.",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f1": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:25",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "terminal-limit",
+					"min": "warning",
+					"why": "25 mm2 doesn't go into a 16 mm2 terminal"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-HOT",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "6 mm2 at 60 C ambient with 25 A",
+		"source": "sizing-method T1: fT = sqrt((70-60)/40) = 0.5",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				},
+				"cable": "h07v-k:6",
+				"m": 1,
+				"conditions": {
+					"ambient": 60,
+					"installation": "on-surface",
+					"circuitsInRoute": 1,
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-current",
+					"min": "error",
+					"why": "45 A x 0.5 = 22.5 A under 25 A"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "40 A on 22.5 A, also true"
+				},
+				{
+					"topic": "cable-installation",
+					"why": "H07V-K on a surface"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-WARM",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "The same cable and load at 30 C",
+		"source": "sizing-method T1",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				},
+				"cable": "tri:6",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "cable-current",
+					"answered": true,
+					"why": "45 A at 30 C"
+				},
+				{
+					"topic": "fuse-coordination",
+					"answered": true,
+					"why": "1.35 x 40 = 54 A under 65 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-COLD",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "1.5 mm2 at 0 C with 17 A: a cold van gives no extra current",
+		"source": "sizing-method T1: fT capped at 1",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 17
+					}
+				},
+				"cable": "tri:1.5",
+				"m": 1,
+				"conditions": {
+					"ambient": 0,
+					"installation": "on-surface",
+					"circuitsInRoute": 1,
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-current",
+					"min": "error",
+					"why": "16 A, capped, under 17 A"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "25 A on 16 A, also true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-PARLEN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Two parallel cables of different length",
+		"source": "Schneider on parallel conductors, as read in sizing-method 6.5: same area, length and material required",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 300,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"cable": "tri:50",
+				"m": 2,
+				"conditions": {
+					"set": "f30",
+					"circuitClass": "general"
+				}
+			},
+			"runs": [
+				{
+					"id": "extra",
+					"a": "f.b",
+					"b": "load.positive",
+					"cable": "tri:50",
+					"m": 4,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "general"
+					}
+				}
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "parallel-conductors",
+					"min": "warning",
+					"why": "They won't share current equally"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-FRIDGE-BAD",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A Secop fridge at 5 m on 4 mm2, below its maker's table",
+		"source": "Secop BD35F sheet as read in sizing-method DEV-SEC-01: 6 mm2 to 6 m",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": "secop-12",
+				"cable": "tri:4",
+				"m": 5,
+				"conditions": {
+					"set": "e40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "device-cable-minimum",
+					"min": "warning",
+					"on": "main",
+					"why": "A low-current load that still has a maker's minimum: 7 A would pass any current check"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-FRIDGE-OK",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "The same fridge on 6 mm2",
+		"source": "sizing-method E13",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": "secop-12",
+				"cable": "tri:6",
+				"m": 5,
+				"conditions": {
+					"set": "e40",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "device-cable-minimum",
+					"on": "main",
+					"answered": true,
+					"why": "The 6 m row is 6 mm2"
+				},
+				{
+					"topic": "device-low-voltage",
+					"why": "12.8 V less 0.25 V is above the 11.7 V cut-in"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-LOWV",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A device whose cut-out falls inside the drop at low battery",
+		"source": "sizing-method 4.3 DRV-FRG-01 and SIZE-D1",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "agm",
+					"facts": {
+						"lowVoltage": 11
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 7,
+						"cutOutVoltage": 10.4,
+						"cutInVoltage": 11.7
+					}
+				},
+				"cable": "tri:1.5",
+				"m": 8,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "device-low-voltage",
+					"min": "warning",
+					"why": "7 A x 16 m x 13.3 mohm/m is about 1.5 V: 11 V falls to 9.5 V, under 10.4 V"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "voltage-drop",
+					"why": "The same long thin run"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-ISC-PATH",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "AGM with an ANL first and a MEGA on the branch",
+		"source": "Wiring Unlimited p.36: at least one fuse; sizing-method 6.6",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"fa": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"fb": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"fa.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feeder",
+					"a": "fa.b",
+					"b": "fb.a",
+					"cable": "tri:150",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "main",
+					"a": "fb.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "fuse-interrupt",
+					"answered": true,
+					"why": "The MEGA's 2000 A is below 2100 A, but the ANL's 6000 A on the same path carries the duty. A per-fuse check false-alarms"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-ISC-RI",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "LFP with a measured 4 mohm against a MEGA",
+		"source": "sizing-method 5.3: measured Ri is user data, and Isc = V / Ri",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"internalResistance": 4
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-interrupt",
+					"min": "error",
+					"why": "12.8 V / 4 mohm = 3200 A above 2000 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-ISC-3P",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Three parallel AGM batteries against 6000 A",
+		"source": "sizing-method ISC-CALC: parallel strings add",
+		"access": "derived",
+		"system": {
+			"parts": {
+				"b1": "agm",
+				"b2": "agm",
+				"b3": "agm",
+				"fm": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 100
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 50
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.positive",
+					"b2.positive"
+				],
+				[
+					"b2.positive",
+					"b3.positive"
+				],
+				[
+					"b1.negative",
+					"b2.negative"
+				],
+				[
+					"b2.negative",
+					"b3.negative"
+				],
+				[
+					"b1.positive",
+					"fm.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "fm.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b1.negative"
+						]
+					],
+					"cable": "tri:35",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-interrupt",
+					"min": "warning",
+					"why": "6300 A above 6000 A"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "parallel-fuse",
+					"why": "No fuse per battery, also true"
+				},
+				{
+					"topic": "fuse-missing",
+					"why": "Same cause"
+				}
+			]
+		},
+		"notes": "After the first run: Lowered to warning. Wiring Unlimited 4.6.1 says must only for 'every lithium battery installation'. electrical.md B10 and SIZE-F2 said error without that scope."
+	},
+	{
+		"id": "A-FLRY48",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "FLRY at 48 V",
+		"source": "Helukabel FLRY sheet: up to 24 V; others 60 V; sizing-method T7 and SIZE-C3 warning",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "lfp",
+				"b2": "lfp",
+				"b3": "lfp",
+				"b4": "lfp",
+				"f": {
+					"use": "fuse-mrbf",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 48,
+						"ratedCurrent": 30
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b2.negative",
+					"b3.positive"
+				],
+				[
+					"b3.negative",
+					"b4.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b4.negative"
+						]
+					],
+					"cable": "flry:16",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-voltage",
+					"min": "warning",
+					"max": "warning",
+					"why": "Sheets conflict, so warning and not error"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-FLRY24",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "FLRY at 24 V",
+		"source": "Helukabel FLRY sheet: up to 24 V",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": "lfp",
+				"b2": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"nominalVoltage": 24,
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"b2.negative"
+						]
+					],
+					"cable": "flry:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "cable-voltage",
+					"answered": true,
+					"why": "24 V is the sheet's stated limit"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-BMS-NEED",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Victron Smart LFP with no BMS",
+		"source": "Lithium Smart manual, re-read: its balancing, temperature and voltage control 'must be connected to an external' BMS",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp-smart",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "bms-missing",
+					"min": "error",
+					"why": "The maker says must"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "lfp-cold",
+					"why": "With no BMS nothing blocks cold charging either"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-BMS-INT",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "LFP with its own internal BMS and no external one",
+		"source": "Citation check: scope ELEC-LFP-03 to Victron Smart, do not assume it for batteries with an internal BMS",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 40
+					}
+				},
+				"cable": "tri:16",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "bms-missing",
+					"why": "Nothing says this battery needs one"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-ALT-DIRECT",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "LFP straight on an alternator",
+		"source": "VW Crafter p.108; Lithium Smart manual, re-read: 'Special care must be taken to avoid overloading the alternator'; Smart BMS manual",
+		"access": "read",
+		"system": {
+			"parts": {
+				"alt": {
+					"use": "alternator",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"alt.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feed",
+					"a": "f.b",
+					"b": "bat.positive",
+					"also": [
+						[
+							"alt.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"alt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "alternator-limit",
+					"min": "warning",
+					"why": "LFP takes all the alternator gives, with nothing limiting it"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-PV-PAR",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Two 46 V panels in parallel on a 75 V, 15 A controller",
+		"source": "SmartSolar 75/15 datasheet; physics",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 5,
+						"maxPowerCurrent": 4.5
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 46,
+						"maxPowerVoltage": 38,
+						"shortCircuitCurrent": 5,
+						"maxPowerCurrent": 4.5
+					}
+				},
+				"mppt": {
+					"use": "mppt-75-15",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.positive",
+					"p2.positive"
+				],
+				[
+					"p1.negative",
+					"p2.negative"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"mppt"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "pv-voltage",
+					"answered": true,
+					"why": "Parallel keeps 46 V, 52.2 V cold. Summing panels false-alarms"
+				},
+				{
+					"topic": "pv-current",
+					"answered": true,
+					"why": "10 A under 15 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-PV-LOWV",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "One 18 V panel on a 24 V battery",
+		"source": "SmartSolar 100/30 datasheet note 1b, re-read: 'The PV voltage must exceed Vbat + 5 V for the controller to start'",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 22,
+						"maxPowerVoltage": 18
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 24
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"b1": "lfp",
+				"b2": "lfp"
+			},
+			"joints": [
+				[
+					"f.b",
+					"b1.positive"
+				],
+				[
+					"b1.negative",
+					"b2.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"mppt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "pv-start-voltage",
+					"min": "warning",
+					"why": "18 V can't reach 28.8 V + 5 V, so it never charges"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-PV-CLIP",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "More panel power than the controller's nominal",
+		"source": "SmartSolar 100/30 datasheet note 1a, re-read: 'If more PV power is connected, the controller will limit input power'",
+		"access": "read",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33,
+						"ratedPower": 300,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"p2": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33,
+						"ratedPower": 300,
+						"shortCircuitCurrent": 10,
+						"maxPowerCurrent": 9
+					}
+				},
+				"mppt": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12,
+						"maxPvPower": 440
+					}
+				},
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"p1.negative",
+					"p2.positive"
+				],
+				[
+					"f.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv",
+					"a": "p1.positive",
+					"b": "mppt.pv-pos",
+					"also": [
+						[
+							"p2.negative",
+							"mppt.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "chg",
+					"a": "mppt.bat-pos",
+					"b": "f.a",
+					"also": [
+						[
+							"mppt.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"p2",
+				"mppt"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "pv-power",
+					"why": "It only clips. Info at most, so a warning or an error here is a false alarm"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "pv-above-60v",
+					"why": "66 V and up is above 60 V"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CAPMIN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II 12/3000 on 100 Ah",
+		"source": "MP-II manual 4.3, re-read: 400-1200 Ah, sizing recommendations",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12"
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos1",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pos2",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg1",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg2",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2000,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "battery-capacity-min",
+					"min": "warning",
+					"max": "warning",
+					"why": "A recommendation, so a warning and not an error"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "battery-discharge",
+					"why": "271 A on a 200 A limit, also true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-ACIN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II AC input behind a 40 A breaker",
+		"source": "MP-II manual 4.4, as read in electrical.md ELEC-INV-05: AC-in fused at 32 A or lower",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12",
+				"sh": {
+					"use": "shore",
+					"facts": {
+						"ratedCurrent": 32
+					}
+				},
+				"inb": {
+					"use": "mcb-2p",
+					"facts": {
+						"rating": 40
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos1",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pos2",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg1",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg2",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "inp",
+					"a": "sh.line",
+					"b": "inb.l-in",
+					"also": [
+						[
+							"sh.neutral",
+							"inb.n-in"
+						]
+					],
+					"cable": "h07rn-f:10",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "ac"
+					}
+				},
+				{
+					"id": "inq",
+					"a": "inb.l-out",
+					"b": "inv.in-l",
+					"also": [
+						[
+							"inb.n-out",
+							"inv.in-n"
+						]
+					],
+					"cable": "h07rn-f:10",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "ac"
+					}
+				}
+			],
+			"on": [
+				"sh"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "ac-input-protection",
+					"min": "warning",
+					"why": "40 A above the 32 A the maker gives"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "bond-missing",
+					"why": "This fixture leaves the case unbonded"
+				},
+				{
+					"topic": "rcd-missing",
+					"why": "This fixture has no AC output side"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CONDUIT",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II battery cable in a closed conduit",
+		"source": "MP-II manual 4.3, re-read: 'Do not locate battery cables in a closed conduit'",
+		"access": "read",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"inv": "mp2-24"
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:120",
+					"m": 2,
+					"conditions": {
+						"set": "e40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "closed-conduit",
+					"min": "warning",
+					"on": "dc",
+					"why": "An instruction from the maker"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-PICK-BAD",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A hand-picked cable too small: the finding stands, and the suggestion sits beside it",
+		"source": "docs/checks.md: isHandPicked says a value exists, the suggestion stands beside it and never replaces it",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 20
+					}
+				},
+				"cable": "tri:1.5",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-current",
+					"min": "error",
+					"on": "main",
+					"why": "20 A on 16 A"
+				}
+			],
+			"sizing": [
+				{
+					"run": "main",
+					"handPicked": true,
+					"why": "A cable is chosen, so the suggestion must say so"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "25 A on 16 A"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-PICK-OK",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A hand-picked cable smaller than suggested but above the hard limits",
+		"source": "docs/checks.md: suggested meets every test at its target, minimumSize at the hard limit; sizing-method E15",
+		"access": "read",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 39
+					}
+				},
+				"cable": "tri:16",
+				"m": 6,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "dcdc-input"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "voltage-drop",
+					"why": "39 A x 12 m on 16 mm2: 0.68 V, under the 0.8 V hard limit, so a person may keep it"
+				},
+				{
+					"topic": "fuse-coordination",
+					"answered": true,
+					"why": "60 A on 85 A"
+				}
+			],
+			"sizing": [
+				{
+					"run": "main",
+					"handPicked": true,
+					"why": "A cable is chosen, and is kept"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-2CORE",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "The same circuit as two single-core runs, compared with the two-core E-G01",
+		"source": "Project format: a two-core cable is one run with two conductors; Wiring Unlimited pp.9-10: loop",
+		"access": "read",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 48
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos",
+					"a": "f.b",
+					"b": "load.positive",
+					"cable": "tri:16",
+					"m": 2.5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "neg",
+					"a": "load.negative",
+					"b": "bat.negative",
+					"cable": "tri:16",
+					"m": 2.5,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "voltage-drop",
+					"answered": true,
+					"why": "Same physics as E-G01, so the same answer"
+				}
+			],
+			"numbers": [
+				{
+					"port": "load.positive",
+					"reading": "voltage",
+					"min": 11.5,
+					"max": 12.6,
+					"why": "The load sees the battery less the loop drop"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-MAIN-NONE",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "No main switch anywhere",
+		"source": "DIN VDE 0100-721:2019 publisher summary: each independent installation needs its own main isolating switch on all live conductors",
+		"access": "read-part",
+		"notes": "Added after the first run, because this rule became a background rule.",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				},
+				"cable": "tri:16",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "main-switch",
+					"min": "warning",
+					"why": "The summary says needs. Warning is the floor, since it's a publisher's summary and not the standard's text"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "Not what this case is about"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-MAIN-SW",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A main switch between the fuse and the load",
+		"source": "DIN VDE 0100-721:2019 publisher summary: each independent installation needs its own main isolating switch on all live conductors",
+		"access": "read-part",
+		"notes": "Added after the first run.",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"sw": "switch",
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"f.b",
+					"sw.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "sw.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "main-switch",
+					"answered": true,
+					"why": "The switch isolates the battery"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-MAIN-BRK",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A thermal breaker that serves as the main switch",
+		"source": "sizing-method 5.6: a thermal breaker or DC MCB can serve as a switch",
+		"access": "read",
+		"notes": "Added after the first run.",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"f": {
+					"use": "breaker-dc",
+					"facts": {
+						"rating": 60,
+						"family": "thermal-187",
+						"maxVoltage": 48,
+						"interruptRating": 5000,
+						"servesAsSwitch": true
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "main-switch",
+					"answered": true,
+					"why": "The docs give the breaker a servesAsSwitch flag for this"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-C2-SURF",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "H07V2-K clipped to a surface",
+		"source": "Lapp H07V-K sheet: fixed, protected laying; sizing-method 1.1 and SIZE-C2",
+		"access": "read",
+		"notes": "Added after the first run, to keep this rule judged once the other fixtures moved off this cable.",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				},
+				"cable": "h07v2-k:16",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-installation",
+					"min": "warning",
+					"on": "main",
+					"why": "Single insulation outside conduit"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-C2-ENC",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "H07V2-K in conduit",
+		"source": "Lapp H07V-K sheet; sizing-method SIZE-C2",
+		"access": "read",
+		"notes": "Added after the first run.",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 60
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				},
+				"cable": "h07v2-k:35",
+				"m": 2,
+				"conditions": {
+					"ambient": 30,
+					"installation": "enclosed",
+					"circuitsInRoute": 1,
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "cable-installation",
+					"on": "main",
+					"answered": true,
+					"why": "Where it belongs"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-BOND-TABLE",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "An inverter whose maker's table is on the whole part: the earth bond isn't a battery cable",
+		"source": "MP-II manual 4.3, re-read: 'Cross-section per positive and negative terminal connection'",
+		"access": "read",
+		"notes": "Added after the first run showed this. A pack can state the table on the behaviour, as the docs allow.",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"inv": {
+					"use": "mp2-24",
+					"facts": {
+						"cableTable": [
+							{
+								"maxLength": 5,
+								"area": 50,
+								"parallel": 1
+							},
+							{
+								"maxLength": 10,
+								"area": 95,
+								"parallel": 1
+							}
+						]
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "device-cable-minimum",
+					"on": "bond",
+					"why": "The table is per positive and negative terminal"
+				},
+				{
+					"topic": "device-cable-minimum",
+					"on": "ac",
+					"why": "Nor is the AC output a battery cable"
+				}
+			],
+			"unexpected": "errors"
 		}
 	}
 ]
