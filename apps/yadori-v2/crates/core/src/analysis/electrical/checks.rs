@@ -216,7 +216,7 @@ fn number(value: f64) -> String {
     return text.trim_end_matches('0').trim_end_matches('.').to_string();
 }
 
-fn one_decimal(value: f64) -> String {
+pub(super) fn one_decimal(value: f64) -> String {
     let text = format!("{value:.1}");
     return text.trim_end_matches('0').trim_end_matches('.').to_string();
 }
@@ -2514,12 +2514,23 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 let mut summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", names.join(", ")), ("rating", number(rating)), ("capacity", one_decimal(capacity.iz)), ("needed", one_decimal(needed)), ("area", number(area))]);
                 if makers_pair {
                     summary = format!("{summary} The device's maker gives this fuse with this cable, so the two differ.");
+                } else if let Some(which) = which_to_change(state, data, circuit, &protecting, capacity.iz) {
+                    summary = format!("{summary} {which}");
                 }
                 let fix = circuit.sizing.suggested.and_then(|size| fix_by_larger_cable(cx, circuit, &state.model, size.0, circuit.sizing.parallel));
                 output.push(Finding::of_rule(rule, circuit.run_id.as_str(), severity, summary, working).on_run(&circuit.run_id).on_placements(placements.iter().copied()).with_fix(fix));
             }
         }
     }
+}
+
+/// Whether it's the fuse or the cable that's out of step, when what's on the cable is known: a fuse that leaves its margin over what
+/// flows and still suits this cable is the one to change.
+fn which_to_change(state: &State, data: &SizingData, circuit: &Circuit, protecting: &[usize], capacity: f64) -> Option<String> {
+    let ib = circuit.ib?;
+    let margin = protecting.iter().filter_map(|&device| state.model.devices[device].text("family").and_then(|id| data.family(id))).map(|family| family.margin).fold(None, |highest: Option<f64>, margin| Some(highest.map_or(margin, |value| value.max(margin))))?;
+    let needed = margin * ib;
+    return Some(if needed <= capacity + 1e-9 { format!("It's the fuse to change: what's on this cable draws {} A, so one from {} A would do.", one_decimal(ib), one_decimal(needed)) } else { format!("It's the cable to change: what's on it draws {} A, more than this cable takes with a fuse.", one_decimal(ib)) });
 }
 
 /// Whether the fuses behind a cable open on a short anywhere along it: within 5 s at its far end, and before the copper takes

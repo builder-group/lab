@@ -820,6 +820,8 @@ const MaterialChip: React.FC = () => {
 		return null;
 	}
 	const fit = fitOfConnections(scene.project, analysis, [run.id]);
+	// A size a different fuse would make far less isn't one to press first
+	const isBetterElsewhere = analysis?.suggestions.some((suggestion) => suggestion.runId === run.id && suggestion.hasBetterWay) === true;
 	const choices = materialChoices(scene.project, packs, fit);
 	const offers = materialOffers(choices, fit);
 	const length = routeLength(run.drawn);
@@ -854,7 +856,7 @@ const MaterialChip: React.FC = () => {
 			</span>
 			{offers.map((offer, index) => (
 				<button
-					className={cn('text-label flex h-[22px] items-center rounded-md px-1.5 font-medium', index === 0 && fit.suggested != null ? 'bg-accent text-on-accent' : 'text-ink hover:bg-hover active:bg-press')}
+					className={cn('text-label flex h-[22px] items-center rounded-md px-1.5 font-medium', index === 0 && fit.suggested != null && !isBetterElsewhere ? 'bg-accent text-on-accent' : 'text-ink hover:bg-hover active:bg-press')}
 					data-testid="material-offer"
 					key={offer.id}
 					onClick={() => {
@@ -999,6 +1001,21 @@ const Refusal: React.FC = () => {
 	const cx = useCanvasCx();
 	const refusal = useFeatureState(cx.$refusal);
 	const zoom = useFeatureState(cx.$zoom);
+	const lineRef = React.useRef<HTMLDivElement>(null);
+
+	// It moves just far enough to stay whole inside the canvas
+	React.useLayoutEffect(() => {
+		const element = lineRef.current;
+		const stage = cx.dom.stage?.getBoundingClientRect();
+		if (element == null || stage == null) {
+			return;
+		}
+		element.style.translate = '';
+		const box = element.getBoundingClientRect();
+		const dx = box.right > stage.right - 8 ? stage.right - 8 - box.right : box.left < stage.left + 8 ? stage.left + 8 - box.left : 0;
+		element.style.translate = dx !== 0 ? `${String(dx)}px 0` : '';
+	});
+
 	if (refusal == null) {
 		return null;
 	}
@@ -1008,6 +1025,7 @@ const Refusal: React.FC = () => {
 		<div
 			className="bg-ink text-on-ink text-label absolute top-0 left-0 z-20 rounded-sm px-2 py-1 whitespace-nowrap"
 			data-testid="refusal"
+			ref={lineRef}
 			role="status"
 			style={{ transform: `translate(${refusal.x * zoom}px, ${refusal.y * zoom + (isNearTop ? 24 : -16)}px) translate(-50%, ${isNearTop ? '0' : '-100%'})` }}
 		>

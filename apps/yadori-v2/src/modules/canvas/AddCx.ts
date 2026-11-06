@@ -1,7 +1,8 @@
 import { createState } from 'feature-state';
 import type { TCore } from '@/environment/core';
 import type { TCatalogEntry } from '@/modules/catalog/catalog-search';
-import { addFromCatalogCommands, catalogPartKey, listedPartOf, originOf, pinnedDefinition } from '@/modules/project';
+import { freeKey } from '@/modules/parts/parts-model';
+import { addFromCatalogCommands, catalogPartKey, listedPartOf, originOf, pinnedDefinition, type TOwnPartStart } from '@/modules/project';
 import type { TPartDrag } from '@/modules/shell';
 import { noteRecent, portToTake } from './add-parts';
 import { screenToWorld, type TPoint } from './camera';
@@ -24,26 +25,30 @@ export type TAddOrigin =
 	| { kind: 'wire'; client: TPoint; from: TCore.PortRef; roll: TRoll | null };
 
 const GRID = 10;
+/** Millimetres kept clear around a part given a spot of its own */
+const SPOT_GAP = 60;
+const SPOT_ROWS = [0, 1, -1, 2, -2, 3, -3];
+const SPOT_COLUMNS = [0, 1, 2, 3, 4, -1, -2, -3, -4];
 
 function snapped(value: number): number {
 	return Math.round(value / GRID) * GRID;
 }
 
 /**
- * One way to add: a panel that searches and shows real drawings, and a part that follows the pointer at true size until a click
- * places it. It keeps its search and where it was, so adding several takes one key each. Esc cancels whatever is in progress.
+ * One way to add: a panel that searches and shows real drawings. A part picked from it is on the canvas at once, in a free spot in
+ * view, and selected, so what's there is plainly there. Dragging a tile out chooses the spot first, with the part at true size
+ * under the pointer. It opens at the top with an empty search, so nothing from last time is in the way. Only going on with Shift
+ * keeps the search and where it was, as the next part is likely close by.
  */
 export class AddCx {
 	readonly $origin = createState<TAddOrigin | null>(null);
 	readonly $query = createState('');
 	/** The shelf and family being looked along, outermost first */
 	readonly $path = createState<string[]>([]);
-	/** The part on the pointer, waiting for a click */
-	readonly $placing = createState<TPartDrag | null>(null);
-	/** Where the list was, so reopening finds it */
+	/** Goes up with each opening, as going on with Shift opens it again with no close the panel would see */
+	readonly $openings = createState(0);
+	/** Where the list was, for going on with Shift */
 	private scrollTop = 0;
-	/** Placing goes on to the next part: Shift held on the press or on Enter */
-	private isKeyboardPlacing = false;
 
 	constructor(private readonly cx: CanvasCx) {}
 
@@ -55,20 +60,20 @@ export class AddCx {
 		this.scrollTop = top;
 	}
 
-	open(origin: TAddOrigin): void {
-		this.cancelPlacing();
+	open(origin: TAddOrigin, isGoingOn = false): void {
 		if (origin.kind !== 'wire') {
 			this.cx.putRollDown();
 		}
 		if (this.cx.$tool.value !== 'select') {
 			this.cx.setTool('select');
 		}
-		if (origin.kind === 'wire') {
+		if (!isGoingOn) {
 			this.$query.set('');
 			this.$path.set([]);
 			this.scrollTop = 0;
 		}
 		this.$origin.set(origin);
+		this.$openings.set(this.$openings.value + 1);
 	}
 
 	/** The rail's `+`, or `A` */
@@ -82,10 +87,8 @@ export class AddCx {
 
 	/** On a shelf from the start, such as what's drawn with */
 	openOn(shelfKey: string): void {
-		this.$query.set('');
-		this.$path.set([shelfKey]);
-		this.scrollTop = 0;
 		this.open({ kind: 'rail' });
+		this.$path.set([shelfKey]);
 	}
 
 	/** Closes it. A connection waiting for a part is let go of. */
@@ -100,11 +103,8 @@ export class AddCx {
 		this.$origin.set(null);
 	}
 
-	/**
-	 * A press or Enter on a result. What's drawn with comes to hand, and a part goes where the panel was opened for.
-	 * `pointer` is where the press was, and with none the part starts somewhere free in view, for the arrow keys and Enter.
-	 */
-	pick(entry: TCatalogEntry, pointer: TPoint | null, isGoingOn = false): void {
+	/** A press or Enter on a result. What's drawn with comes to hand, and a part goes where the panel was opened for. */
+	pick(entry: TCatalogEntry, isGoingOn = false): void {
 		const origin = this.$origin.value ?? { kind: 'rail' as const };
 		noteRecent(entry);
 		if (origin.kind === 'list') {
@@ -126,7 +126,16 @@ export class AddCx {
 			this.cx.placeFromDrag({ ...drag, x: origin.client.x, y: origin.client.y });
 			return;
 		}
-		this.startPlacing(drag, pointer, isGoingOn);
+		this.landInView(drag);
+		if (isGoingOn) {
+			this.open({ kind: 'rail' }, true);
+		}
+	}
+
+	/** A part of a person's own: their name for it, with what it connects with from what it starts from. It goes where any part would. */
+	pickOwn(name: string, start: TOwnPartStart): void {
+		const part: TCore.PartDefinition = { ...start.part, id: freeKey(this.cx.project.$document.value.parts, name), name };
+		this.pick({ pack: start.pack, part });
 	}
 
 	/** Adds to the parts list without placing it */
@@ -135,30 +144,25 @@ export class AddCx {
 		this.cx.project.runAll(addFromCatalogCommands(this.cx.project.$document.value, entry.pack, entry.part).commands);
 	}
 
-	// MARK: - The part on the pointer
+	// MARK: - A spot of its own
 
-	private startPlacing(drag: TPartDrag, pointer: TPoint | null, isGoingOn: boolean): void {
+	private landInView(drag: TPartDrag): void {
 		const stage = this.cx.dom.stage?.getBoundingClientRect();
-		if (stage == null) {
-			return;
+		if (stage != null) {
+			const spot = this.freeSpot(drag.definition, stage);
+			this.cx.placeFromDrag({ ...drag, x: spot.x, y: spot.y }, false);
+			// With no room left in view it lands beside the rest, and the view takes them all in
+			if (!spot.isInView) {
+				this.cx.zoomToFit(true);
+			}
 		}
-		const isOverStage = pointer != null && pointer.x >= stage.left && pointer.x <= stage.right && pointer.y >= stage.top && pointer.y <= stage.bottom;
-		this.isKeyboardPlacing = !isOverStage;
-		this.isGoingOn = isGoingOn;
-		const at = isOverStage ? pointer : this.freeSpot(drag.definition, stage);
-		const placing = { ...drag, x: at.x, y: at.y };
-		this.$placing.set(placing);
-		this.cx.showDropGhost(placing);
-		this.cx.dom.setCursor('copy');
 	}
 
-	private isGoingOn = false;
-
-	/** The middle of the view, or along from it as far as it takes to stand clear of what's there */
-	private freeSpot(definition: TCore.PartDefinition, stage: DOMRect): TPoint {
+	/** The nearest spot clear of what's there and whole in view: along the row from the middle, then the rows beside it. With none, the nearest clear one outside the view. */
+	private freeSpot(definition: TCore.PartDefinition, stage: DOMRect): TPoint & { isInView: boolean } {
 		const scene = this.cx.scene;
 		const { x: cameraX, y: cameraY, zoom } = this.cx.$camera.value;
-		const middle = { x: stage.left + stage.width / 2, y: stage.top + stage.height / 2 };
+		const middle = { x: stage.left + stage.width / 2, y: stage.top + stage.height / 2, isInView: true };
 		if (scene == null) {
 			return middle;
 		}
@@ -167,70 +171,37 @@ export class AddCx {
 		const width = shape.width * scale;
 		const height = shape.height * scale;
 		const world = screenToWorld({ x: cameraX, y: cameraY, zoom }, { x: stage.width / 2, y: stage.height / 2 });
-		for (let step = 0; step < 12; step += 1) {
-			const x = world.x + step * (width + 60);
-			const isClear = scene.placements.every((item) => {
-				const box = boxOfPlacement(scene, item);
-				return x + width / 2 < box.x || x - width / 2 > box.x + box.width || world.y + height / 2 < box.y || world.y - height / 2 > box.y + box.height;
-			});
-			if (isClear) {
-				return { x: stage.left + x * zoom + cameraX, y: middle.y };
+		const halfWide = stage.width / zoom / 2;
+		const halfHigh = stage.height / zoom / 2;
+		const isClear = (x: number, y: number): boolean => {
+			const left = x - width / 2 - SPOT_GAP / 2;
+			const top = y - height / 2 - SPOT_GAP / 2;
+			const right = x + width / 2 + SPOT_GAP / 2;
+			const bottom = y + height / 2 + SPOT_GAP / 2;
+			const isOff = (box: { x: number; y: number; width: number; height: number }): boolean => right < box.x || left > box.x + box.width || bottom < box.y || top > box.y + box.height;
+			// A connection through the spot would look joined when it isn't
+			const crosses = [...scene.runById.values()].some((run) =>
+				run.route.some((point, index) => {
+					const next = run.route[index + 1];
+					return next != null && !isOff({ x: Math.min(point.x, next.x), y: Math.min(point.y, next.y), width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) });
+				})
+			);
+			return !crosses && scene.placements.every((item) => isOff(boxOfPlacement(scene, item)));
+		};
+		const pointAt = (x: number, y: number, isInView: boolean): TPoint & { isInView: boolean } => ({ x: stage.left + x * zoom + cameraX, y: stage.top + y * zoom + cameraY, isInView });
+		for (const isInView of [true, false]) {
+			for (const row of SPOT_ROWS) {
+				const y = world.y + row * (height + SPOT_GAP);
+				for (const column of SPOT_COLUMNS) {
+					const x = world.x + column * (width + SPOT_GAP);
+					const isWhole = Math.abs(y - world.y) + height / 2 <= halfHigh && Math.abs(x - world.x) + width / 2 <= halfWide;
+					if ((isWhole || !isInView) && isClear(x, y)) {
+						return pointAt(x, y, isInView && isWhole);
+					}
+				}
 			}
 		}
-		return middle;
-	}
-
-	movePlacing(clientX: number, clientY: number): void {
-		const placing = this.$placing.value;
-		if (placing != null) {
-			this.isKeyboardPlacing = false;
-			const moved = { ...placing, x: clientX, y: clientY };
-			this.$placing.set(moved);
-			this.cx.showDropGhost(moved);
-		}
-	}
-
-	/** The arrow keys walk it across the canvas, by what's on screen a grid step */
-	nudgePlacing(dx: number, dy: number): void {
-		const placing = this.$placing.value;
-		if (placing != null) {
-			const { zoom } = this.cx.$camera.value;
-			const moved = { ...placing, x: placing.x + dx * GRID * zoom, y: placing.y + dy * GRID * zoom };
-			this.$placing.set(moved);
-			this.cx.showDropGhost(moved);
-		}
-	}
-
-	/** The pointer left the canvas, so there's nowhere to show it. It comes back with the pointer. */
-	hidePlacing(): void {
-		if (this.$placing.value != null && !this.isKeyboardPlacing) {
-			this.cx.hideDropGhost();
-		}
-	}
-
-	place(isShift = false): void {
-		const placing = this.$placing.value;
-		if (placing == null) {
-			return;
-		}
-		this.$placing.set(null);
-		this.cx.placeFromDrag(placing);
-		this.cx.dom.setCursor('default');
-		if (isShift || this.isGoingOn) {
-			this.isGoingOn = false;
-			this.open({ kind: 'rail' });
-		}
-	}
-
-	/** True when there was one to cancel */
-	cancelPlacing(): boolean {
-		if (this.$placing.value == null) {
-			return false;
-		}
-		this.$placing.set(null);
-		this.cx.hideDropGhost();
-		this.cx.dom.setCursor('default');
-		return true;
+		return { ...middle, isInView: false };
 	}
 
 	// MARK: - A connection let go of on empty canvas

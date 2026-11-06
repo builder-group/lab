@@ -497,14 +497,16 @@ const DropGhost: React.FC = () => {
 
 	return (
 		<g data-testid="drop-ghost" pointerEvents="none" transform={`translate(${ghost.x * zoom} ${ghost.y * zoom})`}>
-			{art == null || !shape.isTrueScale ? <rect fill="var(--art-plain-fill)" fillOpacity={0.9} height={height} rx={shape.isTrueScale ? 2 : 8} stroke="var(--color-ink-3)" strokeDasharray={shape.isTrueScale ? undefined : '4 3'} width={width} /> : null}
+			{art == null || !shape.isTrueScale ? <rect fill="var(--art-plain-fill)" fillOpacity={0.6} height={height} rx={shape.isTrueScale ? 2 : 8} width={width} /> : null}
 			{art != null ? (
 				shape.inner != null ? (
-					<image height={shape.inner.height * scale} href={art.url} opacity={0.9} preserveAspectRatio="xMidYMid meet" width={shape.inner.width * scale} x={shape.inner.x * scale} y={shape.inner.y * scale} />
+					<image height={shape.inner.height * scale} href={art.url} opacity={0.55} preserveAspectRatio="xMidYMid meet" width={shape.inner.width * scale} x={shape.inner.x * scale} y={shape.inner.y * scale} />
 				) : (
-					<image height={height} href={art.url} opacity={0.9} preserveAspectRatio="none" width={width} />
+					<image height={height} href={art.url} opacity={0.55} preserveAspectRatio="none" width={width} />
 				)
 			) : null}
+			<rect fill="none" height={height + 6} rx={5} stroke="var(--color-accent-strong)" strokeDasharray="5 4" strokeWidth={1.5} width={width + 6} x={-3} y={-3} />
+			<InHandLabel text="Let go to place" />
 			{shape.ports.map((port) => {
 				const point = placementPoint({ ...placement, x: 0, y: 0 }, shape, zoom, port);
 				const look = portLook(port.port, scene.kinds.get(port.port.kind));
@@ -516,6 +518,20 @@ const DropGhost: React.FC = () => {
 					{shape.isTrueScale ? `${Math.round(shape.width)} × ${Math.round(shape.height)} mm` : 'size unknown'}
 				</text>
 			</g>
+		</g>
+	);
+};
+
+/** Says the part isn't on the project yet, and what puts it there */
+const InHandLabel: React.FC<{ text: string }> = (props) => {
+	const { text } = props;
+	const width = text.length * 5.45 + 16;
+	return (
+		<g data-testid="in-hand-label" transform="translate(-3 -29)">
+			<rect fill="var(--color-ink)" height={20} rx={4} width={width} />
+			<text fill="var(--color-on-ink)" fontSize={11} fontWeight={500} x={8} y={14} xmlSpace="preserve">
+				{text}
+			</text>
 		</g>
 	);
 };
@@ -590,8 +606,10 @@ const Ports: React.FC = () => {
 	const gesture = useFeatureState(cx.$gesture);
 	const pointer = useFeatureState(cx.$pointer);
 	const stage = useFeatureState(cx.shell.$stage);
+	const selection = useFeatureState(cx.$selection);
+	const hasAddPanel = useFeatureState(cx.shell.$appearance).adding === 'panel';
 	useFeatureState(cx.$viewport);
-	if (scene == null) {
+	if (scene == null || (gesture != null && connect == null)) {
 		return null;
 	}
 
@@ -600,10 +618,12 @@ const Ports: React.FC = () => {
 	const hoveredId = hover?.kind === 'port' ? hover.placementId : hover?.kind === 'placement' ? hover.id : null;
 	// Until a project's first connection, ports are out where they can be found
 	const showsFirstPorts = stage === UNFOLD.part && gesture == null;
-	if (!showsAll && !showsFirstPorts && (hoveredId == null || gesture != null)) {
+	// After that, on what's selected and on a part with nothing on it yet, which is what's waiting to be wired
+	const isWaiting = (item: TScene['placements'][number]): boolean => hasAddPanel && (selection.some((ref) => ref.kind === 'placement' && ref.id === item.id) || !item.shape.ports.some((port) => scene.connectedPorts.has(`${item.id}:${port.port.id}`)));
+	const items = showsAll || showsFirstPorts ? scene.placements : scene.placements.filter((item) => item.id === hoveredId || isWaiting(item));
+	if (items.length === 0) {
 		return null;
 	}
-	const items = showsAll || showsFirstPorts ? scene.placements : scene.placements.filter((item) => item.id === hoveredId);
 	const view = cx.visibleWorldBox();
 	const margin = 40 / zoom;
 	const padded = { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 };
@@ -615,6 +635,7 @@ const Ports: React.FC = () => {
 	const target = connect?.target != null ? portKey(connect.target) : null;
 	const fromKey = connect != null ? portKey(connect.from) : null;
 	const refused = connect?.refused != null ? portKey(connect.refused) : null;
+	const offered = connect?.offered != null ? portKey(connect.offered) : null;
 
 	return (
 		<g className="canvas-rings-in" data-testid="ports">
@@ -644,15 +665,17 @@ const Ports: React.FC = () => {
 					return (
 						<PortRing
 							color={look.color}
+							portKey={key}
 							isConnected={scene.connectedPorts.has(key)}
 							isDimmed={!isLit}
 							isLarge={isTarget || isHovered || isFrom}
 							isRefused={refused === key}
-							isSnapped={isTarget}
+							isSnapped={isTarget || offered === key}
 							key={key}
 							radius={layout.radius}
 							realX={ring.isMoved ? ring.realX * zoom : null}
 							realY={ring.realY * zoom}
+							sign={portSign(shapePort.port.name)}
 							tint={look.tint}
 							x={ring.x * zoom}
 							y={ring.y * zoom}
@@ -664,19 +687,25 @@ const Ports: React.FC = () => {
 	);
 };
 
+/** A sign a port's name ends in, drawn on its ring so it reads at rest. The name is the pack's. */
+function portSign(name: string): 'plus' | 'minus' | null {
+	const last = name.trim().at(-1);
+	return last === '+' ? 'plus' : last === '-' || last === '−' ? 'minus' : null;
+}
+
 function portFitsHeld(roll: { definition: TCore.PartDefinition | null }, kind: string): boolean {
 	const kinds = materialPortKinds(roll.definition);
 	return kinds == null || kinds.includes(kind);
 }
 
 const PortRing: React.FC<TPortRingProps> = (props) => {
-	const { x, y, realX, realY, color, tint, radius, isDimmed, isLarge, isSnapped, isConnected, isRefused } = props;
+	const { x, y, realX, realY, color, tint, radius, isDimmed, isLarge, isSnapped, isConnected, isRefused, sign, portKey: key } = props;
 	const size = isLarge ? radius + 0.5 : radius;
 
 	return (
 		<>
 			{realX != null ? <line opacity={isDimmed ? 0.3 : 0.6} stroke={color} strokeWidth={0.75} x1={realX} x2={x} y1={realY} y2={y} /> : null}
-			<g className="canvas-port" opacity={isDimmed && !isRefused ? 0.42 : 1} transform={`translate(${x} ${y})`}>
+			<g className="canvas-port" data-port={key} opacity={isDimmed && !isRefused ? 0.42 : 1} transform={`translate(${x} ${y})`}>
 				{isSnapped ? <circle className="canvas-snap-halo" fill={tint} r={11} stroke={color} strokeOpacity={0.35} /> : null}
 				{isDimmed ? (
 					<>
@@ -688,6 +717,7 @@ const PortRing: React.FC<TPortRingProps> = (props) => {
 						{/* A keyline in the canvas colour, so a port reads on any drawing it sits on */}
 						<circle fill="var(--color-canvas)" r={size + 1.75} />
 						<circle fill={isConnected ? color : 'var(--color-canvas)'} r={size} stroke={color} strokeWidth={1.5} />
+						{sign != null && !isConnected ? <path d={sign === 'plus' ? `M${String(-size + 1.5)} 0H${String(size - 1.5)}M0 ${String(-size + 1.5)}V${String(size - 1.5)}` : `M${String(-size + 1.5)} 0H${String(size - 1.5)}`} data-testid="port-sign" stroke={color} strokeWidth={1.25} /> : null}
 					</>
 				)}
 			</g>
@@ -709,6 +739,8 @@ interface TPortRingProps {
 	isSnapped: boolean;
 	isConnected: boolean;
 	isRefused: boolean;
+	sign: 'plus' | 'minus' | null;
+	portKey: string;
 }
 
 const JointSnap: React.FC = () => {

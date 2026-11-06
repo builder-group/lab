@@ -6,6 +6,7 @@ const LABELS: Record<string, string> = {
 	'part.remove': 'Remove Part',
 	'part.edit': 'Edit Part',
 	'part.setFact': 'Change Fact',
+	'part.startFrom': 'Say What It Connects With',
 	'part.setPurchaseStatus': 'Change Status',
 	'part.setExtraQuantity': 'Change Quantity',
 	'placement.add': 'Place Part',

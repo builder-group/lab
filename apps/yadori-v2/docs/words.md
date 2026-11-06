@@ -28,7 +28,7 @@ Use these words in the app, docs, code and agent tools. Each thing has one name.
 
 ## The main gestures
 
-- `+` or `A`, then a part: it joins the parts list and rides the pointer until a click places it.
+- `+` or `A`, then a part: it joins the parts list and is on the canvas at once, in a free spot in view. Dragging it out of the panel chooses the spot first.
 - The small `+` on a part in the add panel: the part joins the parts list and is not placed.
 - Drag from the Parts list onto a canvas: the part is placed.
 - Drag straight from one port to another, with nothing picked up: the fastest way and the default. Only ports that can connect stay lit. The new connection takes the kind from its ports and starts undecided, and a chip beside it offers what fits best. Ignoring it is fine.

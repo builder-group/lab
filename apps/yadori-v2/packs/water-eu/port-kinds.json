@@ -147,7 +147,8 @@
 			"name": "Pump type"
 		},
 		"ratedCurrent": {
-			"name": "Rated current"
+			"name": "Rated current",
+			"statedIn": "A"
 		},
 		"ratedPower": {
 			"name": "Rated power"
@@ -288,5 +289,42 @@
 			"pressure vessel",
 			"expansion tank"
 		]
-	}
+	},
+	"catalogGroups": [
+		{
+			"name": "Cables and hoses",
+			"order": 40,
+			"categories": [
+				"hose"
+			]
+		},
+		{
+			"name": "Water",
+			"order": 60,
+			"categories": [
+				"tank",
+				"pump",
+				"tap",
+				"sink",
+				"boiler",
+				"filter",
+				"valve",
+				"fitting",
+				"manifold",
+				"accumulator",
+				"inlet",
+				"outlet",
+				"drain",
+				"trap",
+				"sensor"
+			]
+		}
+	],
+	"ownPartStarts": [
+		{
+			"part": "water-eu/generic-water-part",
+			"label": "Water part",
+			"connects": "in and out"
+		}
+	]
 }

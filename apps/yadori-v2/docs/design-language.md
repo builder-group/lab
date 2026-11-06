@@ -165,7 +165,7 @@ One calm scrolling column. No tabs, no accordions, no coloured status cards. The
 
 | Layer | What appears | Rule |
 | --- | --- | --- |
-| 1 Value | `6 mm²` and a small question mark | No surrounding text |
+| 1 Value | `6 mm²` and a small question mark, and with a suggestion why it comes to that in a few words | Nothing else. A fuse that sets a size says so, with what a fuse of its own would come to, and its button steps back |
 | 2 Question mark | One plain sentence and the deciding number, `2.6%` with `limit 3%`, then "Show working" | A popover, one screen glance |
 | 3 Show working | What each test asks for, which test decided, the formula with this project's numbers, the inputs and the source | Inline in the panel. Every working names its source. |
 | 4 Guide | The article, beside the canvas, with this project's numbers highlighted | The formula name in the working opens it |
@@ -296,7 +296,7 @@ One rule everywhere: Esc closes or cancels the topmost thing, one press at a tim
 
 1. In a field: a popover's search closes with its popover, and so does the add panel's, which lets go of a connection waiting on it. A note keeps what's written, and so does a label. A table cell and a frame's name go back to what they were. A search clears. Either way focus leaves the field.
 2. A menu, a popover or the search-everything field closes.
-3. A gesture in progress cancels, and so does a part on the pointer.
+3. A gesture in progress cancels.
 4. The shortcuts list closes. A press anywhere else closes it too.
 5. A roll in hand goes down, and a tool goes back to Select.
 6. The right column's panel closes: the Guide back to the check it came from, or to what it covered; Checks over a simulation back to its switches; Simulate stops.
@@ -329,7 +329,7 @@ A connection ending on a part doesn't take a press from that part's body either.
 
 **Drag port to port, the default.** With nothing picked up, press on a port. Within 90 ms only ports that can connect stay lit and the rest dim to 42%, with a small grey cross on those that cannot. A water outlet never lights up for a battery. The route draws as a thin dotted line in the kind's colour, and release on a lit port, or anywhere over a part to take its nearest lit port. A part whose rings don't fit shows them as the pointer comes within 56 px. The connection starts undecided and stays selected, with the [material chip](#material-on-the-connection) beside where it landed. Release on empty canvas opens the add panel there, listing what connects to that port, and picking a part places it with the port that fits at that point, connected, as one Undo step. Esc lets the line go. While drawing, a small undecided spool and the live length ride beside the pointer, and the spool turns as the line pays out.
 
-**What can't connect says why.** Over a port or a part it can't take, the cross grows and one ink line appears where the pointer is, in the pack's own words: `Water doesn't connect to DC power.` or `Hose 12 mm doesn't carry DC power.` The length chip gives way to it. Letting go there leaves the reason for 3 seconds while the line fades, so a connection never just vanishes. A roll in hand says the same over a port it can't carry, before and on a press.
+**What can't connect says why.** Over a port or a part it can't take, the cross grows and one ink line appears where the pointer is, in the pack's own words: `Water doesn't connect to DC power.` or `Hose 12 mm doesn't carry DC power.` When that same part has a port that can take it, the line names it, `Use +.`, and its ring lights up with the snap's halo. The length chip gives way to it. Letting go there leaves the reason for 3 seconds while the line fades, so a connection never just vanishes. A roll in hand says the same over a port it can't carry, before and on a press.
 
 **Material on the connection.** With one undecided connection selected, a small chip stands beside it, at the point it was let go of if it's just been drawn: its length, then up to three materials to take in one press, then `More`, or `Choose` when there's nothing to offer. It offers what meets the suggestion, smallest first, and with no suggestion what this project already draws with. With neither it offers nothing, as the app never guesses a size. The chooser behind `More` is the same one the panel has, with the same guard. The chip blocks nothing: a port under it still takes a press, and anything else carries on and leaves the connection undecided. `M` opens the chooser for what's selected. Several connections selected have one Material row in the panel, and the choice goes on all of them as one Undo step.
 
@@ -346,16 +346,16 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 ### Adding a part
 
-`+` at the top of the rail, or `A`, opens the add panel. Search has focus and everything can be reached from there: arrows walk the results, Enter takes one, Backspace in an empty field goes back up, Esc closes. It opens on what's recent, then shelves with a real drawing on each, first what's drawn with and then the categories, one shelf however many packs bring it. Fuses and the like fold by family, so a tile unfolds into its ratings. A search finds everyday words too and ranks what a thing is first. Parts are tiles with their drawing at about 138 by 64, so a person who knows the product can name it, with their name and key measure beneath.
+`+` at the top of the rail, or `A`, opens the add panel. Search has focus and everything can be reached from there: arrows walk the results, Enter takes one, Backspace in an empty field goes back up, Esc closes. It always opens at the top with an empty search, on what's recent, then shelves with a real drawing on each, gathered under the heads packs give them, in the order a system is thought of: power and storage, charging, protection and switching, cables and hoses, loads, water, heating. One shelf per category in a group, however many packs bring it. Fuses and the like fold by family, so a tile unfolds into its ratings. Inside a shelf, a line at the top says where you are, `All parts / Fuse / MEGA fuse 32 V`, and each step back is a press. Below it one quiet line from the pack says what's typical, and a version the checks already suggest for this project says `Suggested here`, with why on hover. The app never picks one without a suggestion behind it. A search finds everyday words too and ranks what a thing is first. Parts are tiles with their drawing at about 138 by 64, so a person who knows the product can name it, with their name and key measure beneath.
 
-- A press or Enter on a part: the panel closes and the part rides the pointer at true size, with its ports and a size chip, until a click places it. Esc cancels. Enter takes it to somewhere free in view, where the arrows walk it and Enter places it.
-- Holding Shift on the click or the Enter goes straight on to the next part. On its own the panel stays closed, as the next thing is usually to connect, and reopening finds the search selected and the list where it was.
-- Dragging a tile out does the same in one go.
+- A press or Enter on a part: the panel closes and the part is on the canvas at once, selected, in the nearest free spot whole in view: along the row from the middle, then the rows beside it, clear of parts and connections. With no room left it lands beside the rest and the view takes them all in. There's no moment when it looks placed and isn't. Undo takes it back, a drag moves it and the arrows nudge it.
+- Holding Shift on the press or the Enter goes straight on to the next part, with the search selected and the list where it was. On its own the panel stays closed, as the next thing is usually to connect.
+- Dragging a tile out chooses the spot first: the part rides the pointer at true size, pale with a dashed edge, its ports, its size chip and a label `Let go to place`, and can land on a connection to splice into it.
 - A cable or hose comes to hand, and joins the parts list if it's new.
 - The small `+` on a tile, or Cmd+Enter: the part joins the parts list and is not placed.
 - Right click on the canvas: `Add part…` opens it there, and the part lands where the click was.
 - Over the parts list, `Add a part` opens it beside the button, and what's picked joins the list.
-- Cmd+K stays a launcher. A part found there starts this same flow.
+- Cmd+K stays a launcher. A part found there lands the same way.
 
 - From the Parts panel or the table onto a canvas: the part is placed. From the table, hold over a canvas tab for 450 ms and it opens with the part still in hand.
 - Onto an existing connection: if the part has a compatible in and out, the connection highlights, opens a gap, and the part splices in on release.
@@ -364,6 +364,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 
 | Action | Feedback |
 | --- | --- |
+| At rest | A port whose name ends in `+` or `-` draws that sign on its ring until something is on it, so which is which reads without a hover. |
 | Hover a port | Grows from 8 to 9 px, name and kind in a tip on the ring's outward side, past the part, so it covers no other port and not the part's name. A port keeps a keyline in the canvas colour, so it reads on any drawing. |
 | Drag starts on a port | Others dim in 90 ms, compatible stay lit |
 | Snap to a port | Halo of the kind's tint, settle, optional tick, off by default and set in the shortcuts list |
@@ -388,7 +389,7 @@ No wizard, no tour, no checklist. **A control shows when it can do something now
 | When | What shows |
 | --- | --- |
 | A new project | The canvas, `+`, `Add a part` in the middle, `Start from an example`, and the name. Tools, zoom and `?` stay quiet. |
-| First part | The sidebar slides in and what's drawn stays where it is on screen. The right column, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. |
+| First part | The sidebar slides in and what's drawn stays where it is on screen. The right column, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. After the first connection, ports stay out on what's selected and on any part with nothing on it yet, which is what's waiting to be wired. |
 | First connection | The material chip and Checks. |
 | A network with a supply | Simulate. |
 
@@ -402,7 +403,7 @@ A development switch keeps the other way of adding until they've been compared. 
 
 ### Catalog
 
-What the add panel shows. A search also finds the everyday words packs give, such as "main switch". What it says a part is comes first, by its category and those words, so `solar` is a panel before a solar cable, and among equals the most common kind in the results comes first. A name wraps to two lines, and anything cut off in the window says itself in full 250 ms after the pointer rests on it. A part with no size isn't listed beside the same part of known size. Empty search results show how to ask an agent, with the exact prompt to copy, plus adding a plain box by hand.
+What the add panel shows. A search also finds the everyday words packs give, such as "main switch". What it says a part is comes first, by its category and those words, so `solar` is a panel before a solar cable, and among equals the most common kind in the results comes first. A name wraps to two lines, and anything cut off in the window says itself in full 250 ms after the pointer rests on it. A part with no size isn't listed beside the same part of known size. An empty result offers one quiet step: add what was typed as a person's own part by saying what it connects with, from what packs offer, such as `DC load  + and −`. It lands like any part, and can be wired. The agent's prompt to copy is one press further, and so is a plain box with nothing to connect, which stays on the list. A plain box that's selected says it has nothing to connect to yet and offers the same choices. A fact a pack marks as stated, such as a load's rated current, stands as a field near the top of a part's panel while it's unknown.
 
 ## Art guide
 

@@ -7,7 +7,8 @@ import { connectionName, jointName, placementName, portName } from '@/modules/pa
 import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
 import { rollLeftText, rollStanding } from '@/modules/canvas/rolls';
 import { RollBars } from '@/modules/parts/RollPlan';
-import { useProjectCx } from '@/modules/project';
+import { originOf, ownPartStarts, pinnedDefinition, useProjectCx } from '@/modules/project';
+import { factWordings } from './fact-wording';
 import { useShellCx } from '@/modules/shell';
 import { findingView, readingView, suggestionView, type TFindingView, type TSuggestionView } from './analysis-fields';
 import { AssumedConditions, ConnectionConditions } from './Conditions';
@@ -358,6 +359,8 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 			</div>
 			{hasAddPanel ? null : <ArrangeSection refs={[{ kind: 'placement', id: placementId }]} />}
 			<ThingFindings findings={findings} />
+			<NothingToConnect partId={placement.partId} definition={definition} />
+			<StatedFacts partId={placement.partId} definition={definition} />
 			{suggestions.map((suggestion) => (
 				<PanelSection key={suggestion.instanceKey}>
 					<SuggestionRow suggestion={suggestion} />
@@ -402,6 +405,117 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 			<PortsList definition={definition} />
 			<PlacementLabel placementId={placementId} />
 		</>
+	);
+};
+
+/** A part with no ports can't be wired, so it says so where it can be answered: what does it connect with? */
+const NothingToConnect: React.FC<{ partId: string; definition: TCore.PartDefinition }> = (props) => {
+	const { partId, definition } = props;
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const starts = ownPartStarts(packs);
+	if ((definition.ports?.length ?? 0) > 0 || definition.material != null || starts.length === 0) {
+		return null;
+	}
+	return (
+		<PanelSection>
+			<p className="text-ui text-ink-2 mb-1" data-testid="nothing-to-connect">
+				It has nothing to connect to yet. What does it connect with?
+			</p>
+			<div className="flex flex-wrap gap-1">
+				{starts.map((start) => (
+					<ControlButton
+						data-testid="own-part-start"
+						key={start.part.id}
+						onClick={() => {
+							project.run('part.startFrom', { id: partId, definition: pinnedDefinition(start.pack, start.part), origin: originOf(start.pack) });
+						}}
+						title={start.connects}
+					>
+						{start.label}
+					</ControlButton>
+				))}
+			</div>
+		</PanelSection>
+	);
+};
+
+/** What a pack lets a person state on the part, when no data sheet has said it */
+const StatedFacts: React.FC<{ partId: string; definition: TCore.PartDefinition }> = (props) => {
+	const { partId, definition } = props;
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const wordings = factWordings(packs);
+	const rows = (definition.behaviours ?? []).flatMap((behaviour) =>
+		Object.entries(behaviour.facts ?? {}).flatMap(([name, fact]) => {
+			const wording = wordings.get(name);
+			return wording?.statedIn != null && (fact == null || fact.source == null) ? [{ behaviour: behaviour.type, name, label: wording.name ?? humanise(name), unit: wording.statedIn, value: typeof fact?.value === 'number' ? fact.value : null }] : [];
+		})
+	);
+	if (rows.length === 0) {
+		return null;
+	}
+	return (
+		<PanelSection>
+			{rows.map((row) => (
+				<StatedFactRow
+					key={`${row.behaviour}:${row.name}`}
+					label={row.label}
+					onCommit={(value) => {
+						project.run('part.setFact', { id: partId, behaviour: row.behaviour, name: row.name, value, unit: value != null ? row.unit : null });
+					}}
+					unit={row.unit}
+					value={row.value}
+				/>
+			))}
+		</PanelSection>
+	);
+};
+
+const StatedFactRow: React.FC<{ label: string; unit: string; value: number | null; onCommit: (value: number | null) => void }> = (props) => {
+	const { label, unit, value, onCommit } = props;
+	const shown = value != null ? String(value) : '';
+	const [text, setText] = React.useState(shown);
+	const [seen, setSeen] = React.useState(shown);
+	if (shown !== seen) {
+		setSeen(shown);
+		setText(shown);
+	}
+	const commit = (): void => {
+		const next = text.trim() === '' ? null : parseNumberInput(text);
+		if (next == null && text.trim() !== '') {
+			setText(shown);
+		} else if (next !== value) {
+			onCommit(next);
+		}
+	};
+	return (
+		<label className="text-ui flex h-[26px] items-center gap-2" data-testid="stated-fact">
+			<span className="text-ink-2 flex-1">{label}</span>
+			<span className="bg-control border-line-strong focus-within:border-accent-strong flex h-[26px] w-[92px] items-center gap-1 rounded-md border px-1.5">
+				<input
+					aria-label={label}
+					className="mono-tabular text-ink placeholder:text-ink-3 w-full min-w-0 bg-transparent text-right outline-none!"
+					data-testid="stated-fact-input"
+					onBlur={commit}
+					onChange={(event) => {
+						setText(event.target.value);
+					}}
+					onKeyDown={(event) => {
+						event.stopPropagation();
+						if (event.key === 'Enter') {
+							commit();
+						} else if (event.key === 'Escape') {
+							setText(shown);
+							event.currentTarget.blur();
+						}
+					}}
+					placeholder="unknown"
+					value={text}
+				/>
+				<span className="mono-tabular text-ink-3 shrink-0">{unit}</span>
+			</span>
+		</label>
 	);
 };
 
@@ -478,26 +592,38 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 	const heroExplanation: TExplanation | null = primary?.summary != null ? { summary: primary.summary, working: primary.working, source: primary.source, guideId: primary.guideId, sizing: primary.sizing, about } : null;
 	const kindName = material?.definition.material != null ? humanise(material.definition.material.kind) : 'Connection';
 
+	const why =
+		primary?.why != null ? (
+			<p className="text-ui text-ink-2 mt-1.5" data-testid="suggestion-why">
+				{primary.why}
+			</p>
+		) : null;
 	const suggestionLine =
 		material == null && primary != null ? (
-			<div className="mt-2 flex items-center gap-2">
-				{primary.fix != null ? (
-					<ControlButton
-						data-testid="accept-suggestion"
-						isPrimary
-						onClick={() => {
-							project.runAll(primary.fix?.commands ?? []);
-						}}
-					>
-						{primary.fix.label}
-					</ControlButton>
-				) : null}
-				<span className="text-ui text-ink-2">Suggested</span>
-			</div>
+			<>
+				<div className="mt-2 flex items-center gap-2">
+					{primary.fix != null ? (
+						<ControlButton
+							data-testid="accept-suggestion"
+							isPrimary={!primary.hasBetterWay}
+							onClick={() => {
+								project.runAll(primary.fix?.commands ?? []);
+							}}
+						>
+							{primary.fix.label}
+						</ControlButton>
+					) : null}
+					<span className="text-ui text-ink-2">Suggested</span>
+				</div>
+				{why}
+			</>
 		) : material != null && primary?.isHandPicked === true && primary.value != null ? (
-			<div className="text-ui text-ink-2 mt-1.5">
-				Suggested <span className="mono-tabular text-ink">{formatFactValue(primary.value.value, primary.value.unit)}</span> beside your choice
-			</div>
+			<>
+				<div className="text-ui text-ink-2 mt-1.5">
+					Suggested <span className="mono-tabular text-ink">{formatFactValue(primary.value.value, primary.value.unit)}</span> beside your choice
+				</div>
+				{why}
+			</>
 		) : null;
 
 	return (

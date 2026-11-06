@@ -741,7 +741,8 @@
 			"name": "Rated AC power"
 		},
 		"ratedCurrent": {
-			"name": "Rated current"
+			"name": "Rated current",
+			"statedIn": "A"
 		},
 		"ratedPower": {
 			"name": "Rated power"
@@ -969,6 +970,140 @@
 		"alternator": [
 			"engine",
 			"vehicle charging"
+		],
+		"light": [
+			"lamp",
+			"led",
+			"lighting",
+			"spotlight",
+			"downlight",
+			"puck",
+			"strip"
+		],
+		"socket": [
+			"outlet",
+			"plug",
+			"charging point"
+		],
+		"load": [
+			"device",
+			"appliance",
+			"consumer",
+			"12v",
+			"12 v",
+			"generic",
+			"tv",
+			"television",
+			"radio"
+		],
+		"laptop-charger-12v": [
+			"laptop",
+			"notebook",
+			"computer"
+		],
+		"usb-socket": [
+			"usb",
+			"phone",
+			"charger"
+		],
+		"socket-12v": [
+			"12v",
+			"12 v",
+			"cigarette lighter"
 		]
-	}
+	},
+	"catalogGroups": [
+		{
+			"name": "Power and storage",
+			"order": 10,
+			"categories": [
+				"battery",
+				"inverter",
+				"inverter-charger",
+				"monitor",
+				"DC-DC converter",
+				"BMS",
+				"balancer"
+			]
+		},
+		{
+			"name": "Charging",
+			"order": 20,
+			"categories": [
+				"solar",
+				"MPPT",
+				"DC-DC charger",
+				"charger",
+				"alternator",
+				"inlet"
+			]
+		},
+		{
+			"name": "Protection and switching",
+			"order": 30,
+			"categories": [
+				"fuse",
+				"fuse-holder",
+				"breaker",
+				"switch",
+				"busbar",
+				"distribution",
+				"MCB",
+				"RCD",
+				"ground"
+			]
+		},
+		{
+			"name": "Cables and hoses",
+			"order": 40,
+			"categories": [
+				"cable"
+			]
+		},
+		{
+			"name": "Loads",
+			"order": 50,
+			"categories": [
+				"light",
+				"socket",
+				"load",
+				"fridge",
+				"fan"
+			]
+		},
+		{
+			"name": "Insulation and structure",
+			"order": 80,
+			"categories": [
+				"insulation",
+				"structure",
+				"consumable"
+			]
+		}
+	],
+	"catalogNotes": {
+		"fuse": "Go by the cable it protects: no more than it carries, more than the device draws.",
+		"breaker": "Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MCB": "On the mains side. Go by the cable it protects: no more than it carries.",
+		"ATO blade fuse": "Everyday branches, up to 40 A. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Littelfuse ATO blade fuse": "Everyday branches, up to 40 A. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MIDI fuse 32 V": "Above 125 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Littelfuse MIDI 32 V": "Above 125 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MEGA fuse 32 V": "From 300 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Littelfuse MEGA 32 V": "From 300 A it only stops a short circuit. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"MRBF fuse": "Mounts on a battery terminal. Go by the cable it protects: no more than it carries, more than the device draws.",
+		"Blue Sea MRBF fuse": "Mounts on a battery terminal. Go by the cable it protects: no more than it carries, more than the device draws."
+	},
+	"ownPartStarts": [
+		{
+			"part": "electrical-eu/generic-dc-load",
+			"label": "DC load",
+			"connects": "+ and −"
+		},
+		{
+			"part": "electrical-eu/generic-ac-load",
+			"label": "Mains load",
+			"connects": "line, neutral and earth"
+		}
+	]
 }

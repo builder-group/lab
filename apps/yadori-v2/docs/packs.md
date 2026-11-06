@@ -51,6 +51,10 @@ Port kinds and domains are data. Nothing in the core or the canvas knows a parti
 - `tests` names what decides a result, by its ID: `{ "short": "A short circuit" }`.
 - `searchWords` gives everyday words a person might search for, by category or part ID: `{ "switch": ["main switch", "disconnect"] }`.
 - `passiveBehaviours` lists behaviours that something only passes through, which get no switch in Simulate: `["diesel-tank"]`.
+- `catalogGroups` gathers categories for the add panel, in an order that follows how a person thinks of the system: `{ "name": "Charging", "order": 20, "categories": ["solar", "MPPT"] }`. Packs that use one group name share it, the lowest `order` comes first, and a category shows in the order listed. What no group takes goes under `Other`, by name, so a pack with no groups still shows everything.
+- `catalogNotes` gives one quiet line of what's typical, by a family's name or a category: `{ "fuse": "Go by the cable it protects." }`. It says what the pack has a source for, and never picks a rating.
+- `ownPartStarts` says what a person's own part can be when what they want isn't in the catalog: `{ "part": "my-pack/generic-dc-load", "label": "DC load", "connects": "+ and −" }`. The part gives its ports and facts, and the person gives its name. It's a part like any other with unknowns stated.
+- A fact's `statedIn` lets a person state it on the part when it's unknown, in that unit: `{ "name": "Rated current", "statedIn": "A" }`. Their number stands with no source.
 - IDs are shared across all loaded packs. The same ID in two packs is fine when both say the same thing. A later pack that differs is rejected with `catalog-conflict`.
 
 ## Parts

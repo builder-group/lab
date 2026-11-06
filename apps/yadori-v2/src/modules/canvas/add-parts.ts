@@ -1,6 +1,6 @@
 import type { TCore } from '@/environment/core';
 import { catalogGroupOf, catalogItems, catalogSections, type TCatalogEntry, type TCatalogItem } from '@/modules/catalog/catalog-search';
-import { humanise } from '@/modules/inspector/format';
+import { categoryLabel, humanise } from '@/modules/inspector/format';
 import { catalogParts, portKindsConnect } from '@/modules/project';
 
 /** One thing to press in the add panel: a shelf to look along, a family of versions to choose from, or a part */
@@ -9,7 +9,8 @@ export type TAddTile =
 	| { type: 'family'; key: string; name: string; entries: TCatalogEntry[] }
 	| { type: 'part'; key: string; entry: TCatalogEntry };
 
-const CABLES_AND_HOSES = 'cables-and-hoses';
+/** The shelf of everything drawn with, across categories, which the sidebar and `R` open on */
+export const CABLES_AND_HOSES = 'cables-and-hoses';
 
 export function entryKey(entry: TCatalogEntry): string {
 	return `${entry.pack.manifest.id}/${entry.part.id}`;
@@ -23,24 +24,69 @@ function shelfOf(key: string, label: string, entries: TCatalogEntry[]): TAddTile
 	return { type: 'shelf', key, label, entries, sample: entries.find(isDrawn) ?? entries[0] ?? null };
 }
 
+/** Shelves under one head, or none when no pack gathers anything */
+export interface TAddGroup {
+	label: string | null;
+	shelves: TAddTile[];
+}
+
 /**
- * The shelves to browse: what's drawn with comes first, then each category, one shelf however many packs bring it. Who sells
- * it doesn't matter when looking for a kind of thing.
+ * The shelves to browse, in the groups packs give them and the order that goes in, so they read as a system is thought of. One
+ * shelf per category in a group, however many packs bring it. A category no pack gathers still gets a shelf, in a group at the
+ * end, in the order of its name, so a pack with no groups at all still shows everything.
  */
-export function addShelves(packs: TCore.Pack[]): TAddTile[] {
-	const materials: TCatalogEntry[] = [];
-	const shelves = new Map<string, TCatalogEntry[]>();
-	for (const section of catalogSections(packs)) {
-		for (const entry of section.entries) {
-			if (entry.part.material != null) {
-				materials.push(entry);
-			} else {
-				shelves.set(section.label, [...(shelves.get(section.label) ?? []), entry]);
+export function addGroups(packs: TCore.Pack[]): TAddGroup[] {
+	const groups = new Map<string, { order: number; categories: Map<string, TCatalogEntry[]> }>();
+	const homes = new Map<string, string>();
+	for (const pack of packs) {
+		for (const group of pack.catalogGroups ?? []) {
+			const found = groups.get(group.name) ?? { order: group.order, categories: new Map<string, TCatalogEntry[]>() };
+			found.order = Math.min(found.order, group.order);
+			groups.set(group.name, found);
+			for (const category of group.categories) {
+				homes.set(`${pack.manifest.id}/${category}`, group.name);
+				found.categories.set(category, found.categories.get(category) ?? []);
 			}
 		}
 	}
-	const named = [...shelves.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([label, entries]) => shelfOf(label, label, entries));
-	return [...(materials.length > 0 ? [shelfOf(CABLES_AND_HOSES, 'Cables and hoses', materials)] : []), ...named];
+	const others = new Map<string, TCatalogEntry[]>();
+	for (const section of catalogSections(packs)) {
+		for (const entry of section.entries) {
+			const category = entry.part.category ?? '';
+			const home = groups.get(homes.get(`${entry.pack.manifest.id}/${category}`) ?? '');
+			const shelf = home?.categories.get(category);
+			if (shelf != null) {
+				shelf.push(entry);
+			} else {
+				others.set(section.label, [...(others.get(section.label) ?? []), entry]);
+			}
+		}
+	}
+	const gathered = [...groups.entries()]
+		.sort(([, a], [, b]) => a.order - b.order)
+		.map(([label, group]): TAddGroup => ({ label, shelves: [...group.categories.entries()].filter(([, entries]) => entries.length > 0).map(([category, entries]) => shelfOf(`${label}/${category}`, categoryLabel(category), sortedByName(entries))) }))
+		.filter((group) => group.shelves.length > 0);
+	const rest = [...others.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([label, entries]) => shelfOf(label, label, entries));
+	return [...gathered, ...(rest.length > 0 ? [{ label: gathered.length > 0 ? 'Other' : null, shelves: rest }] : [])];
+}
+
+/** Everything drawn with, as one shelf */
+export function drawnWithShelf(packs: TCore.Pack[]): TAddTile | null {
+	const entries = catalogSections(packs).flatMap((section) => section.entries.filter((entry) => entry.part.material != null));
+	return entries.length > 0 ? shelfOf(CABLES_AND_HOSES, 'Cables and hoses', entries) : null;
+}
+
+function sortedByName(entries: TCatalogEntry[]): TCatalogEntry[] {
+	return [...entries].sort((a, b) => a.part.name.localeCompare(b.part.name, undefined, { numeric: true }));
+}
+
+/** The pack's one quiet line for a shelf or a family of versions. A family's own line comes before its category's. */
+export function noteFor(entry: TCatalogEntry | null, familyName: string | null): string | null {
+	if (entry == null) {
+		return null;
+	}
+	const notes = entry.pack.catalogNotes ?? {};
+	return (familyName != null ? notes[familyName] : null) ?? (entry.part.category != null ? notes[entry.part.category] : null) ?? null;
 }
 
 /** What's on a shelf, with the versions one thing is sold in folded into one tile */

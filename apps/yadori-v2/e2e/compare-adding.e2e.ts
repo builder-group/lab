@@ -165,14 +165,13 @@ async function addPart(hands: Hands, page: Page, version: TVersion, query: strin
 	await page.waitForTimeout(80);
 }
 
-/** The same by keys and a click: search, Enter, then a click where it goes */
-async function addPartByKeys(hands: Hands, page: Page, query: string, spot: TPoint, isShift = false): Promise<void> {
+/** The same by keys: search, then Enter, which lands it in a free spot in view */
+async function addPartByKeys(hands: Hands, page: Page, query: string, isShift = false): Promise<void> {
 	if (!isShift) {
 		await hands.key('a');
 	}
 	await hands.type(query);
-	await hands.key('Enter');
-	await hands.pressAt(spot, isShift ? 'Shift' : undefined);
+	await hands.key(isShift ? 'Shift+Enter' : 'Enter');
 	await page.waitForTimeout(80);
 }
 
@@ -282,7 +281,7 @@ async function buildSmallSystem(hands: Hands, page: Page, version: TVersion, way
 	for (const [query, fx, fy] of spots) {
 		const spot = await stagePoint(page, fx, fy);
 		if (way === 'keys') {
-			await addPartByKeys(hands, page, query, spot);
+			await addPartByKeys(hands, page, query);
 		} else {
 			await addPart(hands, page, version, query, spot);
 		}
@@ -669,15 +668,13 @@ test.describe('two ways of adding and connecting', () => {
 	test('should say whether the panel should stay open, on a build of 10 parts', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		const queries = ['lifepo4 12.8v/100ah', 'mega fuse 150', 'battery switch 275', 'phoenix 12 800', 'smartshunt', 'busbar 150a', 'ATO blade fuse', 'maxxfan', 'smartsolar 100/30', 'orion-tr'];
-		const spots = queries.map((_, index) => [0.1 + (index % 5) * 0.2, 0.2 + Math.floor(index / 5) * 0.5] as const);
 		const results: Record<string, unknown> = {};
 
 		// Closes on placing, and each part starts with `A`
 		await open(page, 'panel');
 		let hands = new Hands(page);
 		for (const [index, query] of queries.entries()) {
-			const [fx, fy] = spots[index] as readonly [number, number];
-			await addPartByKeys(hands, page, query, await stagePoint(page, fx, fy));
+			await addPartByKeys(hands, page, query);
 		}
 		results['closes'] = hands.result({ placed: Object.keys((await documentOf(page)).placements).length });
 
@@ -689,8 +686,7 @@ test.describe('two ways of adding and connecting', () => {
 		hands = new Hands(page);
 		await hands.key('a');
 		for (const [index, query] of queries.entries()) {
-			const [fx, fy] = spots[index] as readonly [number, number];
-			await addPartByKeys(hands, page, query, await stagePoint(page, fx, fy), true);
+			await addPartByKeys(hands, page, query, true);
 		}
 		await hands.key('Escape');
 		results['staysOpen'] = hands.result({ placed: Object.keys((await documentOf(page)).placements).length });
@@ -701,10 +697,10 @@ test.describe('two ways of adding and connecting', () => {
 		});
 		await open(page, 'panel');
 		hands = new Hands(page);
-		await addPartByKeys(hands, page, 'lifepo4 12.8v/100ah', await stagePoint(page, 0.2, 0.7));
-		await addPartByKeys(hands, page, 'mega fuse 150', await stagePoint(page, 0.3, 0.2));
+		await addPartByKeys(hands, page, 'lifepo4 12.8v/100ah');
+		await addPartByKeys(hands, page, 'mega fuse 150');
 		await hands.drag(await portOn(page, BATTERY, 'b-pos'), await portOn(page, FUSE, 'a'));
-		await addPartByKeys(hands, page, 'battery switch 275', await stagePoint(page, 0.6, 0.2));
+		await addPartByKeys(hands, page, 'battery switch 275');
 		await hands.drag(await portOn(page, FUSE, 'b'), await portOn(page, SWITCH, 'a'));
 		results['closesAlternating'] = hands.result();
 		results['panelShareAt1100'] = await page.evaluate(() => 340 / (1100 - 224 - 44 - 296));
@@ -750,12 +746,13 @@ test.describe('two ways of adding and connecting', () => {
 				await page.waitForTimeout(200);
 				await page.screenshot({ path: name('search') });
 				await page.getByTestId('add-search').fill('lifepo4 12.8v/100ah');
-				await page.keyboard.press('Enter');
+				const tile = await page.getByTestId('add-result').first().boundingBox();
 				const spot = await stagePoint(page, 0.25, 0.7);
+				await page.mouse.move((tile?.x ?? 0) + 40, (tile?.y ?? 0) + 40);
+				await page.mouse.down();
 				await page.mouse.move(spot.x, spot.y, { steps: 3 });
 				await page.waitForTimeout(200);
 				await page.screenshot({ path: name('ghost') });
-				await page.mouse.down();
 				await page.mouse.up();
 				await page.waitForTimeout(400);
 				await page.keyboard.press('Escape');

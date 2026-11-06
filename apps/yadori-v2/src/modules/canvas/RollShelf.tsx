@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
 import { IconPlus, useShellCx } from '@/modules/shell';
+import { CABLES_AND_HOSES } from './add-parts';
 import { useCanvasCx } from './CanvasProvider';
 import { RollDisc, rollLabel } from './RollTray';
 import { rollOut, type TRoll } from './rolls';
@@ -59,7 +60,7 @@ export const RollShelf: React.FC = () => {
 							className="text-ui text-ink-2 hover:bg-hover hover:text-ink active:bg-press flex h-[26px] w-full items-center gap-2 rounded-sm px-1.5 text-left"
 							data-testid="add-roll"
 							onClick={() => {
-								cx.add.openOn('cables-and-hoses');
+								cx.add.openOn(CABLES_AND_HOSES);
 							}}
 							type="button"
 						>

@@ -69,6 +69,8 @@ export interface TSuggestionView {
 	placementId: string | null;
 	value: TCore.Fact<TCore.FactValue>;
 	summary: string | null;
+	why: string | null;
+	hasBetterWay: boolean;
 	working: TWorkingView;
 	source: TSourceView | null;
 	guideId: string | null;
@@ -165,6 +167,8 @@ export function suggestionView(suggestion: TCore.Suggestion): TSuggestionView {
 		placementId: suggestion.placementId,
 		value: suggestion.value,
 		summary: roundFiguresInText(suggestion.summary),
+		why: suggestion.why != null ? roundFiguresInText(suggestion.why) : null,
+		hasBetterWay: suggestion.hasBetterWay,
 		working: workingView(suggestion.working),
 		source: suggestion.source,
 		guideId: suggestion.guideId ?? suggestion.working.formulaId,

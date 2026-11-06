@@ -183,9 +183,6 @@ function escape(cx: CanvasCx): boolean {
 	if (cx.scene != null && cx.router.cancelGesture()) {
 		return true;
 	}
-	if (cx.add.cancelPlacing()) {
-		return true;
-	}
 	if (cx.$isHelpOpen.value) {
 		cx.$isHelpOpen.set(false);
 	} else if (cx.scene != null && cx.$heldMaterial.value !== undefined) {
@@ -264,20 +261,6 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 
 		// A modifier changes the gesture in progress at once: axis lock, free of the grid, duplicate
 		if (updateGestureModifiers(cx, event)) {
-			return;
-		}
-
-		// The part on the pointer goes where it's been walked to
-		const placing = cx.add.$placing.value;
-		if (placing != null && !isMeta && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'ArrowUp' || key === 'ArrowDown')) {
-			const step = isShift ? 10 : 1;
-			cx.add.nudgePlacing(key === 'ArrowLeft' ? -step : key === 'ArrowRight' ? step : 0, key === 'ArrowUp' ? -step : key === 'ArrowDown' ? step : 0);
-			event.preventDefault();
-			return;
-		}
-		if (placing != null && key === 'Enter') {
-			cx.add.place(isShift);
-			event.preventDefault();
 			return;
 		}
 

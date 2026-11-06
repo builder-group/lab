@@ -1,0 +1,92 @@
+{
+	"id": "electrical-eu/generic-ac-load",
+	"name": "Mains load",
+	"brand": null,
+	"model": null,
+	"category": "load",
+	"links": [],
+	"unit": "piece",
+	"body": null,
+	"art": "art/generic-ac-load.svg",
+	"image": null,
+	"referenceImage": null,
+	"ports": [
+		{
+			"id": "l",
+			"name": "L",
+			"kind": "ac-power",
+			"x": 30,
+			"y": 68,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "line",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "n",
+			"name": "N",
+			"kind": "ac-power",
+			"x": 60,
+			"y": 68,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "neutral",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		},
+		{
+			"id": "pe",
+			"name": "PE",
+			"kind": "ac-power",
+			"x": 90,
+			"y": 68,
+			"facts": {
+				"positionApproximate": {
+					"value": true,
+					"unit": null,
+					"source": "generic"
+				},
+				"polarity": {
+					"value": "earth",
+					"unit": null,
+					"source": "generic"
+				}
+			}
+		}
+	],
+	"behaviours": [
+		{
+			"type": "load",
+			"facts": {
+				"nominalVoltage": null,
+				"ratedCurrent": null
+			}
+		}
+	],
+	"material": null,
+	"price": null,
+	"priceHistory": [],
+	"sources": {
+		"generic": {
+			"title": "A generic part: no product, size or current confirmed",
+			"link": null,
+			"date": "2026-11-06",
+			"access": "public"
+		}
+	}
+}

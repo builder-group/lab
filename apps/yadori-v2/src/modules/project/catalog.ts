@@ -23,6 +23,23 @@ export function catalogParts(packs: TCore.Pack[]): { pack: TCore.Pack; part: TCo
 	return packs.flatMap((pack) => pack.parts.map((part) => ({ pack, part })));
 }
 
+/** What a person's own part can start from when what they want isn't in the catalog, from what packs offer */
+export interface TOwnPartStart {
+	pack: TCore.Pack;
+	part: TCore.PartDefinition;
+	label: string;
+	connects: string;
+}
+
+export function ownPartStarts(packs: TCore.Pack[]): TOwnPartStart[] {
+	return packs.flatMap((pack) =>
+		(pack.ownPartStarts ?? []).flatMap((start) => {
+			const part = pack.parts.find((one) => one.id === start.part);
+			return part != null ? [{ pack, part, label: start.label, connects: start.connects }] : [];
+		})
+	);
+}
+
 export function originOf(pack: TCore.Pack): TCore.PartOrigin {
 	return { packId: pack.manifest.id, version: pack.manifest.version };
 }

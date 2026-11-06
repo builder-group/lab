@@ -451,7 +451,6 @@ interface TFamilyRowProps {
 /** An empty result says how to get the part: the exact words to give an agent, or a plain box for now */
 export const AskAgent: React.FC<{ query: string }> = (props) => {
 	const { query } = props;
-	const { partsList, catalog } = usePanels();
 	const shell = useShellCx();
 	const isConnected = useFeatureState(shell.$isAgentConnected);
 	const prompt = `Add ${query} to my Yadori catalog: [paste product link]`;
@@ -476,16 +475,25 @@ export const AskAgent: React.FC<{ query: string }> = (props) => {
 				</span>
 			</div>
 			<p className="text-ui text-ink-2">It reads the page and datasheet, draws the part from a photo and the real size, and leaves anything unconfirmed as unknown.</p>
-			<TextButton
-				className="self-start"
-				data-testid="catalog-add-by-hand"
-				onClick={() => {
-					partsList.addTyped(query, 'needed', null);
-					catalog.$query.set('');
-				}}
-			>
-				Add “{query}” as a plain box
-			</TextButton>
+			<AddPlainBox query={query} />
 		</div>
+	);
+};
+
+/** A part with nothing to connect with, on the parts list only */
+export const AddPlainBox: React.FC<{ query: string }> = (props) => {
+	const { query } = props;
+	const { partsList, catalog } = usePanels();
+	return (
+		<TextButton
+			className="self-start"
+			data-testid="catalog-add-by-hand"
+			onClick={() => {
+				partsList.addTyped(query, 'needed', null);
+				catalog.$query.set('');
+			}}
+		>
+			Add “{query}” as a plain box
+		</TextButton>
 	);
 };

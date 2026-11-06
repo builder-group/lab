@@ -130,7 +130,8 @@
 			"name": "Protection"
 		},
 		"ratedCurrent": {
-			"name": "Rated current"
+			"name": "Rated current",
+			"statedIn": "A"
 		},
 		"ratedPower": {
 			"name": "Rated power"
@@ -203,5 +204,26 @@
 		"diesel-pickup",
 		"gas-cylinder",
 		"gas-regulator"
+	],
+	"catalogGroups": [
+		{
+			"name": "Cables and hoses",
+			"order": 40,
+			"categories": [
+				"hose"
+			]
+		},
+		{
+			"name": "Heating",
+			"order": 70,
+			"categories": [
+				"heater",
+				"boiler",
+				"gas",
+				"tank",
+				"pump",
+				"fitting"
+			]
+		}
 	]
 }

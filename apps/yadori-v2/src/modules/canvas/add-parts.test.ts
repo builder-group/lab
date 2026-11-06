@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TCore } from '@/environment/core';
-import { addShelves, connectsTo, portToTake } from './add-parts';
+import { addGroups, connectsTo, drawnWithShelf, portToTake } from './add-parts';
 
 function port(id: string, kind: string, x: number, y: number, polarity?: string): TCore.Port {
 	return { id, name: id, kind, x, y, facts: polarity != null ? { polarity: { value: polarity, unit: null, source: null } } : {} };
@@ -48,14 +48,28 @@ describe('connectsTo', () => {
 	});
 });
 
-describe('addShelves', () => {
-	it('should put what is drawn with first, and hold a category as one shelf whichever pack brings it', () => {
-		const hose = part('hose', 'hose', [], { kind: 'hose', rollLengths: [], facts: {} } as unknown as TCore.PartDefinition['material']);
+describe('addGroups', () => {
+	const hose = part('hose', 'hose', [], { kind: 'hose', rollLengths: [], facts: {} } as unknown as TCore.PartDefinition['material']);
+
+	it('should hold a category as one shelf whichever pack brings it, and show all of it with no groups at all', () => {
 		const packs = [pack('one', [part('tank-a', 'tank', []), part('pump-a', 'pump', []), hose]), pack('two', [part('tank-b', 'tank', [])])];
-		const shelves = addShelves(packs);
-		const labels = shelves.map((shelf) => (shelf.type === 'shelf' ? shelf.label : ''));
-		expect(labels[0]).toBe('Cables and hoses');
+		const groups = addGroups(packs);
+		expect(groups).toHaveLength(1);
+		expect(groups[0]?.label).toBeNull();
+		const shelves = groups[0]?.shelves ?? [];
+		expect(shelves.map((shelf) => (shelf.type === 'shelf' ? shelf.label : ''))).toEqual(['Hose', 'Pump', 'Tank']);
 		const tanks = shelves.find((shelf) => shelf.key.toLowerCase() === 'tank');
 		expect(tanks?.type === 'shelf' ? tanks.entries.map((entry) => entry.part.id) : []).toEqual(['tank-a', 'tank-b']);
+		expect(drawnWithShelf(packs)?.type === 'shelf' ? drawnWithShelf(packs)?.key : null).toBe('cables-and-hoses');
+	});
+
+	it('should follow the order packs give, across packs, and put what no pack gathers last', () => {
+		const one = { ...pack('one', [part('tank-a', 'tank', []), part('cell', 'battery', [])]), catalogGroups: [{ name: 'Power', order: 10, categories: ['battery'] }] } as TCore.Pack;
+		const two = { ...pack('two', [part('tank-b', 'tank', []), part('valve-b', 'valve', []), part('sprocket', 'invented', [])]), catalogGroups: [{ name: 'Water', order: 5, categories: ['valve', 'tank'] }, { name: 'Power', order: 10, categories: [] }] } as TCore.Pack;
+		const groups = addGroups([one, two]);
+		expect(groups.map((group) => group.label)).toEqual(['Water', 'Power', 'Other']);
+		expect(groups[0]?.shelves.map((shelf) => (shelf.type === 'shelf' ? shelf.label : ''))).toEqual(['Valve', 'Tank']);
+		// A category one pack gathers and another doesn't stays with what's on that pack's own list
+		expect(groups[2]?.shelves.map((shelf) => (shelf.type === 'shelf' ? shelf.label : ''))).toEqual(['Invented', 'Tank']);
 	});
 });
