@@ -421,7 +421,7 @@ pub fn design_currents(model: &Model, data: Option<&SizingData>, currents: &BTre
             }
         }
     }
-    let to_branches = |set: &[Injection]| branch_currents(&network, &solve_injections(&network, set, false));
+    let to_branches = |set: &[Injection]| if set.is_empty() { vec![0.0; network.branches.len()] } else { branch_currents(&network, &solve_injections(&network, set, false)) };
     let discharge_currents = to_branches(&discharge);
     let discharge_vd_currents = to_branches(&discharge_vd);
     let (discharge_kindest_currents, discharge_vd_kindest_currents) = if has_kindest { (to_branches(&discharge_kindest), to_branches(&discharge_vd_kindest)) } else { (discharge_currents.clone(), discharge_vd_currents.clone()) };

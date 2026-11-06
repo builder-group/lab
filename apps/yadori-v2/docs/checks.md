@@ -28,6 +28,8 @@ The same fields reach the app, the CLI and agents.
 
 `Analysis.notCovered` lists `{ id, what, standard, domain, guideId, source }`: what the checks don't look at and which standard does, for the domains the project uses. A `not-covered` rule's `guideId` param links its Guide article, and without one the app says there is none yet.
 
+`Analysis.notConnected` lists `{ placementId, partName, isWholePart, ports: [{ portId, name }] }`: what nothing is on yet, in every domain. A person may still be drawing it, so it's no fault and no question, and the Checks panel keeps it closed and apart. A part with nothing on it is listed whole. A part in use lists the terminals nothing is on: a module's `connection_role` says which ports are one terminal and how many it takes, so a fuse needs both its sides, a busbar's spare studs aren't missing, and a capped port or a tank's vent is meant to stay free. On a part with an analysed side, a data port stays out of it. It hides nothing: what's on what's connected is checked as it stands, so a cable with no fuse is the same fault before its return is drawn, and a fuse too large for its cable reads with nothing at the far end.
+
 The Checks panel asks by `question`, so one answer clears every check waiting on it. Rules of one `family` say one thing they can't answer once, the highest rank speaking, and answering it brings the rest back with their own answers. A domain whose `not-covered` line has `wholeDomain`, such as signal and data cables that no check's answer can rest on, is that line and no finding. A domain a `domain-notice` speaks for isn't also said to be unanalysed. A vehicle's own battery isn't asked for a current limit.
 
 A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found. A rule says one reason once: every cable or part it holds for is on that one finding, and where the reason is a failure that rests on an assumption, each case's numbers are in its `working.inputs`, its `fix` takes every case's cable in one press, and where the assumption is about conditions its `missing` asks for them.
@@ -66,11 +68,11 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | --- | --- | --- |
 | `cable-sizing` | `ampacity`, `resistance`, `grouping`, `voltageDrop`, `fuseFamilies`, `cableTypes`, `settings`: table IDs | `{size}`, `{fuse}`, `{test}`. Gives suggestions. |
 | `source-short` | None | `{device}` |
-| `reversed-polarity` | `pvInput`: looks at a controller's solar input alone. `originExplanation`: wording for the finding on the connection where a network's polarity turns over, with `{run}` and `{count}` | `{device}`, `{voltage}` |
+| `reversed-polarity` | `pvInput`: looks at a controller's solar input alone. `originExplanation`: wording for the finding on the connection where a network's polarity turns over, with `{run}` and `{count}`. `unknownVoltageExplanation`: wording where no voltage is known, since which way round it's wired doesn't wait for one | `{device}`, `{voltage}` |
 | `device-voltage` | None | `{device}`, `{supply}`, `{range}` |
 | `bank-voltage-mismatch` | None | `{device}`, `{a}`, `{b}` |
 | `bank-chemistry` | None. Compares the stated chemistry of the batteries in one bank, however it's wired. One that states none answers not verified. | `{device}`, `{chemistries}` |
-| `series-limit` | None | `{device}`, `{series}`, `{limit}` |
+| `series-limit` | `test: bank` holds the whole bank to `maxInBank`, where a part states one | `{device}`, `{series}`, `{limit}` |
 | `series-match` | None. Compares capacity, and brand and model where a part states them, along a series string. | `{device}` |
 | `midpoint-tap` | `onlyWhenForbidden` | `{device}`, `{bank}` |
 | `string-fuse` | None | `{device}`, `{bank}` |
@@ -80,8 +82,8 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `main-fuse` | None. A battery's positive shared out at a point past its terminal to several fuses, or reaching a busbar, with no fuse before it. A vehicle's own battery is left out. | `{device}` |
 | `ground-cable` | None. A cable bonding a bank's negative to the chassis against the largest of the bank's first fuses. | `{run}`, `{area}`, `{capacity}`, `{rating}` |
 | `neutral-earth-link` | None. An RCD on an inverter's output needs neutral joined to earth on the drawing, or `hasNeutralEarthLink` on the part. Unstated answers not verified. | `{device}`, `{rcd}` |
-| `pv-grounded` | None. A cable landing a solar pole on the chassis. | `{device}` |
-| `shunt-bypass` | None. A load or charger on the side of a shunt its battery is on. | `{device}`, `{shunt}` |
+| `pv-grounded` | None. A solar pole that reaches the chassis, through whatever is on the way. | `{device}` |
+| `shunt-bypass` | `branchExplanation`: what's said at `info` of a shunt that measures one branch. A load or charger on the side of a shunt its battery is on. A shunt with more on its battery side than past it, or with another shunt nearer the bank, measures a branch and isn't the bank's monitor. | `{device}`, `{shunt}` |
 | `alternator-capacity` | None. What DC-DC chargers draw against an alternator's rating. Unstated answers not verified. | `{device}`, `{value}`, `{limit}` |
 | `rcd-residual` | `maxMilliamps` | `{device}`, `{value}`, `{limit}` |
 | `shared-inverter-fuse` | None | `{device}`, `{count}` |
@@ -102,7 +104,8 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `cable-insulation` | None | `{run}`, `{device}`, `{limit}`, `{required}` |
 | `cable-installation` | `test`: `closed-conduit`, or `cable` for a type its maker means for protected laying. That reads `isSheathed` and not `installation`, which is about heat. Once per cable type, and not on a bond to the chassis or an earth. Unstated answers not verified once. | `{run}`, or `{cable}`, `{count}` for `cable` |
 | `device-minimum-voltage` | None | `{device}`, `{voltage}`, `{minimum}` |
-| `device-limit` | `limit`: `pv-voc`, `pv-isc`, `pv-power`, `pv-hot-vmp`, `pv-high-voltage`, `discharge`, `charge`, `battery-capacity`, `ac-input-protection`, `system-dc-voltage`, `system-ac-voltage`, `system-12v-note`, `load-consistency`. `thresholdVolts`, `marginVolts`. | `{device}`, `{value}`, `{limit}` |
+| `device-limit` | `limit`: `pv-voc`, `pv-isc`, `pv-power`, `pv-hot-vmp`, `pv-high-voltage`, `discharge`, `charge`, `battery-capacity`, `battery-capacity-largest`, `ac-input-protection`, `system-dc-voltage`, `system-ac-voltage`, `system-12v-note`, `load-consistency`. `thresholdVolts`, `marginVolts`. `ac-input-protection` holds the first fuse or breaker on each way from the input, and not what protects another branch. A controller that sets itself to its battery is read at the voltage it's wired to. | `{device}`, `{value}`, `{limit}` |
+| `note-figures` | None. A figure with its unit in a note on the board (`24 V`, `200 Ah`, `2 in series`, `2S2P`, `35 mm²`, `2 AWG`) against the same kind of figure on the drawing. It reads no prose, and takes a figure with a sign before it (`< 24 V`) or one of several (`12/24 V`) for a limit or a choice. It only asks, at `info`, and only where the drawing has something of that kind to compare. | `{figures}`, `{note}` |
 | `required-in-path` | `from`, `to`, `through`, `side`, `whenFlag`, `chemistry`, `aboveVolts`. `signalAnswers`: a device of that kind wired by signal cable counts as there, and answers not verified on whether it controls anything. `exceptVehicleBattery`: leaves out the vehicle's own battery. `countChargers`: what charges a battery counts as well as what it feeds. | `{device}`, `{required}` |
 | `required-earth` | `behaviours` | `{device}` |
 | `device-flag` | `behaviour`, `fact`, `chemistry` | `{device}` |
@@ -129,9 +132,10 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `accumulator-precharge` | None | `{device}`, `{charge}`, `{restart}` |
 | `potable-separation` | None | `{port}`, `{other}`, `{medium}` |
 | `potable-hose` | `test`: `certificate`, `garden` | `{device}` |
-| `drain-fall` | None | `{fall}` |
+| `drain-fall` | None. Which way a drain runs comes from the network, and across a part that states no height the last one known counts. | `{fall}` |
 | `grey-inlet-height` | None | `{device}`, `{height}`, `{full}` |
-| `tank-vent`, `grey-outlet`, `heated-volume-relief`, `fixture-trap` | None | `{device}` |
+| `tank-vent`, `grey-outlet`, `heated-volume-relief` | None | `{device}` |
+| `fixture-trap` | None. Follows the water from what lets grey or black water out: a trap only counts on that fixture's own way to its tank, the right way round. A dump point takes water in and isn't a fixture. A tap's spout into a sink is a feed, so the sink is. | `{device}` |
 | `low-point-drain` | None | `{device}`, `{lowest}` |
 | `switched-taps` | None | `{device}`, `{boiler}` |
 | `dead-end` | None | `{device}`, `{port}` |
@@ -181,19 +185,19 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 
 | Behaviour | Facts |
 | --- | --- |
-| `battery` | `nominalVoltage` V, `capacity` Ah, `chemistry` (`lfp`, `agm`, `gel`, `lead-acid`), `chargeVoltage` V, `lowVoltage` V, `maxDischargeCurrent` A, `maxChargeCurrent` A, `shortCircuitCurrent` A (only a published value, never a BMS limit or a pack's "up to" resistance), `internalResistance` mohm, `isResistanceMeasured` flag (a person measured that resistance, the only way it gives a short-circuit current), `maxSeries` count, `forbidsMidpointTap`, `requiresExternalBms`, `lowTemperatureChargeProtection` flags, `coldCranking` text or `isVehicleBattery` flag: this is the vehicle's own battery, which rules on the living installation leave out, as does a run stated `isVehicleSide` on it |
+| `battery` | `nominalVoltage` V, `capacity` Ah, `chemistry` (`lfp`, `agm`, `gel`, `lead-acid`), `chargeVoltage` V, `lowVoltage` V, `maxDischargeCurrent` A, `maxChargeCurrent` A, `shortCircuitCurrent` A (only a published value, never a BMS limit or a pack's "up to" resistance), `internalResistance` mohm, `isResistanceMeasured` flag (a person measured that resistance, the only way it gives a short-circuit current), `maxSeries`, `maxInBank` count, `forbidsMidpointTap`, `requiresExternalBms`, `lowTemperatureChargeProtection` flags, `coldCranking` text or `isVehicleBattery` flag: this is the vehicle's own battery, which rules on the living installation leave out, as does a run stated `isVehicleSide` on it |
 | `load` | `nominalVoltage`, `minVoltage`, `maxVoltage`, `cutOutVoltage`, `cutInVoltage` V, `ratedCurrent` A or `ratedPower` W, or `currentByVoltage` as a list of `{ voltage, current }` for a part that runs on several: the row for the supply it's on is read, none fits is its `device-voltage` finding, and no supply gives no current. `efficiency` %, `isSafetyCritical`, `hasEmcApproval` flags |
 | `fuse`, `breaker` | `rating` A, `family` (see the fuse families table), `maxVoltage` V, `interruptRating` A, `i2t` A2s, `resistance` mohm, `k2` number, `m5` number (the multiple of its rating that opens it within 5 s), `isShortCircuitOnly`, `servesAsSwitch` flags. A breaker with `servesAsSwitch` answers for a main switch, and one that doesn't say answers not verified. |
 | `switch`, `shunt`, `rcd`, `bms` | `rating` A, `resistance` mohm. On a `bms`, `limitsAlternatorCurrent` flag: its maker says it limits what an alternator delivers. On an `rcd`, `residualCurrent` mA, and `hasContentsUnstated` flag: a panel that doesn't say what's in it answers not verified for what it might hold. |
 | `busbar`, `chassis`, `balancer`, `monitor` | None read |
-| `converter` | `inputNominalVoltage`, `inputVoltageMin`, `inputVoltageMax`, `outputVoltage`, `outputNominalVoltage` V, `maxPower` W, `efficiency` %, `maxInputCurrent` A, `outputCurrent` A, `hasInternalFuse` flag |
-| `inverter-charger` | `nominalVoltage`, `acVoltage`, `inputVoltageMin`, `inputVoltageMax` V, `continuousPower`, `continuousApparentPower`, `peakPower` W, `efficiency` %, `chargeCurrent` A, `minBatteryCapacity` Ah, `maxAcInputProtection` A, `internalFuseMaxCable` m, `hasInternalFuse`, `hasNeutralEarthLink`, `forbidsClosedConduit` flags |
-| `mppt` | `nominalVoltage` V, `outputCurrent` A, `maxPvVoltage` V, `maxPvCurrent` A, `maxPvPower` W, `designMinTemperature` degC |
+| `converter` | `inputNominalVoltage`, `inputVoltageMin`, `inputVoltageMax`, `outputVoltage`, `outputNominalVoltage` V, `maxPower` W, `efficiency` %, `maxInputCurrent` A, `outputCurrent` A, `minBatteryCapacity`, `maxBatteryCapacity` Ah, `hasInternalFuse` flag |
+| `inverter-charger` | `nominalVoltage`, `acVoltage`, `inputVoltageMin`, `inputVoltageMax` V, `continuousPower`, `continuousApparentPower`, `peakPower` W, `efficiency` %, `chargeCurrent` A, `minBatteryCapacity`, `maxBatteryCapacity` Ah, `maxAcInputProtection` A, `internalFuseMaxCable` m, `hasInternalFuse`, `hasNeutralEarthLink`, `forbidsClosedConduit` flags |
+| `mppt` | `nominalVoltage` V, `outputCurrent` A, `maxPvVoltage` V, `maxPvCurrent` A, `maxPvPower` W, or `maxPvPowerByVoltage` as a list of `{ voltage, power }`, `minBatteryCapacity`, `maxBatteryCapacity` Ah, `designMinTemperature` degC |
 | `solar-panel` | `ratedPower` W, `openCircuitVoltage`, `maxPowerVoltage` V, `shortCircuitCurrent`, `maxPowerCurrent` A, `vocTemperatureCoefficient` % |
 | `shore-inlet` | `nominalVoltage` V, `ratedCurrent` A |
 | `alternator` | `nominalVoltage` V, `ratedCurrent` A |
 
-On a device, for the cable that reaches it: `fuseMin`, `fuseMax`, `recommendedFuse`, `requiredFuse` A, `terminalMaxArea` mm2, `requiredCableTemperature` degC, `maxVoltageDrop` V, `cableTable` as a list of `{ maxLength, area, parallel }`, `makerPair` as `{ fuse, area, parallel }`. Stated on a behaviour, the fuse, table and voltage facts describe the side facing the battery: an inverter's DC side, a controller's output and a converter's input. Any other side counts only what's stated on its port. An earth port is never how a device is fed, so its bond gets none of this.
+On a device, for the cable that reaches it: `fuseMin`, `fuseMax`, `recommendedFuse`, `requiredFuse` A, `terminalMaxArea` mm2, `requiredCableTemperature` degC, `maxVoltageDrop` V, `cableTable` as a list of `{ maxLength, area, parallel }`, `minCableArea` mm2 for one size at any length, `makerPair` as `{ fuse, area, parallel }`. Stated on a behaviour, the fuse, table and voltage facts describe the side facing the battery: an inverter's DC side, a controller's output and a converter's input. Any other side counts only what's stated on its port. An earth port is never how a device is fed, so its bond gets none of this.
 
 On a cable material: `crossSection` mm2 (required for checks), `cableType` (see the cable types table), `maxTemperature`, `shortCircuitTemperature` degC, `ratedVoltage`, `nominalVoltageLimit` V, `currentRating` A (with its stated conditions), `standard` text.
 
@@ -234,7 +238,7 @@ Ports join through joints, busbars and a device's same-polarity ports. Runs and 
 
 A cable size between the table's rows, as AWG sizes are, reads between them for current and scales from the row below for resistance, and says so in `assumptions`. A failure there has to hold on the row above to be an answer. The main cable of a parallel bank is the one that carries everything the bank feeds: a device's own cable counts only when nothing else is on the bank. A cable carrying nothing has no direction, so both its ends count.
 
-A cable's design current is what's solved on it. With nothing solved, the device at its end says what it will carry, for that side only. An inverter's mains input takes its inlet breaker's rating, and its mains output its continuous power over its AC voltage. An earth conductor carries nothing in normal use, gets no size suggestion and skips current, voltage drop and cable voltage. A charger's cable is protected by the fuse on its way to the battery, since that's what feeds a fault. A return over the chassis answers `not-verified` on voltage drop, as its resistance can't be known. A bond beside a copper return doesn't count.
+A cable's design current is what's solved on it. With nothing solved, the device at its end says what it will carry, for that side only. Where something with no stated current shares a cable, what's known of it is a floor: more only makes things worse, so a failure at that much is a finding, and a pass answers not verified. A cable's fuse needs no current to be held against its capacity, so a cable nothing is known to flow on keeps its fuse: what's wired before it, with a source behind it. A fuse whose own feed comes through another isn't added to that one. A device wired backwards draws through its terminals as they're wired, so nothing else's current reads as if it fed it. An inverter's mains input takes its inlet breaker's rating, and its mains output its continuous power over its AC voltage. An earth conductor carries nothing in normal use, gets no size suggestion and skips current, voltage drop and cable voltage. A charger's cable is protected by the fuse on its way to the battery, since that's what feeds a fault. A return over the chassis answers `not-verified` on voltage drop, as its resistance can't be known. A bond beside a copper return doesn't count.
 
 A run stated as `isVehicleSide` answers `not-verified` on current and on fuse coordination, naming the general table's figures, because the vehicle's own guide governs it. A run that only touches an alternator isn't stated, and those tests still count. A coordination failure that rests only on an assumed `k2` also answers `not-verified`.
 
@@ -246,7 +250,7 @@ Where a fuse fails against its cable and the device's maker gives that fuse with
 
 ## What holds for every system
 
-`crates/core/tests/properties.rs` tests these over every system in both suites and on systems built from the catalog. A failure means a check rests on the wrong thing, not that a case changed. `YADORI_PROPERTY_FULL=1` removes every fact of every part in every system, which takes a minute or two.
+`crates/core/tests/properties.rs` tests these over every system in both suites and on systems built from the catalog, and `crates/core/tests/fault_pairs.rs` holds one system with a fault and the same system without it. A failure means a check rests on the wrong thing, not that a case changed. `YADORI_PROPERTY_FULL=1` removes every fact of every part in every system, which takes a minute or two.
 
 | Property | How it's tested |
 | --- | --- |
@@ -257,6 +261,9 @@ Where a fuse fails against its cable and the device's maker gives that fuse with
 | A part's sides are separate. | Per side across the catalog: a device's voltage, shore power at a charger's mains input, and no question about a side a part doesn't have. |
 | One fault says where it starts. | A crossed feed gets one finding on the connection, and the parts past it point to it with `consequenceOf`, at their own severity. |
 | A correct real system has no errors. | Known-good holdout systems, with the few true errors listed with why. |
+| A fact going missing never leaves silence. | Removing any one fact, a finding that rested on it still answers on the same thing, or the rule says what it's now waiting for. The few exceptions are listed with why. |
+| Fixing one fault leaves the others' findings. | Faults on separate branches, on and off in every pair: what's said about one doesn't change with the other. |
+| Something being drawn is no fault. | A catalog part with nothing on it reads as no design error, only what's about the part itself. Spare parts beside a system change nothing about what's connected. |
 | Each rule answers. | On real parts each rule answers somewhere, or has its reason written down. A rule whose fact is missing answers `not-verified`, never nothing. |
 | One thing to answer reads once. | No rule says one not-verified sentence twice in a system. |
 

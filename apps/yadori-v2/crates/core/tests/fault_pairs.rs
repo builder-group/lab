@@ -671,3 +671,71 @@ fn a_controllers_power_is_read_at_the_voltage_it_is_wired_to() {
     assert!(says(&checked(&setup, system(1, 3)), "elec-pv-03", "info"));
     assert!(is_quiet(&checked(&setup, system(2, 3)), "elec-pv-03"));
 }
+
+/// A part stating one cable size at any length, as a pump's maker can, is held to it with no length needed
+#[test]
+fn one_size_a_maker_asks_for_is_held_to_at_any_length() {
+    let setup = setup();
+    let part = "water-eu/fiamma-aqua-8f-7";
+    let mut project = project_of(&setup, fused_part(part, "pos", "neg", "ato-blade-fuse-10a", "h07v-k-2-5"));
+    for behaviour in project["parts"][part]["definition"]["behaviours"].as_array_mut().unwrap() {
+        if behaviour["type"] == "load" {
+            behaviour["facts"]["minCableArea"] = json!({ "value": 4, "unit": "mm2", "source": null });
+        }
+    }
+    for (_, run) in project["runs"].as_object_mut().unwrap() {
+        run["length"] = json!({ "metres": null, "status": "drawn" });
+    }
+    assert!(says(&analysis_of(&setup, &project), "size-t5", "warning"), "2.5 mm² on a part asking 4");
+    for behaviour in project["parts"][part]["definition"]["behaviours"].as_array_mut().unwrap() {
+        if behaviour["type"] == "load" {
+            behaviour["facts"]["minCableArea"] = json!({ "value": 2.5, "unit": "mm2", "source": null });
+        }
+    }
+    assert!(!says(&analysis_of(&setup, &project), "size-t5", "warning"), "2.5 mm² on a part asking 2.5");
+}
+
+/// A pump asking for flexible hose, and a rigid pipe on it, needs no measuring
+#[test]
+fn a_rigid_pipe_at_a_pump_needs_no_length() {
+    let setup = setup();
+    let system = |hose: &str| {
+        json!({ "parts": { "p": "water-eu/fiamma-aqua-8f-7", "tap": "water-eu/comet-novo" }, "runs": [{ "id": "feed", "a": "p.out", "b": "tap.cold-in", "cable": format!("water-eu/{hose}") }], "joints": [], "on": [] })
+    };
+    assert!(says(&checked(&setup, system("reich-uniquick-pipe-12")), "wat-m-14", "warning"), "{:?}", findings_of(&checked(&setup, system("reich-uniquick-pipe-12")), "wat-m-14"));
+    assert!(!says(&checked(&setup, system("barb-hose-10")), "wat-m-14", "warning"));
+}
+
+/// A chain of manifold outlets isn't a fault: spare ones are spare, and one led to a closed valve is the dead end
+#[test]
+fn a_manifolds_spare_outlet_is_only_not_connected() {
+    let setup = setup();
+    let spare = checked(&setup, json!({
+        "parts": { "p": "water-eu/shurflo-4009-101-b32", "man": "water-eu/lilie-manifold-4-65026", "tap": "water-eu/comet-novo" },
+        "runs": [{ "a": "p.out", "b": "man.in", "cable": "water-eu/barb-hose-10", "m": 1 }, { "a": "man.out-1", "b": "tap.cold-in", "cable": "water-eu/barb-hose-10", "m": 1 }], "joints": [], "on": []
+    }));
+    assert!(!says(&spare, "wat-s-06", "warning"), "{:?}", findings_of(&spare, "wat-s-06"));
+    let dead = checked(&setup, json!({
+        "parts": { "p": "water-eu/shurflo-4009-101-b32", "man": "water-eu/lilie-manifold-4-65026", "tap": "water-eu/comet-novo", "v": "water-eu/ball-valve-pex-a" },
+        "runs": [{ "a": "p.out", "b": "man.in", "cable": "water-eu/barb-hose-10", "m": 1 }, { "a": "man.out-1", "b": "tap.cold-in", "cable": "water-eu/barb-hose-10", "m": 1 }, { "a": "man.out-2", "b": "v.a", "cable": "water-eu/barb-hose-10", "m": 1 }], "joints": [], "on": []
+    }));
+    assert!(says(&dead, "wat-s-06", "warning"), "{:?}", findings_of(&dead, "wat-s-06"));
+}
+
+/// A bond through a switch on the negative is still the bond to the chassis
+#[test]
+fn a_ground_is_read_through_what_it_passes() {
+    let setup = setup();
+    let system = |bond: &str| {
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-200", "f": "electrical-eu/mega-fuse-200a", "sw": "electrical-eu/victron-battery-switch-275", "gnd": "electrical-eu/chassis-ground-point", "fan": "electrical-eu/maxxair-maxxfan" },
+            "runs": [
+                { "a": "f.b", "b": "fan.pos", "cable": "electrical-eu/h07v-k-50", "m": 1 }, { "a": "fan.neg", "b": "bat.b-neg", "cable": "electrical-eu/h07v-k-50", "m": 1 },
+                { "a": "bat.b-neg", "b": "sw.a", "cable": "electrical-eu/h07v-k-50", "m": 0.3 }, { "id": "bond", "a": "sw.b", "b": "gnd.bolt", "cable": format!("electrical-eu/{bond}"), "m": 0.3 }
+            ],
+            "joints": [["bat.b-pos", "f.a"]], "on": ["fan"], "conditions": surface()
+        })
+    };
+    assert!(says(&checked(&setup, system("h07v-k-1-5")), "elec-earth-02", "warning"), "{:?}", findings_of(&checked(&setup, system("h07v-k-1-5")), "elec-earth-02"));
+    assert!(is_quiet(&checked(&setup, system("h07v-k-70")), "elec-earth-02"));
+}

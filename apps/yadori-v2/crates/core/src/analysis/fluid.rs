@@ -2032,8 +2032,10 @@ fn dead_end(_rule: &Rule, state: &State, output: &mut Output) {
         }
         for &port in &device.ports {
             let node = model.nodes[port];
+            // A manifold sold with outlets to spare has one in use and others only not connected yet. A tee's third way is a branch.
+            let is_spare_outlet = device.kind == Kind::Manifold && model.ports[port].direction() == Some("out") && device.ports.iter().any(|&other| model.ports[other].direction() == Some("out") && connected.contains(&model.nodes[other]));
             // A cap keeps the water in, and it still stands there
-            if !connected.contains(&node) && node_ports.get(&node).copied().unwrap_or(0) <= 1 {
+            if !is_spare_outlet && !connected.contains(&node) && node_ports.get(&node).copied().unwrap_or(0) <= 1 {
                 let working = Working {
                     inputs: vec![WorkingValue::text("port", model.ports[port].name)],
                     method: "A port on drinking water has nothing connected, so water stands in it. No numeric limit applies: the building values don't transfer.".to_string(),

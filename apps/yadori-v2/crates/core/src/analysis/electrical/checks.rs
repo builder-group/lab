@@ -1726,7 +1726,7 @@ fn ground_cable(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
     };
     let is_chassis = |port: usize| model.device_at(port).is_some_and(|device| device.kind == DeviceKind::Chassis);
     // A device's own return over the chassis is that device's cable, and a mains earth has its own rule
-    let bonds_a_bank = |port: usize| model.ports[port].polarity != Some(Polarity::Earth) && model.device_at(port).is_none_or(|device| matches!(device.kind, DeviceKind::Battery | DeviceKind::Busbar | DeviceKind::Shunt));
+    let bonds_a_bank = |port: usize| model.ports[port].polarity != Some(Polarity::Earth) && model.device_at(port).is_none_or(|device| device.kind == DeviceKind::Battery || device.kind.is_pass_through());
     let mut seen: BTreeSet<&RunId> = BTreeSet::new();
     if !model.devices.iter().any(|device| device.kind == DeviceKind::Chassis) {
         return;
@@ -2530,11 +2530,20 @@ fn device_cable_minimum(rule: &Rule, cx: &AnalysisContext, state: &State, output
         let total = area * f64::from(circuit.parallel);
         let row = match circuit.input.length {
             Some(length) => {
-                let Some(row) = table.iter().filter(|row| row.max_length >= length - 1e-9).min_by(|a, b| a.max_length.total_cmp(&b.max_length)) else {
-                    output.missing_on_run("this length is beyond the maker's cable table", &circuit.run_id);
-                    continue;
-                };
-                row
+                match table.iter().filter(|row| row.max_length >= length - 1e-9).min_by(|a, b| a.max_length.total_cmp(&b.max_length)) {
+                    Some(row) => row,
+                    None => {
+                        // Past the table's longest, what its longest asks is the least this could need
+                        let longest = table.iter().max_by(|a, b| a.max_length.total_cmp(&b.max_length));
+                        match longest.filter(|row| total + 1e-9 < row.area * f64::from(row.parallel)) {
+                            Some(row) => row,
+                            None => {
+                                output.missing_on_run("this length is beyond the maker's cable table", &circuit.run_id);
+                                continue;
+                            }
+                        }
+                    }
+                }
             }
             // The table can answer with no length: at its largest size a cable meets every row, and below its smallest it meets none
             None => {
