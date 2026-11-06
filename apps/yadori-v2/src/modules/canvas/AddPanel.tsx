@@ -701,13 +701,13 @@ const Tile: React.FC<TTileProps> = (props) => {
 				{...press}
 			>
 				<span className="grid size-[22px] shrink-0 place-items-center">{sample != null ? <TileDrawing entry={sample} isSmall size={22} /> : null}</span>
-				<span className="text-ui text-ink min-w-0 flex-1 truncate">{name}</span>
+				<span className="text-ui text-ink max-w-[62%] min-w-0 shrink-0 truncate">{name}</span>
 				{isListed ? (
-					<span aria-label="On the parts list" className="text-ink-2 text-micro shrink-0" title="On the parts list">
+					<span aria-label="On the parts list" className="text-ink-2 text-micro -ml-1 shrink-0" title="On the parts list">
 						✓
 					</span>
 				) : null}
-				{under != null ? <span className="mono-tabular text-micro text-ink-2 shrink-0 group-hover/tile:opacity-0">{under}</span> : null}
+				{under != null ? <span className="mono-tabular text-micro text-ink-2 min-w-0 flex-1 truncate text-right group-hover/tile:opacity-0" title={under}>{under}</span> : null}
 				{toList}
 			</div>
 		);

@@ -22,7 +22,7 @@ export interface TSpotAsk {
 	flow: TFlowPlace | null;
 	/** What's on the canvas. Nothing here ever moves. */
 	parts: TPlacedThing[];
-	/** A box around each straight stretch of a connection */
+	/** What else keeps it off: a box around each straight stretch of a connection, and around each note */
 	lines: TBox[];
 	/** What's selected or was placed last, which it goes next to */
 	anchor: TPlacedThing | null;

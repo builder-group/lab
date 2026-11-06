@@ -13,7 +13,7 @@ import { measureText } from './LabelsLayer';
 import type { TRoll } from './rolls';
 import { findSpot, type TPlacedThing } from './placement';
 import { simplifyRoute } from './routes';
-import { anchorOf, boxOfPlacement, portOf, routeBetweenPorts, type TScene } from './scene';
+import { anchorOf, boxOfNote, boxOfPlacement, portOf, routeBetweenPorts, type TScene } from './scene';
 
 /** What opened the add panel, which says where a part chosen from it goes */
 export type TAddOrigin =
@@ -208,7 +208,7 @@ export class AddCx {
 					const next = run.route[index + 1];
 					return next != null ? [{ x: Math.min(point.x, next.x), y: Math.min(point.y, next.y), width: Math.abs(point.x - next.x), height: Math.abs(point.y - next.y) }] : [];
 				})
-			),
+			).concat(scene.notes.map(({ note }) => boxOfNote(scene, note))),
 			anchor: anchor != null ? thingOf(anchor) : null,
 			// Going on, the panel is still there. On its own it closes as the part lands.
 			views: isGoingOn ? [worldView(PANEL_REACH), worldView(left)] : [worldView(left)],
