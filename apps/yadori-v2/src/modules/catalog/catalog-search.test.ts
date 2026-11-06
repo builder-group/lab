@@ -62,6 +62,28 @@ describe('catalogSections function', () => {
 	});
 });
 
+describe('a part with no size beside its sized twin', () => {
+	const rated = (family: string, rating: number) => [{ type: 'protection', facts: { family: { value: family, unit: null, source: null }, rating: { value: rating, unit: 'A', source: null } } }] as TCore.PartDefinition['behaviours'];
+	const mm = (value: number) => ({ value, unit: 'mm', source: null });
+	const packs = [
+		pack('a', [
+			part('sized', 'Maker fuse 60 A', { behaviours: rated('mega', 60), body: { width: mm(68), height: mm(19), depth: null } }),
+			part('twin', 'Plain fuse 60 A', { behaviours: rated('mega', 60) }),
+			part('alone', 'Plain fuse 80 A', { behaviours: rated('mega', 80) })
+		])
+	];
+
+	it('should be left out of the Catalog, while a part with no twin stays', () => {
+		const listed = catalogSections(packs).flatMap((section) => section.entries.map((entry) => entry.part.id));
+		expect([...listed].sort()).toEqual(['alone', 'sized']);
+	});
+
+	it('should still be found by its exact name', () => {
+		expect(searchCatalog(packs, 'plain fuse 60 a').map((entry) => entry.part.id)).toEqual(['twin']);
+		expect(searchCatalog(packs, 'plain fuse').map((entry) => entry.part.id)).toEqual(['alone']);
+	});
+});
+
 describe('catalogItems function', () => {
 	function rated(id: string, name: string, option: string, order: number): TCore.PartDefinition {
 		const catalogGroup = { value: { name: 'Rope', option, order }, unit: null, source: null };
