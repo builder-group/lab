@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
 import { useShellCx } from './ShellProvider';
-import type { TContextItem } from './ShellCx';
+import type { TContextItem, TContextMenu } from './ShellCx';
 
 const WIDTH = 228;
 const ROW = 26;
@@ -11,18 +11,23 @@ const ROW = 26;
 export const ContextMenu: React.FC = () => {
 	const shell = useShellCx();
 	const menu = useFeatureState(shell.$contextMenu);
+
+	return menu != null ? (
+		<MenuBody
+			key={`${String(menu.x)},${String(menu.y)}`}
+			menu={menu}
+		/>
+	) : null;
+};
+
+const MenuBody: React.FC<{ menu: TContextMenu }> = (props) => {
+	const { menu } = props;
+	const shell = useShellCx();
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [active, setActive] = React.useState(-1);
 
 	React.useEffect(() => {
-		setActive(-1);
 		ref.current?.focus({ preventScroll: true });
-	}, [menu]);
-
-	React.useEffect(() => {
-		if (menu == null) {
-			return;
-		}
 		const close = (event: PointerEvent): void => {
 			if (ref.current?.contains(event.target as Node) !== true) {
 				shell.closeContextMenu();
@@ -32,11 +37,8 @@ export const ContextMenu: React.FC = () => {
 		return () => {
 			window.removeEventListener('pointerdown', close, true);
 		};
-	}, [menu, shell]);
+	}, [shell]);
 
-	if (menu == null) {
-		return null;
-	}
 	const { items } = menu;
 	const height = items.reduce((sum, item) => sum + (item === 'separator' ? 9 : ROW), 8);
 	const x = Math.min(menu.x, window.innerWidth - WIDTH - 8);
@@ -80,8 +82,7 @@ export const ContextMenu: React.FC = () => {
 		>
 			{items.map((item, index) =>
 				item === 'separator' ? (
-					// eslint-disable-next-line react/no-array-index-key -- separators have nothing else to tell them apart, and the list doesn't change while open
-					<div className="bg-line mx-1.5 my-1 h-px" key={`separator-${String(index)}`} role="separator" />
+					<div className="bg-line mx-1.5 my-1 h-px" key={`after-${String((items[index - 1] as { label?: string } | undefined)?.label)}`} role="separator" />
 				) : (
 					<button
 						className={cn('flex h-[26px] w-full items-center justify-between gap-3 rounded-sm px-2 text-left', item.isDisabled === true ? 'text-ink-3' : index === active ? 'bg-accent-tint' : 'hover:bg-hover')}

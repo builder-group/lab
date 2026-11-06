@@ -490,6 +490,7 @@ const RunTags: React.FC = () => {
 	const zoom = useFeatureState(cx.$zoom);
 	const scene = useFeatureState(cx.$scene);
 	const gesture = useFeatureState(cx.$gesture);
+	const findings = useFeatureState(cx.project.$analysis)?.findings;
 	if (scene == null || gesture != null) {
 		return null;
 	}
@@ -497,7 +498,6 @@ const RunTags: React.FC = () => {
 	const selectedRuns = selection.filter((ref) => ref.kind === 'run');
 	const selected = new Set(selectedRuns.length <= 3 ? selectedRuns.map((ref) => ref.id) : []);
 	// Selected, a pin says its words on the line, and the panel says what it is
-	const findings = useFeatureState(cx.project.$analysis)?.findings;
 	for (const finding of findings ?? []) {
 		if (!finding.isDismissed && finding.severity !== 'info') {
 			for (const id of finding.runIds) {

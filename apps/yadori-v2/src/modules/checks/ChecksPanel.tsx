@@ -27,7 +27,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 	const [filter, setFilter] = React.useState<TCore.Severity | null>(null);
 	const [openKey, setOpenKey] = React.useState<string | null>(panel.instanceKey);
 	const [applied, setApplied] = React.useState<string | null>(null);
-	const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(new Set());
+	const [expanded, setExpanded] = React.useState<ReadonlySet<string>>(() => new Set());
 
 	const findings = React.useMemo(() => (analysis?.findings ?? []).map(findingView), [analysis]);
 	const open = React.useMemo(() => findings.filter((finding) => !finding.isDismissed), [findings]);
@@ -165,16 +165,16 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 							{inSeverity.map((group) =>
 								group.instances.length === 1 ? (
 									<CheckRow
+										key={group.key}
 										{...rowProps}
 										instance={group.instances[0] as TCheckInstance}
-										key={group.key}
 									/>
 								) : (
 									<GroupRow
+										key={group.key}
 										{...rowProps}
 										group={group}
 										isExpanded={expanded.has(group.key)}
-										key={group.key}
 										onToggle={() => {
 											toggle(group.key);
 										}}
@@ -198,9 +198,9 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 						</p>
 						{questions.map((question) => (
 							<QuestionRow
+								key={question.key}
 								{...rowProps}
 								isExpanded={expanded.has(question.key)}
-								key={question.key}
 								onToggle={() => {
 									toggle(question.key);
 								}}
@@ -311,10 +311,10 @@ const GroupRow: React.FC<TGroupRowProps> = (props) => {
 				<div data-testid="check-places">
 					{group.instances.map((instance) => (
 						<CheckRow
+							key={instance.finding.instanceKey}
 							{...context}
 							instance={instance}
 							isPlace
-							key={instance.finding.instanceKey}
 						/>
 					))}
 				</div>
@@ -588,10 +588,10 @@ const QuestionRow: React.FC<TQuestionRowProps> = (props) => {
 					<h4 className="text-ui text-ink-2 mt-1.5 pr-4 pb-0.5 pl-[34px]">{count === 1 ? 'The check waiting on this' : 'The checks waiting on this'}</h4>
 					{question.findings.map((finding) => (
 						<CheckRow
+							key={finding.instanceKey}
 							{...context}
 							instance={{ finding, also: [] }}
 							isQuestion
-							key={finding.instanceKey}
 						/>
 					))}
 					{count > 1 ? (

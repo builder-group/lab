@@ -169,7 +169,8 @@
 			"rotation": 0,
 			"frameId": "bay",
 			"groupId": null,
-			"label": "Starter"
+			"label": "Starter",
+			"order": 0
 		},
 		"battery-b": {
 			"canvasId": "canvas-1",
@@ -179,7 +180,8 @@
 			"rotation": 0,
 			"frameId": "bay",
 			"groupId": null,
-			"label": "House"
+			"label": "House",
+			"order": 0
 		},
 		"battery-c": {
 			"canvasId": "canvas-1",
@@ -189,7 +191,8 @@
 			"rotation": 0,
 			"frameId": "bay",
 			"groupId": null,
-			"label": "Spare"
+			"label": "Spare",
+			"order": 0
 		}
 	},
 	"frames": {
@@ -328,5 +331,6 @@
 		"on": [],
 		"open": []
 	},
-	"dismissed": []
+	"dismissed": [],
+	"conditions": {}
 }
