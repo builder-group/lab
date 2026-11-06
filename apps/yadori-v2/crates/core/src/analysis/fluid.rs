@@ -810,6 +810,8 @@ fn port_match(rule: &Rule, state: &State, output: &mut Output) {
                         output.run(hose.run_id, &[("port", port.name.to_string()), ("a", a.to_string()), ("b", b.to_string())], working);
                     }
                     (None, _) | (_, None) if family == Some("push-fit") => output.missing_run("a push-fit's system isn't known", hose.run_id),
+                    // One side says what system it is, and the other might not be
+                    (Some(_), None) | (None, Some(_)) => output.missing_run("a port's or a hose's system isn't known", hose.run_id),
                     _ => {}
                 }
                 return;
@@ -1141,9 +1143,15 @@ fn valve_requirement(rule: &Rule, state: &State, output: &mut Output) {
             }
             continue;
         }
-        if device.flag(flag) != Some(true) {
+        if device.flag(flag) == Some(false) {
             continue;
         }
+        // Asked for and forbidden can't both hold, so a word on one settles the other
+        let settled_by = if is_forbid { ["requiresCheckValveWithSubmersible", "recommendsCheckValveWithPressurePump"].iter().any(|name| device.flag(name) == Some(true)) } else { flag == "requiresCheckValveWithSubmersible" && device.flag("forbidsCheckValveWithSubmersible") == Some(true) };
+        if device.flag(flag).is_none() && settled_by {
+            continue;
+        }
+        let is_flag_unknown = device.flag(flag).is_none();
         for pump in model.devices.iter().filter(|candidate| candidate.kind == Kind::Pump) {
             let Some(pump_type_here) = pump.text("pumpType") else {
                 output.missing_placement("a pump's type isn't known", pump.placement_id);
@@ -1164,6 +1172,10 @@ fn valve_requirement(rule: &Rule, state: &State, output: &mut Output) {
             let has_built_in = pump.flag("hasBuiltInCheckValve") == Some(true);
             let has_valve_in_place = if is_before_first_branch { check_valve_before_first_branch(model, model.nodes[start]) } else { !open_way.contains(&model.nodes[inlet]) };
             let is_wrong = if is_forbid { !open_way.contains(&model.nodes[inlet]) && !has_built_in } else { !has_built_in && !has_valve_in_place };
+            if is_wrong && is_flag_unknown {
+                output.missing_placement("a boiler's word on a one-way valve isn't stated", device.placement_id);
+                continue;
+            }
             if is_wrong {
                 let (past_unknown, _) = reach(model, model.nodes[start], |crossed| crossed.is_check_valve() || crossed.is_unknown_valve());
                 if !is_forbid && open_way.contains(&model.nodes[inlet]) && !past_unknown.contains(&model.nodes[inlet]) {

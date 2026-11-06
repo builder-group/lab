@@ -13,7 +13,8 @@
 	"table": null,
 	"params": {
 		"guideId": "polarity",
-		"pvInput": true
+		"pvInput": true,
+		"unknownVoltageExplanation": "{device} has its solar leads the wrong way round, so it won't charge."
 	},
 	"wording": {
 		"title": "A controller's solar leads are reversed",

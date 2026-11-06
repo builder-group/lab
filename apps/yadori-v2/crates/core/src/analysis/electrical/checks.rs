@@ -54,6 +54,9 @@ struct Output<'a> {
     fixes: Vec<Fix>,
 }
 
+/// What's said where a design current is only what's known so far
+const ON_TOP: &str = "This counts only the devices with a stated current. What the others draw comes on top";
+
 /// How an assumption about a run's conditions starts
 const CONDITION_ASSUMPTIONS: [&str; 3] = ["Installation unknown", "Temperature unknown", "Bundling unknown"];
 const CONDITIONS_REASON: &str = "the conditions it runs in aren't stated";
@@ -443,6 +446,19 @@ fn reversed_polarity(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
                 continue;
             }
             let Some(across) = model.voltage_across(hot, cold) else {
+                // A voltage nobody states doesn't change which way round it's wired
+                if !model.is_in_conflict(hot) && model.reads_reversed_by_wiring(hot, cold) {
+                    reversed.push((index, hot, cold));
+                    let working = Working {
+                        inputs: vec![WorkingValue::text("device", device.name()), WorkingValue::text("positive port", model.ports[hot].name), WorkingValue::text("negative port", model.ports[cold].name)],
+                        method: "Following the connections from what feeds it, this device's positive port is on the negative side. No voltage is known here, and none is needed to see that.".to_string(),
+                        assumptions: vec!["No voltage is known here, so this is read from the wiring alone".to_string()],
+                        ..Working::default()
+                    };
+                    let wording = rule.params.get("unknownVoltageExplanation").and_then(FactValue::as_text).unwrap_or(&rule.wording.explanation);
+                    let summary = render(wording, &[("device", device.name().to_string())]);
+                    output.push(Finding::of_rule(rule, device.placement_id.as_str(), rule.severity, summary, working).on_placement(device.placement_id));
+                }
                 continue;
             };
             if across < -0.01 {
@@ -590,6 +606,8 @@ fn device_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
             let Some(supply) = model.voltage_across(hot, cold).map(f64::abs) else {
                 if model.is_in_conflict(hot) {
                     output.missing_on_placement("this network's voltages contradict each other, so what a device gets can't be read", device.placement_id);
+                } else if model.wired_ports[hot] && model.wired_ports[cold] && has_source_of_unknown_voltage(model, hot) {
+                    output.missing_on_placement("the voltage of what feeds a device isn't known", device.placement_id);
                 }
                 continue;
             };
@@ -643,6 +661,19 @@ fn device_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mu
             }
         }
     }
+}
+
+/// A battery or panel on this port's network that states no voltage
+fn has_source_of_unknown_voltage(model: &Model, port: usize) -> bool {
+    let network = model.network_of_net[model.nets[port]];
+    return model.devices.iter().any(|device| {
+        let voltage = match device.kind {
+            DeviceKind::Battery | DeviceKind::ShoreInlet => device.volts("nominalVoltage"),
+            DeviceKind::SolarPanel => device.volts("maxPowerVoltage"),
+            _ => return false,
+        };
+        return voltage.is_none() && device.ports.iter().any(|&other| model.network_of_net[model.nets[other]] == network);
+    });
 }
 
 /// A part with DC and mains terminals and no side between them: what its behaviour states can't be taken to describe either
@@ -1316,11 +1347,7 @@ fn short_circuit_only(rule: &Rule, _cx: &AnalysisContext, state: &State, output:
         return;
     };
     let mut reported: BTreeSet<usize> = BTreeSet::new();
-    for circuit in &state.circuits {
-        if circuit.protection.len() != 1 {
-            continue;
-        }
-        let index = circuit.protection[0];
+    for (circuit, index) in state.circuits.iter().flat_map(|circuit| circuit.protection.iter().map(move |&index| (circuit, index))) {
         let device = &state.model.devices[index];
         let Some(rating) = known::<Amps>(device.facts, "rating") else {
             output.missing_on_placement("a fuse's rating isn't known", device.placement_id);
@@ -1396,6 +1423,10 @@ fn device_fuse_range(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
         let max = limits.fuse_max.or(limits.fuse_value);
         let is_low = limits.fuse_min.is_some_and(|min| rating < min);
         let is_high = max.is_some_and(|max| rating > max);
+        // One end of a range that holds says nothing about the other
+        if !is_low && !is_high && test == "range" && (max.is_none() || (limits.fuse_min.is_none() && limits.fuse_value.is_none())) {
+            output.missing_on_run("the maker's fuse for a device isn't fully stated", &circuit.run_id);
+        }
         if is_low || is_high {
             let limit = if is_low { limits.fuse_min } else { max }.unwrap_or(f64::NAN);
             let working = Working {
@@ -1429,6 +1460,9 @@ fn required_fuse(rule: &Rule, state: &State, output: &mut Output) {
             continue;
         };
         let Some((rating, _)) = protection_rating(state, circuit) else {
+            if !circuit.protection.is_empty() {
+                output.missing_on_run("a fuse's rating isn't known", &circuit.run_id);
+            }
             continue;
         };
         if nearest.get(&device_index).is_some_and(|smallest| rating > *smallest) {
@@ -1864,7 +1898,7 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
         let Some(area) = chosen_area(circuit, output) else {
             continue;
         };
-        let Some(ib) = circuit.ib else {
+        let Some(ib) = circuit.ib.or(circuit.floor.map(|floor| floor.ib)) else {
             output.missing_on_run("a device's current isn't known", &circuit.run_id);
             continue;
         };
@@ -1873,9 +1907,13 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
             continue;
         };
         if ib <= capacity.iz {
+            // What's known fits, and what isn't known comes on top of it
+            if circuit.ib.is_none() {
+                output.missing_on_run("a device's current isn't known", &circuit.run_id);
+            }
             continue;
         }
-        let rests_on_assumption = circuit.ib_kindest.unwrap_or(ib) <= capacity.best;
+        let rests_on_assumption = circuit.ib_kindest.or(circuit.floor.map(|floor| floor.ib_kindest)).unwrap_or(ib) <= capacity.best;
         let severity = if !rests_on_assumption && !circuit.is_stated_vehicle_side { rule.severity } else { Severity::NotVerified };
         let formula = capacity_formula(circuit, data, area, capacity.iz);
         let suggested = circuit.sizing.suggested.map(|size| size.0);
@@ -1887,7 +1925,7 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
             formula_id: Some("current-capacity".to_string()),
             formula: Some(formula),
             deciding_test: Some(SizingTest::Current.id().to_string()),
-            assumptions: capacity.assumptions.into_iter().chain(design_assumptions(circuit)).collect(),
+            assumptions: capacity.assumptions.into_iter().chain(design_assumptions(circuit)).chain(circuit.floor.is_some().then(|| ON_TOP.to_string())).collect(),
         };
         let summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("current", one_decimal(ib)), ("capacity", one_decimal(capacity.iz)), ("area", number(area))]);
         if severity == Severity::NotVerified {
@@ -1919,7 +1957,7 @@ fn voltage_drop(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
             output.missing_on_run("the return goes through the chassis, whose resistance can't be known", &circuit.run_id);
             continue;
         }
-        let Some(ivd) = circuit.ivd else {
+        let Some(ivd) = circuit.ivd.or(circuit.floor.map(|floor| floor.ivd)) else {
             output.missing_on_run("a device's current isn't known", &circuit.run_id);
             continue;
         };
@@ -1941,12 +1979,16 @@ fn voltage_drop(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
             continue;
         };
         if drop <= limit {
+            if circuit.ivd.is_none() {
+                output.missing_on_run("a device's current isn't known", &circuit.run_id);
+            }
             continue;
         }
         let rests_on_assumption = circuit.is_voltage_assumed || kindest_drop(circuit, data, area).is_some_and(|kindest| kindest <= limit);
         let mut assumptions = assumptions;
         assumptions.extend(design_assumptions(circuit));
         assumptions.extend(circuit.size_note.clone());
+        assumptions.extend(circuit.floor.is_some().then(|| ON_TOP.to_string()));
         if circuit.input.connections.is_none() {
             assumptions.push(format!("Connections unknown, assumed {}", data.setting("connectionCount") as u32));
         }
@@ -2067,7 +2109,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     continue;
                 }
                 // A fuse runs for hours at the current at the working voltage. The current at shut-off is what a cable is sized for.
-                let Some(ib) = circuit.ivd.or(circuit.ib) else {
+                let Some(ib) = circuit.ivd.or(circuit.ib).or(circuit.floor.map(|floor| floor.ivd)) else {
                     output.missing_on_run("a device's current isn't known", &circuit.run_id);
                     continue;
                 };
@@ -2090,6 +2132,9 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     continue;
                 };
                 if rating >= margin * ib - 1e-9 {
+                    if circuit.ivd.or(circuit.ib).is_none() {
+                        output.missing_on_run("a device's current isn't known", &circuit.run_id);
+                    }
                     continue;
                 }
                 // The method reports a margin it can't meet. It says so where the device's maker stops the fuse from going higher.
@@ -2100,7 +2145,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 // A cable carrying one device's current through its fuse, as its return does, has that maker's figure too
                 .or_else(|| state.circuits.iter().filter(|other| other.protection == circuit.protection).find_map(|other| other.input.device.fuse_value.or(other.input.device.fuse_max)))
                 .filter(|cap| rating >= cap - 1e-9 && margin * ib > *cap);
-                let rests_on_assumption = rating >= margin * circuit.ivd_kindest.or(circuit.ib_kindest).unwrap_or(ib) - 1e-9;
+                let rests_on_assumption = rating >= margin * circuit.ivd_kindest.or(circuit.ib_kindest).or(circuit.floor.map(|floor| floor.ivd_kindest)).unwrap_or(ib) - 1e-9;
                 let working = Working {
                     inputs: vec![WorkingValue::number("fuse", rating, "A"), WorkingValue::number("design current", ib, "A")],
                     method: match makers_cap {
@@ -2111,7 +2156,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     deciding: Some(WorkingValue::number("fuse", rating, "A")),
                     formula_id: Some("fuse-margin".to_string()),
                     deciding_test: Some("margin".to_string()),
-                    assumptions: design_assumptions(circuit),
+                    assumptions: design_assumptions(circuit).into_iter().chain(circuit.floor.is_some().then(|| ON_TOP.to_string())).collect(),
                     ..Working::default()
                 };
                 if rests_on_assumption {
@@ -2613,20 +2658,36 @@ fn device_minimum_voltage(rule: &Rule, _cx: &AnalysisContext, state: &State, out
             output.missing_on_run("the lowest battery voltage isn't known", &circuit.run_id);
             continue;
         };
-        let Some(area) = chosen_area(circuit, output) else {
-            continue;
-        };
-        if circuit.input.length.is_none() {
-            output.missing_on_run("a length isn't confirmed", &circuit.run_id);
-            continue;
-        }
+        // Below its minimum at the battery is below it at the device, whatever the cable
+        let is_short_at_battery = low < minimum;
+        let is_current_known = circuit.ivd.is_some() || circuit.floor.is_some();
         let (conditions, assumptions) = conditions_of(circuit, data);
-        let Some(drop) = conditions.voltage_drop(area, circuit.parallel) else {
-            continue;
+        let drop = if is_short_at_battery {
+            0.0
+        } else {
+            let Some(area) = chosen_area(circuit, output) else {
+                continue;
+            };
+            if circuit.input.length.is_none() {
+                output.missing_on_run("a length isn't confirmed", &circuit.run_id);
+                continue;
+            }
+            if !is_current_known {
+                output.missing_on_run("a device's current isn't known", &circuit.run_id);
+                continue;
+            }
+            let Some(drop) = conditions.voltage_drop(area, circuit.parallel) else {
+                output.missing_on_run("a cable's resistance isn't known", &circuit.run_id);
+                continue;
+            };
+            drop
         };
         let at_device = low - drop;
+        if at_device >= minimum && circuit.ivd.is_none() {
+            output.missing_on_run("a device's current isn't known", &circuit.run_id);
+        }
         if at_device < minimum {
-            if kindest_drop(circuit, data, area).is_some_and(|kindest| low - kindest >= minimum) {
+            if circuit.area.and_then(|area| kindest_drop(circuit, data, area)).is_some_and(|kindest| low - kindest >= minimum) {
                 output.missing_on_run("the drop to this device only falls short going by what's assumed", &circuit.run_id);
                 continue;
             }
@@ -2776,6 +2837,11 @@ fn device_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
                     };
                     // A battery's limit is about its working voltage. The current at shut-off is for sizing a cable, and a battery reaches it only as it stops.
                     let (flow, kindest) = if limit == "discharge" { (flow_of(&design.discharge_vd), flow_of(&design.discharge_vd_kindest)) } else { (flow_of(&design.charge), flow_of(&design.charge)) };
+                    // What's known fits, and what a device with no stated current adds comes on top of it
+                    let unknown_flow = if limit == "discharge" { (flow_of(&design.unknown) - flow_of(&design.unknown_feed)).abs() } else { flow_of(&design.unknown_feed) };
+                    if flow <= bound && unknown_flow > 1e-4 {
+                        output.missing_on_placement("what a device on this bank draws or feeds isn't known", device.placement_id);
+                    }
                     if flow > bound {
                         if kindest <= bound {
                             output.missing_on_placement("the current through this battery only passes its limit going by what's assumed about a device", device.placement_id);
@@ -3006,7 +3072,7 @@ fn is_vehicle_battery(model: &Model, device: &Device) -> bool {
 /// reached over a signal link answers too, as a BMS does that controls loads and chargers by on/off signals. With
 /// `exceptVehicleBattery`, the vehicle's own battery is out of scope. With `countChargers`, what charges a battery counts as
 /// well as what it feeds.
-fn required_in_path(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut Output) {
+fn required_in_path(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut Output) {
     let model = &state.model;
     let list = |name: &str| -> Vec<&str> { rule.params.get(name).and_then(FactValue::as_list).map(|items| items.iter().filter_map(FactValue::as_text).collect()).unwrap_or_default() };
     let from = rule.params.get("from").and_then(FactValue::as_text).unwrap_or("");
@@ -3023,11 +3089,15 @@ fn required_in_path(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
             continue;
         }
         if chemistry.is_some() && device.text("chemistry") != chemistry {
+            if device.text("chemistry").is_none() {
+                output.missing_on_placement("a battery's chemistry isn't known", device.placement_id);
+            }
             continue;
         }
-        if when_flag.is_some_and(|flag| device.flag(flag) != Some(true)) {
+        if when_flag.is_some_and(|flag| device.flag(flag) == Some(false)) {
             continue;
         }
+        let is_flag_unknown = when_flag.is_some_and(|flag| device.flag(flag).is_none());
         if except_vehicle && device.kind == DeviceKind::Battery && is_vehicle_battery(model, device) {
             continue;
         }
@@ -3092,6 +3162,11 @@ fn required_in_path(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
                 });
             };
             let has_target = reaches_target(&reached);
+            // The maker's word decides whether this is asked at all, and nobody has it
+            if has_target && is_flag_unknown {
+                output.missing_on_placement(&format!("{} isn't known", cx.fact_asks(when_flag.unwrap_or_default())), device.placement_id);
+                continue;
+            }
             // A panel that doesn't say what's in it might hold what's asked for, and can't be taken to
             let holds_unknown = |candidate: &Device| candidate.flag("hasContentsUnstated") == Some(true);
             let is_answer_stated = |candidate: &Device| !holds_unknown(candidate) && is_answer(candidate);
@@ -3169,6 +3244,9 @@ fn device_flag(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut Ou
     let chemistry = rule.params.get("chemistry").and_then(FactValue::as_text);
     for device in state.model.devices.iter().filter(|device| device.kind.id() == behaviour) {
         if chemistry.is_some() && device.text("chemistry") != chemistry {
+            if device.text("chemistry").is_none() {
+                output.missing_on_placement("a battery's chemistry isn't known", device.placement_id);
+            }
             continue;
         }
         match device.flag(fact) {
@@ -3192,10 +3270,16 @@ fn alternator_direct(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
     let model = &state.model;
     let chemistry = rule.params.get("chemistry").and_then(FactValue::as_text).unwrap_or("lfp");
     for bank in &model.banks {
+        let network = model.network_of_net[bank.pos_net];
         if !bank.batteries.iter().any(|&battery| model.devices[battery].text("chemistry") == Some(chemistry)) {
+            // One that doesn't say might be it, where an alternator feeds it
+            if let Some(&battery) = bank.batteries.iter().find(|&&battery| model.devices[battery].text("chemistry").is_none()) {
+                if model.devices.iter().any(|device| device.kind == DeviceKind::Alternator && device.ports.iter().any(|&port| model.network_of_net[model.nets[port]] == network)) {
+                    output.missing_on_placement("a battery's chemistry isn't known", model.devices[battery].placement_id);
+                }
+            }
             continue;
         }
-        let network = model.network_of_net[bank.pos_net];
         for (index, device) in model.devices.iter().enumerate().filter(|(_, device)| device.kind == DeviceKind::Alternator && device.ports.iter().any(|&port| model.network_of_net[model.nets[port]] == network)) {
             // A BMS whose maker says it limits the alternator's current answers for a charger, when no way gets round it. One
             // that doesn't say either way can't be taken to do nothing.
@@ -3326,7 +3410,7 @@ macro_rules! check {
 }
 
 check!(SHORT, "source-short", &[], &[], short_circuits);
-check!(POLARITY, "reversed-polarity", &[], &["pvInput", "originExplanation"], reversed_polarity);
+check!(POLARITY, "reversed-polarity", &[], &["pvInput", "originExplanation", "unknownVoltageExplanation"], reversed_polarity);
 check!(VOLTAGE, "device-voltage", &[], &[], device_voltage);
 check!(BANK, "bank-voltage-mismatch", &[], &[], bank_mismatch);
 check!(CHEMISTRY, "bank-chemistry", &[], &[], bank_chemistry);

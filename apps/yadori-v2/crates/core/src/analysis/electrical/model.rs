@@ -322,6 +322,9 @@ pub struct Model<'a> {
     pub net_count: usize,
     /// Net to its potential above the lowest net of its network, from the sources' nominal voltages
     pub potentials: Vec<Option<f64>>,
+    /// Net to which way round it sits against the sources, with a voltage nobody states counted as one volt. How a thing is
+    /// wired doesn't wait for a figure, so this reads polarity where no potential can.
+    pub signs: Vec<Option<(usize, f64)>>,
     /// Net to the walk that gave it a potential. Two nets of different walks have no known voltage between them.
     pub potential_piece: Vec<Option<usize>>,
     /// Walks that gave one net two voltages, so nothing inside them is known
@@ -598,6 +601,7 @@ impl<'a> Model<'a> {
             nets,
             net_count,
             potentials: vec![None; net_count],
+            signs: vec![None; net_count],
             potential_piece: vec![None; net_count],
             conflicted_pieces: BTreeSet::new(),
             conflicts: Vec::new(),
@@ -640,6 +644,7 @@ impl<'a> Model<'a> {
         model.recognise_banks();
         model.work_out_networks();
         model.work_out_potentials();
+        model.work_out_signs();
         return model;
     }
 
@@ -924,6 +929,44 @@ impl<'a> Model<'a> {
         }
         let unset: Vec<Rise> = follows.into_iter().filter(|rise| self.potentials[rise.high].is_none() && self.potentials[rise.low].is_none()).collect();
         self.walk_rises(&unset);
+    }
+
+    /// Which way round each net sits, from the sources' terminals alone
+    fn work_out_signs(&mut self) {
+        let mut rises: Vec<(usize, usize, f64)> = Vec::new();
+        for (index, device) in self.devices.iter().enumerate().filter(|(_, device)| matches!(device.kind, DeviceKind::Battery | DeviceKind::SolarPanel | DeviceKind::ShoreInlet)) {
+            if let (Some(hot), Some(cold)) = terminals(self, index, None) {
+                if self.nets[hot] != self.nets[cold] {
+                    let voltage = if device.kind == DeviceKind::SolarPanel { device.volts("maxPowerVoltage").or_else(|| device.volts("openCircuitVoltage")) } else { device.volts("nominalVoltage") };
+                    rises.push((self.nets[hot], self.nets[cold], voltage.unwrap_or(1.0)));
+                }
+            }
+        }
+        for start in 0..self.net_count {
+            if self.signs[start].is_some() || !rises.iter().any(|&(high, low, _)| high == start || low == start) {
+                continue;
+            }
+            self.signs[start] = Some((start, 0.0));
+            let mut pending = vec![start];
+            while let Some(net) = pending.pop() {
+                let here = self.signs[net].map_or(0.0, |(_, value)| value);
+                for &(high, low, voltage) in &rises {
+                    let next = if low == net { (high, here + voltage) } else if high == net { (low, here - voltage) } else { continue };
+                    if self.signs[next.0].is_none() {
+                        self.signs[next.0] = Some((start, next.1));
+                        pending.push(next.0);
+                    }
+                }
+            }
+        }
+    }
+
+    /// True when a two-terminal device's positive sits on the lower side of what feeds it, whether or not the figures are known
+    pub fn reads_reversed_by_wiring(&self, hot: usize, cold: usize) -> bool {
+        return match (self.signs[self.nets[hot]], self.signs[self.nets[cold]]) {
+            (Some((a, high)), Some((b, low))) => a == b && high < low,
+            _ => false,
+        };
     }
 
     /// Walks a set of rises out from each net none has reached, setting each piece's lowest net to zero

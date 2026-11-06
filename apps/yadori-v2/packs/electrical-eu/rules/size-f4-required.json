@@ -13,7 +13,9 @@
 	"table": null,
 	"params": {
 		"guideId": "fuse-coordination",
-		"test": "required"
+		"test": "required",
+		"family": "device-fuse",
+		"rank": 3
 	},
 	"wording": {
 		"title": "The fuse is not the one the device's maker allows",

@@ -281,6 +281,62 @@ fn an_unknown_fact_never_creates_a_problem() {
     assert!(lines.is_empty(), "{} missing facts create problems:\n{}", lines.len(), lines.join("\n"));
 }
 
+/// What's been found about something, whatever it is: its rule and what it's on
+fn is_about(answer: &Answer, other: &Answer) -> bool {
+    let is_shared = |a: &[String], b: &[String]| a.iter().any(|item| b.contains(item));
+    return answer.rule == other.rule && (is_shared(&answer.placements, &other.placements) || is_shared(&answer.runs, &other.runs) || (answer.placements.is_empty() && answer.runs.is_empty()));
+}
+
+/// Rules of one family say one thing once, so the one that says it can be another of them
+fn family_of(packs: &[Pack], rule: &str) -> Option<String> {
+    return packs.iter().flat_map(|pack| pack.rules.iter()).find(|candidate| candidate.id.as_str() == rule).and_then(|candidate| candidate.params.get("family")?.as_text().map(str::to_string));
+}
+
+/// Where a fact going leaves no finding, and rightly: what's left says nothing was wrong, or another rule took it over
+const GONE_WITH_THE_FACT: [(&str, &str, &str); 5] = [
+    ("nominalVoltage", "elec-std-12v", "A note about a voltage outside the standard's scope. It's said of what's known, and the voltage's own absence answers elsewhere."),
+    ("minBatteryCapacity", "elec-inv-02", "The maker's figure is the rule. With it gone, the rule asks for it."),
+    ("hasEmcApproval", "elec-emc-01", "Stating no mark is the finding, and with no statement the rule asks."),
+    ("maxSeries", "elec-ser-01", "The maker's limit is the rule. With it gone, the rule asks for it."),
+    ("isGardenOrClearHose", "wat-s-05", "The fact is the finding, and with it gone the rule asks."),
+];
+
+/// Taking one fact away can't make a finding go quiet. Whatever the answer rested on, it now answers not verified, on the
+/// same thing, so nothing that was wrong reads as right because less is known about it.
+#[test]
+fn a_fact_going_missing_never_turns_a_finding_into_silence() {
+    let setup = setup();
+    let is_full = std::env::var("YADORI_PROPERTY_FULL").is_ok();
+    let mut tried: BTreeSet<(String, String, Option<usize>, Option<usize>)> = BTreeSet::new();
+    let mut problems = BTreeMap::new();
+    for (id, _, project) in &setup.systems {
+        let before = answers(project, &setup.packs).unwrap();
+        let problems_before: Vec<&Answer> = before.iter().filter(|answer| is_problem(answer)).collect();
+        if problems_before.is_empty() {
+            continue;
+        }
+        for (part_id, name, behaviour, port) in removable_facts(project) {
+            let key = (part_id.clone(), name.clone(), behaviour, port);
+            if !is_full && !tried.insert(key) {
+                continue;
+            }
+            let Ok(after) = answers(&without_fact(project, &part_id, &name, behaviour, port), &setup.packs) else {
+                continue;
+            };
+            for answer in &problems_before {
+                let family = family_of(&setup.packs, &answer.rule);
+                // A gathered "not verified" says what it's waiting for on the part that states it, which needn't be where the finding was
+                let is_answered = after.iter().any(|other| is_about(other, answer) || (other.rule == answer.rule && other.severity == "not-verified" && !before.contains(other)) || (family.is_some() && family == family_of(&setup.packs, &other.rule) && (other.placements.iter().any(|item| answer.placements.contains(item)) || other.runs.iter().any(|item| answer.runs.contains(item)))));
+                if !is_answered && !GONE_WITH_THE_FACT.iter().any(|(fact, rule, _)| *fact == name && answer.rule.ends_with(rule)) {
+                    problems.entry(format!("{} on {:?} {:?}, without {part_id} {name}", answer.rule, answer.placements, answer.runs)).or_insert_with(|| id.clone());
+                }
+            }
+        }
+    }
+    let lines: Vec<String> = problems.iter().map(|(what, id)| format!("{what}: {id}")).collect();
+    assert!(lines.is_empty(), "{} findings go quiet when a fact goes missing:\n{}", lines.len(), lines.join("\n"));
+}
+
 /// Errors on holdout systems labelled known-good that are true of the system, with what makes them true
 const KNOWN_REAL_ERRORS: [(&str, &str, &str); 9] = [
     ("good-12v-phoenix-800", "elec-inv-07", "This inverter's manual says a neutral to ground connection needs to be made for its RCD, and this system has none"),

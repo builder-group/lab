@@ -25,6 +25,9 @@ pub struct Circuit {
     /// `ib` and `ivd` with what's assumed about the devices it serves at their kindest. A failure that goes away with them rests on an assumption.
     pub ib_kindest: Option<f64>,
     pub ivd_kindest: Option<f64>,
+    /// What's known of the current on a cable that also carries what something with no stated current draws. More only makes
+    /// things worse, so a failure at this much is a failure, and a pass says nothing.
+    pub floor: Option<CurrentFloor>,
     pub i_peak: Option<f64>,
     /// How many of the wires share one pair of nodes, carrying the current between them
     pub parallel: u32,
@@ -53,6 +56,15 @@ pub struct Circuit {
     pub area: Option<f64>,
     pub is_length_confirmed: bool,
     pub max_temperature: Option<f64>,
+}
+
+/// A design current that can only be higher, with what's assumed about the known part at its kindest
+#[derive(Debug, Clone, Copy)]
+pub struct CurrentFloor {
+    pub ib: f64,
+    pub ivd: f64,
+    pub ib_kindest: f64,
+    pub ivd_kindest: f64,
 }
 
 impl Circuit {
@@ -385,6 +397,45 @@ fn nearest_protection(model: &Model, design: &DesignCurrents, graph: &Graph, sta
         }
     }
     return found.into_iter().collect();
+}
+
+/// What feeds a cable nothing is known to flow on, from how it's wired alone: the first fuse or breaker each way that has a
+/// source behind it, and whether a source reaches it with none on the way. A fuse with nothing behind it is someone else's.
+fn feeding_protection(model: &Model, design: &DesignCurrents, graph: &Graph, position: usize) -> (Vec<usize>, bool) {
+    let branch = &design.network.branches[position];
+    let walk = |starts: &[usize], skipped: Option<usize>, stops_at_fuses: bool| -> (BTreeSet<usize>, BTreeSet<(usize, usize)>) {
+        let mut seen = BTreeSet::new();
+        let mut fuses = BTreeSet::new();
+        let mut pending = starts.to_vec();
+        while let Some(node) = pending.pop() {
+            if !seen.insert(node) {
+                continue;
+            }
+            for &onward in &graph.adjacency[node] {
+                if onward == position {
+                    continue;
+                }
+                let step = &design.network.branches[onward];
+                let next = if step.a == node { step.b } else { step.a };
+                if let Element::Bridge(bridge) = step.element {
+                    let device = model.bridges[bridge].device;
+                    if Some(device) == skipped {
+                        continue;
+                    }
+                    if stops_at_fuses && model.devices[device].kind.is_protective() {
+                        fuses.insert((device, next));
+                        continue;
+                    }
+                }
+                pending.push(next);
+            }
+        }
+        return (seen, fuses);
+    };
+    let reaches_source = |nodes: &BTreeSet<usize>| nodes.iter().any(|node| graph.source_hot.contains_key(node));
+    let (near, fuses) = walk(&[branch.a, branch.b], None, true);
+    let feeding: BTreeSet<usize> = fuses.into_iter().filter(|&(device, behind)| reaches_source(&walk(&[behind], Some(device), false).0)).map(|(device, _)| device).collect();
+    return (feeding.into_iter().collect(), reaches_source(&near));
 }
 
 /// What a device's own data says a cable to this port carries, when nothing is solved for it. Only the side the figure
@@ -777,11 +828,12 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         let (upstream_end, downstream_end) = if !has_direction || direction > 0.0 { (branch.a, branch.b) } else { (branch.b, branch.a) };
         let (mut protection, mut is_unprotected, mut sources) = upstream_protection(model, &design, &graph, flow, upstream_end);
         // A cable carrying nothing has no upstream, so which way round it was drawn can't decide: both ends count for what feeds
-        // it, and a fuse is one on someone else's current rather than this cable's
+        // it. Its fuse needs no current to be held against its capacity, so what's wired before it is what protects it.
         if !has_direction {
             let (_, other_unprotected, other_sources) = upstream_protection(model, &design, &graph, flow, downstream_end);
-            protection.clear();
-            is_unprotected = is_unprotected || other_unprotected;
+            let (feeding, is_bare) = feeding_protection(model, &design, &graph, position);
+            protection = feeding;
+            is_unprotected = is_unprotected || other_unprotected || is_bare;
             sources.extend(other_sources);
         }
         // A way in that crosses no fuse means nothing protects this cable, whatever the other ways cross, as with a fuse bridged by a cable
@@ -944,6 +996,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
         let (device_ib_kindest, device_ivd_kindest) = device.and_then(|(index, port)| currents.get(&index).map(|entry| current_at_port(model, &model.devices[index], port, &entry.kindest()))).unwrap_or((None, None));
         // A device's largest allowed breaker stands in for one whose rating isn't known, and says nothing of what flows
         let is_mains_current_assumed = mains_input.is_some() && protection_amps.is_none();
+        let floor = (is_floor && !is_shore && ib > NEGLIGIBLE).then_some(CurrentFloor { ib, ivd, ib_kindest, ivd_kindest });
         let final_ib_kindest = if is_mains_current_assumed { final_ib.map(|_| 0.0) } else if is_shore || mains_input.is_some() { final_ib } else if ib > NEGLIGIBLE { final_ib.map(|_| ib_kindest) } else { final_ib.map(|amps| device_ib_kindest.map_or(amps, |kindest| kindest.min(amps))) };
         let final_ivd_kindest = if is_mains_current_assumed { final_ivd.map(|_| 0.0) } else if is_shore || mains_input.is_some() { final_ivd } else if ivd > NEGLIGIBLE { final_ivd.map(|_| ivd_kindest) } else { final_ivd.map(|amps| device_ivd_kindest.map_or(amps, |kindest| kindest.min(amps))) };
 
@@ -1000,6 +1053,7 @@ pub fn build_circuits(model: &Model, data: &SizingData) -> (DesignCurrents, Grap
             ivd: final_ivd,
             ib_kindest: final_ib_kindest,
             ivd_kindest: final_ivd_kindest,
+            floor,
             i_peak,
             parallel,
             protection,
@@ -1090,7 +1144,7 @@ pub fn conditions_of<'a>(circuit: &'a Circuit, data: &'a SizingData) -> (Conditi
         circuits,
         max_temperature,
         maker_ratings: circuit.input.cable.as_ref().map_or(&[], |cable| cable.maker_ratings.as_slice()),
-        ivd: circuit.ivd.unwrap_or(0.0),
+        ivd: circuit.ivd.or(circuit.floor.map(|floor| floor.ivd)).unwrap_or(0.0),
         length: circuit.input.length,
         contacts: f64::from(connections) * data.setting("connectionResistance"),
     };
@@ -1120,7 +1174,7 @@ pub fn best_case_conditions<'a>(circuit: &'a Circuit, data: &'a SizingData) -> C
 /// with no connections counted
 pub fn kindest_drop(circuit: &Circuit, data: &SizingData, area: f64) -> Option<f64> {
     let mut conditions = best_case_conditions(circuit, data);
-    conditions.ivd = circuit.ivd_kindest.unwrap_or(0.0);
+    conditions.ivd = circuit.ivd_kindest.or(circuit.floor.map(|floor| floor.ivd_kindest)).unwrap_or(0.0);
     if circuit.input.ambient.is_none() {
         conditions.ambient = KINDEST_AMBIENT;
     }
