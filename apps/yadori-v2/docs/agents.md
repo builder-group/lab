@@ -51,6 +51,26 @@ An argument a tool doesn't list fails the call, naming it and those it takes, an
 
 `preview` draws with the browser engine the canvas uses: a drawing not saved yet, a part, or the canvas on screen with its styles written out. The canvas's names, frame titles, sizes and notes are HTML over it, so `preview-text.ts` writes them in where the board's layout puts them at that zoom.
 
+## Who did it
+
+The person owns the result: it's their electrical system. So what an agent does stays marked as its own, and an agent can't close an error for them. Everything through `run_command` runs as an agent. That comes from where the call came from, and an input naming `by` is refused, so an agent can't sign for the person.
+
+| What | The file records | What shows |
+| --- | --- | --- |
+| Dismissing a check | `dismissed[instanceKey]`: `{ by, reason }`. An agent has to give a `reason`. | On an error, a proposal. On anything else, "Dismissed by agent" in the Dismissed group, with the reason a press away and Restore beside it. |
+| Stating a fact or a condition | `by` on the fact, as `part.setFact`, `run.setConditions` and `project.setConditions` write it. An agent's has no `source`, and naming one is refused: it counts as stated, not as a part's own sourced fact. | "Stated by agent" in one line on the part or wire, and once for all in Checks. |
+| Confirming a length | `by` on the run's `length` | "stated by agent" where it would say "confirmed" |
+
+**An agent can't close an error.** Its `finding.dismiss` on one is a proposal. `analyze` decides this, by reading who dismissed against the finding's severity, so the app, `check` and `yadori check` give one answer: `isDismissed` stays false, `dismissal` holds who and why, the counts and pins stay, and `yadori check` still exits 1. The check shows one line, "Agent proposes dismissing", with Accept and Reject beside it and the reason in the row. Accept is a person's `finding.dismiss`, which makes it theirs and keeps the reason. Reject is `finding.restore`. A proposal never folds under a family, a fault or a rule's count, as it waits on the person. `edit.undo` and `edit.redo` refuse a step of the person's that would bring back their closing a check.
+
+**Warnings and not-verified lines don't need accepting.** An agent's dismissal closes them, marked as its own, and one press restores them. A warning rests on advice, not on a source's must, so deciding against one is a judgement that can be seen and taken back. A press on each would teach people to press without reading, and the press on an error has to mean something.
+
+What an agent stated counts in the checks. A value reads the same whoever stated it, and what isn't stated stays an assumption, named as one in `working.assumptions`. The exception is `isResistanceMeasured`, which says a person measured something: from an agent, it doesn't count.
+
+`check` carries `dismissal` on each finding, and `dismissedByAgent`, `proposedDismissals` and `statedByAgent` in its summary, with `statedByAgent` listing the values. `yadori check` prints the same, and the JSON has the `Analysis` as it is.
+
+This guards the commands, and it isn't a lock. An agent that can write files could write a `.yadori` file directly, which the guides tell it not to.
+
 ## Adding a part
 
 `add_part` takes the part, its SVG and a reference image, and writes to `my-parts` in the user's pack folder. `src-tauri/src/modules/catalog` owns this, and the guide `add-part` walks an agent through it from a pasted link.
@@ -91,7 +111,7 @@ yadori mcp
 
 | Exit code | Means |
 | --- | --- |
-| 0 | Fine. For `check`, no open error. That isn't a statement that the system is safe. |
+| 0 | Fine. For `check`, no open error, and an error an agent proposes dismissing is still open. That isn't a statement that the system is safe. |
 | 1 | The file has problems: an open error, or an invalid pack or part |
 | 2 | It couldn't run: a bad command, a missing file, or a file that isn't a valid project |
 

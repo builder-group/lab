@@ -133,6 +133,7 @@ pub fn built_in_finding(instance_key: String, rule_id: &str, severity: Severity,
         choices: Vec::new(),
         to_do: None,
         is_dismissed: false,
+        dismissal: None,
         consequence_of: None,
         missing: Vec::new(),
     };

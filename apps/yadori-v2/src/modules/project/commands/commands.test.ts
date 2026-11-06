@@ -61,7 +61,7 @@ describe('applyCommand function', () => {
 		const pack = samplePack();
 		const definition = { ...partOf(pack, 'core-sample/cable'), behaviours: [{ type: 'fuse', facts: { rating: null } }] };
 		const stated = edit(emptyProject(), ['part.add', { id: 'fuse', definition }], ['part.setFact', { id: 'fuse', behaviour: 'fuse', name: 'rating', value: 15, unit: 'A' }]);
-		expect(stated.parts['fuse']?.definition.behaviours?.[0]?.facts?.['rating']).toEqual({ value: 15, unit: 'A', source: null });
+		expect(stated.parts['fuse']?.definition.behaviours?.[0]?.facts?.['rating']).toEqual({ value: 15, unit: 'A', source: null, by: 'person' });
 		const cleared = edit(stated, ['part.setFact', { id: 'fuse', behaviour: 'fuse', name: 'rating', value: null }]);
 		expect(cleared.parts['fuse']?.definition.behaviours?.[0]?.facts?.['rating']).toBeNull();
 		expect(failure(stated, 'part.setFact', { id: 'fuse', behaviour: 'pump', name: 'rating', value: 1 }).code).toBe('not-found');
@@ -193,7 +193,7 @@ describe('runs and lengths', () => {
 	it('should keep a confirmed length when the route changes, and go back to the drawn one', () => {
 		const drawn = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
 		const confirmed = edit(drawn, ['run.confirmLength', { id: 'r', metres: 4.2 }], ['run.setRoute', { id: 'r', route: [{ x: 0, y: 0 }, { x: 1000, y: 0 }] }]);
-		expect(confirmed.runs['r']?.length).toEqual({ metres: 4.2, status: 'confirmed' });
+		expect(confirmed.runs['r']?.length).toEqual({ metres: 4.2, status: 'confirmed', by: 'person' });
 		const back = edit(confirmed, ['run.unconfirmLength', { id: 'r' }]);
 		expect(back.runs['r']?.length).toEqual({ metres: 1, status: 'drawn' });
 	});
@@ -257,8 +257,90 @@ describe('frames, groups and notes', () => {
 describe('checks', () => {
 	it('should dismiss and restore a finding', () => {
 		const project = edit(emptyProject(), ['finding.dismiss', { instanceKey: 'k' }], ['finding.dismiss', { instanceKey: 'k' }]);
-		expect(project.dismissed).toEqual(['k']);
-		expect(edit(project, ['finding.restore', { instanceKey: 'k' }]).dismissed).toEqual([]);
+		expect(project.dismissed).toEqual({ k: { by: 'person', reason: null } });
+		expect(edit(project, ['finding.restore', { instanceKey: 'k' }]).dismissed).toEqual({});
+	});
+});
+
+describe('who did it', () => {
+	function byAgent(project: TCore.Project, name: string, input: unknown): TCore.Project {
+		const [isEditOk, editErr, next] = applyCommand(deepFreeze(project), name, input, 'agent');
+		if (!isEditOk) {
+			throw new Error(`${editErr.command}: ${editErr.message}`);
+		}
+		return next;
+	}
+
+	function refusedAgent(project: TCore.Project, name: string, input: unknown): TCommandError {
+		const [isEditOk, editErr] = applyCommand(deepFreeze(project), name, input, 'agent');
+		if (isEditOk) {
+			throw new Error(`${name} should have failed`);
+		}
+		return editErr;
+	}
+
+	const route = [{ x: 0, y: 0 }, { x: 1000, y: 0 }];
+	const AMBIENT = { value: 40, unit: 'degC', source: null };
+	const CONNECTIONS = { value: 2, unit: null, source: null };
+
+	it('should have an agent give a reason, and leave what the person closed theirs', () => {
+		expect(refusedAgent(emptyProject(), 'finding.dismiss', { instanceKey: 'k' }).issues?.[0]?.path).toBe('reason');
+		const proposed = byAgent(emptyProject(), 'finding.dismiss', { instanceKey: 'k', reason: 'Why' });
+		expect(proposed.dismissed).toEqual({ k: { by: 'agent', reason: 'Why' } });
+		const accepted = edit(proposed, ['finding.dismiss', { instanceKey: 'k' }]);
+		expect(accepted.dismissed).toEqual({ k: { by: 'person', reason: 'Why' } });
+		expect(byAgent(accepted, 'finding.dismiss', { instanceKey: 'k', reason: 'Again' })).toBe(accepted);
+	});
+
+	it('should refuse an agent claiming who did it, anywhere in its input', () => {
+		const run = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		expect(refusedAgent(run, 'run.setConditions', { id: 'r', conditions: { ambient: { ...AMBIENT, by: 'person' } } }).message).toContain('`by`');
+		expect(refusedAgent(emptyProject(), 'project.setConditions', { conditions: { ambient: { ...AMBIENT, by: 'person' } } }).message).toContain('`by`');
+		const definition = { ...partOf(samplePack(), 'core-sample/battery'), behaviours: [{ type: 'battery', facts: { capacity: { value: 100, unit: 'Ah', source: null, by: 'person' } } }] };
+		expect(refusedAgent(emptyProject(), 'part.add', { id: 'b', definition }).message).toContain('`by`');
+	});
+
+	it('should say who stated a condition, and keep the author of what only stays the same', () => {
+		const run = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		const stated = byAgent(run, 'run.setConditions', { id: 'r', conditions: { ambient: AMBIENT } });
+		expect(stated.runs['r']?.conditions).toEqual({ ambient: { ...AMBIENT, by: 'agent' } });
+		const ownToo = edit(stated, ['run.setConditions', { id: 'r', conditions: { ...stated.runs['r']?.conditions, connections: CONNECTIONS } }]);
+		expect(ownToo.runs['r']?.conditions).toEqual({ ambient: { ...AMBIENT, by: 'agent' }, connections: { ...CONNECTIONS, by: 'person' } });
+		const changed = edit(ownToo, ['run.setConditions', { id: 'r', conditions: { ...ownToo.runs['r']?.conditions, ambient: { ...AMBIENT, value: 30 } } }]);
+		expect(changed.runs['r']?.conditions?.['ambient']).toEqual({ ...AMBIENT, value: 30, by: 'person' });
+
+		const project = byAgent(emptyProject(), 'project.setConditions', { conditions: { ambient: AMBIENT } });
+		expect(project.conditions).toEqual({ ambient: { ...AMBIENT, by: 'agent' } });
+		const kept = byAgent(edit(emptyProject(), ['project.setConditions', { conditions: { ambient: AMBIENT } }]), 'project.setConditions', { conditions: { ambient: AMBIENT } });
+		expect(kept.conditions?.['ambient']?.by).toBe('person');
+	});
+
+	it('should refuse an agent naming a source for what it states', () => {
+		const run = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		expect(refusedAgent(run, 'run.setConditions', { id: 'r', conditions: { ambient: { ...AMBIENT, source: 'datasheet' } } }).code).toBe('invalid-input');
+	});
+
+	it('should say who stated a fact, and leave a sourced fact alone when an agent only says the same', () => {
+		const project = projectWithBatteries();
+		const facts = (next: TCore.Project): Record<string, TCore.Fact<TCore.FactValue>> => next.parts['battery']?.definition.behaviours?.find((behaviour) => behaviour.type === 'battery')?.facts ?? {};
+		const nominal = facts(project)['nominalVoltage'];
+		if (nominal == null) {
+			throw new Error('The sample battery states its voltage');
+		}
+		expect(byAgent(project, 'part.setFact', { id: 'battery', behaviour: 'battery', name: 'nominalVoltage', value: nominal.value, unit: nominal.unit })).toEqual(project);
+		const stated = byAgent(project, 'part.setFact', { id: 'battery', behaviour: 'battery', name: 'nominalVoltage', value: 99, unit: 'V' });
+		expect(facts(stated)['nominalVoltage']).toEqual({ value: 99, unit: 'V', source: null, by: 'agent' });
+		expect(facts(edit(stated, ['part.setFact', { id: 'battery', behaviour: 'battery', name: 'nominalVoltage', value: 24, unit: 'V' }]))['nominalVoltage']).toEqual({ value: 24, unit: 'V', source: null, by: 'person' });
+	});
+
+	it('should say who confirmed a length, and go back to nobody with the drawn one', () => {
+		const run = edit(projectWithBatteries(), ['run.add', { id: 'r', canvasId: CANVAS, route, conductors: [POSITIVES] }]);
+		const stated = byAgent(run, 'run.confirmLength', { id: 'r', metres: 4 });
+		expect(stated.runs['r']?.length).toEqual({ metres: 4, status: 'confirmed', by: 'agent' });
+		const own = edit(stated, ['run.confirmLength', { id: 'r', metres: 4 }]);
+		expect(own.runs['r']?.length.by).toBe('person');
+		expect(byAgent(own, 'run.confirmLength', { id: 'r', metres: 4 }).runs['r']?.length.by).toBe('person');
+		expect(edit(stated, ['run.unconfirmLength', { id: 'r' }]).runs['r']?.length.by).toBeUndefined();
 	});
 });
 

@@ -17,14 +17,14 @@ export interface TCommand {
 	name: string;
 	description: string;
 	schema: z.ZodType;
-	apply: (project: TCore.Project, input: never) => TCommandResult;
+	apply: (project: TCore.Project, input: never, by: TCore.Actor) => TCommandResult;
 }
 
 export function defineCommand<TSchema extends z.ZodType>(
 	name: string,
 	description: string,
 	schema: TSchema,
-	apply: (project: TCore.Project, input: z.output<TSchema>) => TCommandResult
+	apply: (project: TCore.Project, input: z.output<TSchema>, by: TCore.Actor) => TCommandResult
 ): TCommand {
 	return { name, description, schema, apply: apply as TCommand['apply'] };
 }
@@ -75,6 +75,31 @@ export function requireCanvas(project: TCore.Project, id: string): TCore.Canvas 
 		throw new CommandFailure('not-found', `Canvas \`${id}\` doesn't exist`);
 	}
 	return canvas;
+}
+
+type TFacts = Record<string, TCore.Fact<TCore.FactValue>>;
+
+function isSameFact(a: TCore.Fact<TCore.FactValue> | undefined, b: TCore.Fact<TCore.FactValue> | undefined): boolean {
+	return a != null && b != null && a.unit === b.unit && JSON.stringify(a.value) === JSON.stringify(b.value);
+}
+
+/**
+ * Facts as now stated, each saying who stated it. One that keeps its value keeps its author, so changing one condition
+ * doesn't claim the others. An agent's word has no source to name: it counts as stated, not as a part's own sourced fact.
+ */
+export function statedFacts(previous: TFacts | null, next: TFacts, by: TCore.Actor): TFacts {
+	const facts: TFacts = {};
+	for (const [name, fact] of Object.entries(next)) {
+		const before = previous?.[name];
+		if (fact == null || isSameFact(before, fact)) {
+			facts[name] = fact != null ? (before ?? fact) : null;
+		} else if (by === 'agent' && fact.source != null) {
+			throw new CommandFailure('invalid-input', `\`${name}\` names a source, and what an agent states has none. A part's sourced facts come through add_part.`);
+		} else {
+			facts[name] = { ...fact, by: by === 'agent' ? 'agent' : (fact.by ?? 'person') };
+		}
+	}
+	return facts;
 }
 
 /** The port's placement, after checking the port exists on the placed part */

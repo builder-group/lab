@@ -24,6 +24,7 @@ The same fields reach the app, the CLI and agents.
 | `choices` | Finding | Several fixes of the same shape, where a person has to judge: a thicker cable or a smaller fuse, or which rating when nothing says which. |
 | `toDo` | Finding | What to do about it in a sentence, from the rule's `wording.toDo`, for a person with no press to take. |
 | `ruleId`, `instanceKey`, `severity`, `title`, `placementIds`, `runIds`, `isDismissed` | Finding | `instanceKey` stays with the same problem across edits, so a dismissal does too |
+| `dismissal` | Finding | `{ by, reason }`, who dismissed it and why. On an error by an agent, `isDismissed` stays false: that's a proposal, and it's open until the person accepts it. See [agents.md](agents.md#who-did-it). |
 | `consequenceOf` | Finding | The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It keeps its own severity and stays in the list, and that one comes first. Null otherwise. |
 | `missing` | Finding | What stopped a check that couldn't run: `{ reason, question, ask, runIds, placementIds }`. `question` is what one answer settles, in a sentence, and reasons that one look at a sheet answers share it. `ask` is `length`, `material` or `condition:<id>` when a person can answer it here, and null when only part data can. |
 | `kind`, `runId`, `placementId`, `value`, `isHandPicked`, `sizing` | Suggestion | `kind` is `cable-size` or `fuse-rating`. `isHandPicked` says a value exists: the suggestion stands beside it and never replaces it. |
@@ -31,6 +32,8 @@ The same fields reach the app, the CLI and agents.
 `Analysis.fixParts` holds, by part ID, the `{ definition, origin }` a fix's `part.add` command brings. It's there once, however many fixes bring that part, and the app's core wrapper hands it to each command.
 
 `Analysis.notCovered` lists `{ id, what, standard, domain, guideId, source }`: what the checks don't look at and which standard does, for the domains the project uses. A `not-covered` rule's `guideId` param links its Guide article, and without one the app says there is none yet.
+
+`Analysis.statedByAgent` lists `{ partId, runId, name, value, unit }`: each fact, condition or confirmed `length` an agent stated, with neither ID on what holds for the whole project.
 
 `Analysis.notConnected` lists `{ placementId, partName, isWholePart, ports: [{ portId, name }] }`: what nothing is on yet, in every domain. A person may still be drawing it, so it's no fault and no question, and the Checks panel keeps it closed and apart. A part with nothing on it is listed whole. A part in use lists the terminals nothing is on: a module's `connection_role` says which ports are one terminal and how many it takes, so a fuse needs both its sides, a busbar's spare studs aren't missing, and a capped port or a tank's vent is meant to stay free. On a part with an analysed side, a data port stays out of it. It hides nothing: what's on what's connected is checked as it stands, so a cable with no fuse is the same fault before its return is drawn, and a fuse too large for its cable reads with nothing at the far end.
 

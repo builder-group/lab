@@ -9,6 +9,7 @@ import { ControlButton, SeverityGlyph, SourceLine, TextButton } from '@/modules/
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
+import { statedWords } from '@/modules/inspector/stated-by-agent';
 import { useShellCx } from '@/modules/shell';
 import type { TCore } from '@/environment/core';
 import { foldConsequences, foldFamilies, gatherQuestions, groupInstances, questionAsks, questionCheckTitle, ruleFamilies, type TCheckGroup, type TCheckInstance, type TQuestion } from './check-groups';
@@ -280,25 +281,15 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 					>
 						<h3 className="text-label text-ink-2 flex h-[24px] items-center px-4 font-semibold">Dismissed</h3>
 						{dismissed.map((finding) => (
-							<div
-								className="text-ui flex min-h-[28px] items-center gap-2 px-4"
-								data-testid="dismissed-row"
+							<DismissedRow
+								finding={finding}
+								isAsked={finding.instanceKey === openKey}
 								key={finding.instanceKey}
-							>
-								<SeverityGlyph severity={finding.severity} />
-								<span className="text-ink-2 min-w-0 flex-1 truncate">{finding.title}</span>
-								<TextButton
-									data-testid="restore"
-									onClick={() => {
-										project.run('finding.restore', { instanceKey: finding.instanceKey });
-									}}
-								>
-									Restore
-								</TextButton>
-							</div>
+							/>
 						))}
 					</section>
 				) : null}
+				{filter == null ? <StatedByAgent items={analysis?.statedByAgent ?? []} /> : null}
 			</div>
 
 			{!asksConditions ? (
@@ -483,6 +474,156 @@ function moveAlongRows(event: React.KeyboardEvent<HTMLElement>): void {
 	buttons[buttons.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
 }
 
+/** The person's one press on an agent's proposal, right on the check. The reason is in the row, a press away. */
+const ProposalLine: React.FC<{ finding: TFindingView; className: string; onOpen: () => void }> = (props) => {
+	const { finding, className, onOpen } = props;
+	const project = useProjectCx();
+
+	return (
+		<div
+			className={cn('text-ui flex items-center gap-3 pr-4 pb-1.5', className)}
+			data-testid="check-proposal"
+		>
+			<TextButton
+				className="min-w-0 flex-1 truncate"
+				data-testid="proposal-why"
+				onClick={onOpen}
+				title={finding.dismissal?.reason ?? undefined}
+			>
+				Agent proposes dismissing
+			</TextButton>
+			<TextButton
+				data-testid="proposal-accept"
+				onClick={() => {
+					project.run('finding.dismiss', { instanceKey: finding.instanceKey });
+				}}
+			>
+				Accept
+			</TextButton>
+			<TextButton
+				data-testid="proposal-reject"
+				onClick={() => {
+					project.run('finding.restore', { instanceKey: finding.instanceKey });
+				}}
+			>
+				Reject
+			</TextButton>
+		</div>
+	);
+};
+
+/** Dismissed, undone in one press. What an agent closed says so, and why is a press away. */
+const DismissedRow: React.FC<{ finding: TFindingView; isAsked: boolean }> = (props) => {
+	const { finding, isAsked } = props;
+	const project = useProjectCx();
+	const [showsReason, setShowsReason] = React.useState(isAsked);
+	const ref = React.useRef<HTMLDivElement>(null);
+	const reason = finding.dismissal?.reason ?? null;
+	const isByAgent = finding.dismissal?.by === 'agent';
+
+	React.useEffect(() => {
+		if (isAsked) {
+			ref.current?.scrollIntoView({ block: 'nearest' });
+		}
+	}, [isAsked]);
+
+	return (
+		<div
+			data-instance-key={finding.instanceKey}
+			data-testid="dismissed-row"
+			ref={ref}
+		>
+			<div className="text-ui flex min-h-[28px] items-center gap-2 px-4">
+				<SeverityGlyph severity={finding.severity} />
+				<span className="text-ink-2 min-w-0 flex-1 truncate">{finding.title}</span>
+				<TextButton
+					data-testid="restore"
+					onClick={() => {
+						project.run('finding.restore', { instanceKey: finding.instanceKey });
+					}}
+				>
+					Restore
+				</TextButton>
+			</div>
+			{isByAgent || reason != null ? (
+				<div className="pr-4 pb-1 pl-[34px]">
+					<TextButton
+						aria-expanded={showsReason}
+						data-testid="dismissed-by"
+						onClick={() => {
+							setShowsReason(!showsReason);
+						}}
+					>
+						{isByAgent ? 'Dismissed by agent' : 'You accepted the agent\'s reason'}
+					</TextButton>
+					{showsReason && reason != null ? <p className="text-ui text-ink-2" data-testid="dismissed-reason">{reason}</p> : null}
+				</div>
+			) : null}
+		</div>
+	);
+};
+
+/** All an agent stated, in one line, and each thing a press away from there */
+const StatedByAgent: React.FC<{ items: TCore.StatedByAgent[] }> = (props) => {
+	const { items } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const packs = useFeatureState(project.$catalog);
+	const { canvas } = usePanels();
+	const [isOpen, setIsOpen] = React.useState(false);
+	if (!items.length) {
+		return null;
+	}
+	const placedPart = (partId: string): string | undefined => Object.entries(document.placements).find(([, placement]) => placement.partId === partId)?.[0];
+
+	return (
+		<section
+			className="border-line border-t py-1"
+			data-testid="stated-by-agent"
+		>
+			<button
+				aria-expanded={isOpen}
+				className="text-ui text-ink-2 hover:bg-hover flex w-full items-start gap-2 px-4 py-1.5 text-left"
+				data-check-button
+				data-testid="stated-by-agent-toggle"
+				onClick={() => {
+					setIsOpen(!isOpen);
+				}}
+				onKeyDown={moveAlongRows}
+				type="button"
+			>
+				<span className="min-w-0 flex-1">{items.length === 1 ? '1 value stated by agent' : `${String(items.length)} values stated by agent`}</span>
+				<Chevron isOpen={isOpen} />
+			</button>
+			{isOpen
+				? items.map((item) => {
+						const placementId = item.partId != null ? placedPart(item.partId) : undefined;
+						const ref = item.runId != null ? { kind: 'run' as const, id: item.runId } : placementId != null ? { kind: 'placement' as const, id: placementId } : null;
+						const thing = item.runId != null ? connectionName(document, item.runId) : placementId != null ? placementName(document, placementId) : item.partId != null ? (document.parts[item.partId]?.definition.name ?? item.partId) : 'Whole project';
+						return (
+							<button
+								className="text-ui hover:bg-hover block w-full py-1 pr-4 pl-[34px] text-left"
+								data-testid="stated-by-agent-row"
+								disabled={ref == null}
+								key={`${item.partId ?? ''}|${item.runId ?? ''}|${item.name}`}
+								onClick={() => {
+									if (ref != null) {
+										canvas.focusItems([ref]);
+									}
+								}}
+								title={thing}
+								type="button"
+							>
+								<span className="text-ink block">{statedWords(item, packs)}</span>
+								<span className="text-ink-2 block truncate">{thing}</span>
+							</button>
+						);
+					})
+				: null}
+		</section>
+	);
+};
+
 const CheckRow: React.FC<TCheckRowProps> = (props) => {
 	const { instance, isPlace = false, isQuestion = false, isFollowing = false, openKey, onToggleRow, onApplyFix } = props;
 	const { finding, also } = instance;
@@ -511,6 +652,7 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 	const hasAnswer = finding.fix != null || finding.choices.length > 0 || finding.toDo != null;
 	const hasMore = hasAnswer || also.length > 0 || finding.source != null || finding.working.inputs.length > 0 || finding.working.numbers.length > 0 || finding.working.formula != null || finding.working.method !== '' || finding.guideId != null;
 	const title = isQuestion ? questionCheckTitle(finding.title) : finding.title;
+	const indent = isPlace || isQuestion ? 'pl-[34px]' : isFollowing ? 'pl-[46px]' : 'pl-[28px]';
 
 	return (
 		<div
@@ -544,11 +686,26 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 				</span>
 				{isPlace && deciding != null ? <span className={COUNT_CLASS} title={sentenceCase(deciding.name)}>{formatWorkingValue(deciding)}</span> : null}
 			</button>
+			{finding.isProposed ? (
+				<ProposalLine
+					className={indent}
+					finding={finding}
+					onOpen={onClick}
+				/>
+			) : null}
 			{isOpen ? (
 				<div
-					className={cn('flex flex-col gap-2 pr-4 pb-3', isPlace || isQuestion ? 'pl-[34px]' : isFollowing ? 'pl-[46px]' : 'pl-[28px]')}
+					className={cn('flex flex-col gap-2 pr-4 pb-3', indent)}
 					data-testid="check-detail"
 				>
+					{finding.isProposed && finding.dismissal?.reason != null ? (
+						<p
+							className="text-ui text-ink-2"
+							data-testid="proposal-reason"
+						>
+							The agent's reason: {finding.dismissal.reason}
+						</p>
+					) : null}
 					{finding.fix != null ? (
 						<ControlButton
 							className="h-auto min-h-[26px] self-start py-1 text-left whitespace-normal"
@@ -650,14 +807,16 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 								Why
 							</TextButton>
 						) : null}
-						<TextButton
-							data-testid="dismiss"
-							onClick={() => {
-								project.run('finding.dismiss', { instanceKey: finding.instanceKey });
-							}}
-						>
-							Dismiss
-						</TextButton>
+						{finding.isProposed ? null : (
+							<TextButton
+								data-testid="dismiss"
+								onClick={() => {
+									project.run('finding.dismiss', { instanceKey: finding.instanceKey });
+								}}
+							>
+								Dismiss
+							</TextButton>
+						)}
 					</div>
 				</div>
 			) : null}

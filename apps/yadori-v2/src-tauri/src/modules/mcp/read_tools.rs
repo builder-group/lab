@@ -5,6 +5,7 @@ use crate::modules::catalog::shape::{part_shape, tidy};
 use serde::Deserialize;
 use serde_json::{json, Map, Value};
 use yadori_core::analysis::{Analysis, Finding, Severity};
+use yadori_core::fact::Actor;
 use yadori_core::ids::PlacementId;
 use yadori_core::project::{Placement, PortRef, Project, Run};
 use yadori_core::{analyze, Pack};
@@ -93,6 +94,7 @@ pub fn check(project: &Project, packs: &[Pack], arguments: &Value) -> Value {
         "total": total,
         "findings": page,
         "nextOffset": next,
+        "statedByAgent": analysis.stated_by_agent,
         "notice": NOT_A_SAFETY_STATEMENT,
     });
 }
@@ -301,6 +303,7 @@ fn finding_line(finding: &Finding) -> Value {
         "placementIds": finding.placement_ids,
         "runIds": finding.run_ids,
         "isDismissed": finding.is_dismissed,
+        "dismissal": finding.dismissal,
     });
 }
 
@@ -312,6 +315,9 @@ fn checks_counts(analysis: &Analysis) -> Value {
         "notVerified": open(Severity::NotVerified),
         "info": open(Severity::Info),
         "dismissed": analysis.findings.iter().filter(|finding| finding.is_dismissed).count(),
+        "dismissedByAgent": analysis.findings.iter().filter(|finding| finding.is_dismissed && finding.dismissal.as_ref().is_some_and(|dismissal| dismissal.by == Actor::Agent)).count(),
+        "proposedDismissals": analysis.findings.iter().filter(|finding| !finding.is_dismissed && finding.dismissal.is_some()).count(),
+        "statedByAgent": analysis.stated_by_agent.len(),
     });
 }
 

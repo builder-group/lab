@@ -23,11 +23,11 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 - `placements`: a part on a canvas, in millimetres. `canvasId`, `partId`, `x`, `y`, `rotation` (quarter turns), `frameId`, `groupId`, `label`, and `order`, back to front. `x` and `y` are canvas coordinates, also inside a frame. A part's quantity counts its placements across all canvases.
 - `frames`: named rectangles on a canvas that contain placements. `canvasId`, `name`, `x`, `y`, `width`, `height`, `groupId`, and `parentId` for the frame it sits in. `isRealSize` says drawn distances inside it mean real distances.
 - `groups`: named sets of placements and frames, with `parentId` for the group it sits in. Membership is the `groupId` on each member.
-- `runs`: one physical cable or hose on a canvas. `canvasId`, `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed" }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
+- `runs`: one physical cable or hose on a canvas. `canvasId`, `materialId` (a part, or null for undecided), `route` points in millimetres, `length` as `{ metres, status: "drawn" | "confirmed", by }`, `extraMetres`, `conductors` (pairs of port references, so a two-core cable is one run with two conductors), and optional installation `conditions`.
 - `joints`: two ports joined with no cable, such as a fuse bolted to a battery terminal.
 - `notes`: text on a canvas, with its `canvasId`.
 - `scenario`: simulation inputs: `on` for loads, chargers and available sources, and `open` for opened switches and breakers.
-- `dismissed`: finding instance keys the person dismissed. A dismissed finding stays visible as dismissed.
+- `dismissed`: by finding instance key, `{ by: "person" | "agent", reason }`. A dismissed finding stays visible as dismissed. An agent's dismissal of an error is only a proposal: see [agents.md](agents.md#who-did-it).
 - `conditions`: installation conditions stated for the whole project, as facts. The checks read them as if stated on every run, and a run's own win.
 
 Everything but `canvases` is keyed by ID in a sorted map, so saved files diff cleanly. Coordinates are millimetres everywhere. One canvas unit is one millimetre. A run's or joint's ports must be on its canvas, so a connection doesn't cross canvases.
@@ -60,7 +60,7 @@ A part is a record with optional sections. This gives a part features by composi
 - `material`: for what you draw with: `kind` (`cable | hose | ...`), roll lengths, and facts such as cross-section or inner diameter.
 - `price`: amount, currency, date, link.
 - `priceHistory`: dated observations of `{ amount, currency, date, seller, link, recordedBy }`. It holds only what was recorded. Agents and people add to it through a normal command, and the app itself never fetches prices, so it stays offline.
-- `facts` hold `{ value, unit, source }`, or `null` when unknown. `sources` holds each source's title, link, date and access level.
+- `facts` hold `{ value, unit, source, by }`, or `null` when unknown. `by` is `person` or `agent` on what was stated in this project, and left out on what came with the part. `sources` holds each source's title, link, date and access level.
 
 ## Packs
 

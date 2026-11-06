@@ -4,7 +4,7 @@ import { partShape, placementPoint } from '@/modules/canvas/geometry';
 import { simplifyRoute, splitRoute, stretchEnd, stretchStart } from '@/modules/canvas/routes';
 import { drawnMetres } from '../drawn-length';
 import { kindsNotCarried, materialCarries } from '../material-carries';
-import { CommandFailure, defineCommand, ok, omit, requireCanvas, requireEntry, requireFree, requirePortPair } from './command';
+import { CommandFailure, defineCommand, ok, omit, requireCanvas, requireEntry, requireFree, requirePortPair, statedFacts } from './command';
 import { addPlacement } from './placements';
 import { SConductor, SFacts, SId, SNonNegative, SPoint } from './schemas';
 
@@ -130,7 +130,7 @@ export const runCommands = [
 			conductors: z.array(SConductor),
 			conditions: SFacts.nullable().default(null)
 		}),
-		(project, { id, ...run }) => {
+		(project, { id, conditions, ...run }, by) => {
 			requireFree(project.runs, id, 'Run');
 			requireCanvas(project, run.canvasId);
 			for (const conductor of run.conductors) {
@@ -138,7 +138,7 @@ export const runCommands = [
 			}
 			requireMaterial(project, run.materialId, run.conductors);
 			const length: TCore.RunLength = { metres: drawnMetres(run.route), status: 'drawn' };
-			return ok(withRun(project, id, { ...run, length }));
+			return ok(withRun(project, id, { ...run, conditions: conditions != null ? statedFacts(null, conditions, by) : null, length }));
 		}
 	),
 	defineCommand(
@@ -176,11 +176,13 @@ export const runCommands = [
 	),
 	defineCommand(
 		'run.confirmLength',
-		'Confirm the real length of a connection, in metres. Length-based checks use only this.',
+		"Confirm the real length of a connection, in metres. Length-based checks use only this. An agent's shows as stated by it.",
 		z.strictObject({ id: SId, metres: SNonNegative }),
-		(project, { id, metres }) => {
+		(project, { id, metres }, by) => {
 			const run = requireEntry(project.runs, id, 'Run');
-			return ok(withRun(project, id, { ...run, length: { metres, status: 'confirmed' } }));
+			// A person's confirmed length stays theirs when an agent only says the same
+			const isSame = run.length.status === 'confirmed' && run.length.metres === metres && by === 'agent';
+			return ok(withRun(project, id, { ...run, length: isSame ? run.length : { metres, status: 'confirmed', by } }));
 		}
 	),
 	defineCommand(
@@ -205,9 +207,9 @@ export const runCommands = [
 		'run.setConditions',
 		'Set the installation conditions of a connection, as facts, or null.',
 		z.strictObject({ id: SId, conditions: SFacts.nullable() }),
-		(project, { id, conditions }) => {
+		(project, { id, conditions }, by) => {
 			const run = requireEntry(project.runs, id, 'Run');
-			return ok(withRun(project, id, { ...run, conditions }));
+			return ok(withRun(project, id, { ...run, conditions: conditions != null ? statedFacts(run.conditions, conditions, by) : null }));
 		}
 	),
 	defineCommand(

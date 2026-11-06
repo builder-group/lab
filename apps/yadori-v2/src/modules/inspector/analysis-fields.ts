@@ -55,6 +55,10 @@ export interface TFindingView {
 	placementIds: string[];
 	runIds: string[];
 	isDismissed: boolean;
+	/** Who dismissed it or proposes to, and why */
+	dismissal: TCore.Dismissal | null;
+	/** An agent proposes dismissing it, and it stays open until the person answers */
+	isProposed: boolean;
 	/** What stopped a check that couldn't run, and what would answer it */
 	missing: TCore.Missing[];
 	/** The finding that makes this one's reading unreliable, and where to start */
@@ -127,6 +131,8 @@ export function findingView(finding: TCore.Finding): TFindingView {
 		placementIds: finding.placementIds,
 		runIds: finding.runIds,
 		isDismissed: finding.isDismissed,
+		dismissal: finding.dismissal ?? null,
+		isProposed: finding.dismissal != null && !finding.isDismissed,
 		missing: finding.missing ?? [],
 		consequenceOf: finding.consequenceOf
 	};

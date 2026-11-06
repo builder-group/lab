@@ -4,6 +4,7 @@ import { createServer, type Server, type Socket } from 'node:net';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { expect, test, type Page } from '@playwright/test';
+import { openCrossedFeed } from './helpers/crossed-feed';
 import { APP_ROOT, isPng, McpClient, realPart, shortTemporaryFolder, YADORI_BIN } from './mcp-client';
 
 // The real `yadori mcp` process, a real Unix socket, and the real app's tool code and core in Chrome. Only Tauri's event
@@ -370,6 +371,283 @@ test('should connect, edit, undo and add a real part from a scripted client', as
 		client.close();
 		rmSync(temporary, { recursive: true, force: true });
 	}
+});
+
+// MARK: - Who did it
+
+/** `yadori check` on the document as saved, by the same core the app saves with */
+async function checkAsSaved(page: Page, folder: string): Promise<{ code: number; stdout: string; file: string }> {
+	const text = await page.evaluate(async () => {
+		const core = (await import(/* @vite-ignore */ `${'/src/environment/core/index.ts'}`)) as typeof import('../src/environment/core');
+		const [isOk, error, saved] = core.serializeProject(window.__yadori.document());
+		if (!isOk) {
+			throw new Error(JSON.stringify(error));
+		}
+		return saved;
+	});
+	const file = join(folder, 'saved.yadori');
+	writeFileSync(file, text);
+	try {
+		return { code: 0, stdout: execFileSync(YADORI_BIN, ['check', file], { env: { ...process.env, YADORI_USER_PACKS: join(folder, 'packs') }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }), file };
+	} catch (error) {
+		const failed = error as { status: number; stdout: string };
+		return { code: failed.status, stdout: failed.stdout, file };
+	}
+}
+
+/** The example van with one cable longer than any roll, so one error is all that holds `yadori check` at 1 */
+async function openWithOneError(page: Page): Promise<void> {
+	await page.goto('/');
+	await page.waitForFunction(() => window.__yadoriMcp != null && window.__yadori.catalog().length > 0);
+	const project = JSON.parse(readFileSync(join(APP_ROOT, 'fixtures/example-van.yadori'), 'utf8')) as { runs: Record<string, { length: { metres: number } }> };
+	(project.runs['pump-to-tap'] as { length: { metres: number } }).length.metres = 500;
+	await page.evaluate((text) => window.__yadori.load(text), JSON.stringify(project));
+	await page.waitForFunction(() => (window.__yadori.analysis()?.findings ?? []).some((finding) => finding.severity === 'error'));
+}
+
+async function withAgent(page: Page, run: (client: McpClient, folder: string) => Promise<void>): Promise<void> {
+	const temporary = shortTemporaryFolder();
+	const socketPath = join(temporary, 's.sock');
+	const host = await startTestHost(page, socketPath);
+	const client = new McpClient(YADORI_BIN, { YADORI_MCP_SOCKET: socketPath, YADORI_USER_PACKS: join(temporary, 'packs') });
+	try {
+		await client.initialize('claude-code');
+		await run(client, temporary);
+		expect(client.stderr.join('')).toBe('');
+	} finally {
+		client.close();
+		await stopTestHost(host);
+		rmSync(temporary, { recursive: true, force: true });
+	}
+}
+
+test("should leave an error an agent dismisses open, as a proposal, until the person's one press", async ({ page }) => {
+	await openWithOneError(page);
+	await withAgent(page, async (client, folder) => {
+		const before = await client.json('check', { severity: ['error'] });
+		expect(before.summary.error).toBe(1);
+		const { instanceKey: key } = before.findings[0];
+
+		// MARK: - An agent says why, and can't sign for the person
+		const noReason = await client.tool('run_command', { name: 'finding.dismiss', input: { instanceKey: key } });
+		expect(noReason.isError).toBe(true);
+		expect(noReason.content[0]?.text).toContain('`reason`');
+		const signed = await client.tool('run_command', { name: 'project.setConditions', input: { conditions: { ambient: { value: 25, unit: 'degC', source: null, by: 'person' } } } });
+		expect(signed.isError).toBe(true);
+		expect((await page.evaluate(() => window.__yadori.document().conditions)) ?? {}).toEqual({});
+
+		// MARK: - It proposes, the error stays open, and everything reading it agrees
+		const reply = await client.json('run_command', { name: 'finding.dismiss', input: { instanceKey: key, reason: 'The person cuts this one from a drum' } });
+		expect(reply.checks.error).toBe(1);
+		expect(reply.checks.proposedDismissals).toBe(1);
+		expect(reply.proposed[0].instanceKey).toBe(key);
+		expect(reply.note).toContain("can't close an error");
+		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'agent', reason: 'The person cuts this one from a drum' });
+		await expect(page.getByTestId('agent-pill')).toContainText('Proposed dismissing 1 check');
+
+		const proposed = await client.json('check', { severity: ['error'] });
+		expect(proposed.summary).toMatchObject({ error: 1, dismissed: 0, proposedDismissals: 1 });
+		expect(proposed.findings[0]).toMatchObject({ isDismissed: false, dismissal: { by: 'agent', reason: 'The person cuts this one from a drum' } });
+		const open = await checkAsSaved(page, folder);
+		expect(open.code).toBe(1);
+		expect(open.stdout).toContain('agent proposes dismissing');
+		expect(open.stdout).toContain('The person cuts this one from a drum');
+
+		// MARK: - One quiet line on the check itself, with nothing to press for what it says
+		await expect(page.getByTestId('checks-button')).toContainText('1');
+		await page.getByTestId('checks-button').click();
+		const panel = page.getByTestId('checks-panel');
+		const row = panel.getByTestId('group-error').locator(`[data-instance-key="${key}"]`);
+		await expect(row.getByTestId('check-proposal')).toContainText('Agent proposes dismissing');
+		await expect(row.getByTestId('proposal-reason')).toHaveCount(0);
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-proposal-closed.png') });
+		await row.getByTestId('proposal-accept').hover();
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-proposal-hover.png') });
+		await row.getByTestId('proposal-why').click();
+		await expect(row.getByTestId('proposal-reason')).toContainText('The person cuts this one from a drum');
+		await expect(row.getByTestId('dismiss')).toHaveCount(0);
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-proposal.png') });
+
+		// MARK: - The person accepts, and it's recorded as theirs with the reason it was accepted on
+		await row.getByTestId('proposal-accept').click();
+		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'person', reason: 'The person cuts this one from a drum' });
+		await expect(panel.getByTestId('group-dismissed').getByTestId('dismissed-row')).toHaveCount(1);
+		const accepted = await client.json('check', { severity: ['error'] });
+		expect(accepted.summary).toMatchObject({ error: 0, dismissed: 1, proposedDismissals: 0 });
+		expect(accepted.findings[0]).toMatchObject({ isDismissed: true, dismissal: { by: 'person' } });
+		const closed = await checkAsSaved(page, folder);
+		expect(closed.code).toBe(0);
+		expect(closed.stdout).toContain('error (dismissed):');
+		await expect(panel.getByTestId('dismissed-by')).toHaveText("You accepted the agent's reason");
+		await expect(panel.getByTestId('dismissed-reason')).toContainText('The person cuts this one from a drum');
+
+		// MARK: - An agent can't take the person's press back or forward to close it
+		await page.evaluate(() => {
+			window.__yadori.undo();
+		});
+		const redo = await client.tool('run_command', { name: 'edit.redo' });
+		expect(redo.content[0]?.text).toContain('persons-closure');
+		expect((await documentOf(page)).dismissed[key].by).toBe('agent');
+		expect((await checkAsSaved(page, folder)).code).toBe(1);
+
+		// MARK: - The person rejects, and the error is as it was
+		await panel.getByTestId('group-error').locator(`[data-instance-key="${key}"]`).getByTestId('proposal-reject').click();
+		expect((await documentOf(page)).dismissed).toEqual({});
+		await expect(panel.getByTestId('check-proposal')).toHaveCount(0);
+		await expect(panel.getByTestId('group-error')).toBeVisible();
+	});
+});
+
+test("should leave a person's own dismissal as it was", async ({ page }) => {
+	await openWithOneError(page);
+	await withAgent(page, async (client, folder) => {
+		const { instanceKey: key } = (await client.json('check', { severity: ['error'] })).findings[0];
+		await page.getByTestId('checks-button').click();
+		const panel = page.getByTestId('checks-panel');
+		const row = panel.getByTestId('group-error').locator(`[data-instance-key="${key}"]`);
+		await expect(row.getByTestId('check-proposal')).toHaveCount(0);
+		await row.getByRole('button').first().click();
+		await row.getByTestId('dismiss').click();
+		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'person', reason: null });
+		await expect(panel.getByTestId('group-dismissed').getByTestId('dismissed-row')).toHaveCount(1);
+		await expect(panel.getByTestId('dismissed-by')).toHaveCount(0);
+
+		// An agent saying the same changes nothing about whose it is
+		await client.json('run_command', { name: 'finding.dismiss', input: { instanceKey: key, reason: 'Me too' } });
+		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'person', reason: null });
+		expect((await checkAsSaved(page, folder)).code).toBe(0);
+
+		await panel.getByTestId('restore').click();
+		expect((await documentOf(page)).dismissed).toEqual({});
+		expect((await checkAsSaved(page, folder)).code).toBe(1);
+	});
+});
+
+test('should close a warning or a not-verified line an agent dismisses, marked as its own and undone in one press', async ({ page }) => {
+	await openCrossedFeed(page);
+	await withAgent(page, async (client, folder) => {
+		const warning = (await client.json('check', { severity: ['warning'], limit: 1 })).findings[0];
+		const waiting = (await client.json('check', { severity: ['not-verified'], limit: 1 })).findings[0];
+		const before = (await client.json('check', { limit: 1 })).summary;
+
+		const reply = await client.json('run_command', {
+			label: 'Close two checks',
+			commands: [
+				{ name: 'finding.dismiss', input: { instanceKey: warning.instanceKey, reason: 'Advice that does not apply here' } },
+				{ name: 'finding.dismiss', input: { instanceKey: waiting.instanceKey, reason: 'Waiting on the person' } }
+			]
+		});
+		expect(reply.proposed).toBeUndefined();
+		expect(reply.checks.warning).toBe(before.warning - 1);
+		const after = (await client.json('check', { limit: 1 })).summary;
+		expect(after).toMatchObject({ warning: before.warning - 1, notVerified: before.notVerified - 1, dismissed: 2, dismissedByAgent: 2 });
+		expect((await checkAsSaved(page, folder)).stdout).toContain('(dismissed by agent)');
+
+		await page.getByTestId('checks-button').click();
+		const panel = page.getByTestId('checks-panel');
+		const rows = panel.getByTestId('group-dismissed').getByTestId('dismissed-row');
+		await expect(rows).toHaveCount(2);
+		const row = rows.filter({ hasText: warning.title });
+		await expect(row.getByTestId('dismissed-by')).toHaveText('Dismissed by agent');
+		await expect(row.getByTestId('dismissed-reason')).toHaveCount(0);
+		await row.getByTestId('dismissed-by').click();
+		await expect(row.getByTestId('dismissed-reason')).toContainText('Advice that does not apply here');
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-dismissed.png') });
+
+		// On the thing it concerns, one line that goes to it, and from there one press undoes it
+		const concerned = [...(warning.runIds as string[]).map((id) => ({ kind: 'run', id })), ...(warning.placementIds as string[]).map((id) => ({ kind: 'placement', id }))].slice(0, 1);
+		await page.getByTestId('checks-button').click();
+		await client.json('run_command', { name: 'selection.set', input: { items: concerned } });
+		await expect(page.getByTestId('thing-dismissed-by-agent')).toContainText('dismissed by agent');
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-thing-dismissed.png') });
+		await page.getByTestId('thing-dismissed-by-agent').click();
+		await expect(rows.first().getByTestId('dismissed-reason')).toBeVisible();
+		await rows.filter({ hasText: warning.title }).getByTestId('restore').click();
+		expect((await client.json('check', { limit: 1 })).summary).toMatchObject({ warning: before.warning, dismissedByAgent: 1 });
+	});
+});
+
+test('should show what an agent stated as stated by agent, after save and reopen', async ({ page }) => {
+	await openCrossedFeed(page);
+	await withAgent(page, async (client, folder) => {
+		const fuse = 'electrical-eu/mega-fuse-60a';
+
+		// MARK: - What it states counts as stated, and can't name a source
+		const sourced = await client.tool('run_command', { name: 'run.setConditions', input: { id: 'battery-fuse', conditions: { ambient: { value: 25, unit: 'degC', source: 'datasheet' } } } });
+		expect(sourced.isError).toBe(true);
+		const reply = await client.json('run_command', {
+			label: 'State what I read',
+			commands: [
+				{ name: 'run.confirmLength', input: { id: 'battery-fuse', metres: 0.2 } },
+				{ name: 'run.setConditions', input: { id: 'battery-fuse', conditions: { ambient: { value: 25, unit: 'degC', source: null } } } },
+				{ name: 'project.setConditions', input: { conditions: { installation: { value: 'free-air', unit: null, source: null } } } },
+				{ name: 'part.setFact', input: { id: fuse, behaviour: 'fuse', name: 'interruptRating', value: 2000, unit: 'A' } }
+			]
+		});
+		expect(reply.changed.conditions).toBe(true);
+		const project = await documentOf(page);
+		expect(project.runs['battery-fuse'].length).toEqual({ metres: 0.2, status: 'confirmed', by: 'agent' });
+		expect(project.runs['battery-fuse'].conditions.ambient.by).toBe('agent');
+		expect(project.conditions.installation.by).toBe('agent');
+		expect(project.parts[fuse].definition.behaviours[0].facts.interruptRating).toEqual({ value: 2000, unit: 'A', source: null, by: 'agent' });
+
+		const stated = await client.json('check', { limit: 1 });
+		expect(stated.summary.statedByAgent).toBe(4);
+		expect(stated.statedByAgent.map((item: { name: string }) => item.name).sort()).toEqual(['ambient', 'installation', 'interruptRating', 'length']);
+
+		// MARK: - Saved, it's in the file, and `yadori check` and a read of the file agree
+		const saved = await checkAsSaved(page, folder);
+		expect(saved.stdout).toContain(`stated by agent: ${fuse} interruptRating 2000 A`);
+		expect(saved.stdout).toContain('stated by agent: battery-fuse length 0.2 m');
+		const onFile = JSON.parse(readFileSync(saved.file, 'utf8'));
+		expect(onFile.runs['battery-fuse'].length.by).toBe('agent');
+		expect(onFile.parts[fuse].definition.behaviours[0].facts.interruptRating.by).toBe('agent');
+		expect((await client.json('check', { file: saved.file, limit: 1 })).summary.statedByAgent).toBe(4);
+
+		// MARK: - Reopened, the wire and the part say so, each in one line, and Checks says it once for all
+		const text = readFileSync(saved.file, 'utf8');
+		await page.evaluate((file) => window.__yadori.load(file), text);
+		await page.waitForFunction(() => (window.__yadori.analysis()?.statedByAgent?.length ?? 0) === 4);
+		await client.json('run_command', { name: 'selection.set', input: { items: [{ kind: 'run', id: 'battery-fuse' }] } });
+		await expect(page.getByTestId('length-value')).toContainText('stated by agent');
+		await expect(page.getByTestId('thing-stated-by-agent')).toContainText('Stated by agent');
+		await page.getByTestId('conditions-toggle').click();
+		await expect(page.getByTestId('condition-by-agent')).toHaveCount(2);
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-wire.png') });
+
+		// Looking at its length and leaving changes nothing. Enter makes it the person's.
+		await page.getByTestId('length-value').click();
+		await page.getByTestId('length-input').blur();
+		await expect(page.getByTestId('length-value')).toContainText('stated by agent');
+		await page.getByTestId('length-value').click();
+		await page.getByTestId('length-input').press('Enter');
+		await expect(page.getByTestId('length-value')).toContainText('confirmed');
+		expect((await documentOf(page)).runs['battery-fuse'].length.by).toBe('person');
+		await page.evaluate(() => {
+			window.__yadori.undo();
+		});
+
+		await client.json('run_command', { name: 'selection.set', input: { items: [{ kind: 'placement', id: 'fuse' }] } });
+		await expect(page.getByTestId('thing-stated-by-agent')).toContainText('2,000 A');
+		await page.getByTestId('part-facts-toggle').click();
+		await expect(page.getByTestId('fact-by-agent')).toHaveText('Stated by agent');
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-part.png') });
+
+		await page.getByTestId('checks-button').click();
+		const panel = page.getByTestId('checks-panel');
+		await expect(panel.getByTestId('stated-by-agent-toggle')).toHaveText('4 values stated by agent');
+		await expect(panel.getByTestId('stated-by-agent-row')).toHaveCount(0);
+		await panel.getByTestId('stated-by-agent-toggle').click();
+		await expect(panel.getByTestId('stated-by-agent-row')).toHaveCount(4);
+		await page.screenshot({ path: join(APP_ROOT, '.local/e2e/who-checks.png') });
+
+		// MARK: - The person's own word replaces it
+		await page.evaluate(() => {
+			window.__yadori.run('run.confirmLength', { id: 'battery-fuse', metres: 0.3 });
+		});
+		await expect(panel.getByTestId('stated-by-agent-toggle')).toHaveText('3 values stated by agent');
+		expect((await client.json('check', { limit: 1 })).summary.statedByAgent).toBe(3);
+	});
 });
 
 test('should work from the CLI on files with no window', () => {

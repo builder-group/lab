@@ -48,7 +48,7 @@ function factOf(condition: TCore.ConditionDefinition, value: TCore.FactValue): T
 	return { value, unit: condition.unit, source: null };
 }
 
-function valueLabel(condition: TCore.ConditionDefinition, value: TCore.FactValue | undefined): string | null {
+export function valueLabel(condition: TCore.ConditionDefinition, value: TCore.FactValue | undefined): string | null {
 	if (value == null) {
 		return null;
 	}
@@ -297,6 +297,14 @@ export const ConnectionConditions: React.FC<{ run: TCore.Run; runId: string }> =
 						<span className="text-ink-2 min-w-0 truncate">{condition.name}</span>
 						<span className="flex min-w-0 items-center gap-1.5">
 							{ownValue == null && projectValue != null ? <span className="text-ink-2 text-micro shrink-0">project</span> : null}
+							{(own[condition.id] ?? document.conditions?.[condition.id])?.by === 'agent' ? (
+								<span
+									className="text-ink-2 text-micro shrink-0"
+									data-testid="condition-by-agent"
+								>
+									by agent
+								</span>
+							) : null}
 							<ConditionChip
 								condition={condition}
 								onClear={

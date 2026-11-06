@@ -12,9 +12,18 @@ Analysis is a pure function of the project and the packs. The app, the CLI and t
 | `source` | Where the rule comes from, with its access level |
 | `placementIds`, `runIds` | What it's about |
 | `fix` | Ordinary commands, to pass to `run_command` |
-| `instanceKey` | Stable across edits. `finding.dismiss` takes it; a dismissed finding stays listed as dismissed. |
+| `instanceKey` | Stable across edits. `finding.dismiss` takes it, with your `reason`; a dismissed finding stays listed as dismissed. |
+| `isDismissed`, `dismissal` | Closed, and who dismissed it and why |
 
 `get_guide` with `article` set to a `formulaId` or a rule ID gives the Guide article explaining it, when a pack has one.
+
+## Dismissing
+
+The person owns the result, so what you do stays marked as yours.
+
+- You can't close an error. `finding.dismiss` on one is a proposal, shown on the check with your `reason`. `isDismissed` stays false and the error stays open until the person accepts or rejects it. Tell them why. If the proposal is gone and the error is still open, they said no.
+- A warning or a not-verified line you dismiss closes, shows as dismissed by an agent, and the person can restore it in one press. Dismiss one only when you can say why, and don't dismiss to make a list shorter.
+- What you state, confirm or dismiss is recorded as an agent's. `check` lists it under `statedByAgent`. Confirm a length or state a fact only when the person told you or a source says so.
 
 ## Not verified
 

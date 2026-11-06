@@ -3,16 +3,42 @@
 
 use crate::ids::SourceId;
 use crate::units::Quantity;
-use serde::{Deserialize, Serialize};
+use serde::ser::SerializeStruct;
+use serde::{Deserialize, Serialize, Serializer};
 use specta::Type;
 use std::collections::BTreeMap;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+/// Who said a value or closed a check. The person owns the result, so what an agent did stays marked as its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum Actor {
+    Person,
+    Agent,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct KnownFact<T> {
     pub value: T,
     pub unit: Option<String>,
     pub source: Option<SourceId>,
+    /// Who stated it in this project. With none, it came with its part.
+    #[serde(default)]
+    pub by: Option<Actor>,
+}
+
+/// By hand, as `skip_serializing_if` can't be exported to TypeScript. A fact nobody stated reads as its pack wrote it.
+impl<T: Serialize> Serialize for KnownFact<T> {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let mut fact = serializer.serialize_struct("KnownFact", 4)?;
+        fact.serialize_field("value", &self.value)?;
+        fact.serialize_field("unit", &self.unit)?;
+        fact.serialize_field("source", &self.source)?;
+        if let Some(by) = &self.by {
+            fact.serialize_field("by", by)?;
+        }
+        return fact.end();
+    }
 }
 
 /// `{ value, unit, source }` when known, `null` when unknown. A missing key reads as unknown as well.
@@ -30,6 +56,7 @@ impl<T> Fact<T> {
             value,
             unit: unit.map(str::to_string),
             source,
+            by: None,
         }));
     }
 

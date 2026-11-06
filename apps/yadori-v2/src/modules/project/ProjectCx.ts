@@ -181,9 +181,9 @@ export class ProjectCx {
 	}
 
 	/** Runs commands as one edit and one Undo step, such as placing a part from the catalog or applying a fix */
-	runAll(commands: TCommandCall[]): TResult<TCore.Project, TCommandError> {
+	runAll(commands: TCommandCall[], by: TCore.Actor = 'person'): TResult<TCore.Project, TCommandError> {
 		const history = this.$history.value;
-		const result = applyCommands(history.present, commands);
+		const result = applyCommands(history.present, commands, by);
 		const [isEditOk, , next] = result;
 		if (!isEditOk) {
 			return result;
@@ -221,6 +221,16 @@ export class ProjectCx {
 	}
 
 	// MARK: - Undo
+
+	/** What Undo would bring back */
+	get undoTarget(): TCore.Project | null {
+		return this.$history.value.past.at(-1) ?? null;
+	}
+
+	/** What Redo would bring back */
+	get redoTarget(): TCore.Project | null {
+		return this.$history.value.future[0] ?? null;
+	}
 
 	undo(): void {
 		this.$history.set(undo(this.$history.value));

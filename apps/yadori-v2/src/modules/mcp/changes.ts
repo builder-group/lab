@@ -11,6 +11,7 @@ export interface TProjectChanges {
 	notes?: TEntryChanges;
 	canvases?: TEntryChanges;
 	scenario?: true;
+	conditions?: true;
 	dismissed?: true;
 }
 
@@ -40,6 +41,9 @@ export function diffProjects(before: TCore.Project, after: TCore.Project): TProj
 	}
 	if (JSON.stringify(before.scenario) !== JSON.stringify(after.scenario)) {
 		changes.scenario = true;
+	}
+	if (JSON.stringify(before.conditions) !== JSON.stringify(after.conditions)) {
+		changes.conditions = true;
 	}
 	if (JSON.stringify(before.dismissed) !== JSON.stringify(after.dismissed)) {
 		changes.dismissed = true;
@@ -92,6 +96,9 @@ export function describeChanges(changes: TProjectChanges): string {
 	const clauses = [added.length > 0 ? `Added ${added.join(', ')}` : '', edited.length > 0 ? `Changed ${edited.join(', ')}` : '', removed.length > 0 ? `Removed ${removed.join(', ')}` : ''].filter(Boolean);
 	if (clauses.length > 0) {
 		return clauses.join('. ');
+	}
+	if (changes.conditions != null) {
+		return 'Changed the conditions';
 	}
 	return changes.scenario != null ? 'Changed the simulation' : 'Changed the checks';
 }

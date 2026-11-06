@@ -17,6 +17,7 @@ import { formatFactValue, formatMetres, formatMoney, formatNumber, formatSize, h
 import { ControlButton, FactRow, MenuList, PanelSection, Popover, SeverityGlyph, TextButton, TextField } from './kit';
 import { IconArrange } from '@/modules/shell';
 import { MaterialMenu } from './MaterialMenu';
+import { statedWords } from './stated-by-agent';
 import { usePanels } from './PanelsProvider';
 import type { TCanvasRef } from './canvas-api';
 
@@ -256,7 +257,10 @@ const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 			type="button"
 		>
 			<SeverityGlyph severity={finding.severity} />
-			<span className="min-w-0 flex-1 py-[3px]">{finding.title}</span>
+			<span className="min-w-0 flex-1 py-[3px]">
+				{finding.title}
+				{finding.isProposed ? <span className="text-ink-2 block" data-testid="thing-proposal">Agent proposes dismissing</span> : null}
+			</span>
 		</button>
 	);
 
@@ -279,6 +283,51 @@ const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 				</button>
 			) : null}
 			{waiting.length > 1 && showsWaiting ? waiting.map(row) : null}
+		</PanelSection>
+	);
+};
+
+/** What an agent stated or closed on this thing, only where there is some. Its length says so on its own row. */
+const ThingByAgent: React.FC<{ placementId?: string; partId?: string; runId?: string }> = (props) => {
+	const { placementId, partId, runId } = props;
+	const project = useProjectCx();
+	const analysis = useFeatureState(project.$analysis);
+	const packs = useFeatureState(project.$catalog);
+	const shell = useShellCx();
+	const [isOpen, setIsOpen] = React.useState(false);
+	const stated = (analysis?.statedByAgent ?? []).filter((item) => (partId != null && item.partId === partId) || (runId != null && item.runId === runId && item.name !== 'length'));
+	const closed = (analysis?.findings ?? []).filter((finding) => finding.isDismissed && finding.dismissal?.by === 'agent' && ((placementId != null && finding.placementIds.includes(placementId)) || (runId != null && finding.runIds.includes(runId))));
+	if (!stated.length && !closed.length) {
+		return null;
+	}
+	const words = stated.map((item) => statedWords(item, packs)).join(', ');
+
+	return (
+		<PanelSection testId="thing-by-agent">
+			{stated.length > 0 ? (
+				<TextButton
+					aria-expanded={isOpen}
+					className={cn('block w-full', !isOpen && 'truncate')}
+					data-testid="thing-stated-by-agent"
+					onClick={() => {
+						setIsOpen(!isOpen);
+					}}
+					title={words}
+				>
+					Stated by agent: {words}
+				</TextButton>
+			) : null}
+			{closed.length > 0 ? (
+				<TextButton
+					className="block w-full truncate"
+					data-testid="thing-dismissed-by-agent"
+					onClick={() => {
+						shell.openRight({ kind: 'checks', instanceKey: closed[0]?.instanceKey ?? null });
+					}}
+				>
+					{closed.length === 1 ? '1 check dismissed by agent' : `${String(closed.length)} checks dismissed by agent`}
+				</TextButton>
+			) : null}
 		</PanelSection>
 	);
 };
@@ -359,6 +408,7 @@ const PartSelected: React.FC<{ placementId: string }> = (props) => {
 			</div>
 			{hasAddPanel ? null : <ArrangeSection refs={[{ kind: 'placement', id: placementId }]} />}
 			<ThingFindings findings={findings} />
+			<ThingByAgent partId={placement.partId} placementId={placementId} />
 			<NothingToConnect partId={placement.partId} definition={definition} />
 			<StatedFacts partId={placement.partId} definition={definition} />
 			{suggestions.map((suggestion) => (
@@ -665,6 +715,7 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 				/>
 			</div>
 			<ThingFindings findings={findings} />
+			<ThingByAgent runId={runId} />
 			<PanelSection>
 				<MaterialRow run={run} runId={runId} />
 				<LengthRow run={run} runId={runId} />
@@ -787,11 +838,13 @@ const LengthRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 	const { runId, run } = props;
 	const project = useProjectCx();
 	const [isEditing, setIsEditing] = React.useState(false);
-	const { metres, status } = run.length;
+	const { metres, status, by } = run.length;
+	const isByAgent = status === 'confirmed' && by === 'agent';
 
-	const confirmAt = (text: string): void => {
+	const confirmAt = (text: string, isDeliberate = false): void => {
 		const value = parseNumberInput(text);
-		if (value != null) {
+		// Looking at an agent's length and leaving doesn't make it the person's. Enter on it does.
+		if (value != null && (isDeliberate || !isByAgent || formatNumber(value, 2) !== formatNumber(metres ?? Number.NaN, 2))) {
 			project.run('run.confirmLength', { id: runId, metres: value });
 		}
 		setIsEditing(false);
@@ -813,7 +866,7 @@ const LengthRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 			onKeyDown={(event) => {
 				event.stopPropagation();
 				if (event.key === 'Enter') {
-					confirmAt(event.currentTarget.value);
+					confirmAt(event.currentTarget.value, true);
 				} else if (event.key === 'Escape') {
 					setIsEditing(false);
 				}
@@ -888,7 +941,7 @@ const LengthRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 					type="button"
 				>
 					{status === 'drawn' ? <span className="text-ink-2">≈ </span> : null}
-					{formatNumber(metres, 2)} m{status === 'drawn' ? <span className="text-ink-2"> estimate</span> : <span className="text-ink-2"> confirmed</span>}
+					{formatNumber(metres, 2)} m{status === 'drawn' ? <span className="text-ink-2"> estimate</span> : <span className="text-ink-2"> {isByAgent ? 'stated by agent' : 'confirmed'}</span>}
 				</button>
 			}
 		/>
