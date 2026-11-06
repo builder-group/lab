@@ -16,8 +16,8 @@
 		"guideId": "fittings"
 	},
 	"wording": {
-		"title": "A push-fit crosses brands",
-		"explanation": "{port} is {a} and the hose is {b}, and no maker says these mate.",
+		"title": "Two systems meet that no maker says mate",
+		"explanation": "{port} is {a} and what it meets is {b}, and no maker says these mate.",
 		"notVerified": "Not verified for {count}: {reason}."
 	}
 }

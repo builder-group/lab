@@ -6,7 +6,7 @@ use crate::fact::{flag_of, known, number_of, text_of, value_of, Facts};
 use crate::ids::{PlacementId, RunId};
 use crate::part::{Behaviour, PartDefinition};
 use crate::project::{PortRef, Run};
-use crate::units::{Metres, Percent, Quantity, SquareMillimetres, Volts};
+use crate::units::{AmpHours, Metres, Percent, Quantity, SquareMillimetres, Volts};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -273,6 +273,13 @@ pub struct BankMismatch {
     pub voltages: (Option<f64>, Option<f64>),
 }
 
+/// Batteries in one series string that differ in capacity or model
+#[derive(Debug, Clone)]
+pub struct SeriesMismatch {
+    pub batteries: Vec<usize>,
+    pub capacities: Option<(f64, f64)>,
+}
+
 #[derive(Debug, Clone)]
 pub struct PotentialConflict {
     pub net: usize,
@@ -297,6 +304,7 @@ pub struct Model<'a> {
     pub banks: Vec<Bank>,
     pub shorts: Vec<Short>,
     pub bank_mismatches: Vec<BankMismatch>,
+    pub series_mismatches: Vec<SeriesMismatch>,
     pub unrecognised_banks: Vec<Vec<usize>>,
     /// Net to the devices with a port on it
     pub net_devices: Vec<Vec<usize>>,
@@ -482,6 +490,7 @@ impl<'a> Model<'a> {
             banks: Vec::new(),
             shorts: Vec::new(),
             bank_mismatches: Vec::new(),
+            series_mismatches: Vec::new(),
             unrecognised_banks: Vec::new(),
             net_devices: vec![Vec::new(); net_count],
             network_of_net: Vec::new(),
@@ -539,16 +548,18 @@ impl<'a> Model<'a> {
     /// Collapses batteries in series and in parallel until none can be reduced, so 2S2P and 2P2S read the same
     fn recognise_banks(&mut self) {
         #[derive(Clone)]
-        struct Edge {
+        struct Edge<'n> {
             pos: usize,
             neg: usize,
             batteries: Vec<usize>,
             series: u32,
             strings: u32,
             voltage: Option<f64>,
+            capacity: Option<f64>,
+            models: BTreeSet<(&'n str, &'n str)>,
             midpoints: Vec<usize>,
         }
-        let mut edges: Vec<Edge> = Vec::new();
+        let mut edges: Vec<Edge<'a>> = Vec::new();
         for (index, device) in self.devices.iter().enumerate() {
             if device.kind != DeviceKind::Battery {
                 continue;
@@ -563,7 +574,7 @@ impl<'a> Model<'a> {
                 self.shorts.push(Short { batteries: vec![index], net: self.nets[hot], through: "its own terminals" });
                 continue;
             }
-            edges.push(Edge { pos: self.nets[hot], neg: self.nets[cold], batteries: vec![index], series: 1, strings: 1, voltage, midpoints: Vec::new() });
+            edges.push(Edge { pos: self.nets[hot], neg: self.nets[cold], batteries: vec![index], series: 1, strings: 1, voltage, capacity: known::<AmpHours>(device.facts, "capacity"), models: device.definition.brand.as_deref().zip(device.definition.model.as_deref()).into_iter().collect(), midpoints: Vec::new() });
         }
 
         let mut changed = true;
@@ -596,6 +607,8 @@ impl<'a> Model<'a> {
                         }
                         edge.batteries.extend(other.batteries);
                         edge.strings += other.strings;
+                        edge.capacity = edge.capacity.zip(other.capacity).map(|(a, b)| a + b);
+                        edge.models.extend(other.models);
                         edge.series = edge.series.max(other.series);
                         edge.midpoints.extend(other.midpoints);
                         edge.voltage = match (edge.voltage, other.voltage) {
@@ -625,6 +638,18 @@ impl<'a> Model<'a> {
                 if upper.pos == lower.neg {
                     continue;
                 }
+                let capacities = upper.capacity.zip(lower.capacity);
+                let is_capacity_different = capacities.is_some_and(|(a, b)| (a - b).abs() > 0.05 * a.max(b));
+                // A part with no brand and model stated can't differ by them
+                let is_model_different = !upper.models.is_empty() && !lower.models.is_empty() && upper.models != lower.models;
+                if is_capacity_different || is_model_different {
+                    let mut involved = upper.batteries.clone();
+                    involved.extend(lower.batteries.iter().copied());
+                    self.series_mismatches.push(SeriesMismatch { batteries: involved, capacities: capacities.filter(|_| is_capacity_different) });
+                }
+                let capacity = capacities.map(|(a, b)| a.min(b));
+                let mut models = upper.models;
+                models.extend(lower.models);
                 let mut batteries = upper.batteries;
                 batteries.extend(lower.batteries);
                 let mut midpoints = upper.midpoints;
@@ -640,6 +665,8 @@ impl<'a> Model<'a> {
                         (Some(a), Some(b)) => Some(a + b),
                         _ => None,
                     },
+                    capacity,
+                    models,
                     midpoints,
                 };
                 let (high, low) = (first.max(second), first.min(second));

@@ -4390,7 +4390,8 @@
 				"bat": {
 					"use": "lfp",
 					"facts": {
-						"internalResistance": 4
+						"internalResistance": 4,
+						"isResistanceMeasured": true
 					}
 				},
 				"f": {
@@ -5992,6 +5993,1321 @@
 				}
 			],
 			"unexpected": "errors"
+		}
+	},
+	{
+		"id": "A-BOND-THINDC",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II with its case bonded and a thin battery cable",
+		"source": "MP-II manual 4.3, re-read: 'Cross-section per positive and negative terminal connection'; sizing-method E01",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"inv": "mp2-24"
+			},
+			"joints": [
+				[
+					"b1.negative",
+					"b2.positive"
+				],
+				[
+					"b1.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "dc",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"also": [
+						[
+							"inv.dc-neg",
+							"b2.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 2,
+					"conditions": {
+						"set": "f40",
+						"circuitClass": "main"
+					}
+				}
+			],
+			"acOut": {
+				"inv": "inv",
+				"watts": 2400,
+				"rcd": true,
+				"bond": true
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "cable-current",
+					"min": "error",
+					"why": "16 mm2 is far under 134 A. Taking the earth bond off the current path mustn't take the battery cable with it",
+					"on": "dc"
+				},
+				{
+					"topic": "device-cable-minimum",
+					"min": "warning",
+					"why": "Under the maker's 50 mm2",
+					"on": "dc"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "Same thin cable"
+				},
+				{
+					"topic": "voltage-drop",
+					"why": "Same thin cable"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-ACIN-THIN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "MP-II AC input on 1.5 mm2 behind a 32 A breaker",
+		"source": "sizing-method SIZE-IB-13: the shore line carries the inlet breaker's rating; ABB on DIN VDE 0100-430",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 400,
+						"maxChargeCurrent": 400
+					}
+				},
+				"f": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 400
+					}
+				},
+				"inv": "mp2-12",
+				"sh": {
+					"use": "shore",
+					"facts": {
+						"ratedCurrent": 32
+					}
+				},
+				"inb": {
+					"use": "mcb-2p",
+					"facts": {
+						"rating": 32
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				],
+				[
+					"sh.line",
+					"inb.l-in"
+				],
+				[
+					"sh.neutral",
+					"inb.n-in"
+				]
+			],
+			"runs": [
+				{
+					"id": "pos1",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pos2",
+					"a": "f.b",
+					"b": "inv.dc-pos",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg1",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "neg2",
+					"a": "bat.negative",
+					"b": "inv.dc-neg",
+					"cable": "tri:70",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "inq",
+					"a": "inb.l-out",
+					"b": "inv.in-l",
+					"also": [
+						[
+							"inb.n-out",
+							"inv.in-n"
+						]
+					],
+					"cable": "h07rn-f:1.5",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "ac"
+					}
+				}
+			],
+			"on": [
+				"sh"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"why": "32 A breaker on a 1.5 mm2 cable. The DC current no longer lands here, and the breaker's rating still does",
+					"on": "inq"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "cable-current",
+					"why": "Same thin cable"
+				},
+				{
+					"topic": "voltage-drop",
+					"why": "Same thin cable"
+				},
+				{
+					"topic": "rcd-missing",
+					"why": "True of this fixture"
+				},
+				{
+					"topic": "protective-earth",
+					"why": "True of this fixture"
+				},
+				{
+					"topic": "fuse-interrupt",
+					"why": "Not this case's question"
+				},
+				{
+					"topic": "inverter-table",
+					"why": "Not this case's question"
+				},
+				{
+					"topic": "bond-missing",
+					"why": "True of this fixture, which leaves the case unbonded"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-MAIN-THIN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Two 35 mm2 strings onto a 35 mm2 system cable that feeds a second busbar",
+		"source": "Lithium Smart manual 4.5.4, as read in electrical.md ENG-PAR-01: system cable area = string cable x strings",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"b1": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"b2": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 200,
+						"maxDischargeCurrent": 400
+					}
+				},
+				"f1": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"f2": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"bus": "bus-pos",
+				"neg": "bus-neg",
+				"fm": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"bus2": "bus-pos",
+				"neg2": "bus-neg",
+				"fa": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"fb": {
+					"use": "fuse-blade",
+					"facts": {
+						"rating": 25
+					}
+				},
+				"la": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				},
+				"lb": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"b1.positive",
+					"f1.a"
+				],
+				[
+					"b2.positive",
+					"f2.a"
+				],
+				[
+					"bus.p3",
+					"fm.a"
+				],
+				[
+					"bus2.p2",
+					"fa.a"
+				],
+				[
+					"bus2.p3",
+					"fb.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "s1",
+					"a": "f1.b",
+					"b": "bus.p1",
+					"also": [
+						[
+							"b1.negative",
+							"neg.p1"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "s2",
+					"a": "f2.b",
+					"b": "bus.p2",
+					"also": [
+						[
+							"b2.negative",
+							"neg.p2"
+						]
+					],
+					"cable": "tri:35",
+					"m": 0.5,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "sys",
+					"a": "fm.b",
+					"b": "bus2.p1",
+					"also": [
+						[
+							"neg.p3",
+							"neg2.p1"
+						]
+					],
+					"cable": "tri:35",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "ra",
+					"a": "fa.b",
+					"b": "la.positive",
+					"also": [
+						[
+							"la.negative",
+							"neg2.p2"
+						]
+					],
+					"cable": "tri:4",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "rb",
+					"a": "fb.b",
+					"b": "lb.positive",
+					"also": [
+						[
+							"lb.negative",
+							"neg2.p3"
+						]
+					],
+					"cable": "tri:4",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"la",
+				"lb"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "main-cable-area",
+					"min": "warning",
+					"why": "35 x 2 strings asks for 70 mm2 on the cable that feeds the rest of the system. A fused branch to one load is quiet, and this isn't one",
+					"on": "sys"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-BMS-PLAIN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Alternator through a BMS with no stated current limit",
+		"source": "VW Crafter p.108; Lithium Smart manual, re-read: 'Special care must be taken to avoid overloading the alternator'",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"alt": {
+					"use": "alternator",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"bms": "bms",
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"alt.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feed",
+					"a": "f.b",
+					"b": "bms.a",
+					"also": [
+						[
+							"alt.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				},
+				{
+					"id": "bank",
+					"a": "bms.b",
+					"b": "bat.positive",
+					"cable": "tri:70",
+					"m": 0.3,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"alt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "alternator-limit",
+					"min": "warning",
+					"why": "Nothing says this BMS limits the alternator's current. Being a BMS isn't enough"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "battery-charge",
+					"why": "The alternator's rating is near the battery's limit"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-BMS-BYPASS",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A current-limiting BMS with a second cable going round it",
+		"source": "Victron van drawing and Smart BMS manual, as read in electrical.md ENG-ALT-02",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"alt": {
+					"use": "alternator",
+					"facts": {
+						"ratedCurrent": 150
+					}
+				},
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 200
+					}
+				},
+				"bms": {
+					"use": "bms",
+					"facts": {
+						"limitsAlternatorCurrent": true
+					}
+				},
+				"bat": "lfp"
+			},
+			"joints": [
+				[
+					"alt.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "feed",
+					"a": "f.b",
+					"b": "bms.a",
+					"also": [
+						[
+							"alt.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				},
+				{
+					"id": "bank",
+					"a": "bms.b",
+					"b": "bat.positive",
+					"cable": "tri:70",
+					"m": 0.3,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				},
+				{
+					"id": "round",
+					"a": "f.b",
+					"b": "bat.positive",
+					"cable": "tri:70",
+					"m": 2,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"alt"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "alternator-limit",
+					"min": "warning",
+					"why": "The second cable reaches the battery without passing the limiter"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "battery-charge",
+					"why": "The alternator's rating is near the battery's limit"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-VEH-OVER",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "Vehicle-side 100 A on 2.5 mm2, no base vehicle selected",
+		"source": "sizing-method 6.4 Base vehicle row: 'Vehicle-side wiring needs that vehicle's body builder guide'",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"circuit": {
+				"bat": "lfp",
+				"f": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 125
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 100
+					}
+				},
+				"cable": "flry:2.5",
+				"m": 2,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general",
+					"isVehicleSide": true
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "cable-current",
+					"why": "The vehicle's table governs, so the general table can't call this an error. It still can't pass in silence"
+				},
+				{
+					"topic": "fuse-coordination",
+					"why": "Same reason"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "voltage-drop",
+					"why": "True on the general method"
+				},
+				{
+					"topic": "battery-discharge",
+					"why": "Not this case's question"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-K2-UNPUB",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A fuse with no published overload point, close to its cable's limit",
+		"source": "sizing-method 6.4: k2 unknown uses 1.9, flagged as an assumption",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				},
+				"cable": "tri:6",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "fuse-coordination",
+					"why": "35 A is under the cable's 45 A. Only the assumed 1.9 fails it, and a guess can't decide a failure"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-K2-PUB",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A fuse with a published overload point past its cable's limit",
+		"source": "sizing-method T3; Littelfuse MIDI datasheet k2 as in the family table",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"circuit": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-midi",
+					"facts": {
+						"rating": 45
+					}
+				},
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 25
+					}
+				},
+				"cable": "tri:6",
+				"m": 1,
+				"conditions": {
+					"set": "s30",
+					"circuitClass": "general"
+				}
+			}
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "warning",
+					"why": "1.5 x 45 A is 67.5 A against 1.45 x 45 A: a real k2, so it stays a finding"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "voltage-drop",
+					"why": "Not this case's question"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CHASSIS-CU",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Copper return, with the battery negative also bonded to the chassis",
+		"source": "sizing-method 1.2: only a chassis return leaves the drop unknown",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"bat": "agm",
+				"f": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 35
+					}
+				},
+				"ch": "chassis",
+				"load": {
+					"use": "load",
+					"facts": {
+						"ratedCurrent": 15
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"f.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "main",
+					"a": "f.b",
+					"b": "load.positive",
+					"also": [
+						[
+							"load.negative",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:6",
+					"m": 2,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				},
+				{
+					"id": "r2",
+					"a": "bat.negative",
+					"b": "ch.earth",
+					"cable": "tri:16",
+					"m": 0.3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "general"
+					}
+				}
+			],
+			"on": [
+				"load"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "voltage-drop",
+					"answered": true,
+					"why": "The current comes back over copper, so a bond doesn't make the drop unknown"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-coordination",
+					"why": "ANL has no published k2"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-RANGE-PART",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "A controller's fuse range stated on the whole part, with an inline fuse on its solar side",
+		"source": "SmartSolar 100/30 manual 4.2, re-read: the table is the battery fuse",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12,
+						"fuseMin": 35,
+						"fuseMax": 40
+					}
+				},
+				"fp": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 15
+					}
+				},
+				"f1": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				],
+				[
+					"p1.positive",
+					"fp.a"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "fp.b",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "fuse-device-range",
+					"answered": true,
+					"why": "15 A is on the solar side, and the range is about the battery side"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-RANGE-PART-LO",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A controller's fuse range stated on the whole part, battery fuse below it",
+		"source": "SmartSolar 100/30 manual 4.2, re-read: 'must be protected by a fuse as per the below table'",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12,
+						"fuseMin": 35,
+						"fuseMax": 40
+					}
+				},
+				"f1": {
+					"use": "fuse-anl",
+					"facts": {
+						"rating": 30
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:16",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-device-range",
+					"min": "error",
+					"why": "30 A below 35 A"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "fuse-margin",
+					"why": "30 A output on a 30 A fuse, also true"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-CHG-THIN",
+		"domain": "electrical",
+		"group": "known-bad",
+		"title": "A charger's cable too thin for the fuse on its way to the battery",
+		"source": "SmartSolar 100/30 manual 4.2, re-read; ABB on DIN VDE 0100-430: the fuse protects the cable",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"p1": {
+					"use": "panel",
+					"facts": {
+						"openCircuitVoltage": 40,
+						"maxPowerVoltage": 33
+					}
+				},
+				"m1": {
+					"use": "mppt-100-30",
+					"facts": {
+						"designMinTemperature": -20,
+						"nominalVoltage": 12
+					}
+				},
+				"f1": {
+					"use": "fuse-mega",
+					"facts": {
+						"rating": 40
+					}
+				},
+				"bat": "agm"
+			},
+			"joints": [
+				[
+					"f1.b",
+					"bat.positive"
+				]
+			],
+			"runs": [
+				{
+					"id": "pv1",
+					"a": "p1.positive",
+					"b": "m1.pv-pos",
+					"also": [
+						[
+							"p1.negative",
+							"m1.pv-neg"
+						]
+					],
+					"cable": "tri:4",
+					"m": 3,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "pv"
+					}
+				},
+				{
+					"id": "c1",
+					"a": "m1.bat-pos",
+					"b": "f1.a",
+					"also": [
+						[
+							"m1.bat-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:2.5",
+					"m": 1,
+					"conditions": {
+						"set": "s30",
+						"circuitClass": "charge"
+					}
+				}
+			],
+			"on": [
+				"p1",
+				"m1"
+			]
+		},
+		"expected": {
+			"flag": [
+				{
+					"topic": "fuse-coordination",
+					"min": "error",
+					"why": "40 A fuse on 2.5 mm2. In a fault the battery feeds this cable through that fuse",
+					"on": "c1"
+				}
+			],
+			"tolerate": [
+				{
+					"topic": "cable-current",
+					"why": "Same thin cable"
+				},
+				{
+					"topic": "voltage-drop",
+					"why": "Same thin cable"
+				}
+			]
+		}
+	},
+	{
+		"id": "A-2INV-MAINS",
+		"domain": "electrical",
+		"group": "adversarial",
+		"title": "Two inverters' mains inputs behind one breaker",
+		"source": "Wiring Unlimited: each inverter's own fuse is a battery-side rule, as read in electrical.md ELEC-FUSE-05",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"bat": {
+					"use": "lfp",
+					"facts": {
+						"capacity": 400,
+						"maxDischargeCurrent": 800,
+						"maxChargeCurrent": 400
+					}
+				},
+				"fa": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 300
+					}
+				},
+				"fb": {
+					"use": "fuse-t",
+					"facts": {
+						"rating": 300
+					}
+				},
+				"a": "mp2-12",
+				"b": "mp2-12",
+				"sh": {
+					"use": "shore",
+					"facts": {
+						"ratedCurrent": 32
+					}
+				},
+				"inb": {
+					"use": "mcb-2p",
+					"facts": {
+						"rating": 32
+					}
+				}
+			},
+			"joints": [
+				[
+					"bat.positive",
+					"fa.a"
+				],
+				[
+					"bat.positive",
+					"fb.a"
+				],
+				[
+					"sh.line",
+					"inb.l-in"
+				],
+				[
+					"sh.neutral",
+					"inb.n-in"
+				]
+			],
+			"runs": [
+				{
+					"id": "pa",
+					"a": "fa.b",
+					"b": "a.dc-pos",
+					"also": [
+						[
+							"a.dc-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:120",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "pb",
+					"a": "fb.b",
+					"b": "b.dc-pos",
+					"also": [
+						[
+							"b.dc-neg",
+							"bat.negative"
+						]
+					],
+					"cable": "tri:120",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "main"
+					}
+				},
+				{
+					"id": "ia",
+					"a": "inb.l-out",
+					"b": "a.in-l",
+					"also": [
+						[
+							"inb.n-out",
+							"a.in-n"
+						]
+					],
+					"cable": "h07rn-f:10",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "ac"
+					}
+				},
+				{
+					"id": "ib",
+					"a": "inb.l-out",
+					"b": "b.in-l",
+					"also": [
+						[
+							"inb.n-out",
+							"b.in-n"
+						]
+					],
+					"cable": "h07rn-f:10",
+					"m": 1,
+					"conditions": {
+						"set": "f30",
+						"circuitClass": "ac"
+					}
+				}
+			],
+			"on": [
+				"sh"
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "fuse-shared-inverters",
+					"why": "The rule is about the battery side, and each has its own fuse there"
+				}
+			],
+			"unexpected": "errors",
+			"tolerate": [
+				{
+					"topic": "rcd-missing",
+					"why": "True of this fixture"
+				},
+				{
+					"topic": "protective-earth",
+					"why": "True of this fixture"
+				},
+				{
+					"topic": "fuse-interrupt",
+					"why": "Not this case's question"
+				},
+				{
+					"topic": "bond-missing",
+					"why": "True of this fixture, which leaves the case unbonded"
+				}
+			]
 		}
 	}
 ]

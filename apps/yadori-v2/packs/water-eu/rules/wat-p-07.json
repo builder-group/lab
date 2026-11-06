@@ -16,7 +16,7 @@
 	},
 	"wording": {
 		"title": "Heated water has nowhere to expand",
-		"explanation": "{device} is closed in by a check valve with no relief or safety valve.",
+		"explanation": "{device} is closed in with no relief or safety valve, so heated water has nowhere to expand.",
 		"notVerified": "Not verified for {count}: {reason}."
 	}
 }

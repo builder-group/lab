@@ -17,7 +17,7 @@
 	},
 	"wording": {
 		"title": "A lithium bank sits on the alternator with nothing limiting the current",
-		"explanation": "{device} shares a network with a lithium bank, with no DC-DC charger between them.",
+		"explanation": "{device} shares a network with a lithium bank, with no DC-DC charger or current-limiting BMS between them.",
 		"notVerified": "Not verified for {count}: {reason}."
 	}
 }

@@ -17,7 +17,11 @@
 			"backflow-preventer",
 			"pipe-interrupter"
 		],
-		"guideId": "potable"
+		"guideId": "potable",
+		"targets": [
+			"boiler",
+			"outlet"
+		]
 	},
 	"wording": {
 		"title": "A mains inlet has no backflow device",

@@ -70,6 +70,7 @@
 		"restartPressure": "bar",
 		"inletMaxPressure": "bar",
 		"maxPressure": "bar",
+		"reliefPressure": "bar",
 		"outletPressure": "bar",
 		"supplyPressure": "bar",
 		"preCharge": "bar",
@@ -1468,7 +1469,8 @@
 				"requiresCheckValveWithSubmersible": true,
 				"recommendsCheckValveWithPressurePump": true,
 				"requiresDrainValve": true,
-				"hasRelief": true
+				"hasRelief": true,
+				"reliefPressure": 4.5
 			}
 		},
 		"therme": {

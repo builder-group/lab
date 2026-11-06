@@ -2,7 +2,7 @@
 //! loads iterates only on the right-hand side. The iteration is bounded. A network that doesn't settle answers "not
 //! verified", never a number.
 
-use super::model::{terminals, wire_resistance, DeviceKind, Model};
+use super::model::{terminals, wire_resistance, DeviceKind, Model, Polarity};
 use super::sizing::SizingData;
 use crate::fact::known;
 use crate::units::{Amps, Milliohms, Watts};
@@ -288,6 +288,14 @@ fn sources_for_design(model: &Model) -> Vec<NortonSource> {
         }
     }
     return sources;
+}
+
+/// A converter that charges rather than regulates: fed from the mains, or set above its nominal output for absorption
+fn is_charger(model: &Model, device: usize) -> bool {
+    let entry = &model.devices[device];
+    let is_mains_fed = terminals(model, device, Some("input")).0.is_some_and(|port| model.ports[port].polarity.is_some_and(Polarity::is_ac));
+    let is_above_nominal = entry.volts("outputVoltage").zip(entry.volts("outputNominalVoltage")).is_some_and(|(output, nominal)| output > nominal * 1.05);
+    return is_mains_fed || is_above_nominal;
 }
 
 pub fn output_has_battery(model: &Model, device: usize) -> bool {
@@ -628,6 +636,9 @@ fn solve_scenario(model: &Model, data: Option<&SizingData>, input: &SimulationIn
                     if let (Some(hot), Some(cold), Some(voltage)) = (hot, cold, voltage) {
                         sources.push(NortonSource { device: index, hot: model.hard[hot], cold: model.hard[cold], voltage, conductance: 1000.0 / REGULARISED_SOURCE_MILLIOHMS });
                         linked_output_voltage.insert(index, (model.hard[hot], model.hard[cold], sources.len() - 1));
+                        if is_charger(model, index) {
+                            assumptions.push(format!("{} has no battery to charge, and what it holds then isn't on its sheet", device.name()));
+                        }
                         let (in_hot, in_cold) = terminals(model, index, Some("input"));
                         if let (Some(in_hot), Some(in_cold)) = (in_hot, in_cold) {
                             draws.push(Draw {

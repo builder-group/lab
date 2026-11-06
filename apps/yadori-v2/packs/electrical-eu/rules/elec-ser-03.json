@@ -1,0 +1,22 @@
+{
+	"id": "electrical-eu.elec-ser-03",
+	"type": "series-match",
+	"severity": "error",
+	"source": {
+		"title": "Victron Energy, Lithium Smart battery manual, section 4.5.6: \"All batteries must have the same capacity rating and the same part number\"",
+		"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "battery-banks"
+	},
+	"wording": {
+		"title": "Batteries in series don't match",
+		"explanation": "{device} are in one series string with different capacities or models, so the fullest overcharges while the emptiest goes too deep.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

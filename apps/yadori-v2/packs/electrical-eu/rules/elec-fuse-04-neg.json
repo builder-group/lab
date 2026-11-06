@@ -1,0 +1,23 @@
+{
+	"id": "electrical-eu.elec-fuse-04-neg",
+	"type": "unfused-branch",
+	"severity": "warning",
+	"source": {
+		"title": "Victron Energy, Wiring Unlimited, p.33 and p.37",
+		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "maker"
+	},
+	"table": null,
+	"params": {
+		"guideId": "fuse-placement",
+		"test": "negative-only"
+	},
+	"wording": {
+		"title": "A device's only fuse is in its negative",
+		"explanation": "{device} has its fuse in the negative, so its positive has none against a fault to the chassis.",
+		"notVerified": "Not verified for {count}: {reason}."
+	}
+}

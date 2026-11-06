@@ -15,7 +15,8 @@
 		"flag": "requiresCheckValveWithSubmersible",
 		"pumpType": "submersible",
 		"mode": "require",
-		"guideId": "check-valves"
+		"guideId": "check-valves",
+		"beforeFirstBranch": true
 	},
 	"wording": {
 		"title": "This boiler needs a check valve from a submersible pump",

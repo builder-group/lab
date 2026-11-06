@@ -680,7 +680,12 @@
 						"rating": 80
 					}
 				},
-				"bms": "bms",
+				"bms": {
+					"use": "bms",
+					"facts": {
+						"limitsAlternatorCurrent": true
+					}
+				},
 				"bat": "lfp"
 			},
 			"joints": [

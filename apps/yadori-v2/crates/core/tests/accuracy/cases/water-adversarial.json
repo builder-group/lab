@@ -2003,5 +2003,134 @@
 				}
 			]
 		}
+	},
+	{
+		"id": "W-A33",
+		"domain": "water",
+		"group": "adversarial",
+		"title": "A 3.5 bar hose on the pump's side of the check valve",
+		"source": "Truma Combi (E) installation instructions, re-read: 4.5 bar is for lines to boiler and safety valve",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "tk7",
+				"tee": "tee",
+				"nrv": "valve",
+				"sv": {
+					"use": "valve",
+					"facts": {
+						"valveType": "safety-drain"
+					}
+				},
+				"combi": "combi",
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"t.out",
+					"pump.in",
+					"hose10",
+					0.5
+				],
+				[
+					"pump.out",
+					"tee.a",
+					"hose10-35",
+					1
+				],
+				[
+					"tee.b",
+					"tap.cold",
+					"hose10",
+					1
+				],
+				[
+					"tee.c",
+					"nrv.in",
+					"hose10",
+					1
+				],
+				[
+					"nrv.out",
+					"sv.in",
+					"hose10",
+					0.5
+				],
+				[
+					"sv.out",
+					"combi.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"combi.hot",
+					"tap.hot",
+					"hose10",
+					2
+				]
+			]
+		},
+		"expected": {
+			"noFlag": [
+				{
+					"topic": "component-rating",
+					"on": "p1",
+					"why": "The check valve keeps the relief pressure off this line, where the pump's 1.8 bar is all it sees"
+				}
+			]
+		}
+	},
+	{
+		"id": "W-A34",
+		"domain": "water",
+		"group": "missing-data",
+		"title": "A boiler whose data says nothing about check valves, on a submersible pump",
+		"source": "Truma Therme and Combi (E) instructions, re-read: one requires the valve, the other forbids it, so silence can't mean either",
+		"access": "read",
+		"notes": "Added with the fixes, to prove the matching bad system still gets flagged. Written after the rules were read, so it's less independent, and it rests on the named source.",
+		"system": {
+			"parts": {
+				"t": "tank-fresh",
+				"pump": "sub",
+				"b": {
+					"use": "therme",
+					"facts": {
+						"forbidsCheckValveWithSubmersible": null,
+						"requiresSwitchedTaps": false
+					}
+				},
+				"tap": "mixer-tap"
+			},
+			"pipes": [
+				[
+					"pump.out",
+					"b.cold",
+					"hose10",
+					0.5
+				],
+				[
+					"b.hot",
+					"tap.hot",
+					"hose10",
+					1
+				]
+			],
+			"joints": [
+				[
+					"t.out",
+					"pump.in"
+				]
+			]
+		},
+		"expected": {
+			"notVerified": [
+				{
+					"topic": "check-valve-required",
+					"why": "The same line is right on one boiler and wrong on another, so this one has to say"
+				}
+			]
+		}
 	}
 ]

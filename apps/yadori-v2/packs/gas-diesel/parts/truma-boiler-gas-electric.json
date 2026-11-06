@@ -325,13 +325,18 @@
 					"source": "TR-BOILER"
 				},
 				"maxPressure": {
-					"value": 4.5,
+					"value": 2.8,
 					"unit": "bar",
 					"source": "TR-BOILER"
 				},
 				"maxTemperature": {
 					"value": 70,
 					"unit": "degC",
+					"source": "TR-BOILER"
+				},
+				"reliefPressure": {
+					"value": 4.5,
+					"unit": "bar",
 					"source": "TR-BOILER"
 				}
 			}
