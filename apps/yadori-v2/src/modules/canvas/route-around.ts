@@ -8,7 +8,7 @@ const CLEARANCE = 14;
 const LEAST_CLEARANCE = 4;
 /** What a stretch costs, times its length, close by a part and across a name that isn't its own */
 const NEAR_COST = 2.5;
-const NAME_COST = 4;
+const NAME_COST = 12;
 /** How close a plain route may pass a part and still be left alone */
 const NEAR_MISS = 4;
 /** A bend costs as much as this much extra length, so routes stay simple */

@@ -16,6 +16,22 @@ function isSquare(route: TPoint[]): boolean {
 }
 
 describe('routeBetween', () => {
+	it('should pass through a narrow gap in a row, close by the parts, rather than around the whole row', () => {
+		const row = Array.from({ length: 12 }, (_, index) => box(index * 112 - 600, 0, 100, 100));
+		const route = routeAround(end(6, -200, 'bottom'), end(6, 300, 'top'), row);
+		const longest = Math.max(...(route ?? []).map((point) => Math.abs(point.x)));
+		expect(longest).toBeLessThan(120);
+		expect(routeIsClear(route ?? [], row, null, null, 2)).toBe(true);
+	});
+
+	it('should go around another part\'s name where that costs little, and pass over its own', () => {
+		const name = box(-60, 100, 120, 30);
+		const blocked = routeBetween(end(0, 0, 'bottom'), end(0, 300, 'top'), [], [name]);
+		expect(routeIsClear(blocked, [name], null, null, 0)).toBe(true);
+		const own = routeBetween({ ...end(0, 0, 'bottom'), name }, end(0, 300, 'top'), [], [name]);
+		expect(own).toEqual([{ x: 0, y: 0 }, { x: 0, y: 300 }]);
+	});
+
 	it('should not loop around its own part\'s name to leave it', () => {
 		const body = box(0, 100, 100, 40);
 		const withName = box(0, 60, 100, 80);

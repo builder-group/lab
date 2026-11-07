@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { labelSpots, overlapsAcrossBoard, type TLabelSpots, type TOverlapCounts } from './helpers/board-overlaps';
 
 const LARGE_BOARD = 'fixtures/large-van.yadori';
-const ZOOMS = [0.18, 0.27, 0.5, 1];
+/** The most lines allowed through labels across the large project, at each zoom. Its stored routes are a person's and don't move. */
+const LARGE_LIMITS: [number, number][] = [
+	[0.18, 10],
+	[0.27, 10],
+	[0.5, 10],
+	[1, 2]
+];
 
 async function openLarge(page: Page): Promise<void> {
 	await page.setViewportSize({ width: 1440, height: 900 });
@@ -69,9 +75,11 @@ test.describe('the layout of what the board says', () => {
 	test('should count what labels lie on across the large project', async ({ page }) => {
 		test.setTimeout(240_000);
 		await openLarge(page);
-		for (const zoom of ZOOMS) {
+		for (const [zoom, limit] of LARGE_LIMITS) {
 			const counts = await overlapsAcrossBoard(page, zoom);
 			report('large', zoom, counts);
+			expect(counts.labelLabel).toBeLessThanOrEqual(1);
+			expect(counts.labelWire).toBeLessThanOrEqual(limit);
 		}
 	});
 
@@ -81,6 +89,8 @@ test.describe('the layout of what the board says', () => {
 		for (const zoom of [0.27, 0.5, 1]) {
 			const counts = await overlapsAcrossBoard(page, zoom);
 			report('fresh', zoom, counts);
+			expect(counts.labelLabel).toBe(0);
+			expect(counts.labelWire).toBeLessThanOrEqual(1);
 		}
 	});
 
@@ -106,6 +116,7 @@ test.describe('the layout of what the board says', () => {
 		const after = await labelSpots(page);
 		const shifted = shiftedLabels(before, after, new Set(moved));
 		console.log(`moving one part shifted ${String(shifted.length)} of ${String(Object.keys(before).length)} other labels: ${shifted.slice(0, 6).join(' ; ')}`);
+		expect(shifted).toEqual([]);
 	});
 
 	test('should leave what is elsewhere where it is when a part is duplicated', async ({ page }) => {
@@ -128,6 +139,147 @@ test.describe('the layout of what the board says', () => {
 		const after = await labelSpots(page);
 		const shifted = shiftedLabels(before, after, new Set());
 		console.log(`duplicating one part shifted ${String(shifted.length)} of ${String(Object.keys(before).length)} labels: ${shifted.slice(0, 6).join(' ; ')}`);
+		expect(shifted).toEqual([]);
+	});
+
+	test('should keep every frame title at its frame\'s top-left corner', async ({ page }) => {
+		await openLarge(page);
+		await page.keyboard.press('Shift+1');
+		await page.waitForTimeout(500);
+		const offsets = await page.evaluate(() => {
+			const cx = window.__yadoriCanvas;
+			const { x: cameraX, zoom } = cx.$camera.value;
+			const canvas = document.querySelector('[data-testid=canvas]')?.getBoundingClientRect();
+			return (cx.$scene.value?.frames ?? []).map(({ id, frame }) => (document.querySelector(`[data-frame-label="${id}"]`)?.getBoundingClientRect().left ?? 0) - (canvas?.left ?? 0) - cameraX - frame.x * zoom);
+		});
+		for (const offset of offsets) {
+			expect(Math.abs(offset)).toBeLessThanOrEqual(6);
+		}
+	});
+
+	test('should open nothing and say nothing more when many things are selected', async ({ page }) => {
+		const errors: string[] = [];
+		page.on('console', (message) => {
+			if (message.type() === 'error') {
+				errors.push(message.text());
+			}
+		});
+		await openLarge(page);
+		await page.evaluate(() => {
+			const cx = window.__yadoriCanvas;
+			const { width, height } = cx.$viewport.value;
+			cx.setCamera({ zoom: 0.8, x: width / 2 - 1500 * 0.8, y: height / 2 - 700 * 0.8 });
+		});
+		await page.waitForTimeout(300);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.selectAll();
+		});
+		await page.waitForTimeout(200);
+		await expect(page.getByTestId('note-open')).toHaveCount(0);
+		await expect(page.getByTestId('port-name')).toHaveCount(0);
+		await expect(page.getByTestId('check-pin-words')).toHaveCount(0);
+		await expect(page.getByTestId('part-under').filter({ hasText: '€' })).toHaveCount(0);
+		// One thing asked for twice is one thing selected, and the page has no complaint about it
+		const selected = await page.evaluate(() => {
+			const cx = window.__yadoriCanvas;
+			const item = cx.$scene.value?.placements[0];
+			cx.select([{ kind: 'placement', id: item?.id as string }, { kind: 'placement', id: item?.id as string }]);
+			return cx.$selection.value.length;
+		});
+		expect(selected).toBe(1);
+		await page.waitForTimeout(100);
+		expect(errors.filter((text) => text.includes('same key'))).toEqual([]);
+	});
+
+	test('should keep a selected part\'s name clear of its ports\' names, and tie far ones to their rings', async ({ page }) => {
+		await openLarge(page);
+		const middle = await page.evaluate(() => {
+			const cx = window.__yadoriCanvas;
+			const item = [...(cx.$scene.value?.placements ?? [])].sort((a, b) => b.shape.ports.length - a.shape.ports.length)[0];
+			cx.select([{ kind: 'placement', id: item?.id as string }]);
+			return { x: (item?.placement.x ?? 0) + (item?.shape.width ?? 0) / 2, y: (item?.placement.y ?? 0) + (item?.shape.height ?? 0) / 2, id: item?.id as string };
+		});
+		await page.evaluate((at) => {
+			const cx = window.__yadoriCanvas;
+			const { width, height } = cx.$viewport.value;
+			cx.setCamera({ zoom: 1, x: width / 2 - at.x, y: height / 2 - at.y });
+		}, middle);
+		await page.waitForTimeout(300);
+		await expect(page.getByTestId('port-name-leader').first()).toBeAttached();
+		const clashes = await page.evaluate((id) => {
+			const name = document.querySelector(`[data-label-of="part:${id}"]`)?.getBoundingClientRect();
+			return [...document.querySelectorAll('[data-testid=port-name]')].filter((element) => {
+				const box = element.getBoundingClientRect();
+				return name != null && box.left < name.right && box.right > name.left && box.top < name.bottom && box.bottom > name.top;
+			}).length;
+		}, middle.id);
+		expect(clashes).toBe(0);
+	});
+
+	test('should say a shortened name in its place on hover, not just off it', async ({ page }) => {
+		await openLarge(page);
+		await page.evaluate(() => {
+			const cx = window.__yadoriCanvas;
+			const { width, height } = cx.$viewport.value;
+			cx.setCamera({ zoom: 0.5, x: width / 2 - 1500 * 0.5, y: height / 2 - 2900 * 0.5 });
+		});
+		await page.waitForTimeout(400);
+		const spot = await page.evaluate(() => {
+			const cx = window.__yadoriCanvas;
+			const scene = cx.$scene.value;
+			const { x: cameraX, y: cameraY, zoom } = cx.$camera.value;
+			const canvas = document.querySelector('[data-testid=canvas]')?.getBoundingClientRect();
+			const { width, height } = cx.$viewport.value;
+			const item = scene?.placements.find((one) => {
+				const name = document.querySelector<HTMLElement>(`[data-label-of="part:${one.id}"]`);
+				const x = cameraX + (one.placement.x + one.shape.width / 2) * zoom;
+				const y = cameraY + (one.placement.y + one.shape.height / 2) * zoom;
+				return name != null && name.textContent !== (one.placement.label ?? one.definition.name) && one.shape.width * zoom > 30 && x > 60 && x < width - 60 && y > 60 && y < height - 60;
+			});
+			return { id: item?.id as string, x: (canvas?.left ?? 0) + cameraX + ((item?.placement.x ?? 0) + (item?.shape.width ?? 0) / 2) * zoom, y: (canvas?.top ?? 0) + cameraY + ((item?.placement.y ?? 0) + (item?.shape.height ?? 0) / 2) * zoom };
+		});
+		await page.mouse.move(spot.x, spot.y);
+		const tip = page.getByTestId('hover-tip');
+		await expect(tip).toBeVisible();
+		const tipBox = await tip.boundingBox();
+		const nameBox = await page.locator(`[data-label-of="part:${spot.id}"]`).boundingBox();
+		// It lies on the name it repeats, whole, so the two aren't read one over the other
+		const middleY = (nameBox?.y ?? 0) + (nameBox?.height ?? 0) / 2;
+		expect((tipBox?.y ?? 0) - 2).toBeLessThanOrEqual(nameBox?.y ?? 0);
+		expect((tipBox?.y ?? 0) + (tipBox?.height ?? 0)).toBeGreaterThanOrEqual(middleY);
+	});
+
+	test('should find routes close to the straight way, and do a pass well within a frame', async ({ page }) => {
+		test.setTimeout(60_000);
+		await openLarge(page);
+		const found = await page.evaluate(async () => {
+			const cx = window.__yadoriCanvas;
+			const hook = window.__yadori;
+			cx.setCamera({ zoom: 0.3, x: 0, y: 0 });
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			const scene = cx.$scene.value;
+			if (scene == null) {
+				return { pass: Infinity, ratios: [] };
+			}
+			const startedAt = performance.now();
+			for (let index = 0; index < 20; index++) {
+				cx.boardLayouts.at(scene, 0.3 + index * 0.001, (text: string) => text.length * 6);
+			}
+			const pass = (performance.now() - startedAt) / 20;
+			cx.select(scene.runs.map((run) => ({ kind: 'run' as const, id: run.id })));
+			cx.rerouteSelection();
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			const ratios = Object.values(hook.document().runs).map(({ route }) => {
+				const first = route[0];
+				const last = route.at(-1);
+				const length = route.slice(1).reduce((total, point, index) => total + Math.abs(point.x - (route[index]?.x ?? 0)) + Math.abs(point.y - (route[index]?.y ?? 0)), 0);
+				return length / (Math.abs((first?.x ?? 0) - (last?.x ?? 0)) + Math.abs((first?.y ?? 0) - (last?.y ?? 0)) + 200);
+			});
+			return { pass, ratios };
+		});
+		console.log(`one pass ${found.pass.toFixed(2)} ms, longest route ${Math.max(...found.ratios).toFixed(2)} times the straight way and a bend`);
+		expect(found.pass).toBeLessThan(8);
+		expect(Math.max(...found.ratios)).toBeLessThan(2);
 	});
 });
 

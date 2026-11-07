@@ -36,9 +36,10 @@ const OUT_COST = 2;
 const PAST_MIDDLE = 4;
 /** A line through a name costs more than cutting the name, as a name that's crossed can't be read at all */
 const LINE_COST = 18;
+const MOST_LINES_UNDER_NAME = 2;
 /** Standing outside the frame its part is in reads as belonging to something else */
 const OUT_OF_FRAME_COST = 24;
-/** Past the edge of everything on the board, where a view that frames it all would cut it off */
+/** Past the edge of all the frames, where a view that frames the board would cut it off */
 const OUT_OF_BOARD_COST = 40;
 /** What it costs a label to leave where it was */
 const LEAVING_COST = 6;
@@ -570,7 +571,7 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 	const boxes = parts.map((part) => part.box);
 	const byArea = [...parts].sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height || (a.item.id < b.item.id ? -1 : 1));
 	const isFar = zoom < NAME_ALL_ZOOM;
-	const board = unionOfBoxes([...boxes, ...scene.frames.map(({ frame }) => ({ x: frame.x * zoom, y: frame.y * zoom, width: frame.width * zoom, height: frame.height * zoom }))]);
+	const board = unionOfBoxes(scene.frames.map(({ frame }) => ({ x: frame.x * zoom, y: frame.y * zoom, width: frame.width * zoom, height: frame.height * zoom })));
 	const isFree = (spot: TBox, own: TBoardPart): boolean => !taken.hits(padded(spot, TEXT_PAD)) && !partGrid.hits(spot, own.footprint);
 	const seat = (item: TScenePlacement, box: TBox, spot: TBox, place: TNamePlace, option: TNameOption, text: string): void => {
 		const isSmall = Math.max(box.width, box.height) < NAME_MIN_PIXELS;
@@ -633,7 +634,7 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 						if (isFree(spot, part)) {
 							const through = lines.through(padded(spot, LINE_PAD));
 							const isAtHome = home == null || isWithin(spot, home);
-							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST + (isAtHome ? 0 : OUT_OF_FRAME_COST) + (isWithin(spot, board) ? 0 : OUT_OF_BOARD_COST) - (samePlace(remembered, place) ? LEAVING_COST : 0);
+							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST + (isAtHome ? 0 : OUT_OF_FRAME_COST + (isWithin(spot, board) ? 0 : OUT_OF_BOARD_COST)) - (samePlace(remembered, place) ? LEAVING_COST : 0);
 							if (best == null || cost < best.cost) {
 								best = { option, spot, place, cost };
 							}
@@ -642,7 +643,8 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 				}
 			}
 		}
-		if (best != null) {
+		// Under more lines than that it would hide them and still not read, so it stays out, and a hover says it
+		if (best != null && lines.through(padded(best.spot, LINE_PAD)) <= MOST_LINES_UNDER_NAME) {
 			seat(item, box, best.spot, best.place, best.option, text);
 		}
 	}
