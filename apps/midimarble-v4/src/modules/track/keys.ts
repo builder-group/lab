@@ -2,7 +2,7 @@ import { isPathPieceType, PIECE_TYPES, pieceDefinitions, type TPathPieceType, ty
 
 // Track keyboard map. Tools use single letters like Figma and Paper (V, H, O, P, B, W), U draws a tunnel with
 // the path tool, ⇧I opens the Insert library like Figma's assets, the build assists
-// keep theirs (N, ⇧N, R, M, A, Tab), ⇧1 to ⇧3 frame like Figma, F turns Follow on and off like Logic's Catch Playhead, D is 2D or 3D and
+// keep theirs (N, ⇧N, M, A, Tab), ⇧1 to ⇧3 frame like Figma, F turns Follow on and off like Logic's Catch Playhead, D is 2D or 3D and
 // T stays free for tapping hits.
 
 export interface TKeyInput {
@@ -47,8 +47,7 @@ export type TTrackKeyAction =
 	| { type: 'escape' }
 	| { type: 'delete' }
 	| { type: 'nudge'; degrees: number }
-	| { type: 'repeat' }
-	| { type: 'mirror' }
+	| { type: 'flip' }
 	| { type: 'fix' }
 	| { type: 'finishPath' }
 	| { type: 'undoPathPoint' }
@@ -137,10 +136,8 @@ export function trackKeyAction(input: TKeyInput, context: TKeyContext): TTrackKe
 	switch (key) {
 		case 'n':
 			return { type: 'next' };
-		case 'r':
-			return { type: 'repeat' };
 		case 'm':
-			return { type: 'mirror' };
+			return { type: 'flip' };
 		case 'a':
 			return { type: 'fix' };
 		// Blender's Delete, an alias

@@ -139,7 +139,6 @@ The canvas is open like Figma: every element is placed with its tool, moved by d
 | Return, N  | Accept what the bar shows and move on, or just move on when nothing is chosen; with nothing selected, open the bar where building goes on. Return finishes a rail being drawn. A press before the answer waits for it, shown as "×2" on the bar; Escape drops it. With only the Song or Camera track selected, Return goes to the start |
 | Tab        | Open the bar's dropdown; ↑ ↓ and Return choose                  |
 | Escape     | Close the Insert library or cancel a drag out of it, cancel the drag or rail, then leave the tool, then clear the selection; in Film it leaves title placing, then clears the selection (a piece, a title or shots) |
-| R          | Repeat Last Platform                                            |
 | M          | Flip, at the end of what's built                                |
 | A          | Fix                                                             |
 | ⇧N         | Build Entire Track                                                     |
@@ -209,7 +208,7 @@ Colors always come with a shape or label so they remain readable without color.
 - **View:** Compose ⌘1 and Film ⌘2 (checked), Show or Hide Sidebar ⌃⌘S, Inspector ⌃⌘I, and Timeline ⌃⌘T, Zoom In ⌘=, Zoom Out ⌘−, Zoom to 100% ⌘0, Zoom to Fit, Zoom to Selection, Snap, Show Guide Lines and Show Runs (Compose only), Show Hitboxes, Follow Marble in View, Audio Scrubbing, Enter Full Screen
 - **Insert:** the tiles of Insert, with their keys, for the workspace
 - **Playback:** Play or Pause (named for what it does now), Go to Beginning, Previous Note, Next Note, Repeat Range (checked)
-- **Track:** Next, Build Entire Track, Rebuild From Here, Repeat Last Platform, Fix, Add Bowl, Detach; dimmed in Film
+- **Track:** Next, Build Entire Track, Rebuild From Here, Fix, Add Bowl, Detach; dimmed in Film
 - **Window:** Minimize, Zoom, Bring All to Front and the window list (AppKit's)
 - **Help:** MidiMarble Help ⇧⌘/ (Quick Help, with AppKit's Help search), Reset Hints
 

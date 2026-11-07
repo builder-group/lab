@@ -42,7 +42,7 @@ To fix a touching pair or a second strike, try these in order of how little they
 
 1. `build.propose` with `kind: 'platform'` for the next open hit (`get_state.marbles[].nextOpen`), then `build.accept` with its `proposalId`. This is what the person's bar places when they press Return, so you and the person get the same piece. After a rest the reply is `refused` with `instead`, in the bar's order: the Curved Rail (`longRail`), the Switchback layout (`switchback`) and, when neither fits, the plain platform with its reason. Accept the first that fits, as the bar does. The accept reply's `selection` is what landed, ready for one `updatePiece` before the next call.
 2. `build.fix` with a platform selected through `args.select` solves that platform's tilt and bounce so it lands on time.
-3. `build.repeat` copies the last platform's tilt; a Pattern through `build.propose` makes a stretch of them.
+3. A Pattern through `build.propose` makes a stretch of platforms: `staircase` keeps one tilt, `zigzag` alternates.
 4. `build.fix` with nothing selected fixes the whole run. `edit.firstProblem` jumps to the first problem for the person.
 5. `build.addBowl` ends a marble's run in a catch once all its hits are on time.
 

@@ -30,8 +30,8 @@ describe('track keys', () => {
 		expect(press('n')).toEqual({ type: 'next' });
 		expect(press('N', { code: 'KeyN', shiftKey: true })).toEqual({ type: 'buildTrack' });
 		expect(press('a')).toEqual({ type: 'fix' });
-		expect(press('r')).toEqual({ type: 'repeat' });
-		expect(press('m')).toEqual({ type: 'mirror' });
+		expect(press('m')).toEqual({ type: 'flip' });
+		expect(press('r')).toBeNull();
 		expect(press('Escape', { code: 'Escape' })).toEqual({ type: 'escape' });
 		// T stays with the studio for tapping hits
 		expect(press('t')).toBeNull();

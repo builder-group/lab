@@ -12,7 +12,7 @@ import { groupSelection, withWholeGroups } from './PatternsCx';
 import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
-import { asMarbleBowl, commitAtHit, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles, type TStepMode } from './step-loop';
+import { asMarbleBowl, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
 import { boundsAround, buildingView, canvasPadding, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
 
@@ -336,7 +336,7 @@ export class TrackCx {
 	placePlatform(hit: THitResult): void {
 		const project = this.project;
 		if (project != null && hit.dot != null) {
-			const guess = pieceForHit(project, hit, 'platform', 'default', 'placing');
+			const guess = pieceForHit(project, hit, 'platform', 'placing');
 			const angle = guess.angle ?? 0;
 			this.$placing.set(displayPiece(guess, { pose: { position: hit.dot, angle }, dot: hit.dot, velocity: hit.velocity }, this.marbleRadius(hit.marbleId)));
 		}
@@ -2146,20 +2146,6 @@ export class TrackCx {
 
 	// MARK: - Step loop
 
-	/** Repeat and Mirror place the next dot with the previous piece's angle, as is or mirrored */
-	step(mode: TStepMode): void {
-		const project = this.project;
-		const result = this.result;
-		if (project == null || result == null) return;
-		const target = findStepTarget(project, result, this.studio.$selection.get());
-		if (target == null) {
-			this.studio.notify('Every note already has a platform');
-			return;
-		}
-		commitAtHit(this.studio, target, pieceForHit(project, target, this.placementType(), mode));
-		this.revealPoint(target.dot);
-	}
-
 	/** Rotates the selected pieces by `degrees`, as one edit */
 	nudge(degrees: number): boolean {
 		const project = this.project;
@@ -2350,10 +2336,7 @@ export class TrackCx {
 				return this.deleteSelection();
 			case 'nudge':
 				return this.nudge(action.degrees);
-			case 'repeat':
-				this.step('repeat');
-				return true;
-			case 'mirror':
+			case 'flip':
 				return this.studio.bar.flip();
 			case 'fix':
 				// On what the bar stands on, Fix is its hint first

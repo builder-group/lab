@@ -77,7 +77,7 @@ export class AssistCx {
 		const layout = layoutOf(type);
 		const id = createId('piece');
 		if (client == null || layout === 'path' || layout === 'tube') {
-			commitAtHit(this.studio, hit, pieceForHit(project, hit, type, 'default', id));
+			commitAtHit(this.studio, hit, pieceForHit(project, hit, type, id));
 			return;
 		}
 		const deps = this.proposeDeps();
@@ -155,7 +155,7 @@ export class AssistCx {
 			run: () => {
 				this.studio.dismissNotice();
 				const present = this.studio.project;
-				if (present != null) commitAtHit(this.studio, hit, pieceForHit(present, hit, type, 'default'));
+				if (present != null) commitAtHit(this.studio, hit, pieceForHit(present, hit, type));
 			}
 		};
 		this.studio.notify(`${why} Turn the platform before it, or:`, 'info', { actions: [anyway, ...unreachableActions(this.studio, hit, null)] });

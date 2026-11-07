@@ -6,7 +6,6 @@ export function canvasMenu(trackCx: TrackCx): TMenuEntry[] {
 	const cx = trackCx.studio;
 	return tidyMenu([
 		cx.commands.item('build.track'),
-		cx.commands.item('build.repeat'),
 		'separator',
 		cx.commands.item('view.fitAll'),
 		'separator',

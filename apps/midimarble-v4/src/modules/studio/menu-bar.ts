@@ -154,7 +154,6 @@ export const menuLayout: readonly TMenuSection[] = [
 			{ command: 'build.next', showsKey: true },
 			{ command: 'build.track', showsKey: true },
 			{ command: 'build.rebuildFrom' },
-			{ command: 'build.repeat', showsKey: true },
 			{ command: 'build.fix', showsKey: true },
 			'separator',
 			{ command: 'piece.detach' }

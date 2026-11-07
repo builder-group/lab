@@ -556,7 +556,6 @@ export const commands: readonly TCommand[] = [
 		}
 	},
 	{ id: 'build.stop', title: 'Stop Building Track', section: 'Track', keywords: 'cancel build track', isEnabled: (cx) => cx.assist.isBuilding, run: (cx) => cx.assist.stopBuild() },
-	{ id: 'build.repeat', title: 'Repeat Last Platform', section: 'Track', shortcut: 'R', keywords: 'copy same tilt assist', isEnabled: (cx) => trackCx(cx) != null, run: (cx) => trackCx(cx)?.step('repeat') },
 	{
 		id: 'build.fix',
 		title: 'Fix',
@@ -851,7 +850,6 @@ export type TCommandId =
 	| 'build.track'
 	| 'build.rebuildFrom'
 	| 'build.stop'
-	| 'build.repeat'
 	| 'build.fix'
 	| 'piece.playNote'
 	| 'piece.follow'

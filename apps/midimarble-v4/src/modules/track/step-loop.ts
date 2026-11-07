@@ -3,7 +3,7 @@ import type { TPiece, TProject, TProjectCommand, TVec2 } from '@/modules/project
 import { bowlOfMarble, createLinkedPiece, frameBand, stageBand, getPieceDefinition, layoutOf, resolvePiecePath, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { tieOf } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
-import { linkedPieces, openHits, type TLinkedPiece } from '@/modules/building';
+import { openHits } from '@/modules/building';
 
 // The step loop builds a run one hit at a time: place a piece at a dot, rotate it, accept and move on.
 
@@ -12,12 +12,6 @@ export function nextOpenHitPerMarble(result: TSimulationResult): Map<string, THi
 	const next = new Map<string, THitResult>();
 	for (const hit of openHits(result)) if (!next.has(hit.marbleId)) next.set(hit.marbleId, hit);
 	return next;
-}
-
-/** The latest piece of the marble placed before `time`, which Repeat and Mirror copy */
-export function previousPiece(project: TProject, marbleId: string, time: number): TLinkedPiece | null {
-	const before = linkedPieces(project, marbleId).filter((piece) => piece.time < time);
-	return before[before.length - 1] ?? null;
 }
 
 const DEFAULT_TILT = (15 * Math.PI) / 180;
@@ -39,27 +33,23 @@ function defaultPlatformAngle(
 	return (velocity?.x ?? 0) >= 0 ? DEFAULT_TILT : -DEFAULT_TILT;
 }
 
-export type TStepMode = 'default' | 'repeat' | 'mirror';
-
-/** Angle for a new piece at `hit`: the default lean, or the previous piece's angle repeated or mirrored */
-export function stepAngle(project: TProject, hit: THitResult, mode: TStepMode): number {
-	const previous = mode === 'default' ? null : previousPiece(project, hit.marbleId, hit.targetTime);
-	if (previous != null) return mode === 'mirror' ? -previous.angle : previous.angle;
+/** Angle for a new piece at `hit` before Auto place solves it: the default lean toward the frame center */
+export function stepAngle(project: TProject, hit: THitResult): number {
 	const dot = hit.dot ?? { x: 0, y: 0 };
 	return defaultPlatformAngle(dot, hit.velocity, frameBand(project, hit.marbleId, dot.y).centerX);
 }
 
 /**
- * The piece a click or step puts at an open hit. Platforms and windmills take the step angle; rails and
+ * The piece a click puts at an open hit. Platforms and windmills take the default lean; rails and
  * tunnels start under the marble and run with its travel, turned back when that would leave the frame.
  */
-export function pieceForHit(project: TProject, hit: THitResult, type: string, mode: TStepMode = 'default', id?: string): TPiece {
+export function pieceForHit(project: TProject, hit: THitResult, type: string, id?: string): TPiece {
 	const kind = layoutOf(type);
 	if (kind === 'path' || kind === 'tube') {
 		const piece = createLinkedPiece(type, hit.marbleId, hit.hitId, 0, { pieces: project.track.pieces, id });
 		return withRunDirection(project, piece, hit.dot, hit.velocity);
 	}
-	return createLinkedPiece(type, hit.marbleId, hit.hitId, stepAngle(project, hit, mode), { pieces: project.track.pieces, id });
+	return createLinkedPiece(type, hit.marbleId, hit.hitId, stepAngle(project, hit), { pieces: project.track.pieces, id });
 }
 
 /**
