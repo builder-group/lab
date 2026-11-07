@@ -157,7 +157,9 @@ describe('checkRun function', () => {
 	}, 20_000);
 
 	it('should say what the first frame falls short of in one tip that opens the Camera there', () => {
-		const project = withSongFixture('zigzag');
+		const fixture = withSongFixture('zigzag');
+		// Close in, so the first frame holds too few pieces
+		const project = { ...fixture, film: { ...fixture.film, camera: { ...fixture.film.camera, distance: 0.3 } } };
 
 		const opening = checkRun(project, simulator.simulate(project), NO_BLENDER_OBJECTS).issues.filter((issue) => issue.kind === 'opening');
 

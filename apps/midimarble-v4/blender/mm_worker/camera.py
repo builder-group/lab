@@ -15,7 +15,7 @@ The camera stands close through a wide lens, turned to the side, and travels wit
    correction as slow as the frame's own move (KEEP_EASE) pulls the target along.
 3. Placement: the camera stands `distance` from the target at `pitch` from the wall normal, above and to the side
    of the run (the Turn, `side`, by default SIDE_ANGLE from straight below, following the run direction by SIDE_FOLLOW). Seen from there the
-   bars fan out from a point just beside the frame and show their long sides and tops.
+   bars fan out from a point just beside the frame and show their tops.
 4. Roll: the image leans by ROLL_LEAN, as the reference's does, so a run straight down the wall reads as a diagonal,
    with a little of the run direction and a slow drift (ROLL_DRIFT over ROLL_PERIOD), since the reference hardly
    rolls over time. Sway 0 keeps the wall upright. Shot markers scale the
@@ -45,12 +45,14 @@ from .util import path_depth
 ROLL_FOLLOW = 0.05
 ROLL_DRIFT = math.radians(1)
 ROLL_PERIOD = 56.0
-# The frame leans like the reference's: seen from the side, the run reads as a diagonal from the upper left to the
-# lower right, and the bars as near level. Scaled by how far to the side the camera stands, so a camera straight
-# below stays upright and one on the other side leans the other way
-ROLL_LEAN = math.radians(-30)
-# Where the camera stands around the target on the wall: 0 straight below, positive to the right
-SIDE_ANGLE = math.radians(90)
+# The frame leans like the reference's at the default Turn: the run reads as a diagonal from the upper left to the lower
+# right, and the bars as near level. Scaled by how far to the side the camera stands, so a camera straight below or
+# above stays upright and one on the other side leans the other way
+ROLL_LEAN = math.radians(-45)
+# Where the camera stands around the target on the wall: 0 straight below, positive to the right. 225° is above and to
+# the left, as in the reference: bars show their tops, point back toward a vanishing point beside the frame and read as
+# chunky plates, where a camera at the side (90°) saw their thin long sides
+SIDE_ANGLE = math.radians(225)
 SIDE_FOLLOW = 0.3
 HEADING_TAU = 1.5
 # The lead may move the target at most this fraction of the camera distance ahead of the marble
@@ -340,8 +342,22 @@ def view_turn(times, heading, hold, base_side=SIDE_ANGLE, sway=1.0):
     Sway scales what moves on its own: at 0 the side holds the Turn and the wall's up stays straight up in the image."""
     side = base_side + sway * SIDE_FOLLOW * heading
     drift = ROLL_DRIFT * np.sin(2 * math.pi * drift_times(times, hold) / ROLL_PERIOD)
-    roll = sway * (ROLL_LEAN * math.sin(base_side) + ROLL_FOLLOW * heading + drift)
+    roll = sway * (lean_roll(base_side) + ROLL_FOLLOW * heading + drift)
     return side, roll
+
+
+def lean_roll(side):
+    """The frame's lean at a Turn: ROLL_LEAN at the default, as much the other way on the mirrored side, none from straight
+    below, above or the side. A line has no direction, so a camera opposite the default leans the same way"""
+    return ROLL_LEAN * math.sin(2 * side) / math.sin(2 * SIDE_ANGLE)
+
+
+def frame_axes(settings):
+    """How a wall offset from the target shows in the frame at the Turn and its lean: the image right's and up's (x, y)
+    on the wall as rows, and the wall part of the direction toward the camera, which brings near offsets closer. So the
+    target keeps a marble inside the leaning, slanted frame rather than inside a box upright on the wall"""
+    right, image_up, toward = view_axes(np.array([settings['side']]), np.array([settings['sway'] * lean_roll(settings['side'])]), settings['pitch'])
+    return np.array([right[0, [0, 2]], image_up[0, [0, 2]]]), toward[0, [0, 2]]
 
 
 def view_axes(side, roll, pitch):
@@ -469,6 +485,7 @@ def group_framing(marbles, motions, times, settings, fps, heading, aim=None):
         distance = distance + share * np.maximum(furthest - distance, 0.0)
     # A closer shot scales the automatic distance; a Wide shot stands at least its scale of the rig distance away
     distance = np.maximum(np.maximum(distance, base) * np.minimum(scale, 1.0), base * scale)
+    followed = center
     if len(marbles) > 1:
         shares = lead_shares(marbles, motions, sample, settings.get('focus'), fps)
         lead = mix_points(marbles, motions, sample, shares)
@@ -476,7 +493,8 @@ def group_framing(marbles, motions, times, settings, fps, heading, aim=None):
         keep = (1 - push)[:, None]
         center = keep * center + (1 - keep) * lead
         ahead = keep * ahead + (1 - keep) * lead_ahead
-    followed = center
+        # The frame never loses the leading marble, even where the zoom can't keep up with one falling away
+        followed = lead
     if opening is not None:
         weight = opening['weight'][:, None]
         center = weight * opening['point'] + (1 - weight) * center
@@ -649,18 +667,25 @@ def follow_target(framing, settings, fps, times):
     # Smoothing averages accelerating motion such as a free fall, so the target can fall behind; pull it back
     # wherever the marble would leave the inner part of the frame, then smooth the correction lightly
     half_frame = distance * SENSOR / 2 / settings['lens']
+    # Offsets are measured in the frame, along its axes and nearer for what stands toward the camera, and the correction
+    # laid back on the wall
+    axes, toward = frame_axes(settings)
+    back = np.linalg.inv(axes)
+
+    def beyond(offset, box):
+        near = distance / np.maximum(distance - offset @ toward, distance * 0.2)
+        along = (offset @ axes.T) * near[:, None]
+        return ((np.maximum(np.abs(along) - box, 0.0) * np.sign(along)) / near[:, None]) @ back.T
+
     for share, ease in ((FRAME_KEEP, KEEP_EASE), (FRAME_LIMIT, LIMIT_EASE)):
         reach = half_frame * share
         for _ in range(8):
-            offset = current - target
-            excess = np.maximum(np.abs(offset) - reach[:, None] * np.array([ASPECT_GUESS, 1.0]), 0.0) * np.sign(offset)
+            excess = beyond(current - target, reach[:, None] * np.array([ASPECT_GUESS, 1.0]))
             if not np.any(excess):
                 break
             target = target + critically_damped(excess, fps, ease) * 1.3
     # Safety net for extreme motion: never let a marble leave the frame, also while the opening's frame eases out
-    offset = framing['marbles'] - target
-    hard = half_frame[:, None] * FRAME_KEEP * np.array([ASPECT_GUESS, 1.0]) * 1.5
-    target = target + np.maximum(np.abs(offset) - hard, 0.0) * np.sign(offset)
+    target = target + beyond(framing['marbles'] - target, half_frame[:, None] * FRAME_KEEP * np.array([ASPECT_GUESS, 1.0]) * 1.5)
     # Run direction from the smoothed target over one second, then smoothed again for slow heading changes
     window = max(1, int(round(0.5 * fps)))
     ahead = np.vstack([target[window:], np.repeat(target[-1:], window, axis=0)])
@@ -697,7 +722,7 @@ def bake(scene, camera, settings, marbles, motions, fps):
     framing = group_framing(marbles, motions, times, settings, fps, heading, aim)
     target, heading = follow_target(framing, settings, fps, times)
     current, depth, distance = framing['current'], framing['depth'], framing['distance']
-    # The camera stands below and to the side of the target, looking up along the run; the side follows the run
+    # The camera stands at the Turn's side of the target, by default above and to the left; the side follows the run
     # direction so the view keeps looking along it, and the image rolls slowly on its own and with the run
     side, roll = view_turn(times, heading, settings.get('hold'), settings['side'], settings['sway'])
     pitch = settings['pitch']
