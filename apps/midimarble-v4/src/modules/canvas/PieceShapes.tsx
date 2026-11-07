@@ -50,11 +50,12 @@ const RailShape: React.FC<TShapeProps> = (props) => {
 	const left = offsetPolyline(path, spread);
 	const right = offsetPolyline(path, -spread);
 	const color = tint ?? palette.bar;
-	// A hint is one dashed curve along the rail's middle: two dashed wires read as two rails
+	// A hint is one thin dashed curve along the rail's middle, like Figma's insertion preview: two dashed wires read as two
+	// rails, and a stroke as thick as a rail's read as one built
 	if (dashed) {
 		return (
 			<g opacity={opacity}>
-				<polyline className="mm-ghost-line" points={toPoints(path)} fill="none" stroke={color} strokeWidth={Math.max(wire * 1.6, 2)} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 4" style={{ '--ghost-stroke': color } as React.CSSProperties} />
+				<polyline className="mm-ghost-line" points={toPoints(path)} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="5 4" style={{ '--ghost-stroke': color } as React.CSSProperties} />
 			</g>
 		);
 	}
@@ -102,12 +103,15 @@ const RailPathsShape: React.FC<TShapeProps> = (props) => {
 			{(piece.paths ?? []).map((line) => (
 				<polyline
 					key={line.map((point) => `${point.x.toFixed(5)},${point.y.toFixed(5)}`).join(' ')}
+					className={dashed ? 'mm-ghost-line' : undefined}
 					points={toPoints(line.map((point) => projection.toScreen(point)))}
 					fill="none"
 					stroke={color}
-					strokeWidth={wire}
+					// A hint is thin and light, as the rail's own wire reads as built
+					strokeWidth={dashed ? 1.5 : wire}
 					strokeLinecap="round"
 					strokeDasharray={dashed ? '5 4' : undefined}
+					style={dashed ? ({ '--ghost-stroke': color } as React.CSSProperties) : undefined}
 				/>
 			))}
 		</g>

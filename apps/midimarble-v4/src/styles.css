@@ -47,6 +47,10 @@
 	/* Selected rows: the active row is filled with the accent, other selected rows are tinted */
 	--selection-active: var(--accent);
 	--on-selection-active: var(--on-accent);
+	/* What is on or checked, never the accent: yellow is only the main action and the selection */
+	--toggle-on: rgb(0 0 0 / 0.1);
+	--check-fill: #3a3a3c;
+	--check-mark: #ffffff;
 	/* Type scale: 13 px body, 11 px secondary, 15 px only for the command palette search field */
 	--text-body: 13px;
 	--text-small: 11px;
@@ -91,6 +95,9 @@
 		--key-white: #3a3a3d;
 		--key-black: #161617;
 		--menu: rgb(40 40 42 / 0.86);
+		--toggle-on: rgb(255 255 255 / 0.17);
+		--check-fill: #d8d8da;
+		--check-mark: #1d1d1f;
 	}
 }
 
@@ -307,14 +314,14 @@ textarea {
 	width: 8px;
 	height: 5px;
 	margin-top: -2px;
-	border-left: 1.75px solid var(--on-accent);
-	border-bottom: 1.75px solid var(--on-accent);
+	border-left: 1.75px solid var(--check-mark);
+	border-bottom: 1.75px solid var(--check-mark);
 	transform: rotate(-45deg);
 	opacity: 0;
 }
 
 .mm-checkbox:checked {
-	background: var(--accent);
+	background: var(--check-fill);
 	border-color: transparent;
 }
 
@@ -519,8 +526,8 @@ textarea {
 }
 
 .mm-track-toggle[data-on='true'][data-tone='solo'] {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: var(--toggle-on);
+	color: var(--text);
 }
 
 /* A tall expanded header takes a lighter tint, so selection does not turn into a block of yellow */
@@ -1181,8 +1188,8 @@ button.mm-hit-summary:hover,
 }
 
 .mm-tool-button[data-active='true'] {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: var(--toggle-on);
+	color: var(--text);
 }
 
 /* Figma-style tooltip with the shortcut, shown above the button after a short delay */
@@ -1320,6 +1327,11 @@ button.mm-hit-summary:hover,
 
 .mm-ghost-piece[data-ok='false'] {
 	fill-opacity: 0.1;
+}
+
+/* A rail's hint, lighter than the rail it suggests */
+.mm-ghost-line {
+	stroke: color-mix(in srgb, var(--ghost-stroke) 70%, white);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1870,15 +1882,14 @@ button.mm-hit-summary:hover,
 }
 
 .mm-titlebar-export:hover {
-	filter: brightness(1.04);
+	background: var(--hover);
 }
 
 .mm-titlebar-export:active {
-	background: var(--accent);
-	filter: brightness(0.94);
+	background: var(--pressed);
 }
 
-/* Failed while the sheet was closed; a ring on the accent so it reads on yellow */
+/* Failed while the sheet was closed */
 .mm-titlebar-export-dot {
 	width: 7px;
 	height: 7px;
@@ -2633,13 +2644,13 @@ button.mm-layer-disclosure:hover {
 	transition-delay: 0.2s;
 }
 
-/* Native-looking slider with the accent fill up to the value */
+/* Native-looking slider with a neutral fill up to the value, as yellow is only the main action and the selection */
 .mm-slider {
 	appearance: none;
 	-webkit-appearance: none;
 	height: 4px;
 	border-radius: 2px;
-	background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--pressed) var(--fill, 50%));
+	background: linear-gradient(to right, var(--check-fill) var(--fill, 50%), var(--pressed) var(--fill, 50%));
 	outline: none;
 }
 
@@ -2703,8 +2714,8 @@ button.mm-layer-disclosure:hover {
 
 /* Repeat on: a quiet fill and full-strength icon. Play has no color of its own: its icon says Play or Pause. */
 .mm-transport-button[data-repeat='true'] {
-	background: var(--selection);
-	color: var(--accent-strong);
+	background: var(--toggle-on);
+	color: var(--text);
 	opacity: 1;
 }
 
@@ -3496,14 +3507,11 @@ button.mm-bar-mark:hover,
 
 /* MARK: - Yellow in dark mode */
 
-/* On dark gray yellow shouts, so in dark mode it stays only on the one primary action of a surface (the bar's accept,
-   Export Film…, a sheet's or popover's default button) and on the selection (selected rows, notes, clips and blocks, the
-   focus ring, an armed tile's ring). What is merely on, chosen or highlighted reads in a neutral fill, like Blender's and
-   Logic's dark themes: the active tool, Snap, Follow and the view, a menu's highlighted row, Solo, checkboxes, a
-   slider's fill, the snap chip, the Repeat range and a hint's dot (design-language.md, Visual style) */
+/* Yellow is only the one primary action of a surface and the selection, in both looks; what is on or checked is
+   neutral (`--toggle-on`, `--check-fill`). On dark gray yellow shouts, so dark mode also keeps highlights neutral, like
+   Blender's and Logic's dark themes: a menu's highlighted row, the snap chip, the Repeat range and a hint's dot
+   (design-language.md, Visual style) */
 @media (prefers-color-scheme: dark) {
-	.mm-tool-button[data-active='true'],
-	.mm-track-toggle[data-on='true'][data-tone='solo'],
 	.mm-snap-chip[data-snapped='true'] {
 		background: rgb(255 255 255 / 0.17);
 		color: var(--text);
@@ -3516,15 +3524,6 @@ button.mm-bar-mark:hover,
 
 	.mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
 		color: var(--text-secondary);
-	}
-
-	.mm-checkbox:checked,
-	.mm-ifield > input.mm-checkbox:checked {
-		background: #d8d8da;
-	}
-
-	.mm-slider {
-		background: linear-gradient(to right, #d8d8da var(--fill, 50%), var(--pressed) var(--fill, 50%));
 	}
 
 	.mm-repeat-range {
