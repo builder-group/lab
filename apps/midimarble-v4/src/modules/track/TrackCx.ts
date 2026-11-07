@@ -2371,16 +2371,9 @@ export class TrackCx {
 		}
 	}
 
-	/** Return and N: the bar's accept for a person, Next for an agent, which places as it always has */
+	/** Return and N: the bar's accept, which lands what it shows and moves on */
 	next(): void {
-		if (!this.studio.isInAgentStep) {
-			this.studio.bar.enter();
-			return;
-		}
-		const before = this.studio.$selection.get();
-		this.studio.assist.next(this.placementType());
-		const after = this.studio.$selection.get();
-		if (after !== before) this.revealSelection();
+		this.studio.bar.enter();
 	}
 
 	/** Play a Note…: the next click on a note's dot links this platform to that note */
@@ -2409,8 +2402,6 @@ export class TrackCx {
 		if (this.studio.bar.escape()) return;
 		if (this.$playNoteFor.get() != null) {
 			this.$playNoteFor.set(null);
-		} else if (this.studio.assist.$queuedNext.get() > 0) {
-			this.studio.assist.clearQueuedNext();
 		} else if (this.insertDrag != null) {
 			this.endInsertDrag(false);
 		} else if (this.$libraryOpen.get()) {
@@ -2430,13 +2421,6 @@ export class TrackCx {
 		} else {
 			this.studio.$selection.set([]);
 		}
-	}
-
-	private revealSelection(): void {
-		const result = this.result;
-		const id = this.studio.$selection.get()[0];
-		const piece = result?.pieces.find((item) => item.pieceId === id);
-		if (piece?.contactPoint != null) this.revealPoint(piece.contactPoint);
 	}
 
 	private onKeyUp(event: KeyboardEvent): void {

@@ -3,7 +3,7 @@ import { Err, Ok, type TResult } from 'tuple-result';
 import { builtRunCommands } from './group-commands';
 import { applyProjectCommands, createId, type TPiece, type TProject, type TProjectCommand, formatTime, parseHitKey, toHitKey, tieOf } from '@/modules/project';
 import { isSuperseded, layoutOf, type THitResult, type TSimulationResult } from '@/modules/simulation';
-import { acceptProposal, findStepTarget, nextStepOf, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, focusedMarbleId, gapPieceReads, hitOwners, release, changedPieces, editCommands, withEditAnswer, type TGapPieceType, attentionOf, checkRun, problemSummary, buildOneStep, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, canMakeBacking, hitReach, reachMessage, releaseFixFor, newlyBroken } from '@/modules/building';
+import { acceptProposal, findStepTarget, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, hitOwners, release, changedPieces, editCommands, withEditAnswer, attentionOf, checkRun, problemSummary, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, newlyBroken } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { unreachableActions } from './unreachable-fixes';
 import { ghostReducer, initialGhostState, type TGhostAction, type TGhostState } from './ghosts';
@@ -16,30 +16,16 @@ const DEGREE = Math.PI / 180;
 /** Proposals kept for an agent to accept */
 const KEPT_PROPOSALS = 16;
 
-/** Longest wait for Auto place before a clicked dot gets the default angle and is refined afterward */
-
 /**
- * Owns the assists of the step loop: Next, Auto place and rail suggestions for long
- * gaps. Every question goes to the assist worker with the newest project, so the canvas never waits on
- * a search, and answers for an older revision are dropped.
+ * Owns the assists: placing a piece at a clicked dot, an agent's proposals, Build Entire Track, Fix and Add Bowl. Every
+ * question goes to the assist worker with the newest project, so the canvas never waits on a search, and answers for an
+ * older revision are dropped.
  */
 export class AssistCx {
 	readonly $ghosts = createState<TGhostState>(initialGhostState);
-	/** Wall time of the latest answer per assist, in milliseconds, for the status readout and checks */
 
-	/** Next presses made while a placement or its run was still on the way, shown on the build bar as "Next ×5" */
-	readonly $queuedNext = createState(0);
-
-	/** What the verdict said of the gap piece on offer, said when it lands */
-	private gapWords: string | null = null;
-	/** What the verdict said of what Next placed last, for an agent's reply */
-	private placedWords: string | null = null;
 	/** What an agent was offered, which it may accept while the track stands */
 	private readonly proposals = new Map<string, TProposal>();
-	/** The gap Next found no way past, for the revision it asked at; the next press places at the note after it */
-	private stuckGap: string | null = null;
-	/** Type and time of the latest queued Next press; the presses run one by one as each run arrives */
-	private queuedNext: { type: string; at: number } | null = null;
 
 	constructor(private readonly studio: StudioCx) {}
 
@@ -47,10 +33,7 @@ export class AssistCx {
 		this.forget();
 		let projectId = this.studio.project?.id;
 		const unlisten = [
-			this.studio.simulation.$result.listen(() => {
-				this.reportBroken();
-				this.runQueuedNext();
-			}),
+			this.studio.simulation.$result.listen(() => this.reportBroken()),
 			this.studio.$history.listen(({ value }) => {
 				// What was offered belongs to the project that asked, whatever its revision
 				if (value?.present.id !== projectId) {
@@ -72,10 +55,7 @@ export class AssistCx {
 	/** What the canvas's edits built up, which the next time Track opens starts without. A run under way goes on */
 	private forget(): void {
 		this.$ghosts.set(initialGhostState);
-		this.$queuedNext.set(0);
 		this.$lastBuild.set(null);
-		this.stuckGap = null;
-		this.queuedNext = null;
 		this.baseline = null;
 		this.lastGood.clear();
 		this.lastGoodProjectId = null;
@@ -87,131 +67,7 @@ export class AssistCx {
 		return state.ghost != null || state.pendingGap != null;
 	}
 
-	// MARK: - Next and Auto place
-
-	/**
-	 * Return and N. Accepts ghosts when some are shown; otherwise acts on the focused marble's next open
-	 * hit: a long gap asks for a rail, with the Switchback layout when a straight one won't do, and any other gap gets an
-	 * auto placed piece. Before a long gap Auto place launches the marble into the coming rail.
-	 */
-	next(type = 'platform'): void {
-		// A gap's bridge is what Next would add
-		if (this.$ghosts.get().ghost != null) {
-			this.acceptGhosts();
-			return;
-		}
-		const project = this.studio.project;
-		const result = this.currentResult();
-		if (project == null) return;
-		if (result == null || this.isPlacing) {
-			// Pressing Next quickly in a row must not lose a press while the run re-simulates
-			this.queuedNext = { type, at: performance.now() };
-			this.$queuedNext.set(this.$queuedNext.get() + 1);
-			return;
-		}
-		const step = nextStepOf(project, result, this.studio.$selection.get());
-		if (step.kind === 'gap') {
-			const { gap } = step;
-			// A suggestion waits for the user to accept it, so presses queued behind it end here
-			this.clearQueuedNext();
-			const key = `${project.revision}:${gap.marbleId}/${gap.toHitId}`;
-			if (this.stuckGap === key) {
-				this.placeAfterStuckGap(result, gap.marbleId, gap.toHitId, type);
-				return;
-			}
-			this.suggestGapPiece('rail', gap.marbleId, gap.fromHitId, gap.toHitId, {
-				fallback: 'switchback',
-				// An agent's Next places the bridge in the same call, so its reply says what happened
-				accept: this.studio.isInAgentStep,
-				onFailed: (message) => void this.stepPastGap(key, message)
-			});
-			return;
-		}
-		if (step.kind === 'unreachable') {
-			this.clearQueuedNext();
-			this.explainUnreachable(project, result, step.hit);
-			return;
-		}
-		if (step.kind === 'done') {
-			this.clearQueuedNext();
-			this.studio.notify(everyNotePlacedMessage(project, this.studio.$selection.get()));
-			return;
-		}
-		void this.place(step.hit, type);
-	}
-
-	/** N's message for an unreachable hit, with the fixes as actions: Move Release Earlier or Later and Make Backing */
-	explainUnreachable(project: TProject, result: TSimulationResult, hit: THitResult): void {
-		const reach = hitReach(project, result, hit);
-		const marble = project.marbles.find((item) => item.id === hit.marbleId);
-		const index = marble?.hits.findIndex((item) => item.id === hit.hitId) ?? -1;
-		const fix = releaseFixFor(project, hit, reach);
-		const piece = reach.kind === 'resting' ? project.track.pieces.find((item) => item.id === reach.pieceId)?.name : undefined;
-		const message = reachMessage(reach, { hit: `Note ${index + 1}`, marble: marble?.name ?? 'The marble', piece }, fix, canMakeBacking(project));
-		if (message == null) return;
-		this.studio.$selection.set([toHitKey(hit.marbleId, hit.hitId)]);
-		if (!this.studio.$playing.get()) this.studio.$playhead.set(hit.targetTime);
-		this.studio.notify(message, 'info', { actions: unreachableActions(this.studio, hit, fix) });
-	}
-
-	/**
-	 * No rail fits the gap, so Next takes the step Build Track would: another tilt before the gap, a turn
-	 * of what's in the way, or a platform for the note after it. When none works it says so and the next press puts a
-	 * platform at that note regardless, so N never repeats itself.
-	 */
-	private async stepPastGap(key: string, message: string): Promise<void> {
-		const project = this.studio.project;
-		const deps = this.buildDeps(() => this.studio.project !== project);
-		if (project == null || deps == null || this.isPlacing) return;
-		this.isPlacing = true;
-		try {
-			const step = await buildOneStep(project, deps);
-			if (this.studio.project !== project) return;
-			if (step != null && step.commands.length > 0 && this.studio.execute(step.commands)) {
-				const placed = step.project.track.pieces.find((piece) => tieOf(piece)?.hitId === step.target.hitId);
-				if (placed != null) this.studio.$selection.set([placed.id]);
-				if (!this.studio.$playing.get()) this.studio.$playhead.set(step.target.targetTime);
-				this.studio.notifyEdit(`${message} Next found another way past it.`);
-				return;
-			}
-			this.stuckGap = key;
-			this.studio.notify(`${message} Press N for a platform at the next note, or choose Build Entire Track.`, 'info', { actions: [this.buildAction()] });
-		} catch (error) {
-			this.studio.notify(error instanceof Error ? error.message : String(error), 'error');
-		} finally {
-			this.isPlacing = false;
-			this.runQueuedNext();
-		}
-	}
-
-	/** The press after `stepPastGap` found nothing: a platform at the note after the gap, or what to do when it has no dot */
-	private placeAfterStuckGap(result: TSimulationResult, marbleId: string, hitId: string, type: string): void {
-		const hit = result.hits.find((item) => item.marbleId === marbleId && item.hitId === hitId);
-		if (hit?.dot != null) {
-			void this.place(hit, type);
-			return;
-		}
-		this.studio.notify("The marble falls too far to reach the note after this gap. Turn the platform before the gap, or choose Build Entire Track.", 'info', { actions: [this.buildAction()] });
-	}
-
-	private runQueuedNext(): void {
-		const queued = this.queuedNext;
-		if (queued == null || this.currentResult() == null || this.isPlacing) return;
-		const count = this.$queuedNext.get() - 1;
-		this.queuedNext = count > 0 ? { ...queued, at: performance.now() } : null;
-		this.$queuedNext.set(Math.max(0, count));
-		// A press older than this belongs to a moment the user has moved on from; while the queue runs, each
-		// placement counts as the latest press
-		if (performance.now() - queued.at < 1500) this.next(queued.type);
-		else this.clearQueuedNext();
-	}
-
-	/** Drops Next presses still queued, when Next stops at something to read or accept, or on Escape */
-	clearQueuedNext(): void {
-		this.queuedNext = null;
-		if (this.$queuedNext.get() !== 0) this.$queuedNext.set(0);
-	}
-
+	// MARK: - Placing
 
 	/** Places a piece at an open hit, as one undo step. Platforms and windmills wait for Auto place's angle; with none it says why and places nothing. */
 	async place(hit: THitResult, type: string): Promise<void> {
@@ -220,7 +76,6 @@ export class AssistCx {
 			await this.placeNow(hit, type);
 		} finally {
 			this.isPlacing = false;
-			this.runQueuedNext();
 		}
 	}
 
@@ -259,13 +114,7 @@ export class AssistCx {
 		const [isAccepted, , commands] = acceptProposal(project, answer);
 		if (!isAccepted || !commitAtHit(this.studio, hit, piece, commands)) return;
 		// It stays placed, as a person may want it: nothing lands without saying so
-		this.placedWords = answer.status === 'problems' ? answer.words : null;
-		if (this.placedWords != null) this.studio.notifyEdit(`Placed. ${this.placedWords}`);
-	}
-
-	/** Why what Next placed last has a fault, if it does */
-	get lastPlacedWords(): string | null {
-		return this.placedWords;
+		if (answer.status === 'problems' && answer.words != null) this.studio.notifyEdit(`Placed. ${answer.words}`);
 	}
 
 	/** `propose` for an agent: its answer, and what it offers instead, stay to be accepted */
@@ -304,12 +153,11 @@ export class AssistCx {
 		return { simulate: (project) => client.simulateAssist(project), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request) };
 	}
 
-	/** No tilt plays this note, so Next leaves the track as it is, says why and offers what to do */
+	/** No tilt plays this note, so placing leaves the track as it is, says why and offers what to do */
 	private explainNoTilt(hit: THitResult, type: string, refused: unknown): void {
 		const project = this.studio.project;
 		if (project == null) return;
 		const why = refused instanceof Error && !isSuperseded(refused) ? refused.message : 'No tilt plays this note.';
-		this.clearQueuedNext();
 		this.studio.$selection.set([toHitKey(hit.marbleId, hit.hitId)]);
 		if (!this.studio.$playing.get()) this.studio.$playhead.set(hit.targetTime);
 		const anyway = {
@@ -336,9 +184,6 @@ export class AssistCx {
 		this.dispatch({ type: 'accepted' });
 		this.studio.$selection.set([ghost.answer.piece.id]);
 		if (!this.studio.$playing.get()) this.studio.$playhead.set(ghost.answer.resolved?.entryTime ?? this.studio.$playhead.get());
-		// It stays placed, as a person may want it: nothing lands without saying so
-		this.placedWords = this.gapWords;
-		if (this.gapWords != null) this.studio.notifyEdit(`Placed. ${this.gapWords}`);
 		return true;
 	}
 
@@ -347,43 +192,6 @@ export class AssistCx {
 		if (!this.hasGhosts) return false;
 		this.dispatch({ type: 'dismiss' });
 		return true;
-	}
-
-	/**
-	 * Asks for a rail or tunnel across a long gap and shows it as a ghost to accept. With
-	 * `fallback`, a failed search asks for that type instead before telling the user.
-	 */
-	suggestGapPiece(type: TGapPieceType, marbleId: string, fromHitId: string, toHitId: string, options: { accept?: boolean; fallback?: TGapPieceType; onFailed?: (message: string) => void } = {}): void {
-		const project = this.studio.project;
-		const deps = this.proposeDeps();
-		if (project == null || deps == null) return;
-		this.dispatch({ type: 'requestGap', revision: project.revision, marbleId, toHitId });
-		propose(project, { marbleId, hitIds: [toHitId], kind: type }, deps, { isAnyDot: true }).then(
-			(proposal) => {
-				const answer = proposal.gap;
-				if (answer == null) throw new Error(proposal.words ?? 'No rail fits here.');
-				// A rail the pace or the frame can't follow leaves the gap to the Switchback layout, like Build Track
-				if (options.fallback != null && options.fallback !== type && answer.check != null && !gapPieceReads(answer.check, this.currentResult()?.pace?.limit ?? Infinity)) {
-					this.suggestGapPiece(options.fallback, marbleId, fromHitId, toHitId, { accept: options.accept, onFailed: options.onFailed });
-					return;
-				}
-				this.gapWords = proposal.status === 'problems' ? proposal.words : null;
-				this.dispatch({ type: 'gapAnswer', answer });
-				if (options.accept === true) this.acceptGhosts();
-			}
-		).catch(
-			(error: unknown) => {
-				this.dispatch({ type: 'gapFailed', revision: project.revision });
-				if (isSuperseded(error)) return;
-				if (options.fallback != null && options.fallback !== type) {
-					this.suggestGapPiece(options.fallback, marbleId, fromHitId, toHitId, { accept: options.accept, onFailed: options.onFailed });
-					return;
-				}
-				const message = gapFailure(type, error instanceof Error ? error.message : String(error));
-				if (options.onFailed != null) options.onFailed(message);
-				else this.studio.notify(message);
-			}
-		);
 	}
 
 	// MARK: - Build Track
@@ -412,10 +220,6 @@ export class AssistCx {
 	stopBuild(): void {
 		if (this.buildRun != null) this.buildRun.isCanceled = true;
 		if (this.fixRun != null) this.fixRun.isCanceled = true;
-	}
-
-	private buildAction(): { label: string; title: string; run: () => void } {
-		return { label: 'Build Entire Track', title: 'Build every open note, in time order', run: () => void this.buildTrack() };
 	}
 
 	/** The worker calls a build needs. Searches stop between their stages once `isCanceled` says so. */
@@ -454,7 +258,6 @@ export class AssistCx {
 		const deps = this.buildDeps(isCanceled);
 		if (deps == null) return null;
 		this.buildRun = run;
-		this.clearQueuedNext();
 		this.dispatch({ type: 'dismiss' });
 		this.studio.$selection.set([]);
 		const startedAt = performance.now();
@@ -659,7 +462,7 @@ export class AssistCx {
 		return this.fixRun != null;
 	}
 
-	/** An assist is still working on the latest edit: what it answers next can change the project or what Next does */
+	/** An assist is still working on the latest edit: what it answers next can change the project */
 	get isAnswering(): boolean {
 		return this.studio.simulation.isSettling || this.isPlacing || this.fixRun != null || this.buildRun != null || this.$ghosts.get().pendingGap != null;
 	}
@@ -809,7 +612,7 @@ export class AssistCx {
 	}
 
 	/**
-	 * Fix for pieces waiting behind a break. A note with no piece gets what Next gives it, at once. Then the marble is
+	 * Fix for pieces waiting behind a break. A note with no piece gets an auto placed platform first. Then the marble is
 	 * brought back to the pieces, which moves nothing else. When no tilt reaches them, Fix tries on a copy from where they
 	 * wait, a limited time. Either way it lands only if the total of broken hits and problems falls, over every marble:
 	 * otherwise the pieces go on waiting, the notice gives the real counts and offers Rebuild From Here.
@@ -968,25 +771,6 @@ function pieceForHitKey(project: TProject, hit: { marbleId: string; hitId: strin
 	return project.track.pieces.find((piece) => tieOf(piece)?.marbleId === hit.marbleId && tieOf(piece)?.hitId === hit.hitId)?.id;
 }
 
-/** The simulation's reason a gap piece found no place, in the app's words, with what to do */
-function gapFailure(type: TGapPieceType, message: string): string {
-	const piece: string = type;
-	if (message.includes('fall freely')) return `No ${piece} fits this gap. Tilt the platform before the gap so the marble flies off it, then try again.`;
-	if (message.includes('fall below')) return `No ${piece} fits this gap. The marble doesn't fall far enough before the next note; try a rail or a tunnel.`;
-	if (message.includes('crosses the earlier trajectory')) return `No ${piece} fits this gap. Every spot crosses the marble's earlier fall or another marble's marble; move the pieces around the gap.`;
-	if (message.includes('does not reach the note')) return `No ${piece} fits this gap. The marble doesn't reach the note before the gap; fix that platform first.`;
-	return `No ${piece} fits this gap. ${message}.`;
-}
-
-/** Next's message when it has nothing left to place, naming the marble in focus */
-function everyNotePlacedMessage(project: TProject, selection: string[]): string {
-	const marbleId = focusedMarbleId(project, selection);
-	const marble = marbleId != null ? project.marbles.find((marble) => marble.id === marbleId)?.name : undefined;
-	if (marble != null) return `Every note ${marble} reaches already has a platform`;
-	return project.marbles.length === 1 ? `Every note ${project.marbles[0]?.name ?? 'the marble'} reaches already has a platform` : 'Every note the marbles reach already has a platform';
-}
-
-/** The marble of the selected hit or piece, if any */
 /** What a Build Track left, in the words of its notice and for `get_state` */
 export interface TBuildReport {
 	/** The two-line notice */

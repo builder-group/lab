@@ -184,7 +184,7 @@ A dropped platform that can't reach its spot says so in the chip, **Stays: the m
 | Action | Shortcut | Meaning |
 | --- | --- | --- |
 | **Add Platform** | the bar on an open note, ↩ | places a platform tilted so the marble lands on time. Until then the wall shows its hint. A rest offers **Add Curved Rail** and **Add Switchback** the same way, and a note no platform can reach says why in the bar |
-| **Next** | N, the bar's ↩ | accepts what the bar shows and moves on; for an agent, `build.next` adds the piece for the next open note, or the bridge when a long gap comes first |
+| **Next** | N, the bar's ↩ | accepts what the bar shows and moves on; an agent gets the same piece with `build.propose` and `build.accept` |
 | **Build Entire Track** | ⇧N, last in the bar's dropdown and in the Track menu | builds every open note of every marble in time order, starts each on a short Rail and ends each in a Bowl; both are ordinary pieces anyone can delete. Its notice reads "Building track · 42 of 115 notes · about 40 s left" with Stop, then "Built the track: 115 of 115 notes on time, 129 pieces." or "Built what fits: …" naming the notes that need attention |
 | **Flip** | the bar at the end of what's built, M | the platform's tilt mirrored, as a hint to accept |
 | **Repeat Last Platform** | R | the same tilt again |

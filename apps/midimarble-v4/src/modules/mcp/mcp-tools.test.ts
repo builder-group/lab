@@ -125,6 +125,11 @@ describe('MCP tools', () => {
 		expect(connect.isError).toBe(true);
 		expect(textOf(connect)).toContain('Agent menu');
 		expect(textOf(await runTool(cx, 'list_commands', { filter: 'connect' }))).not.toContain('help.connect');
+		// Next is the bar's accept: an agent asks build.propose for the same piece
+		const next = await runTool(cx, 'run_command', { id: 'build.next' });
+		expect(next.isError).toBe(true);
+		expect(textOf(next)).toContain('build.propose');
+		expect(textOf(await runTool(cx, 'list_commands', {}))).not.toContain('build.next');
 	});
 
 	it('should list commands with whether they can run, and project.execute', async () => {
