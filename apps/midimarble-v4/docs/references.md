@@ -116,14 +116,14 @@ Jingle Bells' count includes two marbles' columns and its Rails. Bars in frame o
 | --- | --- | --- | --- | --- | --- | --- |
 | Zigzag, no pieces | 137/144 | 39/42 | 141/144 | 39/42 | 139/144 | 37/42 |
 | Staircase, no pieces | 111/144 | 25/42 | 119/144 | 26/42 | 121/144 | 26/42 |
-| Long Rail, no pieces | 31/31 | 14/14 | 23/31 | 8/14 | 28/31 | 14/14 |
+| Curved Rail, no pieces | 31/31 | 14/14 | 23/31 | 8/14 | 28/31 | 14/14 |
 | Zigzag, after Build Track | 112/144 | 20/42 | 132/144 | 31/42 | 132/144 | 30/42 |
 | Staircase, after Build Track | 84/144 | 10/42 | 102/144 | 13/42 | 106/144 | 11/42 |
-| Long Rail, after Build Track | 18/31 | 8/14 | 16/31 | 8/14 | 15/31 | 9/14 |
+| Curved Rail, after Build Track | 18/31 | 8/14 | 16/31 | 8/14 | 15/31 | 9/14 |
 
 Bars in frame on Build Track's result, `reference-20` and Jingle Bells: 10.2 and 16.0 at 0.25, 8.4 and 12.9 at 0.35. After Build Track at 0.25, most refusals say a later bar would be struck twice, and on Jingle Bells 15 of 26 name one bar that the build leaves barely clear. Fast rhythm is the other limit: even hits 0.25 s apart at 0.25 play 4 of 16 at Width 10 cm and 16 of 16 at 8 cm, while the reference's uneven 58 hits play 17 at 10 cm, 15 at 8 cm, and all at 0.35.
 
-A Staircase on Jingle Bells is the weak one: going one way across a band 26 cm wide runs into the other marble's pieces, or its bars, which is what most of its refusals say. A Long Rail after Build Track fails mostly at a note it changes the arrival of: it replaces a bounce, so what follows is struck differently. A rail already there stays and counts as a fit. A check on built Jingle Bells takes about 2 s to say yes and about 7 s to say no.
+A Staircase on Jingle Bells is the weak one: going one way across a band 26 cm wide runs into the other marble's pieces, or its bars, which is what most of its refusals say. A Curved Rail after Build Track fails mostly at a note it changes the arrival of: it replaces a bounce, so what follows is struck differently. A rail already there stays and counts as a fit. A check on built Jingle Bells takes about 2 s to say yes and about 7 s to say no.
 
 **Patterns and tilt,** on the reference's hit times:
 
@@ -167,7 +167,7 @@ Neither lever helps: bars 9 cm long struck on their inner third tilt 13 to 16° 
 
 ### One marble, placed in Next's order
 
-One marble with the other notes as Backing, Node, single thread (`scripts/one-marble-measure.ts`). Plain places a platform per note and fills each rest with the first of Long Rail, Switchback and Rail that fits, with no going back.
+One marble with the other notes as Backing, Node, single thread (`scripts/one-marble-measure.ts`). Plain places a platform per note and fills each rest with the first of Curved Rail, Switchback and Rail that fits, with no going back.
 
 | Melody | Gravity .25 | .3 | .35 | .5 |
 |---|---|---|---|---|
@@ -179,7 +179,7 @@ One marble with the other notes as Backing, Node, single thread (`scripts/one-ma
 | Ode to Joy, Zigzag first | 47 of 47 | 42 of 47 | 47 of 47 | 47 of 47 |
 | Ode to Joy, Build Track | 47 of 47 | 47 of 47 | 47 of 47 | 47 of 47 |
 
-A Long Rail fits 46 of the 53 rests met, and nothing fits 2, both the 1 s rest at 16 s of Jingle Bells. Zigzag first costs up to 14 times the simulations of plain on Ode to Joy, 34752 against 2556, where its stretches often don't fit, and fewer on `reference-20`, where they do. The camera stays at its 0.48 m on all of them.
+A Curved Rail fits 46 of the 53 rests met, and nothing fits 2, both the 1 s rest at 16 s of Jingle Bells. Zigzag first costs up to 14 times the simulations of plain on Ode to Joy, 34752 against 2556, where its stretches often don't fit, and fewer on `reference-20`, where they do. The camera stays at its 0.48 m on all of them.
 
 ### A slanted guide line
 
