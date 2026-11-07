@@ -2850,13 +2850,17 @@ button.mm-lcd-length:hover {
 }
 
 /* Contextual build bar under the piece or dot it acts on, like Figma's selection toolbar */
-/* It hugs what it holds, like Figma's, yet holds steady: Where has a fixed width and What a stable minimum, so stepping
-   through notes never jumps between very different sizes. No animation, which is calmer than a moving edge */
+/* It hugs what it holds, like Figma's, yet holds steady: its left edge stays put, a fixed half-width left of the wall's
+   middle, so ◀ never moves between notes and only the right end follows what What says. Where has a fixed width and
+   What a stable minimum. No animation, which is calmer than a moving edge */
 .mm-bar {
+	--bar-lead: max(0px, calc(50% - 170px));
 	position: relative;
+	align-self: flex-start;
+	margin-left: var(--bar-lead);
 	pointer-events: auto;
 	width: max-content;
-	max-width: 100%;
+	max-width: calc(100% - var(--bar-lead));
 	border-radius: 10px;
 	background: var(--content-raised);
 	box-shadow:
