@@ -158,19 +158,17 @@ function useStanding(cx: StudioCx, target: TBarTarget): TTimingStatus | null {
 	return target.kind === 'rest' && status?.tone === 'neutral' ? { ...status, tone: 'good' } : status;
 }
 
-/** How long the mark pulses after an accept landed a new problem, in milliseconds */
-const PULSE_MS = 900;
-
 /** The status at the bar's end, in the shapes and colors of the notes in the timeline; a click opens what's wrong */
 const StatusMark: React.FC<{ cx: StudioCx; status: TBarStatus; isOpen: boolean }> = (props) => {
 	const { cx, status, isOpen } = props;
 	const pulsedAt = useFeatureState(cx.bar.$pulsedAt);
-	const isPulsing = pulsedAt > 0 && performance.now() - pulsedAt < PULSE_MS && status.tone === 'bad';
+	// A new problem anywhere: a ring in the problem colors goes out from the mark once, whatever this note's own status
+	const isPulsing = pulsedAt > 0;
 	const title = status.words != null ? `${status.label}: ${status.words}` : status.label;
 	// Nothing more to say than its color: just the mark, its words in the tooltip
 	if (!status.hasDetails) {
 		return (
-			<span className="mm-bar-mark" data-tone={status.tone} role="img" aria-label={title} title={title}>
+			<span key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-pulse={isPulsing} role="img" aria-label={title} title={title}>
 				<StatusGlyph tone={status.tone} />
 			</span>
 		);

@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyProjectCommands, createHistory, createMarble, createProject, pushHistory, toHitKey, undoHistory, type TProject, type TProjectCommand, type TProjectHistory } from '@/modules/project';
-import { localProposeDeps } from '@/modules/building';
+import { localProposeDeps, type TExportPreflight, type TPreflightIssue } from '@/modules/building';
 import { createSimulator, type TSimulationResult, type TSimulator } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { defaultChoice } from './bar';
@@ -24,8 +24,15 @@ const flush = async (): Promise<void> => {
 };
 
 /** The bar on a small stand-in for the studio with the real `propose`, whose autoPlace waits while `hold` says so */
-function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => number; release: () => void; hold: () => void; undo: () => void } {
+/** A checked run with this many problems, as the summary reads them */
+function checked(problems: number): TExportPreflight {
+	const issue = { kind: 'framing', severity: 'warning', title: 'Melody leaves the frame' } as TPreflightIssue;
+	return { state: 'checked', issues: Array.from({ length: problems }, () => issue), summary: '', warnings: problems, notes: 0, hitCount: 0, onTimeCount: 0 };
+}
+
+function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => number; release: () => void; hold: () => void; undo: () => void; $problems: ReturnType<typeof createState<TExportPreflight>> } {
 	const $history = createState<TProjectHistory | null>(createHistory(project));
+	const $problems = createState<TExportPreflight>(checked(0));
 	const $result = createState<TSimulationResult | null>(simulator.simulate(project));
 	const $selection = createState<string[]>([]);
 	let landed = 0;
@@ -58,6 +65,7 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 		patterns: { ask: async () => null, cancelAsk: () => undefined },
 		simulation: {
 			$result,
+			$problems,
 			isPreviewing: false,
 			landWorkedOut: (commands: TProjectCommand[]) => {
 				const history = $history.get();
@@ -77,6 +85,7 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 	return {
 		cx,
 		bar,
+		$problems,
 		lands: () => landed,
 		hold: () => (isHeld = true),
 		release: () => {
@@ -122,6 +131,23 @@ describe('BarCx', () => {
 		expect(cx.project?.track.pieces.map((piece) => piece.id)).toEqual(shown?.pieces.map((piece) => piece.id));
 		expect(cx.project?.track.pieces[0]?.angle).toBe(shown?.pieces[0]?.angle);
 		expect(cx.$selection.get()).toEqual([toHitKey('marble', 'hit-1')]);
+	});
+
+	it('pulses the mark once the run of an accept that lands a new problem anywhere is checked, and not before', async () => {
+		const { bar, $problems } = studio(notes());
+		await flush();
+		bar.enter();
+		expect(bar.$pulsedAt.get()).toBe(0);
+		$problems.set(checked(1));
+		expect(bar.$pulsedAt.get()).toBeGreaterThan(0);
+	});
+
+	it('leaves the mark still when an accept lands no new problem', async () => {
+		const { bar, $problems } = studio(notes());
+		await flush();
+		bar.enter();
+		$problems.set(checked(0));
+		expect(bar.$pulsedAt.get()).toBe(0);
 	});
 
 	it('waits for the answer when Enter comes first, and takes it', async () => {

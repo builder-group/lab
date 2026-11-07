@@ -3046,9 +3046,15 @@ button.mm-bar-mark:hover,
 	background: var(--hover);
 }
 
-/* Once, when an accept lands a new problem: the eye goes to the mark, nothing else moves */
-.mm-bar-mark[data-pulse='true'] svg {
+/* Once, when an accept lands a new problem anywhere, as the timeline's summary takes the new count: the eye goes to the
+   mark and a ring in the problem colors goes out from it; nothing else moves. The summary's dot pulses with it */
+.mm-bar-mark[data-pulse='true'] svg,
+.mm-hit-summary-dot[data-pulse='true'] {
 	animation: mm-bar-pulse 0.6s ease-out;
+}
+
+.mm-bar-mark[data-pulse='true'] {
+	animation: mm-bar-ring 0.9s ease-out;
 }
 
 @keyframes mm-bar-pulse {
@@ -3057,8 +3063,20 @@ button.mm-bar-mark:hover,
 	}
 }
 
+@keyframes mm-bar-ring {
+	from {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 55%, transparent);
+	}
+
+	to {
+		box-shadow: 0 0 0 9px color-mix(in srgb, var(--bad) 0%, transparent);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.mm-bar-mark[data-pulse='true'] svg {
+	.mm-bar-mark[data-pulse='true'],
+	.mm-bar-mark[data-pulse='true'] svg,
+	.mm-hit-summary-dot[data-pulse='true'] {
 		animation: none;
 	}
 }

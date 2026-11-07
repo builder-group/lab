@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfPiece, propose, type TProposal, type TProposeDeps } from '@/modules/building';
+import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfPiece, propose, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps } from '@/modules/building';
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { isSuperseded, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
@@ -57,8 +57,13 @@ interface TBarSession {
  */
 export class BarCx {
 	readonly $state = createState<TBarState>(EMPTY);
-	/** When an accept last landed a new problem, so the status mark pulses once; it outlives moving on */
+	/**
+	 * When an accept last landed a new problem, anywhere on the track, so the status mark pulses once as the timeline's
+	 * summary takes the new count; it outlives moving on, and is 0 again once the pulse is over
+	 */
 	readonly $pulsedAt = createState(0);
+	/** The problems before the last accept, until its run is checked: more after it pulses the mark */
+	private watching: { before: number; isBad: boolean } | null = null;
 
 	private session: TBarSession | null = null;
 	/** Projects whose first note the bar already went to, so it opens on a new track's first note once */
@@ -79,7 +84,8 @@ export class BarCx {
 				if (isUndo && value != null) this.backAfterUndo(value.groups.future[0]);
 			}),
 			this.studio.simulation.$result.listen(() => this.sync()),
-			this.studio.$workspace.listen(() => this.sync())
+			this.studio.$workspace.listen(() => this.sync()),
+			this.studio.simulation.$problems.listen(({ value }) => this.pulseOnNewProblems(value))
 		];
 		this.sync();
 		return () => {
@@ -211,17 +217,36 @@ export class BarCx {
 		if (!isAccepted) return;
 		const label = acceptWords(project, target, choice, false).replace(/ · .*$/, '');
 		const stood = this.studio.$selection.get();
+		const before = problemCount(this.studio.simulation.$problems.get());
 		if (!this.studio.simulation.landWorkedOut(commands, { label })) return;
+		this.watching = before != null ? { before, isBad: isBadProposal(proposal) } : null;
 		const step = this.studio.$history.get()?.groups.present;
 		if (step != null) this.landedFrom.set(step, stood);
 		if (target.kind === 'note' && choice !== 'remove') this.studio.audition(target.marbleId, project.marbles.find((marble) => marble.id === target.marbleId)?.hits.find((hit) => hit.id === target.hitId)?.pitch);
 		const now = this.studio.project;
 		if (now == null) return;
 		this.goOnAfter(now, target, choice, proposal);
-		// What was accepted anyway is said where the bar now stands: its mark turns red and pulses once, the words in its popover
+		// What was accepted anyway is said where the bar now stands: its mark turns red, the words in its popover. It pulses
+		// once its run is checked, with the summary
 		if (!isBadProposal(proposal)) return;
 		this.studio.notify(effectWords(target, proposal) ?? proposal.words ?? 'This has a problem.', 'error', { revision: now.revision });
-		this.$pulsedAt.set(performance.now());
+	}
+
+	/**
+	 * Once the run of an accept is checked: more problems than before it, anywhere, or one accepted anyway, pulse the mark
+	 * once, the moment the timeline's summary shows the new count. One quiet place, no notice or popover of its own
+	 */
+	private pulseOnNewProblems(preflight: TExportPreflight): void {
+		const watching = this.watching;
+		const count = problemCount(preflight);
+		if (watching == null || count == null) return;
+		this.watching = null;
+		if (count <= watching.before && !watching.isBad) return;
+		const at = performance.now();
+		this.$pulsedAt.set(at);
+		setTimeout(() => {
+			if (this.$pulsedAt.get() === at) this.$pulsedAt.set(0);
+		}, PULSE_MS);
 	}
 
 	/** Where the bar goes once something landed: the same stop for what's done once, else the stop after what landed */
@@ -612,6 +637,16 @@ export class BarCx {
 }
 
 /** Whether a dropdown row's answer says it doesn't fit here, so the row is greyed out with its reason */
+/** How long the mark and the summary's dot pulse after an accept landed a new problem, in milliseconds */
+const PULSE_MS = 900;
+
+/** The problems the summary and the workspace counts read, once checked; null while the run is pending */
+function problemCount(preflight: TExportPreflight): number | null {
+	if (preflight.state !== 'checked') return null;
+	const counts = workspaceProblems(preflight);
+	return counts.track + counts.film;
+}
+
 export function isRowRefused(answer: TBarAnswer | undefined): boolean {
 	return answer?.proposal?.status === 'refused';
 }
