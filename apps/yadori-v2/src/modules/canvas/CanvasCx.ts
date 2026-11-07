@@ -2,7 +2,7 @@ import { createState } from 'feature-state';
 import type { TCore } from '@/environment/core';
 import { host, type TMenuCommandId } from '@/environment/host';
 import { listedPartOf, originOf, pinnedDefinition, portKindsOf, type ProjectCx, type TCommandCall } from '@/modules/project';
-import { unfoldOf, unfoldOnOpening, UNFOLD, type ShellCx, type TPartDrag, type TPartDropTarget } from '@/modules/shell';
+import { isTextField, unfoldOf, unfoldOnOpening, UNFOLD, type ShellCx, type TPartDrag, type TPartDropTarget } from '@/modules/shell';
 import { CABLES_AND_HOSES, noteRecent } from './add-parts';
 import { AddCx } from './AddCx';
 import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
@@ -132,6 +132,7 @@ function publishMenuState(cx: CanvasCx): () => void {
 			canRedo: project.$canRedo.value,
 			canRevert: project.$filePath.value != null && project.$isDirty.value,
 			isOnCanvas: shell.$view.value?.type === 'canvas',
+			isTyping: isTextField(window.document.activeElement),
 			hasSelection: selection.length > 0,
 			canGroup: selection.length > 1,
 			canDistribute: selection.length > 2,
@@ -145,7 +146,9 @@ function publishMenuState(cx: CanvasCx): () => void {
 		frame ??= requestAnimationFrame(publish);
 	};
 	publish();
-	const stops = [project.$document.listen(schedule), project.$canUndo.listen(schedule), project.$canRedo.listen(schedule), project.$isDirty.listen(schedule), project.$filePath.listen(schedule), cx.$selection.listen(schedule), shell.$view.listen(schedule), shell.$isSimulating.listen(schedule), shell.$arePanelsHidden.listen(schedule)];
+	window.addEventListener('focusin', schedule);
+	window.addEventListener('focusout', schedule);
+	const stops = [() => { window.removeEventListener('focusin', schedule); window.removeEventListener('focusout', schedule); }, project.$document.listen(schedule), project.$canUndo.listen(schedule), project.$canRedo.listen(schedule), project.$isDirty.listen(schedule), project.$filePath.listen(schedule), cx.$selection.listen(schedule), shell.$view.listen(schedule), shell.$isSimulating.listen(schedule), shell.$arePanelsHidden.listen(schedule)];
 	return () => {
 		if (frame != null) {
 			cancelAnimationFrame(frame);
@@ -1543,8 +1546,8 @@ export class CanvasCx {
 		if (scene == null || spot == null) {
 			return;
 		}
-		if (drag.payload.type === 'catalog-part' && this.$dropGhost.value == null) {
-			const part = { definition: drag.definition, origin: { packId: drag.payload.pack.manifest.id, version: drag.payload.pack.manifest.version } };
+		if (this.$dropGhost.value == null) {
+			const part = drag.payload.type === 'catalog-part' ? { definition: drag.definition, origin: { packId: drag.payload.pack.manifest.id, version: drag.payload.pack.manifest.version } } : { definition: drag.definition, origin: this.project.$document.value.parts[drag.payload.partId]?.origin ?? null };
 			const key = artKey({ ...part, extraQuantity: 0, purchase: { status: 'needed', pricePaid: null } });
 			const source = findArtSource(part, this.project.$catalog.value);
 			if (key != null && source != null) {

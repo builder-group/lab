@@ -286,6 +286,8 @@ Yadori's own keys:
 | Cmd+1, Cmd+2 | Parts list, first canvas |
 | Cmd+K | Find a part or an action: anything the app can do, what's on this project, and what's in the Catalog, from one field |
 
+A menu item whose key would also type a character, such as `C` or Shift+R, is disabled while a field has the keyboard, so nothing typed can go to the menu.
+
 ### Esc
 
 One rule everywhere: Esc closes or cancels the topmost thing, one press at a time, and leaves focus on the work, so every shortcut works next.

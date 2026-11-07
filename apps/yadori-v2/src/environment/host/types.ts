@@ -27,6 +27,8 @@ export interface TMenuState {
 	canRedo: boolean;
 	canRevert: boolean;
 	isOnCanvas: boolean;
+	/** A field has the keyboard, so what can be typed belongs to it */
+	isTyping: boolean;
 	hasSelection: boolean;
 	canGroup: boolean;
 	canDistribute: boolean;

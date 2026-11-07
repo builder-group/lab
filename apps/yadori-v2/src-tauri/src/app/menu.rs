@@ -1,6 +1,8 @@
 //! The menu bar. Every item here is real: choosing a custom one emits a `menu-command-event` with its ID, and the front
 //! end runs it. AppKit handles the predefined ones, and the Agent menu handles its own. Its keys are real accelerators. The web
-//! view hears a key first and takes it when it acts on it, and a field keeps what's typed in it, so a key runs one thing.
+//! view hears a key first and takes it when it acts on it, and a menu only sees what the web view left, so a key runs one thing.
+//! A key that also types a character steps aside entirely while a field has the keyboard: its item is disabled then, and a disabled
+//! item takes no key, so nothing that's typed can ever be swallowed, however the system routes it.
 
 use super::document;
 use crate::environment::configs::app::AppConfig;
@@ -72,6 +74,8 @@ pub struct MenuState {
     pub can_revert: bool,
     /// A canvas is showing, as opposed to the parts list
     pub is_on_canvas: bool,
+    /// A field has the keyboard, so a key that types a character is the field's
+    pub is_typing: bool,
     pub has_selection: bool,
     /// More than one thing is selected, so it can be grouped
     pub can_group: bool,
@@ -259,6 +263,7 @@ pub fn menu_set_state(app: AppHandle, state: MenuState) {
             let _ = found.set_text(text);
         }
     };
+    let is_free = !state.is_typing;
     set("edit.undo", state.can_undo);
     set("edit.redo", state.can_redo);
     title("edit.undo", state.undo_label.map_or_else(|| "Undo".to_string(), |label| format!("Undo {label}")));
@@ -268,20 +273,25 @@ pub fn menu_set_state(app: AppHandle, state: MenuState) {
     for id in ["arrange.front", "arrange.forward", "arrange.backward", "arrange.back", "arrange.rotate"] {
         set(id, state.has_part);
     }
+    set("arrange.rotate", state.has_part && is_free);
     set("arrange.group", state.can_group);
     for id in ["arrange.align-left", "arrange.align-center-x", "arrange.align-right", "arrange.align-top", "arrange.align-center-y", "arrange.align-bottom"] {
-        set(id, state.is_on_canvas && state.can_group);
+        set(id, state.is_on_canvas && state.can_group && is_free);
     }
     for id in ["arrange.distribute-x", "arrange.distribute-y"] {
         set(id, state.is_on_canvas && state.can_distribute);
     }
-    set("view.rulers", state.is_on_canvas);
+    set("view.rulers", state.is_on_canvas && is_free);
     set("arrange.ungroup", state.can_ungroup);
     set("arrange.frame-selection", state.has_selection);
-    for id in ["view.zoom-in", "view.zoom-out", "view.zoom-100", "view.zoom-fit"] {
+    for id in ["view.zoom-in", "view.zoom-out", "view.zoom-100"] {
         set(id, state.is_on_canvas);
     }
-    set("view.zoom-selection", state.is_on_canvas && state.has_selection);
+    set("view.zoom-fit", state.is_on_canvas && is_free);
+    set("view.zoom-selection", state.is_on_canvas && state.has_selection && is_free);
+    for id in ["view.checks", "view.simulate", "help.shortcuts"] {
+        set(id, is_free);
+    }
     title("view.simulate", if state.is_simulating { "Stop Simulating".to_string() } else { "Simulate".to_string() });
     title("view.hide-panels", if state.are_panels_hidden { "Show Panels".to_string() } else { "Hide Panels".to_string() });
 }
