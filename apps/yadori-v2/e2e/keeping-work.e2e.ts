@@ -60,3 +60,59 @@ test.describe('the web view', () => {
 		expect(await isWebMenuKept('[data-testid=add-search]')).toBe(true);
 	});
 });
+
+test.describe('a copy of unsaved work', () => {
+	const openFresh = async (page: Page): Promise<void> => {
+		await page.goto('/');
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+	};
+
+	test('should be offered after the page is gone, and come back as unsaved work', async ({ context }) => {
+		const first = await context.newPage();
+		await openFresh(first);
+		await addPart(first, 'battery', [300, 300]);
+		const placed = await placedCount(first);
+		// One copy is on its way within this time
+		await first.waitForTimeout(5600);
+		await first.close();
+
+		const next = await context.newPage();
+		await openFresh(next);
+		await expect(next.getByTestId('recovery-notice')).toBeVisible();
+		expect(await placedCount(next)).toBe(0);
+		await next.getByTestId('recovery-restore').click();
+		await expect.poll(() => placedCount(next)).toBe(placed);
+		await expect(next.getByTestId('document-name')).toContainText('Edited');
+		await expect(next.getByTestId('recovery-notice')).toHaveCount(0);
+
+		// Saving is the end of it, so the next launch offers nothing
+		await next.keyboard.press('Meta+s');
+		await expect(next.getByTestId('document-name')).not.toContainText('Edited');
+		const last = await context.newPage();
+		await next.close();
+		await openFresh(last);
+		await last.waitForTimeout(300);
+		await expect(last.getByTestId('recovery-notice')).toHaveCount(0);
+	});
+
+	test('should not be offered while another window is still working on it, and go once discarded', async ({ context }) => {
+		const first = await context.newPage();
+		await openFresh(first);
+		await addPart(first, 'battery', [300, 300]);
+		await first.waitForTimeout(5600);
+
+		const second = await context.newPage();
+		await openFresh(second);
+		await second.waitForTimeout(300);
+		await expect(second.getByTestId('recovery-notice')).toHaveCount(0);
+
+		await first.close();
+		await second.reload();
+		await expect(second.getByTestId('recovery-notice')).toBeVisible();
+		await second.getByTestId('recovery-discard').click();
+		await expect(second.getByTestId('recovery-notice')).toHaveCount(0);
+		await second.reload();
+		await second.waitForTimeout(300);
+		await expect(second.getByTestId('recovery-notice')).toHaveCount(0);
+	});
+});

@@ -5,4 +5,5 @@ export * from './drawn-length';
 export * from './history';
 export * from './ProjectCx';
 export * from './ProjectProvider';
+export * from './RecoveryCx';
 export * from './test-hook';
