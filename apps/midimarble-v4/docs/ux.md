@@ -257,7 +257,7 @@ A hit sounds only when the marble strikes its piece. A first contact slower than
 
 ### Long falls
 
-A marble that free-falls more than a meter between two notes with no rail gets a tip in the checks: "Marble 1 falls 2.1 m at 0:09: a Curved Rail fills that gap". It is no problem count, since every hit still plays (prototype).
+A marble that free-falls more than 33 cm between two notes with no rail gets a tip in the checks, at the note it falls from: "Marble 1 falls 69 cm at 0:16: a Curved Rail fills that gap". 33 cm is half the default frame's height on the wall, where the film shows the marble alone on half a frame of empty wall; the reference falls 4 to 5 cm between notes and bridges its rests with a wire, and a Zigzag at Gravity 1 falls up to about 30 cm in a hop. It is no problem count, since every hit still plays. A Pattern refuses a fall of a meter or more, which leaves the frame.
 
 ## Physics and handoff
 

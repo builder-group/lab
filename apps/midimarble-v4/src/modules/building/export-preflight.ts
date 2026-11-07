@@ -3,7 +3,7 @@ import { hitReach, isUnreachable, reachStatus } from './reachability';
 import { hasSong, marbleSounds } from '@/modules/music';
 import { type TProject, type TVec2, formatTime, CAMERA_KEY, parseHitKey, toHitKey, toSongKey, tieOf } from '@/modules/project';
 import { BOWL_TYPE, bowlCatch, getPieceDefinition, soundsHit, type THitResult, type TSimulationResult } from '@/modules/simulation';
-import { extraStrikes, LONG_FALL, passThroughs, railReturns, rollingHits, touchingPairs } from './track-problems';
+import { extraStrikes, FALL_TIP, passThroughs, railReturns, rollingHits, touchingPairs } from './track-problems';
 import { problemsInTimeOrder } from './hit-status';
 import { decorOverlaps, overlapLabel, type TBlenderObject, getRenderPreset } from '@/modules/scene';
 
@@ -666,7 +666,7 @@ function fallIssues(project: TProject, result: TSimulationResult, names: TNames)
 			// A note still open has no piece yet, so the marble's fall there says nothing about the track
 			if (from?.dot == null || to?.dot == null || to.status === 'open') continue;
 			const fall = from.dot.y - to.dot.y;
-			if (fall < LONG_FALL) continue;
+			if (fall < FALL_TIP) continue;
 			const isBridged = project.track.pieces.some((piece) => tieOf(piece)?.marbleId === marble.id && tieOf(piece)?.hitId === from.hitId && !soundsHit(piece.type ?? '', tieOf(piece)));
 			if (isBridged) continue;
 			issues.push({
@@ -674,7 +674,7 @@ function fallIssues(project: TProject, result: TSimulationResult, names: TNames)
 				kind: 'fall',
 				severity: 'info',
 				marbleId: marble.id,
-				title: `${names.marble(marble.id)} falls ${fall.toFixed(1)} m at ${wholeSeconds(from.targetTime)}: a Curved Rail fills that gap`,
+				title: `${names.marble(marble.id)} falls ${fall < 1 ? `${Math.round(fall * 100)} cm` : `${fall.toFixed(1)} m`} at ${wholeSeconds(from.targetTime)}: a Curved Rail fills that gap`,
 				label: 'Long fall',
 				time: from.targetTime,
 				target: { ids: [from.pieceId ?? '', marble.id].filter(Boolean), point: from.dot, time: from.targetTime }

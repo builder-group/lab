@@ -134,6 +134,18 @@ describe('checkRun function', () => {
 		expect(problemSummary(preflight).problems.some((issue) => issue.kind === 'fall')).toBe(false);
 	});
 
+	it('should tip from half the frame’s height, as the real-hits track’s 69 cm fall', () => {
+		const project = createTwoMarbleProject();
+		const marble = project.marbles[0];
+		const result = simulator.simulate(project);
+		const falling = (drop: number) => (marble?.hits ?? []).slice(0, 2).map((hit, index) => ({ marbleId: marble?.id ?? '', hitId: hit.id, targetTime: 16 + index, pieceId: null, dot: { x: 0, y: 0.4 - index * drop }, velocity: null, actualTime: null, error: null, status: 'onTime' as const }));
+		const tip = (drop: number) => checkRun(project, { ...result, hits: falling(drop) }, []).issues.find((issue) => issue.kind === 'fall');
+		expect(tip(0.69)?.title).toBe(`${marble?.name} falls 69 cm at 0:16: a Curved Rail fills that gap`);
+		expect(tip(0.69)?.target?.point).toEqual({ x: 0, y: 0.4 });
+		// The reference's drops between notes and a dense Zigzag's stay quiet
+		expect(tip(0.3)).toBeUndefined();
+	});
+
 	it('should pass clean fixtures with every hit on time', () => {
 		const project = withSongFixture('zigzag');
 

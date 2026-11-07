@@ -122,6 +122,12 @@ export function nearestPieceGap(project: TProject, result: TSimulationResult, pi
 
 /** A marble falling this far between two notes leaves the frame on the way: about a film frame's height on the wall */
 export const LONG_FALL = 1;
+/**
+ * A fall between two notes worth a tip: half the default frame's height on the wall (0.48 m away, about 0.67 m tall),
+ * so the film shows the marble alone on half a frame of empty wall. The reference falls 4 to 5 cm between notes and
+ * bridges every rest of 0.55 s or more with a wire; a Zigzag at Gravity 1 falls up to about 30 cm in a hop
+ */
+export const FALL_TIP = 0.33;
 
 /** A platform its own marble strikes more than the once its note asks for */
 export interface TExtraStrike {
