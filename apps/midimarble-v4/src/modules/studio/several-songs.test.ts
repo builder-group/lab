@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createImportCommands, type TMidiFile } from '@/modules/music';
 import { applyProjectCommands, backingOf, createMarble, createProject, type THit, type TProject, type TSong } from '@/modules/project';
-import { previewMidiImport, type TMidiImport } from './SourcesCx';
+import { importDefaults, previewMidiImport, type TMidiImport } from './SourcesCx';
 import type { StudioCx } from './StudioCx';
 import { suggestedHitChoices, suggestedHits } from './suggested-hits';
 
@@ -73,5 +73,23 @@ describe('suggestedHits function with several recordings', () => {
 
 		expect(suggestedHitChoices(studio(several, { a: [0.5], b: [0.5, 1] }), marble).map((choice) => choice.label)).toEqual(['Add 1 Suggested Note from a.wav', 'Add 2 Suggested Notes from b.wav']);
 		expect(suggestedHitChoices(studio(one, { a: [0.5] }), marble).map((choice) => choice.label)).toEqual(['Add 1 Suggested Note']);
+	});
+});
+
+describe('importDefaults', () => {
+	it('opens with one marble for the melody, the highest melodic track, and the rest as Backing', () => {
+		const low = (time: number) => ({ ...note(time), pitch: 40, trackId: 'bass' });
+		const midi = {
+			tracks: [
+				{ id: 'bass', name: 'Bass', program: 33, isDrums: false, notes: [low(2), low(3)] },
+				{ id: 'melody', name: 'Melody', program: 9, isDrums: false, notes: [note(2), note(3)] },
+				{ id: 'drums', name: 'Drums', program: 0, isDrums: true, notes: [{ ...note(2), pitch: 90 }] }
+			]
+		} as unknown as TMidiFile;
+		const defaults = importDefaults(midi);
+		expect(defaults).toEqual({ trackIds: ['melody'], options: { strategy: 'split', maxMarbles: 1 } });
+		const preview = previewMidiImport({ file: { name: 'b.mid', path: 'b.mid' }, midi, ...defaults });
+		expect(preview.marbles).toHaveLength(1);
+		expect(preview.backing.map((item) => item.pitch)).toEqual([40, 40]);
 	});
 });

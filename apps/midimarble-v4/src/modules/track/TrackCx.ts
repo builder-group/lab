@@ -17,8 +17,11 @@ import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAV
 
 export type { TTrackTool } from './keys';
 
-/** Meters of the wall kept around a framed problem */
-const FRAME_ROOM = 0.25;
+/**
+ * The zoom a problem comes to, the same at every window size, so Go to reads alike at 1024 and 1440: close enough to see
+ * what is wrong with some of the run around it. Only a problem too big for it zooms out to fit
+ */
+const PROBLEM_SCALE = 0.24 * ZOOM_100_SCALE;
 // Pixels kept clear around the next step: the build bar's height and the notice under it
 const NEXT_STEP_INSET = 90;
 
@@ -875,7 +878,9 @@ export class TrackCx {
 		const pending = this.studio.$reveal.get();
 		if (pending == null || this.result == null || this.$viewport.get().width <= 1) return;
 		this.studio.$reveal.set(null);
-		this.reveal(pending.ids, pending.point, pending.isFramed === true, pending.isZoomKept === true, pending.also ?? []);
+		const alsoPieces = boundsOfPieces(this.result.pieces.filter((piece) => pending.alsoIds?.includes(piece.pieceId) === true));
+		const also = [...(pending.also ?? []), ...(alsoPieces != null ? [{ x: alsoPieces.minX, y: alsoPieces.minY }, { x: alsoPieces.maxX, y: alsoPieces.maxY }] : [])];
+		this.reveal(pending.ids, pending.point, pending.isFramed === true, pending.isZoomKept === true, also, pending.shape ?? []);
 	}
 
 	/**
@@ -883,7 +888,7 @@ export class TrackCx {
 	 * Hit keys reveal their dot. `also`, and a marble's start already in view, come into view with them when all of it fits
 	 * at the zoom
 	 */
-	private reveal(ids: string[], point?: TVec2, isFramed = false, isZoomKept = false, also: readonly TVec2[] = []): void {
+	private reveal(ids: string[], point?: TVec2, isFramed = false, isZoomKept = false, also: readonly TVec2[] = [], shape: TResolvedPiece[] = []): void {
 		const result = this.result;
 		if (result == null) return;
 		const points: TVec2[] = [];
@@ -896,17 +901,16 @@ export class TrackCx {
 		}
 		const margin = 0.03;
 		// What's asked about itself, then with the point, such as where the hint sends the marble next
-		const core = [boundsOfPieces(result.pieces.filter((piece) => ids.includes(piece.pieceId))), ...points.map((item) => boundsAround(item, margin))].reduce<TBounds | null>((union, item) => (item == null ? union : union == null ? item : unionBounds(union, item)), null);
+		const core = [boundsOfPieces(result.pieces.filter((piece) => ids.includes(piece.pieceId))), boundsOfPieces(shape), ...points.map((item) => boundsAround(item, margin))].reduce<TBounds | null>((union, item) => (item == null ? union : union == null ? item : unionBounds(union, item)), null);
 		const bounds = point != null ? (core != null ? unionBounds(core, boundsAround(point, margin)) : boundsAround(point, margin)) : core;
 		if (bounds == null) return;
 		const viewport = this.$viewport.get();
 		const camera = this.$camera.get();
 		if (isFramed) {
 			// A problem has to read: it comes close enough to see what is wrong, with some of the run around it
-			const around = { minX: bounds.minX - FRAME_ROOM, minY: bounds.minY - FRAME_ROOM, maxX: bounds.maxX + FRAME_ROOM, maxY: bounds.maxY + FRAME_ROOM };
-			const framed = fitBounds(around, viewport, canvasPadding);
-			if (camera.view.scale >= framed.scale && isBoundsVisible(camera.view, viewport, bounds, 40)) return;
-			this.navigateTo(framed);
+			const scale = fitsAt(bounds, PROBLEM_SCALE, viewport) ? PROBLEM_SCALE : fitBounds(bounds, viewport, canvasPadding).scale;
+			if (Math.abs(camera.view.scale - scale) < scale * 0.02 && isInFrame(camera.view, viewport, bounds)) return;
+			this.navigateTo({ scale, center: centerAt(bounds, scale) });
 			return;
 		}
 		// Where a glide under way ends is what counts, or it would carry on past this

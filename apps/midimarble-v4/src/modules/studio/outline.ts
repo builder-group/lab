@@ -1,7 +1,8 @@
 import { decorList, type TBlenderObject } from '@/modules/scene';
 import type { TDecor, TPiece, TGroup, TMarble, TLight, TProject, TShot, TSong, TTitle } from '@/modules/project';
 import { startRailOf } from '@/modules/simulation';
-import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, shownSongs, toSongKey, toDecorKey, toLightKey, toGroupKey, parseGroupKey, toMadeInBlenderKey, toShotKey, WALL_KEY, tieOf } from '@/modules/project';
+import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, shownSongs, toSongKey, toDecorKey, toLightKey, toGroupKey, parseGroupKey, toMadeInBlenderKey, toShotKey, WALL_KEY, tieOf, parseHitKey } from '@/modules/project';
+import { hitOwners } from '@/modules/building';
 import { songRowLabel } from './song-layer';
 import type { TWorkspace } from './StudioCx';
 
@@ -105,9 +106,16 @@ export function collapsedGroups(project: TProject, workspace: 'track' | 'film', 
 	return [...defaults.filter((key) => !toggled.includes(key)), ...toggled.filter((key) => !defaults.includes(key))];
 }
 
-/** The groups that hold the selected layers, which a selection made outside Layers opens */
+/** The piece that plays a selected note, so Layers shows it with its note, or null for anything else */
+export function pieceOfNoteKey(project: TProject, key: string): string | null {
+	const hit = parseHitKey(key);
+	return hit != null ? (hitOwners(project, hit.marbleId).get(hit.hitId)?.id ?? null) : null;
+}
+
+/** The groups that hold the selected layers, which a selection made outside Layers opens; a note opens its piece's */
 export function groupsOfSelection(project: TProject, selection: readonly string[]): string[] {
-	return selection.flatMap((key) => {
+	return selection.flatMap((selected) => {
+		const key = pieceOfNoteKey(project, selected) ?? selected;
 		if (key.startsWith('decor:') || key.startsWith('blender:')) return [DECOR_KEY];
 		// A Group selected whole, such as from its block in the strip, opens the marble it belongs to
 		const selectedGroupId = parseGroupKey(key);

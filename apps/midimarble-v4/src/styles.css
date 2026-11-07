@@ -1318,6 +1318,17 @@ button.mm-hit-summary:hover,
 		fill-opacity: 0.16;
 		stroke: var(--ghost-stroke);
 	}
+
+	/* A rail's hint, one dashed line, lightened the same way so it never reads as built track */
+	.mm-ghost-line {
+		stroke: color-mix(in srgb, var(--ghost-stroke) 45%, white);
+	}
+
+	/* The chosen segment, as Track and Film in the title bar, stands off the dark bar it sits on */
+	.mm-segmented button[data-active='true'] {
+		background: rgb(255 255 255 / 0.16);
+		box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1);
+	}
 }
 
 .mm-keycap {
@@ -1789,6 +1800,20 @@ button.mm-hit-summary:hover,
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
 	line-height: 1;
+}
+
+/* What the count stands for, below its tab on hover, starting at the tab's left so it stays in the window */
+.mm-tooltip-start {
+	top: calc(100% + 8px);
+	bottom: auto;
+	left: 0;
+	z-index: 50;
+	transform: none;
+}
+
+.mm-titlebar-workspace button:hover .mm-tooltip {
+	opacity: 1;
+	transition-delay: 0.45s;
 }
 
 /* Blender and Agent: one secondary style, like Figma's secondary buttons and Xcode's neutral status display. Color is left to the Blender logo and to Export Film…, the one accent button */
@@ -2850,13 +2875,17 @@ button.mm-lcd-length:hover {
 }
 
 /* Contextual build bar under the piece or dot it acts on, like Figma's selection toolbar */
-/* It hugs what it holds, like Figma's, yet holds steady: Where has a fixed width and What a stable minimum, so stepping
-   through notes never jumps between very different sizes. No animation, which is calmer than a moving edge */
+/* It hugs what it holds, like Figma's, yet holds steady: its left edge stays put, a fixed half-width left of the wall's
+   middle, so ◀ never moves between notes and only the right end follows what What says. Where has a fixed width and
+   What a stable minimum. No animation, which is calmer than a moving edge */
 .mm-bar {
+	--bar-lead: max(0px, calc(50% - 170px));
 	position: relative;
+	align-self: flex-start;
+	margin-left: var(--bar-lead);
 	pointer-events: auto;
 	width: max-content;
-	max-width: 100%;
+	max-width: calc(100% - var(--bar-lead));
 	border-radius: 10px;
 	background: var(--content-raised);
 	box-shadow:
@@ -2881,7 +2910,7 @@ button.mm-lcd-length:hover {
 	width: 24px;
 	height: 26px;
 	border-radius: 6px;
-	color: var(--text-secondary);
+	color: var(--text);
 }
 
 .mm-bar-arrow:hover:not(:disabled) {
@@ -3028,9 +3057,15 @@ button.mm-bar-mark:hover,
 	background: var(--hover);
 }
 
-/* Once, when an accept lands a new problem: the eye goes to the mark, nothing else moves */
-.mm-bar-mark[data-pulse='true'] svg {
+/* Once, when an accept lands a new problem anywhere, as the timeline's summary takes the new count: the eye goes to the
+   mark and a ring in the problem colors goes out from it; nothing else moves. The summary's dot pulses with it */
+.mm-bar-mark[data-pulse='true'] svg,
+.mm-hit-summary-dot[data-pulse='true'] {
 	animation: mm-bar-pulse 0.6s ease-out;
+}
+
+.mm-bar-mark[data-pulse='true'] {
+	animation: mm-bar-ring 0.9s ease-out;
 }
 
 @keyframes mm-bar-pulse {
@@ -3039,8 +3074,20 @@ button.mm-bar-mark:hover,
 	}
 }
 
+@keyframes mm-bar-ring {
+	from {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--bad) 55%, transparent);
+	}
+
+	to {
+		box-shadow: 0 0 0 9px color-mix(in srgb, var(--bad) 0%, transparent);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.mm-bar-mark[data-pulse='true'] svg {
+	.mm-bar-mark[data-pulse='true'],
+	.mm-bar-mark[data-pulse='true'] svg,
+	.mm-hit-summary-dot[data-pulse='true'] {
 		animation: none;
 	}
 }
@@ -3116,6 +3163,20 @@ button.mm-bar-mark:hover,
 	font-size: 12px;
 }
 
+
+/* A row it can take that lands a Problem: its reason in the status red with the bar's mark, never greyed */
+.mm-bar-row-note[data-tone='bad'] {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--bad);
+}
+
+.mm-bar-row-note[data-tone='bad'] > svg {
+	flex: none;
+	width: 12px;
+	height: 12px;
+}
 
 .mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
 	color: color-mix(in srgb, var(--on-accent) 70%, transparent);
@@ -3365,4 +3426,46 @@ button.mm-bar-mark:hover,
 
 .mm-ruler-end:hover {
 	background: var(--text);
+}
+
+/* MARK: - Yellow in dark mode */
+
+/* On dark gray yellow shouts, so in dark mode it stays only on the one primary action of a surface (the bar's accept,
+   Export Film…, a sheet's or popover's default button) and on the selection (selected rows, notes, clips and blocks, the
+   focus ring, an armed tile's ring). What is merely on, chosen or highlighted reads in a neutral fill, like Blender's and
+   Logic's dark themes: the active tool, Snap, Follow and the view, a menu's highlighted row, Solo, checkboxes, a
+   slider's fill, the snap chip, the Repeat range and a hint's dot (design-language.md, Visual style) */
+@media (prefers-color-scheme: dark) {
+	.mm-tool-button[data-active='true'],
+	.mm-track-toggle[data-on='true'][data-tone='solo'],
+	.mm-snap-chip[data-snapped='true'] {
+		background: rgb(255 255 255 / 0.17);
+		color: var(--text);
+	}
+
+	.mm-menu-item[data-highlighted='true'] {
+		background: rgb(255 255 255 / 0.13);
+		color: var(--text);
+	}
+
+	.mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
+		color: var(--text-secondary);
+	}
+
+	.mm-checkbox:checked,
+	.mm-ifield > input.mm-checkbox:checked {
+		background: #d8d8da;
+	}
+
+	.mm-slider {
+		background: linear-gradient(to right, #d8d8da var(--fill, 50%), var(--pressed) var(--fill, 50%));
+	}
+
+	.mm-repeat-range {
+		background: rgb(255 255 255 / 0.45);
+	}
+
+	.mm-first-hint-dot {
+		background: var(--text-secondary);
+	}
 }

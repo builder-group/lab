@@ -46,14 +46,12 @@ export class SourcesCx {
 			this.studio.notify(midiErr.message, 'error');
 			return;
 		}
-		const melodic = midi.tracks.filter((track) => !track.isDrums);
 		this.$midiImport.set({
 			file,
 			midi,
 			start: replaces == null ? this.nextStart() : IMPORT_START,
 			...(replaces != null ? { replaces } : {}),
-			trackIds: (melodic.length ? melodic : midi.tracks).map((track) => track.id),
-			options: { strategy: 'split', maxMarbles: 4 }
+			...importDefaults(midi)
 		});
 	}
 
@@ -297,6 +295,17 @@ function carriedOver(replaced: readonly TSong[]): Pick<TSong, 'backing' | 'backi
 	const backingSound = replaced.find((song) => song.backingSound != null)?.backingSound;
 	const tempo = replaced.find((song) => song.tempo != null)?.tempo;
 	return { backing: replaced.flatMap((song) => song.backing), ...(backingSound != null ? { backingSound } : {}), ...(tempo != null ? { tempo } : {}) };
+}
+
+/**
+ * What the import sheet opens with, and what an agent's `add_song` takes: one marble for the melody, the melodic track
+ * whose notes sit highest, and every other note as Backing. Checking another instrument gives it a marble of its own
+ */
+export function importDefaults(midi: TMidiFile): Pick<TMidiImport, 'trackIds' | 'options'> {
+	const melodic = midi.tracks.filter((track) => !track.isDrums && track.notes.length > 0);
+	const pitch = (track: TMidiFile['tracks'][number]): number => track.notes.reduce((sum, note) => sum + note.pitch, 0) / track.notes.length;
+	const melody = melodic.reduce<TMidiFile['tracks'][number] | null>((best, track) => (best == null || pitch(track) > pitch(best) ? track : best), null) ?? midi.tracks[0];
+	return { trackIds: melody != null ? [melody.id] : [], options: { strategy: 'split', maxMarbles: 1 } };
 }
 
 /**

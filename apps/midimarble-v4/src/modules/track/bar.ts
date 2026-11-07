@@ -209,6 +209,23 @@ export function targetHitKeys(target: TBarTarget): string[] {
 	return target.kind === 'note' ? [toHitKey(target.marbleId, target.hitId)] : target.hitIds.map((hitId) => toHitKey(target.marbleId, hitId));
 }
 
+/**
+ * What a target is about on the wall, to keep whole above the bar: its notes' dots, a rest's notes, and the pieces on
+ * them, a selected Pattern's all. The Pattern a single note belongs to comes along when it fits (`targetPatternIds`)
+ */
+export function targetRevealIds(target: TBarTarget): string[] {
+	// A rest's next note only once something fills it: before that its dot is the marble's free fall, far down the wall
+	const dots = target.kind === 'rest' ? [target.gap.fromHitId, ...(target.stage === 'built' ? [target.gap.toHitId] : [])].map((hitId) => toHitKey(target.marbleId, hitId)) : targetHitKeys(target);
+	const pieces = target.kind === 'notes' ? target.pieces.map((piece) => piece.id) : target.piece != null ? [target.piece.id] : [];
+	const pattern = target.kind === 'notes' ? (target.group?.pieceIds ?? []) : [];
+	return [...new Set([...dots, ...pieces, ...pattern])];
+}
+
+/** The rest of the Pattern a single note belongs to, which comes into view with it when both fit at the zoom */
+export function targetPatternIds(target: TBarTarget): string[] {
+	return target.kind === 'note' ? (target.group?.pieceIds ?? []) : [];
+}
+
 /** What identifies a target across runs of the same track */
 export function targetKey(target: TBarTarget): string {
 	return target.kind === 'rest' ? `rest:${target.marbleId}:${target.gap.toHitId}` : target.kind === 'note' ? `note:${target.marbleId}:${target.hitId}` : `notes:${target.marbleId}:${target.hitIds.join(',')}`;
@@ -273,7 +290,7 @@ export function passedWords(passed: readonly { kind: TBarChoice; proposal: TProp
 	if (!passed.length) return null;
 	const reasons = passed.map(({ kind, proposal }) => {
 		const name = KIND_NAMES[kind] ?? kind;
-		const words = proposal?.words?.replace(/ Nothing changed\.$/, '') ?? '';
+		const words = proposal != null ? withNoteNames(proposal, proposal.words?.replace(/ Nothing changed\.$/, '') ?? '') : '';
 		return words.includes("doesn't fit") ? words : `${name} doesn't fit.${words !== '' ? ` ${words}` : ''}`;
 	});
 	return `${reasons.join(' ')} ${KIND_NAMES[shown] ?? shown} instead.`;
@@ -381,11 +398,11 @@ export function acceptWords(project: TProject, target: TBarTarget, choice: TBarC
 /** One line on what a proposal does to the notes, in the bar's words; null when there's nothing to say */
 export function effectWords(target: TBarTarget, proposal: TProposal): string | null {
 	// A hint changed nothing, so it needn't say so
-	if (proposal.status === 'refused' || proposal.status === 'buildUpTo') return proposal.words?.replace(/ Nothing changed\.$/, '') ?? null;
+	if (proposal.status === 'refused' || proposal.status === 'buildUpTo') return proposal.words != null ? withNoteNames(proposal, proposal.words.replace(/ Nothing changed\.$/, '')) : null;
 	const asked = new Set(proposal.notes.map((note) => note.number));
 	const lost = (proposal.facts?.lostNumbers ?? []).filter((number) => !asked.has(number));
 	if (lost.length > 0) return `${lostNotes(lost)} ${lost.length === 1 ? 'stops' : 'stop'} playing.${lost.length > 1 ? ' Their pieces stay.' : ''}`;
-	if (proposal.status === 'problems') return proposal.words;
+	if (proposal.status === 'problems') return proposal.words != null ? withNoteNames(proposal, proposal.words) : null;
 	return proposal.ask.kind === 'remove' || proposal.ask.kind === 'flip' ? null : laterWords(proposal, isOverBuilt(target));
 }
 
@@ -416,9 +433,26 @@ function laterWords(proposal: TProposal, isOverBuiltNotes: boolean): string | nu
 
 /** A row's short answer, at its end */
 export function rowWords(target: TBarTarget, proposal: TProposal): string {
-	const words = effectWords(target, proposal) ?? (proposal.status === 'fits' ? '' : (proposal.words ?? ''));
+	const words = effectWords(target, proposal) ?? (proposal.status === 'fits' ? '' : withNoteNames(proposal, proposal.words ?? ''));
 	// The row already names it, so it says why
 	return oneLine(proposal.status === 'refused' ? words.replace(/^[^.]* doesn't fit [^.]*\. /, '') : words);
+}
+
+/**
+ * A reason names its note the way the bar and the timeline do, "Note 12", where the builder gave its time in whole
+ * seconds ("the note at 0:09"): the asked note at that time first, else the marble's first note there
+ */
+export function withNoteNames(proposal: Partial<Pick<TProposal, 'base' | 'ask'>>, words: string): string {
+	const { base, ask } = proposal;
+	const marble = base?.marbles.find((item) => item.id === ask?.marbleId);
+	if (marble == null || ask == null) return words;
+	return words.replace(/the note at (\d+):(\d{2})\b/g, (match, minutes: string, seconds: string) => {
+		const at = Number(minutes) * 60 + Number(seconds);
+		const isThere = (index: number): boolean => Math.max(0, Math.round(marble.hits[index]?.time ?? -1)) === at;
+		const asked = ask.hitIds.map((id) => marble.hits.findIndex((hit) => hit.id === id)).find((index) => index >= 0 && isThere(index));
+		const index = asked ?? marble.hits.findIndex((_, item) => isThere(item));
+		return index >= 0 ? `Note ${index + 1}` : match;
+	});
 }
 
 /** A reason shown as one line, at a row's end or in the bar's place, ends without a period, as `words.md` has labels and hints */

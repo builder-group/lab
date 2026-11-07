@@ -5,7 +5,7 @@ import { MenuButton, RenameField, WindowControlsInset, type TMenuEntry } from '@
 import { host } from '@/environment';
 import { openExternalUrl } from '@/lib';
 import { blenderState, type TBlenderState, exportStatusLabel } from '@/modules/film';
-import { workspaceProblems } from '@/modules/building';
+import { problemSummary, workspaceProblems } from '@/modules/building';
 import { useRunPreflight } from '@/modules/canvas';
 import { agentStatusLine, connectedAgents } from '@/modules/mcp/agent-presence';
 import { commandItem } from './commands';
@@ -61,16 +61,20 @@ const workspaces: { id: TWorkspace; label: string; purpose: string; shortcut: st
 ];
 
 function problemsLabel(workspace: TWorkspace, count: number): string {
-	if (workspace === 'track') return count === 1 ? '1 note needs attention' : `${count} notes need attention`;
-	return count === 1 ? '1 problem needs attention' : `${count} problems need attention`;
+	const where = workspace === 'track' ? 'Track' : 'Film';
+	return count === 1 ? `1 problem in ${where}` : `${count} problems in ${where}`;
 }
 
-/** Track and Film, the window's two workspaces; an amber count, like Xcode's and Mail's badges, says how many problems the other one has */
+/**
+ * Track and Film, the window's two workspaces; an amber count, like Xcode's and Mail's badges, says how many problems the
+ * other one has, as the timeline's summary counts only this one's. Hovering the tab says which, in a Figma-style tooltip
+ */
 const WorkspaceSwitch: React.FC<{ cx: StudioCx }> = (props) => {
 	const { cx } = props;
 	const workspace = useFeatureState(cx.$workspace);
 	const preflight = useRunPreflight(cx);
 	const problems = React.useMemo(() => (preflight != null ? workspaceProblems(preflight) : null), [preflight]);
+	const firstOther = React.useMemo(() => (preflight != null ? (problemSummary(preflight, workspace === 'track' ? 'film' : 'track').problems[0]?.title ?? null) : null), [preflight, workspace]);
 	return (
 		<div className="mm-segmented mm-titlebar-workspace" role="tablist" aria-label="Workspace" data-quick-help="workspace">
 			{workspaces.map((item) => {
@@ -85,14 +89,22 @@ const WorkspaceSwitch: React.FC<{ cx: StudioCx }> = (props) => {
 						role="tab"
 						aria-selected={workspace === item.id}
 						data-hint-anchor={item.id === 'film' ? 'film' : undefined}
-						title={`${attention != null ? `${attention} · ` : ''}${item.purpose} (${item.shortcut})`}
+						// With a count, the tooltip below says what it counts instead of the native one
+						title={attention != null ? undefined : `${item.purpose} (${item.shortcut})`}
 						type="button"
 					>
 						{item.label}
 						{attention != null ? (
-							<span className="mm-titlebar-workspace-count" role="img" aria-label={attention}>
-								{count}
-							</span>
+							<>
+								<span className="mm-titlebar-workspace-count" role="img" aria-label={attention}>
+									{count}
+								</span>
+								<span className="mm-tooltip mm-tooltip-start" role="tooltip">
+									<span className="font-medium">{attention}</span>
+									{firstOther != null ? <span className="text-[rgb(255_255_255/0.6)]">{count > 1 ? `${firstOther} and ${count - 1} more` : firstOther}</span> : null}
+									<kbd>{item.shortcut}</kbd>
+								</span>
+							</>
 						) : null}
 					</button>
 				);

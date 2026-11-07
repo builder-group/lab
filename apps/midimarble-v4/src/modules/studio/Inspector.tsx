@@ -8,7 +8,7 @@ import { canMakeBacking, hitReach, isUnreachable, pieceProblems, releaseFixFor, 
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, WallTextInspector, MarbleSkin, ThemeRow, DecorInspector, MadeInBlenderInspector, ScatterPanel, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR } from '@/modules/music';
-import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, parseTime, backingSong, backingOf, marbleSong, shownSongs, tiedToSong, tieLabel, tieOf } from '@/modules/project';
+import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, marbleSong, shownSongs, tiedToSong, tieLabel, tieOf } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import { inspectorTarget, type TInspectorTarget } from './inspector-target';
 import { moveMarbleStart, withMarbleStart } from './marble-start';
@@ -52,7 +52,7 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 		case 'group':
 			return <GroupInspector cx={cx} project={project} groupId={target.id} />;
 		case 'patternRange':
-			return <PatternRangeInspector project={project} target={target} />;
+			return <PatternRangeInspector cx={cx} project={project} target={target} />;
 		case 'title': {
 			const title = project.film.titles.find((item) => item.id === target.id);
 			return title == null ? null : <WallTextInspector cx={cx} project={project} piece={title} />;
@@ -314,13 +314,39 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 	);
 
 	if (single == null) {
+		// Each note with what stands on it and how it plays, the worst status in the header, as the bar's mark says it
+		const rows = hits.map(({ marble, hit }) => {
+			const number = marble.hits.indexOf(hit) + 1;
+			const piece = project.track.pieces.find((item) => tieOf(item)?.marbleId === marble.id && tieOf(item)?.hitId === hit.id);
+			const found = result?.hits.find((item) => item.marbleId === marble.id && item.hitId === hit.id);
+			const status = piece != null ? timingStatus(undefined, found) : null;
+			return { key: `${marble.id}:${hit.id}`, marble, hit, number, piece, status };
+		});
+		const worst = rows.find((row) => row.status?.tone === 'bad') ?? rows.find((row) => row.status?.tone === 'warn');
+		const isAllOnTime = rows.every((row) => row.status?.tone === 'good');
+		const pill = worst?.status ?? (isAllOnTime ? { tone: 'good' as const, label: 'On Time', detail: `${rows.length} notes on time` } : null);
+		const numbers = rows.map((row) => row.number);
+		const isOneRun = ownerIds.size === 1 && Math.max(...numbers) - Math.min(...numbers) + 1 === rows.length;
+		const subtitle = isOneRun ? `${hits[0]?.marble.name ?? ''} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : [...ownerIds].map((id) => owners.find((owner) => owner.id === id)?.name).join(', ');
 		return (
 			<>
-				<InspectorHeader
-					icon={<HitGlyph />}
-					title={`${hits.length} notes`}
-					subtitle={[...ownerIds].map((id) => owners.find((owner) => owner.id === id)?.name).join(', ')}
-				/>
+				<InspectorHeader icon={<HitGlyph />} title={`${hits.length} notes`} subtitle={subtitle} status={pill != null ? <StatusPill tone={pill.tone} label={pill.label} detail={pill.detail} /> : null} />
+				<Panel id="hit.notes" title="Notes">
+					{rows.map((row) => (
+						<LinkRow key={row.key} title={`Select Note ${row.number}`} onOpen={() => cx.$selection.set([toHitKey(row.marble.id, row.hit.id)])}>
+							<span className="inline-flex min-w-0 items-center gap-2">
+								<span className="mm-dot shrink-0" data-tone={row.status == null || row.status.tone === 'neutral' ? undefined : row.status.tone} />
+								<span className="truncate">
+									Note {row.number}
+									<span className="mm-insp-secondary">
+										{row.hit.pitch != null ? ` · ${noteName(row.hit.pitch)}` : ''} · {row.piece != null ? (row.piece.name ?? getPieceDefinition(row.piece.type)?.label ?? 'Piece') : 'Open'}
+										{row.status != null && row.status.tone !== 'good' ? ` · ${row.status.label}` : ''}
+									</span>
+								</span>
+							</span>
+						</LinkRow>
+					))}
+				</Panel>
 				<Panel id="hit.playedBy" title="Played By">
 					{playedBy}
 					<HitSongField cx={cx} project={project} hits={hits} />

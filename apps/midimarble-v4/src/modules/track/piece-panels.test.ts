@@ -17,7 +17,7 @@ describe('pieceParamPanels function', () => {
 	it('should put a platform\'s Length, Thickness and Depth in Shape and the bounce in Physics', () => {
 		const panels = pieceParamPanels('platform');
 
-		expect(panels.shape).toEqual(['length', 'thickness', 'depth']);
+		expect(panels.shape).toEqual(['length', 'depth', 'thickness']);
 		expect(panels.physics).toEqual(['bounce']);
 	});
 

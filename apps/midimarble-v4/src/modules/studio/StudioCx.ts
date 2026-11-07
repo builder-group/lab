@@ -16,6 +16,7 @@ import { tapTime } from './tap';
 import { $rollHasFocus } from './timeline/timeline-state';
 import type { THitFlash } from '@/modules/canvas';
 import { SimulationCx } from './SimulationCx';
+import type { TResolvedPiece } from '@/modules/simulation';
 import { SourcesCx } from './SourcesCx';
 import type { TrackCx } from '@/modules/track';
 import { AssistCx, BarCx, PatternsCx, withWholePatterns } from '@/modules/track';
@@ -1262,6 +1263,10 @@ export interface TReveal {
 	isZoomKept?: boolean;
 	/** Points that come into view with the rest only when all of it fits at the zoom, such as where a note past what's built would be */
 	also?: TVec2[];
+	/** Pieces that come into view with the rest only when all of it fits at the zoom, such as the Pattern of a note */
+	alsoIds?: string[];
+	/** Pieces not on the wall yet, such as the bar's hint, that come into view with the rest */
+	shape?: TResolvedPiece[];
 }
 
 export interface TNotice extends TNoticeOptions {

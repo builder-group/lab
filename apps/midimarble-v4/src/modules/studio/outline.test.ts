@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TPiece, TProject, TTitle } from '@/modules/project';
 import { startRailId } from '@/modules/simulation';
-import { buildOutline, DECOR_KEY, FREE_PIECES_KEY, isFilmRow, LIGHTS_KEY, TITLES_KEY } from './outline';
-import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, toSongKey, toLightKey, toShotKey, WALL_KEY } from '@/modules/project';
+import { buildOutline, DECOR_KEY, FREE_PIECES_KEY, groupsOfSelection, isFilmRow, LIGHTS_KEY, pieceOfNoteKey, TITLES_KEY } from './outline';
+import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, toHitKey, toSongKey, toLightKey, toShotKey, WALL_KEY } from '@/modules/project';
 
 function piece(id: string, tie?: { marbleId: string; hitId: string }): TPiece {
 	return { id, type: 'platform', params: {}, angle: 0, place: tie != null ? { kind: 'plays', ...tie, contactAt: 0.5 } : { kind: 'free', position: { x: 0, y: 0 } } };
@@ -20,6 +20,17 @@ function project(options: { hasSong?: boolean; pieces?: TPiece[]; titles?: TTitl
 		film: { theme: { base: 'pegboard' }, wall: {}, lights: { added: [] }, decor: [], madeInBlender: [], titles, camera: { shots } }
 	} as unknown as TProject;
 }
+
+describe('groupsOfSelection function', () => {
+	it('should open the marble and the Pattern of a selected note\'s piece', () => {
+		const base = project({ pieces: [piece('p-a', { marbleId: 'marble-1', hitId: 'a' }), piece('p-b', { marbleId: 'marble-1', hitId: 'b' })] });
+		const withPattern = { ...base, track: { ...base.track, groups: [{ id: 'zig', name: 'Zigzag', marbleId: 'marble-1', pieceIds: ['p-a', 'p-b'] }] } } as unknown as TProject;
+
+		expect(pieceOfNoteKey(withPattern, toHitKey('marble-1', 'b'))).toBe('p-b');
+		expect(groupsOfSelection(withPattern, [toHitKey('marble-1', 'b')])).toEqual(['marble-1', 'zig']);
+		expect(groupsOfSelection(withPattern, [toHitKey('marble-2', 'none')])).toEqual([]);
+	});
+});
 
 describe('buildOutline function', () => {
 	it('should list a marble\'s start rail first under it, not under Track Pieces', () => {

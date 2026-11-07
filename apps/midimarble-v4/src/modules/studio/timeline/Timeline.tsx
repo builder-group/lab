@@ -17,7 +17,7 @@ import { MarbleTrack, type TDrag, type TDragStart } from './MarbleTrack';
 import { noteDragCommands, pitchDeltaFor, rowCount, songRollRange, type TPitchRange } from './piano-roll';
 import { PlayheadLine, Ruler, TimeGutter } from './Ruler';
 import { SongTrack, type TSongMove } from './SongTrack';
-import { CAMERA_ROW_HEIGHT, clampZoom, fittedHeight, HEADER_WIDTH, playheadScroll, TIME_DEAD_ZONE, TIME_ORIGIN, TRANSPORT_HEIGHT, MIN_HEIGHT, NOTE_ROW_HEIGHT, ROW_HEIGHT, RULER_HEIGHT, SONG_ROLL_MAX_HEIGHT, SONG_ROW_HEIGHT, songTint } from './timeline-layout';
+import { CAMERA_ROW_HEIGHT, clampZoom, fittedHeight, HEADER_WIDTH, playheadScroll, TIME_DEAD_ZONE, TIME_ORIGIN, TRANSPORT_HEIGHT, MIN_HEIGHT, NOTE_ROW_HEIGHT, ROW_HEIGHT, RULER_HEIGHT, selectionSpan, SONG_ROLL_MAX_HEIGHT, SONG_ROW_HEIGHT, songTint, spanScroll } from './timeline-layout';
 import { $expandedSongs } from './timeline-state';
 import { TitlesRow } from './TitlesRow';
 import { TrackHeader } from './TrackHeader';
@@ -136,6 +136,19 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 		if (rect.top < view.top + RULER_HEIGHT || rect.height > view.height - RULER_HEIGHT - SCROLLBAR_ROOM) element.scrollTop -= view.top + RULER_HEIGHT - rect.top;
 		else if (rect.bottom > view.bottom - SCROLLBAR_ROOM) element.scrollTop += rect.bottom - view.bottom + SCROLLBAR_ROOM;
 	}, [cx, first]);
+
+	// A selection made anywhere shows whole along the rows, with the playhead when both fit: a Pattern's block, a range of
+	// notes or a rest, never a sliver at the edge
+	const selectionKey = selection.join(' ');
+	React.useEffect(() => {
+		const element = scrollRef.current;
+		const current = cx.project;
+		if (element == null || current == null) return;
+		const span = selectionSpan(current, cx.$selection.get());
+		if (span == null) return;
+		const next = spanScroll(span, cx.$playhead.get(), zoom, element.scrollLeft, element.clientWidth);
+		if (next != null) element.scrollLeft = next;
+	}, [cx, selectionKey]); // eslint-disable-line react-hooks/exhaustive-deps -- only a new selection scrolls, not a zoom
 
 	// MARK: - Actions
 
