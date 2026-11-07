@@ -143,16 +143,19 @@ describe('propose', () => {
 });
 
 describe('propose across a rest', () => {
-	async function rest(): Promise<TProject> {
+	/** A note, then `seconds` of silence before the next */
+	async function rest(seconds = 2.5): Promise<TProject> {
 		const project = fourNotes();
 		const marble = project.marbles[0];
 		if (marble == null) throw new Error('No marble');
-		const gapped: TProject = { ...project, length: 6, marbles: [{ ...marble, hits: [{ id: 'hit-0', time: 0.5 }, { id: 'hit-1', time: 3 }] }] };
+		const gapped: TProject = { ...project, length: 3.5 + seconds, marbles: [{ ...marble, hits: [{ id: 'hit-0', time: 0.5 }, { id: 'hit-1', time: 0.5 + seconds }] }] };
 		return landed(gapped, await asked(gapped, 'hit-0'));
 	}
 
 	it('proposes a Switchback as a Pattern, so it stands as one in the strip and Layers as a Curved Rail does', async () => {
-		const project = await rest();
+		// The Switchback search simulates every candidate, about 370, up to the next note, so its time grows with the rest:
+		// 3.3 s for 2.5 s of silence, which passed 5 s under the full suite's load. 1.1 s still takes a Switchback, in under 1 s
+		const project = await rest(1.1);
 		const proposal = await asked(project, 'hit-1', 'switchback');
 		expect(['fits', 'problems']).toContain(proposal.status);
 		expect(proposal.pieces[0]?.layout).toBe('switchback');
