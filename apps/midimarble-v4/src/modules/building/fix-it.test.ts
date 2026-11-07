@@ -4,7 +4,7 @@ import { applyProjectCommands, BACKING_ID, createProject, type TProject, tieOf }
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createLinkedPiece, createSimulator, type THitResult, type TSimulationResult, type TSimulator } from '@/modules/simulation';
 import { extraStrikes, passThroughs, rollingHits, touchingPairs } from './track-problems';
-import { answerSettle, editCommands } from './edit-rule';
+import { answerEdit, editCommands } from './edit-rule';
 import { autoPlace } from './assists';
 import { createRailForGap, createSwitchbackForGap, createTunnelForGap } from './gap-pieces';
 import { createBareRunProject, evenTimes } from '@/modules/simulation/fixture-projects';
@@ -410,7 +410,7 @@ describe('Fix on a small project', () => {
 		gapPiece: async () => {
 			throw new Error('No gaps here');
 		},
-		settle: async (before, after) => editCommands(answerSettle(simulator, { before, after }, null).answer),
+		settle: async (before, after) => editCommands(answerEdit(simulator, { before, after })),
 		commit: (project, commands) => {
 			const [isOk, error, next] = applyProjectCommands(project, commands);
 			if (!isOk) throw error;

@@ -512,11 +512,6 @@ export function editCommands(answer: Pick<TEditAnswer, 'pieces' | 'marbles'>): T
 	];
 }
 
-/** `answerEdit` for what plans its edits in a run of its own, such as a Pattern's check */
-export function answerSettle(simulator: TSimulator, request: TEditRequest, _known: null): { answer: TEditAnswer } {
-	return { answer: answerEdit(simulator, request) };
-}
-
 /** Marbles that wait go back on their stored run, when something now lets them. Null when one still can't */
 export function reconnect(simulator: TSimulator, project: TProject): Pick<TEditAnswer, 'pieces' | 'marbles'> | null {
 	if (!project.marbles.some((marble) => marble.waitsFrom != null)) return null;

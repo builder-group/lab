@@ -1,7 +1,7 @@
 import { checkRun, NO_BLENDER_OBJECTS, problemSummary, type TProblemSummary } from '../export-preflight';
 import { type TMarble, type TProject, type TProjectCommand, type TVec2, parseHitKey, tieOf } from '@/modules/project';
 import { soundsHit, stageBand, type TSimulator, type TSimulationResult } from '@/modules/simulation';
-import { answerSettle, changedPieces, editCommands, withEditAnswer } from '../edit-rule';
+import { answerEdit, changedPieces, editCommands, withEditAnswer } from '../edit-rule';
 import { playingNotes } from '../verdict';
 import type { THitVerdict, TPatternCourse, TPatternLeaving } from './contract';
 import { BAR_LENGTH, COLUMN_PROBLEM, sampleAt } from './fit-bars';
@@ -322,7 +322,7 @@ export function checkGroupChange(before: TProject, outcome: TGroupRunOutcome, ma
 	const was = known ?? standing(before, sim.simulate(before));
 	const after = outcome.project;
 	// The next platforms take up the change, as a local edit does; the track after them stays where it was
-	const { answer } = answerSettle(sim, { before, after }, null);
+	const answer = answerEdit(sim, { before, after });
 	const settled = withEditAnswer(after, answer);
 	const settledResult = sim.simulate(settled);
 	const settledRun = standing(settled, settledResult);
