@@ -660,7 +660,7 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 			for (const option of optionsFor(part, text)) {
 				const spot = nameSpot(home.place, option, box, room);
 				// Only where it had no better choice does it lie on a line. At another zoom that's a reason to fade.
-				if (isFree(spot, part) && lines.through(padded(spot, LINE_PAD)) <= (home.zoom === zoom ? home.through : 0)) {
+				if (isFree(spot, part) && lines.through(padded(spot, LINE_PAD)) <= (Math.abs(home.zoom / zoom - 1) < 0.02 ? home.through : 0)) {
 					seat(item, box, spot, home.place, option, text);
 					break;
 				}
