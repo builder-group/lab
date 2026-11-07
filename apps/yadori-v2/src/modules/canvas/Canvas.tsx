@@ -251,8 +251,10 @@ const Hint: React.FC = () => {
 	const cx = useCanvasCx();
 	const hint = useFeatureState(cx.$hint);
 	const connect = useFeatureState(cx.$connect);
+	const notice = useFeatureState(cx.$notice);
 	const ref = useClearOfPointer();
-	if (hint == null || connect != null) {
+	// One thing at a time at the foot of the canvas, and a notice is the one that just happened
+	if (hint == null || connect != null || notice != null) {
 		return null;
 	}
 
