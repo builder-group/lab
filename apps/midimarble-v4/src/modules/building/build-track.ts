@@ -20,10 +20,11 @@ import { hitReach, openHits } from './reachability';
 // the next dot stays on its column, Auto place (which launches into a coming gap and ranks its angles by how regular the
 // track looks), a wider Auto place. When none does,
 // it does what a person tries next: turn the marble's previous platform, turn the other marble's platform in the way,
-// lean this platform by hand, then back up a few hits, turn the platform there and build forward again. A song that
-// still gets stuck, or whose finished run leaves the pace or the camera's frame, is started again with the releases a
-// few millimeters over, as a person would: what a stuck hit tries costs more than a song's first hits, so a release
-// ends at the first hit nothing solves. That goes on until `SEARCHES_PER_HIT` searches per hit are spent; the attempt that got
+// lean this platform by hand, then back up a few hits, turn the platform there and build forward again. A hit still
+// stuck backs the attempt up half a second or more and turns the marble's platform there, with searches from the whole
+// build's budget, since stuck hits come near the end, where starting over costs the most. A song that still gets stuck,
+// or whose finished run leaves the pace or the camera's frame, is started again with the releases a few millimeters
+// over, as a person would. That goes on until `SEARCHES_PER_HIT` searches per hit are spent; the attempt that got
 // furthest then finishes past the hits nothing solves and names them, for Fix. The limit counts searches, not seconds,
 // so every choice follows from the project and the same project always gets the same track.
 
@@ -53,6 +54,8 @@ const CAMERA_SETTLE = 1.5;
 const FRAME_CHECK_EVERY = 1;
 /** How many times one attempt backs up before it counts as stuck */
 const MAX_BACK_UPS = 16;
+/** What one back-up from a stuck hit may search on top of its attempt's share, from the whole build's: about the hits it builds again */
+const BACK_UP_SEARCHES = 24;
 /** How many hits before the stuck one the build backs up to, and the turns it tries for the platform there */
 const REWIND_DEPTHS = [2, 3];
 const REWIND_TURNS = [3, -3, 6, -6, 9, -9];
@@ -976,6 +979,8 @@ interface TBuildRun {
 	firstTime: number;
 	lastTime: number;
 	searches: TSearchBudget;
+	/** Searches the whole build may make, over every attempt */
+	budget: number;
 	counts: TBuildCounts;
 	attempts: number;
 	restarts: number;
@@ -1008,6 +1013,7 @@ function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDep
 		isRebuild: from != null,
 		firstTurn: 0,
 		searches: { used: 0, limit: SEARCHES_PER_HIT * rest },
+		budget: SEARCHES_PER_HIT * rest,
 		counts: emptyCounts(),
 		attempts: 0,
 		restarts: 0,
@@ -1211,8 +1217,13 @@ async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProjec
 		if (isCanceled(state)) return stopped();
 		if (next == null && !canForce) {
 			deps.onLog?.(`  ${target.hitId}: nothing solves it at ${target.targetTime.toFixed(2)} s (${state.reasons.join('; ') || 'no assist found a piece'})`);
-			// With another release to try, that comes cheaper than backing up: a song's first hits take few searches, a stuck hit dozens
-			if (build.bareMarbles.size === 0 && !build.isRebuild && (await wentBack({ marbleId: target.marbleId, from: target.targetTime - progress.backUps * STUCK_REACH }))) continue;
+			// Backing up a few hits costs less than starting the song over with the releases moved, since stuck hits come near
+			// the end: the stuck hit has spent the attempt's share, so the back-up draws on what the whole build has left
+			if (!build.isRebuild) {
+				const { searches } = build;
+				searches.limit = Math.min(build.budget, Math.max(searches.limit, searches.used + BACK_UP_SEARCHES));
+				if (await wentBack({ marbleId: target.marbleId, from: target.targetTime - progress.backUps * STUCK_REACH })) continue;
+			}
 			return { project: current, reached: target.targetTime };
 		}
 		const played = next != null && build.firstTurn !== 0 && !turnedMarbles.has(target.marbleId) ? await turned(state, next, target, build.firstTurn) : next;
