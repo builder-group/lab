@@ -323,7 +323,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 						))}
 					</section>
 				) : null}
-				{isRestOpen && filter == null ? <StatedByAgent items={analysis?.statedByAgent ?? []} /> : null}
+				{filter == null ? <StatedByAgent items={analysis?.statedByAgent ?? []} /> : null}
 			</div>
 
 			{isRestOpen && !asksConditions ? (
