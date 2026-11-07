@@ -202,12 +202,10 @@ describe('step loop', () => {
 		expect(findStepTarget(project, later, [`hit:${marble.id}:h3`])?.hitId).toBe('h1');
 	});
 
-	it('repeats and mirrors the previous piece angle', () => {
+	it('leans a new piece by the default tilt', () => {
 		const next = result.hits.find((item) => item.hitId === 'h2');
 		if (next == null) throw new Error('missing hit');
-		expect(stepAngle(project, next, 'repeat')).toBeCloseTo(0.3);
-		expect(stepAngle(project, next, 'mirror')).toBeCloseTo(-0.3);
-		expect(Math.abs(stepAngle(project, next, 'default'))).toBeCloseTo(toRadians(15));
+		expect(Math.abs(stepAngle(project, next))).toBeCloseTo(toRadians(15));
 	});
 });
 

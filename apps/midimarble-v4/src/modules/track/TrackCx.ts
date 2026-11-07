@@ -12,7 +12,7 @@ import { groupSelection, withWholeGroups } from './PatternsCx';
 import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
-import { asMarbleBowl, commitAtHit, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles, type TStepMode } from './step-loop';
+import { asMarbleBowl, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
 import { boundsAround, buildingView, canvasPadding, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
 
@@ -336,7 +336,7 @@ export class TrackCx {
 	placePlatform(hit: THitResult): void {
 		const project = this.project;
 		if (project != null && hit.dot != null) {
-			const guess = pieceForHit(project, hit, 'platform', 'default', 'placing');
+			const guess = pieceForHit(project, hit, 'platform', 'placing');
 			const angle = guess.angle ?? 0;
 			this.$placing.set(displayPiece(guess, { pose: { position: hit.dot, angle }, dot: hit.dot, velocity: hit.velocity }, this.marbleRadius(hit.marbleId)));
 		}
@@ -2146,20 +2146,6 @@ export class TrackCx {
 
 	// MARK: - Step loop
 
-	/** Repeat and Mirror place the next dot with the previous piece's angle, as is or mirrored */
-	step(mode: TStepMode): void {
-		const project = this.project;
-		const result = this.result;
-		if (project == null || result == null) return;
-		const target = findStepTarget(project, result, this.studio.$selection.get());
-		if (target == null) {
-			this.studio.notify('Every note already has a platform');
-			return;
-		}
-		commitAtHit(this.studio, target, pieceForHit(project, target, this.placementType(), mode));
-		this.revealPoint(target.dot);
-	}
-
 	/** Rotates the selected pieces by `degrees`, as one edit */
 	nudge(degrees: number): boolean {
 		const project = this.project;
@@ -2295,7 +2281,6 @@ export class TrackCx {
 			hasPieces: project != null && (selectedPieceIds(project, selection).length > 0 || project.marbles.some((marble) => selection.includes(marble.id))),
 			// A selected Song or Camera track is no Next target, so Return keeps its timeline meaning there
 			hasSelection: selection.some((key) => parseSongKey(key) == null && key !== CAMERA_KEY),
-			hasGhosts: this.studio.assist.hasGhosts,
 			hasBar: this.studio.bar.isShown,
 			canTilt: project != null && this.tiltTargets(project).length > 0,
 			isDrawing: this.$pen.get() != null,
@@ -2342,8 +2327,6 @@ export class TrackCx {
 			case 'barMenu':
 				this.studio.bar.toggleMenu();
 				return true;
-			case 'acceptGhosts':
-				return this.studio.assist.acceptGhosts();
 			case 'escape':
 				this.escape();
 				return true;
@@ -2353,10 +2336,7 @@ export class TrackCx {
 				return this.deleteSelection();
 			case 'nudge':
 				return this.nudge(action.degrees);
-			case 'repeat':
-				this.step('repeat');
-				return true;
-			case 'mirror':
+			case 'flip':
 				return this.studio.bar.flip();
 			case 'fix':
 				// On what the bar stands on, Fix is its hint first
@@ -2371,16 +2351,9 @@ export class TrackCx {
 		}
 	}
 
-	/** Return and N: the bar's accept for a person, Next for an agent, which places as it always has */
+	/** Return and N: the bar's accept, which lands what it shows and moves on */
 	next(): void {
-		if (!this.studio.isInAgentStep) {
-			this.studio.bar.enter();
-			return;
-		}
-		const before = this.studio.$selection.get();
-		this.studio.assist.next(this.placementType());
-		const after = this.studio.$selection.get();
-		if (after !== before) this.revealSelection();
+		this.studio.bar.enter();
 	}
 
 	/** Play a Note…: the next click on a note's dot links this platform to that note */
@@ -2404,13 +2377,11 @@ export class TrackCx {
 		else this.studio.execute(value.commands);
 	}
 
-	/** Escape cancels a drag or a rail in progress, then dismisses ghosts, then leaves a tool, then clears the selection */
+	/** Escape cancels a drag or a rail in progress, then leaves a tool, then clears the selection */
 	escape(): void {
 		if (this.studio.bar.escape()) return;
 		if (this.$playNoteFor.get() != null) {
 			this.$playNoteFor.set(null);
-		} else if (this.studio.assist.$queuedNext.get() > 0) {
-			this.studio.assist.clearQueuedNext();
 		} else if (this.insertDrag != null) {
 			this.endInsertDrag(false);
 		} else if (this.$libraryOpen.get()) {
@@ -2423,20 +2394,11 @@ export class TrackCx {
 			this.syncMarbles();
 		} else if (this.$pen.get() != null) {
 			this.cancelPen();
-		} else if (this.studio.assist.dismiss()) {
-			return;
 		} else if (this.$tool.get() !== 'select') {
 			this.$tool.set('select');
 		} else {
 			this.studio.$selection.set([]);
 		}
-	}
-
-	private revealSelection(): void {
-		const result = this.result;
-		const id = this.studio.$selection.get()[0];
-		const piece = result?.pieces.find((item) => item.pieceId === id);
-		if (piece?.contactPoint != null) this.revealPoint(piece.contactPoint);
 	}
 
 	private onKeyUp(event: KeyboardEvent): void {

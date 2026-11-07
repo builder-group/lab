@@ -6,19 +6,20 @@ Use these with the person. One word per thing.
 | --- | --- | --- |
 | Project | session, file | The document |
 | Scene | World, Settings | The whole film, selectable: the first row of Layers |
-| Song | source, audio, music | The MIDI file or recording; a film has one |
-| Note | MIDI event | One musical event, by name: C4 |
+| Song | source, audio, music | A MIDI file or recording; a project has any number |
+| Note | hit (as a noun), MIDI event, contact | One of a marble's notes: "Note 12 of 51", or by pitch, C4. Your keys say `hit` (`hitId`, `hitList`); the person reads Note |
 | Beat | onset, transient | An event found in a recording |
 | Marble | ball, lane | The ball |
-| Hit | contact, collision | The moment a marble strikes its note |
-| Dot | ghost, marker | Where a marble is at a hit's time |
+| Rest | gap, silence | A long pause on a marble's row, "Rest · 2.0 s"; a Curved Rail or a Switchback fills it |
+| Dot | ghost, marker | Where a marble is at a note's time |
+| Hint | preview, suggestion | What the bar would place, dashed on the wall until it's accepted |
 | Sound | instrument, voice, Part | The General MIDI program a marble's notes play with: `marble.sound`, and `song.backingSound` for Backing |
 | Level | Volume, Gain | How loud a marble or Backing plays, in dB: `marble.level`, `song.backingLevel`. Absent is automatic: the marble whose notes sit highest as it is, the rest 10 dB under it with nothing under 150 Hz |
 | Backing | dropped, unassigned | Notes no marble plays; heard in the film |
 | Track Piece | object, prop, asset | One of any kind of thing the marbles run on, when the kind doesn't matter; after the first mention, piece |
 | Platform | bar, pad, peg | The piece that plays a note |
 | Rail, Tunnel, Windmill, Bowl | scenery | The other pieces. A Rail's Layout is Drawn, Curve, C, Chain or Switchback |
-| On Time, Early, Late, Missed, Stopped, Blocked, Open | | A hit's status |
+| On Time, 12 ms Early, 12 ms Late, Missed, Stopped, Blocked, Waiting, Open, Too Soon, Out of Reach | | A note's status. Early and Late carry the milliseconds |
 | Track, Film | Compose, Design | The two workspaces |
 | Theme | style, preset | Dresses the whole film; one per project |
 | Gravity | Marble Speed | How fast all marbles fall; the command stays `marble.speed` |
@@ -32,4 +33,4 @@ Use these with the person. One word per thing.
 | Sway | wobble, drift | How much the camera turns and rolls on its own |
 | References | moodboard | Images and words for the look |
 
-Write plainly: say what happened and what to do next. Name things in Title Case as the app shows them.
+Write plainly: say what happened and what to do next. Name things in Title Case as the app shows them. Say Note and Rest to the person, as the app does, even where your keys say `hit` and the replies say gap.

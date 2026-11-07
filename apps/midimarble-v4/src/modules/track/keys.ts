@@ -2,7 +2,7 @@ import { isPathPieceType, PIECE_TYPES, pieceDefinitions, type TPathPieceType, ty
 
 // Track keyboard map. Tools use single letters like Figma and Paper (V, H, O, P, B, W), U draws a tunnel with
 // the path tool, ⇧I opens the Insert library like Figma's assets, the build assists
-// keep theirs (N, ⇧N, R, M, A, Tab), ⇧1 to ⇧3 frame like Figma, F turns Follow on and off like Logic's Catch Playhead, D is 2D or 3D and
+// keep theirs (N, ⇧N, M, A, Tab), ⇧1 to ⇧3 frame like Figma, F turns Follow on and off like Logic's Catch Playhead, D is 2D or 3D and
 // T stays free for tapping hits.
 
 export interface TKeyInput {
@@ -19,8 +19,6 @@ export interface TKeyContext {
 	hasPieces: boolean;
 	/** The selection holds anything */
 	hasSelection: boolean;
-	/** Ghost pieces are on the canvas */
-	hasGhosts: boolean;
 	/** The floating bar shows, whose dropdown Tab opens */
 	hasBar?: boolean;
 	/** A rail is being drawn with the path tool */
@@ -46,12 +44,10 @@ export type TTrackKeyAction =
 	| { type: 'next' }
 	| { type: 'buildTrack' }
 	| { type: 'barMenu' }
-	| { type: 'acceptGhosts' }
 	| { type: 'escape' }
 	| { type: 'delete' }
 	| { type: 'nudge'; degrees: number }
-	| { type: 'repeat' }
-	| { type: 'mirror' }
+	| { type: 'flip' }
 	| { type: 'fix' }
 	| { type: 'finishPath' }
 	| { type: 'undoPathPoint' }
@@ -109,12 +105,11 @@ export function trackKeyAction(input: TKeyInput, context: TKeyContext): TTrackKe
 
 	switch (input.key) {
 		case 'Enter':
-			// With nothing selected and nothing offered, Return keeps its timeline meaning: back to the start
-			return context.hasSelection || context.hasGhosts || context.hasBar === true ? { type: 'next' } : null;
+			// With nothing selected and no bar, Return keeps its timeline meaning: back to the start
+			return context.hasSelection || context.hasBar === true ? { type: 'next' } : null;
 		case 'Tab':
 			if (input.shiftKey) return { type: 'snap' };
-			if (context.hasBar === true) return { type: 'barMenu' };
-			return context.hasGhosts ? { type: 'acceptGhosts' } : null;
+			return context.hasBar === true ? { type: 'barMenu' } : null;
 		case 'Escape':
 			return { type: 'escape' };
 		case 'Backspace':
@@ -141,10 +136,8 @@ export function trackKeyAction(input: TKeyInput, context: TKeyContext): TTrackKe
 	switch (key) {
 		case 'n':
 			return { type: 'next' };
-		case 'r':
-			return { type: 'repeat' };
 		case 'm':
-			return { type: 'mirror' };
+			return { type: 'flip' };
 		case 'a':
 			return { type: 'fix' };
 		// Blender's Delete, an alias

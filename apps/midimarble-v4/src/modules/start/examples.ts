@@ -25,8 +25,8 @@ export const exampleGroups: TExampleGroup[] = [
 		hasSong: false,
 		examples: [
 			{ id: 'staircase', title: 'Staircase', detail: 'One marble, eight even notes' },
-			{ id: 'zigzag', title: 'Zigzag', detail: 'Mirror Last Platform, Continue Pattern' },
-			{ id: 'long-gap', title: 'Long Gap', detail: 'A rail and a tunnel fill a long pause' },
+			{ id: 'zigzag', title: 'Zigzag', detail: 'Platforms tilted each way in turn' },
+			{ id: 'long-gap', title: 'Rest', detail: 'A Rail and a Tunnel carry the marble through a rest' },
 			{ id: 'windmill', title: 'Windmill', detail: 'A spinning piece' },
 			{ id: 'two-marbles', title: 'Two Marbles', detail: 'Two marbles, one song' },
 			{ id: 'reference-20', title: 'Brass Sections', detail: 'Skins and titles per section' }

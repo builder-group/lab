@@ -133,7 +133,7 @@ function clearSimulate(cx: StudioCx): ((trial: TProject) => Promise<TSimulationR
 
 /** The text that says a copy would break the run, so nothing changed */
 function refusedWords(what: string, breaks: number): string {
-	return `Every spot for a copy of ${what} would break ${breaks === 1 ? 'a note' : `${breaks} hits`}, so nothing changed`;
+	return `Every spot for a copy of ${what} would break ${breaks === 1 ? 'a note' : `${breaks} notes`}, so nothing changed`;
 }
 
 /**
@@ -556,7 +556,6 @@ export const commands: readonly TCommand[] = [
 		}
 	},
 	{ id: 'build.stop', title: 'Stop Building Track', section: 'Track', keywords: 'cancel build track', isEnabled: (cx) => cx.assist.isBuilding, run: (cx) => cx.assist.stopBuild() },
-	{ id: 'build.repeat', title: 'Repeat Last Platform', section: 'Track', shortcut: 'R', keywords: 'copy same tilt assist', isEnabled: (cx) => trackCx(cx) != null, run: (cx) => trackCx(cx)?.step('repeat') },
 	{
 		id: 'build.fix',
 		title: 'Fix',
@@ -593,7 +592,6 @@ export const commands: readonly TCommand[] = [
 	},
 	{ id: 'piece.follow', title: 'Follow a Marble…', section: 'Track', keywords: 'anchor attach tie follows nearest marble', isEnabled: (cx) => hasPieces(cx) && canFollow(cx), run: (cx) => openFollowMenu(cx) },
 	{ id: 'piece.detach', title: 'Detach', section: 'Track', keywords: 'unlink unanchor untie free none', isEnabled: (cx) => hasPieces(cx) && hasTiedSelection(cx), run: (cx) => detachSelection(cx) },
-	{ id: 'build.dismiss', title: 'Dismiss Suggestions', section: 'Track', shortcut: '⎋', keywords: 'ghosts escape', isEnabled: (cx) => trackCx(cx) != null && cx.assist.hasGhosts, run: (cx) => cx.assist.dismiss() },
 
 	// MARK: - Film
 	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene', isEnabled: canRunBlender, run: (cx) => void cx.film.openInBlender() },
@@ -852,8 +850,6 @@ export type TCommandId =
 	| 'build.track'
 	| 'build.rebuildFrom'
 	| 'build.stop'
-	| 'build.repeat'
-	| 'build.dismiss'
 	| 'build.fix'
 	| 'piece.playNote'
 	| 'piece.follow'

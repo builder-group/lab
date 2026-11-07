@@ -80,5 +80,5 @@ describe('a Pattern asked for while an edit settles', () => {
 		expect(fitted).toHaveLength(1);
 		expect(fitted[0]?.revision).toBeGreaterThan(unsettled.revision);
 		unmount();
-	}, 30000);
+	});
 });

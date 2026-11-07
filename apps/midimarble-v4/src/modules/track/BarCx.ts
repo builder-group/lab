@@ -673,7 +673,7 @@ function shapeNow(project: TProject, result: TSimulationResult, target: TBarTarg
 	if (kind !== 'platform' || target.kind !== 'note') return [];
 	const hit: THitResult | undefined = result.hits.find((item) => item.marbleId === target.marbleId && item.hitId === target.hitId);
 	if (hit?.dot == null) return [];
-	const guess = pieceForHit(project, hit, kind, 'default', 'bar-shape');
+	const guess = pieceForHit(project, hit, kind, 'bar-shape');
 	const radius = project.marbles.find((marble) => marble.id === target.marbleId)?.radius;
 	return [displayPiece(guess, { pose: { position: hit.dot, angle: guess.angle }, dot: hit.dot, velocity: hit.velocity }, radius)];
 }

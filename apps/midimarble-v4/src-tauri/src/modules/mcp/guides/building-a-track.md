@@ -1,6 +1,6 @@
 # Building a track
 
-Each marble falls and bounces. A **hit** is a moment in the song a marble must strike a note. A **platform** tied to a hit plays that note. Units are meters and seconds; y points up.
+Each marble falls and bounces. A **note** is a moment in the song a marble must strike; your calls name it a hit (`hitId`, `hitList`), and the person reads Note. A **platform** tied to a note plays it. A long pause between two notes is a **rest**. Units are meters and seconds; y points up.
 
 ## Fastest way
 
@@ -25,7 +25,7 @@ Each marble's band of the wall runs straight down from where it starts. To send 
 
 ## How a track should look
 
-Build Entire Track, `build.next` and `build.fix` share these rules. A hit's timing comes first; a person's hand edit is never undone to meet them.
+Build Entire Track, `build.propose` and `build.fix` share these rules. A hit's timing comes first; a person's hand edit is never undone to meet them.
 
 - **Track pieces don't touch.** Two pieces stand at least 1.2 cm apart on the wall, skins included. A pair that comes closer is the problem "Platform 12 touches Platform 13".
 - **A marble strikes a platform once.** "Melody strikes Platform 12 twice" is a problem to fix, not a quiet note. Rests and rolls after a marble's last note and rides on a rail or in a Bowl don't count. Neither does a rail once the marble has left it: "Melody bounces back onto Rail 4" means the next note's platform sends it back, and that platform is what to change. Build Entire Track doesn't avoid it yet.
@@ -40,9 +40,9 @@ To fix a touching pair or a second strike, try these in order of how little they
 
 ## One step at a time
 
-1. `build.next` takes the next step: a platform at the next open hit, or a rail when a long gap comes first, and its reply's `placed` says what it placed, with its `angle` and how the marble takes it, ready for one `updatePiece` before the next call. It adds one piece and changes nothing already there. Where no rail fits a gap it takes the step Build Entire Track would without touching what's there, or says what to do; a second press then tries a platform at the note after the gap. Where no tilt plays a note it places nothing and its notice says why. A reply with `changed: false` placed nothing, and it made no Undo step.
-2. `build.fix` with a platform selected through `args.select` solves that platform's tilt and bounce so it lands on time. To place one at an open hit, select the hit through `args.select` and run `build.next`.
-3. `build.repeat` copies the last platform's tilt; a Pattern through `build.propose` makes a stretch of them.
+1. `build.propose` with `kind: 'platform'` for the next open hit (`get_state.marbles[].nextOpen`), then `build.accept` with its `proposalId`. This is what the person's bar places when they press Return, so you and the person get the same piece. After a rest the reply is `refused` with `instead`, in the bar's order: the Curved Rail (`longRail`), the Switchback layout (`switchback`) and, when neither fits, the plain platform with its reason. Accept the first that isn't `refused`, as the bar does; one with `problems` lands with them. The accept reply's `selection` is what landed, ready for one `updatePiece` before the next call.
+2. `build.fix` with a platform selected through `args.select` solves that platform's tilt and bounce so it lands on time.
+3. A Pattern through `build.propose` makes a stretch of platforms: `staircase` keeps one tilt, `zigzag` alternates.
 4. `build.fix` with nothing selected fixes the whole run. `edit.firstProblem` jumps to the first problem for the person.
 5. `build.addBowl` ends a marble's run in a catch once all its hits are on time.
 
@@ -50,19 +50,19 @@ Build marbles together in time order, since they can collide with each other's p
 
 ## Ask before placing
 
-`run_command('build.propose', { marbleId, hitIds: [hitId], kind })` says what would be placed and changes nothing, so you can ask as often as you like and compare. `kind` is `platform`, `rail` or `chain` for the rest before the note, `flip` for a note's platform, `remove` for its piece, `fix` for what Fix would change on the first of their pieces with a Problem, or a Pattern: `zigzag` or `staircase` over the notes in `hitIds` (with `width`, `bounce`, `maxTilt` if wanted) and `longRail` or `switchback` for the rest before its note, or `movePattern` with `groupId` to move a live Pattern whole: `dot` puts its first note's dot there (the piece before sends the marble to it), `shift` moves it that many notes along the row, and the notes it leaves keep their pieces. Nothing chooses a shape for you.
+`run_command('build.propose', { marbleId, hitIds: [hitId], kind })` says what would be placed and changes nothing, so you can ask as often as you like and compare. `kind` is a piece type for the note itself (`platform`, or `windmill`), `rail`, `chain` or `tunnel` for a plain gap piece across the rest before the note, `flip` for a note's platform, `remove` for its piece, `fix` for what Fix would change on the first of their pieces with a Problem, or a Pattern: `zigzag` or `staircase` over the notes in `hitIds` (with `width`, `bounce`, `maxTilt` if wanted) and `longRail` or `switchback` for the rest before its note, or `movePattern` with `groupId` to move a live Pattern whole: `dot` puts its first note's dot there (the piece before sends the marble to it), `shift` moves it that many notes along the row, and the notes it leaves keep their pieces. Nothing chooses a shape for you.
 
 The reply has `status`: `fits`, every fact holds; `problems`, it would land with the `reasons` listed, and accepting it is your call; `refused`, with nothing to place and `words` saying why; or `buildUpTo`, the note lies past notes with no piece, and `words` names the first. `notes` has one `{ hitId, number, time, state, words }` per note: `onTime`, `reached` (a piece can still play it) or `off`. `changes` lists the pieces it would change, remove or move, before or after those notes. `facts` has `onTime`, `total`, `lost`, `strikes`, `rolls`, `passThroughs`, `touching`, `crossings`, `isNearPace` and `hasRoomAtNext`, each counting only what the track didn't already have. A `platform` for a note after a rest answers with `instead`: a proposal for `longRail` and for `switchback`, and the plain platform with its reason when neither fits. A Pattern's proposal also has `measures`, from the run it would make: `columnSpacing` (bar centers apart across the columns), `dropPerHit` and `largestDrop` in meters, `medianTilt` and `steepestTilt` in degrees, `columnStraightness`, and its `onTime`, `extraStrikes`, `rolls` and `touching`. The reference short's columns are 9 to 11 cm apart, fall 3.6 to 5.4 cm per note, with bars at about 10°: compare there instead of asking `dryRun` twice.
 
-`run_command('build.accept', { proposalId })` lands exactly that proposal as one Undo step. It refuses one made before the track last changed: propose again. `build.next` answers with `status` and, when the piece it placed has a fault, `words`.
+`run_command('build.accept', { proposalId })` lands exactly that proposal as one Undo step. It refuses one made before the track last changed: propose again.
 
 ## Reading hits
 
-`get_state.marbles[].hitList` lists every hit as `hitColumns` says: id, time, note, status, its dot, where the marble is at that time, and the song it is tied to. A hit's time is the MIDI note's time plus the Song's `start` (`get_state.song.songs`), one second for an import. `nextOpen` gives the next open hits; `hasDot` means a platform can go there now. Each piece in `layers.pieces` has its `angle` in radians (positive tilts to the left) and `params`, such as a platform's `length` and `bounce`. Statuses in `problems`: **Early/Late** by some ms (tilt or move the platform), **Missed** (the marble passes it), **Stopped** (it rests on it: tilt it), **Blocked** (a piece is in the way before this note), **Too Soon** and **Out of Reach** (no platform can play this hit from where the marble is: change the earlier ones, or make the note Backing with `edit.makeBacking`).
+`get_state.marbles[].hitList` lists every hit as `hitColumns` says: id, time, note, status, its dot, where the marble is at that time, and the song it is tied to. A hit's time is the MIDI note's time plus the Song's `start` (`get_state.song.songs`): 0.5 s for the first song imported, the playhead for a song added beside others. `nextOpen` gives the next open hits; `hasDot` means a platform can go there now. Each piece in `layers.pieces` has its `angle` in radians (positive tilts to the left) and `params`, such as a platform's `length` and `bounce`. Statuses in `problems`: **Early/Late** by some ms (tilt or move the platform), **Missed** (the marble passes it), **Stopped** (it rests on it: tilt it), **Blocked** (a piece is in the way before this note), **Too Soon** and **Out of Reach** (no platform can play this hit from where the marble is: change the earlier ones, or make the note Backing with `edit.makeBacking`).
 
-## Long gaps
+## Rests
 
-Two notes further apart than about 0.7 s are a long gap: a marble in free fall drops about 5 m in a 2 s gap at the default speed and leaves the track. Build Entire Track first tries a single Curved Rail that holds the marble through the silence; it and `build.next` bridge them with a rail where one reads well, or a Rail with the Switchback layout, which holds the marble while it descends, where nothing else does. A rail or tunnel never plays a note.
+Two notes further apart than about 0.7 s are a rest, which the calls name a long gap (`gapPiece`): a marble in free fall drops about 5 m in a 2 s gap at the default speed and leaves the track. Build Entire Track first tries a single Curved Rail that holds the marble through the silence, then a straight rail where one reads well, then a Rail with the Switchback layout, which holds the marble while it descends, where nothing else does. `build.propose` offers the Curved Rail and the Switchback in that order. A rail or tunnel never plays a note.
 
 To choose the piece yourself, place it on the hit before the gap with `project.execute`: `{ type: 'placePiece', pieceType: 'rail', hit: { marbleId, hitId }, params: { entryDelay: 0.3 } }`, where `entryDelay` is how many seconds after that hit the marble meets it, and `path` sets its shape, or `layout: 'switchback'`, `'chain'`, `'c'` or `'curve'` with `params` such as `turns`, `width` and `drop` generates its paths. A `rail` or `tunnel` counts as bridging the gap, and Build Entire Track then keeps it and builds around it.
 

@@ -48,7 +48,7 @@ describe('firstHitsView', () => {
 
 describe('Zoom to 100%', () => {
 	it('should be ⌘0', () => {
-		const action = trackKeyAction({ key: '0', code: 'Digit0', shiftKey: false, metaKey: true, ctrlKey: false, altKey: false }, { hasPieces: false, hasSelection: false, hasGhosts: false });
+		const action = trackKeyAction({ key: '0', code: 'Digit0', shiftKey: false, metaKey: true, ctrlKey: false, altKey: false }, { hasPieces: false, hasSelection: false });
 		expect(action).toEqual({ type: 'zoom100' });
 	});
 });
@@ -109,7 +109,7 @@ describe('hit dots', () => {
 
 describe('arrows in Track', () => {
 	const key = (code: string, shiftKey = false) => ({ key: code, code, shiftKey, metaKey: false, ctrlKey: false, altKey: false });
-	const context = { hasPieces: true, hasSelection: true, hasGhosts: false, canTilt: true };
+	const context = { hasPieces: true, hasSelection: true, canTilt: true };
 
 	it('should leave ← → to Previous and Next Hit whatever is selected, and tilt with ↑ ↓', () => {
 		expect(trackKeyAction(key('ArrowRight'), context)).toBeNull();

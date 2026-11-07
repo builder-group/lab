@@ -51,8 +51,16 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'decor.add': "project.execute with { type: 'placeDecor', source, at }, or the person, whose panel this opens"
 };
 
-/** Rows for the person: they change or copy how agents reach the app, and an agent could cut itself off with one */
-const PERSON_COMMANDS = new Set<TCommandId>(['help.connectClaude', 'help.connectCodex', 'help.copyMcpCommand']);
+/**
+ * Rows for the person, with why: the Agent menu's change or copy how agents reach the app, and an agent could cut itself
+ * off with one. Next is the bar's accept; an agent asks `build.propose` for the same answer and lands it with `build.accept`
+ */
+const PERSON_COMMANDS: Partial<Record<TCommandId, string>> = {
+	'help.connectClaude': 'is for the person, in the Agent menu.',
+	'help.connectCodex': 'is for the person, in the Agent menu.',
+	'help.copyMcpCommand': 'is for the person, in the Agent menu.',
+	'build.next': "is the person's bar. Use build.propose for what the bar would place, then build.accept."
+};
 
 /** Commands an agent can start while nothing else may run */
 const WHILE_BUSY = new Set<string>(['build.stop']);
@@ -98,7 +106,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		const { filter } = z.object({ filter: z.string().optional() }).parse(args);
 		const words = (filter ?? '').toLowerCase().split(/\s+/).filter(Boolean);
 		const listed = cx.commands.all
-			.filter((command) => !PERSON_COMMANDS.has(command.id))
+			.filter((command) => PERSON_COMMANDS[command.id] == null)
 			.filter((command) => words.every((word) => `${command.id} ${command.title} ${command.keywords ?? ''}`.toLowerCase().includes(word)))
 			.map((command) => ({
 				id: command.id,
@@ -143,7 +151,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (id === REMOVE_PACK) return removePack(cx, commandArgs);
 		const command = cx.commands.all.find((item) => item.id === id);
 		if (command == null) return fail(cx, `There is no command called ${id}. Use list_commands to find one.`);
-		if (PERSON_COMMANDS.has(command.id)) return fail(cx, `${command.title} is for the person, in the Agent menu.`);
+		const forPerson = PERSON_COMMANDS[command.id];
+		if (forPerson != null) return fail(cx, `${command.title} ${forPerson}`);
 		const special = ARGUMENT_COMMANDS[command.id];
 		if (special == null && PANEL_COMMANDS[command.id] != null) return fail(cx, `${command.title} asks a person through a panel. Use ${PANEL_COMMANDS[command.id] ?? ''}.`);
 		// Build Track with wait: false answers at once; get_state shows how far it is
@@ -175,7 +184,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				return invoke(cx, command);
 			},
 			undoName != null ? (canStep ? { [command.id === 'edit.undo' ? 'undid' : 'redid']: undoName } : { notices: [`Nothing to ${command.id === 'edit.undo' ? 'undo' : 'redo'}.`] }) : {},
-			command.id === 'file.save' || command.id === 'file.saveAs' ? () => ({ saved: cx.$path.get(), title: cx.project?.title ?? null }) : command.id === 'build.next' ? () => placedReply(cx) : undefined
+			command.id === 'file.save' || command.id === 'file.saveAs' ? () => ({ saved: cx.$path.get(), title: cx.project?.title ?? null }) : undefined
 		);
 	},
 
@@ -278,13 +287,6 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		return text(cx, { id: item.id, how: role === 'skin' ? `project.execute with { type: 'applySkin', assetId: '${item.id}', pieceType: '${pieceType ?? ''}' }` : `project.execute with { type: 'placeDecor', source: 'assets/${item.id}/asset.blend', at: { x, y } } or scatterDecor` });
 	}
 };
-
-/** What Next placed and how the marble takes it, so a tilt can follow in the next call without reading the whole state */
-function placedReply(cx: StudioCx): Record<string, unknown> {
-	const project = cx.project;
-	const fault = cx.assist.lastPlacedWords;
-	return project != null ? { placed: resolveSelection(project, cx.simulation.$result.get(), cx.$selection.get())[0] ?? null, status: fault != null ? 'problems' : 'fits', ...(fault != null ? { words: fault } : {}) } : {};
-}
 
 /** A command's own reading of its arguments, whose failure names what the command needs rather than the parser's report */
 async function runWithArgs(command: { id: TCommandId; title: string }, special: NonNullable<(typeof ARGUMENT_COMMANDS)[TCommandId]>, cx: StudioCx, args: Record<string, unknown>): Promise<void> {

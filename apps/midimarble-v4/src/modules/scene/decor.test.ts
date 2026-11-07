@@ -55,7 +55,7 @@ describe('Decor', () => {
 		const camera = filmCamera(project, result).track;
 		if (camera == null) throw new Error('The fixture has no film camera');
 		track = camera;
-	}, 120_000);
+	});
 
 	afterAll(() => {
 		simulator.dispose();
@@ -225,7 +225,7 @@ describe('Decor', () => {
 				expect(clearanceToRuns(result, box)).toBeGreaterThanOrEqual(SCATTER_MARGIN);
 			}
 			expect(decorOverlaps(apply(project, scatterDecorCommands(project, result, track, options).commands), result, [])).toEqual([]);
-		}, 60_000);
+		});
 
 		it('should keep the middle of the frame clear as the run passes', () => {
 			const field = buildObstacleField(result);
@@ -237,7 +237,7 @@ describe('Decor', () => {
 				const [u] = projectToFrame(track, frame, position.x, position.y, 0);
 				expect(u <= 0.3 || u >= 0.7).toBe(true);
 			}
-		}, 60_000);
+		});
 
 		it('should keep every item clear of the pieces', () => {
 			const field = buildObstacleField(result);
@@ -249,7 +249,7 @@ describe('Decor', () => {
 					for (const corner of pieceOutline(piece)) expect(distanceToBox(box, corner.x, corner.y)).toBeGreaterThanOrEqual(SCATTER_MARGIN);
 				}
 			}
-		}, 60_000);
+		});
 
 		it('should stay inside what the film camera shows and beside the run', () => {
 			for (const placement of scatterPlacements(project, result, track, options)) {
@@ -260,7 +260,7 @@ describe('Decor', () => {
 				expect(isShown).toBe(true);
 				expect(clearanceToRuns(result, { x: placement.position.x, y: placement.position.y, halfX: 0, halfY: 0, angle: 0 })).toBeLessThan(0.22);
 			}
-		}, 60_000);
+		});
 
 		it('should place more with more density, mix the set evenly, and leave out text items by default', () => {
 			const sparse = scatterPlacements(project, result, track, { ...options, density: 0 });
@@ -271,7 +271,7 @@ describe('Decor', () => {
 			expect(counts.size).toBe(items.length);
 			expect(Math.max(...counts.values()) - Math.min(...counts.values())).toBeLessThanOrEqual(1);
 			expect(DECOR_ITEMS.filter((item) => !item.scatter).map((item) => item.label)).toEqual(['Particles']);
-		}, 60_000);
+		});
 
 		it('should replace only what it placed, in one edit, and keep clear of the user\'s decor', () => {
 			const { commands: mine, decorId } = addDecorCommands(project, builtInSource('decor:star'), { x: 0.5, y: -3 });
@@ -283,7 +283,7 @@ describe('Decor', () => {
 			expect(once.film.decor.filter((item) => item.scattered === true).length).toBe(first.count);
 			expect(twice.film.decor.some((item) => item.id === decorId)).toBe(true);
 			expect(twice.film.decor.filter((item) => item.scattered !== true)).toHaveLength(1);
-		}, 60_000);
+		});
 	});
 
 	describe('agent', () => {
@@ -293,7 +293,7 @@ describe('Decor', () => {
 			const { commands, count } = scatterDecorCommands(project, result, track, { items: [source], density: 0.5, seed: 1 });
 			expect(count).toBeGreaterThan(0);
 			expect(new Set(apply(project, commands).film.decor.map((item) => item.source))).toEqual(new Set(['assets/holly/asset.blend']));
-		}, 60_000);
+		});
 	});
 
 	describe('Particles', () => {

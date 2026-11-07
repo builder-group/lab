@@ -1,7 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { openContextMenu } from '@/components';
-import { unreachableStatus, hitTiming, type THitTiming } from '@/modules/building';
+import { unreachableStatus } from '@/modules/building';
+import { timingState, timingStatus, type TTimingStatus } from '@/modules/track';
 import { findMarbleConflicts, isHitAudible, MIN_HIT_GAP, type TMix } from '@/modules/music';
 import { playsOnlySong, type THit, type TMarble, toSongKey } from '@/modules/project';
 import type { THitResult } from '@/modules/simulation';
@@ -9,7 +10,6 @@ import { formatTime, noteName, toHitKey } from '@/modules/project';
 import { hitMenu, marbleMenu } from '../menus';
 import type { StudioCx } from '../StudioCx';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from '../suggested-hits';
-import { offsetLabel } from '@/modules/canvas';
 import { PatternStrip } from './PatternStrip';
 import type { TPitchRange } from './piano-roll';
 import type { TSongMove } from './SongTrack';
@@ -154,7 +154,8 @@ const HitButton: React.FC<THitButtonProps> = (props) => {
 	const piece = pieceRecord?.name;
 	const project = cx.project;
 	const unreachable = status?.status === 'open' && project != null ? unreachableStatus(project, cx.simulation.$result.get(), status) : null;
-	const timing = hitTiming(status, { marble: marble.name, pitch: hit.pitch, piece }, unreachable);
+	const timing = timingStatus(undefined, status, { marble: marble.name, ...(hit.pitch != null ? { note: noteName(hit.pitch) } : {}), ...(piece != null ? { piece } : {}) }, unreachable);
+	const state = timingState(status, unreachable);
 	return (
 		<button
 			aria-label={`Note ${index + 1}${hit.pitch == null ? '' : ` ${noteName(hit.pitch)}`} at ${formatTime(hit.time)}`}
@@ -162,11 +163,11 @@ const HitButton: React.FC<THitButtonProps> = (props) => {
 			className="mm-hit"
 			data-hit-key={key}
 			data-selected={isSelected}
-			data-state={timing.state}
+			data-state={state}
 			data-conflict={isConflict}
 			data-linked={isLinked}
 			style={{ ...style, ['--row-color' as string]: marble.labelColor }}
-			title={hitTitle(index, hit, timing, isConflict, status?.error ?? null, cx.project?.songs.find((song) => song.id === hit.songId)?.name)}
+			title={hitTitle(index, hit, timing, isConflict, cx.project?.songs.find((song) => song.id === hit.songId)?.name)}
 			onPointerDown={(event) => {
 				if (event.button !== 0) return;
 				event.stopPropagation();
@@ -253,11 +254,9 @@ interface TMarquee {
 	isMarbleSelected: boolean;
 }
 
-function hitTitle(index: number, hit: THit, timing: THitTiming, isConflict: boolean, error: number | null, songName: string | undefined): string {
+function hitTitle(index: number, hit: THit, timing: TTimingStatus, isConflict: boolean, songName: string | undefined): string {
 	const note = hit.pitch == null ? '' : ` · ${noteName(hit.pitch)}`;
 	const warning = isConflict ? ` · closer than ${MIN_HIT_GAP * 1000} ms to the next note` : '';
-	// A landed hit names its offset from the note; "12 ms Late" already does
-	const offset = error != null && timing.state === 'onTime' ? ` (${offsetLabel(error)})` : '';
 	const tied = songName == null || songName === '' ? '' : ` · moves with ${songName}`;
-	return `Note ${index + 1}${note} · ${formatTime(hit.time)}${tied} · ${timing.label}${offset}: ${timing.tooltip}${warning}`;
+	return `Note ${index + 1}${note} · ${formatTime(hit.time)}${tied} · ${timing.label}${timing.detail != null ? `: ${timing.detail}` : ''}${warning}`;
 }

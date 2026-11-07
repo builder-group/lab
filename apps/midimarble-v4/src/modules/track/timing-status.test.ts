@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { THitResult } from '@/modules/simulation';
-import { timingStatus } from './timing-status';
+import { timingState, timingStatus } from './timing-status';
 
 function hitResult(patch: Partial<THitResult>): THitResult {
 	return {
@@ -50,5 +50,18 @@ describe('timingStatus function', () => {
 
 	it('should stay neutral while the run is simulating', () => {
 		expect(timingStatus(undefined, undefined)).toEqual({ tone: 'neutral', label: 'Checking…' });
+	});
+
+	it('should name Blocked the same way wherever it shows', () => {
+		expect(timingStatus(undefined, hitResult({ status: 'blocked' }), { marble: 'Melody' }).detail).toBe('Melody already passes through this spot earlier in its run');
+	});
+});
+
+describe('timingState function', () => {
+	it('should draw Stopped and Blocked as Missed, and an unreachable open note apart', () => {
+		expect(timingState(hitResult({ status: 'missed', reason: 'resting' }))).toBe('missed');
+		expect(timingState(hitResult({ status: 'blocked' }))).toBe('missed');
+		expect(timingState(hitResult({ status: 'open' }), { label: 'Too Soon', detail: '' })).toBe('unreachable');
+		expect(timingState(hitResult({ status: 'waiting' }))).toBe('open');
 	});
 });

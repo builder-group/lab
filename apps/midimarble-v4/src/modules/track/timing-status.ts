@@ -55,6 +55,25 @@ export function timingStatus(
 	}
 }
 
+/** How the timeline draws a note's status: Stopped and Blocked share Missed's red, Too Soon and Out of Reach are hollow amber */
+export type TTimingState = 'open' | 'onTime' | 'drifting' | 'missed' | 'unreachable';
+
+export function timingState(hit: THitResult | undefined, unreachable?: { label: string; detail: string } | null): TTimingState {
+	switch (hit?.status) {
+		case 'onTime':
+			return 'onTime';
+		case 'drifting':
+			return 'drifting';
+		case 'missed':
+		case 'blocked':
+			return 'missed';
+		case 'open':
+			return unreachable != null ? 'unreachable' : 'open';
+		default:
+			return 'open';
+	}
+}
+
 /** Why a hit is off time, since neither its tilt nor its Time is the fix: the tilt moves the notes after it, the Time moves the note */
 function offTimeCause(names: TTimingNames): string {
 	return names.piece == null ? '' : '. The marble arrives off time from the piece before: Fix';
