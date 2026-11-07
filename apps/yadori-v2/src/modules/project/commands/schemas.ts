@@ -55,13 +55,17 @@ const SSource: z.ZodType<TCore.Source> = z.strictObject({
 	kind: z.enum(['maker', 'standard', 'law', 'physics', 'derived']).nullable().optional()
 });
 
-export const SPriceObservation: z.ZodType<TCore.PriceObservation> = z.strictObject({
+/** A price as someone says they saw it. Who recorded it comes from where the call came from. */
+export const SSeenPrice = z.strictObject({
 	amount: SNonNegative,
 	currency: SCurrency,
 	date: SDate,
 	seller: z.string().nullable().default(null),
-	link: z.string().nullable().default(null),
-	recordedBy: z.string().nullable().default(null)
+	link: z.string().nullable().default(null)
+});
+
+export const SPriceObservation: z.ZodType<TCore.PriceObservation> = SSeenPrice.extend({
+	recordedBy: z.enum(['person', 'agent', 'research']).nullable().default(null)
 });
 
 export const SPartDefinition: z.ZodType<TCore.PartDefinition> = z.strictObject({

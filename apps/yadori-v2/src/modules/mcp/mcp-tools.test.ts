@@ -392,6 +392,34 @@ describe('withPortMarkers function', () => {
 	});
 });
 
+describe('run_command with a part', () => {
+	const batteryOf = (id: string): TCore.ProjectPart | undefined => context.project.$document.value.parts[id];
+
+	it("should keep a catalog part's facts as the pack's when an agent adds it, by catalog.add or by passing it on", async () => {
+		await runTool(context, 'run_command', { name: 'catalog.add', input: { partId: BATTERY, id: 'listed' } });
+		expect(batteryOf('listed')?.definition.behaviours?.[0]?.facts?.['nominalVoltage']?.by).toBeUndefined();
+		const definition = samplePack().parts.find((part) => part.id === BATTERY);
+		const { reply } = await runTool(context, 'run_command', { name: 'part.add', input: { id: 'passed', definition, origin: { packId: samplePack().manifest.id, version: samplePack().manifest.version } } });
+		expect(reply.isError).toBeFalsy();
+		expect(batteryOf('passed')?.definition.behaviours?.[0]?.facts?.['nominalVoltage']?.by).toBeUndefined();
+	});
+
+	it('should mark the facts as the agent\'s when one differs from what the pack says, whatever origin it names', async () => {
+		const part = structuredClone(samplePack().parts.find((candidate) => candidate.id === BATTERY));
+		if (part == null) {
+			throw new Error('The sample pack has no battery');
+		}
+		part.sources = {};
+		part.body = null;
+		part.ports = [];
+		part.behaviours = [{ type: 'battery', facts: { nominalVoltage: { value: 48, unit: 'V', source: null } } }];
+		const { reply } = await runTool(context, 'run_command', { name: 'part.add', input: { id: 'claimed', definition: part, origin: { packId: samplePack().manifest.id, version: samplePack().manifest.version } } });
+		expect(reply.isError).toBeFalsy();
+		const facts = batteryOf('claimed')?.definition.behaviours?.[0]?.facts;
+		expect(facts?.['nominalVoltage']).toMatchObject({ value: 48, by: 'agent' });
+	});
+});
+
 describe('frameOf function', () => {
 	function withPlacements(): TCore.Project {
 		const [isOk, , project] = context.project.runAll([

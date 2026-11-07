@@ -12,6 +12,12 @@ export interface TCommandError {
 	issues?: { path: string; message: string; code?: string }[];
 }
 
+/**
+ * Who a command runs for. `pack` is a part the app has compared word for word with a loaded pack, so what it brings is the
+ * pack's own and nobody's word, whoever asked for it. Only the app gives it, after that comparison, and never from a call's input.
+ */
+export type TCommandActor = TCore.Actor | 'pack';
+
 /** A named edit: a strict input shape and a pure function from document to document */
 export interface TCommand {
 	name: string;

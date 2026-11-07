@@ -4,7 +4,7 @@ import type { TCore } from '@/environment/core';
 import type { TAgentBridge, TAgentContent, TAgentToolReply } from '@/environment/host/types';
 import { applyCommand, describeCommands, projectCommands, type TCommandCall, type TCommandError } from '@/modules/project/commands';
 import { SId } from '@/modules/project/commands/schemas';
-import { originOf, pinnedDefinition } from '@/modules/project/catalog';
+import { isPacksOwnPart, originOf, pinnedDefinition } from '@/modules/project/catalog';
 import type { ProjectCx } from '@/modules/project/ProjectCx';
 import type { TMeasure } from '@/modules/canvas/board-layout';
 import { rerouteCommands } from '@/modules/canvas/edits';
@@ -227,7 +227,7 @@ function runEdit(context: TToolContext, calls: { name: string; input?: unknown }
 			return { reply: commandFailure(expandErr) };
 		}
 		for (const step of steps) {
-			const [isStepOk, stepErr, value] = applyCommand(next, step.name, step.input, 'agent');
+			const [isStepOk, stepErr, value] = applyCommand(next, step.name, step.input, step.by ?? 'agent');
 			if (!isStepOk) {
 				return { reply: commandFailure(stepErr) };
 			}
@@ -265,7 +265,7 @@ function expandCall(context: TToolContext, project: TCore.Project, call: { name:
 		return expandReroute(project, call);
 	}
 	if (call.name !== 'catalog.add') {
-		return Ok([{ name: call.name, input: call.input ?? {} }]);
+		return Ok([{ name: call.name, input: call.input ?? {}, ...(bringsPacksOwnPart(context, call) ? { by: 'pack' as const } : {}) }]);
 	}
 	const parsed = SCatalogAddInput.safeParse(call.input ?? {});
 	if (!parsed.success) {
@@ -286,13 +286,22 @@ function expandCall(context: TToolContext, project: TCore.Project, call: { name:
 
 	const steps: TCommandCall[] = [];
 	if (existing == null) {
-		steps.push({ name: 'part.add', input: { id: projectId, definition: pinnedDefinition(pack, definition), origin: originOf(pack), extraQuantity: extraQuantity ?? 0 } });
+		steps.push({ name: 'part.add', input: { id: projectId, definition: pinnedDefinition(pack, definition), origin: originOf(pack), extraQuantity: extraQuantity ?? 0 }, by: 'pack' });
 	}
 	if (place != null) {
 		const canvasId = place.canvasId ?? context.view.activeCanvasId() ?? project.canvases[0]?.id;
 		steps.push({ name: 'placement.add', input: { ...place, canvasId, partId: projectId } });
 	}
 	return Ok(steps);
+}
+
+/** A fix's `part.add` an agent runs, or a catalog part it passes on, still holds the pack's facts and not the agent's */
+function bringsPacksOwnPart(context: TToolContext, call: { name: string; input?: unknown }): boolean {
+	if (call.name !== 'part.add' && call.name !== 'part.startFrom') {
+		return false;
+	}
+	const { definition, origin } = (call.input ?? {}) as { definition?: unknown; origin?: TCore.PartOrigin | null };
+	return isPacksOwnPart(context.project.$catalog.value, definition, origin);
 }
 
 function expandReroute(project: TCore.Project, call: { name: string; input?: unknown }): TResult<TCommandCall[], TCommandError> {

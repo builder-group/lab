@@ -118,7 +118,7 @@ describe('the parts list and placing', () => {
 		const project = edit(projectWithBatteries(), ['part.addPriceObservation', { id: 'battery', observation }], ['part.addPriceObservation', { id: 'battery', observation }]);
 		const definition = project.parts['battery']?.definition;
 		expect(definition?.priceHistory).toHaveLength(2);
-		expect(definition?.priceHistory?.[0]).toMatchObject({ link: null, recordedBy: null });
+		expect(definition?.priceHistory?.[0]).toMatchObject({ link: null, recordedBy: 'person' });
 		expect(definition?.price?.amount).toBe(250);
 		expect(failure(project, 'part.addPriceObservation', { id: 'battery', observation: { ...observation, date: 'soon' } }).code).toBe('invalid-input');
 	});
@@ -298,6 +298,73 @@ describe('who did it', () => {
 		const accepted = edit(proposed, ['finding.dismiss', { instanceKey: 'k' }]);
 		expect(accepted.dismissed).toEqual({ k: { by: 'person', reason: 'Why' } });
 		expect(byAgent(accepted, 'finding.dismiss', { instanceKey: 'k', reason: 'Again' })).toBe(accepted);
+	});
+
+	describe("what an agent brings in a part", () => {
+		const volts = { value: 13, unit: 'V', source: null };
+
+		function broughtPart(): TCore.PartDefinition {
+			const part = structuredClone(partOf(samplePack(), 'core-sample/battery'));
+			part.sources = {};
+			part.body = { width: { value: 100, unit: 'mm', source: null }, height: { value: 50, unit: 'mm', source: null }, depth: null };
+			part.ports = (part.ports ?? []).map((port) => ({ ...port, x: 0, y: 0, facts: { polarity: { value: 'positive', unit: null, source: null } } }));
+			part.behaviours = [{ type: 'battery', facts: { nominalVoltage: volts, isResistanceMeasured: { value: true, unit: null, source: null }, capacity: null } }];
+			part.material = null;
+			part.priceHistory = [];
+			return part;
+		}
+
+		it('should mark each fact in a part.add as the agent\'s, and leave what is unknown unknown', () => {
+			const definition = byAgent(emptyProject(), 'part.add', { id: 'b', definition: broughtPart() }).parts['b']?.definition;
+			const facts = definition?.behaviours?.[0]?.facts;
+			expect(facts?.['nominalVoltage']?.by).toBe('agent');
+			expect(facts?.['isResistanceMeasured']?.by).toBe('agent');
+			expect(facts?.['capacity']).toBeNull();
+			expect(definition?.body?.width?.by).toBe('agent');
+			expect(definition?.ports?.[0]?.facts?.['polarity']?.by).toBe('agent');
+		});
+
+		it('should refuse a source on what an agent brings, as sourced facts come through add_part', () => {
+			const part = broughtPart();
+			part.behaviours = [{ type: 'battery', facts: { nominalVoltage: { ...volts, source: 'sheet' } } }];
+			expect(refusedAgent(emptyProject(), 'part.add', { id: 'b', definition: part }).message).toContain('source');
+		});
+
+		it("should mark a size an agent changes in part.edit, keep one it leaves, and mark a person's as theirs", () => {
+			const project = edit(emptyProject(), ['part.add', { id: 'b', definition: broughtPart() }]);
+			const { body } = project.parts['b']?.definition ?? {};
+			expect(body?.width?.by).toBeUndefined();
+			const width = { value: 200, unit: 'mm', source: null };
+			const edited = byAgent(project, 'part.edit', { id: 'b', body: { width, height: { value: 50, unit: 'mm', source: null }, depth: null } }).parts['b']?.definition.body;
+			expect(edited?.width).toMatchObject({ value: 200, by: 'agent' });
+			expect(edited?.height?.by).toBeUndefined();
+			const byPerson = edit(project, ['part.edit', { id: 'b', body: { width, height: { value: 50, unit: 'mm', source: null }, depth: null } }]).parts['b']?.definition.body;
+			expect(byPerson?.width?.by).toBe('person');
+		});
+
+		it('should mark what part.startFrom takes from an agent', () => {
+			const project = edit(emptyProject(), ['part.add', { id: 'b', definition: { ...broughtPart(), behaviours: [], ports: [], body: null } }]);
+			const facts = byAgent(project, 'part.startFrom', { id: 'b', definition: broughtPart() }).parts['b']?.definition.behaviours?.[0]?.facts;
+			expect(facts?.['nominalVoltage']?.by).toBe('agent');
+		});
+
+		it('should leave a part alone when the app has compared it with its pack', () => {
+			const part = partOf(samplePack(), 'core-sample/battery');
+			const [isOk, , project] = applyCommand(emptyProject(), 'part.add', { id: 'b', definition: part }, 'pack');
+			expect(isOk).toBe(true);
+			expect(project?.parts['b']?.definition.behaviours).toEqual(part.behaviours);
+		});
+
+		it('should record who saw a price from where the call came from, and refuse a name for it', () => {
+			const observation = { amount: 19.5, currency: 'EUR', date: '2026-11-01' };
+			const project = edit(emptyProject(), ['part.add', { id: 'b', definition: broughtPart() }]);
+			expect(byAgent(project, 'part.addPriceObservation', { id: 'b', observation }).parts['b']?.definition.priceHistory?.[0]?.recordedBy).toBe('agent');
+			expect(refusedAgent(project, 'part.addPriceObservation', { id: 'b', observation: { ...observation, recordedBy: 'person' } }).message).toContain('`by`');
+			expect(failure(project, 'part.addPriceObservation', { id: 'b', observation: { ...observation, recordedBy: 'a friend' } }).code).toBe('invalid-input');
+			const part = broughtPart();
+			part.priceHistory = [{ ...observation, seller: null, link: null, recordedBy: null }];
+			expect(byAgent(emptyProject(), 'part.add', { id: 'b', definition: part }).parts['b']?.definition.priceHistory?.[0]?.recordedBy).toBe('agent');
+		});
 	});
 
 	it('should refuse an agent claiming who did it, anywhere in its input', () => {
