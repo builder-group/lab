@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-react';
 import React from 'react';
-import { hitReach, isUnreachable, patternOfPiece, pieceProblems, releaseFixFor, struckPieces } from '@/modules/building';
+import { hitReach, isUnreachable, patternOfPiece, releaseFixFor } from '@/modules/building';
 import { toHitKey, type TPatternGroup, type TProject, type TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
@@ -11,7 +11,8 @@ import { GhostPiece } from './GhostLayer';
 import { FlattenIcon, GroupIcon, KindIcon } from './GroupIcon';
 import { pastBuiltMark } from './past-built';
 import { FLATTEN_HELP, FLATTEN_KEY } from './PatternsCx';
-import { lookStatus, pieceStatus, struckStatus } from './PieceInspector';
+import { pieceStatus } from './PieceInspector';
+import { pieceWarnings, warningStatus } from './warnings';
 import { timingStatus, type TTimingStatus } from './timing-status';
 import type { TrackCx } from './TrackCx';
 import { unreachableActions } from './unreachable-fixes';
@@ -101,8 +102,8 @@ interface TBarStatus {
 	actions: TBarAction[];
 	/** Whether the mark opens a popover: only when there's more to say than its color, so On Time is just the mark */
 	hasDetails: boolean;
-	/** Drawn as the amber triangle Layers shows for the same warning */
-	isWarning?: boolean | undefined;
+	/** A tip, drawn as the amber triangle Layers shows for the same tip */
+	isTip?: boolean | undefined;
 }
 
 /** Kinds that change what stands here rather than place something new: the marble's way here doesn't decide them */
@@ -139,9 +140,9 @@ function useBarStatus(cx: StudioCx, project: TProject, target: TBarTarget): TBar
 		const reach = hit != null ? hitReach(project, result, hit) : null;
 		const fixes = hit != null && reach != null && isUnreachable(reach) ? unreachableActions(cx, hit, releaseFixFor(project, hit, reach)) : [];
 		if (isBad) return { tone: 'bad', label: isRefused ? "Doesn't Fit" : 'Problem', words, actions: [...fixes, ...(EDITS.has(proposal.ask.kind) ? [] : goToSender)], hasDetails: true };
-		if (words != null) return { tone: base.tone, label: base.label, words, actions: [], hasDetails: true, isWarning: base.isWarning };
+		if (words != null) return { tone: base.tone, label: base.label, words, actions: [], hasDetails: true, isTip: base.isTip };
 	}
-	if (base.tone === 'bad' || base.tone === 'warn') return { tone: base.tone, label: base.label, words: causeWords(project, target, sender, base), actions: [...fix, ...goToSender], hasDetails: true, isWarning: base.isWarning };
+	if (base.tone === 'bad' || base.tone === 'warn') return { tone: base.tone, label: base.label, words: causeWords(project, target, sender, base), actions: [...fix, ...goToSender], hasDetails: true, isTip: base.isTip };
 	// On time, a click confirms it in a short popover: "Melody hits B4 on time". What's open says so in its tooltip
 	return { tone: base.tone, label: base.label, words: base.detail ?? null, actions: [], hasDetails: base.tone === 'good' && base.detail != null };
 }
@@ -151,18 +152,19 @@ function useStanding(cx: StudioCx, target: TBarTarget): TTimingStatus | null {
 	const result = useFeatureState(cx.simulation.$result);
 	const preflight = useRunPreflight(cx);
 	const project = cx.project;
-	const struck = React.useMemo(() => (preflight != null ? struckPieces(preflight) : null), [preflight]);
-	const looks = React.useMemo(() => (preflight != null ? pieceProblems(preflight) : null), [preflight]);
+	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	if (project == null) return null;
 	if (target.kind === 'notes') {
 		const hits = result?.hits.filter((hit) => hit.marbleId === target.marbleId && target.hitIds.includes(hit.hitId)) ?? [];
-		const worst = hits.find((hit) => hit.status !== 'onTime' && hit.status !== 'open');
-		return worst != null ? timingStatus(undefined, worst) : hits.every((hit) => hit.status === 'onTime') ? { tone: 'good', label: 'On Time', detail: `${hits.length} notes on time` } : null;
+		// Each note's status with its piece's Problem or tip, as the inspector lists them, and the worst of them
+		const statuses = hits.map((hit) => warningStatus(timingStatus(undefined, hit), hit.pieceId != null ? warnings.get(hit.pieceId) : undefined));
+		const worst = statuses.find((status) => status?.tone === 'bad') ?? statuses.find((status) => status?.tone === 'warn');
+		return worst ?? (hits.every((hit) => hit.status === 'onTime') ? { tone: 'good', label: 'On Time', detail: `${hits.length} notes on time` } : null);
 	}
 	const { piece } = target;
 	if (piece == null) return null;
 	const resolved = result?.pieces.find((item) => item.pieceId === piece.id);
-	const status = lookStatus(struckStatus(pieceStatus(project, piece, resolved, result), struck?.get(piece.id)), looks?.get(piece.id));
+	const status = warningStatus(pieceStatus(project, piece, resolved, result), warnings.get(piece.id));
 	// A filled rest that carries the marble on is fine, a green mark, never the hollow ring of what's still open
 	return target.kind === 'rest' && status?.tone === 'neutral' ? { ...status, tone: 'good' } : status;
 }
@@ -178,13 +180,13 @@ const StatusMark: React.FC<{ cx: StudioCx; status: TBarStatus; isOpen: boolean }
 	if (!status.hasDetails) {
 		return (
 			<span key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-pulse={isPulsing} role="img" aria-label={title} title={title}>
-				<StatusGlyph tone={status.tone} isWarning={status.isWarning === true} />
+				<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
 			</span>
 		);
 	}
 	return (
 		<button key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-open={isOpen} data-pulse={isPulsing} aria-label={title} aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => cx.bar.toggleDetails()} title={title} type="button">
-			<StatusGlyph tone={status.tone} isWarning={status.isWarning === true} />
+			<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
 		</button>
 	);
 };
@@ -197,12 +199,12 @@ function toneColor(tone: TTimingStatus['tone']): string {
  * A filled circle in the status color, with "!" when it needs attention, like a macOS status light, so a red one never
  * reads as Stop or Record above the transport; a hollow ring for what's open. The timeline keeps its keyframe shapes
  */
-const StatusGlyph: React.FC<{ tone: TTimingStatus['tone']; isWarning?: boolean }> = (props) => {
-	const { tone, isWarning = false } = props;
+const StatusGlyph: React.FC<{ tone: TTimingStatus['tone']; isTip?: boolean }> = (props) => {
+	const { tone, isTip = false } = props;
 	const color = toneColor(tone);
 	const isAttention = tone === 'bad' || tone === 'warn';
-	if (isWarning) {
-		// The same warning as Layers shows: an amber triangle with !, set low where it is widest
+	if (isTip) {
+		// The same tip as Layers shows: an amber triangle with !, set low where it is widest
 		return (
 			<svg width={14} height={14} viewBox="-7 -7 14 14" aria-hidden>
 				<path d="M 0 -5.6 L 6.2 5 L -6.2 5 Z" fill={color} stroke={color} strokeWidth={1} strokeLinejoin="round" />
@@ -241,7 +243,7 @@ const BarDetails: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget;
 		<div ref={ref} className="mm-menu mm-bar-details" role="dialog" aria-label={status.label}>
 			<span className="mm-bar-details-arrow" aria-hidden />
 			<div className="mm-bar-details-title" style={{ color: status.tone === 'neutral' ? undefined : toneColor(status.tone) }}>
-				<StatusGlyph tone={status.tone} isWarning={status.isWarning === true} />
+				<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
 				{status.label}
 			</div>
 			{status.words != null ? <p className="mm-bar-details-words">{status.words}</p> : null}
@@ -334,6 +336,8 @@ const BarMenu: React.FC<{ cx: StudioCx; target: TBarTarget; rows: TBarRow[]; ind
 			{rows.map((row, rowIndex) => {
 				const answer = row.isChoice ? answers[row.id] : undefined;
 				const words = row.note ?? (answer?.proposal != null ? rowWords(target, answer.proposal) : row.isChoice && row.id !== BUILD_UP_TO ? 'Checking…' : '');
+				// Every sentence of the reason, where the row shows its first
+				const whole = answer?.proposal != null && row.note == null ? rowWords(target, answer.proposal, true) : words;
 				// What doesn't fit is greyed out with its reason, as macOS and Figma menus do: no ✓ that reads as the current choice
 				const isDisabled = isRowRefused(answer);
 				// One it can still take that would land a Problem says so in red, never greyed: greyed means it can't
@@ -350,13 +354,13 @@ const BarMenu: React.FC<{ cx: StudioCx; target: TBarTarget; rows: TBarRow[]; ind
 							onClick={() => {
 								if (!isDisabled) cx.bar.runRow(row);
 							}}
-							title={isDisabled ? `${row.label}: ${words}` : undefined}
+							title={isDisabled ? `${row.label}: ${whole}` : undefined}
 							type="button"
 						>
 							{/* Patterns by their shape, the Platform by its icon, commands with an empty slot so labels line up */}
 							<span className="mm-bar-row-icon">{row.isChoice ? <KindIcon kind={row.id} /> : null}</span>
 							{row.label}
-							<span className="mm-bar-row-note" data-tone={isProblem ? 'bad' : undefined} title={words}>
+							<span className="mm-bar-row-note" data-tone={isProblem ? 'bad' : undefined} title={whole}>
 								{isProblem ? <StatusGlyph tone="bad" /> : null}
 								{words}
 							</span>

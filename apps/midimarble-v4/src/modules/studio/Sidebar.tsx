@@ -2,9 +2,9 @@ import { useFeatureState } from 'feature-react/state';
 import { Anchor, AudioLines, Bookmark, Box, BrickWall, ChevronRight, Eye, EyeOff, Folder, Globe, Lightbulb, Lock, LockOpen, Music, Sparkles, Sun, TriangleAlert, Type, Video } from 'lucide-react';
 import React from 'react';
 import { HelpTip, openContextMenu, RenameField } from '@/components';
-import { attachState, decorTips, pieceProblems, struckPieces, type TPreflightIssue, patternOfPiece } from '@/modules/building';
+import { attachState, decorTips, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { GroupIcon, isQuietBadge, layerStatus, StatusIcon, type TBadgeStatus, groupSelection } from '@/modules/track';
+import { badgeStyles, GroupIcon, isQuietBadge, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
 import { $scatterPanel, revealMadeInBlender } from '@/modules/film';
 import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf } from '@/modules/project';
@@ -94,12 +94,11 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	const wasRenamingRef = React.useRef(false);
 
 	const pieceResults = React.useMemo(() => new Map((result?.pieces ?? []).map((piece) => [piece.pieceId, piece])), [result]);
-	// Pieces another marble hits, from the problem model the hit summary and the inspector read
 	const blenderObjects = useFeatureState(cx.film.$blenderObjects);
 	// Badges wait while Build Track works: each step would check the whole run again, and the hit summary says Building…
 	const preflight = useRunPreflight(cx);
-	const struck = React.useMemo(() => (preflight != null ? struckPieces(preflight) : null), [preflight]);
-	const looks = React.useMemo(() => (preflight != null ? pieceProblems(preflight) : null), [preflight]);
+	// A piece's Problems and tips, from the one source the bar, the inspector and the hit summary read
+	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	const tips = React.useMemo(() => (preflight != null ? decorTips(preflight) : null), [preflight]);
 	const hitResults = React.useMemo(() => new Map((result?.hits ?? []).flatMap((hit) => (hit.pieceId == null ? [] : [[hit.pieceId, hit] as const]))), [result]);
 	const rows = React.useMemo(() => buildOutline(project, { collapsed, workspace, blenderObjects }), [project, collapsed, workspace, blenderObjects]);
@@ -285,8 +284,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 								isRenaming={renaming === row.id}
 								isHidden={hidden.includes(row.id)}
 								isLocked={locked.includes(row.id)}
-								status={pieceRowStatus(row.piece, pieceResults.get(row.id), hitResults.get(row.id), struck?.get(row.id)?.[0] ?? looks?.get(row.id)?.[0])}
-								issue={(struck?.get(row.id)?.[0] ?? looks?.get(row.id)?.[0])?.title}
+								status={pieceRowStatus(row.piece, pieceResults.get(row.id), hitResults.get(row.id), warnings.get(row.id)?.[0])}
+								issue={warnings.get(row.id)?.[0]?.title}
 								hitTime={hitResults.get(row.id)?.targetTime}
 							/>
 						);
@@ -294,7 +293,10 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 					if (row.kind === 'decor' || row.kind === 'madeInBlender') {
 						return <DecorRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} tip={tips?.get(row.id)?.label} />;
 					}
-					return <OutlineRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} isHidden={hidden.includes(row.id)} />;
+					// A Pattern or Group, and a folded marble, badges the worst of its pieces, so a warning folded inside still shows
+					const folded = row.kind === 'marble' && !row.isOpen ? project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === row.marble.id).map((piece) => piece.id) : null;
+					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : folded != null ? groupRowBadge(project, folded, pieceResults, hitResults, warnings) : null;
+					return <OutlineRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} isHidden={hidden.includes(row.id)} badge={badge} />;
 				})}
 			</div>
 		</section>
@@ -317,13 +319,29 @@ interface TRowActions {
 }
 
 /**
- * A piece's badge: like Xcode's navigator, only problems get one and on-time pieces stay quiet. Its note's own status
- * comes first, as a row has no dot to carry it, so a Blocked note's piece badges red where a piece struck twice is amber
+ * A piece's badge: like Xcode's navigator, only problems get one and on-time pieces stay quiet. The worst of its note's
+ * own status, as a row has no dot to carry it, and its warning: a Problem red, a tip the amber triangle
  */
-function pieceRowStatus(piece: TPiece, resolved: TResolvedPiece | undefined, hit: THitResult | undefined, hitBy: TPreflightIssue | undefined): TBadgeStatus | null {
+function pieceRowStatus(piece: TPiece, resolved: TResolvedPiece | undefined, hit: THitResult | undefined, warning: TPreflightIssue | undefined): TBadgeStatus | null {
 	const own = soundsHit(piece.type ?? 'platform', tieOf(piece)) ? layerStatus(resolved?.status, hit) : resolved?.status === 'blocked' ? 'blocked' : null;
-	// Another marble hitting it, or a look problem, shows when the piece's own status is fine
-	return hitBy != null && own == null ? 'struck' : own;
+	return worstBadge([own, warning == null ? null : isTip(warning) ? 'tip' : 'problem']);
+}
+
+/** The worst badge of a Pattern's or Group's pieces, or a folded marble's, with what it's about for its tooltip */
+function groupRowBadge(
+	project: TProject,
+	pieceIds: readonly string[],
+	pieceResults: ReadonlyMap<string, TResolvedPiece>,
+	hitResults: ReadonlyMap<string, THitResult>,
+	warnings: ReadonlyMap<string, TPreflightIssue[]>
+): { status: TBadgeStatus; label: string } | null {
+	const badges = project.track.pieces.filter((piece) => pieceIds.includes(piece.id)).map((piece) => ({ piece, status: pieceRowStatus(piece, pieceResults.get(piece.id), hitResults.get(piece.id), warnings.get(piece.id)?.[0]) }));
+	const status = worstBadge(badges.map((item) => item.status));
+	if (status == null || status === 'onTime') return null;
+	const worst = badges.find((item) => item.status === status);
+	const warning = worst != null ? warnings.get(worst.piece.id)?.[0] : undefined;
+	const label = (status === 'tip' || status === 'problem') && warning != null ? warning.title : `${worst?.piece.name ?? 'A piece'}: ${badgeStyles[status].label}`;
+	return { status, label };
 }
 
 function canRename(row: TOutlineRow): boolean {
@@ -331,8 +349,8 @@ function canRename(row: TOutlineRow): boolean {
 }
 
 /** Every row except pieces: the song, marbles, groups, the wall, lights, the camera, shots and titles */
-const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: StudioCx; isRenaming: boolean; isHidden: boolean }) {
-	const { cx, row, isSelected, isInSelection, joinsTop, joinsBottom, isRenaming, isHidden, actions } = props;
+const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: StudioCx; isRenaming: boolean; isHidden: boolean; badge?: { status: TBadgeStatus; label: string } | null }) {
+	const { cx, row, isSelected, isInSelection, joinsTop, joinsBottom, isRenaming, isHidden, badge = null, actions } = props;
 	const view = outlineRowView(row);
 
 	function rename(value: string | null): void {
@@ -353,8 +371,6 @@ const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: Studi
 			joinsTop={joinsTop}
 			joinsBottom={joinsBottom}
 			isDimmed={isHidden}
-			// The first-run hint about the song points here, clear of the Song row's notes in the timeline
-			hintAnchor={row.kind === 'song' ? 'song' : undefined}
 			isOpen={view.isOpen}
 			onToggle={'groupKey' in row ? () => actions.onToggle(row.groupKey) : undefined}
 			icon={view.icon}
@@ -363,8 +379,9 @@ const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: Studi
 			isRenaming={isRenaming}
 			onRename={rename}
 			meta={
-				view.time != null || view.help != null || view.subtitle != null || row.kind === 'group' ? (
+				view.time != null || view.help != null || view.subtitle != null || row.kind === 'group' || badge != null ? (
 					<>
+						{badge != null ? <StatusIcon status={badge.status} size={11} isQuiet={isQuietBadge(badge.status)} label={badge.label} /> : null}
 						{view.subtitle != null ? <span className="max-w-[112px] truncate">{view.subtitle}</span> : null}
 						{view.help != null ? (
 							// The ? explains the group without selecting it
@@ -556,7 +573,7 @@ const PieceRow = React.memo(function PieceRow(
 			// A linked piece reads by its hit time; an anchored one says it only follows the marble
 			meta={
 				<>
-					{isProblem ? <StatusIcon status={status} size={11} isQuiet={isQuietBadge(status)} label={status === 'struck' ? issue : undefined} /> : null}
+					{isProblem ? <StatusIcon status={status} size={11} isQuiet={isQuietBadge(status)} label={status === 'tip' || status === 'problem' ? issue : undefined} /> : null}
 					{followLabel != null ? (
 						<span className="inline-flex" title={followLabel} aria-label={followLabel} role="img">
 							<Anchor size={11} strokeWidth={1.8} aria-hidden />
@@ -631,7 +648,7 @@ function useAgentTouchedRows(cx: StudioCx, treeRef: React.RefObject<HTMLDivEleme
 }
 
 const LayerRow: React.FC<TLayerRowProps> = (props) => {
-	const { id, depth, isSelected, isInSelection = false, joinsTop, joinsBottom, isDimmed = false, hintAnchor, isOpen, onToggle, icon, colorInput, label, title, isRenaming, onRename, meta, actions, onClick, onDoubleClick, onContextMenu } = props;
+	const { id, depth, isSelected, isInSelection = false, joinsTop, joinsBottom, isDimmed = false, isOpen, onToggle, icon, colorInput, label, title, isRenaming, onRename, meta, actions, onClick, onDoubleClick, onContextMenu } = props;
 	return (
 		<div
 			role="treeitem"
@@ -645,7 +662,6 @@ const LayerRow: React.FC<TLayerRowProps> = (props) => {
 			data-join-top={joinsTop}
 			data-join-bottom={joinsBottom}
 			data-dimmed={isDimmed}
-			data-hint-anchor={hintAnchor}
 			title={title}
 			style={{ paddingLeft: 4 + depth * 16 }}
 			onClick={onClick}
@@ -683,8 +699,6 @@ const LayerRow: React.FC<TLayerRowProps> = (props) => {
 
 interface TLayerRowProps {
 	id: string;
-	/** Where a first-run hint points, `data-hint-anchor` */
-	hintAnchor?: string;
 	depth: number;
 	isSelected: boolean;
 	/** Inside a selected group */

@@ -256,9 +256,15 @@ export class BarCx {
 
 	/** Where the bar goes once something landed: the same stop for what's done once, else the stop after what landed */
 	private goOnAfter(now: TProject, target: TBarTarget, choice: TBarChoice, proposal: TProposal): void {
-		// The bar stays where it was, back to its default; notes whose pieces went are selected by their notes
+		// The bar stays where it was, back to its default; several notes whose pieces went send it to where building goes on,
+		// so N and Return build from there rather than past the notes just cleared
 		if (DONE_ONCE.has(choice)) {
-			if (choice === 'remove' && target.kind !== 'rest') this.studio.$selection.set(target.kind === 'note' ? selectionOfStop(now, target) : targetHitKeys(target));
+			if (choice === 'remove' && target.kind === 'note') this.studio.$selection.set(selectionOfStop(now, target));
+			if (choice === 'remove' && target.kind === 'notes') {
+				const stop = frontierStop(now, target.marbleId);
+				if (stop != null) this.goTo(now, stop);
+				else this.studio.$selection.set(targetHitKeys(target));
+			}
 			return;
 		}
 		const last = proposal.ask.hitIds.at(-1);

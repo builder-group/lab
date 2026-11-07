@@ -5,8 +5,8 @@ import type { StudioCx } from './StudioCx';
 import { useAnchorRects, type TAnchorRect } from './use-anchor-rects';
 
 /**
- * Draws the open first-run hint beside the element that marks where its step is (`data-hint-anchor`): the Song
- * track, an empty marble track, the next open dot, the Film switch. It waits while its anchor is out of view, while Quick Help is on and while a notice is up.
+ * Draws the open first-run hint beside the element that marks where its step is (`data-hint-anchor`): an empty
+ * marble track, the Film switch. It waits while its anchor is out of view, while Quick Help is on and while a notice is up.
  */
 export const HintLayer: React.FC<THintLayerProps> = (props) => {
 	const { cx } = props;
@@ -68,4 +68,4 @@ const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect }> = (props) => {
 	);
 };
 
-const hintSides: Record<THintId, 'right' | 'above' | 'below'> = { song: 'right', tap: 'right', film: 'below' };
+const hintSides: Record<THintId, 'right' | 'above' | 'below'> = { tap: 'right', film: 'below' };

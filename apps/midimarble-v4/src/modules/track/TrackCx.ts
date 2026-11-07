@@ -14,7 +14,7 @@ import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, t
 import { insertTool, type TInsertItem } from './library';
 import { asMarbleBowl, commitAtHit, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles, type TStepMode } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
-import { boundsAround, buildingView, canvasPadding, centerAt, fitsAt, FLOOR_PLATFORM_PX, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
+import { boundsAround, buildingView, canvasPadding, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
 
 export type { TTrackTool } from './keys';
 
@@ -989,7 +989,7 @@ export class TrackCx {
 	 * Building's view (`buildingView`): `core` (the note, its piece and the hint) whole; the notes around it in `alsoIds`
 	 * by their hit keys, each with the marble's path between it and the core, so the arcs the track comes from and the
 	 * next pieces built keep a margin above and below; their pieces, releases and `also` after those. A whole selection
-	 * too big for the floor stays on its start and offers Fit All
+	 * too big to read whole stays on its start and offers Fit All
 	 */
 	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean): void {
 		const result = this.result;
@@ -1019,7 +1019,7 @@ export class TrackCx {
 		const pieces = boundsOfPieces(result.pieces.filter((piece) => pieceIds.includes(piece.pieceId)));
 		const after = [...(pieces != null ? [pieces] : []), ...this.pointsOf(pieceIds).map((item) => boundsAround(item, 0.02)), ...also.map((item) => boundsAround(item, 0.02))];
 		const readable = this.readableScale();
-		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX, floor: (readable * FLOOR_PLATFORM_PX) / READABLE_PLATFORM_PX };
+		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX };
 		const frame = { core, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole };
 		const next = buildingView(view, this.$viewport.get(), frame, scales);
 		this.wholeFitFor = this.studio.$selection.get().join();
@@ -2306,6 +2306,9 @@ export class TrackCx {
 		switch (action.type) {
 			case 'follow':
 				if (this.studio.$trackView.get() !== 'camera') this.toggleFollow();
+				return true;
+			case 'snap':
+				this.studio.$snapping.set(!this.studio.$snapping.get());
 				return true;
 			case 'view3d':
 				this.studio.$trackView.set(this.studio.$trackView.get() === '2d' ? '3d' : '2d');

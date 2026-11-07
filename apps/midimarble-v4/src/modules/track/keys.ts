@@ -56,6 +56,7 @@ export type TTrackKeyAction =
 	| { type: 'finishPath' }
 	| { type: 'undoPathPoint' }
 	| { type: 'follow' }
+	| { type: 'snap' }
 	| { type: 'view3d' };
 
 /** The piece types placed with a click or drag, each by its own tool; the path tool draws the others */
@@ -78,6 +79,9 @@ export const toolKeys: { tool: TTrackTool; code: string; key: string }[] = [
 
 /** F turns Follow on and off, shared by the canvas toggle's tooltip and the command palette */
 export const followKey = { code: 'KeyF', key: 'F' };
+
+/** ⇧⇥ turns Snap on or off, as in Blender */
+export const snapKey = { key: '⇧⇥' };
 
 /** U arms the path tool with the tunnel type, like Figma's shape tools that share one rail slot */
 export const tunnelPathKey = pieceKey('tunnel');
@@ -108,7 +112,7 @@ export function trackKeyAction(input: TKeyInput, context: TKeyContext): TTrackKe
 			// With nothing selected and nothing offered, Return keeps its timeline meaning: back to the start
 			return context.hasSelection || context.hasGhosts || context.hasBar === true ? { type: 'next' } : null;
 		case 'Tab':
-			if (input.shiftKey) return null;
+			if (input.shiftKey) return { type: 'snap' };
 			if (context.hasBar === true) return { type: 'barMenu' };
 			return context.hasGhosts ? { type: 'acceptGhosts' } : null;
 		case 'Escape':

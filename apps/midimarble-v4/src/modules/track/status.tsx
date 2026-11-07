@@ -3,8 +3,8 @@ import type { THitResult, TPieceStatus } from '@/modules/simulation';
 
 // Hit status colors always come with a glyph, so they stay readable without color
 
-/** A hit's status, or `struck` for a piece another marble hits outside a note */
-export type TBadgeStatus = Exclude<THitResult['status'], 'open'> | 'struck';
+/** A hit's status, or a warning about the piece itself: a `problem`, such as another marble's hit, or a `tip` */
+export type TBadgeStatus = Exclude<THitResult['status'], 'open'> | 'problem' | 'tip';
 
 export const badgeStyles: Record<TBadgeStatus, { color: string; glyph: string; label: string; isTriangle?: boolean }> = {
 	onTime: { color: 'var(--good)', glyph: 'M -2.6 0.2 L -0.8 2 L 2.6 -1.8', label: 'On Time' },
@@ -13,9 +13,19 @@ export const badgeStyles: Record<TBadgeStatus, { color: string; glyph: string; l
 	blocked: { color: 'var(--bad)', glyph: 'M 0 -2.8 L 0 0.8 M 0 2.6 L 0 2.7', label: 'Blocked' },
 	// Three dots, like a pause in the run
 	waiting: { color: 'var(--text-tertiary)', glyph: 'M -2.4 0 L -2.3 0 M 0 0 L 0.1 0 M 2.4 0 L 2.5 0', label: 'Waiting' },
+	// A Problem with the piece rather than its note, red with ! as a Blocked note is
+	problem: { color: 'var(--bad)', glyph: 'M 0 -2.8 L 0 0.8 M 0 2.6 L 0 2.7', label: 'Problem' },
 	// Xcode's warning: an amber triangle with !, set low where the triangle is widest
-	struck: { color: 'var(--warn)', glyph: 'M 0 -1.6 L 0 1.2 M 0 3.1 L 0 3.2', label: 'Hit by Another Marble', isTriangle: true }
+	tip: { color: 'var(--warn)', glyph: 'M 0 -1.6 L 0 1.2 M 0 3.1 L 0 3.2', label: 'Tip', isTriangle: true }
 };
+
+/** How bad a badge is, so a row that stands for several pieces shows its worst */
+const BADGE_RANK: Record<TBadgeStatus, number> = { onTime: 0, waiting: 1, tip: 2, drifting: 3, problem: 4, missed: 5, blocked: 5 };
+
+/** The worst of several badges, or null when none needs one */
+export function worstBadge(statuses: readonly (TBadgeStatus | null)[]): TBadgeStatus | null {
+	return statuses.reduce<TBadgeStatus | null>((worst, status) => (status != null && (worst == null || BADGE_RANK[status] > BADGE_RANK[worst]) ? status : worst), null);
+}
 
 /** The badge beside a piece: what its hit's dot can't say. A hit with a dot carries its own status, scenery has none. */
 export function badgeStatus(pieceStatus: TPieceStatus | undefined, hit: THitResult | undefined): TBadgeStatus | null {
@@ -37,9 +47,12 @@ export function layerStatus(pieceStatus: TPieceStatus | undefined, hit: THitResu
 	return hit.status;
 }
 
-/** Whether a badge is a lesser one, drawn quieter so the worst stands out: amber and gray, against red */
+/**
+ * Whether a badge is a lesser one, drawn as a tint so the worst stands out: amber and gray, and a Problem with the piece
+ * rather than its note, red but quieter than a note that's Blocked or Missed
+ */
 export function isQuietBadge(status: TBadgeStatus): boolean {
-	return badgeStyles[status].color !== 'var(--bad)';
+	return badgeStyles[status].color !== 'var(--bad)' || status === 'problem';
 }
 
 /** A rounded triangle in the badge's 12 px box, for a warning */
@@ -58,6 +71,9 @@ export const StatusBadge: React.FC<{ status: TBadgeStatus; radius?: number }> = 
 	);
 };
 
+/** A quiet red Problem keeps more of its fill than a quiet amber, so it still reads as red on the dark sidebar */
+const QUIET_FILL: Partial<Record<TBadgeStatus, number>> = { problem: 0.35 };
+
 /** Standalone status icon for lists and the inspector. `isQuiet` draws it as a tint with the glyph in its color, for a lesser badge beside a worse one */
 export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; isQuiet?: boolean; label?: string | undefined }> = (props) => {
 	const { status, size = 12, isQuiet = false } = props;
@@ -72,7 +88,7 @@ export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; 
 	return (
 		<svg width={size} height={size} viewBox="-6 -6 12 12" role="img" aria-label={props.label ?? style.label}>
 			<title>{props.label ?? style.label}</title>
-			{style.isTriangle === true ? <path d={TRIANGLE} fill={style.color} fillOpacity={isQuiet ? 0.25 : 1} stroke={style.color} strokeWidth={1} strokeLinejoin="round" /> : <circle r={6} fill={style.color} fillOpacity={isQuiet ? 0.2 : 1} />}
+			{style.isTriangle === true ? <path d={TRIANGLE} fill={style.color} fillOpacity={isQuiet ? 0.25 : 1} stroke={style.color} strokeWidth={1} strokeLinejoin="round" /> : <circle r={6} fill={style.color} fillOpacity={isQuiet ? QUIET_FILL[status] ?? 0.2 : 1} />}
 			<path d={style.glyph} fill="none" stroke={isQuiet ? style.color : 'white'} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
 		</svg>
 	);

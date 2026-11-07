@@ -4,7 +4,7 @@ import type { TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
 /**
- * First-run hints: at most three one-line hints, each shown once, where the next step is. A hint opens when its
+ * First-run hints: at most two one-line hints, each shown once, where the next step is. A hint opens when its
  * step becomes possible, counts as seen once it is on screen, and closes by itself when its step is done.
  */
 export class HintsCx {
@@ -12,7 +12,6 @@ export class HintsCx {
 	readonly $open = createState<THintId | null>(null);
 	/** Hints that were shown or whose step was done, remembered across launches */
 	readonly $seen = createState<THintId[]>(readSeen());
-	private mark: THintMark = { editCount: 0, openCount: 0 };
 
 	constructor(private readonly studio: StudioCx) {}
 
@@ -22,7 +21,6 @@ export class HintsCx {
 		const stops = [
 			studio.$history.listen(evaluate),
 			studio.simulation.$result.listen(evaluate),
-			studio.$playing.listen(evaluate),
 			studio.$workspace.listen(evaluate),
 			// A hint belongs to the project it was opened for
 			studio.$path.listen(() => {
@@ -54,22 +52,17 @@ export class HintsCx {
 			this.$open.set(null);
 			return;
 		}
-		const facts = hintFacts(project, this.studio.$history.get()?.past.length ?? 0, this.studio.simulation.$result.get(), {
-			workspace: this.studio.$workspace.get(),
-			isPlaying: this.studio.$playing.get()
-		});
-		const next = stepHints({ open: this.$open.get(), seen: this.$seen.get(), mark: this.mark }, facts);
-		this.mark = next.mark;
+		const facts = hintFacts(project, this.studio.$history.get()?.past.length ?? 0, this.studio.simulation.$result.get(), this.studio.$workspace.get());
+		const next = stepHints({ open: this.$open.get(), seen: this.$seen.get() }, facts);
 		if (next.seen !== this.$seen.get()) this.$seen.set(next.seen);
 		if (next.open !== this.$open.get()) this.$open.set(next.open);
 	}
 }
 
-export type THintId = 'song' | 'tap' | 'film';
+export type THintId = 'tap' | 'film';
 
 /** One line each, in the words of `docs/words.md` (sentence case, no period) */
 export const hintTexts: Record<THintId, string> = {
-	song: 'This is your song: each marble plays some of its notes',
 	tap: 'Press T to add a note at the playhead, or play and tap along with T',
 	film: 'Switch to Film to choose a theme and export'
 };
@@ -80,13 +73,8 @@ export interface THintFacts {
 	// Any marble has a hit
 	hasHits: boolean;
 	workspace: TWorkspace;
-	isPlaying: boolean;
 	// Edits made since the project opened
 	editCount: number;
-	// Notes without a platform yet; null while the run belongs to an older revision
-	openCount: number | null;
-	// A piece is on the wall, so the step the dot's hint names has been found
-	hasPieces: boolean;
 	// Every hit has a platform and is on time
 	isAllOnTime: boolean;
 }
@@ -94,60 +82,40 @@ export interface THintFacts {
 export interface THintState {
 	open: THintId | null;
 	seen: THintId[];
-	// The facts when the open hint opened, to tell when its step is done
-	mark: THintMark;
 }
 
-interface THintMark {
-	editCount: number;
-	openCount: number;
-}
-
-export function hintFacts(
-	project: TProject,
-	editCount: number,
-	result: TSimulationResult | null,
-	view: { workspace: TWorkspace; isPlaying: boolean }
-): THintFacts {
+export function hintFacts(project: TProject, editCount: number, result: TSimulationResult | null, workspace: TWorkspace): THintFacts {
 	const isCurrent = result != null && result.revision === project.revision;
 	const hits = isCurrent ? result.hits : [];
 	return {
 		hasSong: project.songs.some((song) => song.path != null),
 		hasHits: project.marbles.some((marble) => marble.hits.length > 0),
-		workspace: view.workspace,
-		isPlaying: view.isPlaying,
+		workspace,
 		editCount,
-		openCount: isCurrent ? hits.filter((hit) => hit.status === 'open').length : null,
-		hasPieces: project.track.pieces.length > 0,
 		isAllOnTime: hits.length > 0 && hits.every((hit) => hit.status === 'onTime')
 	};
 }
 
 /**
- * The next hint state. The open hint closes when its step is done: the song at its first useful moment, once it
- * plays or a note is built, or the project is edited, tapping once a marble has a hit, the dot once a platform fills a note, Film once Film is open.
- * Then the next unseen hint whose step is possible opens: the song first, while nothing is built, tapping once a song has no hits yet, the dot
- * after those, Film after the first edit that leaves every hit on time.
+ * The next hint state. The open hint closes when its step is done: tapping once a marble has a hit, Film once Film is
+ * open. Then the next unseen hint whose step is possible opens: tapping while a song has no hits yet, Film after the
+ * first edit that leaves every hit on time. An imported song needs none: its first note opens selected, and the bar
+ * says the next step.
  */
 export function stepHints(state: THintState, facts: THintFacts): THintState {
 	let { open, seen } = state;
-	const { mark } = state;
-	if (open != null && isStepDone(open, mark, facts)) {
+	if (open != null && isStepDone(open, facts)) {
 		seen = seen.includes(open) ? seen : [...seen, open];
 		open = null;
 	}
-	if (open != null) return { open, seen, mark };
-	const next = hintOrder.find((id) => !seen.includes(id) && canOpen(id, seen, facts));
-	if (next == null) return { open: null, seen, mark };
-	return { open: next, seen, mark: { editCount: facts.editCount, openCount: facts.openCount ?? 0 } };
+	if (open != null) return { open, seen };
+	return { open: hintOrder.find((id) => !seen.includes(id) && canOpen(id, facts)) ?? null, seen };
 }
 
-const hintOrder: THintId[] = ['song', 'tap', 'film'];
+const hintOrder: THintId[] = ['tap', 'film'];
 
-function isStepDone(id: THintId, mark: THintMark, facts: THintFacts): boolean {
+function isStepDone(id: THintId, facts: THintFacts): boolean {
 	switch (id) {
-		case 'song':
-			return facts.isPlaying || facts.hasPieces || facts.editCount > mark.editCount;
 		case 'tap':
 			return facts.hasHits;
 		case 'film':
@@ -155,11 +123,9 @@ function isStepDone(id: THintId, mark: THintMark, facts: THintFacts): boolean {
 	}
 }
 
-function canOpen(id: THintId, seen: THintId[], facts: THintFacts): boolean {
+function canOpen(id: THintId, facts: THintFacts): boolean {
 	if (facts.workspace !== 'track') return false;
 	switch (id) {
-		case 'song':
-			return facts.hasSong && !facts.hasPieces;
 		case 'tap':
 			return facts.hasSong && !facts.hasHits;
 		case 'film':

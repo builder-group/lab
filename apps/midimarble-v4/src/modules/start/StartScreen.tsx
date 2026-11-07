@@ -130,7 +130,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 						))
 					)}
 				</div>
-				{/* The rest of the height is where a song is dropped, like Figma's import area: quiet until a file is over the window */}
+				{/* The rest of the height is where a song is dropped: quiet words, like an empty state, and a box only once a file is over the window */}
 				<div className="mm-start-drop-room mt-5" aria-hidden>
 					<div className="mm-start-drop" data-over={isDropping}>
 						<FileMusic size={26} strokeWidth={1.3} />

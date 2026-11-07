@@ -272,7 +272,12 @@ export function moveReason(proposal: TProposal | null): string | null {
 	if (off.length > 0) return `${lostNotes(off)} ${off.length === 1 ? "doesn't" : "don't"} play`;
 	const words = withNoteNames(proposal, proposal.words ?? '');
 	const found = PLAIN_REASONS.find(([pattern]) => pattern.test(words));
-	if (found != null) return (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
+	if (found != null) {
+		const plain = (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
+		// Where it goes wrong, when the refusal names a note and the reason doesn't: "Steeper than its Tilt Limit at Note 11"
+		const [, at] = /doesn't fit at (Note \d+)/.exec(words) ?? [];
+		return at != null && !plain.includes('Note') ? `${plain} at ${at}` : plain;
+	}
 	// Else the sentence after "Zigzag doesn't fit at Note 11 of Melody.", when it is short and has no measures in it
 	const [, said] = /doesn't fit [^.]*\. (.+?)\.(?:\s|$)/.exec(words) ?? [];
 	const why = said != null ? namedPlatform(proposal.base, words, said) : null;
@@ -426,6 +431,11 @@ export function askOf(project: TProject, target: TBarTarget, kind: string): TPro
 		const settings = (kind === 'remove' || kind === 'fix') && target.piece != null ? { settings: { pieceIds: [target.piece.id] } } : {};
 		return { marbleId, hitIds: [target.gap.toHitId], kind, ...settings };
 	}
+	// Several notes' Remove takes every piece on them, the rails and Bowls that follow them too, so Select All and Remove leaves none
+	if (kind === 'remove' && target.kind === 'notes') {
+		const pieceIds = project.track.pieces.filter((piece) => { const tie = tieOf(piece); return tie?.marbleId === marbleId && target.hitIds.includes(tie.hitId); }).map((piece) => piece.id);
+		return { marbleId, hitIds: target.hitIds, kind, settings: { pieceIds } };
+	}
 	return { marbleId, hitIds: target.kind === 'notes' ? target.hitIds : [target.hitId], kind };
 }
 
@@ -552,10 +562,16 @@ function laterWords(proposal: TProposal, isOverBuiltNotes: boolean): string | nu
 }
 
 /** A row's short answer, at its end */
-export function rowWords(target: TBarTarget, proposal: TProposal): string {
+export function rowWords(target: TBarTarget, proposal: TProposal, isWhole = false): string {
 	const words = effectWords(target, proposal) ?? (proposal.status === 'fits' ? '' : plainWords(withNoteNames(proposal, proposal.words ?? '')));
-	// The row already names it, so it says why
-	return oneLine(proposal.status === 'refused' ? words.replace(/^[^.]* doesn't fit [^.]*\. /, '') : words);
+	// The row already names it, so it says why, in its first sentence: the rest is in the row's tooltip, so none is cut off
+	const why = proposal.status === 'refused' ? words.replace(/^[^.]* doesn't fit [^.]*\. /, '') : words;
+	return isWhole ? why : oneLine(firstSentence(why));
+}
+
+/** The first sentence of words, with its period; a dot inside a number such as "0.70 s" doesn't end one */
+function firstSentence(words: string): string {
+	return /^.*?\.(?=\s|$)/.exec(words.trim())?.[0] ?? words;
 }
 
 /**

@@ -5,7 +5,7 @@ import { buildingView, canvasPadding, type TBuildingFrame } from './building-vie
 // The wall at a 1024 px window: 448 × 442 px, with platforms 3 cm long
 const viewport = { width: 448, height: 442 };
 const perPx = 1 / 0.03;
-const scales = { readable: 28 * perPx, least: 25 * perPx, floor: 12 * perPx };
+const scales = { readable: 28 * perPx, least: 25 * perPx };
 const view: TView = { center: { x: 0, y: 0 }, scale: scales.readable };
 
 const box = (x: number, y: number, half = 0.02): TBounds => ({ minX: x - half, maxX: x + half, minY: y - half, maxY: y + half });
@@ -13,20 +13,20 @@ const frameOf = (patch: Partial<TBuildingFrame>): TBuildingFrame => ({ core: box
 const screenY = (at: TView, y: number): number => worldToScreen(at, viewport, { x: 0, y }).y;
 
 describe('buildingView', () => {
-	it('fits a whole selection whole while a platform is still 12 px or more, with no Fit All', () => {
-		const core = { minX: -0.2, maxX: 0.2, minY: -0.5, maxY: 0 };
+	it('fits a whole selection whole while a platform is still 25 px or more, with no Fit All', () => {
+		const core = { minX: -0.1, maxX: 0.1, minY: -0.33, maxY: 0 };
 		const next = buildingView(view, viewport, frameOf({ core, isWhole: true }), scales);
-		expect(next.view?.scale).toBeGreaterThanOrEqual(scales.floor);
+		expect(next.view?.scale).toBeGreaterThanOrEqual(scales.least);
 		expect(next.whole).toBeNull();
 	});
 
-	it('stays at the floor on the start of a whole selection too big for it, and offers the view that fits it whole', () => {
-		const core = { minX: -0.2, maxX: 0.2, minY: -2, maxY: 0 };
+	it('stays at 25 px on the start of a whole selection too big for it, and offers the view that fits it whole', () => {
+		const core = { minX: -0.2, maxX: 0.2, minY: -0.6, maxY: 0 };
 		const next = buildingView(view, viewport, frameOf({ core, isWhole: true }), scales);
-		expect(next.view?.scale).toBeCloseTo(scales.floor);
+		expect(next.view?.scale).toBeCloseTo(scales.least);
 		// The selection's top, where it starts, just under the top margin
 		expect(screenY(next.view as TView, core.maxY)).toBeCloseTo(canvasPadding.top, 0);
-		expect(next.whole?.scale).toBeLessThan(scales.floor);
+		expect(next.whole?.scale).toBeLessThan(scales.least);
 	});
 
 	it('keeps the next pieces above the bar and the nearest note behind in view, giving up what is farther behind', () => {

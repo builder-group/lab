@@ -3,8 +3,8 @@ import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } 
 import React from 'react';
 import { HelpTip, InspectorHeader, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, StatusPill, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { unreachableActions, GroupInspector, PatternRangeInspector, FixButton, lookStatus, PieceInspector, struckStatus, timingStatus, auditionNote, handNotes } from '@/modules/track';
-import { canMakeBacking, hitReach, isUnreachable, pieceProblems, releaseFixFor, struckPieces, unreachableStatus } from '@/modules/building';
+import { unreachableActions, GroupInspector, PatternRangeInspector, FixButton, PieceInspector, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
+import { canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, WallTextInspector, MarbleSkin, ThemeRow, DecorInspector, MadeInBlenderInspector, ScatterPanel, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR } from '@/modules/music';
@@ -280,8 +280,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 	const result = useFeatureState(cx.simulation.$result);
 	// What the run says of pieces beyond timing, struck twice, rolled on or touching, so the pill says what the bar's mark does
 	const preflight = useRunPreflight(cx);
-	const struck = React.useMemo(() => (preflight != null ? struckPieces(preflight) : null), [preflight]);
-	const looks = React.useMemo(() => (preflight != null ? pieceProblems(preflight) : null), [preflight]);
+	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	// Backing joins the marbles so a Backing note shows like a hit without a marble
 	const backing: THitOwner = { id: BACKING_ID, name: 'Backing', labelColor: BACKING_COLOR, sound: backingSong(project)?.backingSound ?? 0, hits: backingOf(project) };
 	// Without a song Backing is not offered: its notes show only in the Song track (see canMakeBacking)
@@ -319,7 +318,8 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 			const number = marble.hits.indexOf(hit) + 1;
 			const piece = project.track.pieces.find((item) => tieOf(item)?.marbleId === marble.id && tieOf(item)?.hitId === hit.id);
 			const found = result?.hits.find((item) => item.marbleId === marble.id && item.hitId === hit.id);
-			const status = piece != null ? timingStatus(undefined, found) : null;
+			// A piece's Problem or tip shows here as everywhere, from the one source
+			const status = piece != null ? warningStatus(timingStatus(undefined, found), warnings.get(piece.id)) : null;
 			return { key: `${marble.id}:${hit.id}`, marble, hit, number, piece, status };
 		});
 		const worst = rows.find((row) => row.status?.tone === 'bad') ?? rows.find((row) => row.status?.tone === 'warn');
@@ -330,17 +330,18 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 		const subtitle = isOneRun ? `${hits[0]?.marble.name ?? ''} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : [...ownerIds].map((id) => owners.find((owner) => owner.id === id)?.name).join(', ');
 		return (
 			<>
-				<InspectorHeader icon={<HitGlyph />} title={`${hits.length} notes`} subtitle={subtitle} status={pill != null ? <StatusPill tone={pill.tone} label={pill.label} detail={pill.detail} /> : null} />
+				<InspectorHeader icon={<HitGlyph />} title={`${hits.length} notes`} subtitle={subtitle} status={pill != null ? <StatusPill tone={pill.tone} label={pill.label} detail={pill.detail} icon={'isTip' in pill && pill.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} /> : null} />
 				<Panel id="hit.notes" title="Notes">
 					{rows.map((row) => (
 						<LinkRow key={row.key} title={`Select Note ${row.number}`} onOpen={() => cx.$selection.set([toHitKey(row.marble.id, row.hit.id)])}>
 							<span className="inline-flex min-w-0 items-center gap-2">
-								<span className="mm-dot shrink-0" data-tone={row.status == null || row.status.tone === 'neutral' ? undefined : row.status.tone} />
+								{row.status != null && 'isTip' in row.status && row.status.isTip === true ? <StatusIcon status="tip" size={10} /> : <span className="mm-dot shrink-0" data-tone={row.status == null || row.status.tone === 'neutral' ? undefined : row.status.tone} />}
 								<span className="truncate">
 									Note {row.number}
 									<span className="mm-insp-secondary">
-										{row.hit.pitch != null ? ` · ${noteName(row.hit.pitch)}` : ''} · {row.piece != null ? (row.piece.name ?? getPieceDefinition(row.piece.type)?.label ?? 'Piece') : 'Open'}
-										{row.status != null && row.status.tone !== 'good' ? ` · ${row.status.label}` : ''}
+										{row.hit.pitch != null ? ` · ${noteName(row.hit.pitch)}` : ''}
+										{/* What's wrong takes the piece's name's place, so it is never cut off */}
+										{row.status != null && row.status.tone !== 'good' ? ` · ${row.status.label}` : ` · ${row.piece != null ? (row.piece.name ?? getPieceDefinition(row.piece.type)?.label ?? 'Piece') : 'Open'}`}
 									</span>
 								</span>
 							</span>
@@ -373,7 +374,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 					isBacking
 					? null
 					: { tone: 'neutral' as const, label: 'Open', detail: 'No platform plays this note yet' }
-			: lookStatus(struckStatus(timingStatus(result?.pieces.find((item) => item.pieceId === piece.id), hitResult, { marble: marble.name, piece: pieceLabel }), struck?.get(piece.id)), looks?.get(piece.id));
+			: warningStatus(timingStatus(result?.pieces.find((item) => item.pieceId === piece.id), hitResult, { marble: marble.name, piece: pieceLabel }), warnings.get(piece.id));
 
 	function setHit(patch: Partial<THit>): void {
 		cx.execute([{ type: 'upsertHits', marbleId: marble.id, hits: [{ ...hit, ...patch }] }]);
@@ -390,7 +391,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 				icon={<HitGlyph color={marble.labelColor} />}
 				title={isBacking ? `Note ${index + 1}` : `Note ${index + 1}`}
 				subtitle={`${marble.name} · ${formatTime(hit.time)}`}
-				status={timing == null ? null : <StatusPill tone={timing.tone} label={timing.label} detail={timing.detail} />}
+				status={timing == null ? null : <StatusPill tone={timing.tone} label={timing.label} detail={timing.detail} icon={'isTip' in timing && timing.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} />}
 				fix={(timing?.tone === 'bad' || timing?.tone === 'warn') && piece != null && !isBacking ? <FixButton cx={cx} pieceId={piece.id} /> : null}
 			/>
 			<Panel
