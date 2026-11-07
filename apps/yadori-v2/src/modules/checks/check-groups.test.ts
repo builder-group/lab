@@ -193,6 +193,6 @@ describe('wording', () => {
 	it('should read as a sentence, with a fact\'s name in words', () => {
 		expect(reasonSentence("a fuse's rating isn't known")).toBe("A fuse's rating isn't known");
 		expect(reasonSentence("`hasEmcApproval` isn't known for this part")).toBe("Has EMC approval isn't known for this part");
-		expect(questionCheckTitle('Not checked: the fuse has little margin')).toBe('The fuse has little margin');
+		expect(questionCheckTitle('Not checked whether the fuse has little margin')).toBe('Whether the fuse has little margin');
 	});
 });

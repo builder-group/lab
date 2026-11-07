@@ -1365,10 +1365,10 @@ fn advice_on_a_fuse_or_a_cable_shows_what_it_assumed() {
     };
     let assumed = checked(&setup, system(json!({})));
     let said = findings_of(&assumed, "size-t3-a")[0]["summary"].as_str().unwrap().to_string();
-    assert!(said.contains("Assumed:") && said.contains("laid inside insulation"), "{said}");
+    assert!(said.contains("in free air, at 30 °C") && !said.contains("laid inside insulation"), "a failure that holds at its kindest doesn't rest on what was assumed: {said}");
     let stated = checked(&setup, system(surface()));
     let said = findings_of(&stated, "size-t3-a")[0]["summary"].as_str().unwrap().to_string();
-    assert!(!said.contains("around it") && !said.contains("laid"), "{said}");
+    assert!(!said.contains("around it") && !said.contains("laid") && !said.contains("in free air"), "{said}");
 }
 
 /// A note can say a fuse or a power that isn't on the drawing. It only counts with a word right beside the figure that says which.

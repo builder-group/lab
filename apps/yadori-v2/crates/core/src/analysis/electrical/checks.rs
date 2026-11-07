@@ -54,6 +54,14 @@ struct Output<'a> {
     fixes: Vec<Fix>,
 }
 
+/// What a working calls the part a check found missing on the way
+pub(super) const NEEDED_ON_THE_WAY: &str = "needs on the way";
+
+/// A kind of part as a person reads it
+fn plain_kind(kind: &str) -> String {
+    return if kind.len() <= 3 { kind.to_uppercase() } else { kind.to_string() };
+}
+
 /// What's said where a design current is only what's known so far
 pub(super) const ON_TOP: &str = "This counts only the devices with a stated current. What the others draw comes on top";
 
@@ -68,7 +76,7 @@ const PROTECTED_REASON: &str = "whether a cable is protected along its way isn't
 impl Output<'_> {
     fn push(&mut self, mut finding: Finding) {
         // Only what it assumed stands between this and an answer, so stating that is what answers it
-        if finding.severity == Severity::NotVerified && finding.working.assumptions.iter().any(|assumption| CONDITION_ASSUMPTIONS.iter().any(|start| assumption.starts_with(start))) {
+        if finding.severity == Severity::NotVerified && finding.working.assumptions.iter().any(|assumption| is_condition_assumption(assumption)) {
             finding.missing.push(Missing {
                 question: question_of(CONDITIONS_REASON),
                 reason: CONDITIONS_REASON.to_string(),
@@ -120,7 +128,7 @@ impl Output<'_> {
     /// ten cables with the same reason read as one thing to answer
     fn unverified_failure(&mut self, reason: &str, circuit: &Circuit, label: String, detail: String, assumptions: Vec<String>) {
         // Where what it assumed is the conditions, stating them is what answers it, in one press
-        let rests_on_conditions = assumptions.iter().any(|assumption| CONDITION_ASSUMPTIONS.iter().any(|start| assumption.starts_with(start)));
+        let rests_on_conditions = assumptions.iter().any(|assumption| is_condition_assumption(assumption));
         let reason = if rests_on_conditions { CONDITIONS_REASON } else { reason };
         self.missing.entry(reason.to_string()).or_default().0.insert(circuit.run_id.clone());
         self.details.push(WorkingValue::text(&label, detail));
@@ -258,8 +266,34 @@ pub(super) fn capacity(circuit: &Circuit, data: &SizingData, area: f64) -> Optio
     return Some(Capacity { iz, best, assumptions: assumptions.into_iter().chain(circuit.size_note.clone()).collect() });
 }
 
+impl Capacity {
+    /// Whether what's said here leans on how a run was assumed to be laid
+    fn rests_on_conditions(&self) -> bool {
+        return self.assumptions.iter().any(|assumption| is_condition_assumption(assumption));
+    }
+
+    /// A failure that holds with every unstated condition at its kindest doesn't rest on them, so it reads by that: the figure
+    /// a person can't argue with, and none of what was only assumed
+    fn at_its_kindest(mut self) -> Self {
+        self.iz = self.best;
+        self.assumptions.retain(|assumption| !is_condition_assumption(assumption));
+        return self;
+    }
+}
+
+fn is_condition_assumption(assumption: &str) -> bool {
+    return CONDITION_ASSUMPTIONS.iter().any(|start| assumption.starts_with(start));
+}
+
+/// Beside a figure read at the kindest conditions, so it can't be taken for how this cable is laid
+const AT_ITS_KINDEST: &str = "That's the most it carries: in free air, at 30 °C, on its own.";
+
 fn capacity_formula(circuit: &Circuit, data: &SizingData, area: f64, iz: f64) -> String {
     let (conditions, _) = conditions_of(circuit, data);
+    return formula_at(&conditions, circuit, data, area, iz);
+}
+
+fn formula_at(conditions: &super::sizing::Conditions<'_>, circuit: &Circuit, data: &SizingData, area: f64, iz: f64) -> String {
     let base = data.base_current(area, conditions.installation).unwrap_or(f64::NAN);
     let f_t = conditions.f_t().unwrap_or(f64::NAN);
     let f_g = conditions.f_g();
@@ -1314,6 +1348,8 @@ fn unprotected_cable(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
                     output.unverified_failure("a solar cable only falls short of the array's short-circuit current going by what's assumed here", circuit, run_label(model, circuit), format!("{} A against {} A", one_decimal(array), one_decimal(capacity.iz)), capacity.assumptions);
                     continue;
                 }
+                let is_at_its_kindest = capacity.rests_on_conditions();
+                let capacity = if is_at_its_kindest { capacity.at_its_kindest() } else { capacity };
                 let working = Working {
                     inputs: vec![WorkingValue::number("the array's short-circuit current", array, "A"), WorkingValue::number("capacity here", capacity.iz, "A")],
                     method: "With no fuse on the way, a solar cable has to carry all the array gives on a short.".to_string(),
@@ -1321,7 +1357,10 @@ fn unprotected_cable(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
                     assumptions: capacity.assumptions.clone(),
                     ..Working::default()
                 };
-                let summary = render(&rule.wording.explanation, &[("run", run_label(model, circuit)), ("device", device.name().to_string()), ("current", one_decimal(array)), ("capacity", one_decimal(capacity.iz))]);
+                let mut summary = render(&rule.wording.explanation, &[("run", run_label(model, circuit)), ("device", device.name().to_string()), ("current", one_decimal(array)), ("capacity", one_decimal(capacity.iz))]);
+                if is_at_its_kindest {
+                    summary = format!("{summary} {AT_ITS_KINDEST}");
+                }
                 output.push(Finding::of_rule(rule, circuit.run_id.as_str(), rule.severity, summary, working).on_run(&circuit.run_id).on_placement(device.placement_id));
             }
         }
@@ -2460,9 +2499,15 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
             }
             continue;
         }
-        let rests_on_assumption = circuit.ib_kindest.or(circuit.floor.map(|floor| floor.ib_kindest)).unwrap_or(ib) <= capacity.best;
+        let ib_kindest = circuit.ib_kindest.or(circuit.floor.map(|floor| floor.ib_kindest)).unwrap_or(ib);
+        // A cable heats over hours, at what's drawn at the working voltage. The moment at a device's lowest voltage is the test once
+        // how it's laid is stated, and can't decide a failure on top of conditions nobody stated.
+        let ivd_kindest = circuit.ivd_kindest.or(circuit.floor.map(|floor| floor.ivd_kindest)).unwrap_or(ib_kindest);
+        let rests_on_assumption = ib_kindest <= capacity.best || (capacity.rests_on_conditions() && ivd_kindest <= capacity.best);
         let severity = if !rests_on_assumption && !circuit.is_stated_vehicle_side { rule.severity } else { Severity::NotVerified };
-        let formula = capacity_formula(circuit, data, area, capacity.iz);
+        let is_at_its_kindest = severity != Severity::NotVerified && capacity.rests_on_conditions();
+        let capacity = if is_at_its_kindest { capacity.at_its_kindest() } else { capacity };
+        let formula = if is_at_its_kindest { formula_at(&best_case_conditions(circuit, data), circuit, data, data.between_rows(area).map_or(area, |(_, above)| above), capacity.iz) } else { capacity_formula(circuit, data, area, capacity.iz) };
         let suggested = circuit.sizing.suggested.map(|size| size.0);
         let working = Working {
             inputs: cable_inputs(circuit, area),
@@ -2475,6 +2520,9 @@ fn cable_current(rule: &Rule, cx: &AnalysisContext, state: &State, output: &mut 
             assumptions: capacity.assumptions.into_iter().chain(design_assumptions(circuit)).chain(circuit.floor.is_some().then(|| ON_TOP.to_string())).collect(),
         };
         let mut summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("current", one_decimal(ib)), ("capacity", one_decimal(capacity.iz)), ("area", number(area))]);
+        if is_at_its_kindest {
+            summary = format!("{summary} {AT_ITS_KINDEST}");
+        }
         if let Some(alone) = each_alone(state, circuit, capacity.iz, "this cable") {
             summary = format!("{summary} {alone}");
         }
@@ -2799,13 +2847,13 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 let placements: Vec<&PlacementId> = protecting.iter().map(|&device| state.model.devices[device].placement_id).collect();
                 let (k2, k2_notes) = opening(&protecting);
                 let k2_assumed = !k2_notes.is_empty();
-                let (fails, fails_best, formula, needed) = if test == "overload" {
+                let (fails, fails_best, needed) = if test == "overload" {
                     let needed = k2 * rating / 1.45;
                     // An overload point nobody published can't decide a failure on its own, so the kindest one that physics allows is compared too
                     let needed_best = if k2_assumed { rating / 1.45 } else { needed };
-                    (needed > capacity.iz + 1e-9, needed_best > capacity.best + 1e-9, format!("{k2:.2} × {} A = {} A, against 1.45 × {} A = {} A", number(rating), one_decimal(k2 * rating), one_decimal(capacity.iz), one_decimal(1.45 * capacity.iz)), needed)
+                    (needed > capacity.iz + 1e-9, needed_best > capacity.best + 1e-9, needed)
                 } else {
-                    (rating > capacity.iz + 1e-9, rating > capacity.best + 1e-9, format!("{} A > {} A", number(rating), one_decimal(capacity.iz)), rating)
+                    (rating > capacity.iz + 1e-9, rating > capacity.best + 1e-9, rating)
                 };
                 if !fails {
                     continue;
@@ -2813,6 +2861,10 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                 let severity = if fails_best && !circuit.is_stated_vehicle_side { rule.severity } else { Severity::NotVerified };
                 // Where the device's maker gives this fuse with this cable, the two sources differ, and the finding says so
                 let makers_pair = severity != Severity::NotVerified && maker_gives_pair(circuit, rating, area);
+                let is_at_its_kindest = severity != Severity::NotVerified && capacity.rests_on_conditions();
+                let capacity = if is_at_its_kindest { capacity.at_its_kindest() } else { capacity };
+                let capacity_sum = if is_at_its_kindest { formula_at(&best_case_conditions(circuit, data), circuit, data, data.between_rows(area).map_or(area, |(_, above)| above), capacity.iz) } else { capacity_formula(circuit, data, area, capacity.iz) };
+                let formula = if test == "overload" { format!("{k2:.2} × {} A = {} A, against 1.45 × {} A = {} A", number(rating), one_decimal(k2 * rating), one_decimal(capacity.iz), one_decimal(1.45 * capacity.iz)) } else { format!("{} A > {} A", number(rating), one_decimal(capacity.iz)) };
                 let mut assumptions = capacity.assumptions;
                 if test == "overload" {
                     assumptions.extend(k2_notes);
@@ -2829,7 +2881,7 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     ],
                     deciding: Some(WorkingValue::number("capacity here", capacity.iz, "A")),
                     formula_id: Some("fuse-coordination".to_string()),
-                    formula: Some(format!("{}; {formula}", capacity_formula(circuit, data, area, capacity.iz))),
+                    formula: Some(format!("{capacity_sum}; {formula}")),
                     deciding_test: Some(SizingTest::Coordination.id().to_string()),
                     assumptions,
                 };
@@ -2840,6 +2892,9 @@ fn fuse_coordination(rule: &Rule, cx: &AnalysisContext, state: &State, output: &
                     continue;
                 }
                 let mut summary = render(&rule.wording.explanation, &[("run", run_label(&state.model, circuit)), ("device", names.join(", ")), ("rating", number(rating)), ("capacity", one_decimal(capacity.iz)), ("needed", one_decimal(needed)), ("area", number(area))]);
+                if is_at_its_kindest {
+                    summary = format!("{summary} {AT_ITS_KINDEST}");
+                }
                 let mut working = working;
                 if makers_pair {
                     summary = format!("{summary} The device's maker gives this fuse with this cable, so the two differ.");
@@ -3980,11 +4035,11 @@ fn required_in_path(rule: &Rule, cx: &AnalysisContext, state: &State, output: &m
             }
             if has_target {
                 let working = Working {
-                    inputs: vec![WorkingValue::text("from", device.name()), WorkingValue::text("needed in the path", *required)],
+                    inputs: vec![WorkingValue::text("from", device.name()), WorkingValue::text(NEEDED_ON_THE_WAY, plain_kind(required))],
                     method: "Following the connections from this device reaches what it feeds without passing the needed device.".to_string(),
                     ..Working::default()
                 };
-                let summary = render(&rule.wording.explanation, &[("device", device.name().to_string()), ("required", required.to_string())]);
+                let summary = render(&rule.wording.explanation, &[("device", device.name().to_string()), ("required", plain_kind(required))]);
                 output.push(Finding::of_rule(rule, &format!("{}:{required}", device.placement_id), rule.severity, summary, working).on_placement(device.placement_id));
             }
         }
