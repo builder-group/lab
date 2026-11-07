@@ -194,7 +194,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 			} finally {
 				clearTimeout(stalled);
 			}
-			// The import sheet's choices stay at what it opens with: every melodic track, split across marbles
+			// The import sheet's choices stay at what it opens with, as a person's do: one marble for the melody, the rest Backing
 			if (cx.sources.$midiImport.get() != null) await cx.sources.confirmMidiImport();
 		});
 	},
