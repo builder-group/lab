@@ -4,12 +4,23 @@ declare global {
 	}
 }
 
+/** What the policy has stopped of the app's own since it started, which should be nothing */
+const refusedOfOurOwn: string[] = [];
+const noteOurOwn = (event: SecurityPolicyViolationEvent): void => {
+	refusedOfOurOwn.push(`${event.effectiveDirective}: ${event.blockedURI}`);
+};
+if (typeof document !== 'undefined') {
+	document.addEventListener('securitypolicyviolation', noteOurOwn);
+}
+
 export interface TGuardCheck {
 	/** What ran, which is null when the page refused both */
 	ran: string | null;
 	didReachOutside: boolean;
 	/** The rules that stopped something */
 	refusedBy: string[];
+	/** What it refused of the app's own before this check */
+	refusedOfOurOwn: string[];
 }
 
 /**
@@ -17,6 +28,8 @@ export interface TGuardCheck {
  * policy lives in the built app, where a test can't otherwise reach.
  */
 export async function checkPageGuard(): Promise<TGuardCheck> {
+	const refusedEarlier = [...refusedOfOurOwn];
+	document.removeEventListener('securitypolicyviolation', noteOurOwn);
 	const refusedBy = new Set<string>();
 	const note = (event: SecurityPolicyViolationEvent): void => {
 		refusedBy.add(event.effectiveDirective);
@@ -38,5 +51,6 @@ export async function checkPageGuard(): Promise<TGuardCheck> {
 	handler.remove();
 	script.remove();
 	document.removeEventListener('securitypolicyviolation', note);
-	return { ran: window.__yadoriGuard ?? null, didReachOutside, refusedBy: [...refusedBy].sort() };
+	document.addEventListener('securitypolicyviolation', noteOurOwn);
+	return { ran: window.__yadoriGuard ?? null, didReachOutside, refusedBy: [...refusedBy].sort(), refusedOfOurOwn: refusedEarlier };
 }

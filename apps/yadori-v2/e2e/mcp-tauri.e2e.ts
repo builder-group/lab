@@ -186,6 +186,8 @@ async function startApp(temporary: string): Promise<{ app: ChildProcess; client:
 	const client = new McpClient(binary, env);
 	await client.initialize('claude-code');
 	await untilAnswered(client);
+	// The window answers before its first read of the packs is done, and this waits for a read of its own
+	await client.json('run_command', { name: 'catalog.reload' });
 	return { app, client, binary, env };
 }
 
@@ -204,12 +206,15 @@ test('should refuse an inline script, an inline handler and a request outside in
 		expect(guard.refusedBy).toEqual(expect.arrayContaining(['connect-src']));
 		expect(guard.refusedBy.join(' ')).toContain('script-src');
 
-		// With all that refused, the app itself still draws, checks and reads its packs
+		// With all that refused, the app itself still draws, checks and reads its packs, and none of that was refused
 		await client.json('run_command', addBattery);
 		const canvas = await client.tool('preview', {});
 		expect(canvas.isError).toBe(false);
 		expect(isPng(canvas.content[0]?.data)).toBe(true);
 		expect((await client.json('check')).summary).toBeDefined();
+		await client.json('run_command', { name: 'selection.set', input: { items: [{ kind: 'placement', id: 'battery-1' }] } });
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+		expect((await client.json('run_command', { name: 'window.checkGuard' })).refusedOfOurOwn).toEqual([]);
 	} finally {
 		client.close();
 		app.kill('SIGKILL');
