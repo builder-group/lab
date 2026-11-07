@@ -48,6 +48,9 @@ pub struct Pack {
     /// One quiet line of what's typical, by the name of a family of versions or a category
     #[serde(default)]
     pub catalog_notes: BTreeMap<String, String>,
+    /// What each kind of thing drawn with is called, and what its facts mean, by a material's `kind`
+    #[serde(default)]
+    pub material_kinds: BTreeMap<String, MaterialKind>,
     /// Parts a person can start their own from when what they want isn't in the catalog
     #[serde(default)]
     pub own_part_starts: Vec<OwnPartStart>,
@@ -142,9 +145,28 @@ pub struct PortKindsFile {
     /// One quiet line of what's typical, by the name of a family of versions or a category
     #[serde(default)]
     pub catalog_notes: BTreeMap<String, String>,
+    /// What each kind of thing drawn with is called, and what its facts mean, by a material's `kind`
+    #[serde(default)]
+    pub material_kinds: BTreeMap<String, MaterialKind>,
     /// Parts a person can start their own from when what they want isn't in the catalog
     #[serde(default)]
     pub own_part_starts: Vec<OwnPartStart>,
+}
+
+/// A kind of thing drawn with, in a pack's own words, so the app can talk about it for any domain
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct MaterialKind {
+    /// In a sentence: `cable`
+    pub one: String,
+    /// In a sentence: `cables`
+    pub many: String,
+    /// What comes before `one`, when it isn't `a`
+    #[serde(default)]
+    pub article: Option<String>,
+    /// The fact that says how many connections one length holds, so a length with another number isn't offered first
+    #[serde(default)]
+    pub conductors_fact: Option<String>,
 }
 
 /// A family of connections, such as a communication bus or a diesel line

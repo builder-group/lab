@@ -1,4 +1,5 @@
 import React from 'react';
+import { RecoveryNotice } from './RecoveryNotice';
 import type { ProjectCx } from './ProjectCx';
 
 const ProjectCxContext = React.createContext<ProjectCx | null>(null);
@@ -8,7 +9,12 @@ export const ProjectProvider: React.FC<TProjectProviderProps> = (props) => {
 
 	React.useEffect(() => cx.mount(), [cx]);
 
-	return <ProjectCxContext value={cx}>{children}</ProjectCxContext>;
+	return (
+		<ProjectCxContext value={cx}>
+			{children}
+			{cx.recovery != null && <RecoveryNotice cx={cx.recovery} />}
+		</ProjectCxContext>
+	);
 };
 
 interface TProjectProviderProps {

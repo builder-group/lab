@@ -179,7 +179,7 @@ describe('who did it', () => {
 		const facts = context.project.$document.value.parts['battery']?.definition.behaviours?.find((behaviour) => behaviour.type === 'battery')?.facts;
 		expect(facts?.['nominalVoltage']?.by).toBe('agent');
 		await run({ name: 'finding.dismiss', input: { instanceKey: 'k', reason: 'Why' } });
-		expect(context.project.$document.value.dismissed['k']).toEqual({ by: 'agent', reason: 'Why' });
+		expect(context.project.$document.value.dismissed['k']).toEqual({ by: 'agent', reason: 'Why', against: null });
 	});
 
 	it('should make a project-wide condition from an agent a real edit', async () => {
@@ -233,7 +233,7 @@ describe('edit.undo command', () => {
 		await run({ name: 'finding.restore', input: { instanceKey: 'k' } });
 		expect(context.project.$document.value.dismissed).toEqual({});
 		await run({ name: 'edit.undo' });
-		expect(context.project.$document.value.dismissed).toEqual({ k: { by: 'person', reason: null } });
+		expect(context.project.$document.value.dismissed).toEqual({ k: { by: 'person', reason: null, against: null } });
 	});
 
 	it('should say when there is nothing to take back', async () => {
@@ -261,15 +261,31 @@ describe('project commands', () => {
 		expect(parsed(await run({ name: 'project.save' }))['ok']).toBe(true);
 	});
 
-	it('should not replace another file without being told', async () => {
-		const bridge = { readProject: async (path: string) => Ok({ path, text: '{}' }) } as unknown as TAgentBridge;
+	it('should replace another file only when the person says so, whatever the agent asks', async () => {
+		const asked: string[] = [];
+		let doesPersonAgree = false;
+		const bridge = {
+			confirmReplace: async (path: string) => {
+				asked.push(path);
+				return doesPersonAgree;
+			}
+		} as unknown as TAgentBridge;
 		context = { ...context, bridge };
 		const refused = await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori' } });
 		expect(parsed(refused)['code']).toBe('file-exists');
 		expect(context.project.$filePath.value).toBeNull();
-		expect(parsed(await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori', overwrite: true } }))['ok']).toBe(true);
+
+		// An agent has no way to grant this itself
+		const signed = await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori', overwrite: true } });
+		expect(signed.isError).toBe(true);
+		expect(context.project.$filePath.value).toBeNull();
+		expect(asked).toEqual(['/tmp/other.yadori']);
+
+		doesPersonAgree = true;
+		expect(parsed(await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori' } }))['ok']).toBe(true);
 		// Its own file is no surprise
 		expect(parsed(await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori' } }))['ok']).toBe(true);
+		expect(asked).toHaveLength(2);
 	});
 
 	it('should open a file through the bridge and say when there is none', async () => {
@@ -389,6 +405,34 @@ describe('withPortMarkers function', () => {
 		const svg = '<svg viewBox="0 0 70 20"><rect/></svg>';
 		expect(withPortMarkers(svg, [])).toBe(svg);
 		expect(withPortMarkers(svg, [{ x: 5, y: 6 }])).toContain('<circle cx="5" cy="6" r="1"');
+	});
+});
+
+describe('run_command with a part', () => {
+	const batteryOf = (id: string): TCore.ProjectPart | undefined => context.project.$document.value.parts[id];
+
+	it("should keep a catalog part's facts as the pack's when an agent adds it, by catalog.add or by passing it on", async () => {
+		await runTool(context, 'run_command', { name: 'catalog.add', input: { partId: BATTERY, id: 'listed' } });
+		expect(batteryOf('listed')?.definition.behaviours?.[0]?.facts?.['nominalVoltage']?.by).toBeUndefined();
+		const definition = samplePack().parts.find((part) => part.id === BATTERY);
+		const { reply } = await runTool(context, 'run_command', { name: 'part.add', input: { id: 'passed', definition, origin: { packId: samplePack().manifest.id, version: samplePack().manifest.version } } });
+		expect(reply.isError).toBeFalsy();
+		expect(batteryOf('passed')?.definition.behaviours?.[0]?.facts?.['nominalVoltage']?.by).toBeUndefined();
+	});
+
+	it('should mark the facts as the agent\'s when one differs from what the pack says, whatever origin it names', async () => {
+		const part = structuredClone(samplePack().parts.find((candidate) => candidate.id === BATTERY));
+		if (part == null) {
+			throw new Error('The sample pack has no battery');
+		}
+		part.sources = {};
+		part.body = null;
+		part.ports = [];
+		part.behaviours = [{ type: 'battery', facts: { nominalVoltage: { value: 48, unit: 'V', source: null } } }];
+		const { reply } = await runTool(context, 'run_command', { name: 'part.add', input: { id: 'claimed', definition: part, origin: { packId: samplePack().manifest.id, version: samplePack().manifest.version } } });
+		expect(reply.isError).toBeFalsy();
+		const facts = batteryOf('claimed')?.definition.behaviours?.[0]?.facts;
+		expect(facts?.['nominalVoltage']).toMatchObject({ value: 48, by: 'agent' });
 	});
 });
 

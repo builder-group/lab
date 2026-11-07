@@ -347,6 +347,24 @@ export function createPointerRouter(cx: CanvasCx) {
 			updateHover(cx, pointer);
 		},
 
+		/** The system took the pointer away, so nothing was decided: what was under way goes back, as with Esc */
+		pointerCancel(event: PointerEvent, target: HTMLElement): void {
+			if (pointerId !== event.pointerId) {
+				return;
+			}
+			pointerId = null;
+			if (target.hasPointerCapture(event.pointerId)) {
+				target.releasePointerCapture(event.pointerId);
+			}
+			const gesture = cx.gesture;
+			if (gesture != null) {
+				gesture.cancel();
+				finish();
+			}
+			cx.lastPointer = null;
+			cx.$hover.set(null);
+		},
+
 		pointerLeave(): void {
 			if (cx.gesture == null) {
 				cx.$hover.set(null);

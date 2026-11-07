@@ -10,7 +10,7 @@ pnpm --filter @lab/yadori-v2 ui:start:dev      # the real app in a plain browser
 pnpm --filter @lab/yadori-v2 start:dev         # the desktop app
 ```
 
-A new project starts empty: drag a part in from the Catalog, or choose "start from an example" on the empty canvas. The browser keeps a saved project in local storage, and Cmd+S and Cmd+O save and reopen it. The desktop app uses real files.
+A new project starts empty: press `+` or `A` to add a part, drag one in from the Catalog, or choose "Start from an example", which only a blank project offers. The browser keeps a saved project in local storage, and Cmd+S and Cmd+O save and reopen it. The desktop app uses real files.
 
 ## The CLI
 

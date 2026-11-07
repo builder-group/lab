@@ -49,6 +49,11 @@ export function analyzeProject(project: TCore.Project, packs: TCore.Pack[]): TCo
 	return result;
 }
 
+/** Writes what these checks read now on their dismissals, so each can reopen when that has materially changed */
+export function recordDismissals(project: TCore.Project, packs: TCore.Pack[], keys: string[]): TCoreResult<TCore.Project> {
+	return unwrap<TCore.Project>(wasm.recordDismissals(JSON.stringify(project), JSON.stringify(packs), JSON.stringify(keys)));
+}
+
 /** A part many fixes bring comes once in `fixParts`, and each of those `part.add` commands gets it here */
 function handFixPartsOver(analysis: TCore.Analysis): void {
 	const fixes = [...analysis.findings.flatMap((finding) => [finding.fix, ...(finding.choices ?? [])]), ...analysis.suggestions.map((suggestion) => suggestion.fix)];

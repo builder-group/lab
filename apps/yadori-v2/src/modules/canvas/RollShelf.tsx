@@ -3,8 +3,9 @@ import React from 'react';
 import { cn } from '@/lib';
 import { formatQuantity } from '@/modules/inspector/format';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
+import { materialWords, useProjectCx } from '@/modules/project';
 import { IconPlus, useShellCx } from '@/modules/shell';
-import { CABLES_AND_HOSES } from './add-parts';
+import { DRAWN_WITH } from './add-parts';
 import { useCanvasCx } from './CanvasProvider';
 import { RollDisc, rollLabel } from './Roll';
 import { rollOut, type TRoll } from './rolls';
@@ -22,6 +23,9 @@ function readFolded(): boolean {
 /** What's drawn with, as things on a shelf: press one to hold it and every connection takes it, Esc to let go */
 export const RollShelf: React.FC = () => {
 	const cx = useCanvasCx();
+	const project = useProjectCx();
+	const packs = useFeatureState(project.$catalog);
+	const words = materialWords(packs);
 	const rolls = useFeatureState(cx.$rolls);
 	const [isFolded, setIsFolded] = React.useState(readFolded);
 	const materials = rolls.filter((roll) => roll.materialId != null);
@@ -29,12 +33,12 @@ export const RollShelf: React.FC = () => {
 	return (
 		<section
 			className="pb-1"
-			data-testid="cables-and-hoses"
+			data-testid="roll-shelf"
 		>
 			<button
 				aria-expanded={!isFolded}
 				className="text-label text-ink-2 hover:text-ink flex h-[22px] w-full items-center gap-1 px-3 font-semibold"
-				data-testid="cables-toggle"
+				data-testid="roll-shelf-toggle"
 				onClick={() => {
 					const next = !isFolded;
 					setIsFolded(next);
@@ -49,7 +53,7 @@ export const RollShelf: React.FC = () => {
 				<svg aria-hidden className={cn('shrink-0 transition-transform [transition-duration:var(--duration-fast)]', isFolded && '-rotate-90')} fill="currentColor" height={8} viewBox="0 0 8 8" width={8}>
 					<path d="M1 2.25h6L4 6Z" />
 				</svg>
-				<span className="min-w-0 flex-1 truncate text-left">Cables and hoses</span>
+				<span className="min-w-0 flex-1 truncate text-left">{words.shelf}</span>
 				{materials.length > 0 ? <span className="mono-tabular font-normal">{materials.length}</span> : null}
 			</button>
 			{!isFolded ? (
@@ -62,14 +66,14 @@ export const RollShelf: React.FC = () => {
 							className="text-ui text-ink-2 hover:bg-hover hover:text-ink active:bg-press flex h-[26px] w-full items-center gap-2 rounded-sm px-1.5 text-left"
 							data-testid="add-roll"
 							onClick={() => {
-								cx.add.openOn(CABLES_AND_HOSES);
+								cx.add.openOn(DRAWN_WITH);
 							}}
 							type="button"
 						>
 							<span className="grid size-5 shrink-0 place-items-center">
 								<IconPlus size={12} />
 							</span>
-							<span className="min-w-0 truncate">Add a cable or hose</span>
+							<span className="min-w-0 truncate">{words.add}</span>
 						</button>
 					</li>
 				</ul>

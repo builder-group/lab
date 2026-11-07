@@ -1,10 +1,11 @@
 import { createComputed, createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { analyzeProject, emptyProject, parseProject, serializeProject, type TCore } from '@/environment/core';
+import { analyzeProject, emptyProject, parseProject, recordDismissals, serializeProject, type TCore } from '@/environment/core';
 import type { THost, THostError } from '@/environment/host/types';
 import { applyCommands, type TCommandCall, type TCommandError } from './commands';
 import { editLabel } from './edit-labels';
 import { applyEdit, beginGesture, cancelGesture, commitGesture, createHistory, redo, undo } from './history';
+import { RecoveryCx } from './RecoveryCx';
 
 /** Undo and Redo inside a field are the field's own, not the project's. True when there was a field to give it to. */
 function runInField(command: 'undo' | 'redo'): boolean {
@@ -84,8 +85,14 @@ export class ProjectCx {
 	readonly $isDirty = createComputed([this.$history, this.$saved], ([history, saved]) => !isSameBesidesScenario(history.present, saved));
 
 	private firstPackLoad: ReturnType<THost['loadPacks']> | null = null;
+	/** Saves run one after another, in the order they were asked for */
+	private saving: Promise<unknown> = Promise.resolve();
+
+	/** Null where the host can't keep copies */
+	readonly recovery: RecoveryCx | null;
 
 	constructor(private readonly host: THost) {
+		this.recovery = host.recovery != null ? new RecoveryCx(this, host.recovery) : null;
 		this.analyze();
 	}
 
@@ -136,10 +143,12 @@ export class ProjectCx {
 			}
 		});
 		const stopWindow = this.mountWindow();
+		const stopRecovery = this.recovery?.mount();
 		return () => {
 			isMounted = false;
 			stopMenu();
 			stopWindow();
+			stopRecovery?.();
 		};
 	}
 
@@ -191,10 +200,11 @@ export class ProjectCx {
 	runAll(commands: TCommandCall[], by: TCore.Actor = 'person'): TResult<TCore.Project, TCommandError> {
 		const history = this.$history.value;
 		const result = applyCommands(history.present, commands, by);
-		const [isEditOk, , next] = result;
+		const [isEditOk, , edited] = result;
 		if (!isEditOk) {
 			return result;
 		}
+		const next = this.withDismissalsRecorded(history.present, edited);
 		const label = editLabel(commands);
 		if (label != null) {
 			this.editLabels.set(next, label);
@@ -203,7 +213,19 @@ export class ProjectCx {
 		if (history.gestureBase == null) {
 			this.analyze();
 		}
-		return result;
+		return Ok(next);
+	}
+
+	/** A check dismissed by this edit keeps what it read just now, so it can reopen when that has materially changed */
+	private withDismissalsRecorded(before: TCore.Project, after: TCore.Project): TCore.Project {
+		const keys = Object.entries(after.dismissed)
+			.filter(([key, dismissal]) => dismissal.against == null && dismissal !== before.dismissed[key])
+			.map(([key]) => key);
+		if (keys.length === 0) {
+			return after;
+		}
+		const [isRecordedOk, , recorded] = recordDismissals(after, this.$catalog.value, keys);
+		return isRecordedOk ? { ...after, dismissed: recorded.dismissed } : after;
 	}
 
 	// MARK: - Gestures
@@ -311,6 +333,9 @@ export class ProjectCx {
 					return false;
 				}
 			}
+			if (answer === 'discard') {
+				await this.recovery?.clear();
+			}
 		}
 		await then();
 		return true;
@@ -341,6 +366,16 @@ export class ProjectCx {
 		return Ok(true);
 	}
 
+	/** A recovered copy: the project comes back with its work unsaved, so saving it to its file stays the person's to do */
+	loadUnsaved(text: string, path: string | null): TResult<boolean, THostError> {
+		const [isLoadOk, loadErr] = this.load(text, path);
+		if (!isLoadOk) {
+			return Err(loadErr);
+		}
+		this.$saved.set(null);
+		return Ok(true);
+	}
+
 	/** An example only ever takes the place of a blank project, whatever asks for it. False when there's work it would replace. */
 	startFromExample(text: string): TResult<boolean, THostError> {
 		return this.$isBlank.value ? this.load(text, null) : Ok(false);
@@ -355,7 +390,13 @@ export class ProjectCx {
 	}
 
 	/** Saves to `path`, or asks where when it is null. False when the person cancels. */
-	async saveTo(path: string | null): Promise<TResult<boolean, THostError>> {
+	saveTo(path: string | null): Promise<TResult<boolean, THostError>> {
+		const saved = this.saving.then(() => this.saveNow(path));
+		this.saving = saved;
+		return saved;
+	}
+
+	private async saveNow(path: string | null): Promise<TResult<boolean, THostError>> {
 		const project = this.$history.value.present;
 		const [isTextOk, textErr, text] = serializeProject(project);
 		if (!isTextOk) {

@@ -33,6 +33,12 @@ pub fn stated_by_agent(project: &Project) -> Vec<StatedByAgent> {
         for behaviour in &part.definition.behaviours {
             collect(&behaviour.facts, Some(id), None);
         }
+        for port in &part.definition.ports {
+            collect(&port.facts, Some(id), None);
+        }
+        if let Some(material) = &part.definition.material {
+            collect(&material.facts, Some(id), None);
+        }
     }
     for (id, run) in &project.runs {
         if let Some(conditions) = &run.conditions {
@@ -44,5 +50,38 @@ pub fn stated_by_agent(project: &Project) -> Vec<StatedByAgent> {
             stated.push(StatedByAgent { part_id: None, run_id: Some(id.clone()), name: "length".to_string(), value: FactValue::Number(metres.0), unit: Some("m".to_string()) });
         }
     }
+    for (id, part) in &project.parts {
+        let Some(body) = &part.definition.body else {
+            continue;
+        };
+        for (name, fact) in [("width", &body.width), ("height", &body.height), ("depth", &body.depth)] {
+            if let Some(known) = Fact::details(fact).filter(|known| known.by == Some(Actor::Agent)) {
+                stated.push(StatedByAgent { part_id: Some(id.clone()), run_id: None, name: name.to_string(), value: FactValue::Number(known.value.0), unit: known.unit.clone() });
+            }
+        }
+    }
     return stated;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn lists_what_an_agent_stated_anywhere_on_a_part() {
+        let fact = |value: f64, unit: &str| json!({ "value": value, "unit": unit, "source": null, "by": "agent" });
+        let part: crate::part::PartDefinition = serde_json::from_value(json!({
+            "id": "p", "name": "P", "brand": null, "model": null, "category": null, "unit": "piece", "art": null, "image": null, "referenceImage": null, "price": null,
+            "body": { "width": fact(100.0, "mm"), "height": null, "depth": { "value": 5.0, "unit": "mm", "source": null } },
+            "ports": [{ "id": "a", "name": "A", "kind": "k", "x": 0.0, "y": 0.0, "facts": { "bore": fact(8.0, "mm") } }],
+            "behaviours": [{ "type": "t", "facts": { "rating": fact(10.0, "A") } }],
+            "material": { "kind": "m", "facts": { "area": fact(6.0, "mm2") } },
+        }))
+        .unwrap();
+        let mut project = Project::empty();
+        project.parts.insert(PartId::new("p"), serde_json::from_value(json!({ "definition": part, "origin": null, "extraQuantity": 0.0, "purchase": { "status": "needed", "pricePaid": null } })).unwrap());
+        let names: Vec<String> = stated_by_agent(&project).into_iter().map(|item| item.name).collect();
+        assert_eq!(names, ["rating", "bore", "area", "width"]);
+    }
 }

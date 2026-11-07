@@ -165,6 +165,15 @@ pub struct Price {
     pub link: Option<String>,
 }
 
+/// Who recorded a price: a person or an agent in this project, or a pack's author looking it up
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum RecordedBy {
+    Person,
+    Agent,
+    Research,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct PriceObservation {
@@ -174,8 +183,7 @@ pub struct PriceObservation {
     pub date: String,
     pub seller: Option<String>,
     pub link: Option<String>,
-    /// Who recorded it, a person or an agent
-    pub recorded_by: Option<String>,
+    pub recorded_by: Option<RecordedBy>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]

@@ -7,7 +7,7 @@ import { connectionName, jointName, placementName, portName } from '@/modules/pa
 import { FactsTable, hasFacts, PartFigures, PartHeading, PartLinks, PartNote, PartPurchase, PortsList, SizeUnknown } from '@/modules/parts/PartDetails';
 import { rollLeftText, rollStanding } from '@/modules/canvas/rolls';
 import { RollBars } from '@/modules/parts/RollPlan';
-import { originOf, ownPartStarts, pinnedDefinition, useProjectCx } from '@/modules/project';
+import { jointLead, originOf, ownPartStarts, pinnedDefinition, useProjectCx } from '@/modules/project';
 import { factWordings } from './fact-wording';
 import { useShellCx } from '@/modules/shell';
 import { findingView, readingView, suggestionView, type TFindingView, type TSuggestionView } from './analysis-fields';
@@ -1230,6 +1230,7 @@ const JointSelected: React.FC<{ jointId: string }> = (props) => {
 	const { jointId } = props;
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
+	const packs = useFeatureState(project.$catalog);
 	const joint = document.joints[jointId];
 	if (joint == null) {
 		return null;
@@ -1238,7 +1239,7 @@ const JointSelected: React.FC<{ jointId: string }> = (props) => {
 	return (
 		<>
 			<div className="px-4 pt-3 pb-3">
-				<div className="text-ui text-ink-2">Joined with no cable</div>
+				<div className="text-ui text-ink-2">{jointLead(document, packs, joint)}</div>
 				<h2 className="text-title text-ink mt-1 font-semibold">{jointName(document, jointId)}</h2>
 			</div>
 			<PanelSection>

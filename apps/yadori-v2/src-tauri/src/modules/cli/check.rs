@@ -49,6 +49,10 @@ fn print_summary(analysis: &Analysis) {
         let reason = finding.dismissal.as_ref().and_then(|dismissal| dismissal.reason.as_deref()).map_or(String::new(), |reason| format!(" Agent's reason: {reason}"));
         println!("{}{closed}: {}. {}{reason}", severity_of(finding.severity), finding.title, finding.summary);
     }
+    for finding in analysis.findings.iter().filter(|finding| finding.reopened.is_some()) {
+        let why = finding.reopened.as_ref().map_or("", |reopened| reopened.why.as_str());
+        println!("{} (dismissed earlier, and open again): {}. {why}", severity_of(finding.severity), finding.title);
+    }
     for stated in &analysis.stated_by_agent {
         let thing = stated.part_id.as_ref().map(ToString::to_string).or_else(|| stated.run_id.as_ref().map(ToString::to_string)).unwrap_or_else(|| "project".to_string());
         let value = match &stated.value {
@@ -98,17 +102,27 @@ mod tests {
         let keys: Vec<&str> = analysis.findings.iter().filter(|finding| finding.severity == Severity::Error).map(|finding| finding.instance_key.as_str()).collect();
         assert!(!keys.is_empty());
 
-        let exit_code_with = |by: &str| -> i32 {
+        let keys: Vec<String> = keys.iter().map(ToString::to_string).collect();
+        let dismissed_by = |by: &str| -> serde_json::Value {
             let mut dismissed = project.clone();
-            dismissed["dismissed"] = keys.iter().map(|key| (key.to_string(), serde_json::json!({ "by": by, "reason": "Cut from a drum" }))).collect::<serde_json::Map<_, _>>().into();
+            dismissed["dismissed"] = keys.iter().map(|key| (key.clone(), serde_json::json!({ "by": by, "reason": "Cut from a drum" }))).collect::<serde_json::Map<_, _>>().into();
+            let dismissed: yadori_core::Project = serde_json::from_value(dismissed).unwrap();
+            return serde_json::to_value(yadori_core::analysis::dismissal::record(&dismissed, &load_packs(), &keys)).unwrap();
+        };
+        let exit_code_of = |by: &str, dismissed: &serde_json::Value| -> i32 {
             let path = std::env::temp_dir().join(format!("yadori-check-{by}-{}.yadori", std::process::id()));
             std::fs::write(&path, dismissed.to_string()).unwrap();
             let code = run(&[path.to_str().unwrap(), "--json"]);
             std::fs::remove_file(&path).unwrap();
             return code;
         };
-        assert_eq!(exit_code_with("agent"), 1);
-        assert_eq!(exit_code_with("person"), 0);
+        assert_eq!(exit_code_of("agent", &dismissed_by("agent")), 1);
+        assert_eq!(exit_code_of("person", &dismissed_by("person")), 0);
+
+        // A dismissal doesn't outlive what was dismissed
+        let mut grown = dismissed_by("person");
+        grown["runs"]["pump-to-tap"]["length"]["metres"] = serde_json::json!(1500);
+        assert_eq!(exit_code_of("grown", &grown), 1);
     }
 
     #[test]

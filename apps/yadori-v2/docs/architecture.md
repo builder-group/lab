@@ -27,7 +27,7 @@ A project is one JSON file, `*.yadori`, with `format: "yadori.project/1"`. Rust 
 - `joints`: two ports joined with no cable, such as a fuse bolted to a battery terminal.
 - `notes`: text on a canvas, with its `canvasId`.
 - `scenario`: simulation inputs: `on` for loads, chargers and available sources, and `open` for opened switches and breakers.
-- `dismissed`: by finding instance key, `{ by: "person" | "agent", reason }`. A dismissed finding stays visible as dismissed. An agent's dismissal of an error is only a proposal: see [agents.md](agents.md#who-did-it).
+- `dismissed`: by finding instance key, `{ by: "person" | "agent", reason, against }`. A dismissed finding stays visible as dismissed, and reopens when it no longer reads as it did: see [checks.md](checks.md#dismissed-checks-reopen). An agent's dismissal of an error is only a proposal: see [agents.md](agents.md#who-did-it).
 - `conditions`: installation conditions stated for the whole project, as facts. The checks read them as if stated on every run, and a run's own win.
 
 Everything but `canvases` is keyed by ID in a sorted map, so saved files diff cleanly. Coordinates are millimetres everywhere. One canvas unit is one millimetre. A run's or joint's ports must be on its canvas, so a connection doesn't cross canvases.
@@ -59,7 +59,7 @@ A part is a record with optional sections. This gives a part features by composi
 - `behaviours`: a list of `{ type, facts }` such as `battery`, `load`, `fuse`, `breaker`, `switch`, `busbar`, `converter`, `inverter-charger`, `solar-panel`, `mppt`, `shunt`, `pump`, `tank`, `valve`, `filter`, `outlet`, `boiler`, `manifold`, `fitting`. A behaviour type the core does not know survives loading and saving but is not analysed, and is reported as not verified.
 - `material`: for what you draw with: `kind` (`cable | hose | ...`), roll lengths, and facts such as cross-section or inner diameter.
 - `price`: amount, currency, date, link.
-- `priceHistory`: dated observations of `{ amount, currency, date, seller, link, recordedBy }`. It holds only what was recorded. Agents and people add to it through a normal command, and the app itself never fetches prices, so it stays offline.
+- `priceHistory`: dated observations of `{ amount, currency, date, seller, link, recordedBy }`, where `recordedBy` is `person`, `agent`, or `research` in a pack. It holds only what was recorded. Agents and people add to it through a normal command, and the app itself never fetches prices, so it stays offline.
 - `facts` hold `{ value, unit, source, by }`, or `null` when unknown. `by` is `person` or `agent` on what was stated in this project, and left out on what came with the part. `sources` holds each source's title, link, date and access level.
 
 ## Packs
@@ -78,9 +78,13 @@ Every rule has an `id`, a `source` and a `severity`. A rule whose input is missi
 
 - `looks`: each part's look and `isTrueScale`, so the canvas, the panels and agents share one answer. `partLook` gives the same answer for a catalog part.
 - `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `summary`, the `working`, `source`, `fix`, `choices`, `toDo`, `guideId`, and the placements and runs it concerns. A `fix` is ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo. See [checks.md](checks.md).
+- `rows`: the open findings once per problem, in their order, with what repeats folded into one row.
 - `suggestions`: wire sizes and fuse ratings with their working. A value a person picked by hand is never overwritten.
 - `flows`: per run, current or water flow for the current scenario, voltage at each port, the state of each device, and how each network solved.
 - `notCovered`: what the checks don't look at, and which standard does.
+- `notConnected`: what nothing is on yet, in every domain. A person may still be drawing it, so it's no fault and no question.
+- `statedByAgent`: each fact, condition or confirmed length an agent stated, as stated and not as a part's own sourced fact.
+- `fixParts`: by part ID, what a fix's `part.add` brings, once however many fixes bring it.
 - `materials`: parts-list lines and the roll plan.
 - `budget`: known total, what is bought, and whether the total is complete.
 
@@ -94,7 +98,7 @@ The wording never says a system is safe. The app says to have a qualified person
 
 ## Editing
 
-All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; dragging from the catalog runs both as one edit. A part added to the list alone asks for one with `extraQuantity`, and placing it takes one from there, so the quantity doesn't grow. `part.edit` changes what's known about a part in this project, such as its name, price or size, and `part.setFact` states a behaviour's fact, such as the rating of the fuse fitted. A drag is a gesture: its commands make one Undo step, and analysis waits for the end.
+All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; adding from the catalog, by pressing a part or dragging it out, runs both as one edit. A part added to the list alone asks for one with `extraQuantity`, and placing it takes one from there, so the quantity doesn't grow. `part.edit` changes what's known about a part in this project, such as its name, price or size, and `part.setFact` states a behaviour's fact, such as the rating of the fuse fitted. A drag is a gesture: its commands make one Undo step, and analysis waits for the end. Esc, or the system taking the pointer away, puts it back with no edit.
 
 ## Canvas
 
@@ -117,8 +121,20 @@ The front end owns the project, and says what's true through the host's window b
 - **Files from Finder.** `fileAssociations` declares `.yadori`. A double click reaches `RunEvent::Opened`, at launch or while running. A file asked for before the front end listens waits for it. `yadori van.yadori` opens the same way.
 - **Title and edited state.** The system's title and the dot in the close button follow the document, and the title bar shows the name, as the window's own title is hidden behind it.
 - **Menu.** Keys are real accelerators. The web view hears a key first and takes it when it acts on it, and a field keeps what's typed, so a key runs one thing. Enabled states and the names on Undo and Redo follow the front end. Open Recent lives in the app's data folder.
-- **Unsaved work.** Closing, Quit, New, Open, a file from Finder and Revert ask first. Quit from the Dock or a system shutdown goes through AppKit, which gives no chance to ask.
+- **Unsaved work.** Closing, Quit, New, Open, a file from Finder and Revert ask first. Quit from the Dock and a system shutdown ask too: AppKit asks the app first, through `applicationShouldTerminate`, which `crates/macos` adds to the window framework's delegate.
+- **Copies of unsaved work.** While a project has unsaved changes, `RecoveryCx` keeps a copy in the app's data folder every 5 s, if something changed, so a crash or a killed process costs at most that. Each running app holds a lock on its own copy's name, which the system lets go of however the app ends, so a copy whose lock is free is one nobody is working on. The next launch offers each of those, one at a time: Restore brings it back as unsaved changes to its own file, and Discard removes it. Saving or discarding the work removes the window's own copy. A copy never writes to the person's file: that stays theirs to ask for, with Save. `YADORI_RECOVERY_DIR` overrides the folder, for tests.
+- **Saving.** A save goes to a uniquely named file in the same folder, reaches the disk, moves over the old name in one step, and the folder reaches the disk too, so power going at any moment leaves the old file or the whole new one. Saves run one at a time, in the order asked for.
 - **Material.** The window has a glass material on macOS 26 and later, and the sidebar shows it through its translucency. Without it, the sidebar is its plain colour.
+
+## What a file can do
+
+A `.yadori` file can come from a stranger, so everything in it is input and nothing in it runs.
+
+- **Drawings.** `crates/core/src/validate/drawing-vocabulary.json` lists the elements and attributes a drawing may hold, and `validate/art.rs` refuses anything else when a project or pack loads, along with processing instructions, comments, a doctype, and any link or `url()` leaving the drawing. These read differently to an XML parser and an HTML one, which is why they can't just pass through.
+- **Drawing it.** The canvas reads the same list and builds a new tree from what's on it, node by node, so no markup is parsed again. Elsewhere a drawing is only ever an image, which can't run anything.
+- **Strings.** Names, notes and labels reach the page as text. A link opens only as `http` or `https`, in the person's browser, and anything else shows as words.
+- **The window's policy.** `tauri.conf.json` sets a content security policy: no inline scripts or handlers, nothing fetched from outside, no frames or objects. Images may come from links, as a pack's parts store them. `e2e/mcp-tauri.e2e.ts` holds the built app to this.
+- **The host.** The page can only reach `.yadori` files by path, and only those a person chose or named or an agent named over its socket (`modules/project/access.rs`). So even a page that runs something can't read or overwrite anything else.
 
 ## Agents
 

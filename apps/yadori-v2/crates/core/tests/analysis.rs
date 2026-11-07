@@ -244,10 +244,16 @@ fn connections_with_no_compatibility_rule_loaded_answer_not_verified() {
     assert!(analysis.findings.iter().any(|finding| finding.rule_id.as_str() == "core.check-not-loaded" && finding.severity == Severity::NotVerified));
 }
 
+/// A dismissal as the app records it: against what the check reads now
+fn dismissed(project: &serde_json::Value, key: &str, by: &str, reason: Option<&str>) -> serde_json::Value {
+    let mut project = project.clone();
+    project["dismissed"][key] = json!({ "by": by, "reason": reason });
+    return serde_json::to_value(yadori_core::analysis::dismissal::record(&parse(&project), &both_packs(), &[key.to_string()])).unwrap();
+}
+
 #[test]
 fn a_dismissed_finding_stays_visible_as_dismissed() {
-    let mut project = battery_on_can_bus();
-    project["dismissed"] = json!({ "core-sample.port-kinds:a.positive~b.bus-in": { "by": "person", "reason": null } });
+    let project = dismissed(&battery_on_can_bus(), "core-sample.port-kinds:a.positive~b.bus-in", "person", None);
     let analysis = analyze(&parse(&project), &both_packs());
     let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "core-sample.port-kinds").unwrap();
     assert!(finding.is_dismissed);
@@ -256,8 +262,7 @@ fn a_dismissed_finding_stays_visible_as_dismissed() {
 #[test]
 fn an_agents_dismissal_of_an_error_leaves_it_open_as_a_proposal_until_the_person_accepts_it() {
     let key = "core-sample.port-kinds:a.positive~b.bus-in";
-    let mut project = battery_on_can_bus();
-    project["dismissed"] = json!({ key: { "by": "agent", "reason": "It's only a test bench" } });
+    let mut project = dismissed(&battery_on_can_bus(), key, "agent", Some("It's only a test bench"));
     let analysis = analyze(&parse(&project), &both_packs());
     let finding = analysis.findings.iter().find(|finding| finding.instance_key == key).unwrap();
     assert_eq!(finding.severity, Severity::Error);
@@ -278,9 +283,7 @@ fn an_agents_dismissal_of_what_is_not_an_error_closes_it_and_stays_marked_as_the
     let finding = open.findings.iter().find(|finding| finding.severity != Severity::Error).unwrap();
     let key = finding.instance_key.clone();
 
-    let mut dismissed = project;
-    dismissed["dismissed"] = json!({ key.clone(): { "by": "agent", "reason": "The person will measure it later" } });
-    let closed = analyze(&parse(&dismissed), &both_packs());
+    let closed = analyze(&parse(&dismissed(&project, &key, "agent", Some("The person will measure it later"))), &both_packs());
     let finding = closed.findings.iter().find(|finding| finding.instance_key == key).unwrap();
     assert!(finding.is_dismissed);
     assert_eq!(finding.dismissal.as_ref().map(|dismissal| dismissal.by), Some(Actor::Agent));

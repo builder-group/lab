@@ -5,6 +5,7 @@
 //! the materials plan and budget are worked out. Nothing here depends on a particular kind of connection.
 
 pub mod budget;
+pub mod dismissal;
 pub mod electrical;
 pub mod fluid;
 pub mod graph;
@@ -19,7 +20,6 @@ use crate::fact::{Fact, FactValue};
 use crate::ids::{DomainId, PartId, PlacementId, PortId, RuleId, RunId};
 use crate::pack::{Catalog, Pack, Rule};
 use crate::part::{PartDefinition, PartLook, Port, Source};
-use crate::fact::Actor;
 use crate::project::{Dismissal, LengthStatus, PortRef, Project, Run};
 use crate::units::Metres;
 use budget::Budget;
@@ -129,12 +129,19 @@ pub struct Finding {
     /// Who dismissed it or proposes to, and why
     #[serde(default)]
     pub dismissal: Option<Dismissal>,
+    /// A dismissal that no longer holds, as what it was dismissed against has materially changed. `dismissal` is then null.
+    #[serde(default)]
+    pub reopened: Option<dismissal::Reopened>,
     /// The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
     /// finding at its own severity, and that one is where to start.
     pub consequence_of: Option<String>,
     /// What stopped a check that couldn't run. Empty for a problem it found.
     #[serde(default)]
     pub missing: Vec<Missing>,
+    /// Where a network's readings turn unreliable, so what else is on it follows from this. Only the analysis reads it.
+    #[serde(skip)]
+    #[specta(skip)]
+    pub starts_network_fault: bool,
 }
 
 /// One reason a check couldn't run, what it concerns, and what would answer it, so one answer can settle many checks
@@ -179,8 +186,10 @@ impl Finding {
             to_do: if severity == Severity::NotVerified { None } else { rule.wording.to_do.clone() },
             is_dismissed: false,
             dismissal: None,
+            reopened: None,
             consequence_of: None,
             missing: Vec::new(),
+            starts_network_fault: false,
         };
     }
 
@@ -505,10 +514,7 @@ pub fn analyze(project: &Project, packs: &[Pack]) -> Analysis {
     electrical::remedies::attach(&cx, &mut findings);
     fluid::attach_remedies(&cx, &mut findings);
     structure::attach_remedies(&cx, &mut findings);
-    for finding in &mut findings {
-        finding.dismissal = project.dismissed.get(&finding.instance_key).cloned();
-        finding.is_dismissed = finding.dismissal.as_ref().is_some_and(|dismissal| dismissal.by == Actor::Person || finding.severity != Severity::Error);
-    }
+    dismissal::apply(project, &mut findings);
     ranking::sort_by_danger(&mut findings);
     let rows = ranking::rows_of(&cx, &findings);
 

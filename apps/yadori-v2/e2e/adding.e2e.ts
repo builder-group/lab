@@ -523,11 +523,29 @@ test.describe('material on the connection', () => {
 	});
 });
 
+test.describe('what is drawn with', () => {
+	test('should read in the words of a domain no pack brings', async ({ page }) => {
+		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
+		await page.evaluate(() => {
+			const pack = window.__yadori.catalog()[0];
+			const sample = pack?.parts.find((part) => part.material != null);
+			if (pack == null || sample?.material == null) {
+				throw new Error('The catalog has nothing drawn with');
+			}
+			window.__yadori.setPacks([{ ...pack, parts: [{ ...sample, id: 'line', material: { ...sample.material, kind: 'air-line' } }], materialKinds: { 'air-line': { one: 'air line', many: 'air lines', article: 'an' } } }]);
+		});
+		const shelf = page.getByTestId('roll-shelf');
+		await expect(shelf).toContainText('Air lines');
+		await expect(shelf).toContainText('Add an air line');
+		await expect(shelf).not.toContainText(/cable or hose|Cables and hoses/);
+	});
+});
+
 test.describe('cables and hoses', () => {
 	test('should hold one with a press, draw with it, and let go with Esc', async ({ page }) => {
 		await openWith(page, SEEDED, { x: 40, y: 40, zoom: 0.5 });
 		const canvas = canvasOn(page);
-		await expect(page.getByTestId('cables-and-hoses')).toBeVisible();
+		await expect(page.getByTestId('roll-shelf')).toBeVisible();
 		await holdRoll(page, 'test/cable');
 		expect((await canvasState(page)).held).toBe('test/cable');
 		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(700, 330));
@@ -557,9 +575,9 @@ test.describe('cables and hoses', () => {
 		await expect(page.getByTestId('length-chip')).toContainText('m');
 		await page.keyboard.press('Escape');
 		await page.mouse.up();
-		await page.getByTestId('cables-toggle').click();
+		await page.getByTestId('roll-shelf-toggle').click();
 		await expect(page.locator('[data-testid=roll][data-material="test/cable"]')).toHaveCount(0);
-		await page.getByTestId('cables-toggle').click();
+		await page.getByTestId('roll-shelf-toggle').click();
 		await expect(page.locator('[data-testid=roll][data-material="test/cable"]')).toBeVisible();
 	});
 

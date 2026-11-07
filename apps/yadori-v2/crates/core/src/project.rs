@@ -69,11 +69,28 @@ impl Project {
 }
 
 /// Who dismissed a check, and why. Accepting an agent's proposal makes it the person's and keeps its reason.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Dismissal {
     pub by: Actor,
     pub reason: Option<String>,
+    /// What the check read when it was dismissed. It reopens when that has materially changed, and a dismissal with none
+    /// closes nothing. See `analysis/dismissal.rs`.
+    #[serde(default)]
+    pub against: Option<DismissedAgainst>,
+}
+
+/// A finding's severity, sentence, figures and what it concerned, at the moment it was dismissed
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct DismissedAgainst {
+    pub severity: crate::analysis::Severity,
+    pub summary: String,
+    /// The numbers in its working, by name
+    #[specta(type = BTreeMap<String, Vec<specta_typescript::Number>>)]
+    pub figures: BTreeMap<String, Vec<f64>>,
+    /// The connections and placements it concerned
+    pub about: Vec<String>,
 }
 
 /// One product or material on the parts list. The parts list belongs to the project and spans all canvases.

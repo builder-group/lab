@@ -470,10 +470,18 @@ pub struct Simulation {
     pub open: BTreeSet<usize>,
 }
 
+/// Where a protective device carries too much and where it opens. `assumption` says what the second rests on, and counts
+/// only for a device past its rating, as below that it makes no difference.
+pub struct Opening {
+    pub rating: f64,
+    pub opening: f64,
+    pub assumption: Option<String>,
+}
+
 pub struct SimulationInput<'a> {
     pub on: &'a dyn Fn(usize) -> bool,
     pub is_open: &'a dyn Fn(usize) -> bool,
-    pub opens_at: &'a dyn Fn(usize) -> Option<(f64, f64)>,
+    pub opens_at: &'a dyn Fn(usize) -> Option<Opening>,
 }
 
 struct Draw {
@@ -513,9 +521,28 @@ fn shore_on_net(model: &Model, net: usize, on: &dyn Fn(usize) -> bool) -> bool {
     return model.devices.iter().enumerate().any(|(index, device)| device.kind == DeviceKind::ShoreInlet && on(index) && device.ports.iter().any(|&port| model.nets[port] == net));
 }
 
+/// What's said of a device whose rated power is taken as what it draws, as nothing says what it loses
+pub(super) fn no_loss_assumption(name: &str) -> String {
+    return format!("{name}: rated power taken as what it draws, no efficiency stated");
+}
+
+/// A device's stated efficiency, or the pack's assumed figure, and then says so
+fn efficiency_or_assumed(device: &super::model::Device, data: Option<&SizingData>, assumptions: &mut Vec<String>) -> f64 {
+    if let Some(stated) = device.efficiency() {
+        return stated;
+    }
+    let assumed = data.map_or(1.0, |data| data.setting("assumedEfficiency"));
+    let said = format!("{}: efficiency unknown, assumed {:.0} %", device.name(), assumed * 100.0);
+    if !assumptions.contains(&said) {
+        assumptions.push(said);
+    }
+    return assumed;
+}
+
 /// Runs the scenario. Fuses over their opening current blow one at a time and the network solves again.
 pub fn simulate(model: &Model, data: Option<&SizingData>, input: &SimulationInput) -> Simulation {
     let mut blown: BTreeSet<usize> = BTreeSet::new();
+    let mut opening_assumptions: BTreeSet<String> = BTreeSet::new();
     let mut total_iterations = 0;
     let open_bridges: Vec<bool> = model.bridges.iter().map(|bridge| (input.is_open)(bridge.device)).collect();
     loop {
@@ -529,10 +556,13 @@ pub fn simulate(model: &Model, data: Option<&SizingData>, input: &SimulationInpu
                     continue;
                 };
                 let device = model.bridges[bridge].device;
-                let Some((rating, opening)) = (input.opens_at)(device) else {
+                let Some(Opening { rating, opening, assumption }) = (input.opens_at)(device) else {
                     continue;
                 };
                 let amps = result.currents[position].abs();
+                if amps > rating {
+                    opening_assumptions.extend(assumption);
+                }
                 if amps > opening {
                     let ratio = amps / opening;
                     if worst.is_none_or(|(_, highest)| ratio > highest) {
@@ -550,6 +580,7 @@ pub fn simulate(model: &Model, data: Option<&SizingData>, input: &SimulationInpu
         }
         let mut result = result;
         result.iterations = total_iterations;
+        result.assumptions.extend(opening_assumptions);
         result.blown = blown;
         result.overloaded = overloaded;
         return result;
@@ -606,7 +637,12 @@ fn solve_scenario(model: &Model, data: Option<&SizingData>, input: &SimulationIn
                 let power = known::<Watts>(device.facts, "ratedPower");
                 let kind = match (current, power) {
                     (Some(amps), _) => DrawKind::Current(amps),
-                    (None, Some(watts)) => DrawKind::Power(watts / device.efficiency().unwrap_or(1.0)),
+                    (None, Some(watts)) => {
+                        if device.efficiency().is_none() {
+                            assumptions.push(no_loss_assumption(device.name()));
+                        }
+                        DrawKind::Power(watts / device.efficiency().unwrap_or(1.0))
+                    }
                     (None, None) => {
                         load_state.insert(index, DeviceRun::NoData);
                         assumptions.push(format!("{} has no known current or power, so its draw is left out", device.name()));
@@ -625,7 +661,7 @@ fn solve_scenario(model: &Model, data: Option<&SizingData>, input: &SimulationIn
             }
             DeviceKind::Converter | DeviceKind::Mppt | DeviceKind::Alternator | DeviceKind::InverterCharger => {
                 if device.kind == DeviceKind::InverterCharger && is_on {
-                    let efficiency = device.efficiency().unwrap_or(0.85);
+                    let efficiency = efficiency_or_assumed(device, data, &mut assumptions);
                     let (ac_in_hot, ac_in_cold) = terminals(model, index, Some("ac-input"));
                     let has_shore = ac_in_hot.is_some_and(|port| shore_on_net(model, model.nets[port], input.on));
                     let (hot, cold) = terminals(model, index, Some("ac-output"));
@@ -676,7 +712,7 @@ fn solve_scenario(model: &Model, data: Option<&SizingData>, input: &SimulationIn
                                     device: index,
                                     hot: model.hard[in_hot],
                                     cold: model.hard[in_cold],
-                                    kind: DrawKind::Linked { output: index, efficiency: device.efficiency().unwrap_or(0.85) },
+                                    kind: DrawKind::Linked { output: index, efficiency: efficiency_or_assumed(device, data, &mut assumptions) },
                                     nominal: device.volts("inputNominalVoltage"),
                                     cut_out: device.volts("inputVoltageMin"),
                                 });
@@ -702,7 +738,7 @@ fn solve_scenario(model: &Model, data: Option<&SizingData>, input: &SimulationIn
                                 device: index,
                                 hot: model.hard[in_hot],
                                 cold: model.hard[in_cold],
-                                kind: DrawKind::Linked { output: index, efficiency: device.efficiency().unwrap_or(0.85) },
+                                kind: DrawKind::Linked { output: index, efficiency: efficiency_or_assumed(device, data, &mut assumptions) },
                                 nominal: device.volts("inputNominalVoltage"),
                                 cut_out: device.volts("inputVoltageMin"),
                             });

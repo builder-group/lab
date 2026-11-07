@@ -3,7 +3,7 @@ import type { TCore } from '@/environment/core';
 import { host, type TMenuCommandId } from '@/environment/host';
 import { listedPartOf, originOf, pinnedDefinition, portKindsOf, type ProjectCx, type TCommandCall } from '@/modules/project';
 import { isTextField, unfoldOf, unfoldOnOpening, UNFOLD, type ShellCx, type TPartDrag, type TPartDropTarget } from '@/modules/shell';
-import { CABLES_AND_HOSES, noteRecent } from './add-parts';
+import { DRAWN_WITH, noteRecent } from './add-parts';
 import { AddCx } from './AddCx';
 import { ArtCache, artKey, findArtSource, VECTOR_MIN_PIXELS } from './art';
 import { boxesTouch, clampZoom, fitted, screenToWorld, unionBox, zoomedAt, type TBox, type TCamera, type TPoint } from './camera';
@@ -983,7 +983,7 @@ export class CanvasCx {
 		if (roll != null) {
 			this.pickUpRoll(roll.materialId);
 		} else {
-			this.add.openOn(CABLES_AND_HOSES);
+			this.add.openOn(DRAWN_WITH);
 		}
 	}
 

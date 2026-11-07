@@ -53,3 +53,28 @@ pub fn note_recent_document(path: &str) {
     #[cfg(not(target_os = "macos"))]
     let _ = path;
 }
+
+/// Asks `should_hold` when the system wants the app to quit, as from the Dock or at shutdown. True leaves it running.
+pub fn hold_termination(should_hold: extern "C" fn() -> bool) {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        ffi::yadori_v2_macos_hold_termination(should_hold as usize as isize);
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    let _ = should_hold;
+}
+
+/// Opens a web link in the person's browser. False when it couldn't, or isn't one.
+pub fn open_link(link: &str) -> bool {
+    #[cfg(target_os = "macos")]
+    unsafe {
+        return ffi::yadori_v2_macos_open_link(&link.into());
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = link;
+        return false;
+    }
+}

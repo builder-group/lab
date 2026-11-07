@@ -16,6 +16,29 @@ export interface THost {
 	readonly agent?: TAgentBridge;
 	/** Only the desktop app has a real window */
 	readonly window?: TWindowBridge;
+	/** Opens a web link in the person's browser. Call `openLink`, which checks it first. */
+	openWebLink?(url: string): void;
+	/** Copies of unsaved work, for when the app goes before it can ask */
+	readonly recovery?: TRecoveryBridge;
+}
+
+/** Copies of unsaved work, kept apart from the person's files. Each running app keeps its own. */
+export interface TRecoveryBridge {
+	write(name: string, path: string | null, text: string): Promise<void>;
+	/** This app's copy is no longer needed */
+	clear(): Promise<void>;
+	/** Copies left by an app that's gone, newest first */
+	offers(): Promise<TRecoveryOffer[]>;
+	read(id: string): Promise<string | null>;
+	discard(id: string): Promise<void>;
+}
+
+export interface TRecoveryOffer {
+	id: string;
+	name: string;
+	path: string | null;
+	/** Milliseconds since 1970 */
+	savedAt: number;
 }
 
 export type TUnsavedAnswer = 'save' | 'discard' | 'cancel';
@@ -60,6 +83,8 @@ export interface TWindowBridge {
 export interface TAgentBridge {
 	/** Says the app is ready once it listens, so no call is lost while it loads */
 	onToolCall(listener: (call: TAgentToolCall) => void): () => void;
+	/** A call's turn has come. False when it was cancelled while it waited, and it must not run. */
+	begin(requestId: number): Promise<boolean>;
 	respond(requestId: number, reply: TAgentToolReply): Promise<void>;
 	/** What each connected agent calls itself */
 	onClients(listener: (clients: string[]) => void): () => void;
@@ -68,6 +93,8 @@ export interface TAgentBridge {
 	onNotice(listener: (notice: TAgentNotice) => void): () => void;
 	/** Reads a project by its path, for an agent's `project.open` */
 	readProject(path: string): Promise<TResult<TProjectFile, THostError>>;
+	/** Whether an agent may save to this path: true with nothing there, and otherwise only if the person says so */
+	confirmReplace(path: string): Promise<boolean>;
 }
 
 export interface TAgentToolCall {

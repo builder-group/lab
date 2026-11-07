@@ -1,7 +1,7 @@
 import type { TCore } from '@/environment/core';
 import { catalogGroupOf, catalogItems, catalogSections, type TCatalogEntry, type TCatalogItem } from '@/modules/catalog/catalog-search';
 import { categoryLabel, humanise } from '@/modules/inspector/format';
-import { catalogParts, portKindsConnect } from '@/modules/project';
+import { catalogParts, materialWords, portKindsConnect } from '@/modules/project';
 import type { TFlowPlace } from './placement';
 
 /** One thing to press in the add panel: a shelf to look along, a family of versions to choose from, or a part */
@@ -11,7 +11,7 @@ export type TAddTile =
 	| { type: 'part'; key: string; entry: TCatalogEntry };
 
 /** The shelf of everything drawn with, across categories, which the sidebar and `R` open on */
-export const CABLES_AND_HOSES = 'cables-and-hoses';
+export const DRAWN_WITH = 'drawn-with';
 
 export function entryKey(entry: TCatalogEntry): string {
 	return `${entry.pack.manifest.id}/${entry.part.id}`;
@@ -74,7 +74,7 @@ export function addGroups(packs: TCore.Pack[]): TAddGroup[] {
 /** Everything drawn with, as one shelf */
 export function drawnWithShelf(packs: TCore.Pack[]): TAddTile | null {
 	const entries = catalogSections(packs).flatMap((section) => section.entries.filter((entry) => entry.part.material != null));
-	return entries.length > 0 ? shelfOf(CABLES_AND_HOSES, 'Cables and hoses', entries) : null;
+	return entries.length > 0 ? shelfOf(DRAWN_WITH, materialWords(packs).shelf, entries) : null;
 }
 
 function sortedByName(entries: TCatalogEntry[]): TCatalogEntry[] {
@@ -116,17 +116,21 @@ export function tileName(tile: Extract<TAddTile, { type: 'part' }>, isInFamily: 
 	return isInFamily ? (catalogGroupOf(tile.entry.part)?.option ?? tile.entry.part.name) : tile.entry.part.name;
 }
 
-/** The port on a part that fits this one best: the same polarity first, then one that states none, then the one facing back along `towards` */
+/**
+ * The port on a part that fits this one best: the same on the fact its kind's connections differ by, then one that states
+ * none, then the one facing back along `towards`
+ */
 export function portToTake(definition: TCore.PartDefinition, from: TCore.Port, kinds: Map<string, TCore.PortKind>, towards: { x: number; y: number } | null): TCore.Port | null {
 	const fromKind = kinds.get(from.kind);
-	const polarity = from.facts?.['polarity']?.value;
+	const fact = fromKind?.looksByFact?.fact;
+	const wanted = fact != null ? from.facts?.[fact]?.value : null;
 	const ports = (definition.ports ?? []).filter((port) => {
 		const kind = kinds.get(port.kind);
 		return kind != null && fromKind != null ? portKindsConnect(fromKind, kind) : port.kind === from.kind;
 	});
 	const rank = (port: TCore.Port): number => {
-		const own = port.facts?.['polarity']?.value;
-		return own === polarity ? 0 : own == null || polarity == null ? 1 : 2;
+		const own = fact != null ? port.facts?.[fact]?.value : null;
+		return own === wanted ? 0 : own == null || wanted == null ? 1 : 2;
 	};
 	const facing = (port: TCore.Port): number => (towards != null ? port.x * towards.x + port.y * towards.y : 0);
 	return [...ports].sort((a, b) => rank(a) - rank(b) || facing(b) - facing(a))[0] ?? null;

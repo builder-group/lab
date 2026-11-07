@@ -1,7 +1,7 @@
 import * as z from 'zod';
 import { validatePart, type TCore } from '@/environment/core';
 import { CommandFailure, defineCommand, ok, omit, requireEntry, requireFree, statedFacts } from './command';
-import { SBody, SFactValue, SId, SLink, SMoney, SName, SNonNegative, SPartDefinition, SPartOrigin, SPrice, SPriceObservation, SPurchaseStatus } from './schemas';
+import { SBody, SFactValue, SId, SLink, SMoney, SName, SNonNegative, SPartDefinition, SPartOrigin, SPrice, SPurchaseStatus, SSeenPrice } from './schemas';
 
 function requireWholeForPieces(part: TCore.PartDefinition, extraQuantity: number): void {
 	if (part.unit === 'piece' && !Number.isInteger(extraQuantity)) {
@@ -9,14 +9,40 @@ function requireWholeForPieces(part: TCore.PartDefinition, extraQuantity: number
 	}
 }
 
+type TFacts = Record<string, TCore.Fact<TCore.FactValue>>;
+
+function statedBody(previous: TCore.Body | null, body: TCore.Body, by: TCore.Actor): TCore.Body {
+	return statedFacts(previous as unknown as TFacts | null, body as unknown as TFacts, by) as unknown as TCore.Body;
+}
+
+/**
+ * A definition an agent brings is its word, so each fact in it says so. A person's stays as written, and so does a pack's:
+ * `catalog.add` and a fix's `part.add` don't run as the agent once compared with the pack.
+ */
+function statedDefinition(definition: TCore.PartDefinition, by: TCore.Actor): TCore.PartDefinition {
+	if (by !== 'agent') {
+		return definition;
+	}
+	const stated = (facts: TFacts | undefined): TFacts => statedFacts(null, facts ?? {}, by);
+	return {
+		...definition,
+		body: definition.body != null ? statedBody(null, definition.body, by) : null,
+		ports: definition.ports?.map((port) => ({ ...port, facts: stated(port.facts) })),
+		behaviours: definition.behaviours?.map((behaviour) => ({ ...behaviour, facts: stated(behaviour.facts) })),
+		material: definition.material != null ? { ...definition.material, facts: stated(definition.material.facts) } : null,
+		priceHistory: definition.priceHistory?.map((observation) => ({ ...observation, recordedBy: 'agent' }))
+	};
+}
+
 export const partCommands = [
 	defineCommand(
 		'part.add',
 		'Add a part to the parts list without placing it. Use placement.add to place it.',
 		z.strictObject({ id: SId, definition: SPartDefinition, origin: SPartOrigin.nullable().default(null), extraQuantity: SNonNegative.default(0) }),
-		(project, { id, definition, origin, extraQuantity }) => {
+		(project, { id, definition: brought, origin, extraQuantity }, by) => {
 			requireFree(project.parts, id, 'Part');
-			requireWholeForPieces(definition, extraQuantity);
+			requireWholeForPieces(brought, extraQuantity);
+			const definition = statedDefinition(brought, by);
 			const [isDefinitionOk, definitionErr] = validatePart(definition);
 			if (!isDefinitionOk) {
 				throw new CommandFailure('invalid-input', 'The part definition is invalid', definitionErr);
@@ -51,10 +77,13 @@ export const partCommands = [
 			body: SBody.nullable().optional(),
 			links: z.array(SLink).optional()
 		}),
-		(project, { id, ...fields }) => {
+		(project, { id, ...fields }, by) => {
 			const part = requireEntry(project.parts, id, 'Part');
 			const known = Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== undefined));
 			const definition = { ...part.definition, ...known } as TCore.PartDefinition;
+			if (fields.body != null) {
+				definition.body = statedBody(part.definition.body, fields.body as TCore.Body, by);
+			}
 			const [isDefinitionOk, definitionErr] = validatePart(definition);
 			if (!isDefinitionOk) {
 				throw new CommandFailure('invalid-input', 'The part definition is invalid', definitionErr);
@@ -66,8 +95,9 @@ export const partCommands = [
 		'part.startFrom',
 		"Give a part of a person's own what it connects with: the ports, behaviours and drawing of a part to start from. Its name, brand, price and links stay.",
 		z.strictObject({ id: SId, definition: SPartDefinition, origin: SPartOrigin.nullable().default(null) }),
-		(project, { id, definition, origin }) => {
+		(project, { id, definition: brought, origin }, by) => {
 			const part = requireEntry(project.parts, id, 'Part');
+			const definition = statedDefinition(brought, by);
 			const next: TCore.PartDefinition = { ...part.definition, category: part.definition.category ?? definition.category, ports: definition.ports, behaviours: definition.behaviours, art: definition.art, artSvg: definition.artSvg, sources: { ...part.definition.sources, ...definition.sources } };
 			const [isDefinitionOk, definitionErr] = validatePart(next);
 			if (!isDefinitionOk) {
@@ -102,10 +132,11 @@ export const partCommands = [
 	defineCommand(
 		'part.addPriceObservation',
 		'Record a dated price seen for a part. Observations keep what was recorded and never overwrite each other.',
-		z.strictObject({ id: SId, observation: SPriceObservation }),
-		(project, { id, observation }) => {
+		z.strictObject({ id: SId, observation: SSeenPrice }),
+		(project, { id, observation }, by) => {
 			const part = requireEntry(project.parts, id, 'Part');
-			const priceHistory = [...(part.definition.priceHistory ?? []), observation];
+			const recorded: TCore.PriceObservation = { ...observation, recordedBy: by === 'agent' ? 'agent' : 'person' };
+			const priceHistory = [...(part.definition.priceHistory ?? []), recorded];
 			return ok({ ...project, parts: { ...project.parts, [id]: { ...part, definition: { ...part.definition, priceHistory } } } });
 		}
 	),

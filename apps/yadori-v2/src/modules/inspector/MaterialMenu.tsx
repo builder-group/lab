@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { analyzeProject, type TCore } from '@/environment/core';
 import { materialMeasure } from '@/modules/catalog/catalog-search';
-import { addFromCatalogCommands, applyCommands, type ProjectCx, type TCommandCall, useProjectCx } from '@/modules/project';
+import { addFromCatalogCommands, applyCommands, materialKindsOf, type ProjectCx, type TCommandCall, useProjectCx } from '@/modules/project';
 import { catalogParts } from '@/modules/project/catalog';
 import { kindsAtEnds } from '@/modules/project/material-carries';
 import { humanise } from './format';
@@ -40,11 +40,12 @@ function compareSizes(a: TCore.PartDefinition, b: TCore.PartDefinition): number 
 
 /** Every material there is, best fit first, each with what it can't carry here. The same guard is in the command. */
 export function materialChoices(document: TCore.Project, packs: TCore.Pack[], fit: TFitInput): TMaterialChoice[] {
+	const kinds = materialKindsOf(packs);
 	const onList = Object.entries(document.parts).filter(([, part]) => part.definition.material != null);
 	const fromCatalog = catalogParts(packs).filter(({ pack, part }) => part.material != null && !onList.some(([, listed]) => listed.origin?.packId === pack.manifest.id && listed.definition.id === part.id));
 	return [
-		...onList.map(([id, part]): TMaterialChoice => ({ id: `list:${id}`, label: part.definition.name, definition: part.definition, fit: materialFit(part.definition, fit), refused: kindsRefused(part.definition, fit), isListed: true })),
-		...fromCatalog.map(({ pack, part }): TMaterialChoice => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name, definition: part, fit: materialFit(part, fit), refused: kindsRefused(part, fit), isListed: false }))
+		...onList.map(([id, part]): TMaterialChoice => ({ id: `list:${id}`, label: part.definition.name, definition: part.definition, fit: materialFit(part.definition, fit, kinds), refused: kindsRefused(part.definition, fit), isListed: true })),
+		...fromCatalog.map(({ pack, part }): TMaterialChoice => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name, definition: part, fit: materialFit(part, fit, kinds), refused: kindsRefused(part, fit), isListed: false }))
 	].sort((a, b) => a.fit - b.fit || Number(b.isListed) - Number(a.isListed) || compareSizes(a.definition, b.definition) || a.label.localeCompare(b.label, undefined, { numeric: true }));
 }
 

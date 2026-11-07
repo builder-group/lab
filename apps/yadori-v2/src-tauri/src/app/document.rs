@@ -4,16 +4,19 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Mutex;
+use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 use tauri_specta::Event;
 
 use super::menu;
 use super::window::AppWindow;
+use crate::modules::project::access::FileAccess;
+use crate::modules::project::recovery::RecoveryStore;
 
 const RECENT_FILE: &str = "recent-projects.json";
 const RECENT_LIMIT: usize = 10;
+const RECOVERY_FOLDER: &str = "recovery";
 
 #[derive(Default)]
 pub struct DocumentState {
@@ -55,6 +58,7 @@ pub fn take_launch_file(app: &AppHandle) {
 
 /// A file was asked for. It waits if the front end isn't there yet, and brings the window forward either way.
 pub fn request_open(app: &AppHandle, path: PathBuf) {
+    app.state::<FileAccess>().grant(&path);
     let state = app.state::<DocumentState>();
     if state.is_front_end_ready.load(Ordering::SeqCst) {
         let _ = OpenFileEvent { path: path.display().to_string() }.emit(app);
@@ -79,6 +83,42 @@ pub fn quit(app: &AppHandle) {
     if !holds_close(app) {
         app.exit(0);
     }
+}
+
+/// Debug builds only: what a test answers in place of a person, as `unsaved=cancel,replace=no`, so no test raises a dialog a
+/// person could press. Set at all, every question that isn't listed gets its first harmless answer, and nothing reaches the
+/// system's lists of recent files.
+const TEST_ANSWERS_ENV: &str = "YADORI_TEST_ANSWERS";
+
+pub fn is_under_test() -> bool {
+    return cfg!(debug_assertions) && std::env::var_os(TEST_ANSWERS_ENV).is_some();
+}
+
+pub fn test_answer(question: &str) -> Option<String> {
+    if !is_under_test() {
+        return None;
+    }
+    let answers = std::env::var(TEST_ANSWERS_ENV).unwrap_or_default();
+    let listed = answers.split(',').find_map(|pair| pair.split_once('=').filter(|(name, _)| *name == question).map(|(_, answer)| answer.to_string()));
+    return Some(listed.unwrap_or_default());
+}
+
+/// Where copies of unsaved work wait. `YADORI_RECOVERY_DIR` overrides it, for tests.
+pub fn recovery_store(app: &AppHandle) -> RecoveryStore {
+    let folder = std::env::var_os("YADORI_RECOVERY_DIR").map(PathBuf::from).or_else(|| app.path().app_data_dir().ok().map(|dir| dir.join(RECOVERY_FOLDER)));
+    return RecoveryStore::new(folder.unwrap_or_else(|| std::env::temp_dir().join("yadori-recovery")));
+}
+
+static TERMINATING_APP: OnceLock<AppHandle> = OnceLock::new();
+
+extern "C" fn should_hold_termination() -> bool {
+    return TERMINATING_APP.get().is_some_and(holds_close);
+}
+
+/// Quit from the Dock and a system shutdown ask AppKit first, so they get the same question as the menu's Quit
+pub fn hold_termination(app: &AppHandle) {
+    let _ = TERMINATING_APP.set(app.clone());
+    yadori_v2_macos::hold_termination(should_hold_termination);
 }
 
 // MARK: - Recent files
@@ -109,6 +149,9 @@ fn store_recent(app: &AppHandle, recent: &[PathBuf]) {
 }
 
 pub fn note_recent(app: &AppHandle, path: &Path) {
+    if is_under_test() {
+        return;
+    }
     let state = app.state::<DocumentState>();
     let Ok(mut recent) = state.recent.lock() else {
         return;
@@ -161,7 +204,9 @@ pub fn window_set_document(app: AppHandle, name: String, path: Option<String>, i
 #[tauri::command]
 #[specta::specta]
 pub fn window_note_recent(app: AppHandle, path: String) {
-    note_recent(&app, Path::new(&path));
+    if app.state::<FileAccess>().allows(Path::new(&path)) {
+        note_recent(&app, Path::new(&path));
+    }
 }
 
 /// Closes for good, once the person has said what to do with unsaved work
@@ -186,6 +231,13 @@ pub enum UnsavedAnswer {
 #[tauri::command]
 #[specta::specta]
 pub async fn window_ask_unsaved(app: AppHandle, name: String) -> UnsavedAnswer {
+    if let Some(answer) = test_answer("unsaved") {
+        return match answer.as_str() {
+            "save" => UnsavedAnswer::Save,
+            "discard" => UnsavedAnswer::Discard,
+            _ => UnsavedAnswer::Cancel,
+        };
+    }
     let answer = app
         .dialog()
         .message("Your changes will be lost if you don't save them.")
@@ -206,7 +258,25 @@ pub async fn window_ask_unsaved(app: AppHandle, name: String) -> UnsavedAnswer {
 #[tauri::command]
 #[specta::specta]
 pub async fn window_show_error(app: AppHandle, title: String, message: String) {
+    if is_under_test() {
+        eprintln!("{title}: {message}");
+        return;
+    }
     app.dialog().message(message).title(title).kind(MessageDialogKind::Error).blocking_show();
+}
+
+/// A file can name any link, so only a plain web address goes to the system: any other scheme could start another app
+fn is_web_link(link: &str) -> bool {
+    let lower = link.to_ascii_lowercase();
+    let rest = lower.strip_prefix("https://").or_else(|| lower.strip_prefix("http://"));
+    return rest.is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/')) && !link.chars().any(|c| c.is_whitespace() || c.is_control());
+}
+
+/// Opens a link from a part or a source in the person's browser
+#[tauri::command]
+#[specta::specta]
+pub fn window_open_link(link: String) -> bool {
+    return is_web_link(&link) && yadori_v2_macos::open_link(&link);
 }
 
 /// Whether the window has a material behind the web view, so the sidebar can show it
@@ -214,4 +284,19 @@ pub async fn window_show_error(app: AppHandle, title: String, message: String) {
 #[specta::specta]
 pub fn window_has_material() -> bool {
     return AppWindow::has_material();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_plain_web_address_is_a_link() {
+        for link in ["https://example.com/a?b=c#d", "http://example.com", "HTTPS://EXAMPLE.COM"] {
+            assert!(is_web_link(link), "{link}");
+        }
+        for link in ["javascript:alert(1)", "file:///etc/passwd", "ftp://example.com", "tel:123", "x-apple.systempreferences:com.apple", "https://", "https:///x", "https://a b", "https://a\nb", " https://a", "data:text/html,x", "vbscript:x", ""] {
+            assert!(!is_web_link(link), "{link}");
+        }
+    }
 }

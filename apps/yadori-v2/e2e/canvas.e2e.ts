@@ -88,6 +88,21 @@ test.describe('connections', () => {
 		expect((await canvasState(page)).gesture).toBeNull();
 	});
 
+	test('should put a drag back and leave no edit when the system takes the pointer away', async ({ page }) => {
+		const canvas = await open(page);
+		const before = await documentOf(page);
+		const from = await canvas.screen(200, 350);
+		const to = await canvas.screen(700, 600);
+		await page.mouse.move(from.x, from.y);
+		await page.mouse.down();
+		await page.mouse.move(to.x, to.y, { steps: 6 });
+		expect((await canvasState(page)).gesture).not.toBeNull();
+		await page.getByTestId('canvas').dispatchEvent('pointercancel', { pointerId: 1, bubbles: true });
+		expect((await canvasState(page)).gesture).toBeNull();
+		await page.mouse.up();
+		expect(await documentOf(page)).toEqual(before);
+	});
+
 	test('should keep a route square and its shape as a part moves, with draggable segments', async ({ page }) => {
 		const canvas = await open(page);
 		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(600, 220));

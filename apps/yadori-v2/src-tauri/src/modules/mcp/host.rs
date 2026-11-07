@@ -1,6 +1,7 @@
 //! The app's end of the socket. A connection thread emits a tool call to the front end and waits for `mcp_respond`.
 
 use super::agent_menu;
+use crate::modules::project::access::FileAccess;
 use super::socket::{self, WireRequest, WireResponse};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -9,15 +10,17 @@ use std::fs;
 use std::net::Shutdown;
 use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-/// An app showing a dialog never answers
-const TOOL_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a call waits for its turn. An app showing a dialog never answers.
+const TURN_TIMEOUT: Duration = Duration::from_secs(60);
+/// How long a call that has started gets to finish, as one can be waiting on the person
+const RUNNING_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_CLIENT_NAME: usize = 64;
 
 /// A tool call for the front end to run. Answered with `mcp_respond`.
@@ -92,12 +95,76 @@ impl ConnectedClients {
     }
 }
 
+/// Calls the front end hasn't answered. Taking one back and starting one can't both succeed, so a call that said it was
+/// cancelled never runs after all.
+#[derive(Default)]
+struct PendingCalls {
+    calls: Mutex<HashMap<u32, PendingCall>>,
+}
+
+struct PendingCall {
+    sender: Sender<FrontEndReply>,
+    is_started: bool,
+}
+
+impl PendingCalls {
+    fn add(&self, request_id: u32, sender: Sender<FrontEndReply>) {
+        if let Ok(mut calls) = self.calls.lock() {
+            calls.insert(request_id, PendingCall { sender, is_started: false });
+        }
+    }
+
+    /// The front end's turn has come to run it. False when it was already given up on, and it must not run.
+    fn begin(&self, request_id: u32) -> bool {
+        return self.calls.lock().is_ok_and(|mut calls| calls.get_mut(&request_id).map(|call| call.is_started = true).is_some());
+    }
+
+    fn respond(&self, request_id: u32, reply: FrontEndReply) {
+        let call = self.calls.lock().ok().and_then(|mut calls| calls.remove(&request_id));
+        if let Some(call) = call {
+            let _ = call.sender.send(reply);
+        }
+    }
+
+    /// Takes a call that hasn't started back. False when it has, so it may still change the project.
+    fn cancel_unless_started(&self, request_id: u32) -> bool {
+        let Ok(mut calls) = self.calls.lock() else {
+            return false;
+        };
+        if calls.get(&request_id).is_some_and(|call| call.is_started) {
+            return false;
+        }
+        calls.remove(&request_id);
+        return true;
+    }
+
+    fn forget(&self, request_id: u32) {
+        if let Ok(mut calls) = self.calls.lock() {
+            calls.remove(&request_id);
+        }
+    }
+
+    /// Waits for the answer and says plainly what became of the call when none comes, so an agent knows whether to try again
+    fn wait(&self, request_id: u32, receiver: &Receiver<FrontEndReply>, turn: Duration, running: Duration) -> FrontEndReply {
+        if let Ok(reply) = receiver.recv_timeout(turn) {
+            return reply;
+        }
+        if self.cancel_unless_started(request_id) {
+            // It may have answered in the moment before it was taken back
+            return receiver.try_recv().unwrap_or_else(|_| text_reply("Yadori didn't get to this call in time, so it was cancelled and nothing changed. It may be waiting for the person, such as on a dialog. It's safe to try again."));
+        }
+        let answer = receiver.recv_timeout(running);
+        self.forget(request_id);
+        return answer.unwrap_or_else(|_| text_reply("This call started and hasn't finished, so it may still change the project. Look with get_state before trying again."));
+    }
+}
+
 #[derive(Default)]
 struct Shared {
     is_serving: AtomicBool,
     is_front_end_ready: AtomicBool,
     next_request: AtomicU32,
-    pending: Mutex<HashMap<u32, Sender<FrontEndReply>>>,
+    pending: PendingCalls,
     clients: Mutex<ConnectedClients>,
 }
 
@@ -127,10 +194,12 @@ impl McpState {
 
     /// Hands the front end's answer to the connection waiting for it
     pub fn respond(&self, request_id: u32, reply: FrontEndReply) {
-        let sender = self.shared.pending.lock().ok().and_then(|mut pending| pending.remove(&request_id));
-        if let Some(sender) = sender {
-            let _ = sender.send(reply);
-        }
+        self.shared.pending.respond(request_id, reply);
+    }
+
+    /// The front end is about to run this call. False when it was already cancelled.
+    pub fn begin(&self, request_id: u32) -> bool {
+        return self.shared.pending.begin(request_id);
     }
 
     /// Starts the socket, or leaves it when it already runs. Fails when another window owns it.
@@ -196,6 +265,9 @@ fn serve(stream: UnixStream, shared: &Shared, app: &AppHandle) {
 }
 
 fn handle_request(app: &AppHandle, shared: &Shared, request: &WireRequest) -> WireResponse {
+    if request.tool == "run_command" {
+        app.state::<FileAccess>().grant_named_in(&request.arguments);
+    }
     let reply = ask_front_end(app, shared, request);
     return WireResponse {
         id: request.id,
@@ -213,9 +285,7 @@ fn ask_front_end(app: &AppHandle, shared: &Shared, request: &WireRequest) -> Fro
     }
     let request_id = shared.next_request.fetch_add(1, Ordering::SeqCst);
     let (sender, receiver) = mpsc::channel();
-    if let Ok(mut pending) = shared.pending.lock() {
-        pending.insert(request_id, sender);
-    }
+    shared.pending.add(request_id, sender);
     let event = McpRequestEvent {
         request_id,
         tool: request.tool.clone(),
@@ -223,13 +293,10 @@ fn ask_front_end(app: &AppHandle, shared: &Shared, request: &WireRequest) -> Fro
         client: request.client.clone(),
     };
     if let Err(error) = event.emit(app) {
+        shared.pending.forget(request_id);
         return text_reply(format!("Yadori couldn't take the call: {error}"));
     }
-    let answer = receiver.recv_timeout(TOOL_TIMEOUT);
-    if let Ok(mut pending) = shared.pending.lock() {
-        pending.remove(&request_id);
-    }
-    return answer.unwrap_or_else(|_| text_reply("Yadori didn't answer in time. It may be waiting for the person, such as on a dialog."));
+    return shared.pending.wait(request_id, &receiver, TURN_TIMEOUT, RUNNING_TIMEOUT);
 }
 
 fn text_reply(message: impl Into<String>) -> FrontEndReply {
@@ -256,6 +323,56 @@ mod tests {
         assert_eq!(clients.names(), ["codex", ""]);
         clients.hang_up();
         assert!(clients.names().is_empty());
+    }
+
+    fn answer() -> FrontEndReply {
+        return FrontEndReply { content: vec![json!({ "type": "text", "text": "done" })], is_error: false };
+    }
+
+    fn text_of(reply: &FrontEndReply) -> String {
+        return reply.content[0]["text"].as_str().unwrap_or_default().to_string();
+    }
+
+    const SHORT: Duration = Duration::from_millis(20);
+
+    #[test]
+    fn a_call_whose_turn_never_came_is_cancelled_and_then_cant_start() {
+        let pending = PendingCalls::default();
+        let (sender, receiver) = mpsc::channel();
+        pending.add(1, sender);
+        let reply = pending.wait(1, &receiver, SHORT, SHORT);
+        assert!(reply.is_error);
+        assert!(text_of(&reply).contains("cancelled and nothing changed"));
+        assert!(!pending.begin(1));
+    }
+
+    #[test]
+    fn a_call_that_started_is_waited_for_and_its_real_answer_comes_back() {
+        let pending = std::sync::Arc::new(PendingCalls::default());
+        let (sender, receiver) = mpsc::channel();
+        pending.add(1, sender);
+        assert!(pending.begin(1));
+        let late = pending.clone();
+        let thread = thread::spawn(move || {
+            thread::sleep(SHORT * 3);
+            late.respond(1, answer());
+        });
+        let reply = pending.wait(1, &receiver, SHORT, Duration::from_secs(5));
+        thread.join().unwrap();
+        assert!(!reply.is_error);
+        assert_eq!(text_of(&reply), "done");
+    }
+
+    #[test]
+    fn a_call_still_running_past_every_wait_says_it_may_yet_change_the_project() {
+        let pending = PendingCalls::default();
+        let (sender, receiver) = mpsc::channel();
+        pending.add(1, sender);
+        assert!(pending.begin(1));
+        let reply = pending.wait(1, &receiver, SHORT, SHORT);
+        assert!(reply.is_error);
+        assert!(text_of(&reply).contains("may still change the project"));
+        assert!(!text_of(&reply).contains("safe to try again"));
     }
 
     #[test]

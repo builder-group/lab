@@ -6,6 +6,7 @@ mod pack;
 mod part;
 mod project;
 
+pub use art::unsafe_content as drawing_problem;
 pub use pack::{build_pack, build_user_pack, settle_pack_loads, validate_catalog, PackLoad, PackLoadOrigin};
 pub use project::{parse_project, validate_project};
 

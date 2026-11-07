@@ -90,3 +90,37 @@ export function addFromCatalogCommands(project: TCore.Project, pack: TCore.Pack,
 	const extraQuantity = definition.material != null ? 0 : 1;
 	return { partId, commands: [{ name: 'part.add', input: { id: partId, definition: pinnedDefinition(pack, definition), origin: originOf(pack), extraQuantity } }] };
 }
+
+/** A definition without what can't be told from nothing, in one order, so two can be compared whatever wrote them */
+function canonical(value: unknown): unknown {
+	if (Array.isArray(value)) {
+		return value.map(canonical);
+	}
+	if (typeof value !== 'object' || value == null) {
+		return value;
+	}
+	const kept = Object.entries(value)
+		.filter(([, inner]) => inner != null && !(Array.isArray(inner) && inner.length === 0) && !(typeof inner === 'object' && Object.keys(inner as object).length === 0))
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([key, inner]) => [key, canonical(inner)]);
+	return Object.fromEntries(kept);
+}
+
+function withoutDrawingText(definition: unknown): string {
+	const { artSvg: _artSvg, ...rest } = definition as Record<string, unknown>;
+	return JSON.stringify(canonical(rest));
+}
+
+/** Whether a definition says exactly what a loaded pack says of that part, so what it brings is the pack's and not whoever passed it on */
+export function isPacksOwnPart(packs: TCore.Pack[], definition: unknown, origin: TCore.PartOrigin | null | undefined): boolean {
+	if (typeof definition !== 'object' || definition == null) {
+		return false;
+	}
+	const { id } = definition as { id?: unknown };
+	const candidates = origin != null ? packs.filter((pack) => pack.manifest.id === origin.packId) : packs;
+	const wanted = withoutDrawingText(definition);
+	return candidates.some((pack) => {
+		const part = pack.parts.find((candidate) => candidate.id === id);
+		return part != null && withoutDrawingText(part) === wanted;
+	});
+}

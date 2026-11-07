@@ -1,7 +1,7 @@
 import { Err, Ok, t, tAsync } from 'tuple-result';
 import type { TCore } from '@/environment/core';
 import { specta } from '@/environment/specta';
-import type { TAgentBridge, TAgentToolCall, THost, THostError, TMenuCommandId, TWindowBridge } from './types';
+import type { TAgentBridge, TAgentToolCall, THost, THostError, TMenuCommandId, TRecoveryBridge, TWindowBridge } from './types';
 
 export function createTauriHost(): THost {
 	return {
@@ -36,8 +36,34 @@ export function createTauriHost(): THost {
 				})
 			);
 		},
+		openWebLink(url) {
+			void specta.commands.windowOpenLink(url);
+		},
 		agent: createAgentBridge(),
-		window: createWindowBridge()
+		window: createWindowBridge(),
+		recovery: createRecoveryBridge()
+	};
+}
+
+function createRecoveryBridge(): TRecoveryBridge {
+	return {
+		async write(name, path, text) {
+			await specta.commands.recoveryWrite(name, path, text);
+		},
+		async clear() {
+			await specta.commands.recoveryClear();
+		},
+		async offers() {
+			const result = await specta.commands.recoveryOffers();
+			return result.status === 'ok' ? result.data.map((offer) => ({ ...offer, savedAt: offer.savedAt ?? 0 })) : [];
+		},
+		async read(id) {
+			const result = await specta.commands.recoveryRead(id);
+			return result.status === 'ok' ? result.data : null;
+		},
+		async discard(id) {
+			await specta.commands.recoveryDiscard(id);
+		}
 	};
 }
 
@@ -97,6 +123,9 @@ function createAgentBridge(): TAgentBridge {
 			});
 			return listenUntilStopped(listening, () => void specta.commands.mcpFrontEndReady());
 		},
+		begin(requestId) {
+			return specta.commands.mcpBegin(requestId);
+		},
 		async respond(requestId, reply) {
 			await specta.commands.mcpRespond(requestId, JSON.stringify(reply));
 		},
@@ -120,6 +149,9 @@ function createAgentBridge(): TAgentBridge {
 		async readProject(path) {
 			const result = await specta.commands.projectRead(path);
 			return result.status === 'ok' ? Ok({ path, text: result.data }) : Err(fileError(result.error));
+		},
+		confirmReplace(path) {
+			return specta.commands.projectConfirmReplace(path);
 		}
 	};
 }

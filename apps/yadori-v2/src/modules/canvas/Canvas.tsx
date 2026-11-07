@@ -128,7 +128,7 @@ export const Canvas: React.FC = () => {
 				}
 			}}
 			onPointerCancel={(event) => {
-				cx.router.pointerUp(event.nativeEvent, event.currentTarget);
+				cx.router.pointerCancel(event.nativeEvent, event.currentTarget);
 			}}
 			onPointerDown={(event) => {
 				cx.router.pointerDown(event.nativeEvent, event.currentTarget);

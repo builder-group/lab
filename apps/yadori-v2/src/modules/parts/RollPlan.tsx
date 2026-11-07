@@ -5,7 +5,7 @@ import { cn } from '@/lib';
 import { QuestionMark } from '@/modules/inspector/Explain';
 import { formatMetres, formatNumber } from '@/modules/inspector/format';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
-import { useProjectCx } from '@/modules/project';
+import { materialWords, useProjectCx } from '@/modules/project';
 import { connectionName } from './part-names';
 
 /**
@@ -17,6 +17,7 @@ export const RollPlan: React.FC<TRollPlanProps> = (props) => {
 	const project = useProjectCx();
 	const analysis = useFeatureState(project.$analysis);
 	const document = useFeatureState(project.$document);
+	const packs = useFeatureState(project.$catalog);
 	const { canvas } = usePanels();
 
 	const materials = analysis?.materials;
@@ -35,7 +36,7 @@ export const RollPlan: React.FC<TRollPlanProps> = (props) => {
 				<h2 className="text-ui text-ink font-semibold">Roll plan</h2>
 				<span className="text-ui text-ink-2">One run never splits across rolls</span>
 				<QuestionMark
-					explanation={{ summary: 'A run is one length of cable or hose. It can\'t be made from leftovers, so each run goes whole on a roll, longest first.', guideId: 'roll-plan' }}
+					explanation={{ summary: `A run is one length of ${materialWords(packs).plain}. It can't be made from leftovers, so each run goes whole on a roll, longest first.`, guideId: 'roll-plan' }}
 					label="How the roll plan works"
 				/>
 			</div>

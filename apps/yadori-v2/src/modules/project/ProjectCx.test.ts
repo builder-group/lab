@@ -46,6 +46,28 @@ describe('ProjectCx class', () => {
 			expect(cx.$analysis.value?.looks['battery']?.isTrueScale).toBe(true);
 		});
 
+		it('should record what a check read when it is dismissed, as part of the same edit', () => {
+			const cx = createCx();
+			cx.runAll([
+				{ name: 'part.add', input: { id: 'battery', definition: partOf(samplePack(), 'core-sample/battery') } },
+				{ name: 'part.add', input: { id: 'cable', definition: partOf(samplePack(), 'core-sample/cable') } },
+				{ name: 'placement.add', input: { id: 'a', canvasId: CANVAS, partId: 'battery', x: 0, y: 0 } }
+			]);
+			const finding = cx.$analysis.value?.findings[0];
+			if (finding == null) {
+				throw new Error('The project should have a finding');
+			}
+			const [isDismissedOk, , dismissed] = cx.run('finding.dismiss', { instanceKey: finding.instanceKey, reason: 'Later' });
+			expect(isDismissedOk).toBe(true);
+			expect(dismissed?.dismissed[finding.instanceKey]?.against?.summary).toBe(finding.summary);
+			expect(cx.$document.value).toBe(dismissed);
+			expect(cx.$analysis.value?.findings.find((one) => one.instanceKey === finding.instanceKey)?.isDismissed).toBe(true);
+			cx.run('finding.dismiss', { instanceKey: 'no-such-check' });
+			expect(cx.$document.value.dismissed['no-such-check']?.against ?? null).toBeNull();
+			cx.undo();
+			expect(cx.$document.value.dismissed['no-such-check']).toBeUndefined();
+		});
+
 		it('should leave the document alone when a command fails', () => {
 			const cx = createCx();
 			const before = cx.$document.value;

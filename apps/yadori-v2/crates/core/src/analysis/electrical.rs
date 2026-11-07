@@ -17,7 +17,7 @@ use crate::units::{AmpHours, AmpSquaredSeconds, Amps, Celsius, Milliohms, Quanti
 use circuits::{build_circuits, Circuit};
 use model::{DeviceKind, Model};
 use sizing::{SizingData, SizingStatus, SizingTest};
-use solver::{simulate, DesignCurrents, DeviceRun, Element, Simulation, SimulationInput};
+use solver::{simulate, DesignCurrents, DeviceRun, Element, Opening, Simulation, SimulationInput};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Electrical;
@@ -189,7 +189,7 @@ pub fn mark_consequences(cx: &AnalysisContext, findings: &mut [crate::analysis::
         let Some(rank) = type_of(&finding.rule_id).and_then(|check_type| INVALIDATES_NETWORK.iter().position(|root| *root == check_type)) else {
             continue;
         };
-        if INVALIDATES_NETWORK[rank] == "reversed-polarity" && !finding.instance_key.contains(checks::ORIGIN_KEY) {
+        if INVALIDATES_NETWORK[rank] == "reversed-polarity" && !finding.starts_network_fault {
             continue;
         }
         for network in networks_of(finding) {
@@ -335,15 +335,17 @@ fn run_scenario(cx: &AnalysisContext, model: &Model, data: Option<&SizingData>) 
         let entry = &model.devices[device];
         return matches!(entry.kind, DeviceKind::Switch | DeviceKind::Breaker | DeviceKind::Rcd) && scenario.open.contains(entry.placement_id);
     };
-    let opens_at = |device: usize| -> Option<(f64, f64)> {
+    let opens_at = |device: usize| -> Option<Opening> {
         let entry = &model.devices[device];
         if !entry.kind.is_protective() {
             return None;
         }
         let rating = known::<Amps>(entry.facts, "rating")?;
-        let family_k2 = entry.text("family").and_then(|id| data?.family(id)).and_then(|family| family.k2);
-        let k2 = crate::fact::number_of(entry.facts, "k2").or(family_k2).unwrap_or(1.35);
-        return Some((rating, rating * k2));
+        let Some(data) = data else {
+            return Some(Opening { rating, opening: f64::INFINITY, assumption: Some(format!("{}: where it opens isn't known here, so it's read as staying closed", entry.name())) });
+        };
+        let (k2, assumption) = checks::k2_of(data, entry);
+        return Some(Opening { rating, opening: rating * k2, assumption });
     };
     return simulate(model, data, &SimulationInput { on: &on, is_open: &is_open, opens_at: &opens_at });
 }

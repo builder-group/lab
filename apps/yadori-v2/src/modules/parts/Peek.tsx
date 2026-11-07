@@ -319,7 +319,7 @@ const AddPrice: React.FC<{ partId: string; definition: TCore.PartDefinition }> =
 		const currency = parsed.currency ?? definition.price?.currency ?? usualCurrency(partsList.$rows.value);
 		const date = new Date().toISOString().slice(0, 10);
 		const trimmedLink = link.trim();
-		const observation = { amount: parsed.amount, currency, date, seller: seller.trim() !== '' ? seller.trim() : null, link: trimmedLink !== '' ? trimmedLink : null, recordedBy: 'person' };
+		const observation = { amount: parsed.amount, currency, date, seller: seller.trim() !== '' ? seller.trim() : null, link: trimmedLink !== '' ? trimmedLink : null };
 		project.runAll([
 			{ name: 'part.addPriceObservation', input: { id: partId, observation } },
 			...(definition.price == null ? [{ name: 'part.edit', input: { id: partId, price: { amount: parsed.amount, currency, date, link: observation.link } } }] : [])

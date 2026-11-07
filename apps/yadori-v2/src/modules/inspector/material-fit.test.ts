@@ -28,7 +28,9 @@ describe('materialFit', () => {
 		expect(materialFit(cable(2.5, ['dc-power']), input)).toBeLessThan(materialFit(cable(6, ['ac-power']), input));
 	});
 
-	it('should rank a cable with the wrong number of cores below any that fits', () => {
-		expect(materialFit(cable(1.5, ['dc-power']), input)).toBeLessThan(materialFit(cable(6, ['dc-power'], 3), input));
+	it('should rank a cable with the wrong number of cores below any that fits, by the fact its kind names', () => {
+		const kinds = { cable: { one: 'cable', many: 'cables', article: null, conductorsFact: 'cores' } };
+		expect(materialFit(cable(1.5, ['dc-power']), input, kinds)).toBeLessThan(materialFit(cable(6, ['dc-power'], 3), input, kinds));
+		expect(materialFit(cable(6, ['dc-power'], 3), input)).toBe(0);
 	});
 });
