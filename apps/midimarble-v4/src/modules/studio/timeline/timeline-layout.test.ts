@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { fittedHeight, HEADER_WIDTH, MIN_HEIGHT, playheadScroll, sliderToZoom, TIME_INSET, TIME_ORIGIN, zoomToSlider, tieSpans } from './timeline-layout';
+import { toGroupKey, toHitKey, toRangeKey, type TProject } from '@/modules/project';
+import { fittedHeight, HEADER_WIDTH, MIN_HEIGHT, playheadScroll, selectionSpan, sliderToZoom, spanScroll, TIME_INSET, TIME_ORIGIN, zoomToSlider, tieSpans } from './timeline-layout';
 
 describe('playheadScroll function', () => {
 	const view = TIME_ORIGIN + 800;
@@ -16,6 +17,27 @@ describe('playheadScroll function', () => {
 
 	it('should page to a playhead that runs off the right', () => {
 		expect(playheadScroll(22, 80, 0, view)).toBe(22 * 80 - 24);
+	});
+});
+
+describe('selectionSpan and spanScroll functions', () => {
+	const view = TIME_ORIGIN + 800;
+	const project = {
+		marbles: [{ id: 'm', hits: [{ id: 'a', time: 3.5 }, { id: 'b', time: 4 }, { id: 'c', time: 6.25 }] }],
+		track: { pieces: [{ id: 'p-a', place: { kind: 'plays', marbleId: 'm', hitId: 'a' } }, { id: 'p-c', place: { kind: 'plays', marbleId: 'm', hitId: 'c' } }], groups: [{ id: 'zig', pieceIds: ['p-a', 'p-c'] }] }
+	} as unknown as TProject;
+
+	it('should span a Group by the notes its pieces play, and a rest by its ends', () => {
+		expect(selectionSpan(project, [toGroupKey('zig')])).toEqual({ from: 3.5, to: 6.25 });
+		expect(selectionSpan(project, [toHitKey('m', 'b')])).toEqual({ from: 4, to: 4 });
+		expect(selectionSpan(project, [toRangeKey('m', 4, 6.25)])).toEqual({ from: 4, to: 6.25 });
+		expect(selectionSpan(project, ['scene'])).toBeNull();
+	});
+
+	it('should bring a block cut off at the left edge into the middle with the playhead, and leave one in view alone', () => {
+		const scrolled = spanScroll({ from: 13.5, to: 16.25 }, 16.25, 80, 16.25 * 80 - 24, view);
+		expect(scrolled).toBeCloseTo(((13.5 + 16.25) / 2) * 80 - 400);
+		expect(spanScroll({ from: 3.5, to: 6.25 }, 6.25, 80, 0, view)).toBeNull();
 	});
 });
 

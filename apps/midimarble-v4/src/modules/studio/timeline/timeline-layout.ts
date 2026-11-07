@@ -1,3 +1,5 @@
+import { parseGroupKey, parseHitKey, parseRangeKey, tieOf, type TProject } from '@/modules/project';
+
 export const HEADER_WIDTH = 232;
 // Room between the Layers column and time 0, so the playhead's head shows whole at 0:00
 export const TIME_INSET = 8;
@@ -39,6 +41,47 @@ export function playheadScroll(time: number, zoom: number, scrollLeft: number, v
 
 // Pixels of the past kept in view left of a playhead the rows scrolled to
 const PLAYHEAD_LEAD = 24;
+
+/**
+ * The times a selection covers on a marble's row: its notes, the notes its pieces play or follow, a Group's whole stretch
+ * and a rest. Null when nothing selected sits on the rows
+ */
+export function selectionSpan(project: TProject, selection: readonly string[]): { from: number; to: number } | null {
+	const times = selection.flatMap((key): number[] => {
+		const range = parseRangeKey(key);
+		if (range != null) return [range.from, range.to];
+		const hit = parseHitKey(key);
+		if (hit != null) return hitTime(project, hit.marbleId, hit.hitId);
+		const groupId = parseGroupKey(key);
+		const pieceIds = groupId != null ? (project.track.groups.find((group) => group.id === groupId)?.pieceIds ?? []) : [key];
+		return pieceIds.flatMap((id) => {
+			const tie = tieOf(project.track.pieces.find((piece) => piece.id === id));
+			return tie != null ? hitTime(project, tie.marbleId, tie.hitId) : [];
+		});
+	});
+	return times.length > 0 ? { from: Math.min(...times), to: Math.max(...times) } : null;
+}
+
+function hitTime(project: TProject, marbleId: string, hitId: string): number[] {
+	const time = project.marbles.find((marble) => marble.id === marbleId)?.hits.find((item) => item.id === hitId)?.time;
+	return time != null ? [time] : [];
+}
+
+/**
+ * Where the rows must scroll for a selection's stretch, and the playhead with it when both fit, to show whole past the
+ * Layers column, or null when it already does. A stretch wider than the view shows from its start
+ */
+export function spanScroll(span: { from: number; to: number }, playhead: number, zoom: number, scrollLeft: number, viewWidth: number): number | null {
+	const room = viewWidth - TIME_ORIGIN - 2 * PLAYHEAD_LEAD;
+	const withPlayhead = { from: Math.min(span.from, playhead), to: Math.max(span.to, playhead) };
+	const shown = (withPlayhead.to - withPlayhead.from) * zoom <= room ? withPlayhead : span;
+	const left = TIME_ORIGIN + shown.from * zoom;
+	const right = TIME_ORIGIN + shown.to * zoom;
+	if (left >= scrollLeft + TIME_ORIGIN + PLAYHEAD_LEAD && right <= scrollLeft + viewWidth - PLAYHEAD_LEAD) return null;
+	if ((shown.to - shown.from) * zoom > room) return Math.max(0, shown.from * zoom - PLAYHEAD_LEAD);
+	// Into the middle, like a selection framed in Final Cut's timeline
+	return Math.max(0, ((shown.from + shown.to) / 2) * zoom - (viewWidth - TIME_ORIGIN) / 2);
+}
 
 /** The tint of a song's clip and of the line under the hits tied to it: quiet for the first song, then one each */
 const SONG_TINTS = ['var(--text-tertiary)', '#2fb5a8', '#a77ce8', '#e0749c'];

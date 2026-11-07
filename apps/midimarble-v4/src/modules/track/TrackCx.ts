@@ -17,8 +17,11 @@ import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAV
 
 export type { TTrackTool } from './keys';
 
-/** Meters of the wall kept around a framed problem */
-const FRAME_ROOM = 0.25;
+/**
+ * The zoom a problem comes to, the same at every window size, so Go to reads alike at 1024 and 1440: close enough to see
+ * what is wrong with some of the run around it. Only a problem too big for it zooms out to fit
+ */
+const PROBLEM_SCALE = 0.24 * ZOOM_100_SCALE;
 // Pixels kept clear around the next step: the build bar's height and the notice under it
 const NEXT_STEP_INSET = 90;
 
@@ -903,10 +906,9 @@ export class TrackCx {
 		const camera = this.$camera.get();
 		if (isFramed) {
 			// A problem has to read: it comes close enough to see what is wrong, with some of the run around it
-			const around = { minX: bounds.minX - FRAME_ROOM, minY: bounds.minY - FRAME_ROOM, maxX: bounds.maxX + FRAME_ROOM, maxY: bounds.maxY + FRAME_ROOM };
-			const framed = fitBounds(around, viewport, canvasPadding);
-			if (camera.view.scale >= framed.scale && isBoundsVisible(camera.view, viewport, bounds, 40)) return;
-			this.navigateTo(framed);
+			const scale = fitsAt(bounds, PROBLEM_SCALE, viewport) ? PROBLEM_SCALE : fitBounds(bounds, viewport, canvasPadding).scale;
+			if (Math.abs(camera.view.scale - scale) < scale * 0.02 && isInFrame(camera.view, viewport, bounds)) return;
+			this.navigateTo({ scale, center: centerAt(bounds, scale) });
 			return;
 		}
 		// Where a glide under way ends is what counts, or it would carry on past this
