@@ -21,7 +21,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 
 Each line names the commit it ran on. Later commits may have changed what it checked.
 
-- `typecheck`, `lint`, `test` at `07ba8a51`. `camera:check` and `blender:check` at `c053f1dd`.
+- `typecheck`, `lint`, `test` and `mcp-patterns.e2e` at `d9526f86`. `camera:check` and `blender:check` at `c053f1dd`.
 - `test:e2e`: 40 of 40 in 221 s at `9aaa4500`, after the 3×9 fixture rebuild, one Fix and the opening frame. Jingle Bells built 115 of 115 on time with a clean preflight, at Gravity 0.5, the default then.
 - Fix on Jingle Bells at `b1d40421`: 4 Melody notes handed to Backing recover every note in about 5 s; with 6, Fix cuts 44 broken notes to 33 in about 17 s and says what is left. Over 2 to 7 notes it recovers two counts fully and comes out worse on two, which it says.
 - Titles at `9aaa4500`: a white wall title and a white screen title in Eevee stills on the Christmas wall. The wall title reads, with less contrast than the screen title.
