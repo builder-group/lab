@@ -54,7 +54,7 @@ const RailShape: React.FC<TShapeProps> = (props) => {
 	if (dashed) {
 		return (
 			<g opacity={opacity}>
-				<polyline points={toPoints(path)} fill="none" stroke={color} strokeWidth={Math.max(wire * 1.6, 2)} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 4" />
+				<polyline className="mm-ghost-line" points={toPoints(path)} fill="none" stroke={color} strokeWidth={Math.max(wire * 1.6, 2)} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 4" style={{ '--ghost-stroke': color } as React.CSSProperties} />
 			</g>
 		);
 	}

@@ -210,15 +210,20 @@ export function targetHitKeys(target: TBarTarget): string[] {
 }
 
 /**
- * What a target is about on the wall, to keep whole above the bar: its notes' dots, a rest's two notes, the pieces on
- * them, and the whole Pattern a note belongs to
+ * What a target is about on the wall, to keep whole above the bar: its notes' dots, a rest's notes, and the pieces on
+ * them, a selected Pattern's all. The Pattern a single note belongs to comes along when it fits (`targetPatternIds`)
  */
 export function targetRevealIds(target: TBarTarget): string[] {
 	// A rest's next note only once something fills it: before that its dot is the marble's free fall, far down the wall
 	const dots = target.kind === 'rest' ? [target.gap.fromHitId, ...(target.stage === 'built' ? [target.gap.toHitId] : [])].map((hitId) => toHitKey(target.marbleId, hitId)) : targetHitKeys(target);
 	const pieces = target.kind === 'notes' ? target.pieces.map((piece) => piece.id) : target.piece != null ? [target.piece.id] : [];
-	const pattern = target.kind === 'rest' ? [] : (target.group?.pieceIds ?? []);
+	const pattern = target.kind === 'notes' ? (target.group?.pieceIds ?? []) : [];
 	return [...new Set([...dots, ...pieces, ...pattern])];
+}
+
+/** The rest of the Pattern a single note belongs to, which comes into view with it when both fit at the zoom */
+export function targetPatternIds(target: TBarTarget): string[] {
+	return target.kind === 'note' ? (target.group?.pieceIds ?? []) : [];
 }
 
 /** What identifies a target across runs of the same track */

@@ -1318,6 +1318,17 @@ button.mm-hit-summary:hover,
 		fill-opacity: 0.16;
 		stroke: var(--ghost-stroke);
 	}
+
+	/* A rail's hint, one dashed line, lightened the same way so it never reads as built track */
+	.mm-ghost-line {
+		stroke: color-mix(in srgb, var(--ghost-stroke) 45%, white);
+	}
+
+	/* The chosen segment, as Track and Film in the title bar, stands off the dark bar it sits on */
+	.mm-segmented button[data-active='true'] {
+		background: rgb(255 255 255 / 0.16);
+		box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.1);
+	}
 }
 
 .mm-keycap {
@@ -2899,7 +2910,7 @@ button.mm-lcd-length:hover {
 	width: 24px;
 	height: 26px;
 	border-radius: 6px;
-	color: var(--text-secondary);
+	color: var(--text);
 }
 
 .mm-bar-arrow:hover:not(:disabled) {

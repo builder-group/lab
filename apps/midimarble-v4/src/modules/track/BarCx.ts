@@ -3,7 +3,7 @@ import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternO
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { isSuperseded, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
-import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, fallbackOf, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetHitKeys, targetKey, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
+import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, fallbackOf, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
 import { pastBuiltMark } from './past-built';
 import { pieceForHit } from './step-loop';
 
@@ -519,8 +519,8 @@ export class BarCx {
 		const mark = pastBuiltMark(session.project, result, target);
 		// With nothing built yet, where building starts is the marble's release
 		if (mark != null) this.studio.$reveal.set({ ids: [mark.lastPieceId ?? target.marbleId], also: [mark.point], isZoomKept: true });
-		// The selection whole, pieces and Pattern too, clear of the bar; a Pattern that doesn't fit at this zoom zooms out to fit
-		else this.studio.$reveal.set({ ids: targetRevealIds(target), isZoomKept: target.kind === 'rest' || (target.kind === 'note' && target.group == null) });
+		// A whole Pattern selected zooms out to fit; a note or a rest pans, its Pattern coming along when it fits too
+		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: targetPatternIds(target), isZoomKept: target.kind !== 'notes' });
 	}
 
 	/** A new track with nothing built starts on its first note, so the bar is there at once */

@@ -4,6 +4,8 @@ import { summaryWords } from './hit-summary';
 describe('summaryWords function', () => {
 	it('should count built notes, so notes still to build never read as failures', () => {
 		expect(summaryWords({ hitProblems: 0, otherProblems: 0, onTime: 11, total: 51 }, 11)).toBe('11 built · all on time');
+		// Never "all on time" beside a problem
+		expect(summaryWords({ hitProblems: 0, otherProblems: 1, onTime: 16, total: 51 }, 16)).toBe('16 notes on time · 1 other problem');
 	});
 
 	it('should say how many need attention, with the other problems after them', () => {

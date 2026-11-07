@@ -878,7 +878,9 @@ export class TrackCx {
 		const pending = this.studio.$reveal.get();
 		if (pending == null || this.result == null || this.$viewport.get().width <= 1) return;
 		this.studio.$reveal.set(null);
-		this.reveal(pending.ids, pending.point, pending.isFramed === true, pending.isZoomKept === true, pending.also ?? [], pending.shape ?? []);
+		const alsoPieces = boundsOfPieces(this.result.pieces.filter((piece) => pending.alsoIds?.includes(piece.pieceId) === true));
+		const also = [...(pending.also ?? []), ...(alsoPieces != null ? [{ x: alsoPieces.minX, y: alsoPieces.minY }, { x: alsoPieces.maxX, y: alsoPieces.maxY }] : [])];
+		this.reveal(pending.ids, pending.point, pending.isFramed === true, pending.isZoomKept === true, also, pending.shape ?? []);
 	}
 
 	/**

@@ -87,9 +87,8 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	const count = hitsInRange(marble, span.from, span.to).length;
 	// One line: the times are on its block in the strip and in its tooltip
 	const before = isRail ? noteAfterRest(marble, span.to) : null;
-	// A rest's rail by the note it leads to and the rest's length, short enough to sit beside its pill
-	const length = `${(span.to - span.from).toFixed(1)} s`;
-	const subtitle = isRail ? (before != null ? `Before Note ${before} · ${length}` : restWords(span.to - span.from)) : `${count} ${count === 1 ? 'note' : 'notes'}`;
+	// A rest's rail by the note it leads to, short enough to stay one line beside its pill; its length is on its block
+	const subtitle = isRail ? (before != null ? `Before Note ${before}` : restWords(span.to - span.from)) : `${count} ${count === 1 ? 'note' : 'notes'}`;
 	const widthRange = pattern?.widthRange;
 	const hasFields = isPatternKind(kind) && widthRange != null;
 	// A Curved Rail has nothing to set in its Pattern: no empty Pattern section under it, only its Shape's Spread
