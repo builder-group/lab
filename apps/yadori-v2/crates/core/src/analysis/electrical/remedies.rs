@@ -311,7 +311,8 @@ fn branch_of(state: &State, finding: &Finding) -> Option<(RunId, bool)> {
 
 fn required_part_fixes(cx: &AnalysisContext, state: &State, rule: &crate::pack::Rule, finding: &Finding) -> Vec<Fix> {
     let model = &state.model;
-    let required = finding.working.inputs.iter().find(|input| input.name == "needed in the path").and_then(|input| input.value.as_ref()).and_then(crate::fact::FactValue::as_text).unwrap_or("");
+    let required = finding.working.inputs.iter().find(|input| input.name == super::checks::NEEDED_ON_THE_WAY).and_then(|input| input.value.as_ref()).and_then(crate::fact::FactValue::as_text).unwrap_or("").to_lowercase();
+    let required = required.as_str();
     let from = rule.params.get("from").and_then(crate::fact::FactValue::as_text).unwrap_or("");
     // A disconnect on a solar array, or a BMS, isn't one more part on one cable: what it's rated for and how it's wired is a person's call
     let is_protective = FUSE_BEHAVIOURS.contains(&required);

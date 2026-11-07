@@ -1364,7 +1364,7 @@ fn mains_needs(rule: &Rule, state: &State, output: &mut Output) {
         if let Some(index) = exposed {
             let target = &model.devices[index];
             let working = Working {
-                inputs: vec![WorkingValue::text("reaches", target.name()), WorkingValue::text("needed in the path", kinds.join(" or "))],
+                inputs: vec![WorkingValue::text("reaches", target.name()), WorkingValue::text("needs on the way", kinds.join(" or "))],
                 method: "Following the water from the inlet reaches this part with none of the named valves on the way.".to_string(),
                 ..Working::default()
             };

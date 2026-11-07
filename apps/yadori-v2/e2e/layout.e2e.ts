@@ -160,6 +160,75 @@ test.describe('the layout of what the board says', () => {
 		expect(shifted).toEqual([]);
 	});
 
+	test('should paint the lines of a project just opened as they stay', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await page.goto('/');
+		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+		const changes = await page.evaluate(async (text) => {
+			const drawn = (): string => [...document.querySelectorAll('[data-testid=canvas] [data-run] path.canvas-run')].map((line) => line.getAttribute('d')).join('|');
+			window.__yadori.load(text);
+			let first = '';
+			while (first === '') {
+				await new Promise((resolve) => requestAnimationFrame(resolve));
+				first = drawn();
+			}
+			await new Promise((resolve) => setTimeout(resolve, 1500));
+			return first === drawn() ? 0 : 1;
+		}, readFileSync(LARGE_BOARD, 'utf8'));
+		expect(changes).toBe(0);
+	});
+
+	test('should keep each label in its one place on its part through zoom steps and undo', async ({ page }) => {
+		await openLarge(page);
+		const atZoom = async (zoom: number): Promise<Record<string, string>> => {
+			await page.evaluate((wanted) => {
+				const cx = window.__yadoriCanvas;
+				const box = cx.$scene.value?.placements[0]?.placement;
+				const { width, height } = cx.$viewport.value;
+				cx.setCamera({ zoom: wanted, x: width / 2 - (box?.x ?? 0) * wanted, y: height / 2 - (box?.y ?? 0) * wanted });
+			}, zoom);
+			await page.waitForTimeout(260);
+			return page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('[data-label-place]')].map((label) => [label.dataset['labelOf'] as string, label.dataset['labelPlace'] as string])));
+		};
+		const places = new Map<string, string>();
+		const moved: string[] = [];
+		let seenAtOnce = 0;
+		// Out and back in, as a person does: the whole board first, then a step at a time, then out again
+		for (const zoom of [0.18, 0.22, 0.27, 0.33, 0.4, 0.5, 0.75, 1, 0.5, 0.27, 0.18]) {
+			const seen = await atZoom(zoom);
+			seenAtOnce = Math.max(seenAtOnce, Object.keys(seen).length);
+			for (const [label, place] of Object.entries(seen)) {
+				const before = places.get(label);
+				if (before != null && before !== place) {
+					moved.push(`${label} ${before} to ${place} at ${String(zoom)}`);
+				}
+				places.set(label, place);
+			}
+		}
+		expect(seenAtOnce).toBeGreaterThan(10);
+		expect(moved).toEqual([]);
+
+		await atZoom(0.27);
+		await page.waitForTimeout(200);
+		const before = await labelSpots(page);
+		const moving = await page.evaluate(() => {
+			const placements = window.__yadoriCanvas.$scene.value?.placements ?? [];
+			const biggest = placements[0];
+			return { id: biggest?.id as string, x: biggest?.placement.x as number, y: biggest?.placement.y as number };
+		});
+		for (const step of [1, 2, 3]) {
+			await page.evaluate(({ id, x, y, by }) => window.__yadori.run('placement.move', { id, x: x + by, y: y + by }), { ...moving, by: step * 60 });
+			await page.waitForTimeout(60);
+		}
+		await page.waitForTimeout(200);
+		for (const _ of [1, 2, 3]) {
+			await page.keyboard.press('ControlOrMeta+z');
+			await page.waitForTimeout(60);
+		}
+		await page.waitForTimeout(300);
+		expect(await labelSpots(page)).toEqual(before);
+	});
+
 	test('should keep every frame title at its frame\'s top-left corner', async ({ page }) => {
 		await openLarge(page);
 		await page.keyboard.press('Shift+1');

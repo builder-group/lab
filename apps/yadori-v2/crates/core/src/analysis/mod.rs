@@ -163,7 +163,7 @@ fn unverified_title(title: &str) -> String {
     let mut letters = title.chars();
     let first = letters.next().map(|letter| letter.to_ascii_lowercase()).unwrap_or_default();
     let is_acronym = letters.next().is_some_and(char::is_uppercase);
-    return if is_acronym { format!("Not checked: {title}") } else { format!("Not checked: {first}{}", &title[1..]) };
+    return if is_acronym { format!("Not checked whether {title}") } else { format!("Not checked whether {first}{}", &title[1..]) };
 }
 
 impl Finding {

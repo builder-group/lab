@@ -14,7 +14,7 @@ import { findingView, readingView, suggestionView, type TFindingView, type TSugg
 import { AssumedConditions, ConnectionConditions } from './Conditions';
 import { Explained, type TExplanation } from './Explain';
 import { formatFactValue, formatMetres, formatMoney, formatNumber, formatSize, humanise, parseNumberInput } from './format';
-import { ControlButton, FactRow, MenuList, PanelSection, Popover, SeverityGlyph, TextButton, TextField } from './kit';
+import { ControlButton, FactRow, MenuList, PanelSection, Popover, ProposedValue, SeverityGlyph, TextButton, TextField } from './kit';
 import { IconArrange } from '@/modules/shell';
 import { MaterialMenu } from './MaterialMenu';
 import { statedWords } from './stated-by-agent';
@@ -681,7 +681,7 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 	const readings = (analysis?.flows.runs ?? []).filter((reading) => reading.runId === runId).map(readingView);
 
 	const materialValue = material != null ? materialSize(material.definition) : null;
-	const hero = materialValue ?? (primary?.value != null ? formatFactValue(primary.value.value, primary.value.unit) : null);
+	const hero = materialValue ?? (primary?.value != null ? <ProposedValue>{formatFactValue(primary.value.value, primary.value.unit)}</ProposedValue> : null);
 	const heroExplanation: TExplanation | null = primary?.summary != null ? { summary: primary.summary, working: primary.working, source: primary.source, guideId: primary.guideId, sizing: primary.sizing, about } : null;
 	const kindName = material?.definition.material != null ? humanise(material.definition.material.kind) : 'Connection';
 
@@ -713,7 +713,11 @@ const ConnectionSelected: React.FC<{ runId: string }> = (props) => {
 		) : material != null && primary?.isHandPicked === true && primary.value != null ? (
 			<>
 				<div className="text-ui text-ink-2 mt-1.5">
-					Suggested <span className="mono-tabular text-ink">{formatFactValue(primary.value.value, primary.value.unit)}</span> beside your choice
+					Suggested{' '}
+						<span className="mono-tabular">
+							<ProposedValue>{formatFactValue(primary.value.value, primary.value.unit)}</ProposedValue>
+						</span>{' '}
+						beside your choice
 				</div>
 				{why}
 			</>
@@ -796,6 +800,7 @@ const SuggestionRow: React.FC<{ suggestion: TSuggestionView }> = (props) => {
 	const { suggestion } = props;
 	const project = useProjectCx();
 	const explanation: TExplanation | null = suggestion.summary != null ? { summary: suggestion.summary, working: suggestion.working, source: suggestion.source, guideId: suggestion.guideId, sizing: suggestion.sizing } : null;
+	const restsOnConditions = suggestion.sizing?.assumptions.some((assumption) => /^(Installation|Temperature|Bundling) unknown/.test(assumption)) === true;
 
 	return (
 		<Explained
@@ -812,10 +817,12 @@ const SuggestionRow: React.FC<{ suggestion: TSuggestionView }> = (props) => {
 				) : null
 			}
 			explanation={explanation}
-			label={humanise(suggestion.kind)}
+			label={`Suggested ${humanise(suggestion.kind).toLowerCase()}`}
 			testId="suggestion-row"
-			value={suggestion.value != null ? formatFactValue(suggestion.value.value, suggestion.value.unit) : 'not verified'}
-		/>
+			value={suggestion.value != null ? <ProposedValue>{formatFactValue(suggestion.value.value, suggestion.value.unit)}</ProposedValue> : 'not verified'}
+		>
+			{restsOnConditions ? <div className="text-micro text-ink-3 text-right font-sans">Going by assumed conditions</div> : null}
+		</Explained>
 	);
 };
 
@@ -1136,11 +1143,14 @@ const ConditionsSection: React.FC<{ runId: string; run: TCore.Run }> = (props) =
 const FrameSelected: React.FC<{ frameId: string }> = (props) => {
 	const { frameId } = props;
 	const project = useProjectCx();
+	const { canvas } = usePanels();
 	const document = useFeatureState(project.$document);
+	const resizing = useFeatureState(canvas.$frameResize);
 	const frame = document.frames[frameId];
 	if (frame == null) {
 		return null;
 	}
+	const frameBox = resizing?.id === frameId ? resizing.box : frame;
 	const inside = Object.values(document.placements).filter((placement) => placement.frameId === frameId);
 	const group = frame.groupId != null ? document.groups[frame.groupId] : null;
 
@@ -1160,7 +1170,7 @@ const FrameSelected: React.FC<{ frameId: string }> = (props) => {
 			<PanelSection>
 				<FactRow
 					label="Size"
-					value={`${formatNumber(frame.width)} × ${formatNumber(frame.height)} mm`}
+					value={`${formatNumber(frameBox.width)} × ${formatNumber(frameBox.height)} mm`}
 				/>
 				<label className="text-ui flex min-h-[24px] items-center justify-between py-[3px]">
 					<span className="text-ink-2">Real size</span>
@@ -1304,11 +1314,15 @@ const ArrangeSection: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 	const { canvas } = usePanels();
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
-	const box = canvas.selectionBox();
+	const moving = useFeatureState(canvas.$moveOffset);
+	const resizing = useFeatureState(canvas.$frameResize);
+	const atRest = canvas.selectionBox();
 	const movable = refs.filter((ref) => ref.kind === 'placement' || ref.kind === 'frame' || ref.kind === 'note');
-	if (box == null || movable.length === 0) {
+	if (atRest == null || movable.length === 0) {
 		return null;
 	}
+	// Under a drag it says where the thing is now, not where it was
+	const box = resizing != null && refs.some((ref) => ref.kind === 'frame' && ref.id === resizing.id) ? resizing.box : moving != null ? { ...atRest, x: atRest.x + moving.dx, y: atRest.y + moving.dy } : atRest;
 	const units = canvas.selectionUnits();
 	const only = movable.length === 1 && movable[0]?.kind === 'placement' ? document.placements[movable[0].id] : null;
 

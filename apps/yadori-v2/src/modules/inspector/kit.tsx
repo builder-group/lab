@@ -30,10 +30,15 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 		const preferred = side === 'below' ? box.bottom + gap : box.top - own.height - gap;
 		const flipped = side === 'below' ? box.top - own.height - gap : box.bottom + gap;
 		const fits = preferred >= margin && preferred + own.height <= window.innerHeight - margin;
-		const top = Math.max(margin, Math.min(fits ? preferred : flipped, window.innerHeight - own.height - margin));
-		const startX = align === 'start' ? box.left : box.right - own.width;
-		const left = Math.max(margin, Math.min(startX, window.innerWidth - own.width - margin));
-		setPosition({ left, top });
+		const clampTop = (top: number): number => Math.max(margin, Math.min(top, window.innerHeight - own.height - margin));
+		const clampLeft = (left: number): number => Math.max(margin, Math.min(left, window.innerWidth - own.width - margin));
+		if (side === 'beside') {
+			// Out of the column it was opened from, so what's below it stays in view and can still be used
+			const column = anchor.closest('[data-popover-column]')?.getBoundingClientRect().left ?? box.left;
+			setPosition({ left: clampLeft(column - own.width - gap), top: clampTop(box.top - 8) });
+			return;
+		}
+		setPosition({ left: clampLeft(align === 'start' ? box.left : box.right - own.width), top: clampTop(fits ? preferred : flipped) });
 	}, [anchorRef, side, align]);
 
 	React.useEffect(() => {
@@ -86,7 +91,7 @@ interface TPopoverProps {
 	onClose: () => void;
 	children: React.ReactNode;
 	align?: 'start' | 'end';
-	side?: 'below' | 'above';
+	side?: 'below' | 'above' | 'beside';
 	width?: number;
 	className?: string;
 	label?: string;
@@ -224,6 +229,18 @@ interface TPanelSectionProps {
 	className?: string;
 	testId?: string;
 }
+
+/** A value that's proposed or assumed and isn't the thing's own: paler and dashed under, so it can't be read as what's stated */
+export const ProposedValue: React.FC<{ children: React.ReactNode }> = (props) => {
+	return (
+		<span
+			className="text-ink-2 underline decoration-dashed decoration-1 underline-offset-[3px]"
+			data-testid="proposed-value"
+		>
+			{props.children}
+		</span>
+	);
+};
 
 /** A label on the left, a value on the right, on one lane. Numbers are mono. */
 export const FactRow: React.FC<TFactRowProps> = (props) => {

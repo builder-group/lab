@@ -406,6 +406,39 @@ fn a_cable_that_fails_only_under_assumed_conditions_answers_not_verified() {
 }
 
 #[test]
+fn a_cable_that_only_fails_at_shut_off_answers_not_verified_until_its_conditions_are_stated() {
+    // 800 W at 90 % draws 74 A at 12 V and 97 A at its lowest 9.2 V, and 16 mm² carries at most 90 A
+    let inverter = part("inv", "inverter-charger", json!({ "nominalVoltage": fact(12.0, "V"), "continuousPower": fact(800.0, "W"), "efficiency": fact(90.0, "%"), "inputVoltageMin": fact(9.2, "V") }), &[("pos", "positive", Some("dc")), ("neg", "negative", Some("dc"))]);
+    let mut assumed = System::new();
+    assumed.place("battery", battery(12.8, 5.0)).place("load", inverter.clone());
+    assumed.wire("feed", 16.0, 1.0, ("battery", "pos"), ("load", "pos")).wire("return", 16.0, 1.0, ("load", "neg"), ("battery", "neg"));
+    assumed.project["runs"]["feed"]["conditions"] = json!(null);
+    assumed.project["runs"]["return"]["conditions"] = json!(null);
+    let analysis = assumed.analyze();
+    assert!(!has(&analysis, "size-t1", Severity::Error), "the only thing that makes this fail is what nobody stated");
+    let finding = analysis.findings.iter().find(|finding| finding.rule_id.as_str() == "electrical-eu.size-t1").unwrap();
+    assert_eq!(finding.severity, Severity::NotVerified);
+    assert!(finding.missing.iter().any(|missing| missing.ask.as_deref().is_some_and(|ask| ask.starts_with("condition:"))), "it asks how the cable runs");
+
+    let mut stated = System::new();
+    stated.place("battery", battery(12.8, 5.0)).place("load", inverter);
+    stated.wire("feed", 16.0, 1.0, ("battery", "pos"), ("load", "pos")).wire("return", 16.0, 1.0, ("load", "neg"), ("battery", "neg"));
+    assert!(has(&stated.analyze(), "size-t1", Severity::Error), "what a person stated stands");
+}
+
+#[test]
+fn a_cable_too_thin_at_its_kindest_is_found_and_reads_by_that() {
+    let mut system = simple(load(100.0), 6.0, 1.0);
+    system.project["runs"]["feed"]["conditions"] = json!(null);
+    let analysis = system.analyze();
+    let finding = analysis.findings.iter().find(|finding| finding.instance_key == "electrical-eu.size-t1:feed").unwrap();
+    assert_eq!(finding.severity, Severity::Error);
+    assert!(finding.summary.contains("carries 50 A"), "{}", finding.summary);
+    assert!(finding.summary.contains("the most it carries"), "{}", finding.summary);
+    assert!(!finding.summary.contains("Assumed"), "{}", finding.summary);
+}
+
+#[test]
 fn a_drawn_length_answers_not_verified_on_voltage_drop() {
     let mut system = simple(load(5.0), 1.5, 30.0);
     system.project["runs"]["feed"]["length"]["status"] = json!("drawn");

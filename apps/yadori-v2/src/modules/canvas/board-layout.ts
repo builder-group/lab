@@ -1,3 +1,4 @@
+import type { TCore } from '@/environment/core';
 import { formatMoney } from '@/modules/inspector/format';
 import type { TBox, TPoint } from './camera';
 import { shortMaterialName } from './looks';
@@ -162,25 +163,54 @@ export interface TBoardLayout {
  */
 export class LayoutMemory {
 	zoom: number | null = null;
+	/** The version of the project it read. Only an edit can send a label looking for a new place. */
+	project: TCore.Project | null = null;
 	/** With how many lines it had to lie on, as one more is what sends it looking again */
 	names = new Map<string, { place: TNamePlace; option: TNameOption; through: number }>();
+	/** The one place each name has on its part, kept while it doesn't show. Another zoom can hide a name there, and not send it elsewhere. */
+	homes = new Map<string, { place: TNamePlace; zoom: number; through: number }>();
 	/** Where a size stands on its line, in millimetres, and how far off the line in pixels */
 	sizes = new Map<string, { x: number; y: number; dx: number; dy: number }>();
+
+	/** What it holds now, to come back to */
+	copy(): LayoutMemory {
+		const copy = new LayoutMemory();
+		copy.zoom = this.zoom;
+		copy.project = this.project;
+		copy.names = this.names;
+		copy.homes = new Map(this.homes);
+		copy.sizes = this.sizes;
+		return copy;
+	}
 }
 
 /** The one layout of a board at a time, whoever asks, kept with its memory */
 export class BoardLayouts {
-	private readonly memory = new LayoutMemory();
+	private memory = new LayoutMemory();
 	private last: { scene: TScene; zoom: number; lanes: number; layout: TBoardLayout } | null = null;
+	/** What each version of the project read, so undoing to one brings back what was there and not a new arrangement */
+	private byVersion = new WeakMap<TCore.Project, LayoutMemory>();
 
 	at(scene: TScene, zoom: number, measure: TMeasure): TBoardLayout {
 		const { last } = this;
 		if (last?.scene === scene && last.zoom === zoom && last.lanes === scene.lanesZoom) {
 			return last.layout;
 		}
+		const remembered = last?.scene.project !== scene.project ? this.byVersion.get(scene.project) : undefined;
+		if (remembered != null) {
+			this.memory = remembered.copy();
+		}
 		const layout = layoutBoard(scene, zoom, measure, this.memory);
+		this.byVersion.set(scene.project, this.memory.copy());
 		this.last = { scene, zoom, lanes: scene.lanesZoom, layout };
 		return layout;
+	}
+
+	/** A project just opened is read afresh, so opening it twice reads the same */
+	forget(): void {
+		this.memory = new LayoutMemory();
+		this.last = null;
+		this.byVersion = new WeakMap();
 	}
 }
 
@@ -416,6 +446,7 @@ export function layoutBoard(scene: TScene, zoom: number, measure: TMeasure, memo
 	const unders = placeUnders(parts, zoom, measure, names, taken, partGrid, lines);
 	const sizes = placeSizes(scene, zoom, measure, taken, partGrid, lines, memory, isSameZoom);
 	memory.zoom = zoom;
+	memory.project = scene.project;
 	return { notesUnderTitles, names, unders, frames, sizes, taken, parts: partGrid };
 }
 
@@ -540,11 +571,10 @@ function nameSpot(place: TNamePlace, option: TNameOption, box: TBox, room: Recor
 	const { width } = option;
 	const gap = NAME_GAP + room[place.side] + place.out * OUT_PIXELS;
 	if (place.side === 'top' || place.side === 'bottom') {
+		// Centred first at every zoom, as what's kept relative to a part has to mean the same when it's larger on screen
 		const middle = box.x + box.width / 2 - width / 2;
-		const first = width <= box.width ? box.x : middle;
-		const second = width <= box.width ? middle : box.x;
 		// The last two stand wholly to one side of the part's middle, where a line leaving its port goes
-		const x = place.slide === 0 ? first : place.slide === 1 ? second : place.slide === 2 ? box.x + box.width - width : place.slide === 3 ? box.x + box.width / 2 + PAST_MIDDLE : box.x + box.width / 2 - width - PAST_MIDDLE;
+		const x = place.slide === 0 ? middle : place.slide === 1 ? box.x : place.slide === 2 ? box.x + box.width - width : place.slide === 3 ? box.x + box.width / 2 + PAST_MIDDLE : box.x + box.width / 2 - width - PAST_MIDDLE;
 		return { x, y: place.side === 'top' ? box.y - height - gap : box.y + box.height + gap, width, height };
 	}
 	const y = place.slide === 0 ? box.y + box.height / 2 - height / 2 : place.slide === 1 ? box.y : place.slide === 2 ? box.y + box.height - height : place.slide === 3 ? box.y + box.height / 2 + PAST_MIDDLE : box.y + box.height / 2 - height - PAST_MIDDLE;
@@ -581,8 +611,26 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 		names.set(item.id, { id: item.id, dx: spot.x - box.x, dy: spot.y - box.y, width: option.width, lines: option.lines, isTiny: isSmall, isOverLine: through > 0, frames: framesAt(scene, zoom, spot.x, spot.y), text: option.text, isShortened: option.isShortened, place });
 		taken.add(spot);
 		seats.set(item.id, { place, option, through });
+		const home = memory.homes.get(item.id);
+		if (home == null || !samePlace(home.place, place)) {
+			memory.homes.set(item.id, { place, zoom, through });
+		}
 		seen.set(text, [...(seen.get(text) ?? []), { x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
 	};
+
+	const isThinnedOut = ({ box }: TBoardPart, text: string): boolean => {
+		const longest = Math.max(box.width, box.height);
+		const isSmall = longest < NAME_MIN_PIXELS;
+		if (isFar && isSmall) {
+			return true;
+		}
+		const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+		// As on a map, the same name doesn't appear right beside itself
+		const repeatPixels = isSmall ? REPEAT_PIXELS : longest < MIDDLING_PIXELS ? MIDDLING_REPEAT_PIXELS : 0;
+		return repeatPixels > 0 && (seen.get(text) ?? []).some((other) => Math.hypot(other.x - center.x, other.y - center.y) < repeatPixels);
+	};
+	// A name gets its own part's width and half the gap to its neighbours, so close parts can all be named
+	const optionsFor = ({ box }: TBoardPart, text: string): TNameOption[] => nameOptions(text, shorter.get(text) ?? null, box.width, isFar ? Infinity : box.width + neighbourGap(box, boxes), isFar, measure);
 
 	// What can stand where it stood goes first, so nothing placed below can take its spot
 	const left: TBoardPart[] = [];
@@ -596,31 +644,41 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 				seat(item, box, spot, remembered.place, remembered.option, text);
 				continue;
 			}
+			if (memory.project !== scene.project) {
+				left.push(part);
+				continue;
+			}
 		}
-		left.push(part);
+		const home = memory.homes.get(item.id);
+		if (home == null) {
+			left.push(part);
+			continue;
+		}
+		// It has one place on its part. What doesn't fit there at this zoom says less or fades, and doesn't travel.
+		if (!isThinnedOut(part, text)) {
+			const room = ringRoom(scene, item, box, zoom);
+			for (const option of optionsFor(part, text)) {
+				const spot = nameSpot(home.place, option, box, room);
+				// Only where it had no better choice does it lie on a line. At another zoom that's a reason to fade.
+				if (isFree(spot, part) && lines.through(padded(spot, LINE_PAD)) <= (Math.abs(home.zoom / zoom - 1) < 0.02 ? home.through : 0)) {
+					seat(item, box, spot, home.place, option, text);
+					break;
+				}
+			}
+		}
 	}
 
 	for (const part of left) {
 		const { item, box } = part;
 		const text = item.placement.label ?? item.definition.name;
-		const longest = Math.max(box.width, box.height);
-		const isSmall = longest < NAME_MIN_PIXELS;
-		if (isFar && isSmall) {
+		if (isThinnedOut(part, text)) {
 			continue;
 		}
-		const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-		// As on a map, the same name doesn't appear right beside itself
-		const repeatPixels = isSmall ? REPEAT_PIXELS : longest < MIDDLING_PIXELS ? MIDDLING_REPEAT_PIXELS : 0;
-		if (repeatPixels > 0 && (seen.get(text) ?? []).some((other) => Math.hypot(other.x - center.x, other.y - center.y) < repeatPixels)) {
-			continue;
-		}
-		// A name gets its own part's width and half the gap to its neighbours, so close parts can all be named
-		const cap = isFar ? Infinity : box.width + neighbourGap(box, boxes);
-		const options = nameOptions(text, shorter.get(text) ?? null, box.width, cap, isFar, measure);
+		const options = optionsFor(part, text);
 		const first = nameGoesBelowPart(item) ? 'bottom' : 'top';
 		const sides = [first, first === 'top' ? 'bottom' : 'top', 'right', 'left'] as TNamePlace['side'][];
 		const room = ringRoom(scene, item, box, zoom);
-		const remembered = memory.names.get(item.id)?.place;
+		const remembered = memory.homes.get(item.id)?.place;
 		const frame = item.placement.frameId != null ? scene.project.frames[item.placement.frameId] : null;
 		const home = frame != null ? { x: frame.x * zoom, y: frame.y * zoom, width: frame.width * zoom, height: frame.height * zoom } : null;
 		const isInBoard = isWithin(box, board);
@@ -790,6 +848,11 @@ function placeSizes(scene: TScene, zoom: number, measure: TMeasure, taken: BoxGr
 			const isThinnedOut = !isSameZoom && ((isSparse && (stretch?.length ?? 0) < 90) || (seen.get(say) ?? []).some((other) => Math.hypot(other.x - x, other.y - y) < SIZE_REPEAT_PIXELS * (isSparse ? 3 : 1)));
 			if (isHeld && !isThinnedOut && isClear(run, boxAt(x + remembered.dx, y + remembered.dy, width))) {
 				seat(run, say, width, x, y, remembered.dx, remembered.dy);
+				continue;
+			}
+			// Another zoom can hide it there, and doesn't send it elsewhere on its line
+			if (!isSameZoom) {
+				seats.set(run.id, remembered);
 				continue;
 			}
 		}

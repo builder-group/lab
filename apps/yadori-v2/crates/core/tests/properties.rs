@@ -283,6 +283,26 @@ fn an_unknown_fact_never_creates_a_problem() {
     assert!(lines.is_empty(), "{} missing facts create problems:\n{}", lines.len(), lines.join("\n"));
 }
 
+/// Conditions nobody stated are assumed at their worst, so stating them at their kindest can't be what takes an error away:
+/// if it does, that error rested on the assumption alone
+#[test]
+fn stating_conditions_at_their_kindest_takes_no_error_away() {
+    let setup = setup();
+    let mut problems = Vec::new();
+    for (id, _, project) in &setup.systems {
+        let before = answers(project, &setup.packs).unwrap();
+        let mut kindest = project.clone();
+        kindest["conditions"] = json!({ "installation": { "value": "free-air", "unit": null, "source": null }, "ambient": { "value": 30.0, "unit": "degC", "source": null }, "circuitsInRoute": { "value": 1, "unit": null, "source": null } });
+        let Ok(after) = answers(&kindest, &setup.packs) else {
+            continue;
+        };
+        for answer in before.iter().filter(|answer| answer.severity == "error" && !after.contains(answer)) {
+            problems.push(format!("{id}: {} on {:?} {:?}", answer.rule, answer.placements, answer.runs));
+        }
+    }
+    assert!(problems.is_empty(), "{} errors rest on what's assumed:\n{}", problems.len(), problems.join("\n"));
+}
+
 /// What's been found about something, whatever it is: its rule and what it's on
 fn is_about(answer: &Answer, other: &Answer) -> bool {
     let is_shared = |a: &[String], b: &[String]| a.iter().any(|item| b.contains(item));

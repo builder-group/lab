@@ -329,6 +329,27 @@ button {
 	}
 }
 
+/* The first part lands first, and what comes with it follows in the order it's useful, rather than all at once */
+:root[data-unfolding] .panel-change,
+:root[data-unfolding] [data-unfolds-after] {
+	animation: unfold-in var(--duration-slow) var(--ease-out) both;
+	animation-delay: 120ms;
+}
+
+:root[data-unfolding] [data-unfolds-after='rulers'] {
+	animation-delay: 260ms;
+}
+
+:root[data-unfolding] [data-unfolds-after='hint'] {
+	animation-delay: 520ms;
+}
+
+@keyframes unfold-in {
+	from {
+		opacity: 0;
+	}
+}
+
 /* What can be pressed fades in on a part as the pointer comes to it, and the marks of what's selected settle */
 .canvas-rings-in {
 	animation: canvas-tip var(--duration-instant) linear;
@@ -373,6 +394,8 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
+	:root[data-unfolding] .panel-change,
+	:root[data-unfolding] [data-unfolds-after],
 	.canvas-part-land,
 	.canvas-run-settle .canvas-run,
 	.canvas-snap-halo,

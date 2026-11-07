@@ -16,6 +16,11 @@ const BEND_COST = 60;
 /** Parts further than this from the straight way between the ends don't enter the first try */
 const NEARBY = 400;
 const MAX_STEPS = 80000;
+/** Wide of a part, a stretch running along it still costs a little more, so a long run stands off it, with room for what runs beside it */
+const WIDE_CLEARANCE = 32;
+const WIDE_COST = 1.5;
+/** A plain route with a stretch this long by a part goes around it instead, as it would read as hugging it */
+const HUG_LENGTH = 90;
 /** A stretch across a part it can't avoid costs this many times its length, so the route spends as little there as it can */
 const INSIDE_COST = 12;
 
@@ -123,12 +128,14 @@ function search(a: TRouteEnd, b: TRouteEnd, start: TPoint, end: TPoint, boxes: T
 	const leaving = inflated.filter((box) => isInside(start, box) || isInside(end, box));
 	const nearParts = boxes.map((box) => inflate(box, CLEARANCE - 0.01));
 	const nameBoxes = names.map((box) => inflate(box, LEAST_CLEARANCE));
-	const lines = [...walls, ...nearParts, ...nameBoxes];
+	const wideParts = boxes.map((box) => inflate(box, WIDE_CLEARANCE - 0.01));
+	const lines = [...walls, ...nearParts, ...wideParts, ...nameBoxes];
 	const areas = new CostAreas();
 	walls.forEach((box) => { areas.add(box, Infinity); });
 	leaving.forEach((box) => { areas.add(box, INSIDE_COST); });
 	nameBoxes.forEach((box) => { areas.add(box, NAME_COST); });
 	nearParts.forEach((box) => { areas.add(box, NEAR_COST); });
+	wideParts.forEach((box) => { areas.add(box, WIDE_COST); });
 	const xs = uniqueSorted([start.x, end.x, ...lines.flatMap((box) => [box.x - 0.01, box.x + box.width + 0.01])]);
 	const ys = uniqueSorted([start.y, end.y, ...lines.flatMap((box) => [box.y - 0.01, box.y + box.height + 0.01])]);
 	const columns = xs.length;
@@ -225,12 +232,24 @@ function leavesOutward(from: TPoint, to: TPoint, end: TRouteEnd): boolean {
 	return (to.x - from.x) * direction.x + (to.y - from.y) * direction.y >= 0;
 }
 
+/** Whether a long stretch of it runs right beside a part, its own ends' parts included: past the stretches that leave and reach them, nothing excuses it */
+function hugsAPart(route: TPoint[], boxes: TBox[]): boolean {
+	for (let index = 1; index < route.length - 2; index++) {
+		const a = route[index] as TPoint;
+		const b = route[index + 1] as TPoint;
+		if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) >= HUG_LENGTH && boxes.some((box) => crosses(a.x, a.y, b.x, b.y, inflate(box, CLEARANCE - 0.01)))) {
+			return true;
+		}
+	}
+	return false;
+}
+
 /** The plain square route when it stays off the parts, otherwise one that goes around them */
 export function routeBetween(a: TRouteEnd, b: TRouteEnd, boxes: TBox[], names: TBox[] = []): TPoint[] {
 	const plain = autoRoute(a, b);
 	const isOutward = plain.length >= 2 && leavesOutward(plain[0] as TPoint, plain[1] as TPoint, a) && leavesOutward(plain.at(-1) as TPoint, plain.at(-2) as TPoint, b);
 	const otherNames = names.filter((box) => box !== a.name && box !== b.name);
-	return isOutward && routeIsClear(plain, [...boxes, ...otherNames], a.own, b.own) ? plain : (routeAround(a, b, boxes, names) ?? plain);
+	return isOutward && routeIsClear(plain, [...boxes, ...otherNames], a.own, b.own) && !hugsAPart(plain, boxes) ? plain : (routeAround(a, b, boxes, names) ?? plain);
 }
 
 /** What a stretch costs per millimetre where it goes, found by where it is, as a search asks many thousands of times */

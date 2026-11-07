@@ -129,6 +129,7 @@ export const QuestionMark: React.FC<TQuestionMarkProps> = (props) => {
 					onClose={() => {
 						setIsOpen(false);
 					}}
+					side="beside"
 					testId="explain-popover"
 					width={264}
 				>

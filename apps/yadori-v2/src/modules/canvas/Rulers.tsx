@@ -62,9 +62,9 @@ const ShownRulers: React.FC = () => {
 
 	return (
 		<>
-			<canvas className="pointer-events-none absolute top-0 left-0" data-testid="ruler-top" ref={topRef} />
-			<canvas className="pointer-events-none absolute top-0 left-0" data-testid="ruler-left" ref={leftRef} />
-			<div className="bg-bench border-line pointer-events-none absolute top-0 left-0 border-r border-b" style={{ width: SIZE, height: SIZE }} />
+			<canvas className="pointer-events-none absolute top-0 left-0" data-testid="ruler-top" data-unfolds-after="rulers" ref={topRef} />
+			<canvas className="pointer-events-none absolute top-0 left-0" data-testid="ruler-left" data-unfolds-after="rulers" ref={leftRef} />
+			<div className="bg-bench border-line pointer-events-none absolute top-0 left-0 border-r border-b" data-unfolds-after="rulers" style={{ width: SIZE, height: SIZE }} />
 		</>
 	);
 };

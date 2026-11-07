@@ -144,9 +144,26 @@ test.describe('the parts list by keyboard', () => {
 	});
 });
 
+/** How the cables run, said for the whole project at the kindest, so what fails does so on what's stated */
+async function stateHowItRuns(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const said = <T>(value: T, unit: string | null = null): { value: T; unit: string | null; source: null } => ({ value, unit, source: null });
+		window.__yadori.run('project.setConditions', { conditions: { installation: said('free-air'), ambient: said(30, 'degC'), circuitsInRoute: said(1) } });
+	});
+	await expect.poll(() => page.evaluate(() => window.__yadori.analysis()?.findings.some((finding) => finding.ruleId === 'electrical-eu.size-t1' && finding.severity === 'error'))).toBe(true);
+}
+
 test.describe('a cable that fails', () => {
+	test('should answer not verified, and ask how it runs, where only what nobody stated makes it fail', async ({ page }) => {
+		await seedThinCable(page);
+		const onTheCable = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.ruleId === 'electrical-eu.size-t1').map((finding) => [finding.severity, finding.title]));
+		expect(onTheCable).toEqual([['not-verified', "Not checked whether the cable can't carry this current, which depends on how it's laid"]]);
+		await stateHowItRuns(page);
+	});
+
 	test('should name the size that takes the problem off, and take it in one press with one Undo', async ({ page }) => {
 		await seedThinCable(page);
+		await stateHowItRuns(page);
 		await page.getByTestId('checks-button').click();
 		const group = page.getByTestId('check-row').filter({ hasText: 'connection' }).first();
 		expect(group).toBeDefined();
@@ -167,6 +184,7 @@ test.describe('a cable that fails', () => {
 
 	test('should rank the picker by what passes, and by size rather than by name', async ({ page }) => {
 		await seedThinCable(page);
+		await stateHowItRuns(page);
 		await page.evaluate(() => {
 			window.__yadoriCanvas.select([{ kind: 'run', id: 'w-b' }]);
 		});

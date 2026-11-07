@@ -59,6 +59,8 @@ export class ShellCx {
 
 	/** What the person opened. `$rightPanel` is what actually shows. */
 	private readonly $openedPanel = createState<TRightPanel | null>(null);
+	/** Someone asked for more of the checks than errors and warnings */
+	readonly $isChecksRestAsked = createState(false);
 	/** The check open in the list, for coming back to it */
 	readonly $openCheck = createState<string | null>(null);
 	/** Where the Guide was opened from, to go back to */
@@ -151,7 +153,19 @@ export class ShellCx {
 		if (reached === this.$unfolded.value) {
 			return;
 		}
+		if (this.$unfolded.value === UNFOLD.empty) {
+			this.arriveInOrder();
+		}
 		this.$unfolded.set(reached);
+	}
+
+	/** For as long as what comes with the first part takes to arrive */
+	private arriveInOrder(): void {
+		const root = document.documentElement;
+		root.dataset['unfolding'] = 'true';
+		window.setTimeout(() => {
+			delete root.dataset['unfolding'];
+		}, 900);
 	}
 
 	/** Another project is in hand. One with something in it arrives whole, at once, with nothing sliding in. */
@@ -206,8 +220,12 @@ export class ShellCx {
 			if (opened?.kind !== 'guide') {
 				this.$guideReturn.set(opened?.kind === 'checks' ? { kind: 'checks', instanceKey: this.$openCheck.value } : null);
 			}
+			// Reading on in the Guide isn't leaving the list
 		} else {
 			this.$guideReturn.set(null);
+			if (panel.kind !== 'checks') {
+				this.$isChecksRestAsked.set(false);
+			}
 		}
 		this.$openedPanel.set(panel);
 		this.$arePanelsHidden.set(false);
@@ -217,6 +235,10 @@ export class ShellCx {
 	closeRight(): void {
 		const opened = this.$openedPanel.value;
 		this.$guideReturn.set(null);
+		// Back to errors and warnings next time it's opened
+		if (opened?.kind === 'checks') {
+			this.$isChecksRestAsked.set(false);
+		}
 		if (opened?.kind === 'simulate') {
 			this.$isSimulating.set(false);
 			this.$openedPanel.set(null);

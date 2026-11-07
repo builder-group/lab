@@ -16,7 +16,7 @@
 		"guideId": "tanks"
 	},
 	"wording": {
-		"title": "Mass of a full tank",
+		"title": "A full tank adds this much mass",
 		"explanation": "{device} holds about {mass} kg of water when full.",
 		"notVerified": "Not verified for {count}: {reason}.",
 		"toDo": "Allow for this weight on the axle it sits over."

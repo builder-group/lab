@@ -31,7 +31,7 @@
 	},
 	"wording": {
 		"title": "A battery that needs a BMS has none",
-		"explanation": "{device} reaches what it feeds with no {required} on the way.",
+		"explanation": "{device} has no {required} between it and what it feeds.",
 		"notVerified": "Not verified for {count}: {reason}.",
 		"toDo": "Add the BMS the battery's maker asks for, and wire it between the battery and everything else: the battery's + to its Battery + port, its Load + port on to the loads and chargers, so it can switch them off."
 	}

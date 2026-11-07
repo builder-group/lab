@@ -222,6 +222,8 @@ test.describe('checks list', () => {
 
 	test('should match the title bar counts, grouped by severity, and never say OK', async ({ page }) => {
 		const panel = page.getByTestId('checks-panel');
+		await expect(panel.getByTestId('group-not-verified')).toHaveCount(0);
+		await panel.getByTestId('checks-rest').click();
 		await expect(panel.getByTestId('chip-error')).toContainText('1');
 		await expect(panel.getByTestId('chip-warning')).toContainText('1');
 		// What's waiting counts by the questions that would settle it, as one answer can settle many checks
@@ -287,6 +289,7 @@ test.describe('checks list', () => {
 		if (real == null) {
 			throw new Error('No finding');
 		}
+		await page.getByTestId('checks-rest').click();
 		// It waits on something, so it sits under what it waits on
 		const row = page.locator(`[data-testid="check-row"][data-instance-key="${real}"]`);
 		await page.getByTestId('question').filter({ has: page.getByRole('button') }).first().getByTestId('question-row').click();

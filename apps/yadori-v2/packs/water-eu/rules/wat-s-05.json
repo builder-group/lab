@@ -17,7 +17,7 @@
 		"guideId": "potable"
 	},
 	"wording": {
-		"title": "A clear or garden hose on drinking water",
+		"title": "A clear or garden hose is on drinking water",
 		"explanation": "{device} is a clear or garden hose, which the local leaflet advises against on drinking water.",
 		"notVerified": "Not verified for {count}: {reason}.",
 		"toDo": "Choose a hose made for drinking water."
