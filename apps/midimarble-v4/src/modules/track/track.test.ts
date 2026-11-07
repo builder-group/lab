@@ -3,8 +3,7 @@ import { createLinkedPiece, type THitResult, type TSimulationResult } from '@/mo
 import { createProject } from '@/modules/project';
 import { dragRotation, formatDegrees, normalizeSurfaceAngle, parseDegrees, snapAngle, toDegrees, toRadians } from './angles';
 import { pick, piecesInRect, type TPickScene, marblePositionAt, rotationGrip, fitBounds, popoverFrame, screenToWorld, worldToScreen, zoomAt } from '@/modules/scene';
-import { findStepTarget } from '@/modules/building';
-import { stepAngle } from './step-loop';
+import { findStepTarget, stepAngle } from '@/modules/building';
 
 const viewport = { width: 800, height: 600 };
 

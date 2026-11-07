@@ -1,8 +1,9 @@
 import { createId, isPatternGroup, type TPiece, type TGroup, type TMarble, type TPatternGroup,  type TProject, type TProjectCommand, parseGroupKey, tieOf, toGroupKey } from '@/modules/project';
-import { startRailOf, type THitResult } from '@/modules/simulation';
+import { type THitResult } from '@/modules/simulation';
 import { patternOfPiece } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { groupSelection } from './PatternsCx';
+import { startRailOf } from '@/modules/scene';
 
 /** The selected pieces a Group can hold */
 function selectedPieces(project: TProject, selection: readonly string[]): TPiece[] {

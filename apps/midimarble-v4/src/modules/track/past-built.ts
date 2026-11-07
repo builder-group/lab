@@ -1,6 +1,6 @@
-import { hitOwners } from '@/modules/building';
+import { hitOwners, bandAlongGuide } from '@/modules/building';
 import type { TProject, TVec2 } from '@/modules/project';
-import { bandAlongGuide, type TSimulationResult } from '@/modules/simulation';
+import { type TSimulationResult } from '@/modules/simulation';
 import type { TBarTarget } from './bar';
 
 /** How fast a built run comes down, in meters per second, when nothing built says it yet: about Jingle Bells' at Gravity 0.25 */

@@ -1,7 +1,8 @@
 import { createId, DEFAULT_MARBLE_RADIUS, freePosition, type TPiece, type TPathNode, type TProject, type TVec2, tieOf } from '@/modules/project';
-import { frameBand, nextPieceName, getPieceDefinition, hitPlace, isPathPieceType, type TPathPieceType, layoutAtMarble, layoutFree, layoutOf, railLayoutInfo, resolvePieceParams, resolvePiecePath, shapeDistance, soundsHit, transformShape, type TLayoutInput, type TPieceLayout, type TPieceShape, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { nextPieceName, getPieceDefinition, hitPlace, isPathPieceType, type TPathPieceType, layoutAtMarble, layoutFree, layoutOf, railLayoutInfo, resolvePieceParams, resolvePiecePath, shapeDistance, soundsHit, transformShape, type TLayoutInput, type TPieceLayout, type TPieceShape, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { anchorHit, freePose } from './attach';
 import { sampleNodes } from './bezier';
+import { frameBand } from './frame-band';
 
 // Pure edits behind the open canvas: an element is free, anchored to a moment on a marble's trajectory or,
 // for platforms, linked to a hit dot. Every conversion keeps the world pose, so a drag decides only how the

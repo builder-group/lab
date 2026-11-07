@@ -1,6 +1,5 @@
-import { decorList, type TBlenderObject } from '@/modules/scene';
+import { decorList, type TBlenderObject, startRailOf } from '@/modules/scene';
 import type { TDecor, TPiece, TGroup, TMarble, TLight, TProject, TShot, TSong, TTitle } from '@/modules/project';
-import { startRailOf } from '@/modules/simulation';
 import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, shownSongs, toSongKey, toDecorKey, toLightKey, toGroupKey, parseGroupKey, toMadeInBlenderKey, toShotKey, WALL_KEY, tieOf, parseHitKey } from '@/modules/project';
 import { hitOwners } from '@/modules/building';
 import { songRowLabel } from './song-layer';

@@ -1,10 +1,12 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import type { TPiece, TProject, TVec2 } from '@/modules/project';
-import { gravityOf, hitPlace, nextPieceName, switchbackHoldTime, railParams, resolvePieceParams, frameBand, stageBand, startRailId, type TSimulationResult } from '@/modules/simulation';
+import { gravityOf, hitPlace, nextPieceName, switchbackHoldTime, railParams, resolvePieceParams, type TSimulationResult } from '@/modules/simulation';
 import type { TSimulateFn } from '../assists';
 import { touchingPairs } from '../track-problems';
 import { checkGapPiece, findEntryTime, type TGapPieceProposal } from '../gap-pieces';
 import { sampleAt, withPiece } from './fit-bars';
+import { frameBand } from '../frame-band';
+import { stageBand, startRailId } from '@/modules/scene';
 
 // Long Rail: a rail whose shape is solved so the marble leaves it a chosen time before the next hit, against the real
 // simulator. Promoted from the Patterns experiment (`.local/patterns/longrail.mts`).

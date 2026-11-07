@@ -18,7 +18,7 @@ Distances are meters and angles are radians, matching Blender. New projects use 
 
 ## Data model
 
-The project document is plain typed records, in `project/schema.ts`. Behavior lives in plain modules that read and write them; nothing in the file is a class. One rule splits it: nothing in `film` can change how a marble runs, so the simulation has no reason to read it. `createPlan` and `simulate` take `TRunInput`, which leaves `film` out, so the compiler proves the rule, and a test with randomized `film` values checks the result stays identical. Build Entire Track is the exception by decision: an assist that makes pieces may read the camera through `frameBand` to fit the frame.
+The project document is plain typed records, in `project/schema.ts`. Behavior lives in plain modules that read and write them; nothing in the file is a class. One rule splits it: nothing in `film` can change how a marble runs, so the simulation has no reason to read it. `createPlan` and `simulate` take `TRunInput`, which leaves `film` out, so the compiler proves the rule, lint refuses a read of `film` anywhere in `simulation`, and a test with randomized `film` values checks the result stays identical. The builder reads the camera by decision: the bands it places in (`frameBand`, `stageBand`) are a share of the film frame.
 
 ```ts
 Project { $schema: 'marble-project@6', id, title, revision, format, length, gravity, songs, marbles, track: { pieces, groups }, film }
@@ -118,7 +118,7 @@ A new `layout` kind is more work. Add it to `TPieceLayoutKind` in `simulation/ty
 1. **Build:** `layoutAtMarble`, `layoutAtContact` and `layoutFree` in `simulation/piece-layout.ts`, with its geometry there and its colliders from `simulation/shapes.ts`.
 2. **Outline and picking:** `pieceOutline` in `scene/track-geometry.ts`, `pieceScreenOutline` in `canvas/draft-outline.ts`, and the lines `TrackCx` picks.
 3. **Drawing:** `PieceBody` in `canvas/PieceShapes.tsx`, for Track's pieces and hints and the Draft Preview; `canvas/path-meshes.ts` for Track's 3D view; `previewScene` and `PieceDrawing` in `track/PiecePreview.tsx` for its tile.
-4. **Placing:** `followerAt` in `track/step-loop.ts`, and how dragging it snaps in `TrackCx`.
+4. **Placing:** `followerAt` in `building/place-piece.ts`, and how dragging it snaps in `TrackCx`.
 5. **Editing:** the status and fields in `track/PieceInspector.tsx`, its parameters in `track/piece-panels.ts`, its grip and handles in `track/TrackCanvas.tsx`, and whether it turns in `TrackCx`.
 6. **Blender:** `layout` in `assets.py`, and the checks there and in `skins.py` and `contacts.py` that name a kind.
 
@@ -143,7 +143,7 @@ Two layers with one direction, which lint enforces: the engine knows nothing of 
 - **Engine (`simulation`):** pieces, physics, a run in hops from hand-overs, and the results. It answers "what happens if the track is this?" and never decides what to place.
 - **Builder (`building`):** what to place, tilt or take up. It only asks the engine, through `TSimulator` or a `simulate` function: Auto place, the gap pieces, the edit rule, Build Entire Track, Fix, Patterns and the track's Problems. The simulation worker and its client live here too, as the worker answers those requests from the hops it keeps. What fills an empty rest follows one order, `restOrder` in `building/rest-order.ts`, for Build Entire Track, the bar and `propose`: a single Curved Rail, the plain Rail and the Switchback layout, then a Platform at the note after it; the bar and `propose` offer it without the plain Rail (`restOffers`). Build Entire Track's whole decision for one rest is `fillRest`, which logs what each kind did in one line.
 
-Three things in `simulation` still carry a builder's number, because something below `building` needs them. `stageBand` and the widths behind it, read by `scene`, with the guide lines they follow. The pace on `TSimulationResult`, read by `camera`, with `PACE_LIMIT` and the range of descent Auto place and Build Entire Track aim for. Piece definitions' defaults, such as a platform's bounce, which a piece without a value runs with. `simulate` itself reads no `frameBand`, and of the pace only `descentPace`.
+Two things in `simulation` still carry a builder's number, because something below `building` needs them. The pace on `TSimulationResult`, read by `camera`, with `PACE_LIMIT` and the range of descent Auto place and Build Entire Track aim for. Piece definitions' defaults, such as a platform's bounce, which a piece without a value runs with. Of the pace `simulate` reads only `descentPace`. The stage band and the guide lines it follows are in `scene` (`stage-band.ts`), since the view fits around them; a marble's own band is the builder's (`building/frame-band.ts`).
 
 ## Engine
 
@@ -166,7 +166,7 @@ Runs and results:
 
 Contacts record actual time, piece, marble and the approach `speed`: the marble's velocity toward the surface along the contact normal at the refined contact time, relative to a windmill blade's own motion. Rapier keeps a pair in contact while the marble stays within its 2 cm speculative margin, so its events alone miss a marble that bounces lower than that and lands on the same piece again: a marble that came 1 mm off a piece it touched and back within 0.5 mm starts a new contact (`recordReturns`), and only the contacts change, never the run. A hit is valid when its marble first touches its linked piece within 20 ms of the hit time at `IMPACT_SPEED` (0.3 m/s at Earth's gravity, scaled with `gravityScale`) or faster; a slower first contact is a resting or rolling contact and the hit is `missed` with `reason: 'resting'`. Unexpected contacts, including marble collisions, are reported separately.
 
-Frame bands and descent pace (`placement.ts`, `pace.ts`):
+Frame bands and descent pace (`building/frame-band.ts`, `scene/stage-band.ts`, `simulation/pace.ts`):
 
 - **Guide line.** A marble's `guide.points`, from highest to lowest, is the line its run stays near: one x at every height, straight between points and straight down past the ends. Absent is straight down from the center below, derived and not stored. It's how the builder judges closeness, so `simulate` never reads it. `frameBand(project, marbleId, y?)` centers the band on the line at height `y`, the release's height without one, and `bandAlongGuide` gives the band at any height for what asks at many. Auto place, gap pieces and Build Entire Track aim there, and on a marble with a line a Zigzag's columns stand either side of it and a Staircase's steps on it (`line` in `fit-bars.ts`). An agent sets a line with `updateMarble`; the wall's Overlays draw it, and a person can't edit it yet.
 - `frameBand(project, marbleId, y?)` is where a marble aims and `stageBand(project, y?)` is the limit every placement stays inside and a view fits around; with one marble they are the same. With one marble it is a band for building: 1.5 film frames wide at the camera's distance (`BAND_FRAMES`, `frameWidthAt`, from the lens and aspect), 0.49 m at the defaults, centered on the release. The camera pans with the run, and one frame leaves Curved Rails no room in the reference's gaps. With several marbles each marble's band is 0.26 m wide (`MARBLE_HALF_WIDTH`, two zigzag columns of 9 cm bars a bar and a clearance apart), the bands sit `MARBLE_SPACING` (0.26 m) apart ordered by release x and centered on the mean release, so neighboring bands meet. `stageBand` covers every marble and moves by the mean of their lines. Open hits report `outOfFrame` against their marble's band. Where bands overlap, the other marble's pieces stand in the zigzag's way (`references.md`, Marbles side by side).
@@ -365,9 +365,9 @@ apps/midimarble-v4/
 │       ├── project/        # layer 1: schema, commands, history, selection keys
 │       ├── simulation/     # layer 2, the engine: Rapier worlds, a run in hops, pieces, results
 │       ├── music/          # layer 2: MIDI and audio import, onsets, waveform, marbles from a song, sampler
-│       ├── scene/          # layer 3: scene description and builder, themes, skins, Decor, titles, packs data, wall geometry
+│       ├── scene/          # layer 3: scene description and builder, themes, skins, Decor, titles, packs data, wall geometry, the stage band
 │       ├── camera/         # layer 4: follow camera (TypeScript port), framing, film camera
-│       ├── building/       # layer 5, the builder: Auto place, gap pieces, Build Entire Track, Fix, Patterns, the edit rule, the simulation worker, reachability, preflight and the problem model
+│       ├── building/       # layer 5, the builder: Auto place, gap pieces, Build Entire Track, Fix, Patterns, the edit rule, placing a piece at a note, the marbles' bands, the workers and their queue, reachability, preflight and the problem model
 │       ├── library/        # layer 6: library client
 │       ├── blender/        # layer 6: bridge client, film render
 │       ├── canvas/         # layer 7: Three renderer, shared piece shapes, Insert popover, camera orbit

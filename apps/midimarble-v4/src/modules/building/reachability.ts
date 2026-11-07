@@ -1,6 +1,7 @@
 import type { TProject, TProjectCommand, TVec2 } from '@/modules/project';
-import { gravityOf, IMPACT_SPEED, startRailOf, type THitResult, type TSimulationResult } from '@/modules/simulation';
+import { gravityOf, IMPACT_SPEED, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { formatTime, tieOf } from '@/modules/project';
+import { startRailOf } from '@/modules/scene';
 
 // Why an open hit has no place for a platform, read from the marble's release and its simulated run, so
 // the hit gets a status with a reason and a fix instead of a silent dead end.

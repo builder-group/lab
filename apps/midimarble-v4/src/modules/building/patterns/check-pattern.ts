@@ -1,12 +1,13 @@
 import { checkRun, NO_BLENDER_OBJECTS, problemSummary, type TProblemSummary } from '../export-preflight';
 import { type TMarble, type TProject, type TProjectCommand, type TVec2, parseHitKey, tieOf } from '@/modules/project';
-import { soundsHit, stageBand, type TSimulator, type TSimulationResult } from '@/modules/simulation';
+import { soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
 import { answerEdit, changedPieces, editCommands, withEditAnswer } from '../edit-rule';
 import { playingNotes } from '../verdict';
 import type { THitVerdict, TPatternCourse, TPatternLeaving } from './contract';
 import { BAR_LENGTH, COLUMN_PROBLEM, sampleAt } from './fit-bars';
 import { patternOfKind } from './registry';
 import { hitsInRange, runGroupChange, type TGroupChange, type TGroupRunOptions, type TGroupRunOutcome } from './run-group';
+import { stageBand } from '@/modules/scene';
 
 // A Pattern matches the hits it was asked for, or it isn't made. Before an edit lands, this looks at the whole song with
 // the one problem model: the next platforms take up the change where they can, or what follows moves with the marble. If

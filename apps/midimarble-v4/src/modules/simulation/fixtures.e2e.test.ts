@@ -3,10 +3,10 @@ import { type TProject, type TVec2, tieOf, tempoOf } from '@/modules/project';
 import { NO_BLENDER_OBJECTS, checkRun, findLongGaps } from '@/modules/building';
 import { bowlCatch, bowlOfMarble } from './bowl';
 import { paceAt } from './pace';
-import { stageBand, startRailId } from './placement';
 import { createSimulator, type TSimulator } from './simulate';
 import { HIT_DRIFT, type TMarbleSample, type TSimulationResult } from './types';
 import { loadFixture } from '@/modules/project/test-helpers';
+import { stageBand, startRailId } from '@/modules/scene';
 
 function expectAllOnTime(result: TSimulationResult, count: number): void {
 	expect(result.hits).toHaveLength(count);

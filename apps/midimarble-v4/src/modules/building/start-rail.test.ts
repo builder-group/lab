@@ -1,8 +1,9 @@
 import { tieOf } from '@/modules/project';
 import { describe, expect, it } from 'vitest';
 import { createBareRunProject } from '@/modules/simulation/fixture-projects';
-import { startRailId, createSimulator } from '@/modules/simulation';
+import { createSimulator } from '@/modules/simulation';
 import { startRailPlan, withStartRails } from './start-rail';
+import { startRailId } from '@/modules/scene';
 
 const G = 9.81 * 0.5;
 

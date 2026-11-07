@@ -18,6 +18,7 @@ export * from './scene-layers';
 export * from './shot-timing';
 export * from './shots';
 export * from './skin-catalog';
+export * from './stage-band';
 export * from './titles';
 export * from './track-geometry';
 export * from './view';

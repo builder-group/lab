@@ -1,6 +1,6 @@
 import { type TPiece, type TProject, tieOf } from '@/modules/project';
-import { startRailOf } from '@/modules/simulation';
 import { draftPieceColors, type TDraftColors } from './draft-look';
+import { startRailOf } from './stage-band';
 
 // A label color shows in Track, and in Film only on the skin None.
 

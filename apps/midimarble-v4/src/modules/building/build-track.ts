@@ -1,5 +1,5 @@
 import { applyProjectCommands, freePosition, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
-import { isPathPieceType, paceAt, createLinkedPiece, bandAlongGuide, isMusicalPiece, PLACEMENT_LENGTH, startRailId, type THitResult, type TSimulationResult, type TSimulator, BOWL_TYPE, bowlOfMarble } from '@/modules/simulation';
+import { isPathPieceType, paceAt, createLinkedPiece, isMusicalPiece, PLACEMENT_LENGTH, type THitResult, type TSimulationResult, type TSimulator, BOWL_TYPE, bowlOfMarble } from '@/modules/simulation';
 import { changedPieces } from './edit-rule';
 import { columnOffset } from './build-track-defaults';
 import { gapPieceReads } from './gap-pieces';
@@ -11,6 +11,8 @@ import { checkFraming } from './export-preflight';
 import { withBowls } from './bowl-assist';
 import { withStartRails } from './start-rail';
 import { hitReach, openHits } from './reachability';
+import { bandAlongGuide } from './frame-band';
+import { startRailId } from '@/modules/scene';
 
 // Build Track: the app's own way of building a whole track from a song, one implementation for the command, Next's
 // fallback and the fixture script. Marbles are built together in time order, so each keeps clear of what the others

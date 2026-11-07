@@ -2,9 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TMarble, TProject, TVec2 } from '@/modules/project';
 import { toPoints } from '@/modules/canvas';
-import { bandAlongGuide, type TSimulationResult } from '@/modules/simulation';
+import { type TSimulationResult } from '@/modules/simulation';
 import { pastBuiltMark } from './past-built';
 import type { TrackCx } from './TrackCx';
+import { bandAlongGuide } from '@/modules/building';
 
 /** How far the line runs past the marble's lowest point, in meters, so it reads as a direction and not an end */
 const RUN_ON = 0.6;

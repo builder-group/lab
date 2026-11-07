@@ -1,5 +1,5 @@
 import { tieOf, type THit, type TPiece, type TProject } from '@/modules/project';
-import { bandAlongGuide, frameBand, hasRide, soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
+import { hasRide, soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
 import { longGapThreshold } from '../long-gap';
 import { extraStrikes, LONG_FALL, rollingHits, touchingPairs } from '../track-problems';
 import type { THitVerdict, TPatternFit, TPatternInput, TPatternMoment, TPatternWorld } from './contract';
@@ -8,6 +8,7 @@ import { fitLongRail } from './fit-rail';
 import { BAR_LENGTH, COLUMN_PROBLEM, fitBars, isOffColumn, MAX_TILT, type TBar, type TBarIssue, type TBarShape, type TBarsFit } from './fit-bars';
 import { exitAt, verdictsFor } from './verdicts';
 import { formatSeconds, wordsForHitTime } from './words';
+import { bandAlongGuide, frameBand } from '../frame-band';
 
 // What Zigzag and Staircase share: a shape of bars over the notes, the shapes nearby tried for a clean one, and a verdict
 // on each hit. Solving each bar is `fit-bars`.

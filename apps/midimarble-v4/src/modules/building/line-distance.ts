@@ -1,5 +1,6 @@
 import type { TProject } from '@/modules/project';
-import { bandAlongGuide, type TSimulationResult } from '@/modules/simulation';
+import { type TSimulationResult } from '@/modules/simulation';
+import { bandAlongGuide } from './frame-band';
 
 // How close a marble stays to its guide line, the one direction a person or agent gives (`bandAlongGuide`): straight down
 // from its release unless the marble stores points.

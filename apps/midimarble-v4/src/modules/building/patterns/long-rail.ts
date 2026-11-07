@@ -1,9 +1,10 @@
 import { type THit, type TPiece, type TProject, tieOf } from '@/modules/project';
-import { hasRide, soundsHit, startRailOf, type TSimulator } from '@/modules/simulation';
+import { hasRide, soundsHit, type TSimulator } from '@/modules/simulation';
 import type { TPatternDefinition, TPatternFit, TPatternInput, TPatternWorld, THitVerdict } from './contract';
 import { fitLongRail, HOLD_LIMIT } from './fit-rail';
 import { exitAt, verdictsFor } from './verdicts';
 import { formatSeconds, wordsForHitTime } from './words';
+import { startRailOf } from '@/modules/scene';
 
 /** The rail there now, when it already holds the marble through this silence and the note after it plays on time */
 export function railHolding(sim: TSimulator, project: TProject, marbleId: string, hits: readonly THit[]): TPiece | null {

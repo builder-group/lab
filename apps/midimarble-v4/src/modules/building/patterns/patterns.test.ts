@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { applyProjectCommands, createProject, isPatternGroup, tieOf, type TGroup, type TPiece, type TProject, type TProjectCommand } from '@/modules/project';
-import { createSimulator, type TSimulator, startRailId } from '@/modules/simulation';
+import { createSimulator, type TSimulator } from '@/modules/simulation';
 import { BAR_LENGTH, ZIGZAG_WIDTH } from './fit-bars';
 import { fitPattern } from './fit-pattern';
 import { measurePattern } from './measures';
 import { dropForBounce } from './registry';
 import { flattenCommands, patternOfPiece, runGroupChange } from './run-group';
+import { startRailId } from '@/modules/scene';
 
 // Real fits of a few hits, which an otherwise busy machine runs several times slower
 vi.setConfig({ testTimeout: 30_000 });

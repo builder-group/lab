@@ -1,9 +1,9 @@
 import type { TLibraryItem } from '@/modules/scene';
 import { createId, type TProject, type TProjectCommand, type TSkin, type TVec2, type TTitle } from '@/modules/project';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
-import { stageBand, getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
+import { getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { imageToWall } from './image-to-wall';
-import { BUILT_IN_THEMES, resolveTheme, resetKeyLightCommands, wallCommands, skinCommand, skinnedOf, type TSkinElement, type TSkinned } from '@/modules/scene';
+import { BUILT_IN_THEMES, resolveTheme, resetKeyLightCommands, wallCommands, skinCommand, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
 
 
 // Project edits made from the Film workspace. Each function returns the commands of one undoable edit.

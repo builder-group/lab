@@ -1,6 +1,7 @@
 import type { TProject } from '@/modules/project';
-import { type TPackedResult, type TQueueResponse, unpackResult } from '@/modules/simulation';
+import { type TPackedResult, unpackResult } from '@/modules/simulation';
 import { runIssues, type TPreflightIssue } from './export-preflight';
+import { type TQueueResponse } from './request-queue';
 
 // The open project's run problems are found here: on a long song they took half a second on the main thread after
 // every edit, most of it the follow camera's bake, which a person felt as a stall

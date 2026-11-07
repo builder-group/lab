@@ -1,6 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { applyProjectCommands, createId, isPatternGroup, tieOf, type TPiece, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
-import { isSuperseded, type THitResult, type TResolvedPiece, type TSimulationResult, type TSimulator } from '@/modules/simulation';
+import { type THitResult, type TResolvedPiece, type TSimulationResult, type TSimulator } from '@/modules/simulation';
 import { findLongGaps, hitOwners, openLongGaps } from './assists';
 import { hitReach, isUnreachable, reachMessage } from './reachability';
 import { answerEdit, changedPieces, editCommands, type TEditAnswer, type TEditRequest } from './edit-rule';
@@ -12,6 +12,7 @@ import { hitsInRange, patternSpan } from './patterns/run-group';
 import { restOffers } from './rest-order';
 import { noKnownFaults, addKnownFaults, reasonWords, verdictWithRoom, type TVerdictReason } from './verdict';
 import { answerWorkerRequest, type TAutoPlaceAnswer, type TGapAnswer, type TGapPieceType } from './worker-protocol';
+import { isSuperseded } from './request-queue';
 
 // `propose` says what would be placed for these notes and what would come of it, and changes nothing. A person or an agent
 // reads it and chooses; `acceptProposal` is what lands. Build Track and whole-run Fix are searches of their own.

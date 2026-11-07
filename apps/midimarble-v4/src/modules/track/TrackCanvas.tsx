@@ -3,7 +3,7 @@ import { Anchor, Blend, ChevronDown, LocateFixed, Magnet, Music, Unplug } from '
 import React from 'react';
 import { MenuButton, openContextMenu, type TMenuItem } from '@/components';
 import { DEFAULT_MARBLE_RADIUS, type TPathNode, type TProject, type TVec2, formatTime, noteName, parseHitKey, tieOf, toHitKey } from '@/modules/project';
-import { stageAlongGuide, stageBand, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TCommandId } from '@/modules/studio';
 import { formatDegrees, toDegrees } from './angles';
 import type { TPose, TSnap } from '@/modules/building';
@@ -20,7 +20,7 @@ import { longestSide } from './GhostLayer';
 import { PatternMoveHint } from './PatternMoveHint';
 import { canvasMenu } from './menus';
 import { PieceLayer, usePannedProjection } from './PieceLayer';
-import { ZOOM_100_SCALE, hiddenMarbleIds, pathRun, pathToWorld, pieceKind } from '@/modules/scene';
+import { ZOOM_100_SCALE, hiddenMarbleIds, pathRun, pathToWorld, pieceKind, stageAlongGuide, stageBand } from '@/modules/scene';
 import { badgeStatus, badgeStyles, StatusBadge } from './status';
 import { nextOpenHitPerMarble, selectedPieceIds } from './step-loop';
 import { senderOf, type TBarTarget } from './bar';

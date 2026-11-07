@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TPiece, TProject, TTitle } from '@/modules/project';
-import { startRailId } from '@/modules/simulation';
 import { buildOutline, DECOR_KEY, FREE_PIECES_KEY, groupsOfSelection, isFilmRow, LIGHTS_KEY, pieceOfNoteKey, TITLES_KEY } from './outline';
 import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, toHitKey, toSongKey, toLightKey, toShotKey, WALL_KEY } from '@/modules/project';
+import { startRailId } from '@/modules/scene';
 
 function piece(id: string, tie?: { marbleId: string; hitId: string }): TPiece {
 	return { id, type: 'platform', params: {}, angle: 0, place: tie != null ? { kind: 'plays', ...tie, contactAt: 0.5 } : { kind: 'free', position: { x: 0, y: 0 } } };

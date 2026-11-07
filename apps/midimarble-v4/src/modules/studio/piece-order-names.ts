@@ -1,5 +1,6 @@
 import { type TPiece, type TProject, tieOf } from '@/modules/project';
-import { getPieceDefinition, startRailOf } from '@/modules/simulation';
+import { getPieceDefinition } from '@/modules/simulation';
+import { startRailOf } from '@/modules/scene';
 
 /**
  * After an edit that adds a piece, renumbers the pieces that still carry a default name ("Platform 4") in the

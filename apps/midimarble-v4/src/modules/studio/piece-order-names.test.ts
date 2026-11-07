@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TPiece, TProject } from '@/modules/project';
-import { createLinkedPiece, startRailId } from '@/modules/simulation';
+import { createLinkedPiece } from '@/modules/simulation';
 import { createBareRunProject } from '@/modules/simulation/fixture-projects';
 import { renumberDefaultNames } from './piece-order-names';
+import { startRailId } from '@/modules/scene';
 
 function oneMarble(): TProject {
 	return createBareRunProject({ id: 'names', title: 'Names', end: 4, marbles: [{ x: 0, y: 0.6, releaseTime: 0, hitTimes: [0.5, 1, 1.5] }] });

@@ -1,9 +1,10 @@
 import type { TProject } from '@/modules/project';
 import { assistPoolSize, createAssistPool, type TAssistPool, type TSearchRunOptions, type TPoolWorker } from './assist-pool';
-import { createRequestQueue, type TRequestQueue, isPackedResult, unpackResult, type TSimulationResult } from '@/modules/simulation';
+import { isPackedResult, unpackResult, type TSimulationResult } from '@/modules/simulation';
 import { type TEditAnswer, type TEditRequest } from './edit-rule';
 import type { TSimulationWorkerRequest, TSimulationWorkerResponse } from './simulation.worker';
 import type { TAutoPlaceAnswer, TContinueAnswer, TGapAnswer, TWorkerRequest } from './worker-protocol';
+import { createRequestQueue, type TRequestQueue } from './request-queue';
 
 export interface TSimulationClient {
 	/**

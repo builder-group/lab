@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
-import { acceptProposal, addedProblemWords, createEstimate, createPatternClient, flattenCommands, groupsOfMarble, hitKey, hitsInRange, isPatternKind, MOVE_PATTERN, patternLabel, patternOfPiece, patternSpan, PATTERNS, PatternCanceledError, playingNotes, propose, type TGroupRunProgress, type TPatternAsk, type TPatternClient, type TPatternKind, type TProposal, type TProposeDeps } from '@/modules/building';
+import { acceptProposal, addedProblemWords, createEstimate, createPatternClient, flattenCommands, groupsOfMarble, hitKey, hitsInRange, isPatternKind, MOVE_PATTERN, patternLabel, patternOfPiece, patternSpan, PATTERNS, PatternCanceledError, playingNotes, propose, type TGroupRunProgress, type TPatternAsk, type TPatternClient, type TPatternKind, type TProposal, type TProposeDeps, isSuperseded } from '@/modules/building';
 import { type TPatternAnswer } from '@/modules/building/patterns/pattern.worker';
-import { isSuperseded, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { TGroup, TPatternGroup, TProject, TProjectHistory, TVec2 } from '@/modules/project';
 import { toGroupKey, toHitKey, toRangeKey } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';

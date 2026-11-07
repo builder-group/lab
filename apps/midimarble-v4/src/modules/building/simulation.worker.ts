@@ -1,5 +1,6 @@
-import { createSimulator, type TQueueResponse, packResult, type TSimulationResult } from '@/modules/simulation';
+import { createSimulator, packResult, type TSimulationResult } from '@/modules/simulation';
 import { answerWorkerRequest, createWorkerMemory, type TWorkerMessage } from './worker-protocol';
+import { type TQueueResponse } from './request-queue';
 
 export type TSimulationWorkerRequest = TWorkerMessage;
 export type TSimulationWorkerResponse = TQueueResponse<unknown>;
