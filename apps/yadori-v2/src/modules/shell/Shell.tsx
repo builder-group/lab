@@ -213,6 +213,7 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 			aria-hidden={panel == null}
 			className={cn('relative shrink-0 overflow-hidden transition-colors [transition-duration:var(--duration-base)]', isHoldingPlace ? 'bg-transparent' : 'bg-panel', view?.type !== 'canvas' && 'transition-[width] ease-standard [transition-duration:var(--duration-base)] in-data-resizing:transition-none')}
 			data-panel={panel?.kind}
+			data-popover-column
 			data-testid="right-slot"
 			style={{ width: panel != null || isHoldingPlace ? width : 0 }}
 		>

@@ -190,7 +190,7 @@ export function checkCounts(findings: readonly TFindingView[], projectWide: Read
 
 /** Without the words a section's heading already says, and still a question and not a claim */
 export function questionCheckTitle(title: string): string {
-	return title.replace(/^Not checked whether /, 'Whether ');
+	return title.replace(/^Not checked whether /, 'Whether ').replace(/, which depends on how it's laid$/, '');
 }
 
 /**

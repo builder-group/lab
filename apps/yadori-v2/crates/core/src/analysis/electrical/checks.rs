@@ -156,6 +156,10 @@ impl Output<'_> {
         let count = runs.len() + placements.len();
         let summary = render(&rule.wording.not_verified, &[("count", count.to_string()), ("reason", reasons.join("; "))]);
         let mut finding = Finding::of_rule(rule, "not-verified", Severity::NotVerified, summary, working).with_fix(gathered_fix(fixes));
+        // The one line says what this hangs on, as what's assumed is why it can't say more
+        if missing.contains_key(CONDITIONS_REASON) && missing.len() == 1 {
+            finding.title = format!("{}, which depends on how it's laid", finding.title);
+        }
         finding.run_ids = runs.into_iter().collect();
         finding.placement_ids = placements.into_iter().collect();
         finding.missing = missing
