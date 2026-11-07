@@ -34,7 +34,7 @@ THEMES = {
         'look': 'AgX - Medium High Contrast',
         'exposure': -1.25,
         # Flat Light's shadows fall short and to the lower left, as the sun's do
-        'flat': {'exposure': 0.62, 'sheen': 0.025, 'wallSheen': 0.0, 'light': (0.35, 0.45, 0.82)},
+        'flat': {'exposure': 0.62, 'sheen': 0.025, 'wallSheen': 0.0, 'light': (0.3, 0.3, 0.905)},
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
     },
