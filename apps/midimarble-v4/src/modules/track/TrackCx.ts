@@ -966,7 +966,21 @@ export class TrackCx {
 		let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitBounds(all, viewport, canvasPadding).scale));
 		// The track it comes from may take it a little smaller, down to the least that still reads
 		if (!fitsAt(behind, scale, viewport)) scale = Math.min(scale, Math.max(least, fitBounds(behind, viewport, canvasPadding).scale));
-		if (!fitsAt(core, scale, viewport)) scale = fitBounds(core, viewport, canvasPadding).scale;
+		if (!fitsAt(core, scale, viewport)) {
+			// Several notes or a whole Pattern too tall to read whole: its start at the least that reads, as the run goes down
+			// from there. Zoom to Selection (⇧2) still fits it whole
+			scale = Math.max(least, Math.min(scale, fitBounds(core, viewport, canvasPadding).scale));
+			if (!fitsAt(core, scale, viewport)) {
+				const { top, right, bottom, left } = canvasPadding;
+				const height = (viewport.height - top - bottom) / scale;
+				const width = (viewport.width - left - right) / scale;
+				const middle = (core.minX + core.maxX) / 2;
+				const start = { minX: Math.max(core.minX, middle - width / 2), maxX: Math.min(core.maxX, middle + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
+				if (Math.abs(scale - view.scale) < scale * 0.02 && isInFrame(view, viewport, start)) return;
+				this.navigateTo({ scale, center: centerAt(start, scale) });
+				return;
+			}
+		}
 		const isSameScale = Math.abs(scale - view.scale) < scale * 0.02;
 		if (isSameScale) scale = view.scale;
 		if (isSameScale && isInFrame(view, viewport, all)) return;

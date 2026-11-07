@@ -242,6 +242,15 @@ export function targetContextKeys(project: TProject, target: TBarTarget): string
 		.map((hit) => toHitKey(marble.id, hit.id));
 }
 
+/** A Pattern being dragged, in a few words by the pointer: "Plays", "Breaks 3 notes", or "Checking…" until `propose` answers */
+export function moveVerdict(proposal: TProposal | null): { words: string; tone: 'asking' | 'good' | 'bad' } {
+	if (proposal == null) return { words: 'Checking…', tone: 'asking' };
+	if (proposal.status === 'fits') return { words: 'Plays', tone: 'good' };
+	// The notes it leaves off time, and those a refusal's reasons name
+	const broken = new Set([...proposal.notes.filter((note) => note.state !== 'onTime').map((note) => note.hitId), ...proposal.reasons.flatMap((reason) => ('hitId' in reason ? [reason.hitId] : []))]).size;
+	return { words: broken > 0 ? `Breaks ${broken} ${broken === 1 ? 'note' : 'notes'}` : "Doesn't fit", tone: 'bad' };
+}
+
 /** What identifies a target across runs of the same track */
 export function targetKey(target: TBarTarget): string {
 	return target.kind === 'rest' ? `rest:${target.marbleId}:${target.gap.toHitId}` : target.kind === 'note' ? `note:${target.marbleId}:${target.hitId}` : `notes:${target.marbleId}:${target.hitIds.join(',')}`;

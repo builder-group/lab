@@ -193,6 +193,9 @@ export class PatternsCx {
 		const base = this.studio.assist.proposeDeps({ isCanceled: () => !isCurrent() });
 		const [first] = group.pattern.hitIds;
 		if (project == null || base == null || first == null) return null;
+		// Until this one answers, the chip by the pointer says it's checking, not what an earlier spot would do
+		const shown = this.$move.get();
+		this.$move.set({ groupId: group.id, shape: shown?.groupId === group.id ? shown.shape : [], proposal: null });
 		const deps: TProposeDeps = { ...base, pattern: (asked, change) => this.fitOn(asked, change) };
 		const result = this.studio.simulation.$result.get();
 		try {
@@ -212,16 +215,12 @@ export class PatternsCx {
 		return this.moveClient.preview(project, change, () => undefined);
 	}
 
-	/** The release: lands where it was moved, as one Undo step, if that fits; otherwise nothing changes and the notice says why */
+	/** The release: lands where it was moved, as one Undo step, if that fits; otherwise nothing changes, as the chip by the pointer said */
 	async endMove(group: TPatternGroup, move: { dot?: TVec2; shift?: number }): Promise<void> {
 		const proposal = await this.askMove(group, move);
 		this.$move.set(null);
 		const project = this.studio.project;
-		if (proposal == null || project == null) return;
-		if (proposal.status !== 'fits') {
-			this.studio.notify(proposal.words ?? `${group.name} doesn't fit there. Nothing moved.`, 'error');
-			return;
-		}
+		if (proposal == null || project == null || proposal.status !== 'fits') return;
 		const [isAccepted, refusal, commands] = acceptProposal(project, proposal);
 		if (!isAccepted) {
 			this.studio.notify(refusal.message, 'error');

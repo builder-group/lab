@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TSimulationResult } from '@/modules/simulation';
-import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
+import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, moveVerdict, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
 function track(times: number[], built = 0): TProject {
@@ -202,6 +202,21 @@ describe('targetRevealIds', () => {
 		const project = track(WITH_REST, 2);
 		expect(targetRevealIds(targetOf(project, ['p1']))).toEqual([hit('h1'), 'p1']);
 		expect(targetRevealIds(targetOf(project, [toRangeKey('m', 1.5, 5)]))).toEqual([hit('h2')]);
+	});
+});
+
+describe('moveVerdict', () => {
+	let id = 0;
+	const note = (state: 'onTime' | 'reached' | 'off'): TProposal['notes'][number] => ({ hitId: `h${++id}`, number: 1, time: 1, state, words: '' });
+	const proposal = (status: TProposal['status'], notes: TProposal['notes'], reasons: TProposal['reasons'] = []): TProposal => ({ status, notes, reasons }) as TProposal;
+
+	it('says what a drop would do in a few words, checking until propose answers', () => {
+		expect(moveVerdict(null)).toEqual({ words: 'Checking…', tone: 'asking' });
+		expect(moveVerdict(proposal('fits', [note('onTime')]))).toEqual({ words: 'Plays', tone: 'good' });
+		expect(moveVerdict(proposal('problems', [note('onTime'), note('off'), note('reached'), note('off')]))).toEqual({ words: 'Breaks 3 notes', tone: 'bad' });
+		expect(moveVerdict(proposal('refused', [note('off')])).words).toBe('Breaks 1 note');
+		expect(moveVerdict(proposal('refused', [], [{ kind: 'rolls', pieceId: 'p', hitId: 'h9' }, { kind: 'late', marbleId: 'm', hitId: 'h9', why: '' }])).words).toBe('Breaks 1 note');
+		expect(moveVerdict(proposal('refused', [])).words).toBe("Doesn't fit");
 	});
 });
 

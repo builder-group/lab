@@ -2805,6 +2805,25 @@ button.mm-lcd-length:hover {
 	color: var(--on-accent);
 }
 
+/* What dropping a dragged Pattern would do, by the pointer on the wall or in the strip */
+.mm-move-chip {
+	position: fixed;
+	z-index: 60;
+}
+
+.mm-move-chip[data-tone='asking'] {
+	color: var(--text-secondary);
+}
+
+.mm-move-chip[data-tone='good'] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.mm-move-chip[data-tone='bad'] {
+	color: var(--bad);
+}
+
 /* Why a moved Pattern doesn't fit, in the bar's place while dragging: the one red line on the wall */
 .mm-move-reason {
 	bottom: 18px;
