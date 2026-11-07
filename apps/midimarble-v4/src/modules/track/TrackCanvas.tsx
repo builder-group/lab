@@ -192,6 +192,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const insertSnap = useFeatureState(trackCx.$insertSnap);
 	const hoverPreview = useFeatureState(trackCx.$hoverPreview);
 	const marbleGhost = useFeatureState(trackCx.$marbleGhost);
+	// A Pattern dragged in the strip shows as its ghost on the wall: its outlines wait for the release, like the bar
+	const isStripDragging = useFeatureState(cx.$isStripDragging);
 	const project = history?.present;
 	const { projection, scale, transform } = usePannedProjection(trackCx);
 	const nextDots = React.useMemo(() => (result != null ? nextOpenHitPerMarble(result) : null), [result]);
@@ -214,6 +216,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const snap = drag?.kind === 'move' ? drag.snap : (insertSnap?.snap ?? null);
 	// A selected note's piece is outlined with it, as Figma outlines everything selected, so a range reads by its pieces
 	const noteSelected = new Set(project.track.pieces.flatMap((piece) => { const tie = tieOf(piece); return tie?.kind === 'plays' && selection.includes(toHitKey(tie.marbleId, tie.hitId)) ? [piece.id] : []; }));
+	// Several pieces each take a hairline, as Figma outlines a multiple selection, so a range doesn't outshout the bar's accept
+	const isSeveral = pieces.filter((piece) => selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId)).length > 1;
 
 	return (
 		<>
@@ -221,7 +225,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 				{pieces.map((piece) => {
 					const isSelected = selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId);
 					const isHovered = hoveredPiece === piece.pieceId && !isSelected;
-					if (!isSelected && !isHovered) return null;
+					if ((!isSelected && !isHovered) || isStripDragging) return null;
 					// It hugs the piece, like Figma's selection: just clear of its edge
 					const outline = pieceKind(piece) === 'box' ? inflate(trackCx.screenOutline(piece), 1.5) : trackCx.screenOutline(piece);
 					return (
@@ -230,7 +234,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 							points={toPoints(outline)}
 							fill="none"
 							stroke="var(--accent-strong)"
-							strokeWidth={isSelected ? 1.75 : 1.25}
+							strokeWidth={isSelected && !isSeveral ? 1.75 : isSelected ? 1 : 1.25}
 							strokeOpacity={isSelected ? 1 : 0.75}
 							strokeLinejoin="round"
 						/>

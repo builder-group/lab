@@ -378,7 +378,7 @@ export const BarHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const flight: TVec2[] = proposal?.flight ?? [];
 	return (
 		<g className="mm-ghost-in" data-bar-hint={answer.kind} data-shape-ms={answer.shapeMs != null ? Math.round(answer.shapeMs) : undefined} data-answer-ms={answer.answerMs != null ? Math.round(answer.answerMs) : undefined}>
-			{flight.length > 1 ? <polyline points={toPoints(flight.map((point) => trackCx.toScreen(point)))} fill="none" stroke={color} strokeWidth={1.25} strokeDasharray="2 4" strokeLinecap="round" opacity={0.7} /> : null}
+			{flight.length > 1 ? <polyline className="mm-hint-flight" style={{ '--flight': color } as React.CSSProperties} points={toPoints(flight.map((point) => trackCx.toScreen(point)))} fill="none" strokeWidth={1.25} strokeDasharray="2 4" strokeLinecap="round" /> : null}
 			{shape.map((piece) => (
 				<GhostPiece key={piece.pieceId} trackCx={trackCx} piece={piece} scale={camera.view.scale} isOk={isOk && answer.kind !== 'remove'} color={color} />
 			))}
@@ -389,7 +389,7 @@ export const BarHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 
 const NextDot: React.FC<{ position: TVec2; color: string }> = (props) => {
 	const { position, color } = props;
-	return <circle cx={position.x} cy={position.y} r={4} fill="var(--canvas)" fillOpacity={0.7} stroke={color} strokeWidth={1.25} strokeDasharray="2 2" />;
+	return <circle className="mm-hint-flight" style={{ '--flight': color } as React.CSSProperties} cx={position.x} cy={position.y} r={4} fill="var(--canvas)" fillOpacity={0.7} strokeWidth={1.25} strokeDasharray="2 2" />;
 };
 
 /** A note past what's built, on the wall: a quiet mark on the guide line where it would be, saying what the bar offers */
