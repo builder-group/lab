@@ -1203,6 +1203,17 @@ fn write_corrected_run() {
 #[test]
 #[ignore = "runs the checks and writes after-fixes.md"]
 fn write_after_fixes() {
+    fs::write(blind_dir().join("after-fixes.md"), after_fixes_report("# After the fixes\n\nNot blind: the checks were fixed after reading `first-run.md`, so this measures the fixes, not the checks' standing.")).unwrap();
+}
+
+/// The same scoring again after the capability gaps a reading of a real project found were closed. It isn't blind either.
+#[test]
+#[ignore = "runs the checks and writes after-gap-fixes.md"]
+fn write_after_gap_fixes() {
+    fs::write(blind_dir().join("after-gap-fixes.md"), after_fixes_report("# After the gap fixes\n\nNot blind: these cases were read before the checks were fixed, and this run follows further fixes for capability gaps a reading of a real project found. It measures whether those fixes kept this suite's answers, not the checks' standing.")).unwrap();
+}
+
+fn after_fixes_report(heading: &str) -> String {
     let (packs, catalog, cases, topics) = load_all();
     let (fixed_cases, fixed_topics) = corrected_inputs(&cases, &topics);
     let (read_cases, read_topics) = second_read_inputs(&cases, &topics);
@@ -1215,7 +1226,7 @@ fn write_after_fixes() {
     let second = score(&read_cases, &read_topics, &analyses);
 
     let mut out = String::new();
-    let _ = writeln!(out, "# After the fixes\n\nNot blind: the checks were fixed after reading `first-run.md`, so this measures the fixes, not the checks' standing. Written by the runner. `As committed` judges with the expected answers as first committed. `Corrected` takes out the entries in `corrections.json`. `Second reader` is that with the separate reader's verdicts from `second-read.json`: the corrections it rejected taken back, and what it holds true added, each with source wording. No expected answer was edited. Two topics that were unmapped because no rule existed now name the rules written for them, so those flags can pass in every column.");
+    let _ = writeln!(out, "{heading} Written by the runner. `As committed` judges with the expected answers as first committed. `Corrected` takes out the entries in `corrections.json`. `Second reader` is that with the separate reader's verdicts from `second-read.json`: the corrections it rejected taken back, and what it holds true added, each with source wording. No expected answer was edited. Two topics that were unmapped because no rule existed now name the rules written for them, so those flags can pass in every column.");
     let mut columns = vec![
         ("As committed, all".to_string(), tally(&first, &analyses, None)),
         ("Corrected, all".to_string(), tally(&corrected, &analyses, None)),
@@ -1269,5 +1280,5 @@ fn write_after_fixes() {
     render_failures(&mut out, &corrected);
     let _ = writeln!(out, "\n## What still fails, as committed");
     render_failures(&mut out, &first);
-    fs::write(blind_dir().join("after-fixes.md"), out).unwrap();
+    return out;
 }
