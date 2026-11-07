@@ -303,6 +303,8 @@ const BarMenu: React.FC<{ cx: StudioCx; target: TBarTarget; rows: TBarRow[]; ind
 				const words = row.note ?? (answer?.proposal != null ? rowWords(target, answer.proposal) : row.isChoice && row.id !== BUILD_UP_TO ? 'Checking…' : '');
 				// What doesn't fit is greyed out with its reason, as macOS and Figma menus do: no ✓ that reads as the current choice
 				const isDisabled = isRowRefused(answer);
+				// One it can still take that would land a Problem says so in red, never greyed: greyed means it can't
+				const isProblem = !isDisabled && answer?.proposal != null && isBadProposal(answer.proposal);
 				return (
 					<React.Fragment key={row.id}>
 						{row.isSplit === true && rowIndex > 0 ? <div className="mm-menu-separator" role="separator" /> : null}
@@ -321,7 +323,8 @@ const BarMenu: React.FC<{ cx: StudioCx; target: TBarTarget; rows: TBarRow[]; ind
 							{/* Patterns by their shape, the Platform by its icon, commands with an empty slot so labels line up */}
 							<span className="mm-bar-row-icon">{row.isChoice ? <KindIcon kind={row.id} /> : null}</span>
 							{row.label}
-							<span className="mm-bar-row-note" title={words}>
+							<span className="mm-bar-row-note" data-tone={isProblem ? 'bad' : undefined} title={words}>
+								{isProblem ? <StatusGlyph tone="bad" /> : null}
 								{words}
 							</span>
 						</button>

@@ -3121,6 +3121,20 @@ button.mm-bar-mark:hover,
 }
 
 
+/* A row it can take that lands a Problem: its reason in the status red with the bar's mark, never greyed */
+.mm-bar-row-note[data-tone='bad'] {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	color: var(--bad);
+}
+
+.mm-bar-row-note[data-tone='bad'] > svg {
+	flex: none;
+	width: 12px;
+	height: 12px;
+}
+
 .mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
 	color: color-mix(in srgb, var(--on-accent) 70%, transparent);
 }

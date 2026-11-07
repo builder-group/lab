@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TSimulationResult } from '@/modules/simulation';
-import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetRevealIds, whereTitle, whereWords, type TBarTarget } from './bar';
+import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
 function track(times: number[], built = 0): TProject {
@@ -198,9 +198,19 @@ describe('causeWords', () => {
 });
 
 describe('targetRevealIds', () => {
-	it('keeps a note with its platform, and a rest with both its notes, in view', () => {
+	it('keeps a note with its platform in view, and an empty rest by the note before it', () => {
 		const project = track(WITH_REST, 2);
 		expect(targetRevealIds(targetOf(project, ['p1']))).toEqual([hit('h1'), 'p1']);
-		expect(targetRevealIds(targetOf(project, [toRangeKey('m', 1.5, 5)]))).toEqual([hit('h2'), hit('h3')]);
+		expect(targetRevealIds(targetOf(project, [toRangeKey('m', 1.5, 5)]))).toEqual([hit('h2')]);
+	});
+});
+
+describe('withNoteNames', () => {
+	it('names the note the builder gave as a time, the asked one first', () => {
+		const project = track([1, 9.2, 9.4], 0);
+		const ask = { marbleId: 'm', hitIds: ['h3'], kind: 'longRail' };
+		expect(withNoteNames({ base: project, ask }, 'The rail lets go 0.70 s early for the note at 0:09.')).toBe('The rail lets go 0.70 s early for Note 3.');
+		expect(withNoteNames({ base: project, ask: { ...ask, hitIds: [] } }, 'Falls after the note at 0:09.')).toBe('Falls after Note 2.');
+		expect(withNoteNames({ base: project, ask }, 'Nothing at the note at 0:30.')).toBe('Nothing at the note at 0:30.');
 	});
 });
