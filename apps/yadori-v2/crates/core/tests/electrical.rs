@@ -789,3 +789,99 @@ fn a_dismissal_reopens_when_the_severity_changes_or_the_fault_reaches_something_
     system.project["dismissed"][key]["against"]["about"] = json!([]);
     assert!(finding_of(&system.analyze(), key).reopened.as_ref().unwrap().why.contains("concerns"));
 }
+
+fn network_assumptions(analysis: &Analysis) -> Vec<String> {
+    return analysis.flows.networks.iter().flat_map(|network| network.assumptions.clone()).collect();
+}
+
+#[test]
+fn a_rated_power_with_no_efficiency_is_said_to_be_taken_as_the_draw_and_what_rests_on_it_is_an_estimate() {
+    let mut system = simple(power_load(120.0, 12.0), 16.0, 1.0);
+    system.on(&["l"]);
+    let analysis = system.analyze();
+    assert!(network_assumptions(&analysis).iter().any(|assumption| assumption.contains("efficiency unknown")), "{:?}", network_assumptions(&analysis));
+    let reading = analysis.flows.runs.iter().find(|reading| reading.run_id.as_str() == "feed" && reading.name == "current").unwrap();
+    assert!(reading.is_estimate);
+    let design = analysis.findings.iter().chain([]).flat_map(|finding| finding.working.assumptions.iter()).chain(analysis.suggestions.iter().flat_map(|suggestion| suggestion.working.assumptions.iter()));
+    assert!(design.into_iter().any(|assumption| assumption.contains("efficiency unknown")), "the cable's own answer says what it rests on");
+
+    system.project["parts"]["part-l"]["definition"]["behaviours"][0]["facts"]["efficiency"] = fact(90.0, "%");
+    let stated = system.analyze();
+    assert!(!network_assumptions(&stated).iter().any(|assumption| assumption.contains("efficiency unknown")));
+}
+
+#[test]
+fn a_converter_with_no_efficiency_uses_the_packs_figure_and_says_so() {
+    let mut system = System::new();
+    let converter = part(
+        "converter",
+        "converter",
+        json!({ "outputVoltage": fact(12.0, "V"), "inputNominalVoltage": fact(24.0, "V"), "maxPower": fact(120.0, "W") }),
+        &[("in+", "positive", Some("input")), ("in-", "negative", Some("input")), ("out+", "positive", Some("output")), ("out-", "negative", Some("output"))],
+    );
+    system.place("bat", battery(24.0, 5.0)).place("c", converter).place("l", load(5.0));
+    system.wire("in", 16.0, 0.5, ("bat", "pos"), ("c", "in+"));
+    system.wire("in-back", 16.0, 0.5, ("c", "in-"), ("bat", "neg"));
+    system.wire("out", 16.0, 0.5, ("c", "out+"), ("l", "pos"));
+    system.wire("out-back", 16.0, 0.5, ("l", "neg"), ("c", "out-"));
+    system.on(&["c", "l"]);
+    let analysis = system.analyze();
+    assert!(network_assumptions(&analysis).iter().any(|assumption| assumption == "converter: efficiency unknown, assumed 85 %"), "{:?}", network_assumptions(&analysis));
+    close(amps(&analysis, "in"), 60.0 / 0.85 / 24.0, 0.05);
+    assert!(analysis.flows.runs.iter().find(|reading| reading.run_id.as_str() == "in" && reading.name == "current").unwrap().is_estimate);
+}
+
+#[test]
+fn where_a_fuse_opens_is_assumed_from_the_pack_and_said_only_once_it_carries_more_than_its_rating() {
+    let without_family = |amps: f64| -> System {
+        let mut system = simple(load(amps), 16.0, 1.0);
+        system.project["parts"]["part-f"]["definition"]["behaviours"][0]["facts"].as_object_mut().unwrap().remove("family");
+        system.on(&["l"]);
+        return system;
+    };
+    let below = without_family(20.0).analyze();
+    assert_eq!(state(&below, "f"), "closed");
+    assert!(!network_assumptions(&below).iter().any(|assumption| assumption.contains("overload point")), "it makes no difference under its rating");
+
+    // The same figure the sizing takes: 1.9 times 30 A, so 45 A overloads it and 60 A opens it
+    let over = without_family(45.0).analyze();
+    assert_eq!(state(&over, "f"), "overloaded");
+    assert!(network_assumptions(&over).iter().any(|assumption| assumption.contains("assumed 1.90")), "{:?}", network_assumptions(&over));
+    let blown = without_family(60.0).analyze();
+    assert_eq!(state(&blown, "f"), "blown");
+    assert!(network_assumptions(&blown).iter().any(|assumption| assumption.contains("assumed 1.90")), "what opened it rests on that as well");
+}
+
+fn charger_on_an_alternator(rated: f64, efficiency: Option<f64>) -> System {
+    let mut system = System::new();
+    let mut facts = json!({ "outputCurrent": fact(20.0, "A"), "outputNominalVoltage": fact(12.0, "V"), "inputNominalVoltage": fact(12.0, "V") });
+    if let Some(efficiency) = efficiency {
+        facts["efficiency"] = fact(efficiency, "%");
+    }
+    let alternator = part("alternator", "alternator", json!({ "ratedCurrent": fact(rated, "A"), "nominalVoltage": fact(12.0, "V") }), &[("pos", "positive", None), ("neg", "negative", None)]);
+    let charger = part("charger", "converter", facts, &[("in+", "positive", Some("input")), ("in-", "negative", Some("input")), ("out+", "positive", Some("output")), ("out-", "negative", Some("output"))]);
+    system.place("alt", alternator).place("c", charger);
+    system.wire("in", 16.0, 0.5, ("alt", "pos"), ("c", "in+"));
+    system.wire("in-back", 16.0, 0.5, ("c", "in-"), ("alt", "neg"));
+    return system;
+}
+
+#[test]
+fn an_alternators_margin_that_rests_on_an_unstated_efficiency_answers_not_verified() {
+    let rule = "electrical-eu.elec-alt-01";
+    let of_rule = |analysis: &Analysis| -> Vec<yadori_core::analysis::Finding> { return analysis.findings.iter().filter(|finding| finding.rule_id.as_str() == rule).cloned().collect() };
+
+    // 20 A at no loss fits under 22 A, and at the pack's 85 % it doesn't
+    let unstated = of_rule(&charger_on_an_alternator(22.0, None).analyze());
+    assert_eq!(unstated.len(), 1, "{unstated:?}");
+    assert_eq!(unstated[0].severity, Severity::NotVerified);
+
+    // Plenty of margin holds either way, and a stated efficiency settles it
+    assert!(of_rule(&charger_on_an_alternator(60.0, None).analyze()).is_empty());
+    assert!(of_rule(&charger_on_an_alternator(22.0, Some(95.0)).analyze()).is_empty());
+
+    // Past the rating at no loss holds either way, and says what it took
+    let found = of_rule(&charger_on_an_alternator(15.0, None).analyze());
+    assert_ne!(found[0].severity, Severity::NotVerified);
+    assert!(found[0].working.assumptions.iter().any(|assumption| assumption.contains("no loss")), "{:?}", found[0].working);
+}

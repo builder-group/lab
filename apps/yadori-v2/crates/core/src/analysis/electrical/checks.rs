@@ -2210,7 +2210,7 @@ fn supply_limit(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &mut 
             Some(_) if known_ones.len() > 1 => "Each alone fits, so this holds only as long as they don't all run at once.".to_string(),
             _ => String::new(),
         };
-        let assumptions: Vec<String> = consumers.iter().any(|consumer| consumer.least.is_none()).then(|| ON_TOP.to_string()).into_iter().collect();
+        let assumptions: Vec<String> = consumers.iter().any(|consumer| consumer.least.is_none()).then(|| ON_TOP.to_string()).into_iter().chain(consumers.iter().filter_map(|consumer| consumer.no_loss.then(|| super::solver::no_loss_assumption(consumer.name)))).collect();
         let working = Working {
             inputs: known_ones.iter().map(|consumer| WorkingValue::number(consumer.name, consumer.least.unwrap_or(0.0), "W")).chain([WorkingValue::number("what the output gives", limit, "W")]).collect(),
             method: "What's on this output is added up with everything on. Nobody knows how often they run together, so that isn't assumed.".to_string(),
@@ -2229,6 +2229,8 @@ struct Consumer<'a> {
     placement_id: &'a PlacementId,
     least: Option<f64>,
     assumed: Option<f64>,
+    /// `least` takes a rated power as what it draws, as nothing says what it loses
+    no_loss: bool,
 }
 
 /// What reached nodes feed, going on through what passes mains on to its own output while it's connected
@@ -2245,14 +2247,15 @@ fn collect_consumers<'a>(state: &State<'a>, source: usize, reached: &BTreeSet<us
             DeviceKind::Load => {
                 let is_side_stated = !is_mixed_system(model, index) || !is_ac;
                 let watts = known::<Watts>(device.facts, "ratedPower").map(|watts| watts / device.efficiency().unwrap_or(1.0)).or_else(|| Some(device.rated_current(voltage)? * voltage?)).filter(|_| is_side_stated);
-                consumers.push(Consumer { name: device.name(), placement_id: device.placement_id, least: watts, assumed: None });
+                let no_loss = watts.is_some() && known::<Watts>(device.facts, "ratedPower").is_some() && device.efficiency().is_none();
+                consumers.push(Consumer { name: device.name(), placement_id: device.placement_id, least: watts, assumed: None, no_loss });
             }
             DeviceKind::InverterCharger if is_ac => {
                 let (dc_hot, dc_cold) = terminals(model, index, Some("dc"));
                 let dc_voltage = dc_hot.zip(dc_cold).and_then(|(hot, cold)| model.voltage_across(hot, cold)).map(f64::abs).or_else(|| device.volts("nominalVoltage"));
                 let takes = known::<Amps>(device.facts, "chargeCurrent").zip(dc_voltage).map(|(amps, volts)| amps * volts);
                 let assumed = takes.filter(|_| device.efficiency().is_none()).map(|watts| watts / state.data.as_ref().map_or(1.0, |data| data.setting("assumedEfficiency")));
-                consumers.push(Consumer { name: device.name(), placement_id: device.placement_id, least: takes.map(|watts| watts / device.efficiency().unwrap_or(1.0)), assumed });
+                consumers.push(Consumer { name: device.name(), placement_id: device.placement_id, least: takes.map(|watts| watts / device.efficiency().unwrap_or(1.0)), assumed, no_loss: takes.is_some() && device.efficiency().is_none() });
                 // With the mains on, what's on its own output comes through from here
                 if let Some(through) = terminals_of_system(model, index, Some("ac-output"), true).0 {
                     let onward = reach_until(state, model.hard[through], |_| false);
@@ -2338,6 +2341,8 @@ fn alternator_capacity(rule: &Rule, _cx: &AnalysisContext, state: &State, output
         };
         let mut draw = Some(0.0_f64);
         let mut known_draw = 0.0_f64;
+        let mut with_assumed = 0.0_f64;
+        let mut no_loss: Vec<&str> = Vec::new();
         let mut chargers: Vec<&Device> = Vec::new();
         for (index, device) in model.devices.iter().enumerate().filter(|(_, device)| device.kind == DeviceKind::Converter) {
             let (Some(hot), _) = terminals(model, index, Some("input")) else {
@@ -2347,12 +2352,20 @@ fn alternator_capacity(rule: &Rule, _cx: &AnalysisContext, state: &State, output
                 continue;
             }
             chargers.push(device);
+            // With no efficiency stated, no loss is the least it draws, and the pack's figure what it's likely to
             let worked_out = || -> Option<f64> {
                 let output_current = known::<Amps>(device.facts, "outputCurrent")?;
                 let ratio = device.volts("outputNominalVoltage")? / device.volts("inputNominalVoltage")?;
                 return Some(output_current * ratio / device.efficiency().unwrap_or(1.0));
             };
-            let this_one = known::<Amps>(device.facts, "maxInputCurrent").or_else(worked_out);
+            let stated = known::<Amps>(device.facts, "maxInputCurrent");
+            let this_one = stated.or_else(worked_out);
+            let rests_on_efficiency = stated.is_none() && this_one.is_some() && device.efficiency().is_none();
+            if rests_on_efficiency {
+                no_loss.push(device.name());
+            }
+            let assumed_efficiency = state.data.as_ref().map_or(1.0, |data| data.setting("assumedEfficiency"));
+            with_assumed += this_one.unwrap_or(0.0) / if rests_on_efficiency { assumed_efficiency } else { 1.0 };
             known_draw += this_one.unwrap_or(0.0);
             draw = draw.zip(this_one).map(|(sum, amps)| sum + amps);
         }
@@ -2373,11 +2386,15 @@ fn alternator_capacity(rule: &Rule, _cx: &AnalysisContext, state: &State, output
             }
             continue;
         };
+        if draw <= rated + 1e-9 && with_assumed > rated + 1e-9 {
+            output.missing_on_placement("what a charger takes from the alternator rests on an efficiency nobody states", alternator.placement_id);
+        }
         if draw > rated + 1e-9 {
             let working = Working {
                 inputs: vec![WorkingValue::number("what the chargers draw", draw, "A"), WorkingValue::number("alternator's rating", rated, "A")],
                 method: "What the chargers take from the alternator is compared with its rating, and the vehicle's own loads come on top.".to_string(),
                 deciding: Some(WorkingValue::number("what the chargers draw", draw, "A")),
+                assumptions: no_loss.iter().map(|name| format!("{name}: efficiency unknown, no loss assumed, so it draws at least this")).collect(),
                 ..Working::default()
             };
             let summary = render(&rule.wording.explanation, &[("device", alternator.name().to_string()), ("value", one_decimal(draw)), ("limit", number(rated))]);

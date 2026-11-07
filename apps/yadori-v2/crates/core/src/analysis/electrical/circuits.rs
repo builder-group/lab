@@ -166,6 +166,9 @@ pub fn device_currents(model: &Model, data: &SizingData) -> BTreeMap<usize, Devi
                     entry.ivd = Some(amps);
                 } else if let (Some(watts), Some(nominal)) = (known::<Watts>(device.facts, "ratedPower"), nominal) {
                     let efficiency = device.efficiency().unwrap_or(1.0);
+                    if device.efficiency().is_none() {
+                        entry.assumptions.push(super::solver::no_loss_assumption(name));
+                    }
                     let lowest = if is_ac {
                         nominal
                     } else {

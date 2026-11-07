@@ -49,6 +49,8 @@ What can run in more than one way is held to each. The design counts every load 
 
 A finding about a fuse or a cable that rests on an assumption ends by saying it, as in `Assumed: laid inside insulation, 30 °C around it.`, up to three of them, and the rest are in `working.assumptions`. What's stated adds nothing.
 
+An efficiency nobody states is held to both ends. No loss is the least a device draws, so what's too much at that stands, and says so in `working.assumptions`. What only fits at no loss and not at the pack's `assumedEfficiency` answers not verified, and what fits either way says nothing.
+
 A length or a height is only asked for where the answer hangs on it. A cable with nothing on it has no drop at any length, a fuse ahead that's too large for a cable as well gives the same answer however far along it sits, a maker's table answers below its smallest size and at its largest, and a section with no drain has none at its lowest point. What does wait says in its `working.inputs` how long the cable can be and still meet the limit, or still open its fuse within 5 s.
 
 ### Dismissed checks reopen
@@ -84,7 +86,7 @@ A fix is a description of ordinary edits, so an agent can read and run it as the
 
 A finding that couldn't run, with severity `not-verified`, has its rule's title after "Not checked:", since the title names the problem and the problem wasn't found. A rule says one reason once: every cable or part it holds for is on that one finding, and where the reason is a failure that rests on an assumption, each case's numbers are in its `working.inputs`, its `fix` takes every case's cable in one press, and where the assumption is about conditions its `missing` asks for them.
 
-`flows` holds, per run, `current`, `voltageDrop`, `worstPressure`, `flow` and `polarity`, with `isMoving` on what travels along the connection; per port, `voltage`; per device, `state`, `control` (`on` through `scenario.on`, `open` through `scenario.open`, or null when it can't be operated) and `hasActed` when it opened by itself, as a blown fuse does; per network, `status` and what its readings rest on. A reading has `isEstimate` when it rests on something unknown. A network that doesn't settle has `status: "not-converged"` and gives no readings. A charger holding a network with no battery marks its readings as estimates, as what it holds then isn't on its sheet.
+`flows` holds, per run, `current`, `voltageDrop`, `worstPressure`, `flow` and `polarity`, with `isMoving` on what travels along the connection; per port, `voltage`; per device, `state`, `control` (`on` through `scenario.on`, `open` through `scenario.open`, or null when it can't be operated) and `hasActed` when it opened by itself, as a blown fuse does; per network, `status` and what its readings rest on. A reading has `isEstimate` when it rests on something unknown, and the network's `assumptions` say what: a device with no stated efficiency uses the pack's `assumedEfficiency`, a load's rated power is taken as what it draws, and where a fuse opens comes from its own `k2`, its family or the pack's `assumedK2`, said only for a fuse past its rating, as below that it makes no difference. A network that doesn't settle has `status: "not-converged"` and gives no readings. A charger holding a network with no battery marks its readings as estimates, as what it holds then isn't on its sheet.
 
 ### Sizing
 
