@@ -11,7 +11,7 @@ export const RECOVERY_INTERVAL_MS = 5000;
  * It never writes to the person's file: a restored copy comes back as unsaved changes, and it's theirs to save.
  */
 export class RecoveryCx {
-	/** What an earlier app left behind, newest first, until the person answers each one */
+	/** What another run of the app left behind, newest first, until the person answers each one */
 	readonly $offers = createState<TRecoveryOffer[]>([]);
 
 	/** The document last copied, or null when no copy of this window's is kept */
