@@ -11,8 +11,17 @@ use yadori_core::{build_pack, Pack, PackFile, PackFiles};
 
 pub const PACKS: [&str; 3] = ["electrical-eu", "water-eu", "gas-diesel"];
 
-pub fn blind_dir() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy-blind");
+const SUITE: &str = "accuracy-half-drawn";
+
+pub fn suite_dir() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(SUITE);
+}
+
+/// Where the writers put their reports: under the build folder, which git ignores
+pub fn report_dir() -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("accuracy-reports").join(SUITE);
+    fs::create_dir_all(&dir).unwrap();
+    return dir;
 }
 
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
@@ -23,7 +32,7 @@ pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
 }
 
 pub fn load_cases() -> Vec<Case> {
-    let mut paths: Vec<PathBuf> = fs::read_dir(blind_dir().join("cases"))
+    let mut paths: Vec<PathBuf> = fs::read_dir(suite_dir().join("cases"))
         .unwrap()
         .map(|entry| entry.unwrap().path())
         .filter(|path| path.extension().is_some_and(|e| e == "json"))

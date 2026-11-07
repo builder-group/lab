@@ -601,7 +601,7 @@ test.describe('cables and hoses', () => {
 	});
 });
 
-test.describe('what first-time testers tripped on', () => {
+test.describe('suggested ratings, sizes and ports on a first small system', () => {
 	/** A battery, a 300 A fuse and a small fan, through commands, nothing decided */
 	async function fanBehindABigFuse(page: Page, fuse = 'electrical-eu/anl-fuse-300a'): Promise<void> {
 		await start(page);

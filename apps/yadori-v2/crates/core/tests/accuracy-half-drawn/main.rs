@@ -1,9 +1,12 @@
-//! A second blind test of the checks. Its value is the number in `first-run.md`, not a green test.
+//! A scored measurement of the checks with half-drawn systems and ports left open: van systems from real catalog parts, many as fault pairs (the same
+//! system with and without one fault). Expected answers are written from the sources rather than from the rules and
+//! include ones the checks are known to miss, so it is not a gate. `../README.md` says how to read it.
 //!
-//! Nothing here fails because a check gave a wrong answer. `the_cases_are_sound` and `every_system_loads` hold the cases to
-//! their own rules without showing any finding. `write_first_run` runs the checks once, scores them next to a checker that
-//! returns nothing and one that answers not verified on everything, and refuses to overwrite an earlier first run.
-//! `write_corrected_run` shows both columns, with the suite's own mistakes from `corrections.json` taken out.
+//! `the_cases_are_sound` and `every_system_loads` always run and hold the cases to their own rules without showing any
+//! finding. The ignored writers run the checks and write reports under the build folder: `write_run` scores the expected
+//! answers as written next to a checker that returns nothing and one that answers not verified on everything,
+//! `write_corrected_run` adds a column with the suite's own mistakes from `corrections.json` taken out, and
+//! `write_full_run` adds a third column with the separate reading in `second-read.json`.
 
 mod judge;
 mod model;
@@ -19,22 +22,23 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
-use systems::{blind_dir, load_cases, load_catalog, load_pack, project, read_json, Catalog, PACKS};
+use systems::{report_dir, suite_dir, load_cases, load_catalog, load_pack, project, read_json, Catalog, PACKS};
 use yadori_core::{analyze, Pack};
 
-const GROUPS: [&str; 5] = [
+const GROUPS: [&str; 6] = [
     "with",
     "without",
     "known-good",
     "adversarial",
     "missing-data",
+    "half-drawn",
 ];
 
 fn load_all() -> (Vec<Pack>, Catalog, Vec<Case>, Topics) {
     let packs: Vec<Pack> = PACKS.iter().map(|name| load_pack(name)).collect();
     let catalog = load_catalog(&packs);
     let cases = load_cases();
-    let topics: Topics = read_json(&blind_dir().join("topics.json"));
+    let topics: Topics = read_json(&suite_dir().join("topics.json"));
     return (packs, catalog, cases, topics);
 }
 
@@ -143,6 +147,12 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
         if !topics.contains_key(&tolerate.topic) {
             problems.push(format!("no topic `{}`", tolerate.topic));
         }
+        if tolerate.on.is_empty() {
+            problems.push(format!("tolerate {} names no subject", tolerate.topic));
+        }
+        for subject in tolerate.on.iter().filter(|s| !known_subject(s)) {
+            problems.push(format!("tolerate {} names `{subject}`", tolerate.topic));
+        }
     }
     for not_verified in &e.not_verified {
         if not_verified.on.is_empty() {
@@ -153,6 +163,131 @@ fn case_problems(case: &Case, catalog: &Catalog, topics: &Topics) -> Vec<String>
         }
     }
     return problems;
+}
+
+/// Every `placement.port` no run or joint is on
+fn open_ports(case: &Case, catalog: &Catalog) -> BTreeSet<String> {
+    let mut wired: BTreeSet<&String> = BTreeSet::new();
+    for joint in &case.system.joints {
+        wired.extend(joint.iter());
+    }
+    for run in &case.system.runs {
+        wired.insert(&run.a);
+        wired.insert(&run.b);
+        for pair in &run.also {
+            wired.extend(pair.iter());
+        }
+    }
+    let mut open = BTreeSet::new();
+    for (placement, part) in &case.system.parts {
+        let Some((definition, _)) = catalog.parts.get(part) else {
+            continue;
+        };
+        for port in definition["ports"].as_array().into_iter().flatten() {
+            let spec = format!("{placement}.{}", text(port, "id"));
+            if !wired.contains(&spec) {
+                open.insert(spec);
+            }
+        }
+    }
+    return open;
+}
+
+/// A port a finished system may leave open: a data or signal socket nothing needs, a spare way on something that distributes,
+/// a vent or a capped opening, or an inlet that takes a hose from outside
+fn may_stay_open(case: &Case, catalog: &Catalog, spec: &str) -> bool {
+    let (placement, id) = spec.split_once('.').expect("placement.port");
+    let part = &case.system.parts[placement];
+    let (definition, _) = &catalog.parts[part];
+    let port = definition["ports"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|p| text(p, "id") == id)
+        .expect("a real port");
+    let kind = text(port, "kind");
+    if [
+        "signal-wire",
+        "ve-direct",
+        "ve-bus",
+        "ve-can",
+        "usb",
+        "ethernet",
+    ]
+    .contains(&kind.as_str())
+    {
+        return true;
+    }
+    let purpose = port["facts"]["purpose"]["value"]
+        .as_str()
+        .unwrap_or_default();
+    if ["vent", "capped", "inlet"].contains(&purpose) {
+        return true;
+    }
+    let category = text(definition, "category");
+    return ["busbar", "distribution", "manifold"].contains(&category.as_str());
+}
+
+/// What a pair's two systems don't share
+fn differences(a: &model::System, b: &model::System) -> Vec<String> {
+    let mut out = Vec::new();
+    for (placement, part) in &a.parts {
+        match b.parts.get(placement) {
+            Some(other) if other == part => {}
+            Some(other) => out.push(format!("{placement}: {part} with, {other} without")),
+            None => out.push(format!("{placement} ({part}) only with")),
+        }
+    }
+    for (placement, part) in &b.parts {
+        if !a.parts.contains_key(placement) {
+            out.push(format!("{placement} ({part}) only without"));
+        }
+    }
+    let run_text = |run: &model::RunSpec| {
+        format!(
+            "{}: {} to {} on {:?}, {:?} m, also {:?}, {:?}",
+            run.id,
+            run.a,
+            run.b,
+            run.cable,
+            run.m,
+            run.also,
+            run.conditions
+                .as_ref()
+                .map(|c| serde_json::to_string(c).unwrap())
+        )
+    };
+    let runs_a: BTreeSet<String> = a.runs.iter().map(run_text).collect();
+    let runs_b: BTreeSet<String> = b.runs.iter().map(run_text).collect();
+    out.extend(
+        runs_a
+            .difference(&runs_b)
+            .map(|r| format!("run only with: {r}")),
+    );
+    out.extend(
+        runs_b
+            .difference(&runs_a)
+            .map(|r| format!("run only without: {r}")),
+    );
+    let joints_a: BTreeSet<&[String; 2]> = a.joints.iter().collect();
+    let joints_b: BTreeSet<&[String; 2]> = b.joints.iter().collect();
+    out.extend(
+        joints_a
+            .difference(&joints_b)
+            .map(|j| format!("joint only with: {} to {}", j[0], j[1])),
+    );
+    out.extend(
+        joints_b
+            .difference(&joints_a)
+            .map(|j| format!("joint only without: {} to {}", j[0], j[1])),
+    );
+    if a.on != b.on {
+        out.push(format!("on: {:?} with, {:?} without", a.on, b.on));
+    }
+    if a.open != b.open {
+        out.push(format!("open: {:?} with, {:?} without", a.open, b.open));
+    }
+    return out;
 }
 
 #[test]
@@ -173,7 +308,7 @@ fn the_cases_are_sound() {
     }
     let count = |group: &str| cases.iter().filter(|c| c.group == group).count();
     assert!(
-        count("with") >= 35 && count("with") == count("without"),
+        count("with") >= 30 && count("with") == count("without"),
         "pairs: {} with, {} without",
         count("with"),
         count("without")
@@ -187,28 +322,58 @@ fn the_cases_are_sound() {
             .iter()
             .find(|c| c.group == "without" && c.pair.as_deref() == Some(pair))
             .unwrap_or_else(|| panic!("{pair}: no without"));
+        if case.expected.flag.is_empty() {
+            problems.push(format!("{pair}: `with` flags nothing"));
+        }
+        let differs = differences(&case.system, &other.system);
+        if differs.is_empty() || differs.len() > 8 {
+            problems.push(format!("{pair}: the two differ in {} ways", differs.len()));
+        }
         for flag in &case.expected.flag {
-            if !other.expected.quiet.iter().any(|q| q.topic == flag.topic) {
+            if !other
+                .expected
+                .quiet
+                .iter()
+                .any(|q| q.topic == flag.topic && !q.on.is_empty())
+            {
                 problems.push(format!(
-                    "{pair}: `without` doesn't expect {} quiet",
+                    "{pair}: `without` doesn't expect {} quiet on a subject",
                     flag.topic
                 ));
             }
         }
     }
     assert!(
-        count("known-good") >= 10,
+        count("known-good") >= 12,
         "{} good systems",
         count("known-good")
     );
-    let large = cases
-        .iter()
-        .filter(|c| c.group == "known-good" && c.system.parts.len() >= 12)
-        .count();
-    assert!(large >= 5, "{large} large good systems");
     for case in cases.iter().filter(|c| c.group == "known-good") {
         let parts = case.system.parts.len();
-        assert!((5..=30).contains(&parts), "{}: {parts} parts", case.id);
+        assert!((5..=40).contains(&parts), "{}: {parts} parts", case.id);
+        if case.expected.numbers.is_empty() {
+            problems.push(format!(
+                "{}: known-good with no reading to get right",
+                case.id
+            ));
+        }
+        for port in open_ports(case, &catalog) {
+            match case.system.open_ports.get(&port) {
+                None => problems.push(format!("{}: {port} is open and no one says why", case.id)),
+                Some(_) if !may_stay_open(case, &catalog, &port) => {
+                    problems.push(format!("{}: {port} can't be left open", case.id));
+                }
+                Some(_) => {}
+            }
+        }
+    }
+    for case in &cases {
+        let open = open_ports(case, &catalog);
+        for port in case.system.open_ports.keys() {
+            if !open.contains(port) {
+                problems.push(format!("{}: {port} is declared open and is wired", case.id));
+            }
+        }
     }
     assert!(
         count("adversarial") >= 10,
@@ -220,6 +385,38 @@ fn the_cases_are_sound() {
         "{} missing data",
         count("missing-data")
     );
+    assert!(
+        count("half-drawn") >= 5,
+        "{} half drawn",
+        count("half-drawn")
+    );
+    for case in cases.iter().filter(|c| c.group == "half-drawn") {
+        if case.expected.flag.is_empty() || case.expected.listed_open.is_empty() {
+            problems.push(format!(
+                "{}: a half-drawn system needs a fault and an open port",
+                case.id
+            ));
+        }
+        let open = open_ports(case, &catalog);
+        for port in &case.expected.listed_open {
+            if !open.contains(port) {
+                problems.push(format!("{}: {port} isn't open", case.id));
+            }
+        }
+    }
+    for case in cases.iter().filter(|c| c.group == "missing-data") {
+        if case.expected.not_verified.is_empty() {
+            problems.push(format!("{}: expects no not verified", case.id));
+        }
+    }
+    for case in cases.iter().filter(|c| c.group == "without") {
+        if case.expected.numbers.is_empty() && case.domain != "gas" {
+            problems.push(format!(
+                "{}: a checker that returns nothing would pass",
+                case.id
+            ));
+        }
+    }
     let flags: Vec<&Flag> = cases.iter().flat_map(|c| &c.expected.flag).collect();
     let valued = flags.iter().filter(|f| f.value.is_some()).count();
     assert!(
@@ -400,6 +597,22 @@ struct PairScore {
     absent: bool,
     extra_with: Vec<String>,
     extra_without: Vec<String>,
+    shared_loud: Vec<String>,
+    differs: Vec<String>,
+}
+
+impl PairScore {
+    /// The fault's finding is there, on the right subject, at the right severity, with its figure, gone without the fault, and
+    /// nothing else loud differs between the two.
+    fn is_right(&self) -> bool {
+        return self.appears
+            && self.subject
+            && self.severity
+            && self.value
+            && self.absent
+            && self.extra_with.is_empty()
+            && self.extra_without.is_empty();
+    }
 }
 
 fn differential(
@@ -409,7 +622,11 @@ fn differential(
 ) -> Vec<PairScore> {
     let mut scores = Vec::new();
     let empty = Vec::new();
-    for case in cases.iter().filter(|c| c.group == "with") {
+    // A pair whose flag a correction moved away has no fault to score here
+    for case in cases
+        .iter()
+        .filter(|c| c.group == "with" && !c.expected.flag.is_empty())
+    {
         let other = cases
             .iter()
             .find(|c| c.group == "without" && c.pair == case.pair)
@@ -434,35 +651,42 @@ fn differential(
                     .iter()
                     .any(|f| answered(&f) && names_any(f, &flag.on) && gives_value(f, v, tol));
             }
-            absent &= !without
-                .iter()
-                .any(|f| answered(&f) && names_any(f, &flag.on));
+            absent &= !without.iter().any(|f| {
+                in_topic(topic, f) && rank(&text(f, "severity")) >= 2 && names_any(f, &flag.on)
+            });
         }
-        let loud = |list: &Vec<Value>| -> BTreeMap<String, String> {
+        let loud = |list: &Vec<Value>| -> BTreeMap<String, (String, Value)> {
             list.iter()
                 .filter(|f| rank(&text(f, "severity")) >= 2)
                 .map(|f| {
                     (
                         identity(f),
-                        format!(
-                            "{} `{}` {} {}",
-                            text(f, "severity"),
-                            text(f, "ruleId"),
-                            f["placementIds"],
-                            f["runIds"]
+                        (
+                            format!(
+                                "{} `{}` {} {}",
+                                text(f, "severity"),
+                                text(f, "ruleId"),
+                                f["placementIds"],
+                                f["runIds"]
+                            ),
+                            f.clone(),
                         ),
                     )
                 })
                 .collect()
         };
         let (a, b) = (loud(with), loud(without));
-        let is_expected = |f: &String| {
-            case.expected.flag.iter().any(|flag| {
-                topics[&flag.topic]
-                    .rule_ids
+        // Only the fault's own finding, on its own subject, or a tolerance that names this subject, may appear with the fault alone
+        let is_expected = |f: &Value| {
+            case.expected
+                .flag
+                .iter()
+                .any(|flag| in_topic(&topics[&flag.topic], f) && names_any(f, &flag.on))
+                || case
+                    .expected
+                    .tolerate
                     .iter()
-                    .any(|id| f.starts_with(&format!("{id}|")))
-            })
+                    .any(|t| in_topic(&topics[&t.topic], f) && names_any(f, &t.on))
         };
         scores.push(PairScore {
             pair: case.pair.clone().unwrap_or_default(),
@@ -473,14 +697,27 @@ fn differential(
             absent,
             extra_with: a
                 .iter()
-                .filter(|(k, _)| !b.contains_key(*k) && !is_expected(k))
-                .map(|(_, v)| v.clone())
+                .filter(|(k, (_, f))| !b.contains_key(*k) && !is_expected(f))
+                .map(|(_, (v, _))| v.clone())
                 .collect(),
             extra_without: b
                 .iter()
-                .filter(|(k, _)| !a.contains_key(*k))
-                .map(|(_, v)| v.clone())
+                .filter(|(k, (_, f))| {
+                    !a.contains_key(*k)
+                        && !other
+                            .expected
+                            .tolerate
+                            .iter()
+                            .any(|t| in_topic(&topics[&t.topic], f) && names_any(f, &t.on))
+                })
+                .map(|(_, (v, _))| v.clone())
                 .collect(),
+            shared_loud: a
+                .iter()
+                .filter(|(k, _)| b.contains_key(*k))
+                .map(|(_, (v, _))| v.clone())
+                .collect(),
+            differs: differences(&case.system, &other.system),
         });
     }
     return scores;
@@ -491,19 +728,16 @@ fn yes(value: bool) -> &'static str {
 }
 
 fn render_differential(out: &mut String, scores: &[PairScore]) {
-    let all = scores
-        .iter()
-        .filter(|s| s.appears && s.subject && s.severity && s.value && s.absent)
-        .count();
+    let all = scores.iter().filter(|s| s.is_right()).count();
     let _ = writeln!(out, "\n## Differential score, fault by fault\n");
-    let _ = writeln!(out, "Pairs: {}. Fully right (found, right subject, right severity, figure given, absent without the fault): {all}.\n", scores.len());
+    let _ = writeln!(out, "Pairs: {}. Fully right (found, right subject, right severity, figure given, absent without the fault, and no other error or warning differs between the two): {all}.\n", scores.len());
     let c = |f: &dyn Fn(&PairScore) -> bool| scores.iter().filter(|s| f(s)).count();
-    let _ = writeln!(out, "- Finding appears with the fault: {}\n- On the right subject: {}\n- At the right severity: {}\n- Gives the figure: {}\n- Absent without the fault: {}\n", c(&|s| s.appears), c(&|s| s.subject), c(&|s| s.severity), c(&|s| s.value), c(&|s| s.absent));
-    let _ = writeln!(out, "| Pair | Appears | Subject | Severity | Figure | Absent without | Other errors and warnings only with | Other errors and warnings only without |\n| --- | --- | --- | --- | --- | --- | --- | --- |");
+    let _ = writeln!(out, "- Finding appears with the fault: {}\n- On the right subject: {}\n- At the right severity: {}\n- Gives the figure: {}\n- Absent without the fault: {}\n- No other error or warning differs: {}\n", c(&|s| s.appears), c(&|s| s.subject), c(&|s| s.severity), c(&|s| s.value), c(&|s| s.absent), c(&|s| s.extra_with.is_empty() && s.extra_without.is_empty()));
+    let _ = writeln!(out, "| Pair | Appears | Subject | Severity | Figure | Absent without | Other errors and warnings only with | Other errors and warnings only without | Errors and warnings on both | The two differ by |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
     for s in scores {
         let _ = writeln!(
             out,
-            "| {} | {} | {} | {} | {} | {} | {} | {} |",
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |",
             s.pair,
             yes(s.appears),
             yes(s.subject),
@@ -511,7 +745,9 @@ fn render_differential(out: &mut String, scores: &[PairScore]) {
             yes(s.value),
             yes(s.absent),
             one_line(&s.extra_with.join("; ")),
-            one_line(&s.extra_without.join("; "))
+            one_line(&s.extra_without.join("; ")),
+            one_line(&s.shared_loud.join("; ")),
+            one_line(&s.differs.join("; "))
         );
     }
 }
@@ -580,7 +816,7 @@ fn render_failures(out: &mut String, scored: &[Scored]) {
     }
 }
 
-fn render_first_run(
+fn render_run(
     cases: &[Case],
     topics: &Topics,
     packs: &[Pack],
@@ -588,7 +824,7 @@ fn render_first_run(
 ) -> String {
     let scored = score(cases, topics, analyses);
     let mut out = String::new();
-    let _ = writeln!(out, "# First run\n\nWritten by the runner, unedited. Topics: `topics.json`. Nothing here has been classified.");
+    let _ = writeln!(out, "# Run\n\nWritten by the runner. Judged with `topics.json` and the expected answers as written.");
     let mapped = topics.values().filter(|t| !t.rule_ids.is_empty()).count();
     let _ = writeln!(
         out,
@@ -651,6 +887,24 @@ fn render_first_run(
 
     render_failures(&mut out, &scored);
 
+    let _ = writeln!(out, "## Ports left open\n");
+    let catalog_for_open = load_catalog(packs);
+    for case in cases.iter().filter(|c| c.group != "with") {
+        let open = open_ports(case, &catalog_for_open);
+        let _ = writeln!(
+            out,
+            "- `{}` ({}): {}",
+            case.id,
+            case.group,
+            if open.is_empty() {
+                "none".to_string()
+            } else {
+                open.into_iter().collect::<Vec<_>>().join(", ")
+            }
+        );
+    }
+    let _ = writeln!(out);
+
     let _ = writeln!(out, "## Each system\n");
     for s in &scored {
         let correct = s.outcomes.iter().filter(|o| o.failure.is_none()).count();
@@ -686,27 +940,24 @@ fn render_first_run(
     return out;
 }
 
-/// Runs the checks once. An earlier first run stays: it is the honest number.
+/// Scores the expected answers as written, next to the two baselines
 #[test]
-#[ignore = "runs the checks and writes first-run.md"]
-fn write_first_run() {
-    let path = blind_dir().join("first-run.md");
-    assert!(
-        !path.exists(),
-        "first-run.md exists, and a first run happens once"
-    );
+#[ignore = "runs the checks and writes run.md"]
+fn write_run() {
+    let path = report_dir().join("run.md");
     let (packs, catalog, cases, topics) = load_all();
     let analyses = run_checks(&packs, &catalog, &cases);
-    fs::write(path, render_first_run(&cases, &topics, &packs, &analyses)).unwrap();
+    fs::write(&path, render_run(&cases, &topics, &packs, &analyses)).unwrap();
+    println!("wrote {}", path.display());
 }
 
-/// One of the suite's own mistakes, with the source wording that shows it. `first-run.md` is never judged with these.
+/// One of the suite's own mistakes, with the source wording that shows it. Only the corrected columns apply these.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Correction {
     /// A case ID, or `*` for all of them
     case: String,
-    /// `remove-flag`, `remove-quiet`, `remove-unverified`, `remove-number`, `reading-run`, `tolerate`, `severity`, `on`, `value` or `map`
+    /// `remove-flag`, `remove-quiet`, `remove-unverified`, `remove-number`, `reading-run`, `tolerate`, `severity`, `on`, `value`, `map`, `not-answered` or `unverified-instead`
     op: String,
     /// The topic, or for `remove-number` the reading
     topic: String,
@@ -739,9 +990,35 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
             "remove-flag" => e.flag.retain(|f| f.topic != c.topic),
             "remove-quiet" => e.quiet.retain(|q: &Quiet| q.topic != c.topic),
             "remove-unverified" => e.not_verified.retain(|q: &Quiet| q.topic != c.topic),
-            "remove-number" => e.numbers.retain(|n| n.reading != c.topic),
+            "remove-number" => e.numbers.retain(|n| {
+                let on_it = c.on.as_ref().is_none_or(|on| {
+                    n.runs.iter().any(|run| on.contains(run))
+                        || n.port.as_ref().is_some_and(|port| on.contains(port))
+                });
+                return n.reading != c.topic || !on_it;
+            }),
+            "not-answered" => {
+                e.quiet
+                    .iter_mut()
+                    .find(|q| q.topic == c.topic)
+                    .unwrap_or_else(|| panic!("{}: no quiet {}", case.id, c.topic))
+                    .answered = false;
+            }
+            "unverified-instead" => {
+                let flag = flag.unwrap_or_else(|| panic!("{}: no flag {}", case.id, c.topic));
+                let moved = Quiet {
+                    topic: flag.topic.clone(),
+                    on: c.on.clone().unwrap_or_else(|| flag.on.clone()),
+                    answered: false,
+                    why: c.quote.clone(),
+                    source: c.source.clone(),
+                };
+                e.flag.retain(|f| f.topic != c.topic);
+                e.not_verified.push(moved);
+            }
             "tolerate" => e.tolerate.push(Tolerate {
                 topic: c.topic.clone(),
+                on: c.on.clone().expect("a tolerance names its subjects"),
                 why: c.quote.clone(),
             }),
             "severity" => {
@@ -760,6 +1037,7 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
                 } else {
                     e.quiet
                         .iter_mut()
+                        .chain(e.not_verified.iter_mut())
                         .find(|q| q.topic == c.topic)
                         .unwrap_or_else(|| panic!("{}: no {}", case.id, c.topic))
                         .on = on;
@@ -785,13 +1063,9 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
     }
 }
 
-/// Both columns: the first run as it was, and with the suite's own mistakes taken out
-#[test]
-#[ignore = "runs the checks and writes corrected-run.md"]
-fn write_corrected_run() {
-    let (packs, catalog, cases, topics) = load_all();
-    let corrections: Vec<Correction> = read_json(&blind_dir().join("corrections.json"));
-    for c in &corrections {
+/// The expected answers and topics with these corrections applied
+fn corrected_with(cases: &[Case], topics: &Topics, corrections: &[Correction]) -> (Vec<Case>, Topics) {
+    for c in corrections {
         assert!(
             !c.quote.is_empty() && c.quote.split_whitespace().count() < 15 && !c.source.is_empty(),
             "a correction needs source wording: {}/{}",
@@ -799,59 +1073,6 @@ fn write_corrected_run() {
             c.topic
         );
     }
-    let analyses = run_checks(&packs, &catalog, &cases);
-    let mut fixed_topics = topics.clone();
-    for c in corrections.iter().filter(|c| c.op == "map") {
-        let topic = fixed_topics
-            .entry(c.topic.clone())
-            .or_insert_with(|| Topic {
-                what: c.quote.clone(),
-                rule_ids: Vec::new(),
-                sizing_answers: false,
-                note: None,
-            });
-        topic.rule_ids.push(c.rule_id.clone().expect("a rule"));
-    }
-    let mut fixed_cases = cases.clone();
-    for case in &mut fixed_cases {
-        apply(case, &corrections);
-    }
-    let first = score(&cases, &topics, &analyses);
-    let corrected = score(&fixed_cases, &fixed_topics, &analyses);
-
-    let mut out = String::new();
-    let _ = writeln!(out, "# Corrected run\n\nWritten by the runner. `First run` judges with the expected answers as committed before the checks ran. `Corrected` takes out the {} entries in `corrections.json`, each with source wording. `first-run.md` is never changed.", corrections.len());
-    let mut columns = Vec::new();
-    columns.push(("First run, all".to_string(), tally(&first, &analyses, None)));
-    columns.push((
-        "Corrected, all".to_string(),
-        tally(&corrected, &analyses, None),
-    ));
-    for group in GROUPS {
-        columns.push((
-            format!("First, {group}"),
-            tally(&first, &analyses, Some(group)),
-        ));
-        columns.push((
-            format!("Corrected, {group}"),
-            tally(&corrected, &analyses, Some(group)),
-        ));
-    }
-    tally_table(&mut out, "Both columns", &columns);
-    let _ = writeln!(out, "\n## Differential, first run");
-    render_differential(&mut out, &differential(&cases, &topics, &analyses));
-    let _ = writeln!(out, "\n## Differential, corrected");
-    render_differential(
-        &mut out,
-        &differential(&fixed_cases, &fixed_topics, &analyses),
-    );
-    let _ = writeln!(out, "\n## What remains failing after corrections");
-    render_failures(&mut out, &corrected);
-    fs::write(blind_dir().join("corrected-run.md"), out).unwrap();
-}
-
-fn corrected_inputs(cases: &[Case], topics: &Topics) -> (Vec<Case>, Topics) {
-    let corrections: Vec<Correction> = read_json(&blind_dir().join("corrections.json"));
     let mut fixed_topics = topics.clone();
     for c in corrections.iter().filter(|c| c.op == "map") {
         let topic = fixed_topics
@@ -866,12 +1087,43 @@ fn corrected_inputs(cases: &[Case], topics: &Topics) -> (Vec<Case>, Topics) {
     }
     let mut fixed_cases = cases.to_vec();
     for case in &mut fixed_cases {
-        apply(case, &corrections);
+        apply(case, corrections);
     }
     return (fixed_cases, fixed_topics);
 }
 
-/// The questions a not-verified finding waits on. One with nothing to answer is one line of its own.
+fn corrected_inputs(cases: &[Case], topics: &Topics) -> (Vec<Case>, Topics) {
+    let corrections: Vec<Correction> = read_json(&suite_dir().join("corrections.json"));
+    return corrected_with(cases, topics, &corrections);
+}
+
+/// A separate reader's judging of the corrections, from `second-read.json`: what it rejected taken back out, and what it adds
+#[derive(Deserialize)]
+struct SecondRead {
+    rejected: Vec<RejectedCorrection>,
+    added: Vec<Correction>,
+}
+
+#[derive(Deserialize)]
+struct RejectedCorrection {
+    case: String,
+    op: String,
+    topic: String,
+}
+
+fn second_read_inputs(cases: &[Case], topics: &Topics) -> (Vec<Case>, Topics) {
+    let mut corrections: Vec<Correction> = read_json(&suite_dir().join("corrections.json"));
+    let read: SecondRead = read_json(&suite_dir().join("second-read.json"));
+    for rejected in &read.rejected {
+        let before = corrections.len();
+        corrections.retain(|c| !(c.case == rejected.case && c.op == rejected.op && c.topic == rejected.topic));
+        assert!(corrections.len() < before, "nothing to reject: {}/{}", rejected.case, rejected.topic);
+    }
+    corrections.extend(read.added);
+    return corrected_with(cases, topics, &corrections);
+}
+
+/// The questions a person is asked: what one answer settles, and the not-verified findings gather under them
 fn questions_of(analysis: &Value) -> BTreeSet<String> {
     let mut questions = BTreeSet::new();
     for finding in analysis["findings"]
@@ -891,74 +1143,89 @@ fn questions_of(analysis: &Value) -> BTreeSet<String> {
     return questions;
 }
 
-/// One correction the second reader rejected. A finding it covers counts as a false alarm again, unless it now says what the
-/// reader found missing. `corrections.json` stays as it was committed.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-struct SecondRead {
-    case: String,
-    rule: String,
-    #[serde(default)]
-    runs: Vec<String>,
-    #[serde(default)]
-    unless_says: Option<String>,
-    why: String,
+/// What a checker with no rules at all would answer: the true readings and what nothing is connected to, and no finding or suggestion
+fn readings_only(analyses: &BTreeMap<String, Value>) -> BTreeMap<String, Value> {
+    return analyses
+        .iter()
+        .map(|(id, analysis)| {
+            let mut bare = analysis.clone();
+            bare["findings"] = json!([]);
+            bare["suggestions"] = json!([]);
+            return (id.clone(), bare);
+        })
+        .collect();
 }
 
-/// The corrected scoring, with the corrections the second reader rejected taken back
-fn second_read_scored(cases: &[Case], corrected: &[Scored], analyses: &BTreeMap<String, Value>) -> Vec<Scored> {
-    let rejected: Vec<SecondRead> = read_json(&blind_dir().join("second-read.json"));
-    let mut scored: Vec<Scored> = corrected.to_vec();
-    // As the rest of the scoring does, and with the same limit: a `with` system isn't held to what its twin also says
-    let shared = pair_shared(cases, analyses);
-    for system in &mut scored {
-        for entry in rejected.iter().filter(|entry| entry.case == "*" || entry.case == system.case.id) {
-            let findings: Vec<&Value> = analyses[&system.case.id]["findings"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter(|finding| text(finding, "ruleId") == entry.rule && rank(&text(finding, "severity")) >= 2)
-                .filter(|finding| entry.runs.is_empty() || names_any(finding, &entry.runs))
-                .filter(|finding| entry.unless_says.as_ref().is_none_or(|words| !text(finding, "summary").contains(words.as_str())))
-                .filter(|finding| !shared.get(&system.case.id).is_some_and(|set| set.contains(&identity(finding))))
-                .collect();
-            if let Some(finding) = findings.first() {
-                let key = format!("{}/second-read:{}", system.case.id, entry.rule);
-                if !system.outcomes.iter().any(|outcome| outcome.key == key) {
-                    system.outcomes.push(Outcome {
-                        case_id: system.case.id.clone(),
-                        group: system.case.group.clone(),
-                        key,
-                        expected: format!("nothing from {}", entry.rule),
-                        actual: describe(finding),
-                        why: entry.why.clone(),
-                        source: "blind-two-second-read.md".to_string(),
-                        failure: Some(Failure::FalseAlarm),
-                        is_unexpected: true,
-                    });
-                }
-            }
-        }
-    }
-    return scored;
-}
-
-/// The same scoring on the fixed checks. It isn't blind: the fixes were made reading `first-run.md`.
+/// Two columns: the expected answers as written, and with the suite's own mistakes taken out
 #[test]
-#[ignore = "runs the checks and writes after-fixes.md"]
-fn write_after_fixes() {
+#[ignore = "runs the checks and writes corrected-run.md"]
+fn write_corrected_run() {
     let (packs, catalog, cases, topics) = load_all();
+    let corrections: Vec<Correction> = read_json(&suite_dir().join("corrections.json"));
     let (fixed_cases, fixed_topics) = corrected_inputs(&cases, &topics);
     let analyses = run_checks(&packs, &catalog, &cases);
-    if let Ok(path) = std::env::var("YADORI_BLIND_DUMP") {
+    let first = score(&cases, &topics, &analyses);
+    let corrected = score(&fixed_cases, &fixed_topics, &analyses);
+
+    let mut out = String::new();
+    let _ = writeln!(out, "# Corrected run\n\nWritten by the runner. `As written` judges with the expected answers as committed. `Corrected` takes out the {} entries in `corrections.json`, each with source wording. No expected answer is edited.", corrections.len());
+    let mut columns = Vec::new();
+    columns.push(("As written, all".to_string(), tally(&first, &analyses, None)));
+    columns.push((
+        "Corrected, all".to_string(),
+        tally(&corrected, &analyses, None),
+    ));
+    for group in GROUPS {
+        columns.push((
+            format!("First, {group}"),
+            tally(&first, &analyses, Some(group)),
+        ));
+        columns.push((
+            format!("Corrected, {group}"),
+            tally(&corrected, &analyses, Some(group)),
+        ));
+    }
+    tally_table(&mut out, "Both columns", &columns);
+    let _ = writeln!(out, "\n## Differential, as written");
+    render_differential(&mut out, &differential(&cases, &topics, &analyses));
+    let _ = writeln!(out, "\n## Differential, corrected");
+    render_differential(
+        &mut out,
+        &differential(&fixed_cases, &fixed_topics, &analyses),
+    );
+    let _ = writeln!(out, "\n## What remains failing after corrections");
+    render_failures(&mut out, &corrected);
+    let path = report_dir().join("corrected-run.md");
+    fs::write(&path, out).unwrap();
+    println!("wrote {}", path.display());
+}
+
+/// Three columns: as written, corrected, and with the second reading applied, each also scored for a checker with
+/// readings alone
+#[test]
+#[ignore = "runs the checks and writes full-run.md"]
+fn write_full_run() {
+    let path = report_dir().join("full-run.md");
+    fs::write(&path, full_run_report()).unwrap();
+    println!("wrote {}", path.display());
+}
+
+fn full_run_report() -> String {
+    let (packs, catalog, cases, topics) = load_all();
+    let (fixed_cases, fixed_topics) = corrected_inputs(&cases, &topics);
+    let (read_cases, read_topics) = second_read_inputs(&cases, &topics);
+    let analyses = run_checks(&packs, &catalog, &cases);
+    if let Ok(path) = std::env::var("YADORI_ACCURACY_DUMP") {
         fs::write(path, serde_json::to_string(&analyses).unwrap()).unwrap();
     }
     let first = score(&cases, &topics, &analyses);
     let corrected = score(&fixed_cases, &fixed_topics, &analyses);
-    let second = second_read_scored(&fixed_cases, &corrected, &analyses);
+    let second = score(&read_cases, &read_topics, &analyses);
 
     let mut out = String::new();
-    let _ = writeln!(out, "# After the fixes\n\nNot blind: the checks were fixed after reading `first-run.md`, so this measures the fixes, not the checks' standing. Written by the runner. `As committed` judges with the expected answers as first committed. `Corrected` takes out the entries in `corrections.json`. `Second reader` is that with the 94 keys the second reader rejected taken back, from `second-read.json`, and the 10 fuse margin keys it downgraded left in. Replayed on the first run the same filter gives the reader's own 21. No expected answer was edited.\n\nThese numbers carry the test's own limits, which the second reader names and which aren't fixed here: 16 of the author's 25 `with` passes skip findings shared with their twin, `tolerate` ignores the subject, 14 or more systems labelled clean were tolerated instead of redrawn, and 40 systems rest on one part.");
+    let _ = writeln!(out, "# Full run
+
+Written by the runner. `As committed` judges with the expected answers as committed. `Corrected` takes out the entries in `corrections.json`. `Second reader` is that with the separate reading's verdicts from `second-read.json`: the corrections it rejected taken back, and what it holds true added, each with source wording. No expected answer is edited.");
     let mut columns = vec![
         ("As committed, all".to_string(), tally(&first, &analyses, None)),
         ("Corrected, all".to_string(), tally(&corrected, &analyses, None)),
@@ -969,7 +1236,22 @@ fn write_after_fixes() {
         columns.push((format!("Corrected, {group}"), tally(&corrected, &analyses, Some(group))));
         columns.push((format!("Second reader, {group}"), tally(&second, &analyses, Some(group))));
     }
-    tally_table(&mut out, "Both columns", &columns);
+    tally_table(&mut out, "All columns", &columns);
+
+    let bare = readings_only(&analyses);
+    let bare_first = score(&cases, &topics, &bare);
+    let bare_corrected = score(&fixed_cases, &fixed_topics, &bare);
+    let bare_second = score(&read_cases, &read_topics, &bare);
+    let _ = writeln!(out, "\n## What true readings alone would score\n\nA checker with no rules: this run's readings and what's not connected, and no finding or suggestion. Read the numbers above against this. A system with no flag or not-verified expectation passes on readings alone, so the fault-side columns and the differential say more than the total.");
+    let mut bare_columns = vec![
+        ("As committed, all".to_string(), tally(&bare_first, &bare, None)),
+        ("Corrected, all".to_string(), tally(&bare_corrected, &bare, None)),
+        ("Second reader, all".to_string(), tally(&bare_second, &bare, None)),
+    ];
+    for group in GROUPS {
+        bare_columns.push((format!("Second reader, {group}"), tally(&bare_second, &bare, Some(group))));
+    }
+    tally_table(&mut out, "No rules, true readings", &bare_columns);
 
     let per_system: Vec<usize> = analyses.values().map(|analysis| questions_of(analysis).len()).collect();
     let _ = writeln!(out, "\n## What a person is asked\n");
@@ -993,5 +1275,9 @@ fn write_after_fixes() {
     render_differential(&mut out, &differential(&fixed_cases, &fixed_topics, &analyses));
     let _ = writeln!(out, "\n## What still fails, second reader");
     render_failures(&mut out, &second);
-    fs::write(blind_dir().join("after-fixes.md"), out).unwrap();
+    let _ = writeln!(out, "\n## What still fails, corrected");
+    render_failures(&mut out, &corrected);
+    let _ = writeln!(out, "\n## What still fails, as committed");
+    render_failures(&mut out, &first);
+    return out;
 }

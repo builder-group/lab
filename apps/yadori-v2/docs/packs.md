@@ -45,7 +45,7 @@ Port kinds and domains are data. Nothing in the core or the canvas knows a parti
 }
 ```
 
-- A domain is a family of connections. `analysis` names the analysis module that checks it, currently `electrical` or `fluid`. With `null`, or a module the core doesn't have, its parts and connections draw, connect, plan rolls and cost as usual, and the project gets a `not-verified` finding saying the domain isn't analysed.
+- A domain is a family of connections. `analysis` names the analysis module that checks it: `electrical` or `fluid`. With `null`, or a module the core doesn't have, its parts and connections draw, connect, plan rolls and cost as usual, and the project gets a `not-verified` finding saying the domain isn't analysed.
 - Two ports connect when either kind lists the other in `connectsTo`. A kind connects to itself only if it lists itself. Compatibility means they physically join: DC power with DC power, never water with a battery. Polarity and voltage problems are found by analysis, as series batteries join positive to negative.
 - `facts` says how a part's facts read to a person, by their name in its data. A fact that's a list or a record says how a row reads with `item`, such as `"{current} A at {voltage} V"`: `{ "name": "Rated current", "asks": "whether it needs a filter before it", "values": { "lfp": "LiFePO₄" }, "isHidden": false }`. All optional. With none a fact reads as its name in words. `isHidden` keeps it for the checks and agents only, such as a note on where a number came from. `asks` is how a check names it when it isn't known.
 - `tests` names what decides a result, by its ID: `{ "short": "A short circuit" }`.

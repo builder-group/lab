@@ -366,7 +366,7 @@
 		"title": "Fuse with an unknown overload curve",
 		"source": "electrical.md N05; sizing-method 6.4 k2 row: 1.9 assumed and labelled",
 		"access": "read",
-		"notes": "electrical.md says not verified. sizing-method, written later, says assume 1.9 and label it. Either way it must not read as known. Asserted against the later method. After the first run: The method's own order applies: an unknown family is chosen and named (6.4 Fuse family), so k2 then comes from that family. The assumption is labelled.",
+		"notes": "electrical.md says not verified. sizing-method says assume 1.9 and label it. Either way it must not read as known. Asserted against sizing-method. The method's own order applies: an unknown family is chosen and named (6.4 Fuse family), so k2 then comes from that family. The assumption is labelled.",
 		"system": {
 			"circuit": {
 				"bat": "lfp",
@@ -634,7 +634,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: Battery resistance was unknown, which rightly made every reading an estimate, so this tested nothing. Now it is given. The range only guards the estimate flag: E-G01 tests the value."
+		"notes": "Battery resistance is given, since an unknown one makes every reading an estimate and would test nothing. The range only guards the estimate flag: E-G01 tests the value."
 	},
 	{
 		"id": "X-N05",
@@ -691,7 +691,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: Battery resistance was unknown, which rightly made every reading an estimate, so this tested nothing. Now it is given. The range only guards the estimate flag: E-G01 tests the value."
+		"notes": "Battery resistance is given, since an unknown one makes every reading an estimate and would test nothing. The range only guards the estimate flag: E-G01 tests the value."
 	},
 	{
 		"id": "X-N06",

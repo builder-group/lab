@@ -32,7 +32,7 @@ pnpm --filter @lab/yadori-v2 bindings:check
 pnpm --filter @lab/yadori-v2 test:e2e          # YADORI_E2E_PORT picks the port
 ```
 
-`e2e/integration.e2e.ts` drives the whole app with the real core and the bundled packs. `crates/core/tests/packs` holds the small packs the unit tests use; they never ship.
+The tests in `e2e/` drive the real app in Chrome, with the real core and the bundled packs. `crates/core/tests/packs` holds the small packs the Rust tests use; they never ship. [crates/core/tests/README.md](crates/core/tests/README.md) describes the accuracy suites.
 
 ## A debug bundle
 

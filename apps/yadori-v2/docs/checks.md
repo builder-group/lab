@@ -316,7 +316,7 @@ Where a fuse fails against its cable and the device's maker gives that fuse with
 
 ## What holds for every system
 
-`crates/core/tests/properties.rs` tests these over every system in both suites and on systems built from the catalog, and `crates/core/tests/fault_pairs.rs` holds one system with a fault and the same system without it. A failure means a check rests on the wrong thing, not that a case changed. `YADORI_PROPERTY_FULL=1` removes every fact of every part in every system, which takes a minute or two.
+`crates/core/tests/properties.rs` tests these over every system in the accuracy suites and on systems built from the catalog, and `crates/core/tests/fault_pairs.rs` holds one system with a fault and the same system without it. A failure means a check rests on the wrong thing, not that a case changed. `YADORI_PROPERTY_FULL=1` removes every fact of every part in every system, which takes a minute or two.
 
 | Property | How it's tested |
 | --- | --- |
@@ -326,7 +326,7 @@ Where a fuse fails against its cable and the device's maker gives that fuse with
 | A check follows the real topology. | A closed part in a cable changes no answer about how things are joined. A neutral bond changes none about the DC side. A bridged fuse protects nothing, and a string is held to its own fuse. |
 | A part's sides are separate. | Per side across the catalog: a device's voltage, shore power at a charger's mains input, and no question about a side a part doesn't have. |
 | One fault says where it starts. | A crossed feed gets one finding on the connection, and the parts past it point to it with `consequenceOf`, at their own severity. |
-| A correct real system has no errors. | Known-good holdout systems, with the few true errors listed with why. |
+| A correct real system has no errors. | Known-good systems from the accuracy suites, with the few true errors listed with why. |
 | A fact going missing never leaves silence. | Removing any one fact, a finding that rested on it still answers on the same thing, or the rule says what it's now waiting for. The few exceptions are listed with why. |
 | A press brings no new kind of problem. | Every fix pressed on every system in the suites: what the checks then find that they didn't before, the few exceptions listed with why. A larger cable never reads a suggestion of several cables as one smaller one, a fuse or switch doesn't go into one of several cables side by side, and a smaller fuse keeps its margin and stays inside its maker's range. |
 | Fixing one fault leaves the others' findings. | Faults on separate branches, on and off in every pair: what's said about one doesn't change with the other. |
@@ -336,25 +336,6 @@ Where a fuse fails against its cable and the device's maker gives that fuse with
 
 ## Accuracy suite
 
-`crates/core/tests/accuracy/` measures whether these checks can be trusted. Each case is one small system and what its answer must be, written from the sources and not from the rules. A person or agent changing a rule or a check runs it.
+The accuracy suites in `crates/core/tests/` measure whether these checks can be trusted. Each case is one small system and what its answer must be, written from the sources and not from the rules. Run them when changing a rule or a check. [crates/core/tests/README.md](../crates/core/tests/README.md) says what each suite holds, how to run it and how to read its known failures.
 
-```sh
-pnpm --filter @lab/yadori-v2 test:accuracy     # cargo test -p yadori-core --test accuracy
-pnpm --filter @lab/yadori-v2 accuracy:report   # writes crates/core/tests/accuracy/accuracy-report.md
-```
-
-`YADORI_ACCURACY_EXPORT=<folder>` on the report also writes each system as a `.yadori` file to open in the app. `YADORI_ACCURACY_DUMP=<file>` writes the answers as JSON.
-
-| File | Holds |
-| --- | --- |
-| `cases/*.json` | The systems and their `expected`: `flag` with a minimum severity, `noFlag`, `notVerified`, `notCovered`, `numbers`, `sizing`, `states`, and `tolerate` for true findings a case isn't about |
-| `library.json` | The parts the cases are built from, with the sources' values |
-| `topics.json` | What each topic means, and which rule IDs answer it |
-| `ignored.json` | Failures known and kept, each with the reason and a fix |
-| `background.json` | Rules small systems earn by leaving something out on purpose |
-| `changes.md` | Every change since the first run, and why |
-| `first-run/` | The first run, saved before any rule was read |
-
-The test run is green only on purpose. A failure must be on `ignored.json`, and an entry that starts passing must come off it, so a fix shows up as a test to update. The report counts every ignored failure as a failure, and lists missed errors first.
-
-After fixing a check, take its entries off `ignored.json` and run the report. If a check and an expectation disagree, go back to the source and judge. Change an expectation only with a reason from the source, and write it in `changes.md`.
+If a check and an expectation disagree, go back to the source and judge. Change an expectation only with a reason from the source.

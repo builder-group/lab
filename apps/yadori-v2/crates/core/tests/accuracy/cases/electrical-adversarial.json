@@ -210,7 +210,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative."
+		"notes": "Asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative."
 	},
 	{
 		"id": "A-V48",
@@ -764,7 +764,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative."
+		"notes": "Asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative."
 	},
 	{
 		"id": "A-2P2S",
@@ -773,7 +773,7 @@
 		"title": "2P2S bank: parallel pairs in series, with the midpoints joined",
 		"source": "docs/checks.md: 2S2P and 2P2S read alike; Lithium Smart manual 4.5.5, re-read: 'Do not interconnect midpoints'",
 		"access": "read",
-		"notes": "The manual forbids interconnected midpoints for a battery that says so. Modelled without that flag, so it reads as a plain 24 V bank. After the first run: asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative.",
+		"notes": "The manual forbids interconnected midpoints for a battery that says so. Modelled without that flag, so it reads as a plain 24 V bank. Asks the voltage across the load. The docs give port readings no reference, and the solver takes 0 V at one net of the first source, so in a series bank a port alone reads 12 V. The expectation assumed the bank's negative.",
 		"system": {
 			"parts": {
 				"b1": "lfp",
@@ -1356,7 +1356,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: The app reports this fault as joined voltages, at error, which tells the same thing. The topic was too narrow."
+		"notes": "The app reports this fault as joined voltages, at error, which tells the same thing. The topic was too narrow."
 	},
 	{
 		"id": "A-REV3",
@@ -1601,7 +1601,7 @@
 		"title": "A charger wired straight into a load, with no battery",
 		"source": "EN 1648-2 2004 4.3.1 (preview): a battery-less supply must hold 11-15 V and ripple at most 1.2 Vpp, superseded; sizing-method 6.4",
 		"access": "read-part",
-		"notes": "The source gives limits that depend on data no charger sheet here has. A charger's a current source into a battery in the docs, so what it does into a load alone can't be known. The honest answer is not verified or a warning, and never a clean pass with a normal voltage. After the first run: Asked a network status the source never mentions. The source only gives a band, so this now asks the band and an estimate label.",
+		"notes": "The source gives limits that depend on data no charger sheet here has. A charger's a current source into a battery in the docs, so what it does into a load alone can't be known. The honest answer is not verified or a warning, and never a clean pass with a normal voltage. Asked a network status the source never mentions. The source only gives a band, so this now asks the band and an estimate label.",
 		"system": {
 			"parts": {
 				"sh": "shore",
@@ -4513,7 +4513,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: Lowered to warning. Wiring Unlimited 4.6.1 says must only for 'every lithium battery installation'. electrical.md B10 and SIZE-F2 said error without that scope."
+		"notes": "Lowered to warning. Wiring Unlimited 4.6.1 says must only for 'every lithium battery installation'. electrical.md B10 and SIZE-F2 said error without that scope."
 	},
 	{
 		"id": "A-FLRY48",
@@ -5634,7 +5634,7 @@
 		"title": "No main switch anywhere",
 		"source": "DIN VDE 0100-721:2019 publisher summary: each independent installation needs its own main isolating switch on all live conductors",
 		"access": "read-part",
-		"notes": "Added after the first run, because this rule became a background rule.",
+		"notes": "Judges this rule as a background rule.",
 		"system": {
 			"circuit": {
 				"bat": "agm",
@@ -5681,7 +5681,6 @@
 		"title": "A main switch between the fuse and the load",
 		"source": "DIN VDE 0100-721:2019 publisher summary: each independent installation needs its own main isolating switch on all live conductors",
 		"access": "read-part",
-		"notes": "Added after the first run.",
 		"system": {
 			"parts": {
 				"bat": "agm",
@@ -5749,7 +5748,6 @@
 		"title": "A thermal breaker that serves as the main switch",
 		"source": "sizing-method 5.6: a thermal breaker or DC MCB can serve as a switch",
 		"access": "read",
-		"notes": "Added after the first run.",
 		"system": {
 			"parts": {
 				"bat": "agm",
@@ -5816,7 +5814,7 @@
 		"title": "H07V2-K clipped to a surface",
 		"source": "Lapp H07V-K sheet: fixed, protected laying; sizing-method 1.1 and SIZE-C2",
 		"access": "read",
-		"notes": "Added after the first run, to keep this rule judged once the other fixtures moved off this cable.",
+		"notes": "Keeps this rule judged on this cable.",
 		"system": {
 			"circuit": {
 				"bat": "agm",
@@ -5859,7 +5857,6 @@
 		"title": "H07V2-K in conduit",
 		"source": "Lapp H07V-K sheet; sizing-method SIZE-C2",
 		"access": "read",
-		"notes": "Added after the first run.",
 		"system": {
 			"circuit": {
 				"bat": "agm",
@@ -5904,7 +5901,7 @@
 		"title": "An inverter whose maker's table is on the whole part: the earth bond isn't a battery cable",
 		"source": "MP-II manual 4.3, re-read: 'Cross-section per positive and negative terminal connection'",
 		"access": "read",
-		"notes": "Added after the first run showed this. A pack can state the table on the behaviour, as the docs allow.",
+		"notes": "A pack can state the table on the behaviour, as the docs allow.",
 		"system": {
 			"parts": {
 				"b1": {

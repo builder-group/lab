@@ -1,9 +1,9 @@
-//! A blind holdout of the checks: van systems built only from real catalog parts, with expected answers written from
-//! the sources before the checks were run on them. Its value is the number in `first-run.md`, not a green test.
+//! Van systems built only from real catalog parts, with expected answers written from the sources rather than from the
+//! rules. It measures the checks: `write_result` runs them and writes a scored report. It is not a gate, and its
+//! expected answers include ones the checks are known to miss. `../README.md` says how to read it.
 //!
-//! Nothing here fails because a check gave a wrong answer. The tests hold the cases to their own rules: every part comes
-//! from a pack with no facts added or changed, and every system loads. `write_result` runs the checks and writes what
-//! they answered.
+//! The tests that always run hold the cases to their own rules: every part comes from a pack with no facts added or
+//! changed, and every system loads.
 
 #[path = "../accuracy/judge.rs"]
 #[allow(dead_code)]
@@ -21,7 +21,7 @@ use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
-use systems::{holdout_dir, load_cases, load_catalog, load_pack, no_longer_load, project, read_json, Catalog, PACKS};
+use systems::{catalog_dir, load_cases, load_catalog, load_pack, no_longer_load, project, read_json, Catalog, PACKS};
 use yadori_core::{analyze, Pack};
 
 /// The ports a case names must exist on the real part, and the part must arrive with no facts added
@@ -80,7 +80,7 @@ fn the_cases_are_sound() {
     let packs: Vec<Pack> = PACKS.iter().map(|name| load_pack(name)).collect();
     let catalog = load_catalog(&packs);
     let cases = load_cases();
-    let topics: BTreeMap<String, Topic> = read_json(&holdout_dir().join("topics.json"));
+    let topics: BTreeMap<String, Topic> = read_json(&catalog_dir().join("topics.json"));
     assert!(cases.len() >= 40, "only {} systems", cases.len());
     let mut seen = BTreeSet::new();
     let mut problems = Vec::new();
@@ -161,7 +161,7 @@ fn render(results: &[Answered], topics_path: &str) -> String {
     let count = |kind: Failure| outcomes.iter().filter(|o| o.failure == Some(kind)).count();
 
     let mut out = String::new();
-    let _ = writeln!(out, "# Holdout result\n\nWritten by the runner, unedited. Topics: `{topics_path}`.\n");
+    let _ = writeln!(out, "# Catalog suite result\n\nWritten by the runner, unedited. Topics: `{topics_path}`.\n");
     let _ = writeln!(out, "| Measure | Number |\n| --- | --- |");
     let _ = writeln!(out, "| Systems | {} |", results.len());
     let _ = writeln!(out, "| Systems fully correct | {fully} |");
@@ -242,7 +242,8 @@ fn render(results: &[Answered], topics_path: &str) -> String {
     return out;
 }
 
-/// One of the suite's own mistakes, with the source wording that shows it. `first-run.md` is never judged with these.
+/// One of the suite's own mistakes, with the source wording that shows it. Applied only when asked, so the expected
+/// answers stay as written.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Correction {
@@ -298,17 +299,18 @@ fn apply_corrections(case: &mut Case, corrections: &[Correction]) {
     }
 }
 
-/// Runs the checks. `YADORI_HOLDOUT_OUT` is where to write the result, `YADORI_HOLDOUT_TOPICS` which topics file to
-/// judge with, `topics.json` unless set, and `YADORI_HOLDOUT_CORRECTIONS` a file of the suite's own mistakes to take out.
+/// Runs the checks and writes the scored result under the build folder, or to `YADORI_CATALOG_OUT` if set.
+/// `YADORI_CATALOG_TOPICS` is the topics file to judge with, `topics.json` unless set, and `YADORI_CATALOG_CORRECTIONS` a
+/// file of the suite's own mistakes to take out, such as `corrections.json`.
 #[test]
-#[ignore = "runs the holdout; writes to YADORI_HOLDOUT_OUT"]
+#[ignore = "runs the checks and writes a report"]
 fn write_result() {
     let packs: Vec<Pack> = PACKS.iter().map(|name| load_pack(name)).collect();
     let catalog = load_catalog(&packs);
-    let topics_file = std::env::var("YADORI_HOLDOUT_TOPICS").unwrap_or_else(|_| "topics.json".to_string());
-    let topics: BTreeMap<String, Topic> = read_json(&holdout_dir().join(&topics_file));
+    let topics_file = std::env::var("YADORI_CATALOG_TOPICS").unwrap_or_else(|_| "topics.json".to_string());
+    let topics: BTreeMap<String, Topic> = read_json(&catalog_dir().join(&topics_file));
     let background = BTreeMap::new();
-    let corrections: Vec<Correction> = std::env::var("YADORI_HOLDOUT_CORRECTIONS").map_or(Vec::new(), |file| read_json(&holdout_dir().join(file)));
+    let corrections: Vec<Correction> = std::env::var("YADORI_CATALOG_CORRECTIONS").map_or(Vec::new(), |file| read_json(&catalog_dir().join(file)));
     let mut results = Vec::new();
     let retired = no_longer_load();
     for mut case in load_cases().into_iter().filter(|case| !retired.contains_key(&case.id)) {
@@ -325,6 +327,14 @@ fn write_result() {
         });
     }
     let text = render(&results, &topics_file);
-    let path = std::env::var("YADORI_HOLDOUT_OUT").expect("set YADORI_HOLDOUT_OUT to the file to write");
-    fs::write(path, text).unwrap();
+    let path = std::env::var("YADORI_CATALOG_OUT").map_or_else(
+        |_| {
+            let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("accuracy-reports/accuracy-catalog");
+            fs::create_dir_all(&dir).unwrap();
+            dir.join("result.md")
+        },
+        std::path::PathBuf::from,
+    );
+    fs::write(&path, text).unwrap();
+    println!("wrote {}", path.display());
 }

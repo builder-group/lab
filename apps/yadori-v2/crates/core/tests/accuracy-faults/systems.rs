@@ -1,4 +1,5 @@
-//! Van systems as project files, built from real catalog parts with no facts added or changed
+//! Van systems as project files, built from real catalog parts with no facts added or changed. They go through
+//! `parse_project`, the same way the app opens a person's project.
 
 use crate::model::{Case, RunSpec};
 use serde_json::{json, Map, Value};
@@ -10,23 +11,32 @@ use yadori_core::{build_pack, Pack, PackFile, PackFiles};
 
 pub const PACKS: [&str; 3] = ["electrical-eu", "water-eu", "gas-diesel"];
 
-pub fn holdout_dir() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy-holdout");
+const SUITE: &str = "accuracy-faults";
+
+pub fn suite_dir() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("tests").join(SUITE);
+}
+
+/// Where the writers put their reports: under the build folder, which git ignores
+pub fn report_dir() -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("accuracy-reports").join(SUITE);
+    fs::create_dir_all(&dir).unwrap();
+    return dir;
 }
 
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
-    let text = fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-    return serde_json::from_str(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
-}
-
-/// Systems a part's corrected facts stopped from loading, with the source. They stay as they were written, and each has to
-/// really not load: one that loads again has to come off this list.
-pub fn no_longer_load() -> BTreeMap<String, String> {
-    return read_json(&holdout_dir().join("no-longer-load.json"));
+    let text =
+        fs::read_to_string(path).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+    return serde_json::from_str(&text)
+        .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
 }
 
 pub fn load_cases() -> Vec<Case> {
-    let mut paths: Vec<PathBuf> = fs::read_dir(holdout_dir().join("cases")).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.extension().is_some_and(|e| e == "json")).collect();
+    let mut paths: Vec<PathBuf> = fs::read_dir(suite_dir().join("cases"))
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|path| path.extension().is_some_and(|e| e == "json"))
+        .collect();
     paths.sort();
     let mut cases = Vec::new();
     for path in paths {
@@ -36,7 +46,7 @@ pub fn load_cases() -> Vec<Case> {
     return cases;
 }
 
-pub fn pack_files(dir: &Path, sub: &str) -> Vec<PackFile> {
+fn pack_files(dir: &Path, sub: &str) -> Vec<PackFile> {
     let Ok(entries) = fs::read_dir(dir.join(sub)) else {
         return Vec::new();
     };
@@ -53,7 +63,9 @@ pub fn pack_files(dir: &Path, sub: &str) -> Vec<PackFile> {
 }
 
 pub fn load_pack(name: &str) -> Pack {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../packs").join(name);
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../packs")
+        .join(name);
     let files = PackFiles {
         pack: fs::read_to_string(dir.join("pack.json")).unwrap(),
         port_kinds: fs::read_to_string(dir.join("port-kinds.json")).unwrap(),
@@ -84,7 +96,7 @@ pub fn load_catalog(packs: &[Pack]) -> Catalog {
     return Catalog { parts };
 }
 
-pub fn fact(name: &str, value: &Value) -> Value {
+fn fact(name: &str, value: &Value) -> Value {
     let unit = match name {
         "ambient" => Some("degC"),
         "fuseDistance" => Some("mm"),
@@ -93,26 +105,29 @@ pub fn fact(name: &str, value: &Value) -> Value {
     return json!({ "value": value, "unit": unit, "source": null });
 }
 
-pub fn conditions_for(run: &RunSpec, case: &Case) -> Value {
-    let mut merged = Map::new();
-    for layer in [case.system.conditions.as_ref(), run.conditions.as_ref()].into_iter().flatten() {
-        for (name, value) in layer {
-            merged.insert(name.clone(), fact(name, value));
-        }
-    }
-    if merged.is_empty() {
+fn conditions_for(run: &RunSpec) -> Value {
+    let Some(conditions) = &run.conditions else {
         return Value::Null;
+    };
+    let mut merged = Map::new();
+    for (name, value) in conditions {
+        merged.insert(name.clone(), fact(name, value));
     }
     return Value::Object(merged);
 }
 
-pub fn port_ref(spec: &str) -> Value {
-    let (placement, port) = spec.split_once('.').unwrap_or_else(|| panic!("`{spec}` should be placement.port"));
+fn port_ref(spec: &str) -> Value {
+    let (placement, port) = spec
+        .split_once('.')
+        .unwrap_or_else(|| panic!("`{spec}` should be placement.port"));
     return json!({ "placementId": placement, "portId": port });
 }
 
-pub fn project_part(id: &str, catalog: &Catalog) -> Result<Value, String> {
-    let (definition, origin) = catalog.parts.get(id).ok_or_else(|| format!("no catalog part `{id}`"))?;
+fn project_part(id: &str, catalog: &Catalog) -> Result<Value, String> {
+    let (definition, origin) = catalog
+        .parts
+        .get(id)
+        .ok_or_else(|| format!("no catalog part `{id}`"))?;
     return Ok(json!({
         "definition": definition,
         "origin": origin,
@@ -121,16 +136,16 @@ pub fn project_part(id: &str, catalog: &Catalog) -> Result<Value, String> {
     }));
 }
 
-pub fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
+fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
     let mut parts = Map::new();
     let mut placements = Map::new();
     for (offset, (placement, part)) in case.system.parts.iter().enumerate() {
-        parts.insert(part.template.clone(), project_part(&part.template, catalog)?);
+        parts.insert(part.clone(), project_part(part, catalog)?);
         placements.insert(
             placement.clone(),
             json!({
                 "canvasId": "canvas-1",
-                "partId": part.template,
+                "partId": part,
                 "x": (offset as f64) * 500.0,
                 "y": 0,
                 "rotation": 0,
@@ -142,7 +157,7 @@ pub fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
     }
 
     let mut runs = Map::new();
-    for (index, run) in case.system.runs.iter().enumerate() {
+    for run in &case.system.runs {
         let mut conductors = vec![json!({ "a": port_ref(&run.a), "b": port_ref(&run.b) })];
         for [a, b] in &run.also {
             conductors.push(json!({ "a": port_ref(a), "b": port_ref(b) }));
@@ -151,7 +166,7 @@ pub fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
             parts.insert(material.clone(), project_part(material, catalog)?);
         }
         runs.insert(
-            run.id.clone().unwrap_or_else(|| format!("r{}", index + 1)),
+            run.id.clone(),
             json!({
                 "canvasId": "canvas-1",
                 "materialId": run.cable,
@@ -159,14 +174,17 @@ pub fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
                 "length": { "metres": run.m, "status": if run.m.is_some() { "confirmed" } else { "drawn" } },
                 "extraMetres": 0,
                 "conductors": conductors,
-                "conditions": conditions_for(run, case),
+                "conditions": conditions_for(run),
             }),
         );
     }
 
     let mut joints = Map::new();
     for (index, [a, b]) in case.system.joints.iter().enumerate() {
-        joints.insert(format!("j{}", index + 1), json!({ "a": port_ref(a), "b": port_ref(b) }));
+        joints.insert(
+            format!("j{}", index + 1),
+            json!({ "a": port_ref(a), "b": port_ref(b) }),
+        );
     }
 
     return Ok(json!({
@@ -187,7 +205,10 @@ pub fn project_json(case: &Case, catalog: &Catalog) -> Result<Value, String> {
 pub fn project(case: &Case, catalog: &Catalog) -> Result<Project, String> {
     let value = project_json(case, catalog)?;
     return yadori_core::parse_project(&value.to_string()).map_err(|issues| {
-        let lines: Vec<String> = issues.iter().map(|issue| format!("{}: {}", issue.path, issue.message)).collect();
+        let lines: Vec<String> = issues
+            .iter()
+            .map(|issue| format!("{}: {}", issue.path, issue.message))
+            .collect();
         return lines.join("; ");
     });
 }

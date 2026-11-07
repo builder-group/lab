@@ -43,7 +43,7 @@ A small fixed set. A new command needs no new tool, as `list_commands` and `run_
 | `get_state`, `check`, `suggest`, `simulate` | Works with `file`. Otherwise says the app isn't open. |
 | `list_commands`, `run_command`, `preview` | Says the app isn't open: only the app has the commands and the rendering |
 
-`get_state` is bounded: it gives the project in short by default, `include` asks for more, and every list has `limit` and `offset`. A placement carries its `box` and each port's place on the canvas and the `side` it faces, and `search_catalog` gives the same from a part's top-left before it's placed, so an agent needn't work out a dashed box. `src-tauri/src/modules/catalog/shape.rs` answers this for the geometry in `src/modules/canvas/geometry.ts`, and `e2e/mcp.e2e.ts` holds them together.
+`get_state` is bounded: it gives the project in short by default, `include` asks for more, and every list has `limit` and `offset`. A placement carries its `box` and each port's place on the canvas and the `side` it faces, and `search_catalog` gives the same from a part's top-left before it's placed, so an agent needn't work out a dashed box. `src-tauri/src/modules/catalog/shape.rs` answers this for the geometry in `src/modules/canvas/geometry.ts`, and the MCP e2e test holds the two together.
 
 An argument a tool doesn't list fails the call, naming it and those it takes, and nothing runs. Commands' inputs are just as strict.
 
@@ -124,8 +124,10 @@ yadori mcp
 
 ## Testing
 
-- `e2e/mcp.e2e.ts`: the real `yadori mcp` process and a real socket, with a small host running each call in the real app in Chrome, as a browser can't receive Tauri events.
-- `e2e/mcp-tauri.e2e.ts`: the same in the real desktop app, with its real bridge and default socket path, and the window's policy, killing the process, and a system quit. It opens a window, so it runs only with `YADORI_TAURI_APP` set. It runs with a temporary home, so what it writes stays in a temporary folder, and with `YADORI_TEST_ANSWERS`, which a debug build alone reads, so a question such as saving or replacing gets the test's answer and no dialog a person could press. A debug build alone has `window.checkGuard`, which it uses to see what the built window refuses.
+Two e2e tests in `e2e/` cover MCP:
+
+- In Chrome: the real `yadori mcp` process and a real socket, with a small host running each call in the real app, as a browser can't receive Tauri events.
+- In the desktop app: the same, with its real bridge and default socket path, and the window's policy, killing the process, and a system quit. It opens a window, so it runs only with `YADORI_TAURI_APP` set. It runs with a temporary home, so what it writes stays in a temporary folder, and with `YADORI_TEST_ANSWERS`, which a debug build alone reads, so a question such as saving or replacing gets the test's answer and no dialog a person could press. A debug build alone has `window.checkGuard`, which it uses to see what the built window refuses.
 
 Tests never touch a person's agent config: `mcp/connect.rs` is tested with a stand-in tool in a temporary home.
 

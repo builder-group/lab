@@ -59,7 +59,7 @@ mod tests {
         let art = guide(Some("art")).unwrap();
         assert!(art.starts_with("## Art guide"));
         assert!(art.contains("### Shape kit"));
-        assert!(!art.contains("## Alternatives to revisit"));
+        assert!(!art[3..].contains("\n## "));
     }
 
     #[test]

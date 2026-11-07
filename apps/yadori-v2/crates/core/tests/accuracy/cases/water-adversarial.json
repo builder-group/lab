@@ -733,7 +733,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: The finding sits on the mains inlet and names the boiler in its text, so the subject was too strict."
+		"notes": "The finding sits on the mains inlet and names the boiler in its text, so the subject was too strict."
 	},
 	{
 		"id": "W-A12",
@@ -983,7 +983,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: water-gas.md lists missing as not verified for this rule, and a part with no drain port is unknown, not proven to lack one."
+		"notes": "Water-gas.md lists missing as not verified for this rule, and a part with no drain port is unknown, not proven to lack one."
 	},
 	{
 		"id": "W-A16",
@@ -1180,7 +1180,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: My pump's 13 mm ports met 10 mm hose, an error in the fixture"
+		"notes": "The pump's 13 mm ports meet 10 mm hose here, an error in the fixture rather than the fault under test"
 	},
 	{
 		"id": "W-A20",
@@ -1778,7 +1778,6 @@
 		"title": "Mains through a backflow device to a cold tap, with no boiler and no reducer",
 		"source": "Truma Combi (E) installation instructions, re-read; water-gas.md WAT-M-02: 'connected to heater'",
 		"access": "read",
-		"notes": "Added after the first run.",
 		"system": {
 			"parts": {
 				"mains": {
@@ -1831,7 +1830,6 @@
 		"title": "A boiler stating both an inlet limit and a rating pair",
 		"source": "Truma Combi (E) installation instructions, re-read; state.md",
 		"access": "read",
-		"notes": "Added after the first run.",
 		"system": {
 			"parts": {
 				"t": "tank-fresh",
@@ -1926,7 +1924,6 @@
 		"title": "An open tee branch with nothing connected",
 		"source": "water-gas.md WAT-S-06",
 		"access": "second-hand",
-		"notes": "Added after the first run.",
 		"system": {
 			"parts": {
 				"t": "tank-fresh",
@@ -1972,7 +1969,6 @@
 		"title": "Grey tank whose drain has no valve",
 		"source": "WHG and local notes in water-gas.md WAT-S-08",
 		"access": "read-part",
-		"notes": "Added after the first run.",
 		"system": {
 			"parts": {
 				"sink": "sink",

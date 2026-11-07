@@ -13,8 +13,8 @@ describe('the docs', () => {
 		expect(fields.filter((field) => !architecture.includes(`- \`${field}\`:`))).toEqual([]);
 	});
 
-	it('should leave the accuracy cases free of what an earlier state of the app did', () => {
-		for (const path of ['crates/core/tests/accuracy-blind/write_cases.py', 'crates/core/tests/accuracy-blind/cases/pairs.json']) {
+	it('should describe the accuracy cases by the system alone, not by an app version', () => {
+		for (const path of ['crates/core/tests/accuracy-faults/cases/pairs.json']) {
 			expect(read(path).toLowerCase()).not.toContain('first version');
 		}
 	});

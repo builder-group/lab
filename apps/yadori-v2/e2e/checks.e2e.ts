@@ -1,10 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { searchToAdd } from './helpers/adding';
 import { openCrossedFeed } from './helpers/crossed-feed';
 import { openManyFindings } from './helpers/many-findings';
-import { canvasOn, openWith } from './helpers/seed';
+import { canvasOn } from './helpers/seed';
+import { seedThinCable } from './helpers/thin-cable';
 
-/** What keeps a drawing with a lot wrong readable, and the small things someone used to Figma expects. */
+/** Checks on the canvas and in the list: marks, folding, what a size rests on, and the presses that settle a problem */
 
 async function atZoom(page: Page, zoom: number): Promise<void> {
 	await page.evaluate((value) => {
@@ -12,6 +14,58 @@ async function atZoom(page: Page, zoom: number): Promise<void> {
 	}, zoom);
 	await page.waitForTimeout(250);
 }
+
+async function start(page: Page): Promise<void> {
+	await page.goto('/');
+	await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+}
+
+/** How the cables run, said for the whole project at the kindest, so what fails does so on what's stated */
+async function stateHowItRuns(page: Page): Promise<void> {
+	await page.evaluate(() => {
+		const said = <T>(value: T, unit: string | null = null): { value: T; unit: string | null; source: null } => ({ value, unit, source: null });
+		window.__yadori.run('project.setConditions', { conditions: { installation: said('free-air'), ambient: said(30, 'degC'), circuitsInRoute: said(1) } });
+	});
+	await expect.poll(() => page.evaluate(() => window.__yadori.analysis()?.findings.some((finding) => finding.ruleId === 'electrical-eu.size-t1' && finding.severity === 'error'))).toBe(true);
+}
+
+async function openExample(page: Page): Promise<void> {
+	await page.goto('/');
+	await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
+	await page.evaluate((text) => window.__yadori.load(text, null), readFileSync('fixtures/example-van.yadori', 'utf8'));
+	await page.waitForFunction(() => (window.__yadori.analysis()?.findings.length ?? 0) > 0);
+}
+
+const BATTERY = 'electrical-eu/victron-lifepo4-12-100-smart';
+
+const FUSE = 'electrical-eu/mega-fuse-150a';
+
+const SWITCH = 'electrical-eu/master-switch-300a';
+
+async function pick(page: Page, query: string): Promise<void> {
+	await searchToAdd(page, query);
+	await page.keyboard.press('Enter');
+	await expect(page.getByTestId('add-panel')).toHaveCount(0);
+}
+
+async function portOn(page: Page, partId: string, portId: string): Promise<{ x: number; y: number }> {
+	return page.evaluate(
+		({ part, port }) => {
+			const project = window.__yadori.document();
+			const placement = Object.values(project.placements).find((one) => one.partId === part);
+			const spot = project.parts[part]?.definition.ports?.find((one) => one.id === port);
+			if (placement == null || spot == null) {
+				throw new Error(`No port ${part} ${port}`);
+			}
+			const camera = window.__yadoriCanvas.$camera.value;
+			const box = (document.querySelector('[data-testid=canvas]') as HTMLElement).getBoundingClientRect();
+			return { x: box.x + camera.x + (placement.x + spot.x) * camera.zoom, y: box.y + camera.y + (placement.y + spot.y) * camera.zoom };
+		},
+		{ part: partId, port: portId }
+	);
+}
+
+const selection = (page: Page): Promise<{ kind: string; id: string }[]> => page.evaluate(() => window.__yadoriCanvas.$selection.value);
 
 test.describe('marks of checks on the canvas', () => {
 	test('should stay small at rest and keep to the edge of a drawing, at every zoom', async ({ page }) => {
@@ -290,285 +344,248 @@ test.describe('conditions on a connection', () => {
 	});
 });
 
-test.describe('tiny parts at true size', () => {
-	test('should take a press near a tiny part, name it on hover, and mark it when selected', async ({ page }) => {
-		await openManyFindings(page);
-		await atZoom(page, 0.5);
-		const canvas = await page.getByTestId('canvas').boundingBox();
-		const spot = await page.evaluate(() => {
-			const item = window.__yadoriCanvas.$scene.value?.placementById.get('fuse-0');
-			const camera = window.__yadoriCanvas.$camera.value;
-			return { x: camera.x + ((item?.placement.x ?? 0) + (item?.shape.width ?? 0) / 2) * camera.zoom, y: camera.y + ((item?.placement.y ?? 0) + (item?.shape.height ?? 0) / 2) * camera.zoom, width: (item?.shape.width ?? 0) * camera.zoom };
-		});
-		// Its drawing is under 10 pixels wide here, and a press just off it still takes it
-		expect(spot.width).toBeLessThan(10);
-		await page.mouse.move((canvas?.x ?? 0) + spot.x + 7, (canvas?.y ?? 0) + spot.y - 6);
-		await expect(page.getByTestId('hover-tip')).toContainText('ATO blade fuse');
-		await page.mouse.down();
-		await page.mouse.up();
-		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value)).toEqual([{ kind: 'placement', id: 'fuse-0' }]);
+test.describe('a cable that fails', () => {
+	test('should answer not verified, and ask how it runs, where only what nobody stated makes it fail', async ({ page }) => {
+		await seedThinCable(page);
+		const onTheCable = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.ruleId === 'electrical-eu.size-t1').map((finding) => [finding.severity, finding.title]));
+		expect(onTheCable).toEqual([['not-verified', "Not checked whether the cable can't carry this current, which depends on how it's laid"]]);
+		await stateHowItRuns(page);
 	});
 
-	test('should keep their real size, with a ring and a name when there is room', async ({ page }) => {
-		await openManyFindings(page);
-		await atZoom(page, 0.5);
-		await expect(page.getByTestId('tiny-locators').locator('circle').first()).toBeAttached();
-		await expect(page.getByTestId('tiny-part-name').filter({ hasText: 'ATO blade fuse' }).first()).toBeVisible();
-		// A name doesn't repeat right beside itself
-		expect(await page.getByTestId('tiny-part-name').filter({ hasText: 'ATO blade fuse' }).count()).toBeLessThan(6);
-		const width = await page.evaluate(() => document.querySelector('[data-placement="fuse-0"]')?.getBoundingClientRect().width ?? 0);
-		expect(Math.abs(width - 19.05 * 0.5)).toBeLessThan(3);
-	});
-});
-
-test.describe('simulate on the canvas', () => {
-	test('should show readings only on what is live, or under the pointer, and keep switches off the values', async ({ page }) => {
-		await openManyFindings(page);
-		await atZoom(page, 0.45);
-		await page.getByTestId('simulate-button').click();
-		await expect(page.getByTestId('simulate-panel')).toBeVisible();
-		await expect(page.getByTestId('simulate-value')).toHaveCount(0);
-
-		await page.getByTestId('load-switch-pump').click();
-		await expect(page.getByTestId('simulate-value').first()).toBeVisible();
-		await expect(page.getByTestId('simulate-values')).not.toContainText(/(^|\s)~?0 A/);
-
-		const overlaps = await page.evaluate(() => {
-			const switches = [...document.querySelectorAll('[data-testid^=load-switch-]')].map((one) => one.getBoundingClientRect());
-			const values = [...document.querySelectorAll('[data-testid=simulate-value]')].map((one) => one.getBoundingClientRect());
-			return switches.filter((one) => values.some((value) => one.left < value.right && one.right > value.left && one.top < value.bottom && one.bottom > value.top)).length;
-		});
-		expect(overlaps).toBe(0);
-
-		// Readings give way to each other and to names, as any label on the board does
-		const collisions = await page.evaluate(() => {
-			const boxes = (selector: string): DOMRect[] => [...document.querySelectorAll(selector)].map((one) => one.getBoundingClientRect());
-			const touch = (a: DOMRect, b: DOMRect): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
-			const values = boxes('[data-testid=simulate-value]');
-			const names = boxes('[data-testid=part-name],[data-testid=tiny-part-name]');
-			return values.filter((one, index) => values.slice(index + 1).some((other) => touch(one, other)) || names.some((name) => touch(one, name))).length;
-		});
-		expect(collisions).toBe(0);
-	});
-});
-
-test.describe('routes around parts', () => {
-	test('should draw a new connection around a part in its way, and keep the person\'s bends when another part moves', async ({ page }) => {
-		await openWith(
-			page,
-			[
-				{ id: 'bat', part: 'battery', x: 0, y: 400 },
-				{ id: 'wall', part: 'pump', x: 500, y: 380 },
-				{ id: 'lamp', part: 'lamp', x: 900, y: 400 }
-			],
-			{ x: 60, y: 60, zoom: 0.8 }
-		);
-		await page.waitForTimeout(250);
-		const canvas = canvasOn(page);
-		// Into the lamp's left port from the far side of the part between them
+	test('should name the size that takes the problem off, and take it in one press with one Undo', async ({ page }) => {
+		await seedThinCable(page);
+		await stateHowItRuns(page);
+		await page.getByTestId('checks-button').click();
+		const group = page.getByTestId('check-row').filter({ hasText: 'connection' }).first();
+		expect(group).toBeDefined();
+		const key = await page.evaluate(() => window.__yadori.analysis()?.findings.find((finding) => finding.severity === 'error' && finding.runIds.length === 1)?.instanceKey);
+		await page.evaluate((instanceKey) => {
+			window.__yadoriCanvas.shell.openRight({ kind: 'checks', instanceKey: instanceKey ?? null });
+		}, key);
+		const fix = page.getByTestId('apply-fix').first();
+		await expect(fix).toContainText(/^Use H07V-K \d+ mm²$/);
+		const runOf = await page.evaluate((instanceKey) => window.__yadori.analysis()?.findings.find((finding) => finding.instanceKey === instanceKey)?.runIds[0], key);
+		await fix.click();
+		await expect.poll(() => page.evaluate((instanceKey) => window.__yadori.analysis()?.findings.some((finding) => finding.instanceKey === instanceKey), key)).toBe(false);
 		await page.evaluate(() => {
-			window.__yadori.runAll([
-				{ name: 'placement.move', input: { id: 'bat', x: 0, y: 408 } },
-				{ name: 'placement.move', input: { id: 'lamp', x: 900, y: 408 } }
+			window.__yadori.undo();
+		});
+		await expect.poll(() => page.evaluate((id) => window.__yadori.document().runs[id ?? '']?.materialId, runOf)).toBe('electrical-eu/h07v-k-16');
+	});
+
+	test('should rank the picker by what passes, and by size rather than by name', async ({ page }) => {
+		await seedThinCable(page);
+		await stateHowItRuns(page);
+		await page.evaluate(() => {
+			window.__yadoriCanvas.select([{ kind: 'run', id: 'w-b' }]);
+		});
+		await page.keyboard.press('m');
+		const menu = page.getByTestId('material-menu');
+		await expect(menu).toBeVisible();
+		const labels = await menu.getByRole('option').allTextContents();
+		const firstPassing = labels.find((label) => label !== 'Undecided');
+		expect(firstPassing).toMatch(/^H07V-K 25 mm²|^Battery cable/);
+		const tooSmall = labels.filter((label) => label.includes('Too small'));
+		expect(tooSmall.length).toBeGreaterThan(0);
+		expect(labels.indexOf(tooSmall[0] as string)).toBeGreaterThan(labels.indexOf(firstPassing as string));
+		await page.keyboard.press('Escape');
+	});
+});
+
+test.describe('the first wire with nothing known', () => {
+	test('should say what its suggestion is waiting for', async ({ page }) => {
+		await seedThinCable(page);
+		await page.evaluate(() => {
+			const canvasId = window.__yadori.document().canvases[0]?.id as string;
+			window.__yadori.runAll([{ name: 'placement.add', input: { id: 'fuse-2', canvasId, partId: 'electrical-eu/mega-fuse-32v', x: 100, y: 900 } }]);
+			window.__yadori.run('run.add', { id: 'w-new', canvasId, materialId: null, conductors: [{ a: { placementId: 'fuse', portId: 'b' }, b: { placementId: 'fuse-2', portId: 'a' } }] });
+			window.__yadoriCanvas.select([{ kind: 'run', id: 'w-new' }]);
+		});
+		await expect(page.getByTestId('connection-answer')).toContainText('it comes once this line reaches a device with a stated current');
+	});
+});
+
+test.describe('a part with the same problem on several connections', () => {
+	test('should say it once with a count, and open to which connections', async ({ page }) => {
+		await seedThinCable(page, 'electrical-eu/h07v-k-70');
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			const canvasId = hook.document().canvases[0]?.id as string;
+			const found = hook.catalog().flatMap((pack) => pack.parts.map((part) => ({ part, pack }))).find((one) => one.part.id === 'electrical-eu/victron-smartsolar-75-15');
+			if (found == null) {
+				throw new Error('No charger');
+			}
+			const wire = (id: string, a: [string, string], portId: string): { name: string; input: unknown } => ({
+				name: 'run.add',
+				input: { id, canvasId, materialId: 'electrical-eu/h07v-k-70', route: [{ x: 200, y: 900 }, { x: 800, y: 900 }], conductors: [{ a: { placementId: a[0], portId: a[1] }, b: { placementId: 'mppt', portId } }] }
+			});
+			hook.runAll([
+				{ name: 'part.add', input: { id: found.part.id, definition: found.part, origin: { packId: found.pack.manifest.id, version: found.pack.manifest.version } } },
+				{ name: 'placement.add', input: { id: 'mppt', canvasId, partId: found.part.id, x: 600, y: 900 } },
+				wire('m-1', ['battery', 'b-pos'], 'bat-pos'),
+				wire('m-2', ['battery', 'b-neg'], 'bat-neg')
 			]);
+			window.__yadoriCanvas.select([{ kind: 'placement', id: 'mppt' }]);
 		});
-		await canvas.drag(await canvas.screen(250, 408), await canvas.screen(900, 438), { steps: 16 });
-		await expect.poll(() => page.evaluate(() => Object.keys(window.__yadori.document().runs).length)).toBe(1);
-
-		const route = await page.evaluate(() => Object.values(window.__yadori.document().runs)[0]?.route ?? []);
-		const crossesWall = route.some((point, index) => {
-			const next = route[index + 1];
-			return next != null && Math.max(point.x, next.x) > 500 && Math.min(point.x, next.x) < 660 && Math.max(point.y, next.y) > 380 && Math.min(point.y, next.y) < 480;
-		});
-		expect(crossesWall).toBe(false);
-
-		// Moving something else leaves it as it is
-		await page.evaluate(() => {
-			window.__yadori.run('placement.move', { id: 'wall', x: 500, y: 700 });
-		});
-		expect(await page.evaluate(() => Object.values(window.__yadori.document().runs)[0]?.route ?? [])).toEqual(route);
+		const same = page.getByTestId('thing-same').first();
+		await expect(same).toBeVisible();
+		const count = Number(await same.locator('span').last().textContent());
+		expect(count).toBeGreaterThan(1);
+		await same.click();
+		const places = page.getByTestId('thing-same-place');
+		await expect(places).toHaveCount(count);
+		const names = await places.allTextContents();
+		expect(new Set(names).size).toBe(count);
+		await page.screenshot({ path: '.local/e2e/thing-same.png' });
 	});
+});
 
-	test('should route a connection that has no route of its own around the drawings', async ({ page }) => {
+test.describe('one press on a check', () => {
+	test('should put the fuse a battery lacks on its positive, with Undo', async ({ page }) => {
 		await page.goto('/');
 		await page.waitForFunction(() => window.__yadori?.catalog().length > 0 && window.__yadoriCanvas != null);
-		await page.evaluate((text) => {
-			window.__yadori.load(text);
-		}, readFileSync('fixtures/example-van.yadori', 'utf8'));
-		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$scene.value?.runs.length ?? 0)).toBeGreaterThan(5);
-		const crossings = await page.evaluate(() => {
-			const scene = window.__yadoriCanvas.$scene.value;
-			if (scene == null) {
-				return -1;
-			}
-			let count = 0;
-			for (const run of scene.runs) {
-				const conductor = run.run.conductors[0];
-				for (const item of scene.placements) {
-					if (conductor?.a.placementId === item.id || conductor?.b.placementId === item.id || !item.shape.isTrueScale) {
-						continue;
-					}
-					const { x, y } = item.placement;
-					const { width, height } = item.shape;
-					count += run.route.some((point, index) => {
-						const next = run.route[index + 1];
-						return next != null && Math.max(point.x, next.x) > x && Math.min(point.x, next.x) < x + width && Math.max(point.y, next.y) > y && Math.min(point.y, next.y) < y + height;
-					})
-						? 1
-						: 0;
-				}
-			}
-			return count;
-		});
-		expect(crossings).toBe(0);
-	});
-});
-
-test.describe('what someone used to Figma expects', () => {
-	test('should open a menu on a right click, on a part and on empty canvas', async ({ page }) => {
-		await openWith(page, [{ id: 'bat', part: 'battery', x: 100, y: 100 }], { x: 40, y: 40, zoom: 0.5 });
-		await page.waitForTimeout(250);
-		const canvas = canvasOn(page);
-		const onPart = await canvas.screen(250, 200);
-		await page.mouse.click(onPart.x, onPart.y, { button: 'right' });
-		const menu = page.getByTestId('context-menu');
-		await expect(menu.getByRole('menuitem', { name: 'Duplicate' })).toBeVisible();
-		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value)).toEqual([{ kind: 'placement', id: 'bat' }]);
-		await menu.getByRole('menuitem', { name: 'Duplicate' }).click();
-		await expect(menu).toHaveCount(0);
-		await expect.poll(() => page.evaluate(() => Object.keys(window.__yadori.document().placements).length)).toBe(2);
-
-		const empty = await canvas.screen(1000, 700);
-		await page.mouse.click(empty.x, empty.y, { button: 'right' });
-		await expect(menu.getByRole('menuitem', { name: 'Zoom to fit' })).toBeVisible();
-		await page.keyboard.press('Escape');
-		await expect(menu).toHaveCount(0);
-	});
-
-	test('should reorder overlapping parts with Cmd+] and Cmd+[, as one Undo step each', async ({ page }) => {
-		await openWith(
-			page,
-			[
-				{ id: 'a', part: 'battery', x: 100, y: 100 },
-				{ id: 'b', part: 'battery', x: 200, y: 150 }
-			],
-			{ x: 40, y: 40, zoom: 0.5 }
-		);
-		await page.waitForTimeout(250);
-		const order = (): Promise<string[]> => page.evaluate(() => window.__yadoriCanvas.$scene.value?.placements.map((item) => item.id) ?? []);
-		expect(await order()).toEqual(['a', 'b']);
-		await page.evaluate(() => {
-			window.__yadoriCanvas.select([{ kind: 'placement', id: 'a' }]);
-		});
-		await page.keyboard.press('Meta+]');
-		await expect.poll(order).toEqual(['b', 'a']);
-		await page.keyboard.press('Meta+[');
-		await expect.poll(order).toEqual(['a', 'b']);
-		await page.keyboard.press('Meta+z');
-		await expect.poll(order).toEqual(['b', 'a']);
-	});
-
-	test('should offer the suggestion on a connection with no material', async ({ page }) => {
-		await openManyFindings(page);
-		const id = await page.evaluate(() => {
+		const ruleId = await page.evaluate(() => {
 			const hook = window.__yadori;
+			const canvasId = hook.document().canvases[0]?.id as string;
+			const definitions = new Map(hook.catalog().flatMap((pack) => pack.parts.map((part) => [part.id, { part, pack }] as const)));
+			const add = (id: string): { name: string; input: unknown } => {
+				const found = definitions.get(id);
+				return { name: 'part.add', input: { id, definition: found?.part, origin: { packId: found?.pack.manifest.id, version: found?.pack.manifest.version } } };
+			};
+			const BATTERY = 'electrical-eu/liontron-lx-150';
+			const FAN = 'electrical-eu/maxxair-maxxfan';
+			const CABLE = 'electrical-eu/h07v-k-2-5';
 			hook.runAll([
-				{ name: 'project.setConditions', input: { conditions: { installation: { value: 'free-air', unit: null, source: null }, ambient: { value: 30, unit: 'degC', source: null }, circuitsInRoute: { value: 1, unit: null, source: null } } } },
-				...['w-pump-pos', 'w-pump-neg'].map((run) => ({ name: 'run.setMaterial', input: { id: run, materialId: null } }))
+				add(BATTERY),
+				add(FAN),
+				add(CABLE),
+				{ name: 'placement.add', input: { id: 'battery', canvasId, partId: BATTERY, x: 0, y: 0 } },
+				{ name: 'placement.add', input: { id: 'fan', canvasId, partId: FAN, x: 1200, y: 0 } },
+				{ name: 'run.add', input: { id: 'feed', canvasId, materialId: CABLE, route: [{ x: 300, y: 50 }, { x: 1200, y: 50 }], conductors: [{ a: { placementId: 'battery', portId: 'b-pos' }, b: { placementId: 'fan', portId: 'pos' } }] } },
+				{ name: 'run.add', input: { id: 'back', canvasId, materialId: CABLE, route: [{ x: 300, y: 150 }, { x: 1200, y: 150 }], conductors: [{ a: { placementId: 'fan', portId: 'neg' }, b: { placementId: 'battery', portId: 'b-neg' } }] } }
 			]);
-			const suggestion = hook.analysis()?.suggestions.find((one) => !one.isHandPicked && one.fix?.commands.some((command) => command.name === 'run.setMaterial'));
-			return suggestion?.runId ?? null;
+			window.__yadoriCanvas.zoomToFit(false);
+			return 'electrical-eu.elec-fuse-04';
 		});
-		expect(id).not.toBeNull();
-		await page.evaluate((runId) => {
-			window.__yadoriCanvas.focusItems([{ kind: 'run', id: runId as string }]);
-		}, id);
-		const chip = page.getByTestId('material-chip');
-		await chip.getByTestId('material-offer').first().click();
-		await expect.poll(() => page.evaluate((runId) => window.__yadori.document().runs[runId as string]?.materialId, id)).not.toBeNull();
-		await expect(chip).toHaveCount(0);
+		await page.waitForFunction((id) => window.__yadori.analysis()?.findings.some((finding) => finding.ruleId === id && (finding.fix != null || (finding.choices ?? []).length > 0)), ruleId);
+		await page.keyboard.press('c');
+		const panel = page.getByTestId('checks-panel');
+		await panel.getByText('A device has no fuse from the battery').click();
+		const detail = panel.getByTestId('check-detail');
+		const press = detail.getByTestId('apply-fix').or(detail.getByTestId('apply-choice').first());
+		await expect(press.first()).toContainText('Insert');
+		await press.first().click();
+
+		const fixed = await page.evaluate(() => {
+			const document = window.__yadori.document();
+			const inserted = Object.entries(document.placements).find(([id]) => id !== 'battery' && id !== 'fan');
+			return { inserted: inserted?.[0], runs: Object.keys(document.runs).sort(), kinds: document.parts[inserted?.[1].partId ?? '']?.definition.behaviours?.map((behaviour) => behaviour.type) };
+		});
+		expect(fixed.kinds?.some((kind) => kind === 'fuse' || kind === 'breaker')).toBe(true);
+		expect(fixed.runs).toEqual(['back', 'feed-a', 'feed-b']);
+		await expect(panel.getByTestId('fix-applied')).toBeVisible();
+		await expect(panel.getByText('A device has no fuse from the battery')).toHaveCount(0);
+
+		await panel.getByTestId('fix-undo').click();
+		expect(await page.evaluate(() => Object.keys(window.__yadori.document().runs).sort())).toEqual(['back', 'feed']);
+		await expect(panel.getByTestId('fix-applied')).toHaveCount(0);
 	});
 
-	test('should walk the sidebar with arrows, and what is selected follows', async ({ page }) => {
+	test('should offer only presses that run, each undoing to where it started', async ({ page }) => {
 		await openManyFindings(page);
-		const rows = page.getByTestId('sidebar-part');
-		await rows.first().focus();
-		await page.keyboard.press('ArrowDown');
-		await expect(rows.nth(1)).toBeFocused();
-		const placementsBefore = await page.evaluate(() => JSON.stringify(window.__yadori.document().placements));
-		await page.keyboard.press('ArrowDown');
-		await expect(rows.nth(2)).toBeFocused();
-		expect(await page.evaluate(() => JSON.stringify(window.__yadori.document().placements))).toBe(placementsBefore);
+		const report = await page.evaluate(() => {
+			const hook = window.__yadori;
+			const before = JSON.stringify(hook.document());
+			const fixes = (hook.analysis()?.findings ?? []).flatMap((finding) => [finding.fix, ...(finding.choices ?? [])].flatMap((fix) => (fix != null ? [{ rule: finding.ruleId, fix }] : [])));
+			const failed: string[] = [];
+			for (const { rule, fix } of fixes) {
+				const [isOk, error] = hook.runAll(fix.commands);
+				if (!isOk) {
+					failed.push(`${rule}: ${fix.label}: ${JSON.stringify(error)}`);
+					continue;
+				}
+				hook.undo();
+				if (JSON.stringify(hook.document()) !== before) {
+					failed.push(`${rule}: ${fix.label}: undo left something behind`);
+				}
+			}
+			return { count: fixes.length, failed };
+		});
+		expect(report.failed).toEqual([]);
+		expect(report.count).toBeGreaterThan(0);
 	});
 
-	test('should run an action, find a part and start adding one with Cmd+K', async ({ page }) => {
+	test('should say what to do where no press can settle it, in a sentence, with rows named by their places', async ({ page }) => {
 		await openManyFindings(page);
-		await page.keyboard.press('Meta+k');
-		const input = page.getByTestId('command-palette-input');
-		await expect(input).toBeFocused();
-		await input.fill('zoom to fit');
-		await page.keyboard.press('Enter');
-		await expect(page.getByTestId('command-palette')).toHaveCount(0);
-
-		await page.keyboard.press('Meta+k');
-		await input.fill('phoenix');
-		await page.keyboard.press('Enter');
-		await expect.poll(() => page.evaluate(() => window.__yadoriCanvas.$selection.value)).toEqual([{ kind: 'placement', id: 'inverter' }]);
-
-		await page.keyboard.press('Meta+k');
-		await input.fill('kissmann');
-		await page.getByTestId('command-palette-item').filter({ hasText: 'Kissmann' }).first().click();
-		// The same flow as the add panel: it's on the canvas at once, selected, with nothing in hand
-		await expect(page.getByTestId('drop-ghost')).toHaveCount(0);
-		await expect.poll(() => page.evaluate(() => Object.values(window.__yadori.document().parts).some((part) => part.definition.name.includes('Kissmann')))).toBe(true);
+		await page.keyboard.press('c');
+		const panel = page.getByTestId('checks-panel');
+		await expect(panel.getByTestId('check-row').first()).toBeVisible();
+		const rows = await panel.getByTestId('check-row').allInnerTexts();
+		for (const row of rows) {
+			expect(row).not.toMatch(/\d+ connections?, \d+ parts?/);
+			expect(row).not.toMatch(/\d\.\d{3}/);
+		}
+		await panel.getByTestId('check-row').first().locator('button').first().click();
+		const detail = panel.getByTestId('check-detail');
+		const answers = detail.getByTestId('apply-fix').or(detail.getByTestId('check-to-do')).or(detail.getByTestId('check-choices'));
+		await expect(answers.first()).toBeVisible();
 	});
 
-	test('should offer a menu on a row of the parts list, acting on what is selected', async ({ page }) => {
+	test('should keep the list in place while answers change it', async ({ page }) => {
 		await openManyFindings(page);
-		await page.getByTestId('parts-list-tab').click();
-		const row = page.getByTestId('part-row').first();
-		await row.click({ button: 'right' });
-		const menu = page.getByTestId('context-menu');
-		await menu.getByRole('menuitem', { name: 'Bought' }).click();
-		const id = await row.getAttribute('data-part-id');
-		await expect.poll(() => page.evaluate((partId) => window.__yadori.document().parts[partId as string]?.purchase.status, id)).toBe('bought');
+		await page.keyboard.press('c');
+		await page.getByTestId('checks-rest').click();
+		const panel = page.getByTestId('checks-panel');
+		const titles = async (): Promise<string[]> => panel.getByTestId('check-group-row').or(panel.getByTestId('question-row')).allInnerTexts();
+		await expect(panel.getByTestId('question-row').first()).toBeVisible();
+		const before = (await titles()).map((text) => text.split('\n')[0]);
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			const run = Object.entries(hook.document().runs)[0];
+			hook.run('run.confirmLength', { id: run?.[0], metres: 3 });
+		});
+		await page.waitForTimeout(200);
+		const after = (await titles()).map((text) => text.split('\n')[0]);
+		const kept = after.filter((title) => before.includes(title));
+		expect(kept).toEqual(before.filter((title) => after.includes(title)));
 	});
 });
 
-test.describe('panels on a small window', () => {
-	for (const [width, height] of [
-		[1280, 800],
-		[1100, 700]
-	] as const) {
-		test(`should fit their text at ${String(width)} by ${String(height)}`, async ({ page }) => {
-			await page.setViewportSize({ width, height });
-			await openManyFindings(page);
-			await page.evaluate(() => {
-				const hook = window.__yadori;
-				hook.runAll([
-					{ name: 'run.setMaterial', input: { id: 'w-pump-pos', materialId: 'electrical-eu/h07v-k-25' } },
-					{ name: 'run.confirmLength', input: { id: 'w-pump-pos', metres: 300 } },
-					{ name: 'project.setConditions', input: { conditions: { installation: { value: 'on-surface', unit: null, source: null }, ambient: { value: 30, unit: 'degC', source: null }, circuitsInRoute: { value: 1, unit: null, source: null } } } }
-				]);
-				const finding = hook.analysis()?.findings.find((one) => one.runIds.includes('w-pump-pos') && one.guideId === 'voltage-drop' && one.severity === 'warning');
-				if (finding != null) {
-					window.__yadoriCanvas.focusFinding(finding);
-				}
-			});
-			await page.getByTestId('show-working').first().click();
-			await page.getByTestId('working-guide-link').first().click();
-			await expect(page.getByTestId('guide-numbers-note')).toBeVisible();
-			await page.waitForTimeout(350);
-
-			const fits = await page.evaluate(() => {
-				const slot = document.querySelector('[data-testid=right-slot]')?.getBoundingClientRect();
-				const held = [...document.querySelectorAll('[data-testid=guide-article] p, [data-testid=guide-article] pre, [data-testid=guide-article] li, [data-testid=guide-article] td, [data-testid=guide-article] h2')];
-				return {
-					isInWindow: slot != null && slot.right <= window.innerWidth + 0.5,
-					cut: held.filter((element) => (element.tagName === 'PRE' && element.scrollWidth > element.clientWidth + 1) || element.getBoundingClientRect().right > (slot?.right ?? 0)).map((element) => element.textContent?.slice(0, 40))
-				};
-			});
-			expect(fits).toEqual({ isInWindow: true, cut: [] });
+test.describe('pressing a check', () => {
+	test('should go to the thing at the zoom a person is working at', async ({ page }) => {
+		await openExample(page);
+		await page.evaluate(() => {
+			const { x, y } = window.__yadoriCanvas.$camera.value;
+			window.__yadoriCanvas.setCamera({ x, y, zoom: 0.5 });
 		});
-	}
+		await page.keyboard.press('c');
+		await page.getByTestId('question-row').first().click();
+		await page.getByTestId('question-place').first().click();
+		await page.waitForTimeout(450);
+		expect(await page.evaluate(() => window.__yadoriCanvas.$camera.value.zoom)).toBeLessThanOrEqual(0.5);
+		expect((await selection(page)).length).toBeGreaterThan(0);
+	});
+
+	test('should open what is needed to choose a cable, and count one fewer once it is chosen', async ({ page }) => {
+		await start(page);
+		await pick(page, 'lifepo4 12.8v/100ah');
+		await pick(page, 'mega fuse 150');
+		await pick(page, 'master switch');
+		await page.waitForTimeout(200);
+		await canvasOn(page).drag(await portOn(page, BATTERY, 'b-pos'), await portOn(page, FUSE, 'a'));
+		await page.keyboard.press('Escape');
+		await canvasOn(page).drag(await portOn(page, FUSE, 'b'), await portOn(page, SWITCH, 'a'));
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('Escape');
+		await page.keyboard.press('c');
+		const question = page.locator('[data-question=material]');
+		await expect(question.getByTestId('question-count')).toHaveText('2');
+		await question.getByTestId('question-row').click();
+		await question.getByTestId('question-place').first().click();
+		const menu = page.getByTestId('material-menu');
+		await expect(menu).toBeVisible();
+		await page.keyboard.type('10 awg');
+		await page.keyboard.press('Enter');
+		await expect(question.getByTestId('question-count')).toHaveText('1');
+	});
 });

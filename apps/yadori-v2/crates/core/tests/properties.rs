@@ -11,7 +11,7 @@ mod build;
 #[path = "accuracy/model.rs"]
 #[allow(dead_code)]
 mod model;
-#[path = "accuracy-holdout/systems.rs"]
+#[path = "accuracy-catalog/systems.rs"]
 #[allow(dead_code)]
 mod systems;
 
@@ -37,7 +37,7 @@ fn setup() -> Setup {
     let retired = systems::no_longer_load();
     for case in systems::load_cases().into_iter().filter(|case| !retired.contains_key(&case.id)) {
         let project = project_json(&case, &catalog).unwrap_or_else(|problem| panic!("{}: {problem}", case.id));
-        systems_list.push((format!("holdout/{}", case.id), case.group.clone(), project));
+        systems_list.push((format!("catalog/{}", case.id), case.group.clone(), project));
     }
     let suite = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy");
     let library: Library = serde_json::from_str(&fs::read_to_string(suite.join("library.json")).unwrap()).unwrap();
@@ -411,7 +411,7 @@ fn a_part_still_being_drawn_hides_nothing_on_what_is_connected() {
     assert!(problems.is_empty(), "{} systems change with a spare part beside them:\n{}", problems.len(), problems.join("\n"));
 }
 
-/// Errors on holdout systems labelled known-good that are true of the system, with what makes them true
+/// Errors on catalog-suite systems labelled known-good that are true of the system, with what makes them true
 const KNOWN_REAL_ERRORS: [(&str, &str, &str); 9] = [
     ("good-12v-phoenix-800", "elec-inv-07", "This inverter's manual says a neutral to ground connection needs to be made for its RCD, and this system has none"),
     ("good-whole-van", "elec-inv-07", "As good-12v-phoenix-800"),
@@ -431,7 +431,7 @@ fn a_known_good_system_has_no_errors() {
     let mut problems = Vec::new();
     for (id, group, project) in &setup.systems {
         // The other suite's small systems leave things out on purpose, and its cases say which
-        if group != "known-good" || !id.starts_with("holdout/") {
+        if group != "known-good" || !id.starts_with("catalog/") {
             continue;
         }
         for answer in answers(project, &setup.packs).unwrap().iter().filter(|answer| answer.severity == "error") {
@@ -1013,7 +1013,7 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
     assert!(unverified, "the output side states no fuse: {:?}", findings_of(&analysis, "size-f4"));
 }
 
-/// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
+/// Rules that said nothing on any catalog system in the catalog suite, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
 const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 26] = [
     ("water-eu.wat-note-01", "Reads notes on the board, which no suite system has. Its own pair builds them."),
@@ -1022,26 +1022,26 @@ const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 26] = [
     ("electrical-eu.elec-ser-04", "Speaks on a bank past a maker's largest number, far past any system here"),
     ("electrical-eu.elec-inv-02-largest", "Speaks on a bank past a device's largest, and silent where a part states none"),
     ("electrical-eu.elec-note-01", "Reads notes on the board, which no suite system has. Its own pairs build them."),
-    ("electrical-eu.size-t2-t", "What it can't answer the hard limit's rule says for the family, and no holdout system lies between target and limit"),
-    ("electrical-eu.elec-alt-01", "Compares chargers with an alternator's rating, and the holdout's chargers come in under it"),
-    ("electrical-eu.elec-earth-02", "Speaks on a bond thinner than the bank's fuse, which no holdout system has"),
-    ("electrical-eu.elec-mon-01", "Speaks on a device on a shunt's battery side, which no holdout system has"),
-    ("electrical-eu.elec-pv-05", "Speaks on a solar pole on the chassis, which no holdout system has"),
-    ("electrical-eu.size-f4-required", "Speaks on a fuse other than the one a maker allows, and the holdout's are right"),
-    ("water-eu.wat-m-21", "Speaks on a one-way valve against the flow, which no holdout system has"),
-    ("gas-diesel.diesel-pump", "Speaks on a heater with no fuel pump, which no holdout system has"),
+    ("electrical-eu.size-t2-t", "What it can't answer the hard limit's rule says for the family, and no catalog-suite system lies between target and limit"),
+    ("electrical-eu.elec-alt-01", "Compares chargers with an alternator's rating, and the catalog suite's chargers come in under it"),
+    ("electrical-eu.elec-earth-02", "Speaks on a bond thinner than the bank's fuse, which no catalog-suite system has"),
+    ("electrical-eu.elec-mon-01", "Speaks on a device on a shunt's battery side, which no catalog-suite system has"),
+    ("electrical-eu.elec-pv-05", "Speaks on a solar pole on the chassis, which no catalog-suite system has"),
+    ("electrical-eu.size-f4-required", "Speaks on a fuse other than the one a maker allows, and the catalog suite's are right"),
+    ("water-eu.wat-m-21", "Speaks on a one-way valve against the flow, which no catalog-suite system has"),
+    ("gas-diesel.diesel-pump", "Speaks on a heater with no fuel pump, which no catalog-suite system has"),
     ("electrical-eu.elec-load-01", "Compares a load's current with its power over its voltage, and only speaks when the two disagree"),
     ("electrical-eu.elec-par-03", "Compares cables doubled between the same two points, and has nothing to say with none doubled unevenly"),
-    ("electrical-eu.elec-reversed-polarity-pv", "Speaks on a reversed solar input, which no holdout system has"),
+    ("electrical-eu.elec-reversed-polarity-pv", "Speaks on a reversed solar input, which no catalog-suite system has"),
     ("electrical-eu.elec-ser-02", "Tapping a midpoint on a battery that doesn't forbid it, and the only tapped batteries here do forbid it, which elec-ser-02-forbidden answers"),
     ("electrical-eu.elec-lfp-01", "Speaks on a lithium battery that states it has no low-temperature protection, or states nothing. Every one here states it has."),
     ("electrical-eu.elec-std-pv-mb-3", "A panel cable stating the right standard is a pass, and one stating none answers not verified"),
     ("electrical-eu.elec-std-vac", "Speaks only above 230 V"),
-    ("water-eu.wat-m-04", "About submersible pumps, which no holdout system has. A boiler stating nothing answers not verified."),
+    ("water-eu.wat-m-04", "About submersible pumps, which no catalog-suite system has. A boiler stating nothing answers not verified."),
     ("water-eu.wat-m-05", "As wat-m-04"),
-    ("electrical-eu.elec-std-rcd-residual", "Compares an RCD's stated trip current with 30 mA, and every holdout RCD states 30 mA"),
-    ("water-eu.wat-m-22", "Speaks on an accumulator on what a pump draws from, which no holdout system has"),
-    ("water-eu.wat-m-23", "Speaks on a safety drain into a tank or a waste line, which no holdout system has"),
+    ("electrical-eu.elec-std-rcd-residual", "Compares an RCD's stated trip current with 30 mA, and every catalog-suite RCD states 30 mA"),
+    ("water-eu.wat-m-22", "Speaks on an accumulator on what a pump draws from, which no catalog-suite system has"),
+    ("water-eu.wat-m-23", "Speaks on a safety drain into a tank or a waste line, which no catalog-suite system has"),
 ];
 
 /// No rule waits forever: each one answers somewhere, and on real parts each answers or has its reason written down
@@ -1052,7 +1052,7 @@ fn every_rule_answers_somewhere_and_on_real_parts_or_says_why_not() {
     let mut anywhere: BTreeSet<String> = BTreeSet::new();
     for (id, _, project) in &setup.systems {
         for answer in answers(project, &setup.packs).unwrap() {
-            if id.starts_with("holdout/") {
+            if id.starts_with("catalog/") {
                 on_real_parts.insert(answer.rule.clone());
             }
             anywhere.insert(answer.rule);
@@ -1356,7 +1356,7 @@ fn a_finding_resting_on_an_assumption_names_it() {
 fn a_neutral_bond_changes_no_answer_about_the_dc_side() {
     let setup = setup();
     let mut problems = Vec::new();
-    for (id, _, project) in setup.systems.iter().filter(|(id, _, _)| id.starts_with("holdout/")) {
+    for (id, _, project) in setup.systems.iter().filter(|(id, _, _)| id.starts_with("catalog/")) {
         // Systems with a chassis point, whose DC negative is bonded too, and something on the AC side
         let placements = project["placements"].as_object().unwrap();
         let part_of = |placement: &str| &project["parts"][project["placements"][placement]["partId"].as_str().unwrap()]["definition"];
@@ -1847,19 +1847,19 @@ fn problems_of(project: &Value, packs: &[Pack]) -> BTreeMap<String, usize> {
     return counts;
 }
 
-/// A press settles what it's for and brings nothing the checks would call wrong that wasn't there before. These suites and the
-/// third blind test hold the systems, and every part a press brings is from the catalog.
+/// A press settles what it's for and brings nothing the checks would call wrong that wasn't there before. The systems are
+/// those of both suites and of the built cases read below, and every part a press brings is from the catalog.
 #[test]
 fn a_press_on_a_fix_brings_no_new_kind_of_problem() {
     let setup = setup();
     let mut systems = setup.systems.clone();
-    let blind = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy-blind-3/cases");
-    for entry in fs::read_dir(blind).unwrap() {
+    let half_drawn = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy-half-drawn/cases");
+    for entry in fs::read_dir(half_drawn).unwrap() {
         let list: Vec<Value> = serde_json::from_str(&fs::read_to_string(entry.unwrap().path()).unwrap()).unwrap();
         for mut case in list {
             case["system"].as_object_mut().unwrap().remove("openPorts");
             let built: Case = serde_json::from_value(json!({ "id": case["id"], "domain": "electrical", "group": "built", "title": "built", "source": "built", "access": "derived", "system": case["system"], "expected": {} })).unwrap();
-            systems.push((format!("blind3/{}", case["id"].as_str().unwrap()), "built".to_string(), project_json(&built, &setup.catalog).unwrap()));
+            systems.push((format!("half-drawn/{}", case["id"].as_str().unwrap()), "built".to_string(), project_json(&built, &setup.catalog).unwrap()));
         }
     }
     let mut brought = Vec::new();
@@ -1878,7 +1878,7 @@ fn a_press_on_a_fix_brings_no_new_kind_of_problem() {
                     // A bank's strings take a press each, and with one done the other's first fuse is across the first string's terminal
                     let is_one_string_of_several = finding["ruleId"] == "electrical-eu.elec-par-01" && (key.ends_with("elec-fuse-06") || key.ends_with("size-f5"));
                     // A fuse with a cable across it: what it carries past the bridge isn't what this cable carries
-                    if is_one_string_of_several || id == "holdout/adv-bypassed-fuse" {
+                    if is_one_string_of_several || id == "catalog/adv-bypassed-fuse" {
                         continue;
                     }
                     brought.push(format!("{id}: {} brings {key}, after {}", fix["label"].as_str().unwrap(), finding["ruleId"].as_str().unwrap()));

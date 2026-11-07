@@ -1,5 +1,5 @@
 //! Known-good and known-bad systems that measure whether the checks can be trusted. Expected answers are written from
-//! the sources, independently of the rules. See `docs/checks.md` for how to run this and how to read a failure.
+//! the sources, independently of the rules. `../README.md` says how to run it and how to read a failure.
 //!
 //! The suite is green only on purpose: a failing expectation must be on `ignored.json`, with the reason and a fix, and
 //! an entry that starts passing must come off it. The report counts every ignored failure as a failure.
@@ -19,6 +19,13 @@ use yadori_core::{analyze, build_pack, Pack, PackFile, PackFiles};
 
 fn suite_dir() -> PathBuf {
     return Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy");
+}
+
+/// Where `write_report` puts what it writes: under the build folder, which git ignores
+fn report_dir() -> PathBuf {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("accuracy-reports/accuracy");
+    fs::create_dir_all(&dir).unwrap();
+    return dir;
 }
 
 fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
@@ -213,7 +220,9 @@ fn write_report() {
         case_count: suite.cases.len(),
         claims: &run.claims,
     });
-    fs::write(suite_dir().join("accuracy-report.md"), text).unwrap();
+    let path = report_dir().join("accuracy-report.md");
+    fs::write(&path, text).unwrap();
+    println!("wrote {}", path.display());
 
     if let Ok(folder) = std::env::var("YADORI_ACCURACY_EXPORT") {
         fs::create_dir_all(&folder).unwrap();

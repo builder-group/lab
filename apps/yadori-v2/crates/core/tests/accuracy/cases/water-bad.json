@@ -822,7 +822,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: Lowered to warning. The row is derived with no document behind it, and docs/packs.md asks a must before an error."
+		"notes": "Lowered to warning. The row is derived with no document behind it, and docs/packs.md asks a must before an error."
 	},
 	{
 		"id": "W-B12",
