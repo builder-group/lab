@@ -722,6 +722,26 @@ export class TrackCx {
 		this.fit({ minX: bounds.minX - margin, minY: bounds.minY - margin, maxX: bounds.maxX + margin, maxY: bounds.maxY + margin });
 	}
 
+	/**
+	 * Keeps what a popover is about clear of it, as a macOS popover never covers its subject: when those dots or pieces in
+	 * view lie under `cover` (window pixels), the wall glides up at the same zoom just far enough, never pushing them off the top
+	 */
+	keepClearOf(ids: readonly string[], cover: { left: number; top: number; right: number }): void {
+		const result = this.result;
+		const box = this.container?.getBoundingClientRect();
+		if (result == null || box == null) return;
+		const points = [...this.pointsOf(ids), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap(pieceOutline)];
+		const viewport = this.$viewport.get();
+		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
+		const screen = points.map((point) => worldToScreen(view, viewport, point)).filter((point) => point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height);
+		const top = cover.top - box.top - POPOVER_CLEARANCE;
+		const under = screen.filter((point) => point.y > top && point.x >= cover.left - box.left - POPOVER_CLEARANCE && point.x <= cover.right - box.left + POPOVER_CLEARANCE);
+		if (!under.length) return;
+		const shift = Math.min(Math.max(...under.map((point) => point.y)) - top, Math.min(...screen.map((point) => point.y)) - canvasPadding.top);
+		if (shift <= 0) return;
+		this.navigateTo({ scale: view.scale, center: { x: view.center.x, y: view.center.y - shift / view.scale } });
+	}
+
 	/** CSS pixels per wall meter, for strokes drawn at wall size */
 	screenScale(): number {
 		return this.$camera.get().view.scale;
@@ -2640,6 +2660,9 @@ const LEAST_READABLE = 20 / READABLE_PLATFORM_PX;
 
 // Keeps framed content clear of the corner controls and the contextual bar
 const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 56 };
+
+/** CSS pixels kept between a popover and what it's about */
+const POPOVER_CLEARANCE = 24;
 
 function boundsAround(point: TVec2, margin: number): TBounds {
 	return { minX: point.x - margin, minY: point.y - margin, maxX: point.x + margin, maxY: point.y + margin };

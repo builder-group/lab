@@ -3133,13 +3133,29 @@ button.mm-bar-mark:hover,
 	}
 }
 
+/* A macOS popover on the status mark: opaque so its arrow joins it, the arrow over the mark's middle at the bar's end */
 .mm-bar-details {
 	position: absolute;
 	right: 0;
-	bottom: calc(100% + 6px);
+	bottom: calc(100% + 10px);
 	width: min(300px, calc(100vw - 32px));
 	padding: 10px 12px;
-	font-size: 12px;
+	overflow: visible;
+	background: var(--content-raised);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	font-size: 13px;
+}
+
+.mm-bar-details-arrow {
+	position: absolute;
+	right: 13px;
+	bottom: -5px;
+	width: 10px;
+	height: 10px;
+	background: var(--content-raised);
+	box-shadow: 0.5px 0.5px 0 0 var(--control-border);
+	transform: rotate(45deg);
 }
 
 .mm-bar-details-title {

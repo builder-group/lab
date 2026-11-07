@@ -2,10 +2,10 @@ import { useFeatureState } from 'feature-react/state';
 import { ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-react';
 import React from 'react';
 import { hitReach, isUnreachable, patternOfPiece, pieceProblems, releaseFixFor, struckPieces } from '@/modules/building';
-import type { TPatternGroup, TProject, TVec2 } from '@/modules/project';
+import { toHitKey, type TPatternGroup, type TProject, type TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
-import { acceptWords, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
+import { acceptWords, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
 import { FlattenIcon, GroupIcon, KindIcon } from './GroupIcon';
@@ -79,7 +79,7 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 				<StatusMark cx={cx} status={status} isOpen={isDetailsOpen} />
 			</div>
 			{menu != null ? <BarMenu cx={cx} target={target} rows={menu.rows} index={menu.index} /> : null}
-			{isDetailsOpen && status.hasDetails ? <BarDetails cx={cx} status={status} /> : null}
+			{isDetailsOpen && status.hasDetails ? <BarDetails cx={cx} trackCx={trackCx} target={target} status={status} /> : null}
 		</div>
 	);
 };
@@ -204,11 +204,28 @@ const StatusGlyph: React.FC<{ tone: TTimingStatus['tone'] }> = (props) => {
 	);
 };
 
-/** The status mark's popover: what's wrong, why, and what to do, above the bar's end so the bar never grows */
-const BarDetails: React.FC<{ cx: StudioCx; status: TBarStatus }> = (props) => {
-	const { cx, status } = props;
+/**
+ * The status mark's popover: what's wrong, why, and what to do, above the bar's end so the bar never grows, its arrow on
+ * the mark like a macOS popover's. The wall glides up from under it, so it never covers what it's about
+ */
+const BarDetails: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget; status: TBarStatus }> = (props) => {
+	const { cx, trackCx, target, status } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	const key = targetKey(target);
+	React.useEffect(() => {
+		// After the frame the bar's own reveal is asked in, so this glide ends where that one does
+		const frame = requestAnimationFrame(() => {
+			const rect = ref.current?.getBoundingClientRect();
+			const current = cx.bar.$state.get().target;
+			// What it's about, and every other note that needs attention, as a problem it covers would be missed
+			const attention = (cx.simulation.$result.get()?.hits ?? []).filter((hit) => hit.status !== 'onTime' && hit.status !== 'open').map((hit) => toHitKey(hit.marbleId, hit.hitId));
+			if (rect != null && current != null) trackCx.keepClearOf([...targetRevealIds(current), ...attention], rect);
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [cx, trackCx, key]);
 	return (
-		<div className="mm-menu mm-bar-details" role="dialog" aria-label={status.label}>
+		<div ref={ref} className="mm-menu mm-bar-details" role="dialog" aria-label={status.label}>
+			<span className="mm-bar-details-arrow" aria-hidden />
 			<div className="mm-bar-details-title" style={{ color: status.tone === 'neutral' ? undefined : toneColor(status.tone) }}>
 				<StatusGlyph tone={status.tone} />
 				{status.label}
