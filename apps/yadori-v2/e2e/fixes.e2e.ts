@@ -44,7 +44,7 @@ test.describe('the material chooser', () => {
 		await page.getByTestId('material-button').click();
 		const menu = page.getByTestId('material-menu');
 		await menu.getByRole('textbox').fill('1.5');
-		const first = await menu.getByRole('option').first().textContent();
+		const first = await menu.getByRole('option').first().locator('span').first().textContent();
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('Enter');
 		await expect(menu).toHaveCount(0);

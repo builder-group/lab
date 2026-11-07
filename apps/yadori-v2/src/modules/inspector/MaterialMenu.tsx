@@ -1,12 +1,13 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import type { TCore } from '@/environment/core';
-import { addFromCatalogCommands, type ProjectCx, useProjectCx } from '@/modules/project';
+import { analyzeProject, type TCore } from '@/environment/core';
+import { materialMeasure } from '@/modules/catalog/catalog-search';
+import { addFromCatalogCommands, applyCommands, type ProjectCx, type TCommandCall, useProjectCx } from '@/modules/project';
 import { catalogParts } from '@/modules/project/catalog';
 import { kindsAtEnds } from '@/modules/project/material-carries';
 import { humanise } from './format';
 import { MenuList, Popover, TextField } from './kit';
-import { kindsRefused, materialFit, type TFitInput } from './material-fit';
+import { isTooSmall, kindsRefused, materialFit, type TFitInput } from './material-fit';
 
 /** A material someone could choose: `list:` is on the parts list and `catalog:` comes from a pack */
 export interface TMaterialChoice {
@@ -28,6 +29,15 @@ export function fitOfConnections(document: TCore.Project, analysis: TCore.Analys
 	return { kinds: kindsAtEnds(document, runs.flatMap((run) => run.conductors)), conductors: runs[0]?.conductors.length ?? 1, suggested };
 }
 
+/** By what it measures, so a size sorts as a size: `18 AWG` is under `1/0 AWG` whatever their names say. What says no size comes last. */
+function compareSizes(a: TCore.PartDefinition, b: TCore.PartDefinition): number {
+	const [one, other] = [materialMeasure(a), materialMeasure(b)];
+	if (one == null || other == null) {
+		return Number(one == null) - Number(other == null);
+	}
+	return one.unit !== other.unit ? one.unit.localeCompare(other.unit) : one.value - other.value;
+}
+
 /** Every material there is, best fit first, each with what it can't carry here. The same guard is in the command. */
 export function materialChoices(document: TCore.Project, packs: TCore.Pack[], fit: TFitInput): TMaterialChoice[] {
 	const onList = Object.entries(document.parts).filter(([, part]) => part.definition.material != null);
@@ -35,7 +45,7 @@ export function materialChoices(document: TCore.Project, packs: TCore.Pack[], fi
 	return [
 		...onList.map(([id, part]): TMaterialChoice => ({ id: `list:${id}`, label: part.definition.name, definition: part.definition, fit: materialFit(part.definition, fit), refused: kindsRefused(part.definition, fit), isListed: true })),
 		...fromCatalog.map(({ pack, part }): TMaterialChoice => ({ id: `catalog:${pack.manifest.id}:${part.id}`, label: part.name, definition: part, fit: materialFit(part, fit), refused: kindsRefused(part, fit), isListed: false }))
-	].sort((a, b) => a.fit - b.fit || Number(b.isListed) - Number(a.isListed) || a.label.localeCompare(b.label, undefined, { numeric: true }));
+	].sort((a, b) => a.fit - b.fit || Number(b.isListed) - Number(a.isListed) || compareSizes(a.definition, b.definition) || a.label.localeCompare(b.label, undefined, { numeric: true }));
 }
 
 /**
@@ -47,26 +57,83 @@ export function materialOffers(choices: TMaterialChoice[], fit: TFitInput, most 
 	return (fit.suggested != null ? usable.filter((choice) => choice.fit < 1e6) : usable.filter((choice) => choice.isListed)).slice(0, most);
 }
 
+/** What setting one material on all of these takes */
+export function materialCommands(document: TCore.Project, packs: TCore.Pack[], runIds: string[], id: string): TCommandCall[] {
+	const setAll = (materialId: string | null): TCommandCall[] => runIds.map((runId) => ({ name: 'run.setMaterial', input: { id: runId, materialId } }));
+	if (id === 'none') {
+		return setAll(null);
+	}
+	if (id.startsWith('list:')) {
+		return setAll(id.slice('list:'.length));
+	}
+	const [, packId, partId] = /^catalog:([^:]+):(.*)$/.exec(id) ?? [];
+	const entry = catalogParts(packs).find(({ pack, part }) => pack.manifest.id === packId && part.id === partId);
+	if (entry == null) {
+		return [];
+	}
+	const { partId: listId, commands } = addFromCatalogCommands(document, entry.pack, entry.part);
+	// Drawing with it says how much is needed, so nothing extra is wanted on top
+	return [...commands, { name: 'part.setExtraQuantity', input: { id: listId, extraQuantity: 0 } }, ...setAll(listId)];
+}
+
 /** Sets one material on all of these as one Undo step */
 export function chooseMaterial(project: ProjectCx, packs: TCore.Pack[], runIds: string[], id: string): void {
-	const setAll = (materialId: string | null): { name: string; input: unknown }[] => runIds.map((runId) => ({ name: 'run.setMaterial', input: { id: runId, materialId } }));
-	if (id === 'none') {
-		project.runAll(setAll(null));
-	} else if (id.startsWith('list:')) {
-		project.runAll(setAll(id.slice('list:'.length)));
-	} else {
-		const [, packId, partId] = /^catalog:([^:]+):(.*)$/.exec(id) ?? [];
-		const entry = catalogParts(packs).find(({ pack, part }) => pack.manifest.id === packId && part.id === partId);
-		if (entry != null) {
-			const { partId: listId, commands } = addFromCatalogCommands(project.$document.value, entry.pack, entry.part);
-			// Drawing with it says how much is needed, so nothing extra is wanted on top
-			project.runAll([...commands, { name: 'part.setExtraQuantity', input: { id: listId, extraQuantity: 0 } }, ...setAll(listId)]);
-		}
+	const commands = materialCommands(project.$document.value, packs, runIds, id);
+	if (commands.length > 0) {
+		project.runAll(commands);
 	}
 }
 
 /**
- * The material chooser. Search has focus, Enter takes the best match, and what can't go on these connections isn't a choice:
+ * The smallest larger material that takes a problem off a connection, tried on a copy with the checks themselves, so it never names
+ * what they wouldn't pass. Its own family comes first, as that's what's being bought. Null when nothing there is does it.
+ */
+export function materialThatClears(document: TCore.Project, packs: TCore.Pack[], runId: string, instanceKey: string): TMaterialChoice | null {
+	const run = document.runs[runId];
+	const own = run?.materialId != null ? document.parts[run.materialId]?.definition : null;
+	const size = own != null ? materialMeasure(own) : null;
+	if (own == null || size == null) {
+		return null;
+	}
+	const clears = (choice: TMaterialChoice): boolean => {
+		const [isEditOk, , next] = applyCommands(document, materialCommands(document, packs, [runId], choice.id));
+		const [isAnalysisOk, , analysis] = isEditOk ? analyzeProject(next, packs) : [false];
+		return isAnalysisOk === true && !analysis?.findings.some((finding) => finding.instanceKey === instanceKey || (finding.severity === 'error' && finding.runIds.includes(runId)));
+	};
+	// Larger holds up against more, so halving finds the smallest in a few tries
+	const smallestIn = (choices: TMaterialChoice[]): TMaterialChoice | null => {
+		let [low, high, found] = [0, choices.length - 1, null as TMaterialChoice | null];
+		while (low <= high) {
+			const middle = (low + high) >> 1;
+			const choice = choices[middle] as TMaterialChoice;
+			if (clears(choice)) {
+				[found, high] = [choice, middle - 1];
+			} else {
+				low = middle + 1;
+			}
+		}
+		return found;
+	};
+	const larger = materialChoices(document, packs, fitOfConnections(document, null, [runId]))
+		.filter((choice) => {
+			const measure = materialMeasure(choice.definition);
+			return choice.refused.length === 0 && choice.fit < 1e8 && measure?.unit === size.unit && measure.value > size.value;
+		})
+		.sort((a, b) => compareSizes(a.definition, b.definition));
+	const familyOf = (name: string): string => name.split(/\s\d/)[0] ?? name;
+	return smallestIn(larger.filter((choice) => familyOf(choice.label) === familyOf(own.name))) ?? smallestIn(larger);
+}
+
+/** What takes the worst problem off these connections, when the checks have no suggestion of their own to say so */
+function suggestedByTrying(document: TCore.Project, analysis: TCore.Analysis | null, packs: TCore.Pack[], runIds: string[]): TFitInput['suggested'] {
+	const [runId] = runIds;
+	const failing = runId != null && runIds.length === 1 ? analysis?.findings.find((finding) => finding.severity === 'error' && !finding.isDismissed && finding.runIds.length === 1 && finding.runIds[0] === runId) : null;
+	const clearing = runId != null && failing != null ? materialThatClears(document, packs, runId, failing.instanceKey) : null;
+	return clearing != null ? materialMeasure(clearing.definition) : null;
+}
+
+/**
+ * The material chooser. What meets what's asked for comes first, smallest first, and what doesn't comes after and says so. Search has focus, Enter takes the best match, and what can't go on these connections isn't a choice:
  * one line says so, and asked for by name it says why.
  */
 export const MaterialMenu: React.FC<TMaterialMenuProps> = (props) => {
@@ -84,7 +151,10 @@ export const MaterialMenu: React.FC<TMaterialMenuProps> = (props) => {
 	const hasAnyMaterial = runs.some((run) => run.materialId != null);
 	const words = filter.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
 	const kindName = (kind: string): string => packs.flatMap((pack) => pack.portKinds).find((one) => one.id === kind)?.name ?? humanise(kind);
-	const all = materialChoices(document, packs, fitOfConnections(document, analysis, runIds));
+	const all = React.useMemo(() => {
+		const fit = fitOfConnections(document, analysis, runIds);
+		return materialChoices(document, packs, { ...fit, suggested: fit.suggested ?? suggestedByTrying(document, analysis, packs, runIds) });
+	}, [document, analysis, packs, runIds]);
 	const every = all.filter((item) => words.every((word) => item.label.toLowerCase().includes(word)));
 	const items = every.filter((item) => item.refused.length === 0 || item.id === `list:${sameMaterial ?? ''}`);
 	const refusals = new Map<string, string[]>();
@@ -136,7 +206,7 @@ export const MaterialMenu: React.FC<TMaterialMenuProps> = (props) => {
 				ref={listRef}
 			>
 				<MenuList
-					items={[...(hasAnyMaterial && words.length === 0 ? [{ id: 'none', label: 'Undecided' }] : []), ...items.map(({ id, label }) => ({ id, label }))]}
+					items={[...(hasAnyMaterial && words.length === 0 ? [{ id: 'none', label: 'Undecided' }] : []), ...items.map(({ id, label, fit }) => ({ id, label, note: isTooSmall(fit) ? 'Too small' : undefined }))]}
 					label="Material"
 					leavesFocus={all.length > 8}
 					onPick={pick}

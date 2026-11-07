@@ -6,7 +6,7 @@ import { ConditionChip, conditionsOf, ProjectConditions, projectWideConditionIds
 import { WorkingBlock } from '@/modules/inspector/Explain';
 import { formatMetres, formatWorkingValue, parseNumberInput, sentenceCase } from '@/modules/inspector/format';
 import { ControlButton, SeverityGlyph, SourceLine, TextButton } from '@/modules/inspector/kit';
-import { MaterialMenu } from '@/modules/inspector/MaterialMenu';
+import { materialCommands, MaterialMenu, materialThatClears } from '@/modules/inspector/MaterialMenu';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { connectionName, placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
@@ -650,7 +650,17 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 
 	const where = whereOf(document, finding);
 	const deciding = finding.working.deciding;
-	const hasAnswer = finding.fix != null || finding.choices.length > 0 || finding.toDo != null;
+	const packs = useFeatureState(project.$catalog);
+	const [onlyRun] = finding.runIds;
+	// A problem on one connection a larger material would take off names that material, and only once someone is looking at it
+	const fix = React.useMemo((): TCore.Fix | null => {
+		if (finding.fix != null || !isOpen || onlyRun == null || finding.runIds.length > 1 || finding.severity === 'not-verified') {
+			return finding.fix as TCore.Fix | null;
+		}
+		const clearing = materialThatClears(document, packs, onlyRun, finding.instanceKey);
+		return clearing != null ? { label: `Use ${clearing.label}`, commands: materialCommands(document, packs, [onlyRun], clearing.id) as TCore.FixCommand[] } : null;
+	}, [document, finding, isOpen, onlyRun, packs]);
+	const hasAnswer = fix != null || finding.choices.length > 0 || finding.toDo != null;
 	const hasMore = hasAnswer || also.length > 0 || finding.source != null || finding.working.inputs.length > 0 || finding.working.numbers.length > 0 || finding.working.formula != null || finding.working.method !== '' || finding.guideId != null;
 	const title = isQuestion ? questionCheckTitle(finding.title) : finding.title;
 	const indent = isPlace || isQuestion ? 'pl-[34px]' : isFollowing ? 'pl-[46px]' : 'pl-[28px]';
@@ -707,16 +717,16 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 							The agent's reason: {finding.dismissal.reason}
 						</p>
 					) : null}
-					{finding.fix != null ? (
+					{fix != null ? (
 						<ControlButton
 							className="h-auto min-h-[26px] self-start py-1 text-left whitespace-normal"
 							data-testid="apply-fix"
 							isPrimary
 							onClick={() => {
-								onApplyFix(finding.fix as TCore.Fix);
+								onApplyFix(fix);
 							}}
 						>
-							{finding.fix.label}
+							{fix.label}
 						</ControlButton>
 					) : null}
 					{finding.toDo != null && finding.fix == null ? (

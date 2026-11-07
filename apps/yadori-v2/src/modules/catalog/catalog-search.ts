@@ -138,10 +138,15 @@ function compareNames(a: string, b: string): number {
 }
 
 /** What you draw with is known by its size: an area, then a diameter, then whatever else it measures */
+export function materialMeasure(part: TCore.PartDefinition): { value: number; unit: string } | null {
+	const measured = Object.values(part.material?.facts ?? {}).flatMap((fact) => (fact != null && typeof fact.value === 'number' && fact.unit != null ? [{ value: fact.value, unit: fact.unit }] : []));
+	return measured.find((one) => one.unit === 'mm2') ?? measured.find((one) => one.unit === 'mm') ?? measured[0] ?? null;
+}
+
 export function materialSize(part: TCore.PartDefinition): string | null {
 	const facts = Object.values(part.material?.facts ?? {}).flatMap((fact) => (fact != null && typeof fact.value !== 'object' ? [fact] : []));
-	const measured = facts.filter((fact) => typeof fact.value === 'number');
-	const fact = measured.find((one) => one.unit === 'mm2') ?? measured.find((one) => one.unit === 'mm') ?? measured.find((one) => one.unit != null) ?? facts[0];
+	const measure = materialMeasure(part);
+	const fact = measure ?? facts[0];
 	// A size converted from another system has more digits than anyone buys by, as `2/0 AWG` is 67.43 mm²
 	return fact != null ? formatFactValue(typeof fact.value === 'number' ? roundFigure(fact.value, fact.unit) : fact.value, fact.unit) : null;
 }
