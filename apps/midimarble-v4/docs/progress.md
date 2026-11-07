@@ -51,6 +51,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - Build Entire Track on Jingle Bells' melody alone at Gravity 0.3 gets 41 of 51 with 5 Problems, where placing plain pieces with no going back gets 51 of 51 with 2. See `references.md`.
 - Build Entire Track after a Pattern in the middle of a bare song names the notes before it in its attention list instead of moving the marble's release back; a Pattern on them does move it.
 - Patterns: Bounce sets a drop aim, so bars still vary. Median tilt is high at Gravity 0.5 (about 29°, about 16° at Gravity 1). Width 16 cm leaves many problems. A run with 7 later Groups takes 24 s with nothing moving on the wall.
+- Dense and flat Zigzags don't come together: at the default Gravity bars tilt about 26° at the reference's density, against its about 10°; flatter bars need more Gravity and fall further per note (`references.md`, Dense and flat). The recreation of the reference on its own hits scores about 6.5 of 10 with the leaning camera and curled Curved Rails (`.local/recreation-3/report.md`).
 - A drag's chip can run past a narrow wall's edge, seen cut off at "Goes 1.5 cm: the marble" at 1280 px. Dragging a platform on a fresh Pattern's flattened pieces named its Undo step Change Marble, not the move
 - No Problem for a missing asset: only Blender knows, and only while open
 - `assists.test.ts` "holds the marble across a long gap" runs about 360 simulations per search and takes 10 to 30 s depending on the machine's load, against its 20 s limit
