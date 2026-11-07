@@ -54,7 +54,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - No Problem for a missing asset: only Blender knows, and only while open
 - `assists.test.ts` "holds the marble across a long gap" runs about 360 simulations per search and takes 10 to 30 s depending on the machine's load, against its 20 s limit
 - The 204 s, 776 piece perf song doesn't run clean on one surface: 580 of 690 hits with its capsule-era rides and exits kept. Hop edits there take about 0.3 s at the median in Node, and a release can take seconds
-- Jingle Bells keeps capsule-era rides on its Switchbacks and exits on its bars, and one touching pair (Platforms 86 and 87) Fix can't part. Build Entire Track's results and Patterns land without going through the edit rule's chain; wiring them on is next
+- Build Entire Track's results and Patterns land without going through the edit rule's chain; wiring them on is next
 - Flat Light reads paler than Fast on the Christmas look. Draft Preview draws no lights, shadows or metal.
 - Skin: Cat's-Eye reads weakly when the platform behind has its hue
 

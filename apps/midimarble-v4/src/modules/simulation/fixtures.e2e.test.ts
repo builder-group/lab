@@ -53,9 +53,7 @@ describe('fixtures', () => {
 		const allowed: Record<string, string[]> = {
 			'long-gap': ['Marble 1 strikes Platform 6 twice', 'Marble 1 strikes Platform 5 twice', 'Marble 1 passes through Platform 5'],
 			windmill: ['Platform 2 touches Windmill 1', 'Windmill 1 touches Platform 4'],
-			'two-marbles': ['Marble 1 collides with Marble 2'],
-			// Rides and exits from the capsule run keep this song's path within millimeters, with its Decor beside it as before
-			'jingle-bells': ['Platform 86 touches Platform 87']
+			'two-marbles': ['Marble 1 collides with Marble 2']
 		};
 		for (const name of ['zigzag', 'staircase', 'long-gap', 'windmill', 'two-marbles', 'tap-along', 'reference-20', 'jingle-bells']) {
 			const project = loadFixture(name);
@@ -101,9 +99,13 @@ describe('fixtures', () => {
 			expect(piece?.status).toBe('placed');
 			expect(piece?.entryTime).toBeGreaterThan(from);
 			expect(piece?.path?.length).toBeGreaterThanOrEqual(2);
-			// One contact for the whole roll, and the marble stays in frame through the gap. Scenery is
-			// environment, so a later touch after the gap is a plain contact.
-			expect(result.contacts.filter((contact) => contact.otherId === id && contact.time < to)).toHaveLength(1);
+			// One landing for the whole roll, and the marble stays in frame through the gap. A rail or tunnel
+			// returns 15 % of the fall, so the marble hops a few millimeters as it lands and lands again; after
+			// that it doesn't leave the piece until the gap ends. Scenery is environment, so a later touch
+			// after the gap is a plain contact.
+			const touches = result.contacts.filter((contact) => contact.otherId === id && contact.time < to);
+			expect(touches.length).toBeGreaterThanOrEqual(1);
+			expect(touches.every((contact) => contact.time - (touches[0]?.time ?? 0) < 0.1)).toBe(true);
 			const contact = result.contacts.find((item) => item.otherId === id);
 			expect(contact?.time).toBeCloseTo(piece?.entryTime ?? 0, 2);
 			const inGap = samples.filter((sample) => sample.time > from && sample.time < to);
