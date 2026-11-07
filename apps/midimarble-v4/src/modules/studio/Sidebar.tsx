@@ -349,6 +349,8 @@ const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: Studi
 			joinsTop={joinsTop}
 			joinsBottom={joinsBottom}
 			isDimmed={isHidden}
+			// The first-run hint about the song points here, clear of the Song row's notes in the timeline
+			hintAnchor={row.kind === 'song' ? 'song' : undefined}
 			isOpen={view.isOpen}
 			onToggle={'groupKey' in row ? () => actions.onToggle(row.groupKey) : undefined}
 			icon={view.icon}
@@ -623,7 +625,7 @@ function useAgentTouchedRows(cx: StudioCx, treeRef: React.RefObject<HTMLDivEleme
 }
 
 const LayerRow: React.FC<TLayerRowProps> = (props) => {
-	const { id, depth, isSelected, isInSelection = false, joinsTop, joinsBottom, isDimmed = false, isOpen, onToggle, icon, colorInput, label, title, isRenaming, onRename, meta, actions, onClick, onDoubleClick, onContextMenu } = props;
+	const { id, depth, isSelected, isInSelection = false, joinsTop, joinsBottom, isDimmed = false, hintAnchor, isOpen, onToggle, icon, colorInput, label, title, isRenaming, onRename, meta, actions, onClick, onDoubleClick, onContextMenu } = props;
 	return (
 		<div
 			role="treeitem"
@@ -637,6 +639,7 @@ const LayerRow: React.FC<TLayerRowProps> = (props) => {
 			data-join-top={joinsTop}
 			data-join-bottom={joinsBottom}
 			data-dimmed={isDimmed}
+			data-hint-anchor={hintAnchor}
 			title={title}
 			style={{ paddingLeft: 4 + depth * 16 }}
 			onClick={onClick}
@@ -674,6 +677,8 @@ const LayerRow: React.FC<TLayerRowProps> = (props) => {
 
 interface TLayerRowProps {
 	id: string;
+	/** Where a first-run hint points, `data-hint-anchor` */
+	hintAnchor?: string;
 	depth: number;
 	isSelected: boolean;
 	/** Inside a selected group */

@@ -50,13 +50,20 @@ const RailShape: React.FC<TShapeProps> = (props) => {
 	const left = offsetPolyline(path, spread);
 	const right = offsetPolyline(path, -spread);
 	const color = tint ?? palette.bar;
-	const dash = dashed ? '5 4' : undefined;
+	// A hint is one dashed curve along the rail's middle: two dashed wires read as two rails
+	if (dashed) {
+		return (
+			<g opacity={opacity}>
+				<polyline points={toPoints(path)} fill="none" stroke={color} strokeWidth={Math.max(wire * 1.6, 2)} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="6 4" />
+			</g>
+		);
+	}
 	return (
 		<g opacity={opacity}>
-			{dashed ? null : <polyline points={toPoints(path)} fill="none" stroke={palette.bar} strokeOpacity={0.18} strokeWidth={spread * 2} strokeLinejoin="round" />}
-			{dashed ? null : <RailTies path={path} spread={spread} scale={scale} color={palette.nub} />}
-			<polyline points={toPoints(left)} fill="none" stroke={color} strokeWidth={wire} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dash} />
-			<polyline points={toPoints(right)} fill="none" stroke={color} strokeWidth={wire} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={dash} />
+			<polyline points={toPoints(path)} fill="none" stroke={palette.bar} strokeOpacity={0.18} strokeWidth={spread * 2} strokeLinejoin="round" />
+			<RailTies path={path} spread={spread} scale={scale} color={palette.nub} />
+			<polyline points={toPoints(left)} fill="none" stroke={color} strokeWidth={wire} strokeLinecap="round" strokeLinejoin="round" />
+			<polyline points={toPoints(right)} fill="none" stroke={color} strokeWidth={wire} strokeLinecap="round" strokeLinejoin="round" />
 		</g>
 	);
 };

@@ -113,7 +113,6 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 				style={{ width: HEADER_WIDTH, paddingRight: isExpanded ? 0 : 8 }}
 				data-track={songKey}
 				data-quick-help={isFirst ? 'song' : undefined}
-				data-hint-anchor={isFirst ? 'song' : undefined}
 				data-selected={isSelected}
 				data-expanded={isExpanded}
 				data-muted={isMuted}

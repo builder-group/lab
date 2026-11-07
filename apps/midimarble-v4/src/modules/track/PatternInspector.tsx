@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Spline } from 'lucide-react';
 import React from 'react';
-import { InspectorHeader, LinkRow, Panel, ScrubField, SliderField, StatusPill } from '@/components';
+import { InspectorHeader, LinkRow, Panel, ScrubField, StatusPill } from '@/components';
 import { isPatternGroup, type TGroup, type TMarble, type TPiece, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { findLongGaps, groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternOfPiece, patternSpan, type TPatternProblem } from '@/modules/building';
 import { getPieceDefinition } from '@/modules/simulation';
@@ -104,19 +104,20 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 				<Panel id="pattern" title="Pattern" isGrid={false}>
 					{hasFields && widthRange != null ? (
 						<div className="mm-insp-grid mm-pattern-fields">
-							<SliderField
+							{/* One field per setting that scrubs from its label, like a Blender modifier's and Figma's fields: no slider beside it */}
+							<ScrubField
 								id="pattern-width"
 								label="Width"
-								value={group.pattern.width}
-								min={widthRange.min}
-								max={widthRange.max}
-								step={0.01}
+								name="Width"
+								value={Math.round(group.pattern.width * 100)}
 								unit="cm"
-								format={(value) => (value * 100).toFixed(0)}
-								onCommit={(width) => void trackCx.studio.patterns.apply(target, kind, { width })}
+								step={0.1}
+								min={Math.round(widthRange.min * 100)}
+								max={Math.round(widthRange.max * 100)}
+								onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { width: value / 100 })}
 							/>
-							<SliderField id="pattern-bounce" label="Bounce" value={group.pattern.bounce} min={0.3} max={0.7} step={0.05} unit="" format={(value) => value.toFixed(2)} onCommit={(bounce) => void trackCx.studio.patterns.apply(target, kind, { bounce })} />
-							<SliderField id="pattern-tilt" label="Tilt Limit" value={group.pattern.maxTilt ?? MAX_TILT} min={20} max={70} step={5} unit="°" format={(value) => value.toFixed(0)} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />
+							<ScrubField id="pattern-bounce" label="Bounce" name="Bounce" value={group.pattern.bounce} unit="" step={0.005} precision={2} min={0.3} max={0.7} onCommit={(bounce) => void trackCx.studio.patterns.apply(target, kind, { bounce })} />
+							<ScrubField id="pattern-tilt" label="Tilt Limit" name="Tilt Limit" value={group.pattern.maxTilt ?? MAX_TILT} unit="°" step={0.25} min={20} max={70} span={2} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />
 						</div>
 					) : null}
 					<TiltNote project={project} group={group} />
