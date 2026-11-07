@@ -155,7 +155,8 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 					>
 						<div
 							className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate', name.isOverLine && 'canvas-part-name')}
-							data-testid={name.isTiny ? 'tiny-part-name' : 'part-name'}
+							data-label-of={`part:${item.id}`}
+								data-testid={name.isTiny ? 'tiny-part-name' : 'part-name'}
 						>
 							{name.text}
 						</div>
@@ -694,6 +695,7 @@ const RunSizes: React.FC<{ sizes: TRunSize[] }> = (props) => {
 				size.id === hovered || selected.has(size.id) ? null : (
 					<div
 						className="canvas-run-size mono-tabular text-micro text-ink-2 absolute top-0 left-0 rounded-[3px] px-1 leading-[13px] whitespace-pre"
+							data-label-of={`run:${size.id}`}
 						data-testid="run-size"
 						key={size.id}
 						style={{ transform: `translate(${size.x}px, ${size.y}px) translate(-50%, -50%)` }}
