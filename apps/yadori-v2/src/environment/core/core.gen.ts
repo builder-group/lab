@@ -712,8 +712,7 @@ export type PriceObservation = {
 	date: string,
 	seller: string | null,
 	link: string | null,
-	/**  Who recorded it, a person or an agent */
-	recordedBy: string | null,
+	recordedBy: RecordedBy | null,
 };
 
 export type Project = {
@@ -755,6 +754,9 @@ export type Purchase = {
 export type PurchaseStatus = "needed" | "ordered" | "bought";
 
 export type Ratio = number;
+
+/**  Who recorded a price: a person or an agent in this project, or a pack's author looking it up */
+export type RecordedBy = "person" | "agent" | "research";
 
 export type RollPlan = {
 	materialId: PartId,
