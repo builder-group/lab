@@ -12,18 +12,24 @@ describe('stepHints function', () => {
 		expect(stepHints(empty, facts()).open).toBe('song');
 	});
 
-	it('should close the song hint once the song plays or the project is edited', () => {
+	it('should close the song hint once the song plays, a note is built or the project is edited', () => {
 		// Prepare
 		const opened = stepHints(empty, facts());
 
 		// Act
 		const played = stepHints(opened, facts({ isPlaying: true }));
+		const built = stepHints(opened, facts({ hasPieces: true }));
 		const edited = stepHints(opened, facts({ editCount: 1 }));
 
 		// Assert
 		expect(played.seen).toContain('song');
+		expect(built.seen).toContain('song');
 		expect(edited.seen).toContain('song');
 		expect(stepHints(opened, facts()).open).toBe('song');
+	});
+
+	it('should not open the song hint on a track that is already built', () => {
+		expect(stepHints(empty, facts({ hasPieces: true })).open).not.toBe('song');
 	});
 
 	it('should not offer tapping without a song', () => {
