@@ -14,6 +14,8 @@ import { formatSeconds, wordsForHitTime } from './words';
 
 /** Notes closer than this count as the next hop; a longer gap is left for a rail, where a marble must not free fall (`building-a-track`) */
 const LONG_GAP = 0.7;
+/** A rest this long or longer inside a Zigzag or Staircase is held by a Curved Rail fitted with the bars around it: the reference bridges such gaps with one curved wire (references.md) */
+const REST_RAIL = 0.55;
 /** How far below the arrival a line's direction is read, in meters */
 const LINE_LOOK = 0.1;
 
@@ -74,10 +76,10 @@ export function fitBarPattern(kind: 'zigzag' | 'staircase', input: TPatternInput
 		sims += fit.sims;
 		return scoreFit(sim, fit, marbleId, ids, isNextClose, asked, drop, last.time);
 	};
-	// A bounce across every hop first; if it can't, as when a long hop falls too far, a rail holds the marble there as Build Track's do.
+	// A rail across each rest first, fitted with the bars after it; if that can't, a bounce across every hop.
 	// A track being followed keeps the rails it has
 	const whole: readonly THit[][] = [[...hits]];
-	const shapes = world.along != null ? [runs] : runs.length > 1 ? [whole, runs] : [whole];
+	const shapes = world.along != null ? [runs] : runs.length > 1 ? [runs, whole] : [whole];
 	for (const over of shapes) {
 		for (const drop of drops.slice(0, maxTries)) {
 			const scored = attemptAt(over, drop);
@@ -103,13 +105,13 @@ export function fitBarPattern(kind: 'zigzag' | 'staircase', input: TPatternInput
 	};
 }
 
-/** The hits split at hops too long for a bounce (`longGapThreshold`), where a rail holds the marble as Build Track's do */
+/** The hits split at rests (`REST_RAIL`, or a hop too long for a bounce, `longGapThreshold`), where a rail holds the marble as Build Track's do */
 function runsOf(project: TProject, hits: readonly THit[]): THit[][] {
-	const threshold = longGapThreshold(project);
+	const threshold = Math.min(REST_RAIL, longGapThreshold(project));
 	const runs: THit[][] = [];
 	hits.forEach((hit, index) => {
 		const before = hits[index - 1];
-		if (before == null || hit.time - before.time > threshold) runs.push([hit]);
+		if (before == null || hit.time - before.time >= threshold) runs.push([hit]);
 		else runs.at(-1)?.push(hit);
 	});
 	return runs;

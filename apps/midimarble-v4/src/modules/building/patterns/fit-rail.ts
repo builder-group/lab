@@ -12,6 +12,17 @@ import { sampleAt, withPiece } from './fit-bars';
 const DEGREE = Math.PI / 180;
 /** Seconds from where a short ramp stops holding well and a Switchback takes over (the report's 1.5 s) */
 const RAMP_LIMIT = 1.55;
+/**
+ * How far a ramp's wire curls up behind where the marble meets it, so it reads as one curved wire as the reference's
+ * between sections do; a ramp without the curl is tried only where no curled one holds. Bending the part the marble rides
+ * held fewer rests: a wire that ran uphill at its end took Build Entire Track on Jingle Bells from about 20 s to over
+ * 80 s
+ */
+const RAMP_CURLS = [70 * DEGREE, 0];
+/** The curl's length, the plain lead-in's without one, and the steps the curl is drawn in */
+const RAMP_CURL_LENGTH = 0.04;
+const RAMP_LEAD = 0.006;
+const RAMP_CURL_STEPS = 4;
 
 interface TRailFit {
 	piece: TPiece;
@@ -82,6 +93,7 @@ export function fitLongRail(sim: { simulate: (project: TProject) => TSimulationR
 	const band = stageBand(base, entry.position.y);
 	const downhill0 = Math.abs(entry.velocity.x) > 0.05 ? Math.sign(entry.velocity.x) : Math.sign(frameBand(base, marbleId, entry.position.y).centerX - entry.position.x) || 1;
 	const results: TTrial[] = [];
+	let curl = RAMP_CURLS[0] ?? 0;
 	const wireRadius = resolvePieceParams('rail', {})['radius'] ?? 0.00375;
 
 	/** How the rail stands: tied to the hit before it, or where the marble is that long after its release */
@@ -94,7 +106,7 @@ export function fitLongRail(sim: { simulate: (project: TProject) => TSimulationR
 	};
 
 	const trial = (kind: 'ramp' | 'switchback', width: number, turns: number, slope: number, downhill: number, contactAt: number): TTrial => {
-		const piece = kind === 'ramp' ? rampPiece(id, tieOf(-downhill * slope, 0.5, true), delay, width, slope, downhill) : switchbackPiece(id, tieOf(-downhill * slope, contactAt, false), delay, width, turns);
+		const piece = kind === 'ramp' ? rampPiece(id, tieOf(-downhill * slope, 0.5, true), delay, width, slope, downhill, curl) : switchbackPiece(id, tieOf(-downhill * slope, contactAt, false), delay, width, turns);
 		const next = withPiece(base, piece);
 		const result = run(next, to + 0.02);
 		const ride = railRide(result, marbleId, id, to, marbleRadius(base, marbleId));
@@ -142,41 +154,47 @@ export function fitLongRail(sim: { simulate: (project: TProject) => TSimulationR
 		if (kind === 'ramp') {
 			// Shallow and short: the catch takes most of the speed, so the length sets the hold. Longest fit first
 			const directions = [downhill0, -downhill0].sort((a, b) => roomTo(b) - roomTo(a));
-			const delays = [0.03, 0.06, 0.1, 0.15, 0.2].map((extra) => delay + extra);
-			rampLoop: for (const travel of directions) {
-				for (const nextDelay of delays) {
-					for (const slope of [2, 3, 4, 6, 9].map((degrees) => degrees * DEGREE)) {
-						const longest = Math.min(0.4, roomTo(travel));
-						if (longest < 0.04) continue;
-						delay = Math.round(nextDelay * 1000) / 1000;
-						let previous: TTrial | null = null;
-						let best: TTrial | null = null;
-						for (let step = 0; step <= 5; step++) {
-							const width = 0.03 + ((longest - 0.03) * step) / 5;
-							const item = trial('ramp', width, 1, slope, travel, 0.5);
-							if (isBetter(item, best)) best = item;
-							if (previous != null && previous.why == null && item.why == null && previous.holdErr * item.holdErr <= 0) {
-								let a: TTrial = previous;
-								let b: TTrial = item;
-								for (let round = 0; round < 7; round++) {
-									const weight = a.holdErr / (a.holdErr - b.holdErr);
-									const middle = trial('ramp', a.width + (b.width - a.width) * Math.max(0.15, Math.min(0.85, weight)), 1, slope, travel, 0.5);
-									if (isBetter(middle, best)) best = middle;
-									if (middle.why != null || Math.abs(middle.holdErr) < 0.008) break;
-									if (a.holdErr * middle.holdErr <= 0) b = middle;
-									else a = middle;
+			const firstDelay = delay;
+			const delays = [0.03, 0.06, 0.1, 0.15, 0.2].map((extra) => firstDelay + extra);
+			// A curled wire first; one without the curl only where none holds
+			for (const tryCurl of RAMP_CURLS) {
+				curl = tryCurl;
+				rampLoop: for (const travel of directions) {
+					for (const nextDelay of delays) {
+						for (const slope of [2, 3, 4, 6, 9].map((degrees) => degrees * DEGREE)) {
+							const longest = Math.min(0.4, roomTo(travel));
+							if (longest < 0.04) continue;
+							delay = Math.round(nextDelay * 1000) / 1000;
+							let previous: TTrial | null = null;
+							let best: TTrial | null = null;
+							for (let step = 0; step <= 5; step++) {
+								const width = 0.03 + ((longest - 0.03) * step) / 5;
+								const item = trial('ramp', width, 1, slope, travel, 0.5);
+								if (isBetter(item, best)) best = item;
+								if (previous != null && previous.why == null && item.why == null && previous.holdErr * item.holdErr <= 0) {
+									let a: TTrial = previous;
+									let b: TTrial = item;
+									for (let round = 0; round < 7; round++) {
+										const weight = a.holdErr / (a.holdErr - b.holdErr);
+										const middle = trial('ramp', a.width + (b.width - a.width) * Math.max(0.15, Math.min(0.85, weight)), 1, slope, travel, 0.5);
+										if (isBetter(middle, best)) best = middle;
+										if (middle.why != null || Math.abs(middle.holdErr) < 0.008) break;
+										if (a.holdErr * middle.holdErr <= 0) b = middle;
+										else a = middle;
+									}
+									break;
 								}
-								break;
+								previous = item;
 							}
-							previous = item;
-						}
-						if (best != null) {
-							results.push(best);
-							const found: TTrial = best;
-							if (Math.abs(found.holdErr) < 0.02 && !found.isTouching) break rampLoop;
+							if (best != null) {
+								results.push(best);
+								const found: TTrial = best;
+								if (Math.abs(found.holdErr) < 0.02 && !found.isTouching) break rampLoop;
+							}
 						}
 					}
 				}
+				if (results.some((item) => item.kind === 'ramp' && Math.abs(item.holdErr) <= HOLD_LIMIT && !item.isTouching)) break;
 			}
 		} else {
 			// Candidates by the formula, simulated from nearest. Both directions
@@ -235,20 +253,27 @@ function marbleRadius(project: TProject, marbleId: string): number {
 
 type TRailTie = Pick<TPiece, 'place' | 'angle'>;
 
-function rampPiece(id: string, tie: TRailTie, delay: number, width: number, slope: number, downhill: number): TPiece {
-	const scale = 1 / Math.cos(slope);
+/**
+ * A ramp: straight where the marble rides it, and behind where it meets the marble the wire curls up and back by `curl`
+ * over RAMP_CURL_LENGTH, where the marble never rides, so it reads as one curved wire
+ */
+function rampPiece(id: string, tie: TRailTie, delay: number, width: number, slope: number, downhill: number, curl: number): TPiece {
+	const behind: TVec2[] = [];
+	const reach = curl > 0 ? RAMP_CURL_LENGTH : RAMP_LEAD;
+	let x = 0;
+	let y = 0;
+	for (let step = 1; step <= RAMP_CURL_STEPS; step++) {
+		const rise = (curl * (step - 0.5)) / RAMP_CURL_STEPS;
+		x -= (reach / RAMP_CURL_STEPS) * Math.cos(rise);
+		y += (reach / RAMP_CURL_STEPS) * Math.sin(rise);
+		behind.push({ x: downhill * x, y });
+	}
 	return {
 		id,
 		name: 'Rail',
 		type: 'rail',
 		params: railParams('path', { entryDelay: delay }),
-		path: {
-			points: [
-				{ x: -downhill * 0.006 * scale, y: 0 },
-				{ x: 0, y: 0 },
-				{ x: downhill * width * scale, y: 0 }
-			]
-		},
+		path: { points: [...behind.reverse(), { x: 0, y: 0 }, { x: (downhill * width) / Math.cos(slope), y: 0 }] },
 		...tie
 	};
 }

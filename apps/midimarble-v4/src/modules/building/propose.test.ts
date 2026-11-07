@@ -181,7 +181,8 @@ describe('propose across a rest', () => {
 		const shorter: TProject = { ...project, marbles: [{ ...marble, hits: [{ id: 'hit-0', time: 0.5 }, { id: 'hit-1', time: 1.7 }] }] };
 		const answer = await deps.gapPiece({ type: 'curve', project: shorter, marbleId: 'marble', fromHitId: 'hit-0', toHitId: 'hit-1' });
 		expect(answer.piece.layout).toBeUndefined();
-		expect(answer.piece.path?.points).toHaveLength(3);
+		// One wire that curls up behind where the marble meets it, so it reads as a curve
+		expect(answer.piece.path?.points[0]?.y).toBeGreaterThan(0.015);
 		// It lets go before the note, within what a Curved Rail may be off
 		expect(answer.check?.leaveTime).toBeGreaterThan(1.5);
 		expect(answer.check?.leaveTime).toBeLessThan(1.7);
@@ -218,6 +219,11 @@ describe('propose a Pattern', () => {
 		expect(proposal.status).toBe('fits');
 		expect(proposal.notes.map((note) => note.state)).toEqual(['onTime', 'onTime', 'onTime', 'onTime']);
 		expect(proposal.pieces.length).toBeGreaterThanOrEqual(4);
+		// How the stretch comes out, to compare with the reference without a dry run: columns about a Width apart
+		expect(proposal.measures?.onTime).toBe(4);
+		expect(proposal.measures?.columnSpacing).toBeCloseTo(0.1, 1);
+		expect(proposal.measures?.dropPerHit).toBeGreaterThan(0);
+		expect(proposal.measures?.medianTilt).toBeGreaterThan(0);
 		const next = landed(project, proposal);
 		expect(next.track.groups.at(-1)?.pattern?.kind).toBe('zigzag');
 		const played = simulator.simulate(next).hits.filter((hit) => ids.includes(hit.hitId));

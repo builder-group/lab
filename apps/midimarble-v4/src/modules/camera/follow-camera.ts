@@ -17,6 +17,8 @@ import type { TMotionFile, TSceneCamera, TSceneDescription } from '@/modules/sce
 const ROLL_FOLLOW = 0.05;
 const ROLL_DRIFT = radians(1);
 const ROLL_PERIOD = 56.0;
+/** The frame's lean like the reference's, scaled by how far to the side the camera stands: `ROLL_LEAN` in `camera.py` */
+const ROLL_LEAN = radians(-30);
 /** The Turn of a project that sets none: `SIDE_ANGLE` in `camera.py` */
 export const SIDE_ANGLE = DEFAULT_CAMERA_TURN;
 const SIDE_FOLLOW = 0.3;
@@ -556,7 +558,7 @@ function viewTurn(
 	for (let index = 0; index < times.length; index++) {
 		const turn = heading[index] ?? 0;
 		side[index] = baseSide + sway * SIDE_FOLLOW * turn;
-		roll[index] = sway * (ROLL_FOLLOW * turn + ROLL_DRIFT * Math.sin((2 * Math.PI * driftTime(times[index] ?? 0, hold)) / ROLL_PERIOD));
+		roll[index] = sway * (ROLL_LEAN * Math.sin(baseSide) + ROLL_FOLLOW * turn +ROLL_DRIFT * Math.sin((2 * Math.PI * driftTime(times[index] ?? 0, hold)) / ROLL_PERIOD));
 	}
 	return { side, roll };
 }

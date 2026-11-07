@@ -75,6 +75,20 @@ function isKept(before: TStanding, after: TStanding): boolean {
 	return [...before.onTime].every((hit) => after.onTime.has(hit)) && after.summary.problems.length <= before.summary.problems.length;
 }
 
+/**
+ * What a change to the whole track, such as Gravity, adds to the Problems, in words: "Marble 1 rolls on Platform 3 at
+ * Gravity 0.15, and 11 more Problems." Null when it adds none. The same rule a Pattern edit lands by: no more Problems
+ * than there were
+ */
+export function addedProblemWords(before: TProject, beforeResult: TSimulationResult, after: TProject, afterResult: TSimulationResult, when: string): string | null {
+	const was = standing(before, beforeResult).summary;
+	const now = standing(after, afterResult).summary;
+	const added = now.problems.length - was.problems.length;
+	const first = added > 0 ? firstNew(was, now) : null;
+	if (first == null) return null;
+	return `${first.title} ${when}${added > 1 ? `, and ${added - 1} more ${added === 2 ? 'Problem' : 'Problems'}` : ''}.`;
+}
+
 /** The first thing the run has that it didn't have, as the problem list says it */
 function firstNew(before: TProblemSummary, after: TProblemSummary): TProblemSummary['problems'][number] | null {
 	const had = new Set(before.problems.map((issue) => issue.title));

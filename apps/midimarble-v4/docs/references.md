@@ -66,10 +66,11 @@ Measured from the reference short and an earlier Jingle Bells film, with both ch
 
 ## The default camera and bars on long posts
 
-The main finding on the look. The reference fans its bars out and gives every piece depth. It takes three things together, none of them physics:
+The main finding on the look. The reference fans its bars out and gives every piece depth. It takes four things together, none of them physics:
 
 - **A wide lens, close.** 30 mm at 48 cm, Tilt 0.54 rad. A marble spans the same share of the frame as through a long lens further away, but the bars' vanishing point sits just beside the frame.
 - **A side-turned view.** Turn 90°, so bars show their long sides.
+- **A leaning frame.** The reference's columns run from the upper left to the lower right with near-level bars, and its roll hardly changes over time. A constant 30° lean of the camera's up direction, about 26° in the image, reproduces it on a run straight down the wall; Sway 0 keeps the wall upright.
 - **Bars on long posts.** Platforms are 3 cm along the wall and 15 cm deep. Past 9 cm a Depth keeps the bar's size and stands it out on a post. Hops, columns and the canvas's fit stay spaced by `PLACEMENT_LENGTH`, 9 cm, since spacing by 3 cm stopped repeated Next at 4 of 16 hits on a 0.25 s run.
 
 Measured on rendered frames of Reference 20 rebuilt with today's bars and of the reference's whole film. Jingle Bells' marble size comes from the baked camera:
@@ -137,6 +138,18 @@ A Staircase on Jingle Bells is the weak one: going one way across a band 26 cm w
 | 1, 11 cm, 0.5 | 58/58 | 13° | 56, 11, 10 cm |
 
 Bounce doesn't lower tilt; Gravity does. Build Track on the same hits falls 35, 81 and 303 cm in those gaps.
+
+**Dense and flat together aren't reachable in straight columns.** At a bar, the marble's velocity turns from one column's way to the other's, so the bar's normal lies along that change: tan(tilt) ≈ 2s / (gT²), with s how far it crosses in a hop of T seconds, whatever the Bounce or the drop. With 3 cm bars s is Width less about 1.5 cm, so 10° at Width 10 cm takes gT² ≈ 1 m: Gravity 0.6 at 0.4 s notes, 1.6 at the reference's 0.25 s. A small drop at that gravity needs a bounce near 0.8, and then the marble comes into its column too high and strikes the bar two notes above, which hangs over its landing: the fits keep the bounce at about 0.65. Measured on `reference-20`'s 0.4 s notes, 8 to 24 notes, Zigzag fits:
+
+| Gravity, Width, Bounce | Median tilt | Drop per note |
+| --- | --- | --- |
+| 0.25, 10 cm, 0.5 (the defaults) | 26° | 6.8 to 8 cm |
+| 0.25, 9 cm, 0.7 | 21° | 7.2 cm |
+| 0.15, 11 cm, 0.6 | 29° | 5.2 cm |
+| 0.5, 10 cm, 0.7 | 12° | 15 cm |
+| 1, 8 cm, 0.7 | 5° | 15 to 17 cm |
+
+Neither lever helps: bars 9 cm long struck on their inner third tilt 13 to 16° but fall 6 to 11 cm and read as square slabs, the strike on the inner third of a 3 cm bar moves the tilt by a degree, and columns that drift sideways by 2 to 3.5 cm per note lose their straightness without a smaller drop. At 12°, Gravity 0.5, the two columns' bars read parallel in the film; at 26° they read as a V.
 
 **Reference against us.** From the baked camera:
 

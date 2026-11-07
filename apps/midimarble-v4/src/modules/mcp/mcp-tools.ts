@@ -360,7 +360,9 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 	},
 	'marble.speed': async (cx, args) => {
 		const { value } = z.object({ value: z.number().min(0.05).max(2) }).parse(args);
-		cx.execute([{ type: 'updateProject', patch: { gravity: value } }]);
+		// As the Scene inspector does: live Patterns fit again, and a change that breaks notes or adds Problems stays out
+		await cx.patterns.setGravity(value);
+		if (cx.project?.gravity !== value) throw new Error(cx.$notice.get()?.message ?? `Gravity stays ${cx.project?.gravity.toFixed(2)}.`);
 	},
 	'film.exportPack': async (cx, args) => {
 		const { path, name, description, author, theme, items } = z.object({ path: SPath, name: z.string(), description: z.string().optional(), author: z.string().optional(), theme: z.boolean().optional(), items: z.array(z.string()).optional() }).parse(args);
@@ -452,7 +454,7 @@ const SPropose = z.strictObject({
 
 /** What an agent reads of a proposal: everything but the track it's about */
 function proposalReply(proposal: TProposal): Record<string, unknown> {
-	const { id, ask, status, words, notes, changes, facts, reasons, pieces, instead } = proposal;
+	const { id, ask, status, words, notes, changes, facts, reasons, pieces, instead, measures } = proposal;
 	return {
 		proposalId: id,
 		kind: ask.kind,
@@ -463,7 +465,8 @@ function proposalReply(proposal: TProposal): Record<string, unknown> {
 		facts,
 		reasons: reasons.map((reason) => reasonWords(proposal.base, reason)),
 		pieces: pieces.map((piece) => ({ id: piece.id, name: piece.name, type: piece.type, ...(piece.layout != null ? { layout: piece.layout } : {}), angle: piece.angle, ...(tieOf(piece) != null ? { hitId: tieOf(piece)?.hitId } : {}) })),
-		...(instead != null ? { instead: instead.map(proposalReply) } : {})
+		...(instead != null ? { instead: instead.map(proposalReply) } : {}),
+		...(measures != null ? { measures } : {})
 	};
 }
 

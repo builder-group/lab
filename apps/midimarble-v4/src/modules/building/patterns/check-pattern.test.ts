@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { applyProjectCommands, createProject, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
-import { checkGroupChange } from './check-pattern';
+import { addedProblemWords, checkGroupChange } from './check-pattern';
 import { runGroupChange, type TGroupRunOutcome } from './run-group';
 
 // Real fits of a few hits, which an otherwise busy machine runs several times slower
@@ -73,5 +73,20 @@ describe('checkGroupChange function', () => {
 
 		expect(check.commands).toEqual([]);
 		expect(check.refusal?.words).toMatch(/Zigzag doesn't fit (at Note \d+ of .+|here)\. .+\. Nothing changed\./);
+	});
+});
+
+describe('addedProblemWords function', () => {
+	it('should name what a change to the whole track, such as Gravity, adds to the Problems, and nothing when it adds none', () => {
+		const project = smallProject([1, 1.4, 1.8, 2.2]);
+		const before = outcomeOf(project).project;
+		const was = sim.simulate(before);
+		expect(addedProblemWords(before, was, before, was, 'at Gravity 0.15')).toBeNull();
+		// A refit that leaves a piece in the marble's way
+		const bar = before.track.pieces.find((piece) => piece.type === 'platform') as TPiece;
+		const tie = tieOf(bar);
+		if (tie == null) throw new Error('No bar');
+		const after = { ...before, track: { ...before.track, pieces: [...before.track.pieces, { ...bar, id: 'stray', name: 'Stray', place: { ...tie, hitId: 'h1' } }] } };
+		expect(addedProblemWords(before, was, after, sim.simulate(after), 'at Gravity 0.15')).toMatch(/^.+ at Gravity 0\.15(, and \d+ more Problems?)?\.$/);
 	});
 });

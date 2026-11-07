@@ -6,6 +6,7 @@ import { hitReach, isUnreachable, reachMessage } from './reachability';
 import { answerEdit, changedPieces, editCommands, type TEditAnswer, type TEditRequest } from './edit-rule';
 import { fixPiece, hasPieceProblem, type TFixDeps } from './fix-it';
 import { checkPattern, type TPatternAsk, type TPatternCheck } from './patterns/check-pattern';
+import type { TPatternMeasures } from './patterns/measures';
 import { patternOfKind } from './patterns/registry';
 import { hitsInRange, patternSpan } from './patterns/run-group';
 import { restOffers } from './rest-order';
@@ -92,10 +93,12 @@ export interface TProposal {
 	gap?: TGapAnswer;
 	/** A rest comes before this note: what fills it, and the plain piece with its reason when nothing does */
 	instead?: TProposal[];
+	/** For a Pattern, how its stretch comes out on the wall (`measurePattern`): spacing, drop, tilt, as references.md measures them */
+	measures?: TPatternMeasures;
 }
 
 /** What a Pattern's check says, in a worker or in this thread. Null when it was stopped */
-export type TProposedPattern = (Pick<TPatternCheck, 'commands' | 'refusal' | 'verdicts' | 'ending'> & { pieces?: TResolvedPiece[] }) | null;
+export type TProposedPattern = (Pick<TPatternCheck, 'commands' | 'refusal' | 'verdicts' | 'ending'> & Partial<Pick<TPatternCheck, 'measures'>> & { pieces?: TResolvedPiece[] }) | null;
 
 export interface TProposeDeps {
 	simulate: (project: TProject) => Promise<TSimulationResult> | TSimulationResult;
@@ -301,7 +304,7 @@ async function proposePattern(project: TProject, before: TSimulationResult, ask:
 	const answer = await deps.pattern(project, { marbleId, kind, ...range, ...(width != null ? { width } : {}), ...(bounce != null ? { bounce } : {}), ...(maxTilt != null ? { maxTilt } : {}) });
 	if (answer == null) return refused(project, before, ask, 'The Pattern was stopped.');
 	const said = new Map(answer.verdicts.flatMap((verdict) => (verdict.words != null ? [[verdict.hitId, verdict.words] as const] : [])));
-	const withWords = (proposal: TProposal): TProposal => ({ ...proposal, notes: proposal.notes.map((note) => ({ ...note, words: said.get(note.hitId) ?? note.words })) });
+	const withWords = (proposal: TProposal): TProposal => ({ ...proposal, notes: proposal.notes.map((note) => ({ ...note, words: said.get(note.hitId) ?? note.words })), ...(answer.measures != null ? { measures: answer.measures } : {}) });
 	if (answer.refusal != null || !answer.commands.length) return { ...withWords(refused(project, before, ask, answer.refusal?.words ?? answer.ending?.words ?? "It doesn't fit here.")), shown: answer.pieces ?? [] };
 	const [isApplied, applyError, after] = applyProjectCommands(project, answer.commands);
 	if (!isApplied) return refused(project, before, ask, applyError.message);
