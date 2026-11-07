@@ -66,10 +66,15 @@ export interface TRenderTrack {
 	times: Float32Array;
 }
 
+/** How far the run still to come fades toward the wall in light */
+export const AHEAD_AMOUNT = 0.62;
+
 export interface TTrackTheme {
 	canvas: string;
 	/** What the run still to come fades toward: the wall in light, a gray on a dark wall */
 	ahead: string;
+	/** How far it goes there, 0 to 1: far enough on a dark wall that it reads gray, not a muted marble color */
+	aheadAmount: number;
 	guide: string;
 }
 
@@ -99,7 +104,7 @@ export class TrackRenderer {
 	private viewport: TViewport = { width: 1, height: 1 };
 	private pixelRatio = 1;
 	private camera: TTrackCamera = { mode: '2d', view: { center: { x: 0, y: 0 }, scale: 500 } };
-	private theme: TTrackTheme = { canvas: '#f2f1ee', ahead: '#f2f1ee', guide: '#000000' };
+	private theme: TTrackTheme = { canvas: '#f2f1ee', ahead: '#f2f1ee', aheadAmount: AHEAD_AMOUNT, guide: '#000000' };
 	private playhead = 0;
 	private frame: number | null = null;
 	private isDisposed = false;
@@ -164,7 +169,7 @@ export class TrackRenderer {
 
 	setTheme(theme: TTrackTheme): void {
 		this.theme = theme;
-		for (const track of this.tracks.values()) track.setFutureMix(theme.ahead);
+		for (const track of this.tracks.values()) track.setFutureMix(theme.ahead, theme.aheadAmount);
 		this.guides.setColor(theme.guide);
 		this.invalidate();
 	}
@@ -336,7 +341,7 @@ export class TrackRenderer {
 			}
 			track.mesh.visible = this.camera.mode !== 'camera';
 			track.setColor(item.color);
-			track.setFutureMix(this.theme.ahead);
+			track.setFutureMix(this.theme.ahead, this.theme.aheadAmount);
 			track.setPoints(item.points, item.times, MARBLE_Z);
 		}
 		for (const [id, track] of this.tracks) {
@@ -723,6 +728,7 @@ class TrackLine {
 	private capacity = 0;
 	private color = new THREE.Color();
 	private canvasColor = new THREE.Color('#f2f1ee');
+	private futureAmount = AHEAD_AMOUNT;
 
 	constructor(private readonly cssWidth: number) {
 		const geometry = createLineGeometry(0);
@@ -741,8 +747,9 @@ class TrackLine {
 		this.updateColors();
 	}
 
-	setFutureMix(canvas: string): void {
+	setFutureMix(canvas: string, amount: number): void {
 		this.canvasColor.set(canvas);
+		this.futureAmount = amount;
 		this.updateColors();
 	}
 
@@ -800,7 +807,7 @@ class TrackLine {
 
 	private updateColors(): void {
 		this.uniforms.uColor.value.copy(this.color);
-		this.uniforms.uFutureColor.value.copy(this.color).lerp(this.canvasColor, 0.62);
+		this.uniforms.uFutureColor.value.copy(this.color).lerp(this.canvasColor, this.futureAmount);
 	}
 }
 

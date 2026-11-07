@@ -1259,12 +1259,13 @@ button.mm-hit-summary:hover,
 	position: static;
 }
 
+/* Beside the group on its left, level with it, so a tooltip never lies over the marble's start or the track below it */
 .mm-canvas-corner .mm-tooltip {
-	top: calc(100% + 8px);
+	top: 50%;
 	bottom: auto;
 	left: auto;
-	right: 0;
-	transform: none;
+	right: calc(100% + 8px);
+	transform: translateY(-50%);
 }
 
 .mm-corner-divider {

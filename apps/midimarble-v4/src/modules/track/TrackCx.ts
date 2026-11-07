@@ -9,7 +9,7 @@ import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, 
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
 import { groupSelection, withWholeGroups } from './PatternsCx';
-import { TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
+import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
 import { asMarbleBowl, commitAtHit, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles, type TStepMode } from './step-loop';
@@ -112,8 +112,9 @@ export class TrackCx {
 			renderer.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
 			const guide = new THREE.Color(canvasColor).lerp(new THREE.Color(scheme.matches ? '#ffffff' : '#000000'), 0.13);
 			// The run still to come fades toward the wall in light; on a dark wall that only darkens it, so it goes gray instead
-			const ahead = wallColor == null ? style.getPropertyValue('--track-run-ahead').trim() || canvasColor : canvasColor;
-			renderer.setTheme({ canvas: canvasColor, ahead, guide: `#${guide.getHexString()}` });
+			const gray = wallColor == null ? style.getPropertyValue('--track-run-ahead').trim() : '';
+			// Most of the way to gray on a dark wall, as a lighter share left the marble's blue reading lavender
+			renderer.setTheme({ canvas: canvasColor, ahead: gray || canvasColor, aheadAmount: gray ? DARK_AHEAD_AMOUNT : AHEAD_AMOUNT, guide: `#${guide.getHexString()}` });
 		};
 		applyTheme();
 		scheme.addEventListener('change', applyTheme);
@@ -2660,6 +2661,9 @@ const LEAST_READABLE = 20 / READABLE_PLATFORM_PX;
 
 // Keeps framed content clear of the corner controls and the contextual bar
 const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 56 };
+
+/** How far the run still to come goes toward gray on a dark wall */
+const DARK_AHEAD_AMOUNT = 0.85;
 
 /** CSS pixels kept between a popover and what it's about */
 const POPOVER_CLEARANCE = 24;
