@@ -4,7 +4,7 @@
 #[path = "accuracy/model.rs"]
 #[allow(dead_code)]
 mod model;
-#[path = "accuracy-holdout/systems.rs"]
+#[path = "accuracy-catalog/systems.rs"]
 #[allow(dead_code)]
 mod systems;
 

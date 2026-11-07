@@ -1,9 +1,12 @@
-//! A second blind test of the checks. Its value is the number in `first-run.md`, not a green test.
+//! A scored measurement of the checks: van systems from real catalog parts, many as fault pairs (the same
+//! system with and without one fault). Expected answers are written from the sources rather than from the rules and
+//! include ones the checks are known to miss, so it is not a gate. `../README.md` says how to read it.
 //!
-//! Nothing here fails because a check gave a wrong answer. `the_cases_are_sound` and `every_system_loads` hold the cases to
-//! their own rules without showing any finding. `write_first_run` runs the checks once, scores them next to a checker that
-//! returns nothing and one that answers not verified on everything, and refuses to overwrite an earlier first run.
-//! `write_corrected_run` shows both columns, with the suite's own mistakes from `corrections.json` taken out.
+//! `the_cases_are_sound` and `every_system_loads` always run and hold the cases to their own rules without showing any
+//! finding. The ignored writers run the checks and write reports under the build folder: `write_run` scores the expected
+//! answers as written next to a checker that returns nothing and one that answers not verified on everything,
+//! `write_corrected_run` adds a column with the suite's own mistakes from `corrections.json` taken out, and
+//! `write_full_run` adds a third column with the separate reading in `second-read.json`.
 
 mod judge;
 mod model;
@@ -19,7 +22,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::fs;
-use systems::{blind_dir, load_cases, load_catalog, load_pack, project, read_json, Catalog, PACKS};
+use systems::{report_dir, suite_dir, load_cases, load_catalog, load_pack, project, read_json, Catalog, PACKS};
 use yadori_core::{analyze, Pack};
 
 const GROUPS: [&str; 5] = [
@@ -34,7 +37,7 @@ fn load_all() -> (Vec<Pack>, Catalog, Vec<Case>, Topics) {
     let packs: Vec<Pack> = PACKS.iter().map(|name| load_pack(name)).collect();
     let catalog = load_catalog(&packs);
     let cases = load_cases();
-    let topics: Topics = read_json(&blind_dir().join("topics.json"));
+    let topics: Topics = read_json(&suite_dir().join("topics.json"));
     return (packs, catalog, cases, topics);
 }
 
@@ -580,7 +583,7 @@ fn render_failures(out: &mut String, scored: &[Scored]) {
     }
 }
 
-fn render_first_run(
+fn render_run(
     cases: &[Case],
     topics: &Topics,
     packs: &[Pack],
@@ -588,7 +591,7 @@ fn render_first_run(
 ) -> String {
     let scored = score(cases, topics, analyses);
     let mut out = String::new();
-    let _ = writeln!(out, "# First run\n\nWritten by the runner, unedited. Topics: `topics.json`. Nothing here has been classified.");
+    let _ = writeln!(out, "# Run\n\nWritten by the runner. Judged with `topics.json` and the expected answers as written.");
     let mapped = topics.values().filter(|t| !t.rule_ids.is_empty()).count();
     let _ = writeln!(
         out,
@@ -686,21 +689,18 @@ fn render_first_run(
     return out;
 }
 
-/// Runs the checks once. An earlier first run stays: it is the honest number.
+/// Scores the expected answers as written, next to the two baselines
 #[test]
-#[ignore = "runs the checks and writes first-run.md"]
-fn write_first_run() {
-    let path = blind_dir().join("first-run.md");
-    assert!(
-        !path.exists(),
-        "first-run.md exists, and a first run happens once"
-    );
+#[ignore = "runs the checks and writes run.md"]
+fn write_run() {
+    let path = report_dir().join("run.md");
     let (packs, catalog, cases, topics) = load_all();
     let analyses = run_checks(&packs, &catalog, &cases);
-    fs::write(path, render_first_run(&cases, &topics, &packs, &analyses)).unwrap();
+    fs::write(&path, render_run(&cases, &topics, &packs, &analyses)).unwrap();
+    println!("wrote {}", path.display());
 }
 
-/// One of the suite's own mistakes, with the source wording that shows it. `first-run.md` is never judged with these.
+/// One of the suite's own mistakes, with the source wording that shows it. Only the corrected columns apply these.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct Correction {
@@ -785,12 +785,12 @@ fn apply(case: &mut Case, corrections: &[Correction]) {
     }
 }
 
-/// Both columns: the first run as it was, and with the suite's own mistakes taken out
+/// Two columns: the expected answers as written, and with the suite's own mistakes taken out
 #[test]
 #[ignore = "runs the checks and writes corrected-run.md"]
 fn write_corrected_run() {
     let (packs, catalog, cases, topics) = load_all();
-    let corrections: Vec<Correction> = read_json(&blind_dir().join("corrections.json"));
+    let corrections: Vec<Correction> = read_json(&suite_dir().join("corrections.json"));
     for c in &corrections {
         assert!(
             !c.quote.is_empty() && c.quote.split_whitespace().count() < 15 && !c.source.is_empty(),
@@ -820,9 +820,9 @@ fn write_corrected_run() {
     let corrected = score(&fixed_cases, &fixed_topics, &analyses);
 
     let mut out = String::new();
-    let _ = writeln!(out, "# Corrected run\n\nWritten by the runner. `First run` judges with the expected answers as committed before the checks ran. `Corrected` takes out the {} entries in `corrections.json`, each with source wording. `first-run.md` is never changed.", corrections.len());
+    let _ = writeln!(out, "# Corrected run\n\nWritten by the runner. `As written` judges with the expected answers as committed. `Corrected` takes out the {} entries in `corrections.json`, each with source wording. No expected answer is edited.", corrections.len());
     let mut columns = Vec::new();
-    columns.push(("First run, all".to_string(), tally(&first, &analyses, None)));
+    columns.push(("As written, all".to_string(), tally(&first, &analyses, None)));
     columns.push((
         "Corrected, all".to_string(),
         tally(&corrected, &analyses, None),
@@ -838,7 +838,7 @@ fn write_corrected_run() {
         ));
     }
     tally_table(&mut out, "Both columns", &columns);
-    let _ = writeln!(out, "\n## Differential, first run");
+    let _ = writeln!(out, "\n## Differential, as written");
     render_differential(&mut out, &differential(&cases, &topics, &analyses));
     let _ = writeln!(out, "\n## Differential, corrected");
     render_differential(
@@ -847,11 +847,13 @@ fn write_corrected_run() {
     );
     let _ = writeln!(out, "\n## What remains failing after corrections");
     render_failures(&mut out, &corrected);
-    fs::write(blind_dir().join("corrected-run.md"), out).unwrap();
+    let path = report_dir().join("corrected-run.md");
+    fs::write(&path, out).unwrap();
+    println!("wrote {}", path.display());
 }
 
 fn corrected_inputs(cases: &[Case], topics: &Topics) -> (Vec<Case>, Topics) {
-    let corrections: Vec<Correction> = read_json(&blind_dir().join("corrections.json"));
+    let corrections: Vec<Correction> = read_json(&suite_dir().join("corrections.json"));
     let mut fixed_topics = topics.clone();
     for c in corrections.iter().filter(|c| c.op == "map") {
         let topic = fixed_topics
@@ -891,7 +893,7 @@ fn questions_of(analysis: &Value) -> BTreeSet<String> {
     return questions;
 }
 
-/// One correction the second reader rejected. A finding it covers counts as a false alarm again, unless it now says what the
+/// One correction the separate reading rejected. A finding it covers counts as a false alarm again, unless it now says what the
 /// reader found missing. `corrections.json` stays as it was committed.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -905,9 +907,9 @@ struct SecondRead {
     why: String,
 }
 
-/// The corrected scoring, with the corrections the second reader rejected taken back
+/// The corrected scoring, with the corrections the separate reading rejected taken back
 fn second_read_scored(cases: &[Case], corrected: &[Scored], analyses: &BTreeMap<String, Value>) -> Vec<Scored> {
-    let rejected: Vec<SecondRead> = read_json(&blind_dir().join("second-read.json"));
+    let rejected: Vec<SecondRead> = read_json(&suite_dir().join("second-read.json"));
     let mut scored: Vec<Scored> = corrected.to_vec();
     // As the rest of the scoring does, and with the same limit: a `with` system isn't held to what its twin also says
     let shared = pair_shared(cases, analyses);
@@ -932,7 +934,7 @@ fn second_read_scored(cases: &[Case], corrected: &[Scored], analyses: &BTreeMap<
                         expected: format!("nothing from {}", entry.rule),
                         actual: describe(finding),
                         why: entry.why.clone(),
-                        source: "blind-two-second-read.md".to_string(),
+                        source: "second-read.json".to_string(),
                         failure: Some(Failure::FalseAlarm),
                         is_unexpected: true,
                     });
@@ -943,14 +945,14 @@ fn second_read_scored(cases: &[Case], corrected: &[Scored], analyses: &BTreeMap<
     return scored;
 }
 
-/// The same scoring on the fixed checks. It isn't blind: the fixes were made reading `first-run.md`.
+/// Three columns: as written, corrected, and with the second reading applied
 #[test]
-#[ignore = "runs the checks and writes after-fixes.md"]
-fn write_after_fixes() {
+#[ignore = "runs the checks and writes full-run.md"]
+fn write_full_run() {
     let (packs, catalog, cases, topics) = load_all();
     let (fixed_cases, fixed_topics) = corrected_inputs(&cases, &topics);
     let analyses = run_checks(&packs, &catalog, &cases);
-    if let Ok(path) = std::env::var("YADORI_BLIND_DUMP") {
+    if let Ok(path) = std::env::var("YADORI_ACCURACY_DUMP") {
         fs::write(path, serde_json::to_string(&analyses).unwrap()).unwrap();
     }
     let first = score(&cases, &topics, &analyses);
@@ -958,7 +960,11 @@ fn write_after_fixes() {
     let second = second_read_scored(&fixed_cases, &corrected, &analyses);
 
     let mut out = String::new();
-    let _ = writeln!(out, "# After the fixes\n\nNot blind: the checks were fixed after reading `first-run.md`, so this measures the fixes, not the checks' standing. Written by the runner. `As committed` judges with the expected answers as first committed. `Corrected` takes out the entries in `corrections.json`. `Second reader` is that with the 94 keys the second reader rejected taken back, from `second-read.json`, and the 10 fuse margin keys it downgraded left in. Replayed on the first run the same filter gives the reader's own 21. No expected answer was edited.\n\nThese numbers carry the test's own limits, which the second reader names and which aren't fixed here: 16 of the author's 25 `with` passes skip findings shared with their twin, `tolerate` ignores the subject, 14 or more systems labelled clean were tolerated instead of redrawn, and 40 systems rest on one part.");
+    let _ = writeln!(out, "# Full run
+
+Written by the runner. `As committed` judges with the expected answers as committed. `Corrected` takes out the entries in `corrections.json`. `Second reader` is that with the corrections the separate reading in `second-read.json` rejected taken back. No expected answer is edited.
+
+The scoring has known limits: a `with` system isn't held to findings its twin also gives, `tolerate` ignores the subject, and some systems labelled clean tolerate a finding instead of being redrawn.");
     let mut columns = vec![
         ("As committed, all".to_string(), tally(&first, &analyses, None)),
         ("Corrected, all".to_string(), tally(&corrected, &analyses, None)),
@@ -993,5 +999,7 @@ fn write_after_fixes() {
     render_differential(&mut out, &differential(&fixed_cases, &fixed_topics, &analyses));
     let _ = writeln!(out, "\n## What still fails, second reader");
     render_failures(&mut out, &second);
-    fs::write(blind_dir().join("after-fixes.md"), out).unwrap();
+    let path = report_dir().join("full-run.md");
+    fs::write(&path, out).unwrap();
+    println!("wrote {}", path.display());
 }

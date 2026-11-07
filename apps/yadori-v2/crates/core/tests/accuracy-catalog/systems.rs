@@ -10,8 +10,8 @@ use yadori_core::{build_pack, Pack, PackFile, PackFiles};
 
 pub const PACKS: [&str; 3] = ["electrical-eu", "water-eu", "gas-diesel"];
 
-pub fn holdout_dir() -> PathBuf {
-    return Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy-holdout");
+pub fn catalog_dir() -> PathBuf {
+    return Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/accuracy-catalog");
 }
 
 pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
@@ -22,11 +22,11 @@ pub fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> T {
 /// Systems a part's corrected facts stopped from loading, with the source. They stay as they were written, and each has to
 /// really not load: one that loads again has to come off this list.
 pub fn no_longer_load() -> BTreeMap<String, String> {
-    return read_json(&holdout_dir().join("no-longer-load.json"));
+    return read_json(&catalog_dir().join("no-longer-load.json"));
 }
 
 pub fn load_cases() -> Vec<Case> {
-    let mut paths: Vec<PathBuf> = fs::read_dir(holdout_dir().join("cases")).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.extension().is_some_and(|e| e == "json")).collect();
+    let mut paths: Vec<PathBuf> = fs::read_dir(catalog_dir().join("cases")).unwrap().map(|entry| entry.unwrap().path()).filter(|path| path.extension().is_some_and(|e| e == "json")).collect();
     paths.sort();
     let mut cases = Vec::new();
     for path in paths {

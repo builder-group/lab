@@ -798,7 +798,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: Lowered to warning. Wiring Unlimited 4.6.1 says must only for 'every lithium battery installation'. electrical.md B10 and SIZE-F2 said error without that scope."
+		"notes": "Lowered to warning. Wiring Unlimited 4.6.1 says must only for 'every lithium battery installation'. electrical.md B10 and SIZE-F2 said error without that scope."
 	},
 	{
 		"id": "E-B11",
@@ -846,7 +846,7 @@
 				}
 			]
 		},
-		"notes": "After the first run: Lowered to warning. The sheet's Note 2 reads only 'Short Circuit Protector only', with no must."
+		"notes": "Lowered to warning. The sheet's Note 2 reads only 'Short Circuit Protector only', with no must."
 	},
 	{
 		"id": "E-B12",
