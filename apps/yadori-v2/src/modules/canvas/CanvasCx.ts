@@ -35,6 +35,7 @@ import { plainLanes } from './lanes';
 import { createPointerRouter, type TGesture, type TPointerInfo } from './gestures';
 import { rollsOf, type TRoll } from './rolls';
 import { fitRoute, routeBox, routePath, simplifyRoute } from './routes';
+import { BoardLayouts } from './board-layout';
 import { anchorOf, boxOfItem, boxOfPlacement, buildScene, frameAt, groupMembers, groupOfItem, hitPort, layOutRuns, routeBetweenPorts, topGroup, type THit, type TItemRef, type TScene, runFactsOf } from './scene';
 import { SceneDom } from './scene-dom';
 import type { TGapMark, TGuide } from './snap';
@@ -221,6 +222,7 @@ export class CanvasCx {
 	readonly $frameResize = createState<{ id: string; box: TBox } | null>(null);
 	/** Counts each time the camera comes to rest, for what's only worked out then */
 	readonly $rested = createState(0);
+	readonly boardLayouts = new BoardLayouts();
 	/** The connection just drawn, which settles once */
 	readonly $settledRun = createState<string | null>(null);
 	/** Where the connection just drawn was let go of, as its material chip stands there */

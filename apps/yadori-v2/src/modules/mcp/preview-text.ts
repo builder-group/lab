@@ -1,5 +1,5 @@
 import type { TCore } from '@/environment/core';
-import { layoutBoard } from '@/modules/canvas/board-layout';
+import { layoutBoard, sizesInView } from '@/modules/canvas/board-layout';
 import { noteExcerpt, noteScale } from '@/modules/canvas/notes';
 import { boxOfPlacement, buildScene, noteForm } from '@/modules/canvas/scene';
 import type { TBox } from './mcp-tools';
@@ -34,7 +34,7 @@ const NOTE_INSET = 6;
  */
 export function previewTexts(project: TCore.Project, canvasId: string, view: TBox, zoom: number, measure: TPreviewMeasure): TPreviewText[] {
 	const scene = buildScene(project, canvasId, new Map(), zoom);
-	const layout = layoutBoard(scene, zoom, view, (text, font) => measure(text, font, FONT_PIXELS[font]));
+	const layout = layoutBoard(scene, zoom, (text, font) => measure(text, font, FONT_PIXELS[font]));
 	const texts: TPreviewText[] = [];
 
 	for (const { id, frame } of scene.frames) {
@@ -56,7 +56,7 @@ export function previewTexts(project: TCore.Project, canvasId: string, view: TBo
 		});
 	}
 
-	for (const size of layout.sizes) {
+	for (const size of sizesInView(layout, zoom, view)) {
 		texts.push({ text: size.text, x: size.x / zoom, y: (size.y + FONT_PIXELS.size / 3) / zoom, size: FONT_PIXELS.size / zoom, font: 'size', anchor: 'middle' });
 	}
 

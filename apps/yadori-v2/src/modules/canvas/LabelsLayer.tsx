@@ -6,7 +6,7 @@ import { chooseMaterial, fitOfConnections, materialChoices, MaterialMenu, materi
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
 import { boxesTouch, type TBox } from './camera';
-import { BoxGrid, layoutBoard, layoutBoardText, runLengthText, textBoxesOf, type TBoardLayout, type TBoardText, type TFrameTag, type TMeasure, type TPartName, type TPartUnder, type TRunSize } from './board-layout';
+import { BoxGrid, runLengthText, sizesInView, textBoxesOf, type TBoardLayout, type TFrameTag, type TMeasure, type TPartName, type TPartUnder, type TRunSize } from './board-layout';
 import { useCanvasCx } from './CanvasProvider';
 import { shortMaterialName } from './looks';
 import { portLayout } from './ports';
@@ -110,24 +110,24 @@ export const measureText: TMeasure = (text, font) => {
 const EMPTY_LAYOUT: TBoardLayout = { notesUnderTitles: new Set(), names: new Map(), unders: new Map(), frames: new Map(), taken: new BoxGrid(), parts: new BoxGrid(), sizes: [] };
 
 /**
- * Where the board's text goes. Names and what goes with them follow only the drawing and the zoom, so panning moves none of
- * them, and sizes on connections are worked out again when the camera has moved.
+ * Where the board's text goes, from the one pass that places it. Panning doesn't need that pass, only a look at which sizes are
+ * near the screen, so they aren't all in the page at once.
  */
 export function useBoardLayout(): TBoardLayout {
 	const cx = useCanvasCx();
 	const scene = useFeatureState(cx.$scene);
 	const zoom = useFeatureState(cx.$zoom);
 	const rested = useFeatureState(cx.$rested);
-	const text = React.useMemo<TBoardText | null>(() => (scene != null ? layoutBoardText(scene, zoom, measureText) : null), [scene, zoom]);
 	return React.useMemo(() => {
-		if (scene == null || text == null) {
+		if (scene == null) {
 			return EMPTY_LAYOUT;
 		}
+		const layout = cx.boardLayouts.at(scene, zoom, measureText);
 		const view = cx.visibleWorldBox();
 		const margin = OVERSCAN / zoom;
-		return layoutBoard(scene, zoom, { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 }, measureText, text);
+		return { ...layout, sizes: sizesInView(layout, zoom, { x: view.x - margin, y: view.y - margin, width: view.width + margin * 2, height: view.height + margin * 2 }) };
 		// `rested` stands for the view having moved
-	}, [cx, scene, zoom, rested, text]);
+	}, [cx, scene, zoom, rested]);
 }
 
 const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; under: TPartUnder | null }>(
@@ -163,7 +163,7 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 					</div>
 				) : null}
 				{under != null && (under.isSizeUnknown || showsPrice) ? (
-					<div className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 flex gap-2 whitespace-nowrap" data-testid="part-under" style={{ transform: `translate(0, ${under.dy}px)` }}>
+					<div className="mono-tabular text-micro text-ink-3 absolute top-0 left-0 flex gap-2 whitespace-nowrap" data-testid="part-under" style={{ transform: `translate(${under.dx}px, ${under.dy}px)` }}>
 						{under.price != null && showsPrice ? <span>{under.price}</span> : null}
 						{under.isSizeUnknown ? <span>size unknown</span> : null}
 					</div>
@@ -171,7 +171,7 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 			</div>
 		);
 	},
-	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && previous.name?.dx === next.name?.dx && previous.name?.dy === next.name?.dy && previous.name?.width === next.name?.width && previous.name?.lines === next.name?.lines && previous.name?.isOverLine === next.name?.isOverLine && previous.name?.text === next.name?.text && previous.under?.dy === next.under?.dy && previous.under?.price === next.under?.price && previous.under?.isSizeUnknown === next.under?.isSizeUnknown
+	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && previous.name?.dx === next.name?.dx && previous.name?.dy === next.name?.dy && previous.name?.width === next.name?.width && previous.name?.lines === next.name?.lines && previous.name?.isOverLine === next.name?.isOverLine && previous.name?.text === next.name?.text && previous.under?.dx === next.under?.dx && previous.under?.dy === next.under?.dy && previous.under?.price === next.under?.price && previous.under?.isSizeUnknown === next.under?.isSizeUnknown
 );
 
 const FrameLabel = React.memo<{ id: string; frame: TCore.Frame; tag: TFrameTag | null }>((props) => {
@@ -391,7 +391,7 @@ const Pins: React.FC<{ layout: TBoardLayout }> = (props) => {
 		const shown = things.filter((thing) => thing.worst !== 'not-verified' || areChecksOpen || standAlone.has(thing.key));
 		// Marks come last and keep off the text, so a check appearing never moves a name
 		const text = textBoxesOf(scene, zoom, layout).map((box) => ({ x: box.x / zoom, y: box.y / zoom, width: box.width / zoom, height: box.height / zoom }));
-		const sizes = layout.sizes.map((size) => ({ x: (size.x - 24) / zoom, y: (size.y - 7) / zoom, width: 48 / zoom, height: 14 / zoom }));
+		const sizes = layout.sizes.map((size) => ({ x: (size.x - size.width / 2) / zoom, y: (size.y - 7) / zoom, width: size.width / zoom, height: 14 / zoom }));
 		return pinMarks(scene, shown, zoom, standAlone, [...text, ...sizes]);
 	}, [scene, things, zoom, areChecksOpen, selected, hoverKey, layout]);
 	if (scene == null || analysis == null || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {

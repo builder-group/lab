@@ -69,6 +69,8 @@ export interface TScene {
 	notes: { id: string; note: TCore.Note }[];
 	/** `placementId:portId` of every port with something attached */
 	connectedPorts: Set<string>;
+	/** The zoom the lines as drawn were last worked out at */
+	lanesZoom: number;
 }
 
 export function portKey(ref: TCore.PortRef): string {
@@ -117,7 +119,8 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 		runById: new Map(),
 		joints: [],
 		notes: [],
-		connectedPorts: new Set()
+		connectedPorts: new Set(),
+		lanesZoom: zoom
 	};
 
 	scene.frames = Object.entries(project.frames)
@@ -156,6 +159,7 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 
 /** Works out each connection's line as drawn at the scene's zoom. Returns those that changed, which the drawing needs told. */
 export function layOutRuns(scene: TScene): TSceneRun[] {
+	scene.lanesZoom = scene.zoom;
 	const lanes = workOutLanes(scene.runs.map((run) => run.route), scene.runs.map((run) => run.width), scene.zoom);
 	const changed: TSceneRun[] = [];
 	scene.runs.forEach((run, index) => {
