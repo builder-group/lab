@@ -67,6 +67,11 @@
 					"value": "input",
 					"unit": null,
 					"source": "V-M100-DD"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "VIC-MPPT-MAN"
 				}
 			}
 		},
@@ -101,6 +106,11 @@
 					"value": "input",
 					"unit": null,
 					"source": "V-M100-DD"
+				},
+				"terminalMaxArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "VIC-MPPT-MAN"
 				}
 			}
 		},
@@ -335,6 +345,14 @@
 			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-MPPT-MAN": {
+			"title": "SmartSolar MPPT 100/30 and 100/50 manual",
+			"link": "https://www.victronenergy.com/upload/documents/Manual_SmartSolar_MPPT_100-30__100-50/29694-MPPT_solar_charger_manual-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

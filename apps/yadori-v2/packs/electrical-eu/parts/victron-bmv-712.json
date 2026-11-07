@@ -105,6 +105,11 @@
 					"value": "bistable, normally open",
 					"unit": null,
 					"source": "V-BMV-DS"
+				},
+				"role": {
+					"value": "Bistable relay, 60 V / 1 A, normally open, function can be inverted",
+					"unit": null,
+					"source": "VIC-BMV-MAN"
 				}
 			}
 		},
@@ -124,6 +129,26 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "V-BMV-DS"
+				},
+				"minVoltage": {
+					"value": 6.5,
+					"unit": "V",
+					"source": "VIC-BMV-MAN"
+				},
+				"maxVoltage": {
+					"value": 70,
+					"unit": "V",
+					"source": "VIC-BMV-MAN"
+				},
+				"recommendedFuse": {
+					"value": 1,
+					"unit": "A",
+					"source": "VIC-BMV-MAN"
+				},
+				"role": {
+					"value": "Second red fused cable from +B2 to the second battery or midpoint, or the temperature sensor",
+					"unit": null,
+					"source": "VIC-BMV-MAN"
 				}
 			}
 		},
@@ -153,6 +178,11 @@
 					"value": "2 x stud M10",
 					"unit": null,
 					"source": "V-BMV-DS"
+				},
+				"role": {
+					"value": "System negative goes to the LOAD AND CHARGER side; only the battery minus on the BATTERY ONLY side",
+					"unit": null,
+					"source": "VIC-BMV-MAN"
 				}
 			}
 		}
@@ -208,6 +238,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/BMV-712_Smart/9172-Manual_BMV_and_SmartShunt-pdf-en.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"VIC-BMV-MAN": {
+			"title": "BMV-712 Smart manual",
+			"link": "https://www.victronenergy.com/upload/documents/BMV-712_Smart/9172-Manual_BMV_and_SmartShunt-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
 		}
 	}
 }

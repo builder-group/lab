@@ -199,6 +199,11 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "manual"
+				},
+				"role": {
+					"value": "Red lead of the power harness, through a 25 A fuse to battery plus",
+					"unit": null,
+					"source": "AU-AIR-MAN"
 				}
 			}
 		},
@@ -223,6 +228,16 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "manual"
+				},
+				"requiredFuse": {
+					"value": 25,
+					"unit": "A",
+					"source": "AU-AIR-MAN"
+				},
+				"role": {
+					"value": "Black lead of the power harness, through a 25 A fuse to battery minus",
+					"unit": null,
+					"source": "AU-AIR-MAN"
 				}
 			}
 		},
@@ -293,6 +308,16 @@
 					"value": 25,
 					"unit": "A",
 					"source": "AU-F-only"
+				},
+				"cutOutVoltage": {
+					"value": 10,
+					"unit": "V",
+					"source": "AU-AIR-MAN"
+				},
+				"maxVoltage": {
+					"value": 16,
+					"unit": "V",
+					"source": "AU-AIR-MAN"
 				}
 			}
 		}
@@ -329,6 +354,14 @@
 			"date": null,
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"AU-AIR-MAN": {
+			"title": "Autoterm AIR heater manual, including Annex 1 and the Annex 4 wiring diagram, hosted on a Shopify CDN, not autoterm.com",
+			"link": "https://cdn.shopify.com/s/files/1/0287/7797/1764/files/air-manual-29062023pdf-2-1.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

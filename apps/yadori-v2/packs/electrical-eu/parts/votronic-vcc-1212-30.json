@@ -101,6 +101,11 @@
 					"value": "input",
 					"unit": null,
 					"source": "VT-VCC"
+				},
+				"minCableArea": {
+					"value": 16,
+					"unit": "mm2",
+					"source": "VT-VCC-MAN"
 				}
 			}
 		},
@@ -216,6 +221,11 @@
 					],
 					"unit": null,
 					"source": "VT-VCC-tab"
+				},
+				"role": {
+					"value": "Central minus point is the living-area battery minus, or the measuring shunt if one is fitted",
+					"unit": null,
+					"source": "VT-VCC-MAN"
 				}
 			}
 		},
@@ -240,6 +250,11 @@
 					"value": "small clamp, 0.5 Nm; 8-17 V",
 					"unit": null,
 					"source": "VT-VCC"
+				},
+				"role": {
+					"value": "Connected: runs on the vehicle D+ signal. Left free: runs on operating voltage",
+					"unit": null,
+					"source": "VT-VCC-MAN"
 				}
 			}
 		},
@@ -452,6 +467,14 @@
 			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-VCC-MAN": {
+			"title": "Votronic VCC 1212-30 manual (German)",
+			"link": "https://www.votronic.de/wp-content/uploads/2023/08/3324_d.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

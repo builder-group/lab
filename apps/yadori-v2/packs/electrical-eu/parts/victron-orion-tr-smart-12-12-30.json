@@ -358,6 +358,16 @@
 					],
 					"unit": null,
 					"source": "V-ORT-M"
+				},
+				"cutOutVoltage": {
+					"value": 7,
+					"unit": "V",
+					"source": "VIC-ORT-MAN"
+				},
+				"maxInputCurrent": {
+					"value": 35,
+					"unit": "A",
+					"source": "VIC-ORT-MAN"
 				}
 			}
 		}
@@ -406,6 +416,14 @@
 			"date": null,
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-ORT-MAN": {
+			"title": "Orion-Tr Smart DC-DC Charger Isolated manual",
+			"link": "https://www.victronenergy.com/upload/documents/Orion-Tr_Smart_DC-DC_Charger_-_Isolated/34439-Orion-Tr_Smart_DC-DC_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

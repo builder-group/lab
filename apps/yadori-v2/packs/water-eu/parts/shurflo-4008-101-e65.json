@@ -166,6 +166,11 @@
 					"value": "flying lead 16 AWG red, 25 cm",
 					"unit": null,
 					"source": "PEN-4008"
+				},
+				"role": {
+					"value": "Red lead, 16 AWG, 25 cm",
+					"unit": null,
+					"source": "SHUR-4008"
 				}
 			}
 		},
@@ -195,6 +200,11 @@
 					"value": "flying lead 16 AWG black, 33 cm",
 					"unit": null,
 					"source": "PEN-4008"
+				},
+				"role": {
+					"value": "Black lead, 16 AWG, 33 cm",
+					"unit": null,
+					"source": "SHUR-4008"
 				}
 			}
 		}
@@ -292,6 +302,11 @@
 					"value": 13,
 					"unit": "mm",
 					"source": "PEN-4008-IM"
+				},
+				"maxPressure": {
+					"value": 4.2,
+					"unit": "bar",
+					"source": "SHUR-4008"
 				}
 			}
 		},
@@ -344,6 +359,14 @@
 		},
 		"PEN-4008-tol": {
 			"title": "SHURflo Revolution 4008-101-A65 [E65] data sheet, Rev. 04/16: \"Shut-Off 55 PSI [3.8 Bar] ± 2 PSI [0.13 Bar]\"",
+			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"SHUR-4008": {
+			"title": "Shurflo 4008 series pump technical data sheet, Pentair",
 			"link": "https://www.pentair.com/content/dam/extranet/web/nam/shurflo/data-sheets/pds-4008-101-X65.pdf",
 			"date": null,
 			"access": "public",

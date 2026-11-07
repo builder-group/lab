@@ -84,7 +84,12 @@
 					"unit": null,
 					"source": "V-ORION-DS"
 				},
-				"connection": null
+				"connection": null,
+				"role": {
+					"value": "Minus terminal, connect it first; a bad minus connection can over-volt the output",
+					"unit": null,
+					"source": "VIC-ORION-MAN"
+				}
 			}
 		},
 		{
@@ -161,6 +166,11 @@
 					"value": 92,
 					"unit": "%",
 					"source": "V-ORION-70"
+				},
+				"cutOutVoltage": {
+					"value": 14,
+					"unit": "V",
+					"source": "VIC-ORION-DS-OLD"
 				}
 			}
 		}
@@ -193,6 +203,22 @@
 			"link": null,
 			"date": "2026-11-05",
 			"access": "private"
+		},
+		"VIC-ORION-DS-OLD": {
+			"title": "Orion DC-DC Converters, high power, non-isolated, datasheet listing the 24/12-70",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-Orion-DC-DC-converters-high-power,-non-isolated-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-ORION-MAN": {
+			"title": "Orion 24/12-70 non-isolated manual, English section",
+			"link": "https://www.victronenergy.com/upload/documents/Manual-Orion-DC-DC-converters-non-isolated-2412-70A-EN-NL-FR-DE-IT-PT-ES.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
 		}
 	}
 }

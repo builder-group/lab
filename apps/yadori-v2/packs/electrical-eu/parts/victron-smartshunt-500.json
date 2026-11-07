@@ -57,6 +57,11 @@
 					"value": "stud M10, up to 21 Nm",
 					"unit": null,
 					"source": "V-SHU-DD"
+				},
+				"role": {
+					"value": "Battery minus lands on this side of the shunt",
+					"unit": null,
+					"source": "VIC-SHUNT-DS"
 				}
 			}
 		},
@@ -81,6 +86,11 @@
 					"value": "stud M10, up to 21 Nm",
 					"unit": null,
 					"source": "V-SHU-DD"
+				},
+				"role": {
+					"value": "Minus of loads and chargers lands on this side of the shunt",
+					"unit": null,
+					"source": "VIC-SHUNT-DS"
 				}
 			}
 		},
@@ -110,6 +120,21 @@
 					"value": "2-pin plug-in terminal",
 					"unit": null,
 					"source": "V-SHU-DD"
+				},
+				"minVoltage": {
+					"value": 6.5,
+					"unit": "V",
+					"source": "VIC-SHUNT-DS"
+				},
+				"maxVoltage": {
+					"value": 70,
+					"unit": "V",
+					"source": "VIC-SHUNT-DS"
+				},
+				"recommendedFuse": {
+					"value": 1,
+					"unit": "A",
+					"source": "VIC-SHUNT-DS"
 				}
 			}
 		},
@@ -211,6 +236,14 @@
 			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartShunt-EN.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"VIC-SHUNT-DS": {
+			"title": "SmartShunt 300/500/1000/2000 A datasheet",
+			"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartShunt-EN.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
 		}
 	}
 }

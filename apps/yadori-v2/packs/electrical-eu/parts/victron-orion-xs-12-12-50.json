@@ -156,6 +156,11 @@
 					],
 					"unit": null,
 					"source": "V-ORX-M"
+				},
+				"terminalMaxArea": {
+					"value": 21.2,
+					"unit": "mm2",
+					"source": "VIC-ORX-MAN"
 				}
 			}
 		},
@@ -352,6 +357,14 @@
 			"date": null,
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-ORX-MAN": {
+			"title": "Orion XS 12/12-50A DC-DC battery charger manual",
+			"link": "https://www.victronenergy.com/upload/documents/Orion_XS_12-12-50A_DC-DC_battery_charger/124067-Orion_XS_DC-DC_battery_charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

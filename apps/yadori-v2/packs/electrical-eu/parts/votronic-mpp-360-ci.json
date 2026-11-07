@@ -62,6 +62,11 @@
 					"value": "input",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"minCableArea": {
+					"value": 6,
+					"unit": "mm2",
+					"source": "VT-MPP-MAN"
 				}
 			}
 		},
@@ -91,6 +96,11 @@
 					"value": "input",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"minCableArea": {
+					"value": 6,
+					"unit": "mm2",
+					"source": "VT-MPP-MAN"
 				}
 			}
 		},
@@ -188,6 +198,11 @@
 					"value": 1.5,
 					"unit": "A",
 					"source": "VT-MPP"
+				},
+				"minCableArea": {
+					"value": 1.5,
+					"unit": "mm2",
+					"source": "VT-MPP-MAN"
 				}
 			}
 		},
@@ -212,6 +227,11 @@
 					"value": "clamp 0.5 Nm",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"role": {
+					"value": "Temperature sensor input for the living-area battery",
+					"unit": null,
+					"source": "VT-MPP-MAN"
 				}
 			}
 		},
@@ -236,6 +256,21 @@
 					"value": "clamp 0.5 Nm; 12 V 0.2 A; cable 0.5-1.5 mm2",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"outputCurrent": {
+					"value": 0.2,
+					"unit": "A",
+					"source": "VT-MPP-MAN"
+				},
+				"role": {
+					"value": "Fridge control output, 12 V, 0.2 A at most",
+					"unit": null,
+					"source": "VT-MPP-MAN"
+				},
+				"minCableArea": {
+					"value": 0.5,
+					"unit": "mm2",
+					"source": "VT-MPP-MAN"
 				}
 			}
 		},
@@ -260,6 +295,11 @@
 					"value": "clamp 0.5 Nm",
 					"unit": null,
 					"source": "VT-MPP"
+				},
+				"role": {
+					"value": "Signal output to an EBL display for solar charge current",
+					"unit": null,
+					"source": "VT-MPP-MAN"
 				}
 			}
 		}
@@ -388,6 +428,14 @@
 			"date": null,
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VT-MPP-MAN": {
+			"title": "Votronic MPP 170/260/360/440 CI manual (German)",
+			"link": "https://www.votronic.de/wp-content/uploads/2023/08/1712_1717_1722_1730_d.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}
