@@ -78,9 +78,13 @@ Every rule has an `id`, a `source` and a `severity`. A rule whose input is missi
 
 - `looks`: each part's look and `isTrueScale`, so the canvas, the panels and agents share one answer. `partLook` gives the same answer for a catalog part.
 - `findings`: `ruleId`, `instanceKey`, `severity` (`error | warning | info | not-verified`), `title`, `summary`, the `working`, `source`, `fix`, `choices`, `toDo`, `guideId`, and the placements and runs it concerns. A `fix` is ordinary edit commands. A fix is a description, so applying it is a normal edit with Undo. See [checks.md](checks.md).
+- `rows`: the open findings once per problem, in their order, with what repeats folded into one row.
 - `suggestions`: wire sizes and fuse ratings with their working. A value a person picked by hand is never overwritten.
 - `flows`: per run, current or water flow for the current scenario, voltage at each port, the state of each device, and how each network solved.
 - `notCovered`: what the checks don't look at, and which standard does.
+- `notConnected`: what nothing is on yet, in every domain. A person may still be drawing it, so it's no fault and no question.
+- `statedByAgent`: each fact, condition or confirmed length an agent stated, as stated and not as a part's own sourced fact.
+- `fixParts`: by part ID, what a fix's `part.add` brings, once however many fixes bring it.
 - `materials`: parts-list lines and the roll plan.
 - `budget`: known total, what is bought, and whether the total is complete.
 
@@ -94,7 +98,7 @@ The wording never says a system is safe. The app says to have a qualified person
 
 ## Editing
 
-All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; dragging from the catalog runs both as one edit. A part added to the list alone asks for one with `extraQuantity`, and placing it takes one from there, so the quantity doesn't grow. `part.edit` changes what's known about a part in this project, such as its name, price or size, and `part.setFact` states a behaviour's fact, such as the rating of the fuse fitted. A drag is a gesture: its commands make one Undo step, and analysis waits for the end.
+All edits are named commands applied by pure functions in `src/modules/project`. Undo keeps immutable snapshots. People and agents use the same commands, so anything an agent does appears live and undoes in one step. `ProjectCx` owns the document, following the `Cx` pattern. Selection, tool and camera state live outside the document, so they never enter Undo. Adding a part to the parts list (`part.add`) and placing a part already on it (`placement.add`) are separate commands; adding from the catalog, by pressing a part or dragging it out, runs both as one edit. A part added to the list alone asks for one with `extraQuantity`, and placing it takes one from there, so the quantity doesn't grow. `part.edit` changes what's known about a part in this project, such as its name, price or size, and `part.setFact` states a behaviour's fact, such as the rating of the fuse fitted. A drag is a gesture: its commands make one Undo step, and analysis waits for the end. Esc, or the system taking the pointer away, puts it back with no edit.
 
 ## Canvas
 

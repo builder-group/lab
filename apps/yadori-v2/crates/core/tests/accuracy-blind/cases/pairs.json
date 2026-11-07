@@ -13426,7 +13426,7 @@
   "pair": "gas-no-regulator",
   "domain": "gas",
   "title": "A cooker on a cylinder with no regulator",
-  "notes": "The notes say gas isn't a checked area in the first version, so this tests whether that has changed. A disclosed not-covered line is reported in the classification.",
+  "notes": "The notes say gas isn't a checked area, so this tests whether that has changed. A disclosed not-covered line is reported in the classification.",
   "system": {
    "parts": {
     "cooker": "gas-diesel/gas-cooker-2-burner",
@@ -13475,7 +13475,7 @@
   "pair": "gas-no-regulator",
   "domain": "gas",
   "title": "A cooker on a cylinder with no regulator",
-  "notes": "The notes say gas isn't a checked area in the first version, so this tests whether that has changed. A disclosed not-covered line is reported in the classification.",
+  "notes": "The notes say gas isn't a checked area, so this tests whether that has changed. A disclosed not-covered line is reported in the classification.",
   "system": {
    "parts": {
     "cooker": "gas-diesel/gas-cooker-2-burner",

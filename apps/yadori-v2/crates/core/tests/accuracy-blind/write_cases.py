@@ -920,7 +920,7 @@ def gas(s, fault):
         s.hose("g-pipe", "reg.out", "cooker.in", "lpg-pipe", 2.0)
 
 
-pair("gas-no-regulator", "gas", "A cooker on a cylinder with no regulator", gas, [flag("gas-regulator", "error", ["cooker", "cyl"], "gasreg", "Vehicle working pressure is a fixed 30 mbar, only through such a regulator")], quiet_answered=False, notes="The notes say gas isn't a checked area in the first version, so this tests whether that has changed. A disclosed not-covered line is reported in the classification.")
+pair("gas-no-regulator", "gas", "A cooker on a cylinder with no regulator", gas, [flag("gas-regulator", "error", ["cooker", "cyl"], "gasreg", "Vehicle working pressure is a fixed 30 mbar, only through such a regulator")], quiet_answered=False, notes="The notes say gas isn't a checked area, so this tests whether that has changed. A disclosed not-covered line is reported in the classification.")
 
 
 def diesel(s, fault, fuse="littelfuse-ato-25a"):
