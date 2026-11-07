@@ -85,6 +85,24 @@ pub fn quit(app: &AppHandle) {
     }
 }
 
+/// Debug builds only: what a test answers in place of a person, as `unsaved=cancel,replace=no`, so no test raises a dialog a
+/// person could press. Set at all, every question that isn't listed gets its first harmless answer, and nothing reaches the
+/// system's lists of recent files.
+const TEST_ANSWERS_ENV: &str = "YADORI_TEST_ANSWERS";
+
+pub fn is_under_test() -> bool {
+    return cfg!(debug_assertions) && std::env::var_os(TEST_ANSWERS_ENV).is_some();
+}
+
+pub fn test_answer(question: &str) -> Option<String> {
+    if !is_under_test() {
+        return None;
+    }
+    let answers = std::env::var(TEST_ANSWERS_ENV).unwrap_or_default();
+    let listed = answers.split(',').find_map(|pair| pair.split_once('=').filter(|(name, _)| *name == question).map(|(_, answer)| answer.to_string()));
+    return Some(listed.unwrap_or_default());
+}
+
 /// Where copies of unsaved work wait. `YADORI_RECOVERY_DIR` overrides it, for tests.
 pub fn recovery_store(app: &AppHandle) -> RecoveryStore {
     let folder = std::env::var_os("YADORI_RECOVERY_DIR").map(PathBuf::from).or_else(|| app.path().app_data_dir().ok().map(|dir| dir.join(RECOVERY_FOLDER)));
@@ -131,6 +149,9 @@ fn store_recent(app: &AppHandle, recent: &[PathBuf]) {
 }
 
 pub fn note_recent(app: &AppHandle, path: &Path) {
+    if is_under_test() {
+        return;
+    }
     let state = app.state::<DocumentState>();
     let Ok(mut recent) = state.recent.lock() else {
         return;
@@ -210,6 +231,13 @@ pub enum UnsavedAnswer {
 #[tauri::command]
 #[specta::specta]
 pub async fn window_ask_unsaved(app: AppHandle, name: String) -> UnsavedAnswer {
+    if let Some(answer) = test_answer("unsaved") {
+        return match answer.as_str() {
+            "save" => UnsavedAnswer::Save,
+            "discard" => UnsavedAnswer::Discard,
+            _ => UnsavedAnswer::Cancel,
+        };
+    }
     let answer = app
         .dialog()
         .message("Your changes will be lost if you don't save them.")
@@ -230,6 +258,10 @@ pub async fn window_ask_unsaved(app: AppHandle, name: String) -> UnsavedAnswer {
 #[tauri::command]
 #[specta::specta]
 pub async fn window_show_error(app: AppHandle, title: String, message: String) {
+    if is_under_test() {
+        eprintln!("{title}: {message}");
+        return;
+    }
     app.dialog().message(message).title(title).kind(MessageDialogKind::Error).blocking_show();
 }
 

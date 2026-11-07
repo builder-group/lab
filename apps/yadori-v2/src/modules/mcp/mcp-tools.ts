@@ -108,6 +108,7 @@ const SOpenInput = z.strictObject({ path: z.string().min(1), discardChanges: z.b
 const SSaveAsInput = z.strictObject({ path: z.string().min(1) });
 const SRestoreInput = z.strictObject({ id: z.string().min(1) });
 
+// eslint-disable-next-line turbo/no-undeclared-env-vars
 const IS_DEBUG_BUILD = import.meta.env.DEV || import.meta.env['TAURI_ENV_DEBUG'] === 'true';
 
 /** Commands that aren't pure edits of the document. They go through `run_command` all the same, so a tool isn't needed. */

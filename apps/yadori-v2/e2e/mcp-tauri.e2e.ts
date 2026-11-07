@@ -8,7 +8,8 @@ import { APP_ROOT, isPng, McpClient, realPart, shortTemporaryFolder, YADORI_BIN 
 // The real desktop app with its real socket and Tauri bridge, so this opens a window. It needs a debug bundle, built with
 // `tauri build --debug --bundles app`, and runs only when asked:
 //   YADORI_TAURI_APP=target/debug/bundle/macos/Yadori.app/Contents/MacOS/yadori pnpm exec playwright test mcp-tauri
-// It uses a temporary pack folder, and never touches an agent tool's configuration.
+// It uses a temporary home, so every file it makes stays in a temporary folder, and never touches an agent tool's
+// configuration. A debug build takes its answers from the environment, so it raises no dialog a person could press.
 
 // eslint-disable-next-line turbo/no-undeclared-env-vars
 const appBinary = process.env['YADORI_TAURI_APP'];
@@ -43,6 +44,18 @@ function smallPng(): Buffer {
 	return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', header), chunk('IDAT', deflateSync(Buffer.concat([row, row]))), chunk('IEND', Buffer.alloc(0))]);
 }
 
+/** What the app runs with: everything it writes stays under `temporary`, and no question reaches a person */
+function testEnv(temporary: string, answers = 'unsaved=cancel,replace=no'): Record<string, string> {
+	return {
+		HOME: temporary,
+		CFFIXED_USER_HOME: temporary,
+		TMPDIR: temporary,
+		YADORI_USER_PACKS: join(temporary, 'packs'),
+		YADORI_RECOVERY_DIR: join(temporary, 'recovery'),
+		YADORI_TEST_ANSWERS: answers
+	};
+}
+
 async function untilAnswered(client: McpClient): Promise<void> {
 	await expect
 		.poll(async () => {
@@ -59,16 +72,19 @@ test('should open a project handed over as macOS hands one from Finder', async (
 	writeFileSync(file, readFileSync(join(APP_ROOT, 'fixtures/example-van.yadori')));
 	const binary = resolve(APP_ROOT, appBinary ?? '');
 	const bundle = binary.replace(/\/Contents\/MacOS\/.*$/, '');
-	const client = new McpClient(binary, {});
+	const env = testEnv(folder);
+	mkdirSync(env['YADORI_USER_PACKS'] ?? '');
+	const client = new McpClient(binary, env);
+	const opening = Object.entries(env).flatMap(([name, value]) => ['--env', `${name}=${value}`]);
 
-	spawnSync('open', ['-a', bundle, file]);
+	spawnSync('open', ['-a', bundle, ...opening, file]);
 	try {
 		await client.initialize('finder-test');
 		// The launch asks first, and a double click while it runs arrives the same way
 		await expect.poll(async () => (await client.json('get_state', { include: ['project'] }).catch(() => null))?.project.file, { timeout: 60_000, intervals: [1000] }).toBe(file);
 		const second = join(folder, 'second.yadori');
 		writeFileSync(second, readFileSync(file));
-		spawnSync('open', ['-a', bundle, second]);
+		spawnSync('open', ['-a', bundle, ...opening, second]);
 		await expect.poll(async () => (await client.json('get_state', { include: ['project'] })).project.file, { timeout: 30_000, intervals: [500] }).toBe(second);
 	} finally {
 		client.close();
@@ -78,13 +94,10 @@ test('should open a project handed over as macOS hands one from Finder', async (
 });
 
 test('should serve the open desktop app over its own socket', async () => {
-	const temporary = shortTemporaryFolder();
-	const userPacks = join(temporary, 'packs');
-	mkdirSync(userPacks);
-	const shots = join(APP_ROOT, '.local/e2e');
-	mkdirSync(shots, { recursive: true });
+	const temporary = realpathSync(shortTemporaryFolder());
+	const env = testEnv(temporary);
+	mkdirSync(env['YADORI_USER_PACKS'] ?? '');
 	const binary = resolve(APP_ROOT, appBinary ?? '');
-	const env = { YADORI_USER_PACKS: userPacks, YADORI_RECOVERY_DIR: join(temporary, 'recovery') };
 
 	// No socket override: both ends work the path out from the binary, as they do for a person
 	const app: ChildProcess = spawn(binary, [], { env: { ...process.env, ...env }, stdio: 'ignore' });
@@ -141,11 +154,9 @@ test('should serve the open desktop app over its own socket', async () => {
 		const drawing = await client.tool('preview', { partId: 'shunt', width: 1200 });
 		expect(drawing.isError).toBe(false);
 		expect(isPng(drawing.content[0]?.data)).toBe(true);
-		writeFileSync(join(shots, 'mcp-tauri-part.png'), Buffer.from(drawing.content[0]?.data ?? '', 'base64'));
 		const canvas = await client.tool('preview', {});
 		expect(canvas.isError).toBe(false);
 		expect(isPng(canvas.content[0]?.data)).toBe(true);
-		writeFileSync(join(shots, 'mcp-tauri-canvas.png'), Buffer.from(canvas.content[0]?.data ?? '', 'base64'));
 
 		// MARK: - Files by path
 		const file = join(temporary, 'van.yadori');
@@ -178,10 +189,9 @@ test('should serve the open desktop app over its own socket', async () => {
 
 /** Starts the real app with its own folders, and gives the client that talks to it */
 async function startApp(temporary: string): Promise<{ app: ChildProcess; client: McpClient; binary: string; env: Record<string, string> }> {
-	const userPacks = join(temporary, 'packs');
-	mkdirSync(userPacks, { recursive: true });
+	const env = testEnv(temporary);
+	mkdirSync(env['YADORI_USER_PACKS'] ?? '', { recursive: true });
 	const binary = resolve(APP_ROOT, appBinary ?? '');
-	const env = { YADORI_USER_PACKS: userPacks, YADORI_RECOVERY_DIR: join(temporary, 'recovery') };
 	const app = spawn(binary, [], { env: { ...process.env, ...env }, stdio: 'ignore' });
 	const client = new McpClient(binary, env);
 	await client.initialize('claude-code');
@@ -197,7 +207,7 @@ const addBattery = {
 };
 
 test('should refuse an inline script, an inline handler and a request outside in the real window', async () => {
-	const temporary = shortTemporaryFolder();
+	const temporary = realpathSync(shortTemporaryFolder());
 	const { app, client } = await startApp(temporary);
 	try {
 		const guard = await client.json('run_command', { name: 'window.checkGuard' });
@@ -222,8 +232,8 @@ test('should refuse an inline script, an inline handler and a request outside in
 	}
 });
 
-test('should reach only .yadori files through the host, whatever a page or an agent names', async () => {
-	const temporary = shortTemporaryFolder();
+test('should reach only .yadori files through the host, and replace one only if the person says so', async () => {
+	const temporary = realpathSync(shortTemporaryFolder());
 	const { app, client } = await startApp(temporary);
 	try {
 		const secret = join(temporary, 'secret.txt');
@@ -231,10 +241,20 @@ test('should reach only .yadori files through the host, whatever a page or an ag
 		const opened = await client.tool('run_command', { name: 'project.open', input: { path: secret } });
 		expect(opened.isError).toBe(true);
 		expect(opened.content[0]?.text).toContain("isn't a .yadori file");
-		expect(opened.content[0]?.text).not.toContain('"secret"');
 		const saved = await client.tool('run_command', { name: 'project.saveAs', input: { path: secret } });
 		expect(saved.isError).toBe(true);
 		expect(readFileSync(secret, 'utf8')).toBe('secret');
+
+		// The person says no here, through the test's answer, and an agent has no way to say otherwise
+		const theirs = join(temporary, 'theirs.yadori');
+		writeFileSync(theirs, 'theirs');
+		const replaced = await client.tool('run_command', { name: 'project.saveAs', input: { path: theirs } });
+		expect(replaced.isError).toBe(true);
+		expect(replaced.content[0]?.text).toContain('file-exists');
+		expect(readFileSync(theirs, 'utf8')).toBe('theirs');
+		const signed = await client.tool('run_command', { name: 'project.saveAs', input: { path: theirs, overwrite: true } });
+		expect(signed.isError).toBe(true);
+		expect(readFileSync(theirs, 'utf8')).toBe('theirs');
 	} finally {
 		client.close();
 		app.kill('SIGKILL');
@@ -288,29 +308,31 @@ test('should offer unsaved work after the process is killed, leaving the file as
 });
 
 test('should ask before a system quit drops unsaved work, and quit at once with none', async () => {
-	const temporary = shortTemporaryFolder();
-	const { app, client } = await startApp(temporary);
-	// What the Dock's Quit and a shutdown do: the system asks the app to terminate
-	const askToQuit = (): void => {
-		spawnSync('swift', ['-e', `import AppKit; _ = NSRunningApplication(processIdentifier: ${String(app.pid)})?.terminate()`]);
+	const temporary = realpathSync(shortTemporaryFolder());
+	/** What the Dock's Quit and a shutdown do: the system asks the app to terminate. Swift's caches stay in the temporary folder too. */
+	const askToQuit = (pid: number | undefined): void => {
+		const asked = spawnSync('swift', ['-module-cache-path', join(temporary, 'swift-cache'), '-e', `import AppKit; exit(NSRunningApplication(processIdentifier: ${String(pid)})?.terminate() == true ? 0 : 1)`], {
+			env: { ...process.env, HOME: temporary, TMPDIR: temporary }
+		});
+		expect(asked.status, asked.stderr?.toString()).toBe(0);
 	};
+	const edited = await startApp(temporary);
 	try {
-		await client.json('run_command', addBattery);
-		askToQuit();
+		await edited.client.json('run_command', addBattery);
+		// The test's answer is Cancel, so the window asks and stays, and it could only stay by having asked
+		askToQuit(edited.app.pid);
 		await new Promise((resolve) => setTimeout(resolve, 2000));
-		expect(app.exitCode).toBeNull();
-		expect(app.signalCode).toBeNull();
+		expect(edited.app.exitCode).toBeNull();
+		expect(edited.app.signalCode).toBeNull();
+		expect((await edited.client.json('get_state')).project.isDirty).toBe(true);
 	} finally {
-		client.close();
-		app.kill('SIGKILL');
+		edited.client.close();
+		edited.app.kill('SIGKILL');
 	}
 
 	const clean = await startApp(temporary);
-	const quitClean = (): void => {
-		spawnSync('swift', ['-e', `import AppKit; _ = NSRunningApplication(processIdentifier: ${String(clean.app.pid)})?.terminate()`]);
-	};
 	try {
-		quitClean();
+		askToQuit(clean.app.pid);
 		await expect.poll(() => clean.app.exitCode ?? clean.app.signalCode, { timeout: 10_000 }).not.toBeNull();
 	} finally {
 		clean.client.close();

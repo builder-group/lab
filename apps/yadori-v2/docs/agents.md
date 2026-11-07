@@ -125,7 +125,7 @@ yadori mcp
 ## Testing
 
 - `e2e/mcp.e2e.ts`: the real `yadori mcp` process and a real socket, with a small host running each call in the real app in Chrome, as a browser can't receive Tauri events.
-- `e2e/mcp-tauri.e2e.ts`: the same in the real desktop app, with its real bridge and default socket path, and the window's policy, killing the process, and a system quit. It opens a window, so it runs only with `YADORI_TAURI_APP` set. A debug build alone has `window.checkGuard`, which it uses to see what the built window refuses.
+- `e2e/mcp-tauri.e2e.ts`: the same in the real desktop app, with its real bridge and default socket path, and the window's policy, killing the process, and a system quit. It opens a window, so it runs only with `YADORI_TAURI_APP` set. It runs with a temporary home, so what it writes stays in a temporary folder, and with `YADORI_TEST_ANSWERS`, which a debug build alone reads, so a question such as saving or replacing gets the test's answer and no dialog a person could press. A debug build alone has `window.checkGuard`, which it uses to see what the built window refuses.
 
 Tests never touch a person's agent config: `mcp/connect.rs` is tested with a stand-in tool in a temporary home.
 

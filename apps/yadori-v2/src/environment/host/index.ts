@@ -7,7 +7,7 @@ export * from './browser';
 export * from './types';
 export * from './web-link';
 
-const isTauri = '__TAURI_INTERNALS__' in window;
+const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 
 /** The app is in the Tauri shell, or in a plain browser with the same code path */
 export const host: THost = isTauri ? createTauriHost() : createBrowserHost();

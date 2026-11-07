@@ -1,5 +1,6 @@
-use super::access::FileAccess;
+use super::access::{is_project_file, FileAccess};
 use super::recovery::{RecoveryOffer, RecoveryStore};
+use crate::app::document::test_answer;
 use super::{read_project, write_project, ProjectFileError};
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, State};
@@ -65,8 +66,12 @@ pub async fn project_save_as(app: AppHandle, access: State<'_, FileAccess>, sugg
 #[specta::specta]
 pub async fn project_confirm_replace(app: AppHandle, path: String) -> bool {
     let target = Path::new(&path);
-    if !target.exists() {
+    // Nothing to ask about: a save only ever reaches a project file, and refuses anything else by itself
+    if !target.exists() || !is_project_file(target) {
         return true;
+    }
+    if let Some(answer) = test_answer("replace") {
+        return answer == "yes";
     }
     let name = target.file_name().map_or_else(|| path.clone(), |name| name.to_string_lossy().into_owned());
     let answer = app
