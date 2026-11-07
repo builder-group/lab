@@ -34,10 +34,12 @@ export const PatternMoveHint: React.FC<{ trackCx: TrackCx }> = (props) => {
  * What a drop would do, by the pointer while a Pattern is dragged on the wall or along its row, as Figma shows a
  * measurement and Logic a drag's help tag: "Plays", or "Breaks 3 notes" in red with one short line on why, from
  * `propose`. A drop that doesn't play changes nothing, so the chip says it all and no notice follows. Near the wall's
- * right edge it sits left of the pointer, so it stays on the wall and never over the inspector
+ * right edge it sits left of the pointer, so it stays on the wall and never over the inspector; in the strip it sits above
  */
 export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	const move = useFeatureState(props.cx.patterns.$move);
+	// Along the row it sits above the strip, like Logic's help tag above a dragged region, so it never covers the notes it judges
+	const isAlongRow = useFeatureState(props.cx.$isStripDragging);
 	const [pointer, setPointer] = React.useState<{ x: number; y: number } | null>(null);
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [isLeft, setIsLeft] = React.useState(false);
@@ -60,8 +62,10 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	if (move == null || pointer == null) return null;
 	const verdict = moveVerdict(move.proposal);
 	const reason = moveReason(move.proposal);
+	const top = isAlongRow ? pointer.y - 16 : pointer.y + 16;
+	const transform = [isLeft ? 'translateX(-100%)' : '', isAlongRow ? 'translateY(-100%)' : ''].join(' ').trim();
 	return (
-		<div ref={ref} className="mm-snap-chip mm-move-chip" data-tone={verdict.tone} style={isLeft ? { left: pointer.x - 14, top: pointer.y + 16, transform: 'translateX(-100%)' } : { left: pointer.x + 14, top: pointer.y + 16 }} role="status">
+		<div ref={ref} className="mm-snap-chip mm-move-chip" data-tone={verdict.tone} style={{ left: isLeft ? pointer.x - 14 : pointer.x + 14, top, ...(transform !== '' ? { transform } : {}) }} role="status">
 			{verdict.tone === 'good' ? <Music size={11} strokeWidth={2.2} /> : null}
 			<span className="font-medium">{verdict.words}</span>
 			{reason != null ? <span className="mm-move-chip-reason">{reason}</span> : null}

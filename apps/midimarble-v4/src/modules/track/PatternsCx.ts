@@ -198,6 +198,15 @@ export class PatternsCx {
 		// Until this one answers, the chip by the pointer says it's checking, not what an earlier spot would do
 		const shown = this.$move.get();
 		this.$move.set({ groupId: group.id, shape: shown?.groupId === group.id ? shown.shape : [], proposal: null });
+		// Dragged along its row, the wall sets off for the notes it would play while it checks, so its ghost arrives in view
+		if (move.shift != null) {
+			const marble = project.marbles.find((item) => item.id === group.marbleId);
+			const keys = (marble?.hits ?? []).flatMap((hit, index, hits) => {
+				const target = hits[index + (move.shift ?? 0)];
+				return group.pattern.hitIds.includes(hit.id) && target != null ? [toHitKey(group.marbleId, target.id)] : [];
+			});
+			if (keys.length > 0) this.studio.$reveal.set({ ids: keys, isReadable: true });
+		}
 		const deps: TProposeDeps = { ...base, pattern: (asked, change) => this.fitOn(asked, change) };
 		const result = this.studio.simulation.$result.get();
 		try {

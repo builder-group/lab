@@ -24,19 +24,6 @@ const PatternShape: React.FC<{ kind: keyof typeof SHAPES; size: number }> = (pro
 };
 
 /**
- * Flatten: two arrows pressing onto one line, make it plain. Tried beside a folder with an arrow into it, which read as
- * Move to Folder, a zigzag over an arrow and a line, too busy at 14 px, and Fold Vertical's dashed line, which reads as a split
- */
-export const FlattenIcon: React.FC<{ size?: number }> = (props) => {
-	const { size = 14 } = props;
-	return (
-		<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-			<path d="M12 2v6M15 5l-3 3-3-3M3 12h18M12 22v-6M15 19l-3-3-3 3" />
-		</svg>
-	);
-};
-
-/**
  * What a kind in the bar's dropdown makes: a Pattern's shape, as in Layers and the strip, or the Platform's piece icon, so
  * Patterns read apart from the one piece. Null for a command
  */

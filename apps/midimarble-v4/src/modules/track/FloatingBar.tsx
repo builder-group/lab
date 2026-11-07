@@ -5,10 +5,11 @@ import { hitReach, isUnreachable, patternOfPiece, releaseFixFor } from '@/module
 import { toHitKey, type TPatternGroup, type TProject, type TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
+import { pieceOutline } from '@/modules/scene';
 import { acceptWords, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
-import { FlattenIcon, GroupIcon, KindIcon } from './GroupIcon';
+import { GroupIcon, KindIcon } from './GroupIcon';
 import { pastBuiltMark } from './past-built';
 import { FLATTEN_HELP, FLATTEN_KEY } from './PatternsCx';
 import { pieceStatus } from './PieceInspector';
@@ -66,23 +67,16 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 				{group != null ? (
 					<>
 						<span className="mm-bar-divider" />
-						{/* The glyph is new to people, so its name shows on hover like Figma's toolbar, with what it does below */}
-						<button className="mm-bar-arrow mm-bar-flatten" aria-label={`Flatten ${group.name}`} onClick={() => cx.patterns.flatten(group)} type="button">
-							<FlattenIcon />
-							<span className="mm-tooltip mm-tooltip-stacked" role="tooltip">
-								<span className="flex items-center gap-1.5">
-									<span className="font-medium">Flatten {group.name}</span>
-									<kbd>{FLATTEN_KEY}</kbd>
-								</span>
-								<span className="opacity-70">{FLATTEN_HELP}</span>
-							</span>
+						{/* A word, as Blender's Apply is: it needs no glyph to learn, so its tooltip is the native one with the key */}
+						<button className="mm-bar-flatten" aria-label={`Flatten ${group.name}`} onClick={() => cx.patterns.flatten(group)} title={`${FLATTEN_HELP} (${FLATTEN_KEY})`} type="button">
+							Flatten
 						</button>
 					</>
 				) : null}
 				<span className="mm-bar-divider" />
 				<StatusMark cx={cx} status={status} isOpen={isDetailsOpen} />
 			</div>
-			{menu != null ? <BarMenu cx={cx} target={target} rows={menu.rows} index={menu.index} /> : null}
+			{menu != null ? <BarMenu cx={cx} trackCx={trackCx} target={target} rows={menu.rows} index={menu.index} /> : null}
 			{isDetailsOpen && status.hasDetails ? <BarDetails cx={cx} trackCx={trackCx} target={target} status={status} /> : null}
 		</div>
 	);
@@ -328,11 +322,24 @@ function restPattern(project: TProject, target: TBarTarget): TPatternGroup | nul
 	return target.kind === 'rest' && target.piece != null ? patternOfPiece(project, target.piece.id) : null;
 }
 
-const BarMenu: React.FC<{ cx: StudioCx; target: TBarTarget; rows: TBarRow[]; index: number }> = (props) => {
-	const { cx, target, rows, index } = props;
+const BarMenu: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget; rows: TBarRow[]; index: number }> = (props) => {
+	const { cx, trackCx, target, rows, index } = props;
 	const { answers, choice } = useFeatureState(cx.bar.$state);
+	const ref = React.useRef<HTMLDivElement>(null);
+	const key = targetKey(target);
+	React.useEffect(() => {
+		// As the status popover does: the wall glides up from under the menu, so the hint it chooses for stays in view
+		const frame = requestAnimationFrame(() => {
+			const rect = ref.current?.getBoundingClientRect();
+			const current = cx.bar.$state.get().target;
+			const answer = cx.bar.shownAnswer;
+			const hint = [...(answer?.shape.flatMap(pieceOutline) ?? []), ...(answer?.proposal?.flight ?? []), ...(answer?.proposal?.nextDot != null ? [answer.proposal.nextDot] : [])];
+			if (rect != null && current != null) trackCx.keepClearOf(targetRevealIds(current), rect, hint);
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [cx, trackCx, key, choice]);
 	return (
-		<div className="mm-menu mm-bar-menu" role="menu" onPointerLeave={() => cx.bar.hoverRow(rows.findIndex((row) => row.id === choice))}>
+		<div ref={ref} className="mm-menu mm-bar-menu" role="menu" onPointerLeave={() => cx.bar.hoverRow(rows.findIndex((row) => row.id === choice))}>
 			{rows.map((row, rowIndex) => {
 				const answer = row.isChoice ? answers[row.id] : undefined;
 				const words = row.note ?? (answer?.proposal != null ? rowWords(target, answer.proposal) : row.isChoice && row.id !== BUILD_UP_TO ? 'Checking…' : '');
