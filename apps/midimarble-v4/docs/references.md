@@ -19,7 +19,7 @@ Source: `~/Downloads/Legendary-Meme-Songs-SnapYT.App.mp4` from [@virtual3dworld_
 - One blue glass marble, roughly a third of a bar's length
 - Pieces form two parallel diagonal columns and the marble zigzags between them. Columns often use different skins of one section's set.
 - Pieces in a column are evenly spaced, the same size and at the same angle, so the rhythm is visible
-- Bars stand on long posts off the wall, about 15 cm out, and read long into the depth
+- Bars stand about 15 cm out from the wall and read long into the depth, as chunky plates seen from above
 - Pieces react on hits: keys press, red tops glow
 
 **Timing.** 3.7 to 4.4 audio onsets per second with a median gap of about 240 ms. Hits follow a subset, so a run needs reliable hits at 250 to 500 ms and occasional passages near the 180 ms minimum.
@@ -28,7 +28,7 @@ Source: `~/Downloads/Legendary-Meme-Songs-SnapYT.App.mp4` from [@virtual3dworld_
 
 **Look.** Pale lavender-gray wall with subtle texture, one soft sun from the upper right, mostly frontal, so each piece throws a short soft shadow to its lower left; dark metal with thin bright edges, a clear marble. Measured on the film: wall L* 57, a 6, b -10, 6 L* across the frame; gold L* 41, chroma 33; 1 % of piece area over L* 80; marble L* 33, chroma 42. Brass's defaults aim at these.
 
-**Pieces.** A gold piece is a thin plate, curled up at the end toward the camera, riding a dark chassis with a wheel at each corner and a chrome bumper; the second skin of a section is a chrome device with a ball housing and hazard ribs. Brass's plain bars (Gold, Copper, Silver, Dark) are built this way, as a sheet on a chassis (`sheet_bar_spec`); its marble is nearly clear glass that refracts the wall, so it stays as bright as the wall, with a core of its color, light gathered low in the ball and the painted window on top (`clear_marble_material`), since a tinted solid read as a dark, opaque ball at film size. New projects wear Brass. Measured with the study's segmentation on four matching frames of Reference 20, reference first: wall L* 58 and 59, gold L* 37 and 36, gold chroma 29 and 31, piece area over L* 80 1.7 % and 0 %, wall beside pieces −4 and −5 L*. What still differs is the skin set: the reference mixes two skins per section, one per column, and changes the set every 6 to 14 s, while a default track wears one skin.
+**Pieces.** A gold piece is a thin plate, curled up at the end toward the camera, riding a dark chassis with a wheel at each corner and a chrome bumper; the second skin of a section is a chrome device with a ball housing and hazard ribs. Brass's plain bars (Gold, Copper, Silver, Dark) are built this way, as a sheet on a chassis (`sheet_bar_spec`), one body from the wall out. Its marble is Deep Glass (`deep_glass_marble_material`): the marble's hue made deep to the reference's L* 33 under a clear coat, with a lighter swirl, light gathered low in the ball and the painted window on top. Nearly clear glass took the wall's lightness and read pale next to the reference's deep blue hero. New projects wear Brass. Measured with the study's segmentation on four matching frames of Reference 20, reference first: wall L* 58 and 59, gold L* 37 and 36, gold chroma 29 and 31, piece area over L* 80 1.7 % and 0 %, wall beside pieces −4 and −5 L*. The reference mixes two skins per section, one per column, and changes the set every 6 to 14 s: a live Zigzag's second column wears its first column's partner skin (`partner` in `skin_catalog.json`: Gold and Copper with Chrome Device, Silver with Dark Housing), so one skin per section gives the pair.
 
 ## Second reference: pitch-colored tubes
 
@@ -64,27 +64,25 @@ Measured from the reference short and an earlier Jingle Bells film, with both ch
 11. One strike per piece: 0 double bounces in 161 hops. In flight the marble may pass within 0.1 to 0.5 d of a neighbor in the image, without touching
 12. Played pieces change state and stay changed; decor stays large, sparse and beside the columns
 
-## The default camera and bars on long posts
+## The default camera and bars that read as plates
 
-The main finding on the look. The reference fans its bars out and gives every piece depth. It takes four things together, none of them physics:
+The main finding on the look. The reference fans its bars out, shows their tops and gives every piece depth. It takes four things together, none of them physics:
 
 - **A wide lens, close.** 30 mm at 48 cm, Tilt 0.54 rad. A marble spans the same share of the frame as through a long lens further away, but the bars' vanishing point sits just beside the frame.
-- **A side-turned view.** Turn 90°, so bars show their long sides.
-- **A leaning frame.** The reference's columns run from the upper left to the lower right with near-level bars, and its roll hardly changes over time. A constant 30° lean of the camera's up direction, about 26° in the image, reproduces it on a run straight down the wall; Sway 0 keeps the wall upright.
-- **Bars on long posts.** Platforms are 3 cm along the wall and 15 cm deep. Past 9 cm a Depth keeps the bar's size and stands it out on a post. Hops, columns and the canvas's fit stay spaced by `PLACEMENT_LENGTH`, 9 cm, since spacing by 3 cm stopped repeated Next at 4 of 16 hits on a 0.25 s run.
+- **A view from above and to the left.** Turn 225°. Bars show their tops and point back to the vanishing point as chunky plates, as in the reference. From the side, Turn 90°, they showed their thin long sides and read as long thin shapes, more so with near-level bars.
+- **A leaning frame.** The reference's columns run from the upper left to the lower right, and its roll hardly changes over time. A constant 45° lean of the camera's up direction, about 37° in the image from above, reproduces it on a run straight down the wall; Sway 0 keeps the wall upright. The lean follows twice the Turn (`lean_roll`), so side views stand upright and the mirrored Turn, 135°, leans the other way. At 35° the run reads closer to the reference's 26° and frames half a piece more, but the zigzag fixture's marble then leaves the final frame before the 0.4 s tail ends.
+- **Bars as one body.** Platforms are 3 cm along the wall and 15 cm deep, one body from the wall out. Past 15 cm a Depth keeps the bar's size and stands it out on a post. A 9 cm slab on a 6 cm post read as a long thin shape from above. Hops, columns and the canvas's fit stay spaced by `PLACEMENT_LENGTH`, 9 cm, since spacing by 3 cm stopped repeated Next at 4 of 16 hits on a 0.25 s run.
 
-Measured on rendered frames of Reference 20 rebuilt with today's bars and of the reference's whole film. Jingle Bells' marble size comes from the baked camera:
+Measured on the reference's own 58 hits rebuilt as Zigzags at Gravity 0.35 (`.local/recreation-4/`), on Eevee stills at ten moments matched to the reference's, with the study's segmentation, and by counting pieces whose centers the baked camera frames every third of a second:
 
-| | Default | Reference |
-| --- | --- | --- |
-| Bars' vanishing point from center | 0.98 W | 1.06 W |
-| Bar angle spread | 21.7° | 22.3° |
-| Marble in frame width, one marble | 7.5 % | 7.5 % |
-| Marble in frame width, Jingle Bells' two marbles, median | 5.1 % | |
-| Cut-off pieces per frame | 1.1 of 6.9 | 2.9 of 13.1 |
-| Scroll, median flow, W/s | 0.75 | 0.45 |
+| | Turn 90°, 9 cm bodies, clear marble | Today | Reference |
+| --- | --- | --- | --- |
+| Blobs per frame | 9.9 | 8.5 | 12.9 |
+| Coverage | 8.8 % | 9.6 % | 13.1 % |
+| Marble in frame width | 6.7 % by eye | 6.8 % | 7.1 % |
+| Pieces framed, mean | 8.6 | 8.7 | |
 
-Cut-off pieces come with the lens: the reference has more than we do. The higher scroll comes from hop scale, not the camera: a long lens at the same marble size measures 0.70 W/s on the same run. Phase correlation isn't a usable measure of it here: it reads 3.9 W/s at p95, in spikes every 0.8 s where a bar lands on where the column's previous bar was.
+Today's bodies overlap in the view from above, so pieces merge into fewer blobs while covering more of the frame. The rest of the gap is spacing: the same-column step is 1.16 to 1.36 L against the reference's 0.8 to 1.0 L, as the Zigzags that play its 0.25 s hits need Gravity 0.35 (Measured limits). The camera can't close it without giving up the hero: at 52 cm it frames 9.1 pieces, at a 6.5 % marble.
 
 Physics stays out of it:
 
