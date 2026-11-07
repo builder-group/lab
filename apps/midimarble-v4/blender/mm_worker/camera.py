@@ -48,7 +48,7 @@ ROLL_PERIOD = 56.0
 # The frame leans like the reference's at the default Turn: the run reads as a diagonal from the upper left to the lower
 # right, and the bars as near level. Scaled by how far to the side the camera stands, so a camera straight below or
 # above stays upright and one on the other side leans the other way
-ROLL_LEAN = math.radians(-45)
+ROLL_LEAN = math.radians(-30)
 # Where the camera stands around the target on the wall: 0 straight below, positive to the right. 225° is above and to
 # the left, as in the reference: bars show their tops, point back toward a vanishing point beside the frame and read as
 # chunky plates, where a camera at the side (90°) saw their thin long sides

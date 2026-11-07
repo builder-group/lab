@@ -18,7 +18,7 @@ const ROLL_FOLLOW = 0.05;
 const ROLL_DRIFT = radians(1);
 const ROLL_PERIOD = 56.0;
 /** The frame's lean like the reference's at the default Turn, scaled by how far to the side the camera stands: `ROLL_LEAN` in `camera.py` */
-const ROLL_LEAN = radians(-45);
+const ROLL_LEAN = radians(-30);
 /** The Turn of a project that sets none: `SIDE_ANGLE` in `camera.py` */
 export const SIDE_ANGLE = DEFAULT_CAMERA_TURN;
 const SIDE_FOLLOW = 0.3;

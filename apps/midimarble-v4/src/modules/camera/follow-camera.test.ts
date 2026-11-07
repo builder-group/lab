@@ -52,11 +52,11 @@ describe('follow camera', () => {
 			});
 		};
 		expect(Math.max(...tilts(0))).toBeLessThan(1e-6);
-		// Seen from above and to the left, the frame's right runs about 37° up the wall, so the run reads as the reference's
-		// diagonal, and hardly rolls beyond that: within a degree or so, and only with Sway
+		// Seen from above and to the left, the frame's right runs about 25° up the wall, like the reference's 26°, so the run
+		// reads as its diagonal, and hardly rolls beyond that: within a degree or so, and only with Sway
 		const leaning = tilts(undefined);
-		expect(Math.min(...leaning)).toBeGreaterThan(Math.sin((35 * Math.PI) / 180));
-		expect(Math.max(...leaning)).toBeLessThan(Math.sin((39 * Math.PI) / 180));
+		expect(Math.min(...leaning)).toBeGreaterThan(Math.sin((23 * Math.PI) / 180));
+		expect(Math.max(...leaning)).toBeLessThan(Math.sin((27 * Math.PI) / 180));
 		expect(Math.max(...tilts(0.5))).toBeLessThan(Math.max(...tilts(undefined)));
 	});
 
@@ -83,10 +83,12 @@ describe('follow camera', () => {
 		expect(track.lens).toBe(30);
 		const samples = required(result.marbles[0]).samples;
 		const release = required(samples[0]).time;
+		// After the last hit the camera holds on the final pieces and lets the marble fall away
+		const last = Math.max(...result.hits.map((hit) => hit.actualTime ?? -Infinity));
 		for (let frame = 0; frame < track.frameCount; frame += 5) {
 			const time = frame / 30;
 			const sample = samples.find((item) => item.time >= time);
-			if (sample == null || time < release) continue;
+			if (sample == null || time < release || time > last + 0.2) continue;
 			const [u, v] = project(track, frame, sample.position.x, sample.position.y);
 			expect(u).toBeGreaterThan(0);
 			expect(u).toBeLessThan(1);

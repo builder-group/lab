@@ -70,19 +70,19 @@ The main finding on the look. The reference fans its bars out, shows their tops 
 
 - **A wide lens, close.** 30 mm at 48 cm, Tilt 0.54 rad. A marble spans the same share of the frame as through a long lens further away, but the bars' vanishing point sits just beside the frame.
 - **A view from above and to the left.** Turn 225°. Bars show their tops and point back to the vanishing point as chunky plates, as in the reference. From the side, Turn 90°, they showed their thin long sides and read as long thin shapes, more so with near-level bars.
-- **A leaning frame.** The reference's columns run from the upper left to the lower right, and its roll hardly changes over time. A constant 45° lean of the camera's up direction, about 37° in the image from above, reproduces it on a run straight down the wall; Sway 0 keeps the wall upright. The lean follows twice the Turn (`lean_roll`), so side views stand upright and the mirrored Turn, 135°, leans the other way. At 35° the run reads closer to the reference's 26° and frames half a piece more, but the zigzag fixture's marble then leaves the final frame before the 0.4 s tail ends.
+- **A leaning frame.** The reference's columns run from the upper left to the lower right, about 26° from upright, and its roll hardly changes over time. A constant 30° lean of the camera's up direction, about 25° in the image from above, reproduces it on a run straight down the wall; Sway 0 keeps the wall upright. The lean follows twice the Turn (`lean_roll`), so side views stand upright and the mirrored Turn, 135°, leans the other way. A steeper lean sends the run out of the frame's narrow sides: pieces framed on the recreation go 8.7, 9.2, 9.5 and 9.8 at a 45°, 35°, 30° and 25° lean.
 - **Bars as one body.** Platforms are 3 cm along the wall and 15 cm deep, one body from the wall out. Past 15 cm a Depth keeps the bar's size and stands it out on a post. A 9 cm slab on a 6 cm post read as a long thin shape from above. Hops, columns and the canvas's fit stay spaced by `PLACEMENT_LENGTH`, 9 cm, since spacing by 3 cm stopped repeated Next at 4 of 16 hits on a 0.25 s run.
 
 Measured on the reference's own 58 hits rebuilt as Zigzags at Gravity 0.35 (`.local/recreation-4/`), on Eevee stills at ten moments matched to the reference's, with the study's segmentation, and by counting pieces whose centers the baked camera frames every third of a second:
 
 | | Turn 90°, 9 cm bodies, clear marble | Today | Reference |
 | --- | --- | --- | --- |
-| Blobs per frame | 9.9 | 8.5 | 12.9 |
-| Coverage | 8.8 % | 9.6 % | 13.1 % |
-| Marble in frame width | 6.7 % by eye | 6.8 % | 7.1 % |
-| Pieces framed, mean | 8.6 | 8.7 | |
+| Blobs per frame | 9.9 | 8.6 | 12.9 |
+| Coverage | 8.8 % | 11.3 % | 13.1 % |
+| Marble in frame width | 6.7 % by eye | 7.2 % | 7.1 % |
+| Pieces framed, mean | 8.6 | 9.5 | |
 
-Today's bodies overlap in the view from above, so pieces merge into fewer blobs while covering more of the frame. The rest of the gap is spacing: the same-column step is 1.16 to 1.36 L against the reference's 0.8 to 1.0 L, as the Zigzags that play its 0.25 s hits need Gravity 0.35 (Measured limits). The camera can't close it without giving up the hero: at 52 cm it frames 9.1 pieces, at a 6.5 % marble.
+Today's bodies overlap in the view from above, so pieces merge into fewer blobs while covering more of the frame. The rest of the gap is spacing: the same-column step is 1.16 to 1.36 L against the reference's 0.8 to 1.0 L, as the Zigzags that play its 0.25 s hits need Gravity 0.35 (Measured limits). The camera can't close it without giving up the hero: at 52 cm it frames 10.4 pieces, at a 6.5 % marble.
 
 Physics stays out of it:
 
@@ -159,7 +159,7 @@ Neither lever helps: bars 9 cm long struck on their inner third tilt 13 to 16° 
 
 **The opening.** Jingle Bells' box spans 0.78 m along the wall. It needs about 0.81 m of distance for a 10 % margin, past the 0.79 m at which a marble still spans 4.5 % of the frame width, so it opens with 9 %.
 
-**Film endings.** The tail after the last note is 0.4 s (`SONG_TAIL`), the longest that keeps the last marble in the final frame on the song fixtures. With Bowls catching it, 0.6 to 1.5 s.
+**Film endings.** The tail after the last note is 0.4 s (`SONG_TAIL`), the longest that keeps the last marble in the final frame on the song fixtures. From above and leaning, the `zigzag` technique fixture's marble reaches the bottom edge in its last frames. With Bowls catching it, 0.6 to 1.5 s.
 
 **Flat Light against Fast.** The wall's median color stays within 12 per 8-bit channel per theme, the most on Pegboard with a blue wall and at most 7 on the built-in walls (`check_flat_colors.py`), at about 16 ms per 360 × 640 frame, through a per-theme exposure and sheen, and a wall sheen for the room a wall reflects whatever its color. A project theme's changed light or background isn't modeled in Flat Light, only its wall.
 
