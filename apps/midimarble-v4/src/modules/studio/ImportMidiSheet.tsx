@@ -57,8 +57,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 				role="dialog"
 				aria-modal
 				aria-label="Import MIDI"
-				className="mt-[60px] flex h-fit w-[480px] flex-col gap-4 rounded-[12px] bg-[var(--content-raised)] p-5"
-				style={{ boxShadow: 'var(--shadow-popover)' }}
+				className="mm-sheet w-[480px] !gap-4"
 			>
 				<div className="flex items-center gap-1.5">
 					<div className="flex-1 font-semibold">Import “{pending.file.name}”</div>

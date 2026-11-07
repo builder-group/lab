@@ -67,7 +67,7 @@ export const PacksSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 
 	return (
 		<div className="absolute inset-0 z-50 flex justify-center bg-black/10" onPointerDown={(event) => event.stopPropagation()}>
-			<div role="dialog" aria-modal aria-label="Packs" className="mm-sheet mt-[60px] flex max-h-[70vh] w-[520px] flex-col">
+			<div role="dialog" aria-modal aria-label="Packs" className="mm-sheet flex max-h-[70vh] w-[520px] flex-col">
 				{card != null && detail == null ? (
 					<MissingPackCard origin={card} onBack={() => setDetail(null)} />
 				) : detail != null ? (

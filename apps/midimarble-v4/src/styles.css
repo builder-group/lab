@@ -1515,23 +1515,29 @@ button.mm-hit-summary:hover,
 	border-radius: 3px;
 }
 
-/* macOS sheet sliding from the toolbar */
+/* A macOS sheet: attached under the title bar, square where it meets it, dropping down out of it */
 .mm-sheet {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
 	height: fit-content;
+	margin-top: 38px;
 	padding: 20px;
-	border-radius: 12px;
+	border-radius: 0 0 12px 12px;
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
-	animation: mm-sheet-in 0.16s ease-out;
+	animation: mm-sheet-in 0.2s ease-out;
 }
 
 @keyframes mm-sheet-in {
 	from {
-		transform: translateY(-8px);
-		opacity: 0;
+		clip-path: inset(0 -48px 100% -48px);
+		transform: translateY(-12px);
+	}
+
+	to {
+		clip-path: inset(0 -48px -48px -48px);
+		transform: none;
 	}
 }
 

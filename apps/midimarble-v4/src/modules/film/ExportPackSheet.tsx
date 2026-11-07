@@ -38,7 +38,7 @@ export const ExportPackSheet: React.FC<{ cx: StudioCx }> = ({ cx }) => {
 
 	return (
 		<div className="absolute inset-0 z-50 flex justify-center bg-black/10" onPointerDown={(event) => event.stopPropagation()}>
-			<div role="dialog" aria-modal aria-label="Export This Look" className="mm-sheet mt-[60px] flex w-[420px] flex-col">
+			<div role="dialog" aria-modal aria-label="Export This Look" className="mm-sheet flex w-[420px] flex-col">
 				<div className="font-semibold">Export This Look</div>
 				<label className="flex items-center gap-3">
 					<span className="w-[64px] text-right text-[var(--text-secondary)]">Name</span>

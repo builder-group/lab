@@ -29,7 +29,7 @@ export const AlertSheet: React.FC<TAlertSheetProps> = (props) => {
 	const { id, question, detail, children } = props;
 	return (
 		<div className="absolute inset-0 z-50 flex justify-center bg-black/10" onPointerDown={(event) => event.stopPropagation()}>
-			<div role="alertdialog" aria-modal aria-labelledby={id} className="mm-sheet mt-[60px] w-[380px]">
+			<div role="alertdialog" aria-modal aria-labelledby={id} className="mm-sheet w-[380px]">
 				<div className="flex flex-col gap-1">
 					<span id={id} className="font-semibold">
 						{question}

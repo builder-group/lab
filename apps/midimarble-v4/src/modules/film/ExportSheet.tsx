@@ -42,7 +42,7 @@ export const ExportSheet: React.FC<TExportSheetProps> = (props) => {
 
 	return (
 		<div className="absolute inset-0 z-40 flex justify-center bg-black/10" onPointerDown={(event) => event.stopPropagation()}>
-			<div role="dialog" aria-modal aria-label="Export Film" className="mm-sheet mt-[60px] w-[460px]">
+			<div role="dialog" aria-modal aria-label="Export Film" className="mm-sheet w-[460px]">
 				{job.phase === 'idle' ? (
 					<ExportSettings cx={cx} />
 				) : job.phase === 'done' ? (
