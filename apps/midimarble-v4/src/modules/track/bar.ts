@@ -226,6 +226,22 @@ export function targetPatternIds(target: TBarTarget): string[] {
 	return target.kind === 'note' ? (target.group?.pieceIds ?? []) : [];
 }
 
+/** How many built notes before a target stay in view with it while building, so the track never runs off the wall */
+export const CONTEXT_NOTES = 3;
+
+/** The built notes just before a target, by their hit keys: where the track comes from */
+export function targetContextKeys(project: TProject, target: TBarTarget): string[] {
+	const marble = project.marbles.find((item) => item.id === target.marbleId);
+	if (marble == null) return [];
+	const firstId = target.kind === 'rest' ? target.gap.fromHitId : target.kind === 'note' ? target.hitId : target.hitIds[0];
+	const at = marble.hits.findIndex((hit) => hit.id === firstId);
+	const built = new Set(project.track.pieces.map((piece) => (piece.place?.kind === 'plays' ? piece.place.hitId : null)));
+	return marble.hits
+		.slice(Math.max(0, at - CONTEXT_NOTES), Math.max(0, at))
+		.filter((hit) => built.has(hit.id))
+		.map((hit) => toHitKey(marble.id, hit.id));
+}
+
 /** What identifies a target across runs of the same track */
 export function targetKey(target: TBarTarget): string {
 	return target.kind === 'rest' ? `rest:${target.marbleId}:${target.gap.toHitId}` : target.kind === 'note' ? `note:${target.marbleId}:${target.hitId}` : `notes:${target.marbleId}:${target.hitIds.join(',')}`;

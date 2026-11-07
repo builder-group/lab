@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { isEditingTarget } from '@/lib';
 import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
 import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TPadding, type TView, type TViewport, trackPieceColors } from '@/modules/scene';
-import { stageBand, gravityOf, isMusicalPiece, isPathPieceType, layoutOf, PLACEMENT_LENGTH, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { stageBand, gravityOf, isMusicalPiece, isPathPieceType, layoutOf, platformDefinition, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, patternOfPiece, dotClickAction, ANCHOR_LEAD, asAnchored, asFree, canLink, clearRotorPosition, createFreePiece, displayPiece, KEEP_PLAYS_REACH, piecePose, playsDrop, railPath, rotateResolved, withPiece, withSnap, type TPlaysDrop, type TPose, type TSnap, rebaseNodes, withNodeHandle, withNodePoint, marblesWithoutBowl, newlyBroken } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
@@ -508,7 +508,7 @@ export class TrackCx {
 		const result = this.result;
 		if (ids == null || project == null || result == null || result.revision !== project.revision) return;
 		this.pendingReveal = null;
-		this.reveal(ids, undefined, false, this.isPendingZoomKept);
+		this.reveal(ids, { isZoomKept: this.isPendingZoomKept });
 	}
 
 	showBuilt(): void {
@@ -533,9 +533,9 @@ export class TrackCx {
 		this.$camera.set((camera) => ({ ...camera, view: { scale: ZOOM_100_SCALE, center: focus ?? camera.view.center } }));
 	}
 
-	/** Pixels per meter at which a default platform is still `MIN_FIT_PLATFORM_PX` long */
-	private minFitScale(): number {
-		return MIN_FIT_PLATFORM_PX / PLACEMENT_LENGTH;
+	/** Pixels per meter at which a default platform is `READABLE_PLATFORM_PX` long */
+	private readableScale(): number {
+		return READABLE_PLATFORM_PX / (platformDefinition.params['length']?.default ?? 0.03);
 	}
 
 	/** After tapping or importing, the next open dots come into view with their hint and build bar, once the run shows them */
@@ -546,7 +546,7 @@ export class TrackCx {
 		if (!this.studio.$fitFirstHits.get() || project == null || result == null || result.revision !== project.revision || viewport.width <= 1) return;
 		if (this.studio.$playing.get() || this.$drag.get() != null) return;
 		this.studio.$fitFirstHits.set(false);
-		const view = firstHitsView(project, result, this.$camera.get().view, viewport, canvasPadding, this.minFitScale());
+		const view = firstHitsView(project, result, this.$camera.get().view, viewport, canvasPadding, this.readableScale());
 		if (view != null) this.navigateTo(view);
 	}
 
@@ -839,7 +839,7 @@ export class TrackCx {
 		const viewport = this.$viewport.get();
 		if (viewport.width <= 1) return;
 		const view = fitBounds(whole, viewport, canvasPadding);
-		const scale = this.minFitScale();
+		const scale = this.readableScale();
 		if (view.scale >= scale) {
 			this.$camera.set((camera) => ({ ...camera, view }));
 			return;
@@ -870,7 +870,7 @@ export class TrackCx {
 		const time = this.studio.$playhead.get();
 		const struck = struckAt(result.hits, time);
 		const focus = struck.length ? undefined : (this.marbleFocus() ?? undefined);
-		if (struck.length || focus != null) this.reveal(struck, focus);
+		if (struck.length || focus != null) this.reveal(struck, { point: focus });
 	}
 
 	/** Handles the studio's pending reveal once the canvas can frame it */
@@ -878,27 +878,37 @@ export class TrackCx {
 		const pending = this.studio.$reveal.get();
 		if (pending == null || this.result == null || this.$viewport.get().width <= 1) return;
 		this.studio.$reveal.set(null);
-		const alsoPieces = boundsOfPieces(this.result.pieces.filter((piece) => pending.alsoIds?.includes(piece.pieceId) === true));
-		const also = [...(pending.also ?? []), ...(alsoPieces != null ? [{ x: alsoPieces.minX, y: alsoPieces.minY }, { x: alsoPieces.maxX, y: alsoPieces.maxY }] : [])];
-		this.reveal(pending.ids, pending.point, pending.isFramed === true, pending.isZoomKept === true, also, pending.shape ?? []);
+		const result = this.result;
+		const alsoIds = pending.alsoIds ?? [];
+		const alsoPieces = boundsOfPieces(result.pieces.filter((piece) => alsoIds.includes(piece.pieceId)));
+		const also = [...(pending.also ?? []), ...this.pointsOf(alsoIds), ...(alsoPieces != null ? [{ x: alsoPieces.minX, y: alsoPieces.minY }, { x: alsoPieces.maxX, y: alsoPieces.maxY }] : [])];
+		this.reveal(pending.ids, { point: pending.point, isFramed: pending.isFramed, isZoomKept: pending.isZoomKept, isReadable: pending.isReadable, also, shape: pending.shape });
+	}
+
+	/** Where hit keys' dots and marbles' releases are on the wall */
+	private pointsOf(ids: readonly string[]): TVec2[] {
+		const result = this.result;
+		const points: TVec2[] = [];
+		for (const id of ids) {
+			const key = parseHitKey(id);
+			const dot = key != null ? result?.hits.find((hit) => hit.marbleId === key.marbleId && hit.hitId === key.hitId)?.dot : null;
+			if (dot != null) points.push(dot);
+			const release = this.project?.marbles.find((marble) => marble.id === id)?.start;
+			if (release != null) points.push(release.position);
+		}
+		return points;
 	}
 
 	/**
 	 * Pans to pieces, hit dots and a point that are out of view, keeping the zoom unless they do not fit and `isZoomKept` is off.
 	 * Hit keys reveal their dot. `also`, and a marble's start already in view, come into view with them when all of it fits
-	 * at the zoom
+	 * at the zoom. `isReadable` sets the zoom as building does (`revealReadable`)
 	 */
-	private reveal(ids: string[], point?: TVec2, isFramed = false, isZoomKept = false, also: readonly TVec2[] = [], shape: TResolvedPiece[] = []): void {
+	private reveal(ids: string[], options: TRevealOptions = {}): void {
+		const { point, isFramed = false, isZoomKept = false, isReadable = false, also = [], shape = [] } = options;
 		const result = this.result;
 		if (result == null) return;
-		const points: TVec2[] = [];
-		for (const id of ids) {
-			const key = parseHitKey(id);
-			const dot = key != null ? result.hits.find((hit) => hit.marbleId === key.marbleId && hit.hitId === key.hitId)?.dot : null;
-			if (dot != null) points.push(dot);
-			const release = this.project?.marbles.find((marble) => marble.id === id)?.start;
-			if (release != null) points.push(release.position);
-		}
+		const points = this.pointsOf(ids);
 		const margin = 0.03;
 		// What's asked about itself, then with the point, such as where the hint sends the marble next
 		const core = [boundsOfPieces(result.pieces.filter((piece) => ids.includes(piece.pieceId))), boundsOfPieces(shape), ...points.map((item) => boundsAround(item, margin))].reduce<TBounds | null>((union, item) => (item == null ? union : union == null ? item : unionBounds(union, item)), null);
@@ -918,6 +928,10 @@ export class TrackCx {
 		const { scale } = camera.view;
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
+		if (isReadable) {
+			this.revealReadable(view, core ?? bounds, [...also, ...starts], point != null ? [point] : []);
+			return;
+		}
 		const withAlso = [...also, ...starts].reduce((union, item) => unionBounds(union, boundsAround(item, margin)), bounds);
 		// In view means clear of the corner group and the bar, not merely on the canvas
 		if (withAlso !== bounds && isInFrame(view, viewport, withAlso)) return;
@@ -932,6 +946,37 @@ export class TrackCx {
 		}
 		// At this zoom, what's asked about stays in view and the view leans toward the point as far as that allows
 		this.navigateTo({ scale, center: centerAt(core != null ? leanToward(core, bounds, scale, viewport) : bounds, scale) });
+	}
+
+	/**
+	 * Building's view, like Figma's Zoom to Selection and Blender's Frame Selected but steadier: `core` (the note, its piece
+	 * and the hint) always whole, then `context` (the last notes built) and `ahead` (where the hint sends the marble) as far
+	 * as a readable zoom allows, leaning toward what's ahead. It zooms in when the wall is too small to read, out only as
+	 * far as that, and otherwise pans
+	 */
+	private revealReadable(view: TView, core: TBounds, context: readonly TVec2[], ahead: readonly TVec2[]): void {
+		const viewport = this.$viewport.get();
+		const readable = this.readableScale();
+		const withPoints = (bounds: TBounds, points: readonly TVec2[]): TBounds => points.reduce((union, item) => unionBounds(union, boundsAround(item, 0.02)), bounds);
+		const behind = withPoints(core, context);
+		const all = withPoints(behind, ahead);
+		// Closer than the view only up to readable, farther only as far as readable, unless the core needs it
+		const least = readable * LEAST_READABLE;
+		// A view that still reads keeps its zoom; one too small comes in to readable
+		let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitBounds(all, viewport, canvasPadding).scale));
+		// The track it comes from may take it a little smaller, down to the least that still reads
+		if (!fitsAt(behind, scale, viewport)) scale = Math.min(scale, Math.max(least, fitBounds(behind, viewport, canvasPadding).scale));
+		if (!fitsAt(core, scale, viewport)) scale = fitBounds(core, viewport, canvasPadding).scale;
+		const isSameScale = Math.abs(scale - view.scale) < scale * 0.02;
+		if (isSameScale) scale = view.scale;
+		if (isSameScale && isInFrame(view, viewport, all)) return;
+		if (fitsAt(all, scale, viewport)) {
+			this.navigateTo({ scale, center: centerAt(all, scale) });
+			return;
+		}
+		// The track it comes from stays when it fits, so building never runs off the top of the wall
+		const kept = fitsAt(behind, scale, viewport) ? behind : core;
+		this.navigateTo({ scale, center: centerAt(leanToward(kept, all, scale, viewport), scale) });
 	}
 
 	private onWheel(event: WheelEvent, container: HTMLElement): void {
@@ -2548,11 +2593,26 @@ export type TTrackDrag =
 	| { kind: 'marquee'; from: TVec2; to: TVec2; base: string[] }
 	| { kind: 'click'; target: TPick | null; start: TVec2 };
 
+interface TRevealOptions {
+	point?: TVec2 | undefined;
+	isFramed?: boolean | undefined;
+	isZoomKept?: boolean | undefined;
+	isReadable?: boolean | undefined;
+	also?: readonly TVec2[] | undefined;
+	shape?: TResolvedPiece[] | undefined;
+}
+
 /** Longest time a newly opened project's wall stays hidden while its first run frames it */
 const OPENING_WAIT_MS = 400;
 
-/** Zoom to Fit stops zooming out where a default platform is this many CSS pixels long */
-const MIN_FIT_PLATFORM_PX = 24;
+/**
+ * How long a default platform has to be on screen, in CSS pixels, for the work to read: its tilt and the marble on it.
+ * Opening a track and building with the bar never go smaller unless what's asked about needs it. Zoom to Fit does
+ */
+const READABLE_PLATFORM_PX = 28;
+
+/** The share of `READABLE_PLATFORM_PX` building may zoom out to so the last notes built stay in view: 20 px */
+const LEAST_READABLE = 20 / READABLE_PLATFORM_PX;
 
 // Keeps framed content clear of the corner controls and the contextual bar
 const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 56 };

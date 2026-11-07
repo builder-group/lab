@@ -167,6 +167,8 @@ Bars steeper than 20° on average below Gravity 0.9 get a line in the Group's in
 
 A track is built note by note in the floating bar, centered at the bottom of the wall. It shows only for a selected note, several notes, a rest, or a piece tied to one of those, and a new track with nothing built opens on its first note, so it's there at once. It hides while playing, dragging, drawing and building.
 
+**The wall keeps the work readable while building,** like Figma's Zoom to Selection (⇧2) and Blender's Frame Selected, but steadier. The note, its piece and the hint stay whole above the bar, clear of the corner group; the last three built notes before it and the dot where the hint sends the marble come along as far as the zoom allows, leaning toward what's ahead. Readable means a default platform at least 28 px long on screen: a smaller wall zooms in to that, a closer one zooms out only as far as that, and the last notes built may take it down to 20 px. A view in that range keeps its zoom and only pans, gliding. Only what's asked about, such as a whole Pattern, zooms out further. Zoom to Fit (⇧1) still shows the whole run, however small.
+
 Its groups, with separators:
 
 - **Where:** ◀ 12 / 51 ▶, with ← → as keys, "Note 12 of 51" in its tooltip. The arrows only move, and also stop on a long rest (Rest · 2.0 s), which the inspector names the same way; stopping on a rest that holds a piece selects that piece, or its Pattern, on the wall, in Layers and in the inspector, while Where still reads the rest. Moving changes nothing and keeps the note above the bar. Several notes read 8 notes, and What says what stands on them: Platforms, Pieces, or Notes while nothing does.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TSimulationResult } from '@/modules/simulation';
-import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
+import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
 function track(times: number[], built = 0): TProject {
@@ -202,6 +202,15 @@ describe('targetRevealIds', () => {
 		const project = track(WITH_REST, 2);
 		expect(targetRevealIds(targetOf(project, ['p1']))).toEqual([hit('h1'), 'p1']);
 		expect(targetRevealIds(targetOf(project, [toRangeKey('m', 1.5, 5)]))).toEqual([hit('h2')]);
+	});
+});
+
+describe('targetContextKeys', () => {
+	it('keeps the last three built notes before the target, and none an open start has', () => {
+		const project = track([1, 1.5, 2, 2.5, 3, 3.5], 5);
+		expect(targetContextKeys(project, targetOf(project, [hit('h6')]))).toEqual([hit('h3'), hit('h4'), hit('h5')]);
+		expect(targetContextKeys(project, targetOf(project, [hit('h2')]))).toEqual([hit('h1')]);
+		expect(targetContextKeys(track(EVEN, 0), targetOf(track(EVEN, 0), [hit('h1')]))).toEqual([]);
 	});
 });
 
