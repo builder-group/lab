@@ -1,4 +1,5 @@
 export * from './asset-manifest';
+export * from './column-skins';
 export * from './concept-words';
 export * from './decor-catalog';
 export * from './decor-clearance';

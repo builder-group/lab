@@ -385,7 +385,7 @@ function expandOne(project: TProject, result: TSimulationResult | null, items: r
 			return Ok({ commands: deleteHitCommands(project, result, command.hitIds.map((id) => toHitKey(command.marbleId, id))) });
 		case 'flattenPattern': {
 			const group = project.track.groups.find((item) => item.id === command.groupId);
-			return group != null ? Ok({ commands: flattenCommands(group) }) : Err(new Error(`There is no Group ${command.groupId}. get_state lists them.`));
+			return group != null ? Ok({ commands: flattenCommands(project, group) }) : Err(new Error(`There is no Group ${command.groupId}. get_state lists them.`));
 		}
 		case 'placePiece': {
 			const [isPieceOk, pieceErr, piece] = placedPiece(project, result, command);

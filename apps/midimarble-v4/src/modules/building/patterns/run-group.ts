@@ -1,4 +1,5 @@
 import { isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
+import { columnSkins } from '@/modules/scene';
 import { type TSimulationResult, type TSimulator, soundsHit } from '@/modules/simulation';
 import { LONG_FALL, touchingPairs } from '../track-problems';
 import { RELEASE_LEAD } from '../reachability';
@@ -102,11 +103,16 @@ export function patternLockWords(group: TPatternGroup): string {
 
 /**
  * Flatten: like Blender's Apply, the pieces stay as they are and the Pattern is gone, so nothing fits them again. They stay
- * together as a plain Group, and a later Group fits against them as a fixed start.
+ * together as a plain Group, and a later Group fits against them as a fixed start. A Zigzag's second column keeps the
+ * partner skin it wore (`columnSkins`) as its own.
  */
-export function flattenCommands(group: TGroup): TProjectCommand[] {
+export function flattenCommands(project: Pick<TProject, 'track' | 'film'>, group: TGroup): TProjectCommand[] {
 	const { id, name, marbleId, pieceIds } = group;
-	return [{ type: 'addGroup', group: { id, name, ...(marbleId != null ? { marbleId } : {}), pieceIds } }];
+	const columns = columnSkins({ ...project, track: { ...project.track, groups: project.track.groups.filter((item) => item.id === group.id) } });
+	return [
+		{ type: 'addGroup', group: { id, name, ...(marbleId != null ? { marbleId } : {}), pieceIds } },
+		...[...columns].map(([pieceId, skin]): TProjectCommand => ({ type: 'updatePiece', pieceId, patch: { skin } }))
+	];
 }
 
 /**

@@ -221,7 +221,7 @@ describe('runGroupChange function', () => {
 		const first = apply(project, runGroupChange(project, { ...change, to: 1.8 }, { sim }).commands);
 		const firstGroup = first.track.groups?.filter(isPatternGroup)[0];
 		expect(patternOfPiece(first, firstGroup?.pieceIds[0] ?? '')?.id).toBe(firstGroup?.id);
-		const flat = apply(first, flattenCommands(firstGroup!));
+		const flat = apply(first, flattenCommands(first, firstGroup!));
 
 		expect(flat.track.groups).toEqual([{ id: firstGroup?.id, name: firstGroup?.name, marbleId: MARBLE, pieceIds: firstGroup?.pieceIds }]);
 		expect(flat.track.pieces).toHaveLength(first.track.pieces.length);
