@@ -47,7 +47,7 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 		const wall = chip?.closest('main') ?? document.querySelector('main');
 		if (chip == null || wall == null || pointer == null) return;
 		setIsLeft(pointer.x + 14 + chip.offsetWidth > wall.getBoundingClientRect().right - 8);
-	});
+	}, [pointer, move]);
 	React.useEffect(() => {
 		if (!isMoving) return undefined;
 		const onMove = (event: PointerEvent): void => setPointer({ x: event.clientX, y: event.clientY });
