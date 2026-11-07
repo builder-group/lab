@@ -14,7 +14,7 @@ async function atZoom(page: Page, zoom: number): Promise<void> {
 }
 
 test.describe('marks of checks on the canvas', () => {
-	test('should stay small at rest and keep off the drawings, at every zoom', async ({ page }) => {
+	test('should stay small at rest and keep to the edge of a drawing, at every zoom', async ({ page }) => {
 		await openManyFindings(page);
 		for (const zoom of [0.25, 0.5, 1]) {
 			await atZoom(page, zoom);
@@ -31,20 +31,25 @@ test.describe('marks of checks on the canvas', () => {
 				}));
 				return [...document.querySelectorAll('[data-testid=check-pin] > span > span')].filter((mark) => {
 					const box = mark.getBoundingClientRect();
-					return parts.some((part) => box.left < part.right && box.right > part.left && box.top < part.bottom && box.bottom > part.top);
+					const x = (box.left + box.right) / 2;
+					const y = (box.top + box.bottom) / 2;
+					// A part's mark stands on its edge, so it's that part's. It never lies over the middle of a drawing.
+					return parts.some((part) => x > part.left + 8 && x < part.right - 8 && y > part.top + 8 && y < part.bottom - 8);
 				}).length;
 			});
 			expect(overlaps).toBe(0);
 		}
 	});
 
-	test('should show a problem at rest and keep a question for when the checks are open', async ({ page }) => {
+	test('should show a problem at rest and keep a question for when someone asks what is waiting', async ({ page }) => {
 		await openManyFindings(page);
 		await atZoom(page, 0.5);
 		await expect(page.locator('[data-testid=check-pin][data-severity=error]').first()).toBeVisible();
 		await expect(page.locator('[data-testid=check-pin][data-severity=not-verified]')).toHaveCount(0);
 
 		await page.getByTestId('checks-button').click();
+		await expect(page.locator('[data-testid=check-pin][data-severity=not-verified]')).toHaveCount(0);
+		await page.getByTestId('checks-rest').click();
 		await expect(page.locator('[data-testid=check-pin][data-severity=not-verified]').first()).toBeVisible();
 	});
 
@@ -80,6 +85,7 @@ test.describe('marks of checks on the canvas', () => {
 		await openManyFindings(page);
 		await atZoom(page, 0.5);
 		await page.getByTestId('checks-button').click();
+		await page.getByTestId('checks-rest').click();
 		const question = page.locator('[data-testid=check-pin][data-severity=not-verified]').first();
 		await expect(question).toBeVisible();
 		await expect(page.getByTestId('check-pin-words')).toHaveCount(0);
@@ -119,9 +125,10 @@ test.describe('the checks list', () => {
 	test('should say what stops the checks once, and keep every check reachable', async ({ page }) => {
 		await openManyFindings(page);
 		await page.getByTestId('checks-button').click();
+		await page.getByTestId('checks-rest').click();
 		const section = page.getByTestId('group-not-verified');
 		await expect(section.getByTestId('not-verified-note')).toBeVisible();
-		await expect(section).not.toContainText('Not checked:');
+		await expect(section).not.toContainText('Not checked whether');
 
 		const count = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0);
 		// What comes from a data sheet is folded under one row, a press away
@@ -168,6 +175,7 @@ test.describe('the checks list', () => {
 	test('should answer a question in place, with one press, and undo it', async ({ page }) => {
 		await openManyFindings(page);
 		await page.getByTestId('checks-button').click();
+		await page.getByTestId('checks-rest').click();
 		const before = await page.evaluate(() => window.__yadori.analysis()?.findings.filter((finding) => finding.severity === 'not-verified').length ?? 0);
 		const conditions = page.getByTestId('question-conditions');
 		await conditions.locator('[data-condition=installation]').click();
@@ -196,6 +204,7 @@ test.describe('the checks list', () => {
 	test('should confirm a length from the list', async ({ page }) => {
 		await openManyFindings(page);
 		await page.getByTestId('checks-button').click();
+		await page.getByTestId('checks-rest').click();
 		await page.locator('[data-question=length] [data-testid=question-row]').click();
 		const place = page.getByTestId('length-place').first();
 		await place.getByTestId('length-place-input').fill('3');

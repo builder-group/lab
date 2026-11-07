@@ -35,6 +35,18 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 	const [showsSheets, setShowsSheets] = React.useState(false);
 	const shell = useShellCx();
 	const { canvas } = usePanels();
+	const isRestAsked = useFeatureState(shell.$isChecksRestAsked);
+
+	// Back to errors and warnings next time it's opened
+	React.useEffect(
+		() => () => {
+			// Reading on in the Guide isn't leaving
+			if (shell.$rightPanel.value?.kind !== 'guide') {
+				shell.$isChecksRestAsked.set(false);
+			}
+		},
+		[shell]
+	);
 
 	// Reading on in the Guide and coming back finds the same check open
 	React.useEffect(() => {
@@ -63,6 +75,10 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 		setSeenKey(panel.instanceKey);
 		setOpenKey(panel.instanceKey);
 		setFilter(null);
+		const asked = findings.find((finding) => finding.instanceKey === panel.instanceKey);
+		if (asked != null && (asked.isDismissed || (asked.severity !== 'error' && asked.severity !== 'warning'))) {
+			shell.$isChecksRestAsked.set(true);
+		}
 		const holder = holderOf(panel.instanceKey, groups, questions);
 		if (holder != null && !expanded.has(holder)) {
 			setExpanded(new Set([...expanded, holder]));
@@ -84,7 +100,10 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 
 	const notCovered = notCoveredList(analysis);
 	const notConnected = notConnectedList(analysis);
-	const shown = SEVERITY_ORDER.filter((severity) => severity !== 'not-verified' && (filter == null || filter === severity));
+	// Errors and warnings first. The rest is one line away, and with nothing above it there's no reason to fold it.
+	const hasProblems = groups.some((group) => group.severity === 'error' || group.severity === 'warning');
+	const isRestOpen = filter != null || isRestAsked || !hasProblems;
+	const shown = SEVERITY_ORDER.filter((severity) => severity !== 'not-verified' && (filter == null ? isRestOpen || severity !== 'info' : filter === severity));
 	const asksConditions = questions.some((question) => question.ask === 'conditions');
 
 	const applyFix = (fix: TCore.Fix): void => {
@@ -146,6 +165,8 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 							key={severity}
 							onClick={() => {
 								setFilter(filter === severity ? null : severity);
+								// Pressing it is asking for what's waiting, and for where on the canvas it is
+								shell.$isChecksRestAsked.set(severity === 'not-verified' && filter !== severity);
 							}}
 							type="button"
 						>
@@ -241,7 +262,23 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 						</section>
 					);
 				})}
-				{questions.length > 0 && (filter == null || filter === 'not-verified') ? (
+				{hasProblems && !isRestOpen ? (
+					<button
+						aria-expanded={false}
+						className="border-line text-ui text-ink-2 hover:bg-hover flex w-full items-center gap-2 border-t px-4 py-2 text-left"
+						data-check-button
+						data-testid="checks-rest"
+						onClick={() => {
+							shell.$isChecksRestAsked.set(true);
+						}}
+						onKeyDown={moveAlongRows}
+						type="button"
+					>
+						<span className="min-w-0 flex-1">{restLine(questions.length, counts.get('info') ?? 0, dismissed.length)}</span>
+						<Chevron isOpen={false} />
+					</button>
+				) : null}
+				{isRestOpen && questions.length > 0 && (filter == null || filter === 'not-verified') ? (
 					<section
 						className="border-line border-t py-1"
 						data-testid="group-not-verified"
@@ -275,7 +312,7 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 						) : null}
 					</section>
 				) : null}
-				{dismissed.length > 0 && filter == null ? (
+				{isRestOpen && dismissed.length > 0 && filter == null ? (
 					<section
 						className="border-line border-t py-1"
 						data-testid="group-dismissed"
@@ -290,16 +327,22 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 						))}
 					</section>
 				) : null}
-				{filter == null ? <StatedByAgent items={analysis?.statedByAgent ?? []} /> : null}
+				{isRestOpen && filter == null ? <StatedByAgent items={analysis?.statedByAgent ?? []} /> : null}
 			</div>
 
-			{!asksConditions ? (
+			{isRestOpen && !asksConditions ? (
 				<ConditionsFoot />
 			) : null}
 			<NotCovered items={notCovered} />
 		</div>
 	);
 };
+
+/** What's behind the one line, in the words of what's there */
+function restLine(questions: number, notes: number, dismissed: number): string {
+	const parts = [questions > 0 ? `${String(questions)} not verified` : null, notes > 0 ? (notes === 1 ? '1 note' : `${String(notes)} notes`) : null, dismissed > 0 ? `${String(dismissed)} dismissed` : null].filter((part) => part != null);
+	return parts.length > 0 ? parts.join(', ') : 'Conditions and notes';
+}
 
 /** Says once what the section is, and what a person can do now. A count of what's waiting on a half-drawn system only alarms. */
 function notVerifiedNote(questions: TQuestion[]): string {

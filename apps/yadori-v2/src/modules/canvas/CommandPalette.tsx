@@ -69,7 +69,7 @@ const Palette: React.FC = () => {
 		const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
 		const actions = [
 			action('Show the checks', () => { shell.openRight({ kind: 'checks', instanceKey: null }); }, 'C'),
-			action('State the conditions for the project', () => { shell.openRight({ kind: 'checks', instanceKey: null }); }),
+			action('State the conditions for the project', () => { shell.$isChecksRestAsked.set(true); shell.openRight({ kind: 'checks', instanceKey: null }); }),
 			action('Simulate', () => { shell.toggleSimulate(); }, 'S'),
 			action('Open the Guide', () => { shell.openRight({ kind: 'guide', articleId: null }); }),
 			action('Show the parts list', () => { shell.showPartsList(); }, '⌘1'),

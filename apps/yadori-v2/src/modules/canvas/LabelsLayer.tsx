@@ -403,6 +403,9 @@ const Pins: React.FC<{ layout: TBoardLayout }> = (props) => {
 	const things = React.useMemo(() => (scene != null && analysis != null ? pinThings(scene, analysis.findings) : []), [scene, analysis]);
 	const selected = React.useMemo(() => new Set(selection.flatMap((ref) => (ref.kind === 'placement' ? [`p:${ref.id}`] : ref.kind === 'run' ? [`r:${ref.id}`] : []))), [selection]);
 	const areChecksOpen = openPanel?.kind === 'checks';
+	// A question isn't a problem, so its rings show on the canvas only once someone has asked what's waiting
+	const isRestAsked = useFeatureState(cx.shell.$isChecksRestAsked);
+	const asksQuestions = areChecksOpen && isRestAsked;
 	const marks = React.useMemo(() => {
 		if (scene == null) {
 			return [];
@@ -412,12 +415,12 @@ const Pins: React.FC<{ layout: TBoardLayout }> = (props) => {
 		if (hoverKey != null) {
 			standAlone.add(hoverKey);
 		}
-		const shown = things.filter((thing) => thing.worst !== 'not-verified' || areChecksOpen || standAlone.has(thing.key));
+		const shown = things.filter((thing) => thing.worst !== 'not-verified' || asksQuestions || standAlone.has(thing.key));
 		// Marks come last and keep off the text, so a check appearing never moves a name
 		const text = textBoxesOf(scene, zoom, layout).map((box) => ({ x: box.x / zoom, y: box.y / zoom, width: box.width / zoom, height: box.height / zoom }));
 		const sizes = layout.sizes.map((size) => ({ x: (size.x - size.width / 2) / zoom, y: (size.y - 7) / zoom, width: size.width / zoom, height: 14 / zoom }));
 		return pinMarks(scene, shown, zoom, standAlone, [...text, ...sizes]);
-	}, [scene, things, zoom, areChecksOpen, selected, hoverKey, layout]);
+	}, [scene, things, zoom, asksQuestions, selected, hoverKey, layout]);
 	if (scene == null || analysis == null || (gesture != null && gesture !== 'pan' && gesture !== 'marquee')) {
 		return null;
 	}

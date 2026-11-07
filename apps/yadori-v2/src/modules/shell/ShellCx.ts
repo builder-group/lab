@@ -59,6 +59,8 @@ export class ShellCx {
 
 	/** What the person opened. `$rightPanel` is what actually shows. */
 	private readonly $openedPanel = createState<TRightPanel | null>(null);
+	/** Someone asked for more of the checks than errors and warnings */
+	readonly $isChecksRestAsked = createState(false);
 	/** The check open in the list, for coming back to it */
 	readonly $openCheck = createState<string | null>(null);
 	/** Where the Guide was opened from, to go back to */

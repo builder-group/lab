@@ -167,6 +167,7 @@ test.describe('one press on a check', () => {
 	test('should keep the list in place while answers change it', async ({ page }) => {
 		await openManyFindings(page);
 		await page.keyboard.press('c');
+		await page.getByTestId('checks-rest').click();
 		const panel = page.getByTestId('checks-panel');
 		const titles = async (): Promise<string[]> => panel.getByTestId('check-group-row').or(panel.getByTestId('question-row')).allInnerTexts();
 		await expect(panel.getByTestId('question-row').first()).toBeVisible();
