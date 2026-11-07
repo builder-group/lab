@@ -1296,6 +1296,7 @@ button.mm-hit-summary:hover,
 	max-width: 200px;
 	/* A long one wraps rather than running past the wall's left edge at 1024 */
 	white-space: normal;
+	text-align: left;
 	transform: translateY(-50%);
 }
 
