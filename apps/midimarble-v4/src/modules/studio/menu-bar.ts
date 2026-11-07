@@ -126,6 +126,8 @@ export const menuLayout: readonly TMenuSection[] = [
 			{ command: 'view.track3d' },
 			{ command: 'view.trackCamera' },
 			{ command: 'view.snap' },
+			{ command: 'view.showGuideLines' },
+			{ command: 'view.showRuns' },
 			{ command: 'view.showHitboxes' },
 			{ command: 'view.draftPreview' },
 			{ command: 'view.follow' },

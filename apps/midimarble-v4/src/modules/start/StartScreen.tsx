@@ -14,6 +14,9 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 	// A song dropped here starts a project named after it, as Import Song… does
 	const isDropping = useFileDropped((file) => void cx.newProjectFromFile(file));
 	const [showAllRecent, setShowAllRecent] = React.useState(false);
+	const mainRef = React.useRef<HTMLElement>(null);
+	const galleryRef = React.useRef<HTMLDivElement>(null);
+	const columns = useGalleryColumns(mainRef, galleryRef, exampleGroups.reduce((count, group) => count + group.examples.length, 0));
 
 	// ⌘N and ⌘O work here as in the studio
 	React.useEffect(() => {
@@ -77,7 +80,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 				</p>
 			</section>
 			{/* The window's width goes to what's opened, like Logic's Project Chooser and Figma's file browser */}
-			<main className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--content)] px-5 pt-12 pb-6" aria-label="Recent projects and examples">
+			<main ref={mainRef} className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--content)] px-5 pt-12 pb-6" aria-label="Recent projects and examples">
 				<div className="mm-section-title">Recent</div>
 				{!recent.length ? (
 					<p className="m-0 px-4 pt-1 pb-2 text-[12px] text-[var(--text-tertiary)]">No recent projects. Open an example below to see how a track is built.</p>
@@ -113,8 +116,8 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 					</button>
 				) : null}
 				<div className="mm-section-title mt-4">Examples</div>
-				{/* One gallery of stills like GarageBand's project templates, songs first, in a grid that fills the width */}
-				<div className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-2 gap-y-3 pt-1">
+				{/* One gallery of stills like GarageBand's project templates, songs first, as large as the window lets every one show */}
+				<div ref={galleryRef} className="grid shrink-0 gap-x-2 gap-y-3 pt-1" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, maxWidth: columns * (GALLERY_TILE.max + GALLERY_GAP.x) }}>
 					{exampleGroups.flatMap((group) =>
 						group.examples.map((example) => (
 							<button
@@ -145,6 +148,48 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 
 // Enough recent projects to resume work while the examples stay in view
 const RECENT_LIMIT = 6;
+
+/** An example tile's width in CSS pixels: at least what reads, at most what its 160 px still stands without blurring much */
+const GALLERY_TILE = { min: 132, max: 200 };
+const GALLERY_GAP = { x: 8, y: 12 };
+/** A tile's padding round its still, and its name below it */
+const TILE_PAD = 8;
+const TILE_EXTRA = 26;
+/** The main area's bottom padding, which the gallery leaves */
+const MAIN_BOTTOM = 24;
+
+/**
+ * How many columns the examples take: the fewest, so the largest tiles, with which every tile still shows in `height`,
+ * as Logic's Project Chooser fills its window; with too little room, as many as fit across at the smallest tile
+ */
+export function galleryColumns(count: number, width: number, height: number): number {
+	for (let columns = 1; columns <= count; columns++) {
+		const tile = Math.min(GALLERY_TILE.max, (width - GALLERY_GAP.x * (columns - 1)) / columns);
+		if (tile < GALLERY_TILE.min) break;
+		const rows = Math.ceil(count / columns);
+		if (rows * ((tile - TILE_PAD) * (16 / 9) + TILE_EXTRA) + (rows - 1) * GALLERY_GAP.y <= height) return columns;
+	}
+	return Math.max(1, Math.min(count, Math.floor((width + GALLERY_GAP.x) / (GALLERY_TILE.min + GALLERY_GAP.x))));
+}
+
+/** The gallery's columns for the room the window leaves it below Recent, kept as the window resizes */
+function useGalleryColumns(mainRef: React.RefObject<HTMLElement | null>, galleryRef: React.RefObject<HTMLElement | null>, count: number): number {
+	const [columns, setColumns] = React.useState(() => Math.min(count, 8));
+	React.useLayoutEffect(() => {
+		const main = mainRef.current;
+		const gallery = galleryRef.current;
+		if (main == null || gallery == null || typeof ResizeObserver === 'undefined') return undefined;
+		const measure = (): void => {
+			const height = main.clientHeight - (gallery.offsetTop - main.offsetTop) - MAIN_BOTTOM;
+			setColumns(galleryColumns(count, gallery.parentElement?.clientWidth ?? gallery.clientWidth, height));
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(main);
+		return () => observer.disconnect();
+	}, [mainRef, galleryRef, count]);
+	return columns;
+}
 
 interface TStartScreenProps {
 	cx: StartCx;

@@ -86,6 +86,11 @@ function inFilm(cx: StudioCx): boolean {
 	return cx.project != null && cx.$workspace.get() === 'film';
 }
 
+/** Track's 2D view, the one that draws the overlays */
+function inFlatTrack(cx: StudioCx): boolean {
+	return trackCx(cx) != null && cx.$trackView.get() === '2d';
+}
+
 /** Whether Blender runs for the Film workspace; false in the browser and without Blender */
 function hasBlender(cx: StudioCx): boolean {
 	const status = cx.film.$status.get();
@@ -453,15 +458,35 @@ export const commands: readonly TCommand[] = [
 		isChecked: (cx) => cx.$trackView.get() === 'camera',
 		run: (cx) => cx.$trackView.set(cx.$trackView.get() === 'camera' ? '2d' : 'camera')
 	},
+	// Blender's viewport Overlays: what the wall draws over the work, in the corner group's Overlays menu too
+	{
+		id: 'view.showGuideLines',
+		workspace: 'track',
+		title: 'Show Guide Lines',
+		section: 'View',
+		keywords: 'overlays guide line direction dashed builder follows',
+		isEnabled: inFlatTrack,
+		isChecked: (cx) => cx.$overlays.get().guideLines,
+		run: (cx) => cx.toggleOverlay('guideLines')
+	},
+	{
+		id: 'view.showRuns',
+		workspace: 'track',
+		title: 'Show Runs',
+		section: 'View',
+		keywords: 'overlays trajectory path line the marble flies',
+		isEnabled: inFlatTrack,
+		isChecked: (cx) => cx.$overlays.get().runs,
+		run: (cx) => cx.toggleOverlay('runs')
+	},
 	{
 		id: 'view.showHitboxes',
-		workspace: 'film',
 		title: 'Show Hitboxes',
 		section: 'View',
-		keywords: 'collider gizmo outline physics shape what the marble touches',
-		isEnabled: inFilm,
-		isChecked: (cx) => cx.$showHitboxes.get(),
-		run: (cx) => cx.$showHitboxes.set(!cx.$showHitboxes.get())
+		keywords: 'overlays collider gizmo outline physics shape what the marble touches',
+		isEnabled: (cx) => inFilm(cx) || inFlatTrack(cx),
+		isChecked: (cx) => cx.$overlays.get().hitboxes,
+		run: (cx) => cx.toggleOverlay('hitboxes')
 	},
 	{
 		id: 'view.follow',
@@ -808,6 +833,8 @@ export type TCommandId =
 	| 'view.fitAll'
 	| 'view.timelineFit'
 	| 'view.fitSelection'
+	| 'view.showGuideLines'
+	| 'view.showRuns'
 	| 'view.showHitboxes'
 	| 'view.follow'
 	| 'view.audioScrubbing'

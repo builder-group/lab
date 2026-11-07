@@ -11,7 +11,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Film:** themes, skins, Lights as layers, Wall, Camera with shots, titles, Decor with Scatter, Packs, Draft Preview and background Blender frames. Problems here are clear output mistakes only: a marble out of frame, a screen title wider than the frame.
 - **Export:** Draft and Final, each at −14 LUFS with its true peak at −1 dB. The film's first frame is 0 on the timeline, and the sheet shows it. The melody plays 10 dB over the other parts by default.
 - **Agents:** MCP only, with Connect in the Agent menu. No chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
-- **Builder core:** one verdict, `propose` and `acceptProposal` with `build.propose` and `build.accept` for an agent, and a guide line per marble that only an agent can set, shown on the wall in Track as a quiet dashed line in the marble's color, straight down from its release by default; it has no editing UI yet. Build Entire Track and Fix stay their own searches.
+- **Builder core:** one verdict, `propose` and `acceptProposal` with `build.propose` and `build.accept` for an agent, and a guide line per marble that only an agent can set, shown on the wall in Track as a quiet dashed line in the marble's color, straight down from its release by default; it has no editing UI yet. Overlays in the wall's corner group and the View menu toggle it, the runs and every piece's hitbox. Build Entire Track and Fix stay their own searches.
 - **The bar:** floating at the bottom of the wall on those same two calls: Where and What with the status mark, a hint on the wall, Enter accepts and moves on, a dropdown checked when it opens. It replaces the contextual bar, the wall's Add chip, the inspector's Add Platform, Pattern tiles and Pattern…. `build.next` stays for agents.
 - **Defaults:** platforms 3 cm long and 15 cm deep as one body, 30 mm lens, tilt 0.54, Turn 225° (above and to the left), distance 48 cm, Gravity 0.25, Brass with a Deep Glass marble, a Zigzag's second column in its partner skin, captions bold white with a dark outline. Why: `references.md`.
 - **Data:** `marble-project@6`, no migrations, since the app hasn't shipped. A marble has one color, its `labelColor`.
@@ -77,6 +77,33 @@ Playground projects and Jingle Bells are the test ground throughout.
 - **Garland** for Jingle Bells, as a Blender object
 
 Parked: Start and End handles, rail-based looping, lights on the canvas and a light's timeline row.
+
+## Ideas
+
+Every idea from the owner, research and reviews, with where it stands.
+
+- **Overlays**, like Blender's: built for the guide lines, the runs and hitboxes. A tolerance-tiers overlay waits for tiers.
+- **Try another** for a stretch or a track: waits for tiers. `propose` gives one answer per kind: Auto place keeps the best of the angles that pass, and a Pattern's check stops at its first fit, so a second valid option means a new search in `building/`.
+- **Tiers of closeness** (platinum to bronze, simple preferences within the best): waits for a ranking variant that passes the gate. Tiers came closest of the three tried and cost the most time.
+- **The guide line in the UI**, edited by points like a Rail, as a band whose width is the tolerance, with a refit proposed on change and marks where it can't be followed: waits for the ranking result, since following the line is what the band would set.
+- **Points on the line** telling an agent what to do there: waits for the guide line's editing UI.
+- **Patterns along the line**, and Build choosing shapes by how closely they follow it: waits for a measured Pattern-first test on one marble. Jingle Bells' melody got 0 % by Pattern.
+- **Platforms meant for rolling**: not worth it now. Rolling on a platform is a Problem and Rails roll, so a new kind would undo that rule for no new shot.
+- **A Chain for long rests**, or one Curved Rail with as many turns as the rest needs: waits for C and Chain as Patterns (Decided, not built). The Rail's Chain layout exists for hand placing.
+- **The marble small in view** as a tip: waits for its threshold from the reference films, after the first milestone.
+- **Export loudness** as a Normalize setting with a target: waits for the next export round; no new settings this round. Export uses −14 LUFS today.
+- **Sections of a song** as input: dropped by the owner.
+- **A recommended pick** in the dropdown: dropped; facts and ordering instead.
+- **Hold to run through notes, building while the song plays**: waits for the first milestone. It needs `propose` answering while audio plays.
+- **Picking 30 s of a long song**: waits for the import sheet's next round. Today the song is moved and the length set by hand.
+- **Melody and bass swap, a second marble sharing the wall, bass columns**: wait for the second-marble step.
+- **A Rust engine**: waits for a measured test showing the simulation is what makes a press slow.
+- **Measures of how a track looks**, such as closeness to a shape: only if the agent test shows a need.
+- **A Pattern from a repeated phrase**: not worth it. Phrases choosing shapes is on the Not doing list, and repeats already come out 75 to 80 % alike.
+- **Splitting `simulate.ts`**: not worth it until it blocks a change.
+- **The recordings path**, a track built from a recording rather than a MIDI file: waits for the first milestone, which is measured on MIDI imports.
+- **Film sections and scene presets**: wait for the film look work under way.
+- **Viral features** (hook titles, a song-choice aid, format templates, loops): wait for the first milestone's 30 s short.
 
 ## Notes on local files
 

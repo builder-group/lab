@@ -103,8 +103,8 @@ export class StudioCx {
 	readonly $isStripDragging = createState(false);
 	/** Dropping an element links it to a hit dot or anchors it to a trajectory, like Figma's snapping */
 	readonly $snapping = createState(true);
-	/** Film outlines every piece's hitbox, like Unity's collider gizmos; a selected piece always shows its own */
-	readonly $showHitboxes = createState(false);
+	/** What the wall draws over the work, like Blender's viewport Overlays. Remembered per window */
+	readonly $overlays = createState<TOverlays>(readOverlays());
 	/** Dragging the playhead on the ruler plays the song where it is, like Logic's Scrub. Remembered on this Mac. */
 	readonly $audioScrubbing = createState(readText(AUDIO_SCRUBBING_KEY) !== 'off');
 	readonly sources = new SourcesCx(this);
@@ -263,6 +263,16 @@ export class StudioCx {
 		const isOn = !this.$audioScrubbing.get();
 		this.$audioScrubbing.set(isOn);
 		writeText(AUDIO_SCRUBBING_KEY, isOn ? 'on' : 'off');
+	}
+
+	toggleOverlay(name: keyof TOverlays): void {
+		const overlays = { ...this.$overlays.get(), [name]: !this.$overlays.get()[name] };
+		this.$overlays.set(overlays);
+		try {
+			sessionStorage.setItem(OVERLAYS_KEY, JSON.stringify(overlays));
+		} catch {
+			// Storage can be unavailable; the choice then lasts until the window reloads
+		}
 	}
 
 	/**
@@ -1210,6 +1220,33 @@ function readNumber(key: string, fallback: number): number {
 		return Number.isFinite(value) && value > 0 ? value : fallback;
 	} catch {
 		return fallback;
+	}
+}
+
+/**
+ * Each of the wall's overlays, like Blender's viewport Overlays: the guide lines, the marbles' runs, and every piece's
+ * hitbox outline. The defaults are what a beginner needs: the line and the runs on, hitboxes off
+ */
+export interface TOverlays {
+	guideLines: boolean;
+	runs: boolean;
+	hitboxes: boolean;
+}
+
+const OVERLAYS_KEY = 'midimarble-v4:overlays';
+export const DEFAULT_OVERLAYS: TOverlays = { guideLines: true, runs: true, hitboxes: false };
+
+/** This window's overlays: session storage is the window's own, so two windows keep their own choice */
+function readOverlays(): TOverlays {
+	try {
+		const stored = JSON.parse(sessionStorage.getItem(OVERLAYS_KEY) ?? '{}') as Partial<Record<keyof TOverlays, unknown>>;
+		return {
+			guideLines: typeof stored.guideLines === 'boolean' ? stored.guideLines : DEFAULT_OVERLAYS.guideLines,
+			runs: typeof stored.runs === 'boolean' ? stored.runs : DEFAULT_OVERLAYS.runs,
+			hitboxes: typeof stored.hitboxes === 'boolean' ? stored.hitboxes : DEFAULT_OVERLAYS.hitboxes
+		};
+	} catch {
+		return DEFAULT_OVERLAYS;
 	}
 }
 

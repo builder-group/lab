@@ -1,3 +1,4 @@
+export * from './HitboxPaths';
 export * from './InsertPopover';
 export * from './PieceShapes';
 export * from './TrackRenderer';

@@ -13,7 +13,7 @@ const frameOf = (patch: Partial<TBuildingFrame>): TBuildingFrame => ({ core: box
 const screenY = (at: TView, y: number): number => worldToScreen(at, viewport, { x: 0, y }).y;
 
 describe('buildingView', () => {
-	it('fits a whole selection whole while a platform is still 25 px or more, with no Fit All', () => {
+	it('fits a whole selection whole while a platform is still 25 px or more, with no Zoom to Selection', () => {
 		const core = { minX: -0.1, maxX: 0.1, minY: -0.33, maxY: 0 };
 		const next = buildingView(view, viewport, frameOf({ core, isWhole: true }), scales);
 		expect(next.view?.scale).toBeGreaterThanOrEqual(scales.least);
@@ -27,6 +27,31 @@ describe('buildingView', () => {
 		// The selection's top, where it starts, just under the top margin
 		expect(screenY(next.view as TView, core.maxY)).toBeCloseTo(canvasPadding.top, 0);
 		expect(next.whole?.scale).toBeLessThan(scales.least);
+	});
+
+	it('ends the opening of a whole selection too big to read whole at its last whole piece above the bar', () => {
+		const parts = [0, 1, 2, 3, 4, 5].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
+		const core = parts.reduce((all, part) => ({ minX: Math.min(all.minX, part.minX), maxX: Math.max(all.maxX, part.maxX), minY: Math.min(all.minY, part.minY), maxY: Math.max(all.maxY, part.maxY) }));
+		const next = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales);
+		const opened = next.view as TView;
+		expect(opened.scale).toBeCloseTo(scales.least);
+		const bottom = viewport.height - canvasPadding.bottom;
+		// The first four show whole above the bar; the fifth starts below it, never cut under it
+		for (const part of parts.slice(0, 4)) {
+			expect(screenY(opened, part.maxY)).toBeGreaterThanOrEqual(canvasPadding.top - 0.5);
+			expect(screenY(opened, part.minY)).toBeLessThanOrEqual(bottom + 0.5);
+		}
+		expect(screenY(opened, parts[4]?.maxY ?? 0)).toBeGreaterThan(bottom);
+		expect(next.whole?.scale).toBeLessThan(scales.least);
+	});
+
+	it('offers nothing more when every part of a whole selection shows whole, though the margins round its dots did not fit', () => {
+		const parts = [0, 1, 2].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
+		// The selection's own bounds carry a wider margin than its parts, as the wall's reveal gives its dots
+		const core = { minX: -0.2, maxX: 0.2, minY: -0.45, maxY: 0.05 };
+		const next = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales);
+		expect(next.view?.scale).toBeCloseTo(scales.least);
+		expect(next.whole).toBeNull();
 	});
 
 	it('keeps the next pieces above the bar and the nearest note behind in view, giving up what is farther behind', () => {

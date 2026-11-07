@@ -21,8 +21,9 @@ export const GuideLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const hidden = useFeatureState(cx.$hidden);
 	const viewport = useFeatureState(trackCx.$viewport);
 	const { target } = useFeatureState(cx.bar.$state);
+	const { guideLines } = useFeatureState(cx.$overlays);
 	useFeatureState(trackCx.$camera);
-	if (project == null || viewport.width <= 1) return null;
+	if (project == null || viewport.width <= 1 || !guideLines) return null;
 	// A note past what's built: the line goes on down to where it would be
 	const mark = target != null ? pastBuiltMark(project, result, target) : null;
 	return (

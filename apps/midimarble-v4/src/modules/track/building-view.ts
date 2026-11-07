@@ -13,7 +13,7 @@ export const READABLE_PLATFORM_PX = 28;
 
 /**
  * The least building zooms out to so more of the track stays in view: 25 px, where a tilt still reads at 1024. A whole
- * selection too big for it stays here on its start and offers Fit All
+ * selection too big for it stays here on its start and offers Zoom to Selection
  */
 export const LEAST_PLATFORM_PX = 25;
 
@@ -33,12 +33,14 @@ export interface TBuildingFrame {
 	extra: readonly TBounds[];
 	/** Several notes or a Pattern selected whole: fits whole down to `least`, as ⇧2 does */
 	isWhole: boolean;
+	/** The whole selection's pieces and notes, each whole: one too big to read whole opens on as many as fit */
+	parts?: readonly TBounds[];
 }
 
 export interface TBuildingView {
 	/** Where to go, or null to stay */
 	view: TView | null;
-	/** With a whole selection too big for `least`, the view that shows it whole: Fit All */
+	/** With a whole selection too big for `least`, the view that shows it whole: Zoom to Selection */
 	whole: TView | null;
 }
 
@@ -90,7 +92,8 @@ export function centerAt(bounds: TBounds, scale: number): TVec2 {
  * the nearest of what's ahead and behind, then more of each side nearest first, as far as a readable zoom allows, and
  * centered on what's framed so the track keeps a margin above and the next pieces one above the bar. It zooms in when
  * the wall is too small to read, out only as far as `least`, and otherwise pans. A whole selection fits whole down to
- * `least`; past that it stays there on the selection's start and names the view that would fit it whole
+ * `least`; past that it stays there on the selection's start, ending at the last part that shows whole, and names the
+ * view that would fit it whole
  */
 export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales): TBuildingView {
 	const { core, behind, ahead, extra, isWhole } = frame;
@@ -113,9 +116,23 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 			const { top, right, bottom, left } = canvasPadding;
 			const height = (viewport.height - top - bottom) / least;
 			const width = (viewport.width - left - right) / least;
-			const middle = (core.minX + core.maxX) / 2;
-			const start = { minX: Math.max(core.minX, middle - width / 2), maxX: Math.min(core.maxX, middle + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
-			return go(least, start, isWhole ? fitBounds(core, viewport, canvasPadding) : null);
+			const whole = isWhole ? fitBounds(core, viewport, canvasPadding) : null;
+			const opening = frame.parts?.length ? openingOf(frame.parts, width, height) : null;
+			if (opening == null) {
+				const middle = (core.minX + core.maxX) / 2;
+				const start = { minX: Math.max(core.minX, middle - width / 2), maxX: Math.min(core.maxX, middle + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
+				return go(least, start, whole);
+			}
+			// Every part shows whole, only the margins round its dots didn't fit: it's whole, centered, with nothing more to show
+			if (opening.next == null) return go(least, opening.start);
+			// It ends at the last whole piece above the bar: the next one, when the view has room, goes below the wall's edge
+			const half = viewport.height / 2;
+			const low = opening.start.maxY - (half - top) / least;
+			const high = opening.start.minY + (half - bottom) / least;
+			const clear = opening.next.maxY + half / least;
+			const y = Math.max(low, clear) <= high ? Math.max(low, clear) : high;
+			const center = { x: centerAt(opening.start, least).x, y };
+			return { view: stay(least, opening.start) ? null : { scale: least, center }, whole };
 		}
 	}
 	// The nearest piece on each side is worth zooming out for, down to the least that reads
@@ -145,6 +162,22 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	const isWide = isInFrame(view, viewport, { ...bounds, minY: view.center.y, maxY: view.center.y });
 	if (isSameScale && range != null && view.center.y >= range.low && view.center.y <= range.high && isWide) return { view: null, whole: null };
 	return { view: { scale: isSameScale ? view.scale : scale, center }, whole: null };
+}
+
+/**
+ * The opening of a selection too big to read whole: its parts from the top down, as far as they fit whole in `width` by
+ * `height`, and the first part that doesn't
+ */
+function openingOf(parts: readonly TBounds[], width: number, height: number): { start: TBounds; next: TBounds | null } | null {
+	const [first, ...rest] = [...parts].sort((a, b) => b.maxY - a.maxY);
+	if (first == null) return null;
+	let start = first;
+	for (const part of rest) {
+		const next = unionBounds(start, part);
+		if (next.maxY - next.minY > height || next.maxX - next.minX > width) return { start, next: part };
+		start = next;
+	}
+	return { start, next: null };
 }
 
 /** What building frames: what has to stay clear of the corner group and the bar with a margin, and the next pieces */

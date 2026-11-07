@@ -3,7 +3,7 @@ import { MenuList, type TMenuEntry } from '@/components/Menu';
 
 /** Button with a pull-down menu styled like a macOS menu */
 export const MenuButton: React.FC<TMenuButtonProps> = (props) => {
-	const { label, title, items, className, align = 'left', onOpen } = props;
+	const { label, title, tooltip, items, className, align = 'left', onOpen } = props;
 	const [anchor, setAnchor] = React.useState<{ x: number; y: number; alignRight: number; flipY: number } | null>(null);
 	const buttonRef = React.useRef<HTMLButtonElement>(null);
 	const close = React.useCallback(() => setAnchor(null), []);
@@ -40,10 +40,11 @@ export const MenuButton: React.FC<TMenuButtonProps> = (props) => {
 						toggle();
 					}
 				}}
-				title={title}
+				title={tooltip == null ? title : undefined}
 				type="button"
 			>
 				{label}
+				{tooltip != null && anchor == null ? <span className="mm-tooltip">{tooltip}</span> : null}
 			</button>
 			{anchor != null ? <MenuList entries={items} anchor={anchor} onClose={close} label={title} /> : null}
 		</>
@@ -53,6 +54,8 @@ export const MenuButton: React.FC<TMenuButtonProps> = (props) => {
 interface TMenuButtonProps {
 	label: React.ReactNode;
 	title: string;
+	/** A Figma-style tooltip in place of the native one, for buttons among others that have it */
+	tooltip?: React.ReactNode;
 	items: TMenuEntry[];
 	className?: string;
 	align?: 'left' | 'right';

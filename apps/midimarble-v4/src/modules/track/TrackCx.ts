@@ -47,7 +47,7 @@ export class TrackCx {
 	readonly $hover = createState<TPick | null>(null);
 	readonly $drag = createState<TTrackDrag | null>(null);
 	readonly $spaceHeld = createState(false);
-	/** The view that shows a whole selection too big to read whole, while the wall shows its start: the Fit All chip */
+	/** The view that shows a whole selection too big to read whole, while the wall shows its start: the Zoom to Selection chip */
 	readonly $wholeFit = createState<TView | null>(null);
 	/** Rail being drawn with the path tool, in world coordinates */
 	readonly $pen = createState<TPen | null>(null);
@@ -187,8 +187,9 @@ export class TrackCx {
 				this.syncMarbles();
 				this.renderer?.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
 			}),
+			this.studio.$overlays.listen(() => this.syncTracks()),
 			this.studio.$playing.listen(() => this.wakeMotion()),
-			// Fit All is about the selection it was offered for
+			// Zoom to Selection is about the selection it was offered for
 			this.studio.$selection.listen(({ value }) => {
 				if (value.join() !== this.wholeFitFor) this.$wholeFit.set(null);
 			}),
@@ -735,13 +736,14 @@ export class TrackCx {
 
 	/**
 	 * Keeps what a popover is about clear of it, as a macOS popover never covers its subject: when those dots or pieces in
-	 * view lie under `cover` (window pixels), the wall glides up at the same zoom just far enough, never pushing them off the top
+	 * view lie under `cover` (window pixels), the wall glides up at the same zoom just far enough, never pushing them off the
+	 * top. `also` are more wall points it is about, such as the bar's hint
 	 */
-	keepClearOf(ids: readonly string[], cover: { left: number; top: number; right: number }): void {
+	keepClearOf(ids: readonly string[], cover: { left: number; top: number; right: number }, also: readonly TVec2[] = []): void {
 		const result = this.result;
 		const box = this.container?.getBoundingClientRect();
 		if (result == null || box == null) return;
-		const points = [...this.pointsOf(ids), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap(pieceOutline)];
+		const points = [...this.pointsOf(ids), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap(pieceOutline), ...also];
 		const viewport = this.$viewport.get();
 		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
 		const screen = points.map((point) => worldToScreen(view, viewport, point)).filter((point) => point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height);
@@ -989,7 +991,7 @@ export class TrackCx {
 	 * Building's view (`buildingView`): `core` (the note, its piece and the hint) whole; the notes around it in `alsoIds`
 	 * by their hit keys, each with the marble's path between it and the core, so the arcs the track comes from and the
 	 * next pieces built keep a margin above and below; their pieces, releases and `also` after those. A whole selection
-	 * too big to read whole stays on its start and offers Fit All
+	 * too big to read whole stays on its start and offers Zoom to Selection
 	 */
 	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean): void {
 		const result = this.result;
@@ -1020,17 +1022,19 @@ export class TrackCx {
 		const after = [...(pieces != null ? [pieces] : []), ...this.pointsOf(pieceIds).map((item) => boundsAround(item, 0.02)), ...also.map((item) => boundsAround(item, 0.02))];
 		const readable = this.readableScale();
 		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX };
-		const frame = { core, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole };
+		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
+		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
+		const frame = { core, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, this.$viewport.get(), frame, scales);
 		this.wholeFitFor = this.studio.$selection.get().join();
 		this.$wholeFit.set(next.whole);
 		if (next.view != null) this.navigateTo(next.view);
 	}
 
-	/** The selection Fit All was offered for */
+	/** The selection Zoom to Selection was offered for */
 	private wholeFitFor = '';
 
-	/** Fit All: a whole selection too big to read whole, shown whole however small, as Figma's ⇧2 does */
+	/** Zoom to Selection: a whole selection too big to read whole, shown whole however small, as Figma's ⇧2 does */
 	fitWhole(): void {
 		const whole = this.$wholeFit.get();
 		if (whole == null) return;
@@ -2452,7 +2456,9 @@ export class TrackCx {
 		const project = this.project;
 		if (this.renderer == null || !this.isFlatShown()) return;
 		const hidden = this.studio.$hidden.get();
-		const tracks = (result?.marbles ?? []).filter((track) => !hidden.includes(track.marbleId)).map((track) => {
+		// With the Runs overlay off the wall draws none, as Blender hides an overlay
+		const shown = this.studio.$overlays.get().runs ? (result?.marbles ?? []) : [];
+		const tracks = shown.filter((track) => !hidden.includes(track.marbleId)).map((track) => {
 			let buffers = this.trackCache.get(track);
 			if (buffers == null) {
 				buffers = trackBuffers(track);

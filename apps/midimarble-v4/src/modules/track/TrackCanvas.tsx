@@ -1,15 +1,15 @@
 import { useFeatureState } from 'feature-react/state';
-import { Anchor, ChevronDown, LocateFixed, Magnet, Music, Unplug } from 'lucide-react';
+import { Anchor, Blend, ChevronDown, LocateFixed, Magnet, Music, Unplug } from 'lucide-react';
 import React from 'react';
-import { MenuButton, openContextMenu } from '@/components';
+import { MenuButton, openContextMenu, type TMenuItem } from '@/components';
 import { DEFAULT_MARBLE_RADIUS, type TPathNode, type TProject, type TVec2, formatTime, noteName, parseHitKey, tieOf, toHitKey } from '@/modules/project';
 import { stageAlongGuide, stageBand, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import type { StudioCx } from '@/modules/studio';
+import type { StudioCx, TCommandId } from '@/modules/studio';
 import { formatDegrees, toDegrees } from './angles';
 import type { TPose, TSnap } from '@/modules/building';
 import { mapNodes, nodesPathData } from '@/modules/building';
 import { TrackCx, noteLabel, type TTrackDrag } from './TrackCx';
-import { paletteOf, projectedOutline, toPoints, type TScreenProjection } from '@/modules/canvas';
+import { HitboxPaths, hitboxOutlines, paletteOf, projectedOutline, toPoints, type TScreenProjection } from '@/modules/canvas';
 import { Track3DView, TrackViewSwitch } from './Track3DView';
 import { timingStatus } from './timing-status';
 import { followKey, snapKey } from './keys';
@@ -23,6 +23,7 @@ import { PieceLayer, usePannedProjection } from './PieceLayer';
 import { ZOOM_100_SCALE, hiddenMarbleIds, pathRun, pathToWorld, pieceKind } from '@/modules/scene';
 import { badgeStatus, badgeStyles, StatusBadge } from './status';
 import { nextOpenHitPerMarble, selectedPieceIds } from './step-loop';
+import { senderOf, type TBarTarget } from './bar';
 
 
 /** Below this length on screen, in CSS pixels, a selection outline sits on the piece's edge rather than clear of it */
@@ -67,6 +68,7 @@ export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 			<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 				<GuideLayer trackCx={trackCx} />
 				<PieceLayer trackCx={trackCx} />
+				<TrackHitboxes trackCx={trackCx} />
 				<BarHint trackCx={trackCx} />
 				<PastBuiltMarkLayer trackCx={trackCx} />
 				<PatternMoveHint trackCx={trackCx} />
@@ -180,6 +182,30 @@ export function isEmptyProject(project: TProject): boolean {
 
 // MARK: - Overlay
 
+/** With the Hitboxes overlay on, every piece's hitbox over the 2D wall, as Film draws it over the frame */
+const TrackHitboxes: React.FC<{ trackCx: TrackCx }> = (props) => {
+	const { trackCx } = props;
+	const { hitboxes } = useFeatureState(trackCx.studio.$overlays);
+	const trackView = useFeatureState(trackCx.studio.$trackView);
+	return hitboxes && trackView === '2d' ? <TrackHitboxPaths trackCx={trackCx} /> : null;
+};
+
+const TrackHitboxPaths: React.FC<{ trackCx: TrackCx }> = (props) => {
+	const { trackCx } = props;
+	const result = useFeatureState(trackCx.studio.simulation.$result);
+	// A windmill's arms turn with the playhead
+	const time = useFeatureState(trackCx.studio.$playhead);
+	useFeatureState(trackCx.$camera);
+	useFeatureState(trackCx.$viewport);
+	if (result == null) return null;
+	const outlines = trackCx.displayPieces(result).map((piece) => ({ key: piece.pieceId, outlines: hitboxOutlines(piece, time).map((outline) => outline.map((corner) => trackCx.toScreen(corner))) }));
+	return (
+		<g data-hitboxes>
+			<HitboxPaths outlines={outlines} />
+		</g>
+	);
+};
+
 const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const { trackCx } = props;
 	const cx = trackCx.studio;
@@ -198,6 +224,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const marbleGhost = useFeatureState(trackCx.$marbleGhost);
 	// A Pattern dragged in the strip shows as its ghost on the wall: its outlines wait for the release, like the bar
 	const isStripDragging = useFeatureState(cx.$isStripDragging);
+	const { target } = useFeatureState(cx.bar.$state);
 	const project = history?.present;
 	const { projection, scale, transform } = usePannedProjection(trackCx);
 	const nextDots = React.useMemo(() => (result != null ? nextOpenHitPerMarble(result) : null), [result]);
@@ -222,6 +249,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const noteSelected = new Set(project.track.pieces.flatMap((piece) => { const tie = tieOf(piece); return tie?.kind === 'plays' && selection.includes(toHitKey(tie.marbleId, tie.hitId)) ? [piece.id] : []; }));
 	// Several pieces each take a hairline, as Figma outlines a multiple selection, so a range doesn't outshout the bar's accept
 	const isSeveral = pieces.filter((piece) => selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId)).length > 1;
+	// A note that's Missed or Blocked marks the piece that sends the marble there, as Xcode marks an issue's cause
+	const cause = target != null && drag == null ? causePiece(project, result, target, pieces) : null;
 
 	return (
 		<>
@@ -231,8 +260,9 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 					const isHovered = hoveredPiece === piece.pieceId && !isSelected;
 					if ((!isSelected && !isHovered) || isStripDragging) return null;
 					// It hugs the piece, like Figma's selection: just clear of its edge, and on its edge once the piece is small on screen
+					// or one of several, so a range reads as its pieces and not as a row of boxes
 					const own = trackCx.screenOutline(piece);
-					const outline = pieceKind(piece) === 'box' ? inflate(own, longestSide(own) < SMALL_PIECE_PX ? 0.5 : 1.5) : own;
+					const outline = pieceKind(piece) === 'box' ? inflate(own, isSeveral && isSelected ? 0 : longestSide(own) < SMALL_PIECE_PX ? 0.5 : 1.5) : own;
 					return (
 						<polygon
 							key={`outline-${piece.pieceId}`}
@@ -240,11 +270,12 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 							fill="none"
 							stroke="var(--accent-strong)"
 							strokeWidth={isSelected && !isSeveral ? 1.75 : isSelected ? 1 : 1.25}
-							strokeOpacity={isSelected ? 1 : 0.75}
+							strokeOpacity={isSelected && !isSeveral ? 1 : 0.75}
 							strokeLinejoin="round"
 						/>
 					);
 				})}
+				{cause != null ? <polygon points={toPoints(pieceKind(cause) === 'box' ? inflate(trackCx.screenOutline(cause), 3) : trackCx.screenOutline(cause))} fill="none" stroke="var(--bad)" strokeWidth={1.5} strokeDasharray="3 2" strokeLinejoin="round" data-cause={cause.pieceId} /> : null}
 				<AgentTouched trackCx={trackCx} pieces={pieces} />
 				<g transform={transform}>
 					{drag == null ? <PieceBadges projection={projection} result={result} /> : null}
@@ -346,6 +377,18 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 		</>
 	);
 };
+
+/** Statuses whose cause is the piece before: the marble arrives somewhere else, or not at all */
+const SENT_WRONG: ReadonlySet<THitResult['status']> = new Set(['missed', 'blocked']);
+
+/** The piece that sends the marble to the bar's note when that note is Missed or Blocked */
+function causePiece(project: TProject, result: TSimulationResult, target: TBarTarget, pieces: readonly TResolvedPiece[]): TResolvedPiece | null {
+	if (target.kind !== 'note') return null;
+	const hit = result.hits.find((item) => item.marbleId === target.marbleId && item.hitId === target.hitId);
+	if (hit == null || !SENT_WRONG.has(hit.status)) return null;
+	const sender = senderOf(project, result, target);
+	return sender != null ? (pieces.find((piece) => piece.pieceId === sender.piece.id) ?? null) : null;
+}
 
 /** An open hit dot. Long gaps get a diamond with a dashed ring; dots outside the frame are red. */
 /**
@@ -872,25 +915,49 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 						Follow the marble at the playhead · panning turns it off <kbd>{followKey.key}</kbd>
 					</span>
 				</button>
+				{trackView === '2d' ? <OverlaysMenu trackCx={trackCx} /> : null}
 			</div>
 			<span className="mm-corner-divider" aria-hidden />
 			<ZoomMenu trackCx={trackCx} />
-			<FitAllButton trackCx={trackCx} />
+			<WholeSelectionButton trackCx={trackCx} />
 			<span className="mm-corner-divider" aria-hidden />
 		</>
 	);
 };
 
-/** Beside the zoom while a whole selection is too big to read whole and the wall shows its start: one click shows all of it */
-const FitAllButton: React.FC<{ trackCx: TrackCx }> = (props) => {
+/**
+ * Blender's viewport Overlays: what the 2D wall draws over the work, each a check that the View menu has too. Its menu
+ * names them short, under its title, as Blender's popover does
+ */
+const OverlaysMenu: React.FC<{ trackCx: TrackCx }> = (props) => {
+	const cx = props.trackCx.studio;
+	useFeatureState(cx.$overlays);
+	const item = (id: TCommandId, label: string): TMenuItem => ({ ...cx.commands.item(id), label });
+	return (
+		<MenuButton
+			className="mm-tool-button !h-7 !w-7"
+			title="Overlays"
+			tooltip="Overlays · guide lines, runs, hitboxes"
+			align="right"
+			label={<Blend size={14} strokeWidth={1.7} />}
+			items={[{ section: 'Overlays' }, item('view.showGuideLines', 'Guide Lines'), item('view.showRuns', 'Runs'), item('view.showHitboxes', 'Hitboxes')]}
+		/>
+	);
+};
+
+/**
+ * Beside the zoom while a whole selection is too big to read whole and the wall shows its start: one click shows all of it,
+ * as Zoom to Selection does
+ */
+const WholeSelectionButton: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const { trackCx } = props;
 	const whole = useFeatureState(trackCx.$wholeFit);
 	if (whole == null) return null;
 	return (
-		<button className="mm-zoom-button mm-fit-all" onClick={() => trackCx.fitWhole()} type="button">
-			Fit All
+		<button className="mm-zoom-button mm-zoom-word" onClick={() => trackCx.fitWhole()} type="button">
+			Zoom to Selection
 			<span className="mm-tooltip">
-				Zoom out to the whole selection <kbd>⇧2</kbd>
+				Show the whole selection, however small <kbd>⇧2</kbd>
 			</span>
 		</button>
 	);
