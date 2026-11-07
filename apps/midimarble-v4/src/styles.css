@@ -1267,6 +1267,13 @@ button.mm-hit-summary:hover,
 	position: relative;
 }
 
+/* Below the bar, over the transport, as a macOS tooltip hangs below the pointer: never over the pieces it's about */
+.mm-bar-flatten .mm-tooltip {
+	top: calc(100% + 8px);
+	bottom: auto;
+	z-index: 60;
+}
+
 /* A name over a line of what it does */
 .mm-tooltip-stacked {
 	flex-direction: column;
@@ -1361,7 +1368,7 @@ button.mm-hit-summary:hover,
 }
 
 .mm-ghost-piece[data-ok='false'] {
-	fill-opacity: 0.1;
+	fill-opacity: 0.2;
 }
 
 /* A rail's hint, lighter than the rail it suggests */
@@ -1378,7 +1385,7 @@ button.mm-hit-summary:hover,
 	}
 
 	.mm-ghost-piece[data-ok='false'] {
-		fill-opacity: 0.16;
+		fill-opacity: 0.28;
 		stroke: var(--ghost-stroke);
 	}
 
@@ -1872,13 +1879,17 @@ button.mm-hit-summary:hover,
 	line-height: 1;
 }
 
-/* What the count stands for, below its tab on hover, starting at the tab's left so it stays in the window */
-.mm-tooltip-start {
-	top: calc(100% + 8px);
+/* What the count stands for, beside the tabs in the title bar, level with them, so it lies over no control below */
+.mm-tooltip-beside {
+	top: 50%;
 	bottom: auto;
-	left: 0;
+	left: calc(100% + 8px);
 	z-index: 50;
-	transform: none;
+	width: max-content;
+	max-width: 320px;
+	white-space: normal;
+	text-align: left;
+	transform: translateY(-50%);
 }
 
 .mm-titlebar-workspace button:hover .mm-tooltip {
@@ -3599,7 +3610,8 @@ button.mm-bar-mark:hover,
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-	border: 1px dashed var(--separator);
+	/* No box until a file is over the window: at rest it is the quiet words of an empty state, like Finder's */
+	border: 1px dashed transparent;
 	border-radius: 12px;
 	color: var(--text-tertiary);
 }

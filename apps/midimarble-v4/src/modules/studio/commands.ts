@@ -426,6 +426,7 @@ export const commands: readonly TCommand[] = [
 		workspace: 'track',
 		title: 'Snap',
 		section: 'View',
+		shortcut: '⇧⇥',
 		keywords: 'magnet snapping dots trajectories plays follows attach',
 		isEnabled: (cx) => trackCx(cx) != null,
 		isChecked: (cx) => cx.$snapping.get(),

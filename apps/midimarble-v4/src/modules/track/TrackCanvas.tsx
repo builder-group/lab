@@ -12,10 +12,11 @@ import { TrackCx, noteLabel, type TTrackDrag } from './TrackCx';
 import { paletteOf, projectedOutline, toPoints, type TScreenProjection } from '@/modules/canvas';
 import { Track3DView, TrackViewSwitch } from './Track3DView';
 import { timingStatus } from './timing-status';
-import { followKey } from './keys';
+import { followKey, snapKey } from './keys';
 import { BarHint, PastBuiltMarkLayer } from './FloatingBar';
 import { GuideLayer } from './GuideLayer';
 import { HitFlashLayer } from './HitFlashLayer';
+import { longestSide } from './GhostLayer';
 import { PatternMoveHint } from './PatternMoveHint';
 import { canvasMenu } from './menus';
 import { PieceLayer, usePannedProjection } from './PieceLayer';
@@ -23,6 +24,9 @@ import { ZOOM_100_SCALE, hiddenMarbleIds, pathRun, pathToWorld, pieceKind } from
 import { badgeStatus, badgeStyles, StatusBadge } from './status';
 import { nextOpenHitPerMarble, selectedPieceIds } from './step-loop';
 
+
+/** Below this length on screen, in CSS pixels, a selection outline sits on the piece's edge rather than clear of it */
+const SMALL_PIECE_PX = 20;
 /** The Track wall: the wall and its content in WebGL, with screen-space handles on top */
 export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 	const { cx } = props;
@@ -226,8 +230,9 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 					const isSelected = selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId);
 					const isHovered = hoveredPiece === piece.pieceId && !isSelected;
 					if ((!isSelected && !isHovered) || isStripDragging) return null;
-					// It hugs the piece, like Figma's selection: just clear of its edge
-					const outline = pieceKind(piece) === 'box' ? inflate(trackCx.screenOutline(piece), 1.5) : trackCx.screenOutline(piece);
+					// It hugs the piece, like Figma's selection: just clear of its edge, and on its edge once the piece is small on screen
+					const own = trackCx.screenOutline(piece);
+					const outline = pieceKind(piece) === 'box' ? inflate(own, longestSide(own) < SMALL_PIECE_PX ? 0.5 : 1.5) : own;
 					return (
 						<polygon
 							key={`outline-${piece.pieceId}`}
@@ -849,7 +854,9 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 						type="button"
 					>
 						<Magnet size={14} strokeWidth={1.7} />
-						<span className="mm-tooltip">Snap to notes and marbles · hold ⌥ to skip</span>
+						<span className="mm-tooltip">
+							Snap to notes and marbles · hold ⌥ to skip <kbd>{snapKey.key}</kbd>
+						</span>
 					</button>
 				) : null}
 				<button

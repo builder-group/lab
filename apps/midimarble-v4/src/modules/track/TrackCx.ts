@@ -2307,6 +2307,9 @@ export class TrackCx {
 			case 'follow':
 				if (this.studio.$trackView.get() !== 'camera') this.toggleFollow();
 				return true;
+			case 'snap':
+				this.studio.$snapping.set(!this.studio.$snapping.get());
+				return true;
 			case 'view3d':
 				this.studio.$trackView.set(this.studio.$trackView.get() === '2d' ? '3d' : '2d');
 				return true;

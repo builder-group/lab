@@ -89,7 +89,7 @@ const WorkspaceSwitch: React.FC<{ cx: StudioCx }> = (props) => {
 						role="tab"
 						aria-selected={workspace === item.id}
 						data-hint-anchor={item.id === 'film' ? 'film' : undefined}
-						// With a count, the tooltip below says what it counts instead of the native one
+						// With a count, the tooltip beside the tabs says what it counts instead of the native one
 						title={attention != null ? undefined : `${item.purpose} (${item.shortcut})`}
 						type="button"
 					>
@@ -99,10 +99,11 @@ const WorkspaceSwitch: React.FC<{ cx: StudioCx }> = (props) => {
 								<span className="mm-titlebar-workspace-count" role="img" aria-label={attention}>
 									{count}
 								</span>
-								<span className="mm-tooltip mm-tooltip-start" role="tooltip">
-									<span className="font-medium">{attention}</span>
+								<span className="mm-tooltip mm-tooltip-stacked mm-tooltip-beside" role="tooltip">
+									<span className="font-medium">
+										{attention} <kbd>{item.shortcut}</kbd>
+									</span>
 									{firstOther != null ? <span className="text-[rgb(255_255_255/0.6)]">{count > 1 ? `${firstOther} and ${count - 1} more` : firstOther}</span> : null}
-									<kbd>{item.shortcut}</kbd>
 								</span>
 							</>
 						) : null}

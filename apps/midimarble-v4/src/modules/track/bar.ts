@@ -272,7 +272,12 @@ export function moveReason(proposal: TProposal | null): string | null {
 	if (off.length > 0) return `${lostNotes(off)} ${off.length === 1 ? "doesn't" : "don't"} play`;
 	const words = withNoteNames(proposal, proposal.words ?? '');
 	const found = PLAIN_REASONS.find(([pattern]) => pattern.test(words));
-	if (found != null) return (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
+	if (found != null) {
+		const plain = (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
+		// Where it goes wrong, when the refusal names a note and the reason doesn't: "Steeper than its Tilt Limit at Note 11"
+		const [, at] = /doesn't fit at (Note \d+)/.exec(words) ?? [];
+		return at != null && !plain.includes('Note') ? `${plain} at ${at}` : plain;
+	}
 	// Else the sentence after "Zigzag doesn't fit at Note 11 of Melody.", when it is short and has no measures in it
 	const [, said] = /doesn't fit [^.]*\. (.+?)\.(?:\s|$)/.exec(words) ?? [];
 	const why = said != null ? namedPlatform(proposal.base, words, said) : null;
