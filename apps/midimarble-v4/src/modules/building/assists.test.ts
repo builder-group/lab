@@ -1,11 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applyProjectCommands, MARBLE_SPACING, type TPiece, type TProject, tieOf } from '@/modules/project';
-import { autoPlace, continueSuggestions, copyLinkedPiece, crossesOtherMarbles, findLongGaps, mirrorPiece, nextOpenHit, openLongGaps, type TSimulateFn } from './assists';
 import { resolvedPieceShapes, shapesGap, paceAt, createLinkedPiece, createSimulator, type TContact, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { createBareRunProject } from '@/modules/simulation/fixture-projects';
 import { createRailForGap, createSwitchbackForGap } from './gap-pieces';
 import { frameBand } from './frame-band';
 import { stageBand } from '@/modules/scene';
+import { autoPlace } from './auto-place';
+import { continueSuggestions } from './continue';
+import { copyLinkedPiece, mirrorPiece } from './copy-piece';
+import { crossesOtherMarbles } from './other-marbles';
+import { findLongGaps, openLongGaps } from './long-gap';
+import { nextOpenHit, type TSimulateFn } from './trials';
 
 let simulate: TSimulateFn;
 

@@ -2,11 +2,13 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { type TProject } from '@/modules/project';
 import { createAssistPool, type TPoolWorker } from './assist-pool';
 import { packResult, unpackResult, createSimulator, type TSimulator } from '@/modules/simulation';
-import { autoPlace, findLongGaps, hitOwners } from './assists';
 import { createRailForGap, createSwitchbackForGap, createTunnelForGap } from './gap-pieces';
 import { answerWorkerRequest, createWorkerMemory, type TGapPieceType, type TWorkerMessage } from './worker-protocol';
 import { loadFixture } from '@/modules/project/test-helpers';
 import { isSuperseded } from './request-queue';
+import { autoPlace } from './auto-place';
+import { findLongGaps } from './long-gap';
+import { hitOwners } from './trials';
 
 /**
  * Workers in this thread, each with its own simulator, that answer in order after a pseudo-random delay, so

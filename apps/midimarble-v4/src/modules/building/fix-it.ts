@@ -2,12 +2,13 @@ import { patched, type TFollows, type TMarble, type TPiece, type TPlays, type TP
 import { BOWL_TYPE, isPathPieceType, getPieceDefinition, gravityOf, isMusicalPiece, layoutOf, shapesBounds, shapesDistance, soundsHit, trajectoryAt, transformShape, type THitResult, type TResolvedPiece, type TSimulationResult, resolvedPieceShapes, shapesGap } from '@/modules/simulation';
 import { extraStrikes, rollingHits, passThroughs, railReturns, touchingPairs } from './track-problems';
 import { freePose } from './attach';
-import { findLongGaps, type TLongGap, crossesOtherMarbles, openFrontiers } from './assists';
 import { gapPieceTypeOf } from './gap-pieces';
 import { type TGapPieceType } from './worker-protocol';
 import { bowlFix, hitKeyOf, isBroken, newlyBroken } from './bowl-assist';
 import type { TBlenderObject } from '@/modules/scene';
 import { NO_BLENDER_OBJECTS, checkRun, type TPreflightIssue, type TProblemSummary } from './export-preflight';
+import { findLongGaps, type TLongGap } from './long-gap';
+import { crossesOtherMarbles, openFrontiers } from './other-marbles';
 
 // The one Fix, after an edit that broke the run or for a piece with a problem. The edit's notice, the hit summary's
 // menu, a piece's status pill and A all offer it. Undo goes back; Rebuild From Here deletes and builds again.

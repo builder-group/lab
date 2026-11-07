@@ -4,9 +4,9 @@ import { createImportCommands } from '@/modules/music';
 import { applyProjectCommands, createProject, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, hitPlace, type TSimulator } from '@/modules/simulation';
-import { findLongGaps } from './assists';
 import { type TAutoPlaceAnswer } from './worker-protocol';
 import { buildTrack, localBuildDeps, withoutPiecesAfter } from './build-track';
+import { findLongGaps } from './long-gap';
 
 const MINUTES = 60_000;
 let simulator: TSimulator;

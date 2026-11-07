@@ -1,12 +1,13 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { createId, type TPiece, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
-import { crossesOtherMarbles, findHitResult, hitOwners, isInBand, openFrontiers, simulateTrial, withPieces, type TSimulateFn } from './assists';
 import { gravityOf, descentPace, paceAt, chainGeometry, chainHoldTime, layoutOf, switchbackGeometry, switchbackHoldTime, getPieceDefinition, KIT_SCALE, railLayoutInfo, railParams, resolvePieceParams, type TRailLayout, createLinkedPiece, projectOnPath, shapesBounds, trajectoryAt, HIT_TOLERANCE, PHYSICS_HZ, type THitStatus, type TSimulationResult } from '@/modules/simulation';
 import { extraStrikes, MIN_PIECE_GAP, nearestPieceGap } from './track-problems';
 import { columnOffset } from './build-track-defaults';
 import type { TGapPieceType } from '@/modules/building';
 import { bandAlongGuide } from './frame-band';
 import { stageAlongGuide, type TFrameBand } from '@/modules/scene';
+import { crossesOtherMarbles, openFrontiers } from './other-marbles';
+import { findHitResult, hitOwners, isInBand, simulateTrial, withPieces, type TSimulateFn } from './trials';
 
 /** What a gap search asks for to make a piece like this one again */
 export function gapPieceTypeOf(piece: { type: string; layout?: TRailLayout | undefined }): TGapPieceType {

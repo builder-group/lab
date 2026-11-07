@@ -5,12 +5,12 @@ import { loadFixture } from '@/modules/project/test-helpers';
 import { createLinkedPiece, createSimulator, type THitResult, type TSimulationResult, type TSimulator } from '@/modules/simulation';
 import { extraStrikes, passThroughs, rollingHits, touchingPairs } from './track-problems';
 import { answerEdit, editCommands } from './edit-rule';
-import { autoPlace } from './assists';
 import { createRailForGap, createSwitchbackForGap, createTunnelForGap } from './gap-pieces';
 import { createBareRunProject, evenTimes } from '@/modules/simulation/fixture-projects';
 import { NO_BLENDER_OBJECTS, checkRun, problemSummary } from './export-preflight';
 import { newlyBroken } from './bowl-assist';
 import { addedProblems, brokenHits, fixHelps, fixMessage, fixPiece, fixTrack, fixWorseWords, hasFixes, moveClear, problemPieces, releaseFix, sceneryFix, withCommands, type TFixCount, type TFixDeps } from './fix-it';
+import { autoPlace } from './auto-place';
 
 function hitsNeedingAttention(result: TSimulationResult): THitResult[] {
 	return result.hits.filter((hit) => hit.status === 'drifting' || hit.status === 'missed' || hit.status === 'blocked');

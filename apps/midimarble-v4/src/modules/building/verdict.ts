@@ -1,11 +1,12 @@
 import { tieOf, type TPiece, type TProject, type TVec2 } from '@/modules/project';
 import { createLinkedPiece, paceAt, type THitResult, type TSimulationResult } from '@/modules/simulation';
-import { findLongGaps, isInBand, openLongGaps } from './assists';
 import { changedPieces } from './edit-rule';
 import { openHits } from './reachability';
 import { extraStrikes, passThroughs, rollingHits, touchingPairs } from './track-problems';
 import { frameBand } from './frame-band';
 import { stageAlongGuide, stageBand } from '@/modules/scene';
+import { findLongGaps, openLongGaps } from './long-gap';
+import { isInBand } from './trials';
 
 // The one verdict: given a track before and after, what changed and which facts hold, with reasons. It states them and
 // doesn't choose: whoever asks decides what a fact means for what it's doing. Build Track refuses a step with any reason;

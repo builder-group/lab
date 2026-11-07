@@ -3,7 +3,6 @@ import { isPathPieceType, paceAt, createLinkedPiece, isMusicalPiece, PLACEMENT_L
 import { changedPieces } from './edit-rule';
 import { columnOffset } from './build-track-defaults';
 import { gapPieceReads } from './gap-pieces';
-import { findLongGaps, mirrorPiece, openLongGaps, type TLongGap } from './assists';
 import { gapTypeOf, restOrder } from './rest-order';
 import { addKnownFaults, hitKey, noKnownFaults, reasonWords, verdictWithRoom, type TKnownFaults } from './verdict';
 import { answerWorkerRequest, type TAutoPlaceAnswer, type TContinueAnswer, type TGapAnswer, type TGapPieceType } from './worker-protocol';
@@ -13,6 +12,8 @@ import { withStartRails } from './start-rail';
 import { hitReach, openHits } from './reachability';
 import { bandAlongGuide } from './frame-band';
 import { startRailId } from '@/modules/scene';
+import { findLongGaps, openLongGaps, type TLongGap } from './long-gap';
+import { mirrorPiece } from './copy-piece';
 
 // Build Track: the app's own way of building a whole track from a song, one implementation for the command, Next's
 // fallback and the fixture script. Marbles are built together in time order, so each keeps clear of what the others
