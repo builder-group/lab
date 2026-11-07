@@ -156,7 +156,7 @@ describe('itemFitsPieceType function', () => {
 	it('should give a title style its size and default timing, keeping times set by hand', () => {
 		const text = { id: 'text-1', text: 'Title', font: 'Bfont Regular', size: 0.03, color: '#ffffff', position: { x: 0, y: 0 }, angle: 0 };
 		const context = { frameHeight: 0.5, playhead: 6, end: 35, songName: 'Jingle Bells', aspect: 9 / 16 };
-		expect(withTitleStyle(text, 'caption', context)).toEqual({ ...text, style: 'caption', size: 0.06, in: 6, out: 9 });
+		expect(withTitleStyle(text, 'caption', context)).toEqual({ ...text, style: 'caption', size: 0.035, in: 6, out: 9 });
 		// Song Name opens the film in the frame, shrunk to fit the frame width
 		const songName = withTitleStyle(text, 'songName', context);
 		expect(songName).toEqual({ ...text, text: 'Jingle Bells', style: 'songName', size: 0.047, out: 3 });

@@ -199,9 +199,10 @@ export const titleStyles: readonly { style: TTitleStyle; label: string }[] = [
 	{ style: 'endCard', label: 'End Card' }
 ];
 
-// Letter heights as a fraction of the frame height, so titles read at phone size: about 115 px of a 1920 px film
-// for a wall title and a caption, more for the song name and the end card
-const TITLE_HEIGHT: Record<TTitleStyle, number> = { wall: 0.06, caption: 0.06, songName: 0.07, endCard: 0.08 };
+// Letter heights as a fraction of the frame height, so titles read at phone size: about 115 px of a 1920 px film for a
+// wall title, more for the song name and the end card. A caption is a section title like the reference's: smaller,
+// bold white with a dark outline at the top of the frame
+const TITLE_HEIGHT: Record<TTitleStyle, number> = { wall: 0.06, caption: 0.035, songName: 0.07, endCard: 0.08 };
 // Seconds each style shows by default, like a title preset in Final Cut or CapCut: a song name opens the film, a
 // caption shows from the playhead and an end card closes the film
 const STYLE_SECONDS = 3;

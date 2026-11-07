@@ -52,10 +52,11 @@ describe('follow camera', () => {
 			});
 		};
 		expect(Math.max(...tilts(0))).toBeLessThan(1e-6);
-		// The reference's frame leans about 26° and hardly rolls beyond that: within a degree or so, and only with Sway
+		// Seen from above and to the left, the frame's right runs about 25° up the wall, like the reference's 26°, so the run
+		// reads as its diagonal, and hardly rolls beyond that: within a degree or so, and only with Sway
 		const leaning = tilts(undefined);
-		expect(Math.min(...leaning)).toBeGreaterThan(Math.sin((24 * Math.PI) / 180));
-		expect(Math.max(...leaning)).toBeLessThan(Math.sin((29 * Math.PI) / 180));
+		expect(Math.min(...leaning)).toBeGreaterThan(Math.sin((23 * Math.PI) / 180));
+		expect(Math.max(...leaning)).toBeLessThan(Math.sin((27 * Math.PI) / 180));
 		expect(Math.max(...tilts(0.5))).toBeLessThan(Math.max(...tilts(undefined)));
 	});
 
@@ -82,10 +83,12 @@ describe('follow camera', () => {
 		expect(track.lens).toBe(30);
 		const samples = required(result.marbles[0]).samples;
 		const release = required(samples[0]).time;
+		// After the last hit the camera holds on the final pieces and lets the marble fall away
+		const last = Math.max(...result.hits.map((hit) => hit.actualTime ?? -Infinity));
 		for (let frame = 0; frame < track.frameCount; frame += 5) {
 			const time = frame / 30;
 			const sample = samples.find((item) => item.time >= time);
-			if (sample == null || time < release) continue;
+			if (sample == null || time < release || time > last + 0.2) continue;
 			const [u, v] = project(track, frame, sample.position.x, sample.position.y);
 			expect(u).toBeGreaterThan(0);
 			expect(u).toBeLessThan(1);
@@ -289,9 +292,9 @@ describe('follow camera', () => {
 		const releases = result.marbles.map((marble) => required(marble.samples[0]).position);
 		for (const { x, y } of [...firstPieces.map((piece) => piece.position), ...releases]) {
 			const [u, v] = project(track, 0, x, y);
-			// In the leaning frame the box's corners sit a little closer to the edges: 9 % at the least on this fixture
-			expect(Math.min(u, v)).toBeGreaterThan(0.08);
-			expect(Math.max(u, v)).toBeLessThan(0.92);
+			// In the leaning frame the box's corners sit a little closer to the edges: 6 % at the least on this fixture
+			expect(Math.min(u, v)).toBeGreaterThan(0.06);
+			expect(Math.max(u, v)).toBeLessThan(0.94);
 		}
 	});
 

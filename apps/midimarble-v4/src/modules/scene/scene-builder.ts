@@ -1,6 +1,7 @@
 import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf } from '@/modules/project';
 import { PLAIN_PIECE_COLOR } from './draft-look';
 import { pieceLabelColor } from './label-colors';
+import { columnSkins } from './column-skins';
 import { baseThemeOf, defaultTitleColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
 import { skinElement } from './skin-catalog';
 import { sceneDecor } from './decor';
@@ -77,8 +78,12 @@ export function buildSceneDescription(
 	}));
 	markActiveUntil(project, result, marbles);
 
+	// A live Zigzag's second column wears its first column's partner skin
+	const columns = columnSkins(project);
 	const resolvedPieces: TScenePiece[] = result.pieces.map((item) => {
-		const piece = pieces.get(item.pieceId);
+		const own = pieces.get(item.pieceId);
+		const column = columns.get(item.pieceId);
+		const piece = own != null && column != null ? { ...own, skin: column } : own;
 		const marbleId = tieOf(piece)?.marbleId;
 		let motionPath: string | null = null;
 		let sampleCount = 0;

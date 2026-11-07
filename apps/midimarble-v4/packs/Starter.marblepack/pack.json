@@ -212,6 +212,12 @@
 		},
 		{
 			"kind": "skin",
+			"id": "marble-deep",
+			"label": "Deep Glass",
+			"source": "marble:deep"
+		},
+		{
+			"kind": "skin",
 			"id": "wall-plain",
 			"label": "Plain Wall",
 			"source": "wall:plain"

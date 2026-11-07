@@ -427,7 +427,7 @@ def main():
         center = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world.translation)
         top = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world @ Vector((0.0, 0.5, 0.0)))
         end_center = world_to_camera_view(scene, camera_obj, end_obj.matrix_world.translation)
-        check(abs(center.y - 0.85) < 0.01 and abs(center.x - 0.5) < 0.01 and 0 < center.z,
+        check(abs(center.y - 0.9) < 0.01 and abs(center.x - 0.5) < 0.01 and 0 < center.z,
               'the caption sits at the top center of the frame at frame %d (%.3f, %.3f; focus %.3f, camera %s, caption %s, lens %.1f)' % (
                   frame, center.x, center.y, camera_obj.data.dof.focus_distance, tuple(round(v, 3) for v in camera_obj.matrix_world.translation),
                   tuple(round(v, 3) for v in caption_obj.matrix_world.translation), camera_obj.data.lens))
@@ -445,15 +445,15 @@ def main():
         bpy.context.view_layer.update()
         center = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world.translation)
         top = world_to_camera_view(scene, camera_obj, caption_obj.matrix_world @ Vector((0.0, 0.5, 0.0)))
-        check(abs(center.y - 0.85) < 0.01 and abs((top.y - center.y) * 2 - 0.06 * walltext.SCREEN_FONT_SCALE) < 0.004 and 0 < center.z,
+        check(abs(center.y - 0.9) < 0.01 and abs((top.y - center.y) * 2 - 0.06 * walltext.SCREEN_FONT_SCALE) < 0.004 and 0 < center.z,
               'a perspective camera %.2f m from the wall keeps the caption at the top' % abs(location[1]))
     states = {item['mmId']: item['link'] for item in worker.handle('inspect', {})['texts']}
     check(states == {'text-caption': 'linked', 'text-end': 'linked', 'text-song': 'linked'}, 'camera drivers do not detach a screen title')
-    # The film encoder burns a song name in like a caption, in the upper third, plain like the preview unless it asks for a plate
+    # The film encoder burns a song name in like a caption, in the upper third, outlined like the preview unless it asks for a plate
     song = {'text': 'SONG', 'style': 'songName', 'size': 0.07, 'color': '#ffffff', 'in': None, 'out': 3.0}
     filters = render.screen_title_filters({'height': 1920, 'duration': 10.0, 'screenTitles': [song, dict(song, plate=True)]}, Path(root))
-    check(not filters or (':y=672.0-text_h/2' in filters[0] and 'box=' not in filters[0] and 'shadow' not in filters[0]),
-          'the encoder draws a song name in the upper third as plain text')
+    check(not filters or (':y=672.0-text_h/2' in filters[0] and 'box=' not in filters[0] and 'borderw=10' in filters[0]),
+          'the encoder draws a song name in the upper third with a dark outline')
     check(not filters or 'boxcolor=black@0.28' in filters[1], 'a title that asks for a plate gets its backing')
     write_package(root, records, hit, asset=True, texts=[dict(caption, style='wall')])
     apply(worker)

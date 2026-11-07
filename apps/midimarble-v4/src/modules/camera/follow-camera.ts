@@ -17,7 +17,7 @@ import type { TMotionFile, TSceneCamera, TSceneDescription } from '@/modules/sce
 const ROLL_FOLLOW = 0.05;
 const ROLL_DRIFT = radians(1);
 const ROLL_PERIOD = 56.0;
-/** The frame's lean like the reference's, scaled by how far to the side the camera stands: `ROLL_LEAN` in `camera.py` */
+/** The frame's lean like the reference's at the default Turn, scaled by how far to the side the camera stands: `ROLL_LEAN` in `camera.py` */
 const ROLL_LEAN = radians(-30);
 /** The Turn of a project that sets none: `SIDE_ANGLE` in `camera.py` */
 export const SIDE_ANGLE = DEFAULT_CAMERA_TURN;
@@ -111,7 +111,7 @@ export function bakeFollowCamera(input: TFollowCameraInput): TCameraTrack | null
 	const { depth, distance } = framing;
 	const [currentX, currentY] = framing.current;
 	const { targetX, targetY, heading: smoothHeading } = followTarget(framing, settings, fps, times);
-	// The camera stands below and to the side of the target, looking up along the run; the side follows the run
+	// The camera stands at the Turn's side of the target, by default above and to the left; the side follows the run
 	// direction so the view keeps looking along it, and the image rolls slowly on its own and with the run
 	const { side, roll } = viewTurn(times, smoothHeading, settings.hold, settings.side, settings.sway);
 
@@ -558,9 +558,35 @@ function viewTurn(
 	for (let index = 0; index < times.length; index++) {
 		const turn = heading[index] ?? 0;
 		side[index] = baseSide + sway * SIDE_FOLLOW * turn;
-		roll[index] = sway * (ROLL_LEAN * Math.sin(baseSide) + ROLL_FOLLOW * turn +ROLL_DRIFT * Math.sin((2 * Math.PI * driftTime(times[index] ?? 0, hold)) / ROLL_PERIOD));
+		roll[index] = sway * (leanRoll(baseSide) + ROLL_FOLLOW * turn + ROLL_DRIFT * Math.sin((2 * Math.PI * driftTime(times[index] ?? 0, hold)) / ROLL_PERIOD));
 	}
 	return { side, roll };
+}
+
+/**
+ * `lean_roll`: the frame's lean at a Turn, `ROLL_LEAN` at the default, as much the other way on the mirrored side, none
+ * from straight below, above or the side
+ */
+function leanRoll(side: number): number {
+	return (ROLL_LEAN * Math.sin(2 * side)) / Math.sin(2 * SIDE_ANGLE);
+}
+
+/**
+ * `frame_axes` and the `beyond` of `follow_target`: how far a wall offset from the target reaches past a box in the
+ * frame, along the frame's axes at the Turn and its lean and nearer for what stands toward the camera, laid back on
+ * the wall
+ */
+function frameExcess(settings: TSettings): (dx: number, dy: number, boxX: number, boxY: number, distance: number) => [number, number] {
+	const { right, up, toward } = viewAxes(settings.side, settings.sway * leanRoll(settings.side), settings.pitch);
+	const [a, b, c, d] = [right[0], right[2], up[0], up[2]];
+	const determinant = a * d - b * c;
+	const back = [d / determinant, -b / determinant, -c / determinant, a / determinant] as const;
+	return (dx, dy, boxX, boxY, distance) => {
+		const near = distance / Math.max(distance - (dx * toward[0] + dy * toward[2]), distance * 0.2);
+		const across = excess((dx * a + dy * b) * near, boxX) / near;
+		const high = excess((dx * c + dy * d) * near, boxY) / near;
+		return [across * back[0] + high * back[1], across * back[2] + high * back[3]];
+	};
 }
 
 /** `view_axes`: image right and up and the unit direction from the target toward the camera for one frame */
@@ -749,6 +775,7 @@ function groupFraming(
 		const shot = scale[index] ?? 1;
 		distance[index] = Math.max(Math.max(distance[index] ?? 0, base) * Math.min(shot, 1.0), base * shot);
 	}
+	let followed: [Float64Array, Float64Array] = [center[0].slice(), center[1].slice()];
 	if (marbles.length > 1) {
 		const shares = leadShares(marbles, sample, settings.focus, fps);
 		const lead = mixPoints(marbles, sample, shares);
@@ -761,8 +788,9 @@ function groupFraming(
 					w * (ahead[axis][index] ?? 0) + (1 - w) * (leadAhead[axis][index] ?? 0);
 			}
 		}
+		// The frame never loses the leading marble, even where the zoom can't keep up with one falling away
+		followed = [lead[0].slice(), lead[1].slice()];
 	}
-	const followed: [Float64Array, Float64Array] = [center[0].slice(), center[1].slice()];
 	if (opening != null) {
 		for (const axis of [0, 1] as const) {
 			for (let index = 0; index < count; index++) {
@@ -955,6 +983,9 @@ function followTarget(
 	const halfFrame = new Float64Array(count);
 	for (let index = 0; index < count; index++)
 		halfFrame[index] = ((distance[index] ?? 0) * CAMERA_SENSOR) / 2 / settings.lens;
+	// Offsets are measured in the frame, along its axes and nearer for what stands toward the camera, and the correction
+	// laid back on the wall
+	const beyond = frameExcess(settings);
 	const reach = new Float64Array(count);
 	for (const [share, ease] of [[FRAME_KEEP, KEEP_EASE], [FRAME_LIMIT, LIMIT_EASE]] as const) {
 		for (let index = 0; index < count; index++) reach[index] = (halfFrame[index] ?? 0) * share;
@@ -963,15 +994,16 @@ function followTarget(
 			const excessY = new Float64Array(count);
 			let isAny = false;
 			for (let index = 0; index < count; index++) {
-				excessX[index] = excess(
+				const [x, y] = beyond(
 					(currentX[index] ?? 0) - (targetX[index] ?? 0),
-					(reach[index] ?? 0) * ASPECT_GUESS
-				);
-				excessY[index] = excess(
 					(currentY[index] ?? 0) - (targetY[index] ?? 0),
-					(reach[index] ?? 0) * 1.0
+					(reach[index] ?? 0) * ASPECT_GUESS,
+					(reach[index] ?? 0) * 1.0,
+					distance[index] ?? 0
 				);
-				if (excessX[index] !== 0 || excessY[index] !== 0) isAny = true;
+				excessX[index] = x;
+				excessY[index] = y;
+				if (x !== 0 || y !== 0) isAny = true;
 			}
 			if (!isAny) break;
 			const smoothX = criticallyDamped(excessX, fps, ease);
@@ -986,8 +1018,15 @@ function followTarget(
 	const [marblesX, marblesY] = framing.marbles;
 	for (let index = 0; index < count; index++) {
 		const hard = (halfFrame[index] ?? 0) * FRAME_KEEP * 1.5;
-		targetX[index] = (targetX[index] ?? 0) + excess((marblesX[index] ?? 0) - (targetX[index] ?? 0), hard * ASPECT_GUESS);
-		targetY[index] = (targetY[index] ?? 0) + excess((marblesY[index] ?? 0) - (targetY[index] ?? 0), hard);
+		const [x, y] = beyond(
+			(marblesX[index] ?? 0) - (targetX[index] ?? 0),
+			(marblesY[index] ?? 0) - (targetY[index] ?? 0),
+			hard * ASPECT_GUESS,
+			hard,
+			distance[index] ?? 0
+		);
+		targetX[index] = (targetX[index] ?? 0) + x;
+		targetY[index] = (targetY[index] ?? 0) + y;
 	}
 	// Run direction from the smoothed target over one second, then smoothed again for slow heading changes
 	const window = Math.max(1, pyRound(0.5 * fps));

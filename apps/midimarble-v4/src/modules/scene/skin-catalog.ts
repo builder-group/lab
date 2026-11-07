@@ -32,13 +32,15 @@ export interface TCatalogSkin {
 	isHidden: boolean;
 	/** Quiet origin line, the Pack or example project it belongs to */
 	origin: string;
+	/** The skin a Zigzag's second column wears beside this one, as the reference pairs gold bars with chrome devices */
+	partner: string | null;
 }
 
 export const SKIN_ELEMENTS = Object.keys(catalog.elements) as TSkinElement[];
 
 const ALL_SKINS: readonly TCatalogSkin[] = SKIN_ELEMENTS.flatMap((element) =>
 	catalog.elements[element].skins.map((skin): TCatalogSkin => {
-		const raw = skin as typeof skin & { hidden?: boolean; origin?: string; glows?: boolean; preview?: string; variants?: { id: string; label: string }[]; variant?: string; properties?: TAssetProperty[] };
+		const raw = skin as typeof skin & { hidden?: boolean; origin?: string; glows?: boolean; preview?: string; variants?: { id: string; label: string }[]; variant?: string; properties?: TAssetProperty[]; partner?: string };
 		return {
 			id: raw.id,
 			label: raw.label,
@@ -52,7 +54,8 @@ const ALL_SKINS: readonly TCatalogSkin[] = SKIN_ELEMENTS.flatMap((element) =>
 			properties: raw.properties ?? [],
 			previewUrl: raw.preview != null ? `/skins/${raw.preview}` : null,
 			isHidden: raw.hidden === true,
-			origin: raw.origin ?? STARTER_ORIGIN
+			origin: raw.origin ?? STARTER_ORIGIN,
+			partner: raw.partner ?? null
 		};
 	})
 );

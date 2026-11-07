@@ -3,7 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import React from 'react';
 import { openContextMenu } from '@/components';
 import { PieceBody, toPoints } from '@/modules/canvas';
-import { pieceKind, SCREEN_TITLE_BACKING, SCREEN_TITLE_FONT, SCREEN_TITLE_SHADOW, type TDraftMarble, type TScreenTitleLayout } from '@/modules/scene';
+import { pieceKind, SCREEN_TITLE_BACKING, SCREEN_TITLE_FONT, SCREEN_TITLE_OUTLINE_COLOR, SCREEN_TITLE_SHADOW, type TDraftMarble, type TScreenTitleLayout } from '@/modules/scene';
 import type { TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { startDecorDrag } from './decor-actions';
@@ -316,15 +316,19 @@ const WallTitle: React.FC<{ title: TDraftTitle }> = (props) => {
 	);
 };
 
-/** A Caption, Song Name or End Card as the encoded film draws it: bold and centered, on a soft dark plate with a shadow if it asks for one */
+/**
+ * A Caption, Song Name or End Card as the encoded film draws it: bold and centered, on a soft dark plate with a shadow
+ * if it asks for one, otherwise with a thin dark outline and a soft shadow
+ */
 const ScreenTitle: React.FC<{ title: TDraftTitle; screen: TScreenTitleLayout }> = (props) => {
 	const { title, screen } = props;
+	const hasPlate = title.hasPlate === true;
 	const width = textWidth(title.text, screen.fontSize);
 	// FFmpeg's text height is about the font's ascent and descent
 	const height = screen.fontSize * 1.1;
 	return (
 		<g opacity={title.opacity}>
-			{title.hasPlate === true ? (
+			{hasPlate ? (
 				<rect
 					x={screen.center.x - width / 2 - screen.padding}
 					y={screen.center.y - height / 2 - screen.padding}
@@ -341,7 +345,11 @@ const ScreenTitle: React.FC<{ title: TDraftTitle; screen: TScreenTitleLayout }> 
 				fontWeight={700}
 				textAnchor="middle"
 				dominantBaseline="central"
-				style={{ fontFamily: SCREEN_TITLE_FONT, textShadow: title.hasPlate === true ? `0 ${screen.shadow}px 0 ${SCREEN_TITLE_SHADOW}` : undefined }}
+				stroke={hasPlate ? undefined : SCREEN_TITLE_OUTLINE_COLOR}
+				strokeWidth={hasPlate ? undefined : screen.outline * 2}
+				paintOrder="stroke"
+				strokeLinejoin="round"
+				style={{ fontFamily: SCREEN_TITLE_FONT, textShadow: `0 ${hasPlate ? screen.shadow : screen.drop}px 0 ${SCREEN_TITLE_SHADOW}` }}
 			>
 				{title.text}
 			</text>

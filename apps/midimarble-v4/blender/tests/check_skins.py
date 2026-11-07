@@ -95,8 +95,8 @@ def check_long_posts():
             bar = [vertex.co.y for vertex in spec['parts'][0]['mesh'].vertices]
             return depth / 2 - max(bar), max(root) - min(bar)
         short, _ = back_and_reach(0.05)
-        long, _ = back_and_reach(0.1)
-        check(short < 0.005 and long > 0.03, '%s stands out on a post only when deep (%.3f m at 5 cm, %.3f m at 10 cm)' % (skin, short, long))
+        long, _ = back_and_reach(0.2)
+        check(short < 0.005 and long > 0.03, '%s stands out on a post only when deep (%.3f m at 5 cm, %.3f m at 20 cm)' % (skin, short, long))
 
 
 def check_marbles():
@@ -126,8 +126,7 @@ def check_marbles():
     check(len(drivers) == 1 and drivers[0].data_path.startswith('nodes["' + skin_materials.SMOKE_TIME_NODE), "Magic's smoke drifts with a driver")
     glow = build('marble:magic', glowColor='#00ff88').materials[0]
     check(glow.name != magic.name, 'Glow Color changes the smoke (%s)' % glow.name)
-    deep = themes.deep_color('#3478f6')
-    check(deep in meshes['deep'].materials[0].name, 'Deep is the marble hue made deep')
+    check(meshes['deep'].materials[0].name == 'MM · deep glass marble #3478f6', 'Deep Glass is the marble hue made deep, as glass')
     check('pearl' in meshes['pearl'].materials[0].name, 'Pearl is the pearl marble')
     # The contrast rule still picks the theme's default
     default = skins.build_spec('marble', marble, context)['root']

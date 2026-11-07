@@ -17,8 +17,11 @@ export const DEFAULT_GRAVITY = 0.25;
  */
 export const DEFAULT_CAMERA_DISTANCE = 0.48;
 export const DEFAULT_CAMERA_TILT = 0.54;
-/** The Turn of a project that sets none, `SIDE_ANGLE` in `camera.py` */
-export const DEFAULT_CAMERA_TURN = Math.PI / 2;
+/**
+ * The Turn of a project that sets none, `SIDE_ANGLE` in `camera.py`: above and to the left of the run, so bars show
+ * their tops and read as chunky plates, as in the reference
+ */
+export const DEFAULT_CAMERA_TURN = (5 * Math.PI) / 4;
 /** Focal length of the film camera in mm, `LENS` in `camera.py`, and the sensor it's on: the sensor spans the frame's longer side */
 export const CAMERA_LENS = 30;
 export const CAMERA_SENSOR = 36;

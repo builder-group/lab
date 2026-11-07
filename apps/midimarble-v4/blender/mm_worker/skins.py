@@ -577,8 +577,10 @@ POLISHED_PAINTS = {
     'wood': ((0.40, 0.125, 0.035), 0.2),
 }
 WOOD_DARK = (0.17, 0.045, 0.014, 1.0)
-# How deep a skin's body gets, per kit size: a deeper piece stands out on a long post instead
-POST_BODY_DEPTH = 0.06
+# How deep a skin's body gets, per kit size: a deeper piece stands out on a long post instead. 15 cm at the default kit,
+# so a default platform is one chunky body from the wall out, as the reference's plates read, rather than a slab on a
+# thin post
+POST_BODY_DEPTH = 0.1
 PAINT_SHEEN = 0.34
 
 
@@ -1334,7 +1336,7 @@ def marble_mesh(marble, context):
     elif skin == 'marble:pearl':
         material = themes.neon_marble_material('#d0d4dc' if look['colorSource'] == 'skin' else color)
     elif skin == 'marble:deep':
-        material = themes.glossy_marble_material(themes.deep_color(color))
+        material = themes.deep_glass_marble_material(color)
     elif skin == 'marble:none':
         # None wears the label color the scene builder passes
         material = themes.glossy_marble_material(color)
@@ -1343,7 +1345,7 @@ def marble_mesh(marble, context):
         if theme == 'neon' and tone['tone'] == 'pearl':
             material = themes.neon_marble_material(color)
         elif theme == 'brass':
-            material = themes.clear_marble_material(color)
+            material = themes.deep_glass_marble_material(color)
         else:
             material = themes.glossy_marble_material(tone['body'])
     builder = MeshBuilder()
