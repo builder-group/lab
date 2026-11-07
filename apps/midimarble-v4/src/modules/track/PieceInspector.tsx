@@ -93,6 +93,8 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 					status == null || link == null ? null : ((status.tone === 'bad' || status.tone === 'warn') && soundsHit(type, link)) || (resolved?.status === 'blocked' && !soundsHit(type, link)) || hitBy != null || isBowlMissed || look != null ? <FixButton cx={cx} pieceId={first.id} /> : null
 				}
 			/>
+			{/* Several pieces at different angles have nothing in common to show here, so a lone "Mixed" never stands in for a section */}
+			{isSingle || (sharedAngle != null && (!isPath || isFree) && !isBowl) ? (
 			<Panel id="piece.position" title="Position">
 				{isSingle && position != null ? (
 					<>
@@ -164,6 +166,7 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 					/>
 				) : null}
 			</Panel>
+			) : null}
 			{isSameType && definition != null ? <ParamsSections cx={cx} project={project} pieces={pieces} type={type} railLayout={sharedRailLayout(pieces)} /> : null}
 			{showsLinkPanel(pieces) ? <AttachSection cx={cx} project={project} piece={first} /> : null}
 		</>

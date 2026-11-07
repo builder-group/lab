@@ -65,8 +65,13 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 				{group != null ? (
 					<>
 						<span className="mm-bar-divider" />
-						<button className="mm-bar-arrow" aria-label="Flatten" onClick={() => cx.patterns.flatten(group)} title={`Flatten: ${FLATTEN_HELP.charAt(0).toLowerCase()}${FLATTEN_HELP.slice(1)}`} type="button">
+						{/* The glyph is new to people, so its name shows on hover like Figma's toolbar, with what it does below */}
+						<button className="mm-bar-arrow mm-bar-flatten" aria-label={`Flatten ${group.name}`} onClick={() => cx.patterns.flatten(group)} type="button">
 							<FlattenIcon />
+							<span className="mm-tooltip mm-tooltip-stacked" role="tooltip">
+								<span className="font-medium">Flatten {group.name}</span>
+								<span className="opacity-70">{FLATTEN_HELP}</span>
+							</span>
 						</button>
 					</>
 				) : null}
