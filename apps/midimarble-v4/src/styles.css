@@ -2609,6 +2609,11 @@ button.mm-layer-disclosure:hover {
 	color: var(--text);
 }
 
+/* Fit All is a word, not a percentage */
+.mm-fit-all {
+	min-width: 0;
+}
+
 .mm-zoom-button:hover,
 .mm-zoom-button[data-active='true'] {
 	background: var(--hover);

@@ -226,20 +226,27 @@ export function targetPatternIds(target: TBarTarget): string[] {
 	return target.kind === 'note' ? (target.group?.pieceIds ?? []) : [];
 }
 
-/** How many built notes before a target stay in view with it while building, so the track never runs off the wall */
+/** How many built notes before a target stay in view with it while building, as far as a readable zoom allows */
 export const CONTEXT_NOTES = 3;
 
-/** The built notes just before a target, by their hit keys: where the track comes from */
+/** How many built notes after a target come into view with it, so the next pieces are never under the bar */
+export const AHEAD_NOTES = 2;
+
+/**
+ * The built notes just before a target and just after it, by their hit keys: where the track comes from and where it
+ * goes next. The view keeps the nearest of them, each with the marble's path to it
+ */
 export function targetContextKeys(project: TProject, target: TBarTarget): string[] {
 	const marble = project.marbles.find((item) => item.id === target.marbleId);
 	if (marble == null) return [];
 	const firstId = target.kind === 'rest' ? target.gap.fromHitId : target.kind === 'note' ? target.hitId : target.hitIds[0];
+	const lastId = target.kind === 'rest' ? target.gap.toHitId : target.kind === 'note' ? target.hitId : (target.hitIds.at(-1) ?? firstId);
 	const at = marble.hits.findIndex((hit) => hit.id === firstId);
+	const end = marble.hits.findIndex((hit) => hit.id === lastId);
 	const built = new Set(project.track.pieces.map((piece) => (piece.place?.kind === 'plays' ? piece.place.hitId : null)));
-	return marble.hits
-		.slice(Math.max(0, at - CONTEXT_NOTES), Math.max(0, at))
-		.filter((hit) => built.has(hit.id))
-		.map((hit) => toHitKey(marble.id, hit.id));
+	const before = marble.hits.slice(Math.max(0, at - CONTEXT_NOTES), Math.max(0, at));
+	const after = end < 0 ? [] : marble.hits.slice(end + 1, end + 1 + AHEAD_NOTES);
+	return [...before, ...after].filter((hit) => built.has(hit.id)).map((hit) => toHitKey(marble.id, hit.id));
 }
 
 /** A Pattern being dragged, in a few words by the pointer: "Plays", "Breaks 3 notes", or "Checking…" until `propose` answers */

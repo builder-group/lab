@@ -864,8 +864,24 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 			</div>
 			<span className="mm-corner-divider" aria-hidden />
 			<ZoomMenu trackCx={trackCx} />
+			<FitAllButton trackCx={trackCx} />
 			<span className="mm-corner-divider" aria-hidden />
 		</>
+	);
+};
+
+/** Beside the zoom while a whole selection is too big to read whole and the wall shows its start: one click shows all of it */
+const FitAllButton: React.FC<{ trackCx: TrackCx }> = (props) => {
+	const { trackCx } = props;
+	const whole = useFeatureState(trackCx.$wholeFit);
+	if (whole == null) return null;
+	return (
+		<button className="mm-zoom-button mm-fit-all" onClick={() => trackCx.fitWhole()} type="button">
+			Fit All
+			<span className="mm-tooltip">
+				Zoom out to the whole selection <kbd>⇧2</kbd>
+			</span>
+		</button>
 	);
 };
 

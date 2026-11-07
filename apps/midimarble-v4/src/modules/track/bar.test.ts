@@ -247,10 +247,11 @@ describe('plainWords', () => {
 });
 
 describe('targetContextKeys', () => {
-	it('keeps the last three built notes before the target, and none an open start has', () => {
+	it('keeps the last three built notes before the target and the next two built after it, and none an open start has', () => {
 		const project = track([1, 1.5, 2, 2.5, 3, 3.5], 5);
 		expect(targetContextKeys(project, targetOf(project, [hit('h6')]))).toEqual([hit('h3'), hit('h4'), hit('h5')]);
-		expect(targetContextKeys(project, targetOf(project, [hit('h2')]))).toEqual([hit('h1')]);
+		expect(targetContextKeys(project, targetOf(project, [hit('h2')]))).toEqual([hit('h1'), hit('h3'), hit('h4')]);
+		expect(targetContextKeys(project, targetOf(project, [hit('h4')]))).toEqual([hit('h1'), hit('h2'), hit('h3'), hit('h5')]);
 		expect(targetContextKeys(track(EVEN, 0), targetOf(track(EVEN, 0), [hit('h1')]))).toEqual([]);
 	});
 });
