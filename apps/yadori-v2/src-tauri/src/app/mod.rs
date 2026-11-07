@@ -40,9 +40,13 @@ fn specta_builder() -> SpectaBuilder<tauri::Wry> {
 pub fn run() {
     let specta_builder = specta_builder();
 
+    // Only under `tauri dev`. A bundle mustn't write to its source folder as it starts: if that's in Documents, the system
+    // holds the write until someone answers for a newly signed app, and the window never comes up.
     #[cfg(debug_assertions)]
-    if let Err(error) = specta_builder.export(Typescript::default(), concat!(env!("CARGO_MANIFEST_DIR"), "/../src/environment/specta/bindings.gen.ts")) {
-        eprintln!("Skipping TypeScript bindings export: {}", error);
+    if tauri::is_dev() {
+        if let Err(error) = specta_builder.export(Typescript::default(), concat!(env!("CARGO_MANIFEST_DIR"), "/../src/environment/specta/bindings.gen.ts")) {
+            eprintln!("Skipping TypeScript bindings export: {}", error);
+        }
     }
 
     tauri::Builder::default()
