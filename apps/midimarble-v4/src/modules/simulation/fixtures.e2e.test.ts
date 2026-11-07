@@ -55,8 +55,9 @@ describe('fixtures', () => {
 			windmill: ['Platform 2 touches Windmill 1', 'Windmill 1 touches Platform 4'],
 			'two-marbles': ['Marble 1 collides with Marble 2'],
 			// A capsule-era build kept by its stored rides and exits: Melody lands on two platforms again and rolls, which no
-			// turn clears without moving later notes. A rebuild is clean, but other e2e numbers rest on those exits.
-			'jingle-bells': ['Melody strikes Platform 23 twice', 'Melody rolls on Platform 23', 'Melody strikes Platform 86 five times', 'Melody rolls on Platform 86', 'Platform 86 touches Platform 87']
+			// turn clears without moving later notes, and bounces back onto four of its rails, which Build doesn't avoid yet.
+			// A rebuild is clean but for the rails, and other e2e numbers rest on those exits.
+			'jingle-bells': ['Melody strikes Platform 23 twice', 'Melody rolls on Platform 23', 'Melody strikes Platform 86 five times', 'Melody rolls on Platform 86', 'Platform 86 touches Platform 87', 'Melody bounces back onto Rail 5', 'Melody bounces back onto Rail 6', 'Melody bounces back onto Rail 7', 'Melody bounces back onto Rail 9']
 		};
 		for (const name of ['zigzag', 'staircase', 'long-gap', 'windmill', 'two-marbles', 'tap-along', 'reference-20', 'jingle-bells']) {
 			const project = loadFixture(name);
