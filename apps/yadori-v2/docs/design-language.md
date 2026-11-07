@@ -112,7 +112,7 @@ Numbers and units are always the system mono, right aligned in columns. Sentence
 
 ### Layout
 
-The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with what's in the project, 224 wide, there from the first second, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited. Rulers are 18 px.
+The app feels like a native Mac app: system font, native menus, compact density like Finder and Logic, a full-height translucent sidebar like Photos, light and dark. From the left: sidebar with what's in the project, 224 wide, there from the first second, hideable, and resized by its edge, which it remembers, then the tool rail, 44, between sidebar and canvas, so tools stay beside the thing they act on. Title bar 38, with the document's name and whether it's edited, in the middle of the bar, where it stays whatever either side holds. Rulers are 18 px.
 
 **One steady right column.** Beside a canvas the right column is always there, at one width, 296 by default and resized by its edge: what's selected, Checks, Guide, Simulate, Agent. With nothing selected it shows the project in brief. While Checks, Guide, Simulate or Agent holds it, what's selected stands at its foot as one quiet line with its name, with the mark of its worst problem if it has one, and a press opens its whole detail there, up to half the column, leaving the list above in place. It stays open or closed as a person leaves it. A floating panel would keep the canvas wide, but it would have to cover what's selected or pan the view on each click. So selecting something, opening Checks or the Guide never moves what floats on the canvas or the view. Only the person's own Cmd+\\, sidebar toggle or drag of an edge changes the canvas's size, and then the view moves just far enough to keep what's selected in view. Beside the parts list the column opens only when asked for, so the table has the room.
 
@@ -387,8 +387,8 @@ No wizard, no tour, no checklist. **A control shows when it can do something now
 
 | When | What shows |
 | --- | --- |
-| A new project | The canvas, the sidebar with nothing but `Add a cable or hose`, `+`, `Add a part` in the middle, `Start from an example`, and the name. Tools, zoom and `?` stay quiet. The right column keeps its place and shows nothing. |
-| First part | The right column's content, the rulers, the tabs, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. After the first connection, ports stay out on what's selected and on any part with nothing on it yet, which is what's waiting to be wired. |
+| A new project | The canvas, the sidebar with nothing but `Add a cable or hose`, `+`, `Add a part` in the middle, `Start from an example`, and the name. The sidebar is empty, with nothing to list yet. Tools and zoom stay quiet, and `?` comes with the first part. The right column keeps its place and shows nothing: the canvas's dots run on under it to the window's edge and `Add a part` stands under the name, so it reads as one surface. |
+| First part | The right column's content, whose ground fades in over the dots, the rulers, the tabs, `Cables and hoses`, `?`, Guide and Agent. Ports are out on every part, and one quiet line says to drag from one, once ever. After the first connection, ports stay out on what's selected and on any part with nothing on it yet, which is what's waiting to be wired. |
 | First connection | The material chip and Checks. |
 | A network with a supply | Simulate. |
 
