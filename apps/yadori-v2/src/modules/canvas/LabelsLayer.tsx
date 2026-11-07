@@ -3,6 +3,7 @@ import React from 'react';
 import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
 import { chooseMaterial, fitOfConnections, materialChoices, MaterialMenu, materialOffers } from '@/modules/inspector/MaterialMenu';
+import { formatNumber } from '@/modules/inspector/format';
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
 import { boxesTouch, type TBox, type TPoint } from './camera';
@@ -54,6 +55,7 @@ export const LabelsLayer: React.FC = () => {
 			{!isSimulating ? <MaterialChip layout={layout} /> : null}
 			{!isSimulating ? <SelectedPortNames /> : null}
 			<HoverTip layout={layout} />
+			<ResizeBadge />
 			<Refusal />
 		</div>
 	);
@@ -1041,8 +1043,10 @@ const HoverTip: React.FC<{ layout: TBoardLayout }> = (props) => {
 	const zoom = useFeatureState(cx.$zoom);
 	const gesture = useFeatureState(cx.$gesture);
 	const connect = useFeatureState(cx.$connect);
+	const refusal = useFeatureState(cx.$refusal);
 	const scene = cx.scene;
-	if (scene == null || gesture != null || connect != null || hover == null) {
+	// One thing says itself at a time, and why a connection was refused is what matters then
+	if (scene == null || gesture != null || connect != null || hover == null || refusal != null) {
 		return null;
 	}
 
@@ -1134,6 +1138,27 @@ const TipInCanvas: React.FC<{ placement: string; className?: string; children: R
 	return (
 		<div className={cn('bg-ink text-on-ink text-label canvas-tip absolute top-0 left-0 z-10 rounded-sm px-1.5 py-0.5 whitespace-pre', className)} data-testid="hover-tip" ref={ref} style={{ transform: placement }}>
 			{children}
+		</div>
+	);
+};
+
+/** A frame's size as it's dragged, under its foot */
+const ResizeBadge: React.FC = () => {
+	const cx = useCanvasCx();
+	const resizing = useFeatureState(cx.$frameResize);
+	const zoom = useFeatureState(cx.$zoom);
+	if (resizing == null) {
+		return null;
+	}
+	const { box } = resizing;
+
+	return (
+		<div
+			className="bg-ink text-on-ink text-label mono-tabular absolute top-0 left-0 z-20 rounded-sm px-1.5 py-0.5 whitespace-nowrap"
+			data-testid="size-badge"
+			style={{ transform: `translate(${(box.x + box.width / 2) * zoom}px, ${(box.y + box.height) * zoom + 8}px) translate(-50%, 0)` }}
+		>
+			{`${formatNumber(box.width)} × ${formatNumber(box.height)} mm`}
 		</div>
 	);
 };

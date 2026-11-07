@@ -17,6 +17,10 @@ export interface TCanvasApi {
 	readonly $heldMaterial: ReturnType<typeof createState<string | null | undefined>>;
 	/** Someone asked to choose a material for what's selected, by key */
 	readonly $isMaterialAsked: ReturnType<typeof createState<boolean>>;
+	/** How far what's selected has been dragged so far, for what's said about it to follow */
+	readonly $moveOffset: ReturnType<typeof createState<{ dx: number; dy: number } | null>>;
+	/** A frame as it's being resized */
+	readonly $frameResize: ReturnType<typeof createState<{ id: string; box: { x: number; y: number; width: number; height: number } } | null>>;
 	select(refs: TCanvasRef[]): void;
 	/** Pans to a check and opens its pin */
 	focusFinding(finding: TFindingTarget): void;

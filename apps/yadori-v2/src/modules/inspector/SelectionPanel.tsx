@@ -1143,11 +1143,14 @@ const ConditionsSection: React.FC<{ runId: string; run: TCore.Run }> = (props) =
 const FrameSelected: React.FC<{ frameId: string }> = (props) => {
 	const { frameId } = props;
 	const project = useProjectCx();
+	const { canvas } = usePanels();
 	const document = useFeatureState(project.$document);
+	const resizing = useFeatureState(canvas.$frameResize);
 	const frame = document.frames[frameId];
 	if (frame == null) {
 		return null;
 	}
+	const frameBox = resizing?.id === frameId ? resizing.box : frame;
 	const inside = Object.values(document.placements).filter((placement) => placement.frameId === frameId);
 	const group = frame.groupId != null ? document.groups[frame.groupId] : null;
 
@@ -1167,7 +1170,7 @@ const FrameSelected: React.FC<{ frameId: string }> = (props) => {
 			<PanelSection>
 				<FactRow
 					label="Size"
-					value={`${formatNumber(frame.width)} × ${formatNumber(frame.height)} mm`}
+					value={`${formatNumber(frameBox.width)} × ${formatNumber(frameBox.height)} mm`}
 				/>
 				<label className="text-ui flex min-h-[24px] items-center justify-between py-[3px]">
 					<span className="text-ink-2">Real size</span>
@@ -1311,11 +1314,15 @@ const ArrangeSection: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 	const { canvas } = usePanels();
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
-	const box = canvas.selectionBox();
+	const moving = useFeatureState(canvas.$moveOffset);
+	const resizing = useFeatureState(canvas.$frameResize);
+	const atRest = canvas.selectionBox();
 	const movable = refs.filter((ref) => ref.kind === 'placement' || ref.kind === 'frame' || ref.kind === 'note');
-	if (box == null || movable.length === 0) {
+	if (atRest == null || movable.length === 0) {
 		return null;
 	}
+	// Under a drag it says where the thing is now, not where it was
+	const box = resizing != null && refs.some((ref) => ref.kind === 'frame' && ref.id === resizing.id) ? resizing.box : moving != null ? { ...atRest, x: atRest.x + moving.dx, y: atRest.y + moving.dy } : atRest;
 	const units = canvas.selectionUnits();
 	const only = movable.length === 1 && movable[0]?.kind === 'placement' ? document.placements[movable[0].id] : null;
 

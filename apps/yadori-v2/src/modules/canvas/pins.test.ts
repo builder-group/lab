@@ -76,12 +76,19 @@ describe('pinMarks', () => {
 		expect((mark?.x ?? 0) < 390 || (mark?.x ?? 0) > 610).toBe(true);
 	});
 
-	it('should sit outside a part, and try another corner when a neighbour takes the first', () => {
+	it('should sit on a part\'s own corner, and try another when a neighbour takes the first', () => {
 		const scene = sceneOf([placement('a', 0, 100, 100, 100), placement('b', 100, 0, 100, 100)], []);
 		const [mark] = pinMarks(scene, [thing('p:a', 'placement', 'a')], 1);
 
-		expect(mark?.x).toBeLessThan(0);
-		expect(mark?.y).toBeLessThan(100);
+		expect(mark?.x).toBe(0);
+		expect(mark?.y).toBe(100);
+	});
+
+	it('should keep a part\'s mark off a line passing it', () => {
+		const scene = sceneOf([placement('a', 0, 0, 100, 100)], [run('passing', [{ x: 100, y: -50 }, { x: 100, y: 40 }])]);
+		const [mark] = pinMarks(scene, [thing('p:a', 'placement', 'a')], 1);
+
+		expect(mark).toMatchObject({ x: 0, y: 0 });
 	});
 
 	it('should collapse marks close together on screen, and part them as the zoom grows', () => {
