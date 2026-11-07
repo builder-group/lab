@@ -2998,9 +2998,10 @@ button.mm-lcd-length:hover {
 /* Contextual build bar under the piece or dot it acts on, like Figma's selection toolbar */
 /* It hugs what it holds, like Figma's, yet holds steady: its left edge stays put, a fixed half-width left of the wall's
    middle, so ◀ never moves between notes and only the right end follows what What says. Where has a fixed width and
-   What a stable minimum. No animation, which is calmer than a moving edge */
+   What a stable minimum. No animation, which is calmer than a moving edge. The half-width is about half the bar on a
+   Pattern with Flatten, so at 1024 its name still shows whole */
 .mm-bar {
-	--bar-lead: max(0px, calc(50% - 170px));
+	--bar-lead: max(0px, calc(50% - 200px));
 	position: relative;
 	align-self: flex-start;
 	margin-left: var(--bar-lead);

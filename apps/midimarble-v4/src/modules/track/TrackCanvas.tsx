@@ -937,7 +937,7 @@ const OverlaysMenu: React.FC<{ trackCx: TrackCx }> = (props) => {
 		<MenuButton
 			className="mm-tool-button !h-7 !w-7"
 			title="Overlays"
-			tooltip="Overlays: the guide lines, runs and hitboxes the wall draws"
+			tooltip="Overlays · guide lines, runs, hitboxes"
 			align="right"
 			label={<Blend size={14} strokeWidth={1.7} />}
 			items={[{ section: 'Overlays' }, item('view.showGuideLines', 'Guide Lines'), item('view.showRuns', 'Runs'), item('view.showHitboxes', 'Hitboxes')]}
