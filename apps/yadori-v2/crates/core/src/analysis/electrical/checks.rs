@@ -3236,6 +3236,21 @@ fn cable_insulation(rule: &Rule, _cx: &AnalysisContext, state: &State, output: &
             continue;
         };
         let Some(required) = circuit.input.device.required_insulation else {
+            // A class a maker's table is only worked out for leaves the choice with the installation, so a lower one is said and isn't a fault
+            let basis = known::<Celsius>(state.model.devices[device_index].facts, "cableTableTemperature").filter(|_| circuit.faces_a_battery());
+            if let (Some(basis), Some(limit), Some(wording)) = (basis, circuit.max_temperature, rule.params.get("basisExplanation").and_then(FactValue::as_text)) {
+                if limit < basis {
+                    let device = &state.model.devices[device_index];
+                    let working = Working {
+                        inputs: vec![WorkingValue::number("cable", limit, "degC"), WorkingValue::number("maker's table is for", basis, "degC")],
+                        method: "The device's manual works out its cable table for a temperature class, and leaves what the installation requires open. Current capacity is checked for this cable as it is.".to_string(),
+                        ..Working::default()
+                    };
+                    let summary = render(wording, &[("run", run_label(&state.model, circuit)), ("device", device.name().to_string()), ("limit", number(limit)), ("required", number(basis))]);
+                    output.push(Finding::of_rule(rule, circuit.run_id.as_str(), Severity::Info, summary, working).on_run(&circuit.run_id).on_placement(device.placement_id));
+                }
+                continue;
+            }
             // It's a line of a maker's cable section, so one that gives no cable sizes has none to read, and that they're missing is said already
             if circuit.faces_a_battery() && !circuit.input.device.cable_table.is_empty() {
                 output.missing_on_run("the maker's cable temperature class isn't stated", &circuit.run_id);
@@ -4398,7 +4413,7 @@ check!(DEV_MIN, "device-cable-minimum", &[], &[], device_cable_minimum);
 check!(TERMINAL, "terminal-limit", &[], &[], terminal_limit);
 check!(CABLE_V, "cable-voltage", &[], &[], cable_voltage);
 check!(CABLE_T, "cable-temperature", &[], &[], cable_temperature);
-check!(INSULATION, "cable-insulation", &[], &[], cable_insulation);
+check!(INSULATION, "cable-insulation", &[], &["basisExplanation"], cable_insulation);
 check!(LAYING, "cable-installation", &["test"], &[], cable_installation);
 check!(MIN_V, "device-minimum-voltage", &[], &[], device_minimum_voltage);
 check!(LIMIT, "device-limit", &["limit"], &["thresholdVolts", "marginVolts"], device_limit);

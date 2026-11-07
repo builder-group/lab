@@ -62,7 +62,7 @@ pub(super) fn sort_by_danger(findings: &mut [Finding]) {
         }
     }
     let danger_of = |finding: &Finding| worst_following.get(&finding.instance_key).map_or(finding.danger, |worst| (*worst).min(finding.danger));
-    findings.sort_by_cached_key(|finding| (stage(finding.severity), danger_of(finding), finding.severity, finding.consequence_of.is_some(), finding.instance_key.clone()));
+    findings.sort_by_cached_key(|finding| (stage(finding.severity), danger_of(finding), finding.severity, !worst_following.contains_key(&finding.instance_key), finding.consequence_of.is_some(), finding.instance_key.clone()));
 }
 
 /// The open findings as rows, in their order. A finding's row is its rule's. Where a rule of its family says more about the same

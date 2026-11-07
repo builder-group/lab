@@ -273,14 +273,14 @@
 					"unit": "A",
 					"source": "VIC-IP22-MAN"
 				},
-				"requiredCableTemperature": {
-					"value": 90,
-					"unit": "degC",
-					"source": "VIC-IP22-MAN"
-				},
 				"maxBatteryCapacity": {
 					"value": 300,
 					"unit": "Ah",
+					"source": "VIC-IP22-MAN"
+				},
+				"cableTableTemperature": {
+					"value": 90,
+					"unit": "degC",
 					"source": "VIC-IP22-MAN"
 				}
 			}

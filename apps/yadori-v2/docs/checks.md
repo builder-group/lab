@@ -24,7 +24,7 @@ The same fields reach the app, the CLI and agents.
 | `choices` | Finding | Several fixes of the same shape, where a person has to judge: a thicker cable or a smaller fuse, or which rating when nothing says which. |
 | `toDo` | Finding | What to do about it in a sentence, from the rule's `wording.toDo`, for a person with no press to take. |
 | `ruleId`, `instanceKey`, `severity`, `title`, `placementIds`, `runIds`, `isDismissed` | Finding | `instanceKey` stays with the same problem across edits, so a dismissal does too |
-| `danger` | Finding | What the problem can lead to, from its rule: `harm`, `damage`, `failure`, `wear` or `advice`. See [The order](#the-order). |
+| `danger` | Finding | What the problem can lead to, from its rule unless it's where a network's fault starts: `harm`, `damage`, `failure`, `wear` or `advice`. See [The order](#the-order). |
 | `dismissal` | Finding | `{ by, reason }`, who dismissed it and why. On an error by an agent, `isDismissed` stays false: that's a proposal, and it's open until the person accepts it. See [agents.md](agents.md#who-did-it). |
 | `consequenceOf` | Finding | The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It keeps its own severity and stays in the list, and that one comes first. Null otherwise. |
 | `missing` | Finding | What stopped a check that couldn't run: `{ reason, question, ask, runIds, placementIds }`. `question` is what one answer settles, in a sentence, and reasons that one look at a sheet answers share it. `ask` is `length`, `material` or `condition:<id>` when a person can answer it here, and null when only part data can. |
@@ -52,7 +52,7 @@ A length or a height is only asked for where the answer hangs on it. A cable wit
 
 ### The order
 
-`Analysis.findings` comes in the order a person should meet it. What's found comes first, then what couldn't be checked, then what's only said. Within each, the most dangerous comes first, and within one danger an error before a warning, so a fire a source only advises against stays ahead of a port that doesn't fit. Where to start stands by the worst that follows from it, and ahead of it.
+`Analysis.findings` comes in the order a person should meet it. What's found comes first, then what couldn't be checked, then what's only said. Within each, the most dangerous comes first, and within one danger an error before a warning, so a fire a source only advises against stays ahead of a port that doesn't fit. A fault that makes a network's readings unreliable, such as a crossed feed, takes the `danger` of the worst found on that network and comes ahead of it, since all of that rests on it and fixing it first is what a person should do. Something worse on another network still comes ahead of it.
 
 A rule's `danger` says what its problem can lead to, and nothing else decides it, so an invented domain ranks the same way. `harm` is someone or the vehicle coming to harm: fire, shock, scalding, poison. `damage` is a part destroyed. `failure` is something that stops working or doesn't do its job, and a rule that doesn't say counts as that. `wear` is what ages faster or loses performance. `advice` is what a source advises or what's good to know.
 
@@ -143,7 +143,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `terminal-limit` | None | `{device}`, `{area}`, `{limit}` |
 | `cable-voltage` | None | `{run}`, `{voltage}`, `{limit}` |
 | `cable-temperature` | None | `{run}`, `{ambient}`, `{limit}` |
-| `cable-insulation` | None | `{run}`, `{device}`, `{limit}`, `{required}` |
+| `cable-insulation` | `basisExplanation`: wording at `info` for a cable below a class the maker's table is only worked out for | `{run}`, `{device}`, `{limit}`, `{required}` |
 | `cable-installation` | `test`: `closed-conduit`, or `cable` for a type its maker means for protected laying. That reads `isSheathed` and not `installation`, which is about heat. Once per cable type, and not on a bond to the chassis or an earth. Unstated answers not verified once. | `{run}`, or `{cable}`, `{count}` for `cable` |
 | `device-minimum-voltage` | None | `{device}`, `{voltage}`, `{minimum}` |
 | `device-limit` | `limit`: `pv-voc`, `pv-isc`, `pv-power`, `pv-hot-vmp`, `pv-high-voltage`, `discharge`, `charge`, `battery-capacity`, `battery-capacity-largest`, `ac-input-protection`, `system-dc-voltage`, `system-ac-voltage`, `system-12v-note`, `load-consistency`. `thresholdVolts`, `marginVolts`. `ac-input-protection` holds the first fuse or breaker on each way from the input, and not what protects another branch. A controller that sets itself to its battery is read at the voltage it's wired to. | `{device}`, `{value}`, `{limit}` |
@@ -248,7 +248,7 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 | `shore-inlet` | `nominalVoltage` V, `ratedCurrent` A |
 | `alternator` | `nominalVoltage` V, `ratedCurrent` A |
 
-On a device, for the cable that reaches it: `fuseMin`, `fuseMax`, `recommendedFuse`, `requiredFuse` A, `terminalMaxArea` mm2, `requiredCableTemperature` degC, asked only of a device with a cable table, `maxVoltageDrop` V, `cableTable` as a list of `{ maxLength, area, parallel }`, `minCableArea` mm2 for one size at any length, `makerPair` as `{ fuse, area, parallel }`. Stated on a behaviour, the fuse, table and voltage facts describe the side facing the battery: an inverter's DC side, a controller's output and a converter's input. Any other side counts only what's stated on its port, so a small output to a starter battery says what it gives by `outputCurrent` on that port. An earth port is never how a device is fed, so its bond gets none of this.
+On a device, for the cable that reaches it: `fuseMin`, `fuseMax`, `recommendedFuse`, `requiredFuse` A, `terminalMaxArea` mm2, `requiredCableTemperature` degC, asked only of a device with a cable table, `cableTableTemperature` degC, what a maker works out its table for while leaving the class to the installation, which is said at `info` and isn't a fault, `maxVoltageDrop` V, `cableTable` as a list of `{ maxLength, area, parallel }`, `minCableArea` mm2 for one size at any length, `makerPair` as `{ fuse, area, parallel }`. Stated on a behaviour, the fuse, table and voltage facts describe the side facing the battery: an inverter's DC side, a controller's output and a converter's input. Any other side counts only what's stated on its port, so a small output to a starter battery says what it gives by `outputCurrent` on that port. An earth port is never how a device is fed, so its bond gets none of this.
 
 On a cable material: `crossSection` mm2 (required for checks), `cableType` (see the cable types table), `maxTemperature`, `shortCircuitTemperature` degC, `ratedVoltage`, `nominalVoltageLimit` V, `currentRating` A (with its stated conditions), `standard` text.
 

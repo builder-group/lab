@@ -203,6 +203,20 @@ pub fn mark_consequences(cx: &AnalysisContext, findings: &mut [crate::analysis::
         return;
     }
     let roots: std::collections::BTreeSet<String> = root_of_network.values().map(|(_, key)| key.clone()).collect();
+    // Everything found on that network rests on readings this fault makes unreliable, so it's met first, however bad the rest is.
+    // Something worse on another network still comes ahead of it.
+    let mut worst_on_network: std::collections::BTreeMap<String, crate::analysis::Danger> = std::collections::BTreeMap::new();
+    for finding in findings.iter().filter(|finding| matches!(finding.severity, crate::analysis::Severity::Error | crate::analysis::Severity::Warning)) {
+        for (_, root) in networks_of(finding).into_iter().filter_map(|network| root_of_network.get(&network)) {
+            let worst = worst_on_network.entry(root.clone()).or_insert(finding.danger);
+            *worst = (*worst).min(finding.danger);
+        }
+    }
+    for finding in findings.iter_mut() {
+        if let Some(worst) = worst_on_network.get(&finding.instance_key) {
+            finding.danger = finding.danger.min(*worst);
+        }
+    }
     for finding in findings.iter_mut() {
         if roots.contains(&finding.instance_key) || !type_of(&finding.rule_id).is_some_and(|check_type| READS_NETWORK_VOLTAGE.contains(&check_type)) {
             continue;

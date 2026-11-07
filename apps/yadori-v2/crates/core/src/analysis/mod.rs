@@ -104,7 +104,8 @@ pub struct Finding {
     /// Stable across edits, so a dismissal stays with the same problem
     pub instance_key: String,
     pub severity: Severity,
-    /// What the problem can lead to, from what its rule is about
+    /// What the problem can lead to, from what its rule is about. A fault that makes a network's readings unreliable takes the worst
+    /// found on that network, as that's where to start.
     #[serde(default)]
     pub danger: Danger,
     pub title: String,

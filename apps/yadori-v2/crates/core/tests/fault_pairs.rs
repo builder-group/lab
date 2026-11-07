@@ -1411,3 +1411,42 @@ fn a_note_is_read_against_the_tanks() {
         assert!(is_quiet(&answer_to(quiet), "wat-note-01"), "{quiet}");
     }
 }
+
+/// A crossed feed comes first over a fuse too large on the same network, as what's found there rests on it. A person fixes it first.
+#[test]
+fn a_fault_a_network_rests_on_comes_ahead_of_the_worst_found_on_that_network() {
+    let setup = setup();
+    let analysis = checked(
+        &setup,
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-60a", "pos": "electrical-eu/victron-busbar-150a-4p", "neg": "electrical-eu/victron-busbar-150a-4p", "a": "electrical-eu/maxxair-maxxfan", "b": "electrical-eu/maxxair-maxxfan" },
+            "runs": [
+                { "id": "crossed-pos", "a": "f.b", "b": "neg.t1", "cable": "electrical-eu/h07v-k-10", "m": 1 }, { "id": "crossed-neg", "a": "bat.b-neg", "b": "pos.t1", "cable": "electrical-eu/h07v-k-10", "m": 1 },
+                { "id": "a-pos", "a": "pos.t2", "b": "a.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "id": "a-neg", "a": "a.neg", "b": "neg.t2", "cable": "electrical-eu/h07v-k-1-5", "m": 1 },
+                { "id": "b-pos", "a": "pos.t3", "b": "b.pos", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }, { "id": "b-neg", "a": "b.neg", "b": "neg.t3", "cable": "electrical-eu/h07v-k-1-5", "m": 1 }
+            ],
+            "joints": [["bat.b-pos", "f.a"]], "on": ["a", "b"], "conditions": surface()
+        }),
+    );
+    let first = &analysis["findings"][0];
+    assert!(first["instanceKey"].as_str().unwrap().contains("origin:crossed-"), "{first:?}");
+    assert_eq!(first["danger"], "harm");
+    assert!(says(&analysis, "size-t3-a", "error"), "what's on the network still stands");
+    assert!(analysis["rows"][0]["instanceKeys"][0].as_str().unwrap().contains("origin:crossed-"));
+}
+
+/// What a maker's cable table is worked out for isn't asked of every cable, where its sheet leaves the class to the installation
+#[test]
+fn a_class_a_makers_table_is_only_worked_out_for_is_said_and_is_no_fault() {
+    let setup = setup();
+    let system = |cable: &str| {
+        json!({
+            "parts": { "bat": "electrical-eu/liontron-lx-150", "f": "electrical-eu/mega-fuse-60a", "chg": "electrical-eu/victron-blue-smart-ip22-12-30" },
+            "runs": [{ "id": "dc", "a": "f.b", "b": "chg.dc-pos", "cable": cable, "m": 1 }, { "id": "back", "a": "chg.dc-neg", "b": "bat.b-neg", "cable": cable, "m": 1 }],
+            "joints": [["bat.b-pos", "f.a"]], "on": ["chg"], "conditions": surface()
+        })
+    };
+    let lower = checked(&setup, system("electrical-eu/h07v-k-16"));
+    assert!(says(&lower, "elec-cbl-01", "info") && !says(&lower, "elec-cbl-01", "warning"), "{:?}", findings_of(&lower, "elec-cbl-01"));
+    assert!(findings_of(&lower, "elec-cbl-01")[0]["summary"].as_str().unwrap().contains("works out its cable table"));
+}

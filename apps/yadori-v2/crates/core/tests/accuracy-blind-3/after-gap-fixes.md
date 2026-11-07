@@ -7,7 +7,7 @@ Not blind: these cases were read before the checks were fixed, and this run foll
 | Measure | As committed, all | Corrected, all | Second reader, all | As committed, with | Corrected, with | Second reader, with | As committed, without | Corrected, without | Second reader, without | As committed, known-good | Corrected, known-good | Second reader, known-good | As committed, adversarial | Corrected, adversarial | Second reader, adversarial | As committed, missing-data | Corrected, missing-data | Second reader, missing-data | As committed, half-drawn | Corrected, half-drawn | Second reader, half-drawn |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Systems | 108 | 108 | 108 | 35 | 35 | 35 | 35 | 35 | 35 | 12 | 12 | 12 | 11 | 11 | 11 | 10 | 10 | 10 | 5 | 5 | 5 |
-| Systems fully correct | 59 | 104 | 106 | 18 | 32 | 34 | 20 | 35 | 35 | 5 | 11 | 11 | 5 | 11 | 11 | 7 | 10 | 10 | 4 | 5 | 5 |
+| Systems fully correct | 60 | 105 | 107 | 18 | 32 | 34 | 20 | 35 | 35 | 6 | 12 | 12 | 5 | 11 | 11 | 7 | 10 | 10 | 4 | 5 | 5 |
 | Expectations written | 250 | 248 | 248 | 63 | 63 | 63 | 72 | 72 | 72 | 50 | 48 | 48 | 25 | 25 | 25 | 11 | 11 | 11 | 29 | 29 | 29 |
 | Expectations correct | 221 | 246 | 247 | 57 | 61 | 62 | 63 | 72 | 72 | 42 | 48 | 48 | 22 | 25 | 25 | 9 | 11 | 11 | 28 | 29 | 29 |
 | missed error | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -17,13 +17,13 @@ Not blind: these cases were read before the checks were fixed, and this run foll
 | severity above the source | 1 | 1 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | figure not given | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | not verified where an answer exists | 6 | 0 | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 3 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| false alarm | 43 | 2 | 1 | 15 | 1 | 0 | 11 | 0 | 0 | 2 | 1 | 1 | 7 | 0 | 0 | 6 | 0 | 0 | 2 | 0 | 0 |
+| false alarm | 42 | 1 | 0 | 15 | 1 | 0 | 11 | 0 | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 6 | 0 | 0 | 2 | 0 | 0 |
 | verdict without its input | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | silent on a missing fact | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | wrong reading | 17 | 0 | 0 | 2 | 0 | 0 | 8 | 0 | 0 | 5 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | same finding without the fault | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | open port not listed | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| of the false alarms, findings no expectation named | 43 | 2 | 1 | 15 | 1 | 0 | 11 | 0 | 0 | 2 | 1 | 1 | 7 | 0 | 0 | 6 | 0 | 0 | 2 | 0 | 0 |
+| of the false alarms, findings no expectation named | 42 | 1 | 0 | 15 | 1 | 0 | 11 | 0 | 0 | 1 | 0 | 0 | 7 | 0 | 0 | 6 | 0 | 0 | 2 | 0 | 0 |
 | Not-verified findings, all | 1188 | 1188 | 1188 | 377 | 377 | 377 | 372 | 372 | 372 | 174 | 174 | 174 | 117 | 117 | 117 | 108 | 108 | 108 | 40 | 40 | 40 |
 
 ## What true readings alone would score
@@ -195,14 +195,6 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
   - why: VDE 0100-721:2019 asks one main isolating switch per independent installation
   - source: E REG-VDE721-CHANGES, publisher's summary of VDE 0100-721:2019: "each independent installation needs its own main isolating switch" (read)
 
-### false alarm (1)
-
-- `good.shore-charger/unexpected:electrical-eu.elec-cbl-01`
-  - expected: nothing from electrical-eu.elec-cbl-01
-  - answered: warning [electrical-eu.elec-cbl-01] on ["chg"] ["cdc"]: Victron Blue Smart IP22 12/30 to Littelfuse MIDI 40 A is rated 70 °C, and Victron Blue Smart IP22 12/30's maker asks for 90 °C.
-  - why: The system was written without this problem
-  - source: No finding of this kind was expected
-
 
 ## What still fails, corrected
 
@@ -224,13 +216,8 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
   - why: One large fuse may not trip for a fault on one inverter
   - source: E ENG-FUSE-05, Wiring Unlimited p.37: "Avoid one large fuse, because a fault may not trip it" (read)
 
-### false alarm (2)
+### false alarm (1)
 
-- `good.shore-charger/unexpected:electrical-eu.elec-cbl-01`
-  - expected: nothing from electrical-eu.elec-cbl-01
-  - answered: warning [electrical-eu.elec-cbl-01] on ["chg"] ["cdc"]: Victron Blue Smart IP22 12/30 to Littelfuse MIDI 40 A is rated 70 °C, and Victron Blue Smart IP22 12/30's maker asks for 90 °C.
-  - why: The system was written without this problem
-  - source: No finding of this kind was expected
 - `frost-drain-into-grey.with/unexpected:water-eu.wat-m-23`
   - expected: nothing from water-eu.wat-m-23
   - answered: warning [water-eu.wat-m-23] on ["frost","grey"] ["w5c","w_d","w_g","w_s","w_t"]: Truma FrostControl drains into Grey water tank, and its maker has it drain directly outside.
@@ -301,7 +288,7 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
   - why: City pressure isn't stated, and Truma asks a reducer for any city supply
   - source: W HEAT-COMBI-PRESS and WAT-M-02: "Stronger pumps or city supply need a reducer" (read)
 
-### false alarm (43)
+### false alarm (42)
 
 - `adversarial.fuse-in-negative/unexpected:electrical-eu.size-t3-a`
   - expected: nothing from electrical-eu.size-t3-a
@@ -346,11 +333,6 @@ Pairs: 34. Fully right (found, right subject, right severity, figure given, abse
 - `half-drawn.inverter-no-ac-yet/unexpected:electrical-eu.size-t2-h`
   - expected: nothing from electrical-eu.size-t2-h
   - answered: warning [electrical-eu.size-t2-h] on [] ["dc"]: Littelfuse MEGA 200 A to Victron MultiPlus Compact 12/1600/70-16 loses 1.04 V, 8.7 % of the system voltage, above the 0.3 V limit. Assumed: 4 Connections.
-  - why: The system was written without this problem
-  - source: No finding of this kind was expected
-- `good.shore-charger/unexpected:electrical-eu.elec-cbl-01`
-  - expected: nothing from electrical-eu.elec-cbl-01
-  - answered: warning [electrical-eu.elec-cbl-01] on ["chg"] ["cdc"]: Victron Blue Smart IP22 12/30 to Littelfuse MIDI 40 A is rated 70 °C, and Victron Blue Smart IP22 12/30's maker asks for 90 °C.
   - why: The system was written without this problem
   - source: No finding of this kind was expected
 - `good.parallel-bank/unexpected:electrical-eu.elec-earth-02`

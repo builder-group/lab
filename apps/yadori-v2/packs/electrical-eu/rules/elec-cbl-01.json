@@ -13,7 +13,8 @@
 	},
 	"table": null,
 	"params": {
-		"guideId": "cable-types"
+		"guideId": "cable-types",
+		"basisExplanation": "{run} is rated {limit} °C. {device}'s maker works out its cable table for {required} °C cable, or what the installation requires, so a size from that table carries less here."
 	},
 	"wording": {
 		"title": "The cable's temperature class is below what the maker asks",
