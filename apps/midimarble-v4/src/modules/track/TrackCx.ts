@@ -2656,8 +2656,8 @@ const OPENING_WAIT_MS = 400;
  */
 const READABLE_PLATFORM_PX = 28;
 
-/** The share of `READABLE_PLATFORM_PX` building may zoom out to so the last notes built stay in view: 20 px */
-const LEAST_READABLE = 20 / READABLE_PLATFORM_PX;
+/** The share of `READABLE_PLATFORM_PX` building may zoom out to so the last notes built stay in view: 25 px, where a tilt still reads at 1024 */
+const LEAST_READABLE = 25 / READABLE_PLATFORM_PX;
 
 // Keeps framed content clear of the corner controls and the contextual bar
 const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 56 };
