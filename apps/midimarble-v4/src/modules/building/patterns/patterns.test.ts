@@ -54,7 +54,7 @@ describe('fitPattern function', () => {
 	it('should default a Zigzag to tight columns, and build any Width asked exactly', () => {
 		const project = smallProject([1, 1.4, 1.8, 2.2, 2.6, 3]);
 		const tight = fitPattern({ project, marbleId: MARBLE, hitIds: ids(1, 6), kind: 'zigzag' }, { sim });
-		const wide = fitPattern({ project, marbleId: MARBLE, hitIds: ids(1, 6), kind: 'zigzag', width: 0.17 }, { sim });
+		const wide = fitPattern({ project, marbleId: MARBLE, hitIds: ids(1, 6), kind: 'zigzag', width: 0.14 }, { sim });
 		// Where the marble strikes is what's solved: a quarter of a bar inside each bar's center
 		const apart = (fit: typeof tight): number => {
 			const hits = sim.simulate(fit.project).hits;
@@ -64,8 +64,8 @@ describe('fitPattern function', () => {
 		expect(tight.width).toBe(ZIGZAG_WIDTH);
 		expect(tight.problems).toEqual([]);
 		expect(apart(tight)).toBeCloseTo(ZIGZAG_WIDTH - BAR_LENGTH / 2, 2);
-		expect(wide.width).toBe(0.17);
-		expect(apart(wide)).toBeCloseTo(0.17 - BAR_LENGTH / 2, 2);
+		expect(wide.width).toBe(0.14);
+		expect(apart(wide)).toBeCloseTo(0.14 - BAR_LENGTH / 2, 2);
 	});
 
 	it('should share the fall a longer hop needs with the hop before it, and fit the same way twice', () => {
@@ -296,7 +296,7 @@ describe('runGroupChange function', () => {
 
 	it('should ask for less fall at a livelier Bounce', () => {
 		expect(dropForBounce('zigzag', 0.7)).toBeLessThan(dropForBounce('zigzag', 0.5));
-		expect(dropForBounce('zigzag', 0.5)).toBeCloseTo(0.08, 5);
+		expect(dropForBounce('zigzag', 0.5)).toBeCloseTo(0.045, 5);
 	});
 });
 

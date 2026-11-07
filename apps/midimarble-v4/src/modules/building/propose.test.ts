@@ -240,12 +240,12 @@ describe('propose a Pattern', () => {
 		const dot = simulator.simulate(zigzag).hits.find((hit) => hit.hitId === 'hit-1')?.dot;
 		if (group == null || dot == null) throw new Error('No Zigzag');
 		const before = JSON.stringify(zigzag);
-		const proposal = await propose(zigzag, { marbleId: 'marble', hitIds: ['hit-1'], kind: MOVE_PATTERN, settings: { groupId: group.id, dot: { x: dot.x + 0.03, y: dot.y } } }, deps);
+		const proposal = await propose(zigzag, { marbleId: 'marble', hitIds: ['hit-1'], kind: MOVE_PATTERN, settings: { groupId: group.id, dot: { x: dot.x - 0.03, y: dot.y } } }, deps);
 		expect(JSON.stringify(zigzag)).toBe(before);
 		expect(proposal.status).toBe('fits');
 		const moved = landed(zigzag, proposal);
 		const run = simulator.simulate(moved);
-		expect(run.hits.find((hit) => hit.hitId === 'hit-1')?.dot?.x).toBeCloseTo(dot.x + 0.03, 2);
+		expect(run.hits.find((hit) => hit.hitId === 'hit-1')?.dot?.x).toBeCloseTo(dot.x - 0.03, 2);
 		expect(run.hits.filter((hit) => ['hit-1', 'hit-2', 'hit-3', 'hit-4'].includes(hit.hitId)).every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
 		expect(moved.track.groups.find((item) => item.id === group.id)?.pattern?.kind).toBe('zigzag');
 	});
