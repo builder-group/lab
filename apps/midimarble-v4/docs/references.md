@@ -82,7 +82,7 @@ Measured on the reference's own 58 hits rebuilt as Zigzags at Gravity 0.35 (`.lo
 | Marble in frame width | 6.7 % by eye | 7.2 % | 7.1 % |
 | Pieces framed, mean | 8.6 | 9.5 | |
 
-Today's bodies overlap in the view from above, so pieces merge into fewer blobs while covering more of the frame. The rest of the gap is spacing: the same-column step is 1.16 to 1.36 L against the reference's 0.8 to 1.0 L, as the Zigzags that play its 0.25 s hits need Gravity 0.35 (Measured limits). The camera can't close it without giving up the hero: at 52 cm it frames 10.4 pieces, at a 6.5 % marble.
+Today's bodies overlap in the view from above, so pieces merge into fewer blobs while covering more of the frame. The rest of the gap is spacing: the same-column step on that build is 1.16 to 1.36 L against the reference's 0.8 to 1.0 L, as the Zigzags that play its 0.25 s hits need Gravity 0.35. A Zigzag aims for half a bar of fall per note, about 1 L a step (Measured limits). The camera can't close it without giving up the hero: at 52 cm it frames 10.4 pieces, at a 6.5 % marble.
 
 Physics stays out of it:
 
@@ -141,13 +141,24 @@ Bounce doesn't lower tilt; Gravity does. Build Track on the same hits falls 35, 
 
 | Gravity, Width, Bounce | Median tilt | Drop per note |
 | --- | --- | --- |
-| 0.25, 10 cm, 0.5 (the defaults) | 26° | 6.8 to 8 cm |
+| 0.25, 10 cm, 0.5, aiming 8 cm | 26° | 6.8 to 8 cm |
 | 0.25, 9 cm, 0.7 | 21° | 7.2 cm |
 | 0.15, 11 cm, 0.6 | 29° | 5.2 cm |
 | 0.5, 10 cm, 0.7 | 12° | 15 cm |
 | 1, 8 cm, 0.7 | 5° | 15 to 17 cm |
 
 Neither lever helps: bars 9 cm long struck on their inner third tilt 13 to 16° but fall 6 to 11 cm and read as square slabs, the strike on the inner third of a 3 cm bar moves the tilt by a degree, and columns that drift sideways by 2 to 3.5 cm per note lose their straightness without a smaller drop. At 12°, Gravity 0.5, the two columns' bars read parallel in the film; at 26° they read as a V.
+
+**Same-column step on fast notes.** Two limits bound it. From below, the marble crossing into a column passes under the bar two notes up, so that bar must stand a bar's thickness, a marble's diameter and the flight's height above the landing: about 6.4 cm at Gravity 0.25 and 7.3 cm at 0.35 on 0.235 s hops, 0.7 to 0.8 L. From above, a bar may ask at most the fall that leaves the marble a real bounce (`mostDrop` in `fit-bars.ts`): about 3.3 cm per note at 0.25 and 4.6 cm at 0.35 on those hops. A Zigzag aims for 4.5 cm per note at Bounce 0.5, half a bar, and slower notes fall more where they must. Measured on the reference's 58 hits as Zigzags of 8 notes (`.local/recreation-5/`):
+
+| Zigzag, Gravity | Notes on time | Same-column step, median | On two fast hops | Median tilt |
+| --- | --- | --- | --- | --- |
+| Width 10 cm, Bounce 0.5, aiming 8 cm, 0.35 | refused at Note 31 | | | 36° |
+| Width 10 cm, Bounce 0.5, aiming 4.5 cm, 0.35 | 58/58 | 1.04 L | 0.74 L | 33° |
+| Recreation 4's settings, 0.35 | 58/58 | 1.20 L | 1.05 L | 27° |
+| Width 8 cm, aiming 4.5 cm, 0.35 | 58/58 | 1.25 L | 1.01 L | 27° |
+
+At Gravity 0.25 no Width plays the reference's 0.21 to 0.25 s notes within 40°: tan(tilt) ≈ 2s / (gT²) asks 43° at Width 8 cm and 50° at 10 cm, and at 7 cm the crossing marble strikes the bar above. At 0.3 the defaults play the first 32 notes. Aiming the takeoff at the roll rule's rise instead of a full bounce's lets Width 7 cm play all 58 at 0.3 (1.15 L, 28°), but a rest's Curved Rail inside a Zigzag then stops fitting, so it isn't used. Wider Widths tilt more, so dense and flat stay a choice of Gravity: 0.35 for the reference's fast notes.
 
 **Reference against us.** From the baked camera:
 
