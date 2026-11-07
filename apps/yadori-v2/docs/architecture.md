@@ -121,8 +121,20 @@ The front end owns the project, and says what's true through the host's window b
 - **Files from Finder.** `fileAssociations` declares `.yadori`. A double click reaches `RunEvent::Opened`, at launch or while running. A file asked for before the front end listens waits for it. `yadori van.yadori` opens the same way.
 - **Title and edited state.** The system's title and the dot in the close button follow the document, and the title bar shows the name, as the window's own title is hidden behind it.
 - **Menu.** Keys are real accelerators. The web view hears a key first and takes it when it acts on it, and a field keeps what's typed, so a key runs one thing. Enabled states and the names on Undo and Redo follow the front end. Open Recent lives in the app's data folder.
-- **Unsaved work.** Closing, Quit, New, Open, a file from Finder and Revert ask first. Quit from the Dock or a system shutdown goes through AppKit, which gives no chance to ask.
+- **Unsaved work.** Closing, Quit, New, Open, a file from Finder and Revert ask first. Quit from the Dock and a system shutdown ask too: AppKit asks the app first, through `applicationShouldTerminate`, which `crates/macos` adds to the window framework's delegate.
+- **Copies of unsaved work.** While a project has unsaved changes, `RecoveryCx` keeps a copy in the app's data folder every 5 s, if something changed, so a crash or a killed process costs at most that. Each running app holds a lock on its own copy's name, which the system lets go of however the app ends, so a copy whose lock is free is one nobody is working on. The next launch offers each of those, one at a time: Restore brings it back as unsaved changes to its own file, and Discard removes it. Saving or discarding the work removes the window's own copy. A copy never writes to the person's file: that stays theirs to ask for, with Save. `YADORI_RECOVERY_DIR` overrides the folder, for tests.
+- **Saving.** A save goes to a uniquely named file in the same folder, reaches the disk, moves over the old name in one step, and the folder reaches the disk too, so power going at any moment leaves the old file or the whole new one. Saves run one at a time, in the order asked for.
 - **Material.** The window has a glass material on macOS 26 and later, and the sidebar shows it through its translucency. Without it, the sidebar is its plain colour.
+
+## What a file can do
+
+A `.yadori` file can come from a stranger, so everything in it is input and nothing in it runs.
+
+- **Drawings.** `crates/core/src/validate/drawing-vocabulary.json` lists the elements and attributes a drawing may hold, and `validate/art.rs` refuses anything else when a project or pack loads, along with processing instructions, comments, a doctype, and any link or `url()` leaving the drawing. These read differently to an XML parser and an HTML one, which is why they can't just pass through.
+- **Drawing it.** The canvas reads the same list and builds a new tree from what's on it, node by node, so no markup is parsed again. Elsewhere a drawing is only ever an image, which can't run anything.
+- **Strings.** Names, notes and labels reach the page as text. A link opens only as `http` or `https`, in the person's browser, and anything else shows as words.
+- **The window's policy.** `tauri.conf.json` sets a content security policy: no inline scripts or handlers, nothing fetched from outside, no frames or objects. Images may come from links, as a pack's parts store them. `e2e/mcp-tauri.e2e.ts` holds the built app to this.
+- **The host.** The page can only reach `.yadori` files by path, and only those a person chose or named or an agent named over its socket (`modules/project/access.rs`). So even a page that runs something can't read or overwrite anything else.
 
 ## Agents
 
