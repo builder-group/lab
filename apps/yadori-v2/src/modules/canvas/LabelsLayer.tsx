@@ -131,6 +131,12 @@ export function useBoardLayout(): TBoardLayout {
 	}, [cx, scene, zoom, rested]);
 }
 
+/** The canvas as it looks inside this many frames, as each one tints it a little more. What a label lies over doesn't show through, and it doesn't stand out as a patch. */
+function groundIn(frames: number): string {
+	const tints = Array.from({ length: frames }, () => 'linear-gradient(var(--color-frame-fill), var(--color-frame-fill))');
+	return [...tints, 'var(--color-canvas)'].join(', ');
+}
+
 const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; under: TPartUnder | null }>(
 	(props) => {
 		const { item, name, under } = props;
@@ -159,9 +165,10 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 						style={{ transform: `translate(${name.dx + away.x}px, ${name.dy + away.y - (isLifted && away.y === 0 ? 20 : 0)}px)`, width: name.width }}
 					>
 						<div
-							className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate', name.isOverLine && 'canvas-part-name')}
+							className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate')}
 							data-label-of={`part:${item.id}`}
 								data-testid={name.isTiny ? 'tiny-part-name' : 'part-name'}
+							style={name.isOverLine ? { background: groundIn(name.frames) } : undefined}
 						>
 							{name.text}
 						</div>
@@ -176,7 +183,7 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 			</div>
 		);
 	},
-	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && previous.name?.dx === next.name?.dx && previous.name?.dy === next.name?.dy && previous.name?.width === next.name?.width && previous.name?.lines === next.name?.lines && previous.name?.isOverLine === next.name?.isOverLine && previous.name?.text === next.name?.text && previous.under?.dx === next.under?.dx && previous.under?.dy === next.under?.dy && previous.under?.price === next.under?.price && previous.under?.isSizeUnknown === next.under?.isSizeUnknown
+	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && previous.name?.dx === next.name?.dx && previous.name?.dy === next.name?.dy && previous.name?.width === next.name?.width && previous.name?.lines === next.name?.lines && previous.name?.isOverLine === next.name?.isOverLine && previous.name?.frames === next.name?.frames && previous.name?.text === next.name?.text && previous.under?.dx === next.under?.dx && previous.under?.dy === next.under?.dy && previous.under?.price === next.under?.price && previous.under?.isSizeUnknown === next.under?.isSizeUnknown
 );
 
 const FrameLabel = React.memo<{ id: string; frame: TCore.Frame; tag: TFrameTag | null }>((props) => {
@@ -203,7 +210,7 @@ const FrameLabel = React.memo<{ id: string; frame: TCore.Frame; tag: TFrameTag |
 					/>
 				) : (
 					<div
-						className="bg-frame-tag text-ink text-ui pointer-events-auto h-5 cursor-default truncate rounded-xs px-1.5 leading-5 font-semibold"
+						className={cn('bg-frame-tag text-ink pointer-events-auto cursor-default truncate rounded-xs px-1.5 font-semibold', tag?.isLarge === true ? 'text-title h-6 leading-6' : 'text-ui h-5 leading-5')}
 						data-frame-label={id}
 						data-testid={`frame-label-${id}`}
 					>
@@ -710,11 +717,11 @@ const RunSizes: React.FC<{ sizes: TRunSize[] }> = (props) => {
 			{sizes.map((size) =>
 				size.id === hovered || selected.has(size.id) ? null : (
 					<div
-						className="canvas-run-size mono-tabular text-micro text-ink-2 absolute top-0 left-0 rounded-[3px] px-1 leading-[13px] whitespace-pre"
+						className="mono-tabular text-micro text-ink-2 absolute top-0 left-0 rounded-[3px] px-1 leading-[13px] whitespace-pre"
 							data-label-of={`run:${size.id}`}
 						data-testid="run-size"
 						key={size.id}
-						style={{ transform: `translate(${size.x}px, ${size.y}px) translate(-50%, -50%)` }}
+						style={{ background: groundIn(size.frames), transform: `translate(${size.x}px, ${size.y}px) translate(-50%, -50%)` }}
 					>
 						{size.text}
 					</div>

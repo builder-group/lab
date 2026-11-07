@@ -38,6 +38,8 @@ const PAST_MIDDLE = 4;
 const LINE_COST = 18;
 /** Standing outside the frame its part is in reads as belonging to something else */
 const OUT_OF_FRAME_COST = 24;
+/** Past the edge of everything on the board, where a view that frames it all would cut it off */
+const OUT_OF_BOARD_COST = 40;
 /** What it costs a label to leave where it was */
 const LEAVING_COST = 6;
 /** Words keep this far from other words, so two names don't read as one */
@@ -56,6 +58,9 @@ const FRAME_TAG_INSET = 5;
 /** A line under a frame's title costs less than a part under it, and a word under it isn't an option */
 const FRAME_LINE_COST = 10;
 const FRAME_PART_COST = 40;
+const FRAME_LARGE_ZOOM = 0.35;
+const FRAME_LARGE_TEXT = 16 / 12;
+const FRAME_TAG_LARGE_HEIGHT = 24;
 const FRAME_TEXT_COST = 200;
 
 /** Working close, a part says beneath it what it costs. Further out, across the whole board, it would be a field of numbers. */
@@ -100,6 +105,8 @@ export interface TPartName {
 	isTiny: boolean;
 	/** A connection passes under it because there was nowhere better, so it needs a ground to read on */
 	isOverLine: boolean;
+	/** How many frames it stands in, for that ground to match what's around it */
+	frames: number;
 	text: string;
 	/** Says less than the part's whole name, so a hover says the rest */
 	isShortened: boolean;
@@ -120,6 +127,8 @@ export interface TFrameTag {
 	dx: number;
 	dy: number;
 	maxWidth: number;
+	/** Across a whole board, the outermost frames are read first, like a map's regions */
+	isLarge: boolean;
 }
 
 export interface TRunSize {
@@ -129,6 +138,8 @@ export interface TRunSize {
 	x: number;
 	y: number;
 	width: number;
+	/** How many frames it stands in, for its ground to match what's around it */
+	frames: number;
 }
 
 export interface TBoardLayout {
@@ -221,7 +232,7 @@ export function textBoxesOf(scene: TScene, zoom: number, layout: TBoardLayout): 
 	for (const { id, frame } of scene.frames) {
 		const tag = layout.frames.get(id);
 		if (tag != null) {
-			boxes.push({ x: frame.x * zoom + tag.dx, y: frame.y * zoom + tag.dy, width: tag.maxWidth, height: FRAME_TAG_HEIGHT });
+			boxes.push({ x: frame.x * zoom + tag.dx, y: frame.y * zoom + tag.dy, width: tag.maxWidth, height: tag.isLarge ? FRAME_TAG_LARGE_HEIGHT : FRAME_TAG_HEIGHT });
 		}
 	}
 	for (const item of scene.placements) {
@@ -246,6 +257,14 @@ function touches(a: TBox, b: TBox): boolean {
 
 function padded(box: TBox, by: number): TBox {
 	return { x: box.x - by, y: box.y - by, width: box.width + by * 2, height: box.height + by * 2 };
+}
+
+interface TBoardPart {
+	item: TScenePlacement;
+	/** Its body, in pixels */
+	box: TBox;
+	/** What it takes on screen at rest, its rings included */
+	footprint: TBox;
 }
 
 interface TLine {
@@ -315,6 +334,17 @@ export class LineGrid {
 	}
 }
 
+/** How many frames a point on screen stands in, as each one tints what's under it a little more */
+function framesAt(scene: TScene, zoom: number, x: number, y: number): number {
+	let count = 0;
+	for (const { frame } of scene.frames) {
+		if (x >= frame.x * zoom && x <= (frame.x + frame.width) * zoom && y >= frame.y * zoom && y <= (frame.y + frame.height) * zoom) {
+			count += 1;
+		}
+	}
+	return count;
+}
+
 function linesOfBoard(scene: TScene, zoom: number): LineGrid {
 	const lines = new LineGrid();
 	const onScreen = (point: TPoint): TPoint => ({ x: point.x * zoom, y: point.y * zoom });
@@ -347,10 +377,16 @@ function linesOfBoard(scene: TScene, zoom: number): LineGrid {
  */
 export function layoutBoard(scene: TScene, zoom: number, measure: TMeasure, memory: LayoutMemory = new LayoutMemory()): TBoardLayout {
 	const scaled = (box: TBox): TBox => ({ x: box.x * zoom, y: box.y * zoom, width: box.width * zoom, height: box.height * zoom });
-	const parts = scene.placements.map((item) => ({ item, box: scaled(boxOfPlacement(scene, item)) }));
+	const parts = scene.placements.map((item) => {
+		const box = scaled(boxOfPlacement(scene, item));
+		// A part waiting to be wired has its rings out at rest, so what it takes on screen is more than its body
+		const room = isWaitingToBeWired(scene, item) ? ringRoom(scene, item, box, zoom) : null;
+		const footprint = room != null ? { x: box.x - room.left, y: box.y - room.top, width: box.width + room.left + room.right, height: box.height + room.top + room.bottom } : box;
+		return { item, box, footprint };
+	});
 	const partGrid = new BoxGrid();
-	for (const { box } of parts) {
-		partGrid.add(box);
+	for (const { footprint } of parts) {
+		partGrid.add(footprint);
 	}
 	const lines = linesOfBoard(scene, zoom);
 	const taken = new BoxGrid();
@@ -389,21 +425,23 @@ export function sizesInView(layout: TBoardLayout, zoom: number, view: TBox): TRu
 /** A frame's title always stands at its top-left corner: inside it, or just above the frame when something's already there */
 function placeFrameTags(scene: TScene, zoom: number, measure: TMeasure, partGrid: BoxGrid, taken: BoxGrid, lines: LineGrid): Map<string, TFrameTag> {
 	const tags = new Map<string, TFrameTag>();
-	for (const { id, frame } of scene.frames) {
+	for (const { id, frame, depth } of scene.frames) {
 		const box = { x: frame.x * zoom, y: frame.y * zoom, width: frame.width * zoom, height: frame.height * zoom };
+		const isLarge = depth === 0 && zoom < FRAME_LARGE_ZOOM;
+		const height = isLarge ? FRAME_TAG_LARGE_HEIGHT : FRAME_TAG_HEIGHT;
 		// A title may run a little past a small frame, rather than losing its last letters
-		const full = measure(frame.name, 'frame') + 12;
+		const full = measure(frame.name, 'frame') * (isLarge ? FRAME_LARGE_TEXT : 1) + 12;
 		const maxWidth = Math.max(box.width - FRAME_TAG_INSET * 2, Math.min(full, box.width * 1.4), 24);
 		const width = Math.min(full, maxWidth);
 		const tries = [
 			{ dx: FRAME_TAG_INSET, dy: FRAME_TAG_INSET, extra: 0 },
-			{ dx: 0, dy: -FRAME_TAG_HEIGHT - 3, extra: 4 },
-			{ dx: FRAME_TAG_INSET, dy: FRAME_TAG_INSET + FRAME_TAG_HEIGHT + 3, extra: 30 },
+			{ dx: 0, dy: -height - 3, extra: 4 },
+			{ dx: FRAME_TAG_INSET, dy: FRAME_TAG_INSET + height + 3, extra: 30 },
 			{ dx: FRAME_TAG_INSET + width + 8, dy: FRAME_TAG_INSET, extra: 34 }
 		];
 		let best: { dx: number; dy: number; cost: number } | null = null;
 		for (const { dx, dy, extra } of tries) {
-			const spot = { x: box.x + dx, y: box.y + dy, width, height: FRAME_TAG_HEIGHT };
+			const spot = { x: box.x + dx, y: box.y + dy, width, height };
 			const cost = (taken.hits(spot) ? FRAME_TEXT_COST : 0) + (partGrid.hits(spot) ? FRAME_PART_COST : 0) + lines.through(spot) * FRAME_LINE_COST + extra;
 			if (best == null || cost < best.cost) {
 				best = { dx, dy, cost };
@@ -414,8 +452,8 @@ function placeFrameTags(scene: TScene, zoom: number, measure: TMeasure, partGrid
 		}
 		const dx = best?.dx ?? FRAME_TAG_INSET;
 		const dy = best?.dy ?? FRAME_TAG_INSET;
-		tags.set(id, { id, dx, dy, maxWidth });
-		taken.add({ x: box.x + dx, y: box.y + dy, width, height: FRAME_TAG_HEIGHT });
+		tags.set(id, { id, dx, dy, maxWidth, isLarge });
+		taken.add({ x: box.x + dx, y: box.y + dy, width, height });
 	}
 	return tags;
 }
@@ -478,8 +516,7 @@ function ringRoom(scene: TScene, item: TScenePlacement, box: TBox, zoom: number)
 		return room;
 	}
 	const layout = portLayout(item.shape, item.placement.rotation, zoom);
-	const isWaiting = !item.shape.ports.some((port) => scene.connectedPorts.has(`${item.id}:${port.port.id}`));
-	if (layout.isStepped && !isWaiting) {
+	if (layout.isStepped && !isWaitingToBeWired(scene, item)) {
 		return room;
 	}
 	for (const spot of layout.spots) {
@@ -489,6 +526,10 @@ function ringRoom(scene: TScene, item: TScenePlacement, box: TBox, zoom: number)
 		room.right = Math.max(room.right, Math.min(spot.x + RING_PIXELS - box.width, 44));
 	}
 	return room;
+}
+
+function isWaitingToBeWired(scene: TScene, item: TScenePlacement): boolean {
+	return item.shape.ports.length > 0 && !item.shape.ports.some((port) => scene.connectedPorts.has(`${item.id}:${port.port.id}`));
 }
 
 function nameSpot(place: TNamePlace, option: TNameOption, box: TBox, room: Record<TNamePlace['side'], number>): TBox {
@@ -507,11 +548,21 @@ function nameSpot(place: TNamePlace, option: TNameOption, box: TBox, room: Recor
 	return { x: place.side === 'right' ? box.x + box.width + gap + 2 : box.x - width - gap - 2, y, width, height };
 }
 
+function isWithin(inner: TBox, outer: TBox): boolean {
+	return inner.x >= outer.x && inner.y >= outer.y && inner.x + inner.width <= outer.x + outer.width && inner.y + inner.height <= outer.y + outer.height;
+}
+
+function unionOfBoxes(boxes: TBox[]): TBox {
+	const left = Math.min(...boxes.map((box) => box.x));
+	const top = Math.min(...boxes.map((box) => box.y));
+	return { x: left, y: top, width: Math.max(...boxes.map((box) => box.x + box.width)) - left, height: Math.max(...boxes.map((box) => box.y + box.height)) - top };
+}
+
 function samePlace(a: TNamePlace | undefined, b: TNamePlace): boolean {
 	return a != null && a.side === b.side && a.slide === b.slide && a.out === b.out;
 }
 
-function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[], zoom: number, measure: TMeasure, taken: BoxGrid, partGrid: BoxGrid, lines: LineGrid, memory: LayoutMemory, isSameZoom: boolean): Map<string, TPartName> {
+function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: TMeasure, taken: BoxGrid, partGrid: BoxGrid, lines: LineGrid, memory: LayoutMemory, isSameZoom: boolean): Map<string, TPartName> {
 	const names = new Map<string, TPartName>();
 	const seen = new Map<string, TPoint[]>();
 	const seats = new Map<string, { place: TNamePlace; option: TNameOption; through: number }>();
@@ -519,25 +570,26 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 	const boxes = parts.map((part) => part.box);
 	const byArea = [...parts].sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height || (a.item.id < b.item.id ? -1 : 1));
 	const isFar = zoom < NAME_ALL_ZOOM;
-	const isFree = (spot: TBox, own: TBox): boolean => !taken.hits(padded(spot, TEXT_PAD)) && !partGrid.hits(spot, own);
+	const board = unionOfBoxes([...boxes, ...scene.frames.map(({ frame }) => ({ x: frame.x * zoom, y: frame.y * zoom, width: frame.width * zoom, height: frame.height * zoom }))]);
+	const isFree = (spot: TBox, own: TBoardPart): boolean => !taken.hits(padded(spot, TEXT_PAD)) && !partGrid.hits(spot, own.footprint);
 	const seat = (item: TScenePlacement, box: TBox, spot: TBox, place: TNamePlace, option: TNameOption, text: string): void => {
 		const isSmall = Math.max(box.width, box.height) < NAME_MIN_PIXELS;
 		const through = lines.through(padded(spot, LINE_PAD));
-		names.set(item.id, { id: item.id, dx: spot.x - box.x, dy: spot.y - box.y, width: option.width, lines: option.lines, isTiny: isSmall, isOverLine: through > 0, text: option.text, isShortened: option.isShortened, place });
+		names.set(item.id, { id: item.id, dx: spot.x - box.x, dy: spot.y - box.y, width: option.width, lines: option.lines, isTiny: isSmall, isOverLine: through > 0, frames: framesAt(scene, zoom, spot.x, spot.y), text: option.text, isShortened: option.isShortened, place });
 		taken.add(spot);
 		seats.set(item.id, { place, option, through });
 		seen.set(text, [...(seen.get(text) ?? []), { x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
 	};
 
 	// What can stand where it stood goes first, so nothing placed below can take its spot
-	const left: { item: TScenePlacement; box: TBox }[] = [];
+	const left: TBoardPart[] = [];
 	for (const part of byArea) {
 		const { item, box } = part;
 		const remembered = isSameZoom ? memory.names.get(item.id) : undefined;
 		const text = item.placement.label ?? item.definition.name;
 		if (remembered != null && (remembered.option.text === text || remembered.option.isShortened)) {
 			const spot = nameSpot(remembered.place, remembered.option, box, ringRoom(scene, item, box, zoom));
-			if (isFree(spot, box) && lines.through(padded(spot, LINE_PAD)) <= remembered.through) {
+			if (isFree(spot, part) && lines.through(padded(spot, LINE_PAD)) <= remembered.through) {
 				seat(item, box, spot, remembered.place, remembered.option, text);
 				continue;
 			}
@@ -545,7 +597,8 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 		left.push(part);
 	}
 
-	for (const { item, box } of left) {
+	for (const part of left) {
+		const { item, box } = part;
 		const text = item.placement.label ?? item.definition.name;
 		const longest = Math.max(box.width, box.height);
 		const isSmall = longest < NAME_MIN_PIXELS;
@@ -577,10 +630,10 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 					for (const out of isFar ? ([0] as const) : ([0, 1] as const)) {
 						const place = { side, slide, out };
 						const spot = nameSpot(place, option, box, room);
-						if (isFree(spot, box)) {
+						if (isFree(spot, part)) {
 							const through = lines.through(padded(spot, LINE_PAD));
-							const isAtHome = home == null || (spot.x >= home.x && spot.y >= home.y && spot.x + spot.width <= home.x + home.width && spot.y + spot.height <= home.y + home.height);
-							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST + (isAtHome ? 0 : OUT_OF_FRAME_COST) - (samePlace(remembered, place) ? LEAVING_COST : 0);
+							const isAtHome = home == null || isWithin(spot, home);
+							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST + (isAtHome ? 0 : OUT_OF_FRAME_COST) + (isWithin(spot, board) ? 0 : OUT_OF_BOARD_COST) - (samePlace(remembered, place) ? LEAVING_COST : 0);
 							if (best == null || cost < best.cost) {
 								best = { option, spot, place, cost };
 							}
@@ -647,12 +700,12 @@ function neighbourGap(box: TBox, parts: TBox[]): number {
 }
 
 /** A price is a nicety at a working zoom, so it says itself where there's room and gives way to any name, part or line */
-function placeUnders(parts: { item: TScenePlacement; box: TBox }[], zoom: number, measure: TMeasure, names: Map<string, TPartName>, taken: BoxGrid, partGrid: BoxGrid, lines: LineGrid): Map<string, TPartUnder> {
+function placeUnders(parts: TBoardPart[], zoom: number, measure: TMeasure, names: Map<string, TPartName>, taken: BoxGrid, partGrid: BoxGrid, lines: LineGrid): Map<string, TPartUnder> {
 	const unders = new Map<string, TPartUnder>();
 	if (zoom < PRICE_ZOOM) {
 		return unders;
 	}
-	for (const { item, box } of parts) {
+	for (const { item, box, footprint } of parts) {
 		const { price } = item.definition;
 		const isSizeUnknown = !item.shape.isTrueScale && zoom >= SIZE_UNKNOWN_ZOOM;
 		if (price == null && !isSizeUnknown) {
@@ -665,7 +718,7 @@ function placeUnders(parts: { item: TScenePlacement; box: TBox }[], zoom: number
 		const width = Math.ceil(measure([money, isSizeUnknown ? 'size unknown' : null].filter((one) => one != null).join('  '), 'size')) + 2;
 		for (const dx of [0, box.width - width]) {
 			const spot = { x: box.x + dx, y: box.y + dy, width, height: UNDER_HEIGHT };
-			if (!taken.hits(padded(spot, 1)) && !partGrid.hits(spot, box) && lines.through(spot) === 0) {
+			if (!taken.hits(padded(spot, 1)) && !partGrid.hits(spot, footprint) && lines.through(spot) === 0) {
 				unders.set(item.id, { id: item.id, dx, dy, price: money, isSizeUnknown });
 				taken.add(spot);
 				break;
@@ -698,7 +751,7 @@ function placeSizes(scene: TScene, zoom: number, measure: TMeasure, taken: BoxGr
 	const boxAt = (x: number, y: number, width: number): TBox => ({ x: x - width / 2, y: y - SIZE_HEIGHT / 2, width, height: SIZE_HEIGHT });
 	const isClear = (run: TSceneRun, spot: TBox): boolean => !taken.hits(padded(spot, 1)) && !partGrid.hits(spot) && lines.through(padded(spot, 1), run.id) === 0;
 	const seat = (run: TSceneRun, say: string, width: number, x: number, y: number, dx: number, dy: number): void => {
-		sizes.push({ id: run.id, text: say, x: x + dx, y: y + dy, width });
+		sizes.push({ id: run.id, text: say, x: x + dx, y: y + dy, width, frames: framesAt(scene, zoom, x + dx, y + dy) });
 		taken.add(boxAt(x + dx, y + dy, width));
 		seats.set(run.id, { x: x / zoom, y: y / zoom, dx, dy });
 		seen.set(say, [...(seen.get(say) ?? []), { x, y }]);

@@ -11,6 +11,7 @@ import { routePath } from './routes';
 import { RunLines } from './RunLines';
 import { portLayout } from './ports';
 import { distanceOf, linePixels } from './distance';
+import { useBoardLayout } from './LabelsLayer';
 import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, noteForm, portKey, portRings, pressBox, selectionOutline, TINY_PART_PIXELS, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
 
 const CORNER = 8;
@@ -274,6 +275,7 @@ const SelectionMarks: React.FC = () => {
 	const frameResize = useFeatureState(cx.$frameResize);
 	const gesture = useFeatureState(cx.$gesture);
 	const scene = useFeatureState(cx.$scene);
+	const board = useBoardLayout();
 	if (scene == null || selection.length === 0) {
 		return null;
 	}
@@ -282,7 +284,7 @@ const SelectionMarks: React.FC = () => {
 	const items = selection.flatMap((ref) => {
 		// A note that shows nothing at this distance stays that way when many are selected
 		const note = ref.kind === 'note' ? scene.project.notes[ref.id] : null;
-		if (selection.length > 1 && note != null && noteForm(scene, note) === 'none') {
+		if (selection.length > 1 && note != null && (noteForm(scene, note) === 'none' || board.notesUnderTitles.has(ref.id))) {
 			return [];
 		}
 		const box = ref.kind === 'frame' && frameResize?.id === ref.id ? frameResize.box : boxOfItem(scene, ref);

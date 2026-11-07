@@ -196,10 +196,6 @@ button {
 	background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
 }
 
-.canvas-run-size {
-	background: var(--color-canvas);
-}
-
 .canvas-run,
 .canvas-run-bore,
 .canvas-run-stripe {
