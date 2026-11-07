@@ -335,12 +335,13 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 					{rows.map((row) => (
 						<LinkRow key={row.key} title={`Select Note ${row.number}`} onOpen={() => cx.$selection.set([toHitKey(row.marble.id, row.hit.id)])}>
 							<span className="inline-flex min-w-0 items-center gap-2">
-								<span className="mm-dot shrink-0" data-tone={row.status == null || row.status.tone === 'neutral' ? undefined : row.status.tone} />
+								{row.status != null && 'isTip' in row.status && row.status.isTip === true ? <StatusIcon status="tip" size={10} /> : <span className="mm-dot shrink-0" data-tone={row.status == null || row.status.tone === 'neutral' ? undefined : row.status.tone} />}
 								<span className="truncate">
 									Note {row.number}
 									<span className="mm-insp-secondary">
-										{row.hit.pitch != null ? ` · ${noteName(row.hit.pitch)}` : ''} · {row.piece != null ? (row.piece.name ?? getPieceDefinition(row.piece.type)?.label ?? 'Piece') : 'Open'}
-										{row.status != null && row.status.tone !== 'good' ? ` · ${row.status.label}` : ''}
+										{row.hit.pitch != null ? ` · ${noteName(row.hit.pitch)}` : ''}
+										{/* What's wrong takes the piece's name's place, so it is never cut off */}
+										{row.status != null && row.status.tone !== 'good' ? ` · ${row.status.label}` : ` · ${row.piece != null ? (row.piece.name ?? getPieceDefinition(row.piece.type)?.label ?? 'Piece') : 'Open'}`}
 									</span>
 								</span>
 							</span>

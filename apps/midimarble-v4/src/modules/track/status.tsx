@@ -71,6 +71,9 @@ export const StatusBadge: React.FC<{ status: TBadgeStatus; radius?: number }> = 
 	);
 };
 
+/** A quiet red Problem keeps more of its fill than a quiet amber, so it still reads as red on the dark sidebar */
+const QUIET_FILL: Partial<Record<TBadgeStatus, number>> = { problem: 0.35 };
+
 /** Standalone status icon for lists and the inspector. `isQuiet` draws it as a tint with the glyph in its color, for a lesser badge beside a worse one */
 export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; isQuiet?: boolean; label?: string | undefined }> = (props) => {
 	const { status, size = 12, isQuiet = false } = props;
@@ -85,7 +88,7 @@ export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; 
 	return (
 		<svg width={size} height={size} viewBox="-6 -6 12 12" role="img" aria-label={props.label ?? style.label}>
 			<title>{props.label ?? style.label}</title>
-			{style.isTriangle === true ? <path d={TRIANGLE} fill={style.color} fillOpacity={isQuiet ? 0.25 : 1} stroke={style.color} strokeWidth={1} strokeLinejoin="round" /> : <circle r={6} fill={style.color} fillOpacity={isQuiet ? 0.2 : 1} />}
+			{style.isTriangle === true ? <path d={TRIANGLE} fill={style.color} fillOpacity={isQuiet ? 0.25 : 1} stroke={style.color} strokeWidth={1} strokeLinejoin="round" /> : <circle r={6} fill={style.color} fillOpacity={isQuiet ? QUIET_FILL[status] ?? 0.2 : 1} />}
 			<path d={style.glyph} fill="none" stroke={isQuiet ? style.color : 'white'} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
 		</svg>
 	);
