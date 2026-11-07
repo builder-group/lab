@@ -111,7 +111,9 @@ export class TrackCx {
 			renderer.setWallLook(trackWall(container, wallColor));
 			renderer.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
 			const guide = new THREE.Color(canvasColor).lerp(new THREE.Color(scheme.matches ? '#ffffff' : '#000000'), 0.13);
-			renderer.setTheme({ canvas: canvasColor, guide: `#${guide.getHexString()}` });
+			// The run still to come fades toward the wall in light; on a dark wall that only darkens it, so it goes gray instead
+			const ahead = wallColor == null ? style.getPropertyValue('--track-run-ahead').trim() || canvasColor : canvasColor;
+			renderer.setTheme({ canvas: canvasColor, ahead, guide: `#${guide.getHexString()}` });
 		};
 		applyTheme();
 		scheme.addEventListener('change', applyTheme);

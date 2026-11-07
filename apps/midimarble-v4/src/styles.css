@@ -67,8 +67,11 @@
 		--content: #1e1e1f;
 		--content-raised: #2a2a2c;
 		--canvas: #19191a;
-		--track-wall: #19191a;
-		--track-wall-hole: rgb(255 255 255 / 0.14);
+		/* Dark birch, lighter than the chrome like Blender's viewport, its holes darker as real holes are */
+		--track-wall: #2b2926;
+		--track-wall-hole: rgb(0 0 0 / 0.55);
+		/* The run still to come goes gray toward this, as fading toward a dark wall would only darken it */
+		--track-run-ahead: #77746f;
 		--separator: rgb(255 255 255 / 0.1);
 		--hover: rgb(255 255 255 / 0.06);
 		--pressed: rgb(255 255 255 / 0.11);

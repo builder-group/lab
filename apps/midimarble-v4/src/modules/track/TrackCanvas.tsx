@@ -220,7 +220,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 					const isSelected = selection.includes(piece.pieceId);
 					const isHovered = hoveredPiece === piece.pieceId && !isSelected;
 					if (!isSelected && !isHovered) return null;
-					const outline = pieceKind(piece) === 'box' ? inflate(trackCx.screenOutline(piece), 2.5) : trackCx.screenOutline(piece);
+					// It hugs the piece, like Figma's selection: just clear of its edge
+					const outline = pieceKind(piece) === 'box' ? inflate(trackCx.screenOutline(piece), 1.5) : trackCx.screenOutline(piece);
 					return (
 						<polygon
 							key={`outline-${piece.pieceId}`}
