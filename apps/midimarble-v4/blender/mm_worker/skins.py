@@ -577,8 +577,10 @@ POLISHED_PAINTS = {
     'wood': ((0.40, 0.125, 0.035), 0.2),
 }
 WOOD_DARK = (0.17, 0.045, 0.014, 1.0)
-# How deep a skin's body gets, per kit size: a deeper piece stands out on a long post instead
-POST_BODY_DEPTH = 0.06
+# How deep a skin's body gets, per kit size: a deeper piece stands out on a long post instead. 15 cm at the default kit,
+# so a default platform is one chunky body from the wall out, as the reference's plates read, rather than a slab on a
+# thin post
+POST_BODY_DEPTH = 0.1
 PAINT_SHEEN = 0.34
 
 

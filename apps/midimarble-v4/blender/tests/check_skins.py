@@ -95,8 +95,8 @@ def check_long_posts():
             bar = [vertex.co.y for vertex in spec['parts'][0]['mesh'].vertices]
             return depth / 2 - max(bar), max(root) - min(bar)
         short, _ = back_and_reach(0.05)
-        long, _ = back_and_reach(0.1)
-        check(short < 0.005 and long > 0.03, '%s stands out on a post only when deep (%.3f m at 5 cm, %.3f m at 10 cm)' % (skin, short, long))
+        long, _ = back_and_reach(0.2)
+        check(short < 0.005 and long > 0.03, '%s stands out on a post only when deep (%.3f m at 5 cm, %.3f m at 20 cm)' % (skin, short, long))
 
 
 def check_marbles():
