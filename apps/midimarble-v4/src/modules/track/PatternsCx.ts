@@ -202,6 +202,8 @@ export class PatternsCx {
 			const proposal = await propose(project, { marbleId: group.marbleId, hitIds: [first], kind: MOVE_PATTERN, settings: { groupId: group.id, ...move } }, deps, result?.revision === project.revision ? { result } : {});
 			if (!isCurrent()) return null;
 			this.$move.set({ groupId: group.id, shape: proposal.shown, proposal });
+			// Dragged along its row, the wall comes to where it would stand; dragged on the wall, the pointer is already there
+			if (move.shift != null && proposal.shown.length > 0) this.studio.$reveal.set({ ids: [], shape: proposal.shown, isReadable: true });
 			return proposal;
 		} catch (error) {
 			if (isCurrent() && !isSuperseded(error) && !(error instanceof PatternCanceledError)) console.warn(error);
