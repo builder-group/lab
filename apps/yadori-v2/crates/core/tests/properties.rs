@@ -995,7 +995,9 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 24] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 26] = [
+    ("water-eu.wat-note-01", "Reads notes on the board, which no suite system has. Its own pair builds them."),
+    ("electrical-eu.elec-sup-01", "Speaks where what's on an output adds up above it, and the fault pairs build that"),
     ("electrical-eu.elec-fuse-07", "Only a charger output with no fuse on either pole answers it, and the fault pairs build that"),
     ("electrical-eu.elec-ser-04", "Speaks on a bank past a maker's largest number, far past any system here"),
     ("electrical-eu.elec-inv-02-largest", "Speaks on a bank past a device's largest, and silent where a part states none"),
@@ -1090,7 +1092,8 @@ fn a_fresh_tank_with_no_way_to_empty_is_said_and_unknown_heights_are_not_a_pass(
         "joints": [], "on": ["pump"], "open": []
     });
     let mut project = built(&setup, system);
-    assert!(found_on(&analysis_of(&setup, &project), "wat-p-06", "not-verified", "tank"));
+    // No drain anywhere needs no height to say
+    assert!(found_on(&analysis_of(&setup, &project), "wat-p-06", "info", "tank"));
     with_heights(&mut project, 100.0);
     assert!(found_on(&analysis_of(&setup, &project), "wat-p-06", "warning", "tank"), "{:?}", findings_of(&analysis_of(&setup, &project), "wat-p-06"));
 }

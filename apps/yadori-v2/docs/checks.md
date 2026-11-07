@@ -44,6 +44,12 @@ The Checks panel asks by `question`, so one answer clears every check waiting on
 
 A fuse with no rating, as an empty holder is, stops only what hangs on the rating. Everything about the cable's current, drop, distance and what it's on still answers, and nothing reads as bare. What waits says so under one question, `a fuse's rating isn't known`, and the fuse check's `working.inputs` say per cable what's known already of the fuse that fits: what the cable takes, what's on it asks for, and what its device's maker gives.
 
+What can run in more than one way is held to each. The design counts every load at once for discharge and every charger at once for charge, and assumes no duty cycle, since nobody knows one. Where that passes a limit, the finding says which it is: one thing alone is above it, or each alone fits and it's all at once that doesn't, so a person can tell a wrong part from a rule about what runs together. A battery's limits, a shared cable or fuse, and an output's `supply-limit` all say this. A shore inlet counts a charger on it and what that charger passes through to its own output.
+
+A finding about a fuse or a cable that rests on an assumption ends by saying it, as in `Assumed: laid inside insulation, 30 °C around it.`, up to three of them, and the rest are in `working.assumptions`. What's stated adds nothing.
+
+A length or a height is only asked for where the answer hangs on it. A cable with nothing on it has no drop at any length, a fuse ahead that's too large for a cable as well gives the same answer however far along it sits, a maker's table answers below its smallest size and at its largest, and a section with no drain has none at its lowest point. What does wait says in its `working.inputs` how long the cable can be and still meet the limit, or still open its fuse within 5 s.
+
 ### The order
 
 `Analysis.findings` comes in the order a person should meet it. What's found comes first, then what couldn't be checked, then what's only said. Within each, the most dangerous comes first, and within one danger an error before a warning, so a fire a source only advises against stays ahead of a port that doesn't fit. Where to start stands by the worst that follows from it, and ahead of it.
@@ -119,6 +125,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `neutral-earth-link` | None. An RCD on an inverter's output needs neutral joined to earth on the drawing, or `hasNeutralEarthLink` on the part. Unstated answers not verified. | `{device}`, `{rcd}` |
 | `pv-grounded` | None. A solar pole that reaches the chassis, through whatever is on the way. | `{device}` |
 | `shunt-bypass` | `branchExplanation`: what's said at `info` of a shunt that measures one branch. A load or charger on the side of a shunt its battery is on. A shunt with more on its battery side than past it, or with another shunt nearer the bank, measures a branch and isn't the bank's monitor. | `{device}`, `{shunt}` |
+| `supply-limit` | None. What's on an output in each way it can run, against what it gives: an inverter's mains output, a shore inlet with what it feeds and what chargers take from it, and what's on the output of a converter with no battery there. All of it at once counts, and the finding says whether each alone fits. It assumes nothing about how often they run together. | `{device}`, `{value}`, `{limit}`, `{alone}` |
 | `alternator-capacity` | None. What DC-DC chargers draw against an alternator's rating. Unstated answers not verified. | `{device}`, `{value}`, `{limit}` |
 | `rcd-residual` | `maxMilliamps` | `{device}`, `{value}`, `{limit}` |
 | `shared-inverter-fuse` | None | `{device}`, `{count}` |
@@ -140,7 +147,7 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `cable-installation` | `test`: `closed-conduit`, or `cable` for a type its maker means for protected laying. That reads `isSheathed` and not `installation`, which is about heat. Once per cable type, and not on a bond to the chassis or an earth. Unstated answers not verified once. | `{run}`, or `{cable}`, `{count}` for `cable` |
 | `device-minimum-voltage` | None | `{device}`, `{voltage}`, `{minimum}` |
 | `device-limit` | `limit`: `pv-voc`, `pv-isc`, `pv-power`, `pv-hot-vmp`, `pv-high-voltage`, `discharge`, `charge`, `battery-capacity`, `battery-capacity-largest`, `ac-input-protection`, `system-dc-voltage`, `system-ac-voltage`, `system-12v-note`, `load-consistency`. `thresholdVolts`, `marginVolts`. `ac-input-protection` holds the first fuse or breaker on each way from the input, and not what protects another branch. A controller that sets itself to its battery is read at the voltage it's wired to. | `{device}`, `{value}`, `{limit}` |
-| `note-figures` | None. A figure with its unit in a note on the board (`24 V`, `200 Ah`, `2 in series`, `2S2P`, `35 mm²`, `2 AWG`) against the same kind of figure on the drawing. It reads no prose, and takes a figure with a sign before it (`< 24 V`) or one of several (`12/24 V`) for a limit or a choice. It only asks, at `info`, and only where the drawing has something of that kind to compare. | `{figures}`, `{note}` |
+| `note-figures` | None. A figure with its unit in a note on the board (`24 V`, `200 Ah`, `2 in series`, `2S2P`, `35 mm²`, `2 AWG`) against the same kind of figure on the drawing. Amps and watts mean too many things alone, so they count only with a word right beside them: `150 A fuse` against the fuses, unless one has no rating yet, `400 Wp` or `400 W solar` against each panel or all of them, `3000 W inverter` against the inverters. It reads no other prose, and takes a figure with a sign before it (`< 24 V`) or one of several (`12/24 V`) for a limit or a choice. It only asks, at `info`, and only where the drawing has something of that kind to compare. | `{figures}`, `{note}` |
 | `required-in-path` | `from`, `to`, `through`, `side`, `whenFlag`, `chemistry`, `aboveVolts`. `signalAnswers`: a device of that kind wired by signal cable counts as there. What it reaches by signal cable is under it. Where it's in the power line, what the drawing shows before it isn't. Otherwise it answers not verified on whether it controls anything. `exceptVehicleBattery`: leaves out the vehicle's own battery. `countChargers`: what charges a battery counts as well as what it feeds. | `{device}`, `{required}` |
 | `required-earth` | `behaviours` | `{device}` |
 | `device-flag` | `behaviour`, `fact`, `chemistry` | `{device}` |
@@ -174,10 +181,11 @@ Pick one in a rule's `type`. Generic types live in `structure`, the rest in thei
 | `grey-outlet` | None. The port with `purpose: drain`, or else the one water leaves by, with `flowDirection: out`. | `{device}` |
 | `tank-vent`, `heated-volume-relief` | None | `{device}` |
 | `fixture-trap` | None. Follows the water from what lets grey or black water out: a trap only counts on that fixture's own way to its tank, the right way round. A dump point takes water in and isn't a fixture. A tap's spout into a sink is a feed, so the sink is. | `{device}` |
-| `low-point-drain` | None | `{device}`, `{lowest}` |
+| `low-point-drain` | `anyHeightExplanation`: wording at `info` for a section with no drain anywhere and heights not stated, which needs no height to say. Stated heights give the rule's severity. | `{device}`, `{lowest}` |
 | `switched-taps` | None | `{device}`, `{boiler}` |
 | `dead-end` | None | `{device}`, `{port}` |
 | `tank-mass` | None | `{device}`, `{mass}` |
+| `note-capacity` | None. Litres in a note on the board (`100 L`) against what the tanks and boilers hold, with every one's capacity known. It reads no prose, and doesn't take `10 L/min` for a volume. It only asks, at `info`. | `{figures}`, `{note}` |
 | `flow-direction` | None. A one-way valve whose `out` port faces what feeds it. | `{device}` |
 
 A rule's `wording` also takes `toDo`: what to do about the problem it found, in a sentence a person can follow. A test holds every rule that can find a problem to having one. Every type also takes `guideId`, the Guide article for it, and `family` and `rank` for rules that describe one problem: where several of a family fire on one place, the app shows the highest rank and keeps the others under it. It changes only how they're listed. Wording for `notVerified` takes `{count}` and `{reason}`, since a check gathers what it couldn't verify into one finding per rule.
@@ -221,6 +229,8 @@ Part data lives in `facts` on a port, a behaviour or a material. Each is optiona
 ### Ports
 
 `fuseSlot` flag: the port is reached through a fuse the part holds, as on a holder or a fuse block's circuit. The holder's other ports on that pole feed it. That fuse has the rating the part states, or none, and a fuse stating its rating right against the slot or a one-slot holder's other side is what's fitted there, so the slot is only the way through to it.
+
+`role` text: what a port does in a maker's words, for a person reading the part. The analysis doesn't read it.
 
 `polarity`: `positive`, `negative`, `line`, `neutral` or `earth`. Compatibility is about what physically joins, so all DC ports share the kind `dc-power`, and polarity is what the analysis reads. `side`: `input`, `output`, `dc`, `ac-input`, `ac-output`. `pole`: ports of a pass-through part that share a pole conduct, for a two-pole breaker.
 

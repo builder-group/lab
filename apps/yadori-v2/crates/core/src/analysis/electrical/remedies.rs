@@ -49,7 +49,70 @@ pub fn attach(cx: &AnalysisContext, findings: &mut [Finding]) {
             set_fixes(finding, fixes);
         }
     }
+    for finding in findings.iter_mut().filter(|finding| finding.severity != Severity::NotVerified) {
+        if rules.get(&finding.rule_id).is_some_and(|rule| ADVISES_FUSE_OR_CABLE.contains(&rule.check_type.as_str())) {
+            if let Some(said) = assumed_in_few_words(&finding.working.assumptions) {
+                finding.summary = format!("{} {said}", finding.summary);
+            }
+        }
+    }
 }
+
+/// Check types whose finding comes down to a smaller fuse or a thicker cable
+const ADVISES_FUSE_OR_CABLE: [&str; 7] = ["cable-current", "voltage-drop", "fuse-coordination", "device-cable-minimum", "far-end-fault", "short-circuit-withstand", "device-fuse-range"];
+
+/// What an assumption comes down to, in a few words, for beside a figure that rests on it
+fn one_assumption(assumption: &str) -> String {
+    let about = assumption.split_once(": ").map_or(assumption, |(_, about)| about);
+    if let Some((what, value)) = about.split_once(", assumed ") {
+        return match what {
+            "Installation unknown" => format!("laid {value}"),
+            "Temperature unknown" => format!("{value} around it"),
+            "Bundling unknown" => format!("{value} together"),
+            "Cable temperature limit unknown" => format!("a {value} cable"),
+            _ => match what.split(" unknown").next() {
+                Some(name) if what.contains(" unknown") => format!("{value} {name}"),
+                _ => value.to_string(),
+            },
+        };
+    }
+    if let Some((what, _)) = about.split_once(" is typical for ") {
+        return format!("{}, typical of its family", lower_first(what));
+    }
+    if assumption == super::checks::ON_TOP {
+        return "only the devices with a stated current".to_string();
+    }
+    return lower_first(about.split(['.', ',']).next().unwrap_or(about));
+}
+
+fn lower_first(text: &str) -> String {
+    let mut letters = text.chars();
+    let Some(first) = letters.next() else {
+        return String::new();
+    };
+    // An acronym stays as it is
+    return if letters.next().is_some_and(char::is_uppercase) { text.to_string() } else { format!("{}{}", first.to_lowercase(), &text[first.len_utf8()..]) };
+}
+
+/// What advice rests on, short enough to read beside it. Null when it assumed nothing.
+fn assumed_in_few_words(assumptions: &[String]) -> Option<String> {
+    let mut said: Vec<String> = Vec::new();
+    for one in assumptions.iter().map(|assumption| one_assumption(assumption)) {
+        if !said.contains(&one) {
+            said.push(one);
+        }
+    }
+    if said.is_empty() {
+        return None;
+    }
+    let more = said.len().saturating_sub(MOST_ASSUMPTIONS_SAID);
+    said.truncate(MOST_ASSUMPTIONS_SAID);
+    let tail = if more > 0 { format!(", and {more} more") } else { String::new() };
+    return Some(format!("Assumed: {}{tail}.", said.join(", ")));
+}
+
+/// More than this is what the working is for
+const MOST_ASSUMPTIONS_SAID: usize = 3;
 
 struct Looks<'a> {
     cables: RefCell<BTreeMap<RunId, Option<Fix>>>,

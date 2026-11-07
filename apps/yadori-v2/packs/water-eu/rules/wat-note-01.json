@@ -1,0 +1,24 @@
+{
+	"id": "water-eu.wat-note-01",
+	"type": "note-capacity",
+	"severity": "info",
+	"danger": "advice",
+	"source": {
+		"title": "Yadori, comparing what a person wrote with what they drew",
+		"link": null,
+		"date": null,
+		"access": "public",
+		"reading": "read",
+		"kind": "derived"
+	},
+	"table": null,
+	"params": {
+		"guideId": "tanks"
+	},
+	"wording": {
+		"title": "A note says a volume the drawing doesn't",
+		"explanation": "A note says {figures}, and no tank or boiler on the drawing holds that. Which one is right? The note reads: {note}",
+		"notVerified": "Not verified for {count}: {reason}.",
+		"toDo": "Change the note or the part, whichever is wrong."
+	}
+}
