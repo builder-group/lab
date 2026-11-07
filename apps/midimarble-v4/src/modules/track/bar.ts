@@ -261,22 +261,31 @@ export function moveReason(proposal: TProposal | null): string | null {
 	if (reason != null) return reasonLine(proposal.base, reason);
 	const off = proposal.notes.filter((note) => note.state !== 'onTime').map((note) => note.number);
 	if (off.length > 0) return `${lostNotes(off)} ${off.length === 1 ? "doesn't" : "don't"} play`;
-	const words = proposal.words ?? '';
-	return REFUSAL_LINES.find(([pattern]) => pattern.test(words))?.[1] ?? null;
+	const words = withNoteNames(proposal, proposal.words ?? '');
+	const found = PLAIN_REASONS.find(([pattern]) => pattern.test(words));
+	return found != null ? (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]) : null;
 }
 
-/** The builder's refusals of a Pattern, as the short line a drag shows */
-const REFUSAL_LINES: readonly (readonly [RegExp, string])[] = [
-	[/needs more than \d+° of tilt/, 'Steeper than its Tilt Limit'],
-	[/off its column/, 'Bounces miss their places at this Width'],
-	[/strikes another platform/, 'Hits another platform on the way'],
-	[/touches a piece/, 'Touches a piece beside it'],
-	[/lets go [\d.]+ s early/, 'The rail ends too early'],
-	[/lets go [\d.]+ s late/, 'The rail ends too late'],
-	[/falls [\d.]+ m after/, 'A long fall follows a note'],
-	[/out of order/, 'Notes before it have no pieces yet'],
-	[/doesn't play/, 'A note stops playing']
+/**
+ * The builder's reasons in the person's words, at a row's end, in the status popover and under a drag's verdict: what
+ * goes wrong, never its seconds, degrees or centimeters, as `words.md` keeps engine language out of sight
+ */
+const PLAIN_REASONS: readonly (readonly [RegExp, string])[] = [
+	[/The rail lets go [\d.]+ s (early|late) for (Note \d+)/, 'The rail ends too $1 for $2'],
+	[/The rail lets go [\d.]+ s (early|late)/, 'The rail ends too $1'],
+	[/The [\d.]+ s hop needs more than \d+° of tilt( at Width [\d.]+ cm)?/, 'Steeper than its Tilt Limit'],
+	[/The [\d.]+ s hop lands [\d.]+ cm off its column( at Width [\d.]+ cm)?/, 'Bounces miss their places at this Width'],
+	[/The marble strikes another platform on the way( at Width [\d.]+ cm)?/, 'Hits another platform on the way'],
+	[/The marble falls [\d.]+ m after (Note \d+)/, 'A long fall follows $1'],
+	[/No (rail|Switchback) holds the marble for [\d.]+ s here(: [^.]*)?/, 'No $1 fits this rest'],
+	[/The rail touches a piece beside it( at [\d:]+)?/, 'The rail touches a piece beside it'],
+	[/It's out of order: [^.]*/, 'Notes before it have no pieces yet']
 ];
+
+/** Builder's words made plain, sentence by sentence, keeping what it says around them */
+export function plainWords(words: string): string {
+	return PLAIN_REASONS.reduce((text, [pattern, plain]) => text.replace(pattern, plain), words);
+}
 
 function reasonLine(project: TProject, reason: TProposal['reasons'][number]): string {
 	const piece = (id: string): string => project.track.pieces.find((item) => item.id === id)?.name ?? 'a piece';
@@ -480,11 +489,11 @@ export function acceptWords(project: TProject, target: TBarTarget, choice: TBarC
 /** One line on what a proposal does to the notes, in the bar's words; null when there's nothing to say */
 export function effectWords(target: TBarTarget, proposal: TProposal): string | null {
 	// A hint changed nothing, so it needn't say so
-	if (proposal.status === 'refused' || proposal.status === 'buildUpTo') return proposal.words != null ? withNoteNames(proposal, proposal.words.replace(/ Nothing changed\.$/, '')) : null;
+	if (proposal.status === 'refused' || proposal.status === 'buildUpTo') return proposal.words != null ? plainWords(withNoteNames(proposal, proposal.words.replace(/ Nothing changed\.$/, ''))) : null;
 	const asked = new Set(proposal.notes.map((note) => note.number));
 	const lost = (proposal.facts?.lostNumbers ?? []).filter((number) => !asked.has(number));
 	if (lost.length > 0) return `${lostNotes(lost)} ${lost.length === 1 ? 'stops' : 'stop'} playing.${lost.length > 1 ? ' Their pieces stay.' : ''}`;
-	if (proposal.status === 'problems') return proposal.words != null ? withNoteNames(proposal, proposal.words) : null;
+	if (proposal.status === 'problems') return proposal.words != null ? plainWords(withNoteNames(proposal, proposal.words)) : null;
 	return proposal.ask.kind === 'remove' || proposal.ask.kind === 'flip' ? null : laterWords(proposal, isOverBuilt(target));
 }
 
@@ -515,7 +524,7 @@ function laterWords(proposal: TProposal, isOverBuiltNotes: boolean): string | nu
 
 /** A row's short answer, at its end */
 export function rowWords(target: TBarTarget, proposal: TProposal): string {
-	const words = effectWords(target, proposal) ?? (proposal.status === 'fits' ? '' : withNoteNames(proposal, proposal.words ?? ''));
+	const words = effectWords(target, proposal) ?? (proposal.status === 'fits' ? '' : plainWords(withNoteNames(proposal, proposal.words ?? '')));
 	// The row already names it, so it says why
 	return oneLine(proposal.status === 'refused' ? words.replace(/^[^.]* doesn't fit [^.]*\. /, '') : words);
 }

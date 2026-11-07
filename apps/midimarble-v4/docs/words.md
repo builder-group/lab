@@ -227,6 +227,7 @@ The Shape and Physics panels name what a piece looks like or does, not how it is
 - Verbs first on buttons: say what happens. Never "OK" or "Yes" in a confirmation; repeat the action: "Delete Marble 2"
 - No "we", no "please", no "oops", no exclamation marks
 - Name the thing: "Rail 2 is in the way", not "An object is blocking"
+- A reason says what goes wrong, never the builder's seconds, degrees or centimeters: "The rail ends too early for Note 12", not "The rail lets go 0.70 s early"; "Steeper than its Tilt Limit", not "The 0.25 s hop needs more than 40° of tilt". The bar's rows, its status popover and a drag's chip say it so (`plainWords` in `track/bar.ts`)
 - Errors say what happened and what to do, next to the problem: "This file isn't a MIDI file or a recording. Choose a .mid, .wav, .mp3 or .m4a file." A file goes by its name, not its path. What a parser, the system or a status code said is behind **Details**
 - Explanations live behind the question mark (HelpTip), never as gray prose under a control
 
