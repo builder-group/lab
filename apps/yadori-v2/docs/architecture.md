@@ -94,7 +94,7 @@ The wording never says a system is safe. The app says to have a qualified person
 
 **Rolls.** One run cannot be made from leftovers. Runs are assigned to rolls of their material by first-fit decreasing, so three 6 m runs on 10 m rolls take three rolls. A run longer than any roll is a finding.
 
-**Check accuracy.** `crates/core/tests/accuracy` holds known-good and known-bad systems with expected findings, written from the sources by someone other than the rule's author. It reports missed problems, false alarms and "not verified" separately, per rule. The target is at least 95% correct with zero missed `error` rules.
+**Check accuracy.** The accuracy suites in `crates/core/tests` hold known-good and known-bad systems with expected findings, written from the sources rather than from the rules. They report missed problems, false alarms and "not verified" separately, per rule. [crates/core/tests/README.md](../crates/core/tests/README.md) says what each suite is for and how to run it.
 
 ## Editing
 
@@ -110,7 +110,7 @@ SVG in the DOM, with one transformed world group in millimetres. **Why SVG:** th
 - **A heavy view moves as one composited layer.** Above 240 things to redraw, panning and zooming move the layer, which extends past the viewport, and it is redrawn when the camera rests or runs past what it covers. Fewer than that, it redraws every frame and stays crisp.
 - **A drag updates only what moved** directly in the DOM, and commits as one Undo step at the end.
 
-**One pass places what the board says.** `layoutBoard` in `board-layout.ts` works in screen pixels: frame titles, part names, what's beneath a part, sizes on connections, against grids of parts and of lines. A `LayoutMemory` holds where each label stood. A pass first gives each label its spot back if nothing new lies there, which is a lookup per label, and only searches for those left over, so one after an edit costs about what one label costs. There's one layout per board, in `BoardLayouts` on the canvas's context. It runs when the scene, the zoom or the lanes change, so not during a drag, which moves the DOM directly, and panning only asks which sizes are near the screen. Marks of checks come after it and keep off what it placed. `e2e/layout.e2e.ts` counts what labels lie on, on `fixtures/large-van.yadori` and a system built with `a`, a word and Enter.
+**One pass places what the board says.** `layoutBoard` in `board-layout.ts` works in screen pixels: frame titles, part names, what's beneath a part, sizes on connections, against grids of parts and of lines. A `LayoutMemory` holds where each label stood. A pass first gives each label its spot back if nothing new lies there, which is a lookup per label, and only searches for those left over, so one after an edit costs about what one label costs. There's one layout per board, in `BoardLayouts` on the canvas's context. It runs when the scene, the zoom or the lanes change, so not during a drag, which moves the DOM directly, and panning only asks which sizes are near the screen. Marks of checks come after it and keep off what it placed. An e2e test in `e2e/` counts what labels lie on, on `fixtures/large-van.yadori` and on a system built with `a`, a word and Enter.
 
 Connections are drawn directly from port to port, or with a roll held from the sidebar. Drawn with none, a connection is undecided until its material is chosen. Routes are square with draggable bends, and only the segment at a moved port stretches. A new route goes around the parts and notes when its plain shape would cross one, searching the lines along the edges of what's near its ends (`route-around.ts`). Only 4 mm around a part is a wall: the rest of its clearance and other parts' names cost more per millimetre, so a narrow gap isn't closed off and a route doesn't go around a whole row for it. It only runs when a route is made or Reroute is asked for, so a route never shifts by itself and a person's bends stay. Everything is in `src/modules/canvas`, and `src/modules/shell` owns the window and the part drag contract.
 
@@ -133,24 +133,25 @@ A `.yadori` file can come from a stranger, so everything in it is input and noth
 - **Drawings.** `crates/core/src/validate/drawing-vocabulary.json` lists the elements and attributes a drawing may hold, and `validate/art.rs` refuses anything else when a project or pack loads, along with processing instructions, comments, a doctype, and any link or `url()` leaving the drawing. These read differently to an XML parser and an HTML one, which is why they can't just pass through.
 - **Drawing it.** The canvas reads the same list and builds a new tree from what's on it, node by node, so no markup is parsed again. Elsewhere a drawing is only ever an image, which can't run anything.
 - **Strings.** Names, notes and labels reach the page as text. A link opens only as `http` or `https`, in the person's browser, and anything else shows as words.
-- **The window's policy.** `tauri.conf.json` sets a content security policy: no inline scripts or handlers, nothing fetched from outside, no frames or objects. Images may come from links, as a pack's parts store them. `e2e/mcp-tauri.e2e.ts` holds the built app to this.
+- **The window's policy.** `tauri.conf.json` sets a content security policy: no inline scripts or handlers, nothing fetched from outside, no frames or objects. Images may come from links, as a pack's parts store them. The desktop e2e test holds the built app to this.
 - **The host.** The page can only reach `.yadori` files by path, and only those a person chose or named or an agent named over its socket (`modules/project/access.rs`). So even a page that runs something can't read or overwrite anything else.
 
 ## Agents
 
-`yadori` is one binary. With no arguments it opens the app. `yadori check <file> --json`, `suggest`, `simulate`, `materials`, `yadori pack validate <dir>`, `yadori part validate <file>` and `yadori part import <dir>` run headless, and exit with 0 when fine, 1 when the file has problems (an open `error` finding, or an invalid pack or part) and 2 when they couldn't run. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so edits appear live and undo. It has a small fixed set of tools; a new command needs no new tool. `get_guide` serves built-in guides, including how to add a part from a pasted link: read the page and datasheet, draw the SVG to the art guide, set dimensions and ports, mark anything unconfirmed as unknown, and submit it to the user's pack. Validation rejects a part whose drawing does not match its body. [agents.md](agents.md) has the details.
+`yadori` is one binary. With no arguments it opens the app. Its subcommands, such as `yadori check <file> --json` and `yadori pack validate <dir>`, run headless on a file. `yadori mcp` is a local stdio MCP server that talks to the open app over a user-only Unix socket, so an agent's edits appear live and undo. It has a small fixed set of tools, so a new command needs no new tool, and `get_guide` serves the built-in guides, such as adding a part from a pasted link. [agents.md](agents.md) has the details.
 
 ## Layout of the repository
 
 ```txt
 apps/yadori-v2/
-├── crates/core/        analysis, types, tests/accuracy
+├── crates/core/        analysis, types, tests and accuracy suites
 ├── crates/core-wasm/   WebAssembly boundary
-├── crates/macos/       from the desktop template
+├── crates/macos/       AppKit hooks: window glass, quit and shutdown
 ├── src-tauri/          host, CLI, MCP
 ├── src/                app, following the React project structure
 ├── packs/              bundled catalog
-├── fixtures/           the example project behind "start from an example"
+├── fixtures/           the example behind "Start from an example", and a large van for tests
+├── e2e/                Playwright tests of the real app
 └── docs/
 ```
 
