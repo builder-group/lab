@@ -112,26 +112,24 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 						{showAllRecent ? 'Show Less' : `Show All ${recent.length}`}
 					</button>
 				) : null}
-				{exampleGroups.map((group) => (
-					<React.Fragment key={group.title}>
-						<div className="mm-section-title mt-4">{group.title}</div>
-						{/* A gallery of stills like GarageBand's project templates, so a run is recognized before it opens */}
-						<div className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-x-2 gap-y-3 pt-1">
-							{group.examples.map((example) => (
-								<button
-									key={example.id}
-									className="group flex min-w-0 flex-col gap-1 rounded-lg p-1 text-left hover:bg-[var(--hover)] focus-visible:bg-[var(--hover)]"
-									onClick={() => void openExample(example)}
-									title={example.detail}
-									type="button"
-								>
-									<ExampleThumbnail id={example.id} icon={group.hasSong ? <Music size={22} strokeWidth={1.4} /> : <LayoutTemplate size={22} strokeWidth={1.4} />} />
-									<span className="truncate px-0.5 text-[12px] font-medium leading-tight">{example.title}</span>
-								</button>
-							))}
-						</div>
-					</React.Fragment>
-				))}
+				<div className="mm-section-title mt-4">Examples</div>
+				{/* One gallery of stills like GarageBand's project templates, songs first, in a grid that fills the width */}
+				<div className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-x-2 gap-y-3 pt-1">
+					{exampleGroups.flatMap((group) =>
+						group.examples.map((example) => (
+							<button
+								key={example.id}
+								className="group flex min-w-0 flex-col gap-1 rounded-lg p-1 text-left hover:bg-[var(--hover)] focus-visible:bg-[var(--hover)]"
+								onClick={() => void openExample(example)}
+								title={example.detail}
+								type="button"
+							>
+								<ExampleThumbnail id={example.id} icon={group.hasSong ? <Music size={22} strokeWidth={1.4} /> : <LayoutTemplate size={22} strokeWidth={1.4} />} />
+								<span className="truncate px-0.5 text-[12px] font-medium leading-tight">{example.title}</span>
+							</button>
+						))
+					)}
+				</div>
 			</main>
 		</div>
 	);
