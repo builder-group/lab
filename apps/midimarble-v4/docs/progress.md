@@ -43,6 +43,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - At 3 s and 30 s of Jingle Bells the bass touches the frame's edge for a frame or two, half hidden at 3 s. A 9 % wider duet frame would clear it.
 - Fix on a two-marble song recovers less at 0.25: over 2 to 8 notes on Jingle Bells it recovers 2 of 7 fully and leaves more broken hits on 3, against 3 of 6 fully and none worse at 0.5. A result with more broken hits doesn't land. One-marble songs recover every time.
 - `long-gap` has one marble passing through a skin, a real Problem in that fixture
+- A marble that bounces off a note's platform back onto the rail it just left shows on both pieces as Back on Rail, "Melody bounces back onto Rail 4" with Fix, but outside the Problems count, since Build Entire Track doesn't avoid it: 1 to 9 per Jingle Bells build. Refusing it in the verdict, and in Auto place for the note after a rail, each lost a note or left a second strike on imported Jingle Bells, and took twice as long
 - Fixtures keep their 9 cm long bars, so they read as wide slabs on 15 cm posts; bars built today are 3 cm. Example stills aren't regenerated
 - Applying a Pattern can still zoom the wall out a little, seen from 17 % to 11 % on Jingle Bells; the reveal itself keeps the zoom, so something else moves it
 - Patterns fit far less often as Staircases on two-marble songs (11 of 42 on built Jingle Bells), and a Curved Rail on a built song about half the time (`references.md`). A check takes 5 to 20 s on built Jingle Bells for 8 notes that don't fit first time, in the Pattern worker, with the ghost and "Checking the whole song…" showing: over 90 % is about 1100 to 4250 short physics runs searching tilts, not the whole-song check. A stretch that plays first time takes 0.2 s.
@@ -54,7 +55,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - No Problem for a missing asset: only Blender knows, and only while open
 - `assists.test.ts` "holds the marble across a long gap" runs about 360 simulations per search and takes 10 to 30 s depending on the machine's load, against its 20 s limit
 - The 204 s, 776 piece perf song doesn't run clean on one surface: 580 of 690 hits with its capsule-era rides and exits kept. Hop edits there take about 0.3 s at the median in Node, and a release can take seconds
-- Jingle Bells keeps capsule-era rides on its Switchbacks and exits on its bars, and one touching pair (Platforms 86 and 87) Fix can't part. Build Entire Track's results and Patterns land without going through the edit rule's chain; wiring them on is next
+- Jingle Bells keeps capsule-era rides on its Switchbacks and exits on its bars, with Problems Fix can't clear without moving later notes: Melody strikes Platforms 23 and 86 again and rolls on them, and Platforms 86 and 87 touch. Rebuilt by today's Build Entire Track it is clean, but then `rail-gain`, `follow-camera` and `fix-it` e2e fail, since their numbers rest on the stored exits. Build Entire Track's results and Patterns land without going through the edit rule's chain; wiring them on is next
 - Flat Light reads paler than Fast on the Christmas look. Draft Preview draws no lights, shadows or metal.
 - Skin: Cat's-Eye reads weakly when the platform behind has its hue
 

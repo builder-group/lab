@@ -8,9 +8,6 @@ import { moveSongCommands } from './move-song';
 import { NO_BLENDER_OBJECTS, checkRun } from './export-preflight';
 
 
-// Two short bars the fixture has had touch since wires became one surface; Fix can't part them without moving later hits
-const JINGLE_BELLS_TOUCH = 'Platform 86 touches Platform 87';
-
 const allHits = (project: TProject): THit[] => project.marbles.flatMap((marble) => marble.hits);
 
 describe('moving a song on a built project', () => {
@@ -26,10 +23,13 @@ describe('moving a song on a built project', () => {
 		return next;
 	}
 
-	/** What's wrong with the run: Decor beside a path is a look, and the last bits of a kept ride can tip it either way */
+	/**
+	 * What's wrong with the run: Decor beside a path is a look, and the last bits of a kept ride can tip it either way. A
+	 * move keeps the fixture's own (`fixtures.e2e.test.ts` names them) and adds none.
+	 */
 	function runProblems(project: TProject): string[] {
 		return checkRun(project, simulator.simulate(project), NO_BLENDER_OBJECTS)
-			.issues.filter((issue) => issue.kind !== 'decor' && issue.kind !== 'opening' && issue.title !== JINGLE_BELLS_TOUCH)
+			.issues.filter((issue) => issue.kind !== 'decor' && issue.kind !== 'opening')
 			.map((issue) => issue.title);
 	}
 
@@ -55,7 +55,7 @@ describe('moving a song on a built project', () => {
 		const before = new Map(allHits(project).map((hit) => [hit.id, hit.time]));
 		for (const hit of allHits(later)) expect(hit.time).toBeCloseTo((before.get(hit.id) ?? 0) + 0.75, 5);
 		expectAllOnTime(later);
-		expect(runProblems(later)).toEqual([]);
+		expect(runProblems(later)).toEqual(runProblems(project));
 	}, 120_000);
 
 	it('should keep Jingle Bells on time for a move on the drag grid that a plain run does not survive', () => {
@@ -68,7 +68,7 @@ describe('moving a song on a built project', () => {
 		const later = { ...moves, length: moves.length + 7.325 };
 
 		expectAllOnTime(later);
-		expect(runProblems(later)).toEqual([]);
+		expect(runProblems(later)).toEqual(runProblems(project));
 	}, 120_000);
 
 	it('should stay on time for a move that is no whole number of physics steps, and come back when moved back', () => {
