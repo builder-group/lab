@@ -272,7 +272,7 @@ Actions: **New Project** (it opens at once, unsaved; the first Save asks where t
 
 1. The start screen shows examples first-class; an example plays on Space at once
 2. Quick Help (Help › MidiMarble Help, ⇧⌘/, ⌘K) labels the regions of the window in place, like GarageBand's Quick Help; it is optional and never modal
-3. At most two one-line hints appear once, where the next step is, and disappear when done: "This is your song: each marble plays some of its notes" (Song layer) → "Switch to Film to choose the look and export" (after the first full run)
+3. An imported song opens on its first note, selected, so the bar says the next step: Add Platform with its ⏎. At most two one-line hints appear once, where the next step is, and disappear when done: "Press T to add a note at the playhead, or play and tap along with T" (a song with no notes yet) → "Switch to Film to choose a theme and export" (after the first full run)
 4. The note summary in the timeline header says when the run works: "12 built · all on time"
 
 ## Progressive disclosure
