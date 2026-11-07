@@ -334,6 +334,8 @@ const BarMenu: React.FC<{ cx: StudioCx; target: TBarTarget; rows: TBarRow[]; ind
 			{rows.map((row, rowIndex) => {
 				const answer = row.isChoice ? answers[row.id] : undefined;
 				const words = row.note ?? (answer?.proposal != null ? rowWords(target, answer.proposal) : row.isChoice && row.id !== BUILD_UP_TO ? 'Checking…' : '');
+				// Every sentence of the reason, where the row shows its first
+				const whole = answer?.proposal != null && row.note == null ? rowWords(target, answer.proposal, true) : words;
 				// What doesn't fit is greyed out with its reason, as macOS and Figma menus do: no ✓ that reads as the current choice
 				const isDisabled = isRowRefused(answer);
 				// One it can still take that would land a Problem says so in red, never greyed: greyed means it can't
@@ -350,13 +352,13 @@ const BarMenu: React.FC<{ cx: StudioCx; target: TBarTarget; rows: TBarRow[]; ind
 							onClick={() => {
 								if (!isDisabled) cx.bar.runRow(row);
 							}}
-							title={isDisabled ? `${row.label}: ${words}` : undefined}
+							title={isDisabled ? `${row.label}: ${whole}` : undefined}
 							type="button"
 						>
 							{/* Patterns by their shape, the Platform by its icon, commands with an empty slot so labels line up */}
 							<span className="mm-bar-row-icon">{row.isChoice ? <KindIcon kind={row.id} /> : null}</span>
 							{row.label}
-							<span className="mm-bar-row-note" data-tone={isProblem ? 'bad' : undefined} title={words}>
+							<span className="mm-bar-row-note" data-tone={isProblem ? 'bad' : undefined} title={whole}>
 								{isProblem ? <StatusGlyph tone="bad" /> : null}
 								{words}
 							</span>

@@ -622,3 +622,19 @@ input.mm-insp-name {
 	gap: 8px;
 	min-height: 24px;
 }
+
+/* Under a field whose typed value was kept in its range: the range, in the tooltip's style, until it fades */
+.mm-ifield-note {
+	position: absolute;
+	top: calc(100% + 4px);
+	left: 0;
+	z-index: 60;
+	width: max-content;
+	max-width: 220px;
+	padding: 3px 7px;
+	border-radius: 5px;
+	background: rgb(30 30 30 / 0.94);
+	color: rgb(255 255 255 / 0.95);
+	font-size: 11px;
+	pointer-events: none;
+}

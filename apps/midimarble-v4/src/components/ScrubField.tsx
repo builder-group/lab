@@ -3,7 +3,8 @@ import React from 'react';
 /**
  * Numeric field with its label inside, like Figma's X, Y and angle fields. Dragging the label scrubs the
  * value; scrubbing reports previews and commits once on release, typing commits on Return or blur. Shift
- * scrubs and steps ten times faster.
+ * scrubs and steps ten times faster. A typed value past the field's range is kept at its end, and a note under the
+ * field says the range, so the value never changes without a reason.
  */
 export const ScrubField: React.FC<TScrubFieldProps> = (props) => {
 	const {
@@ -30,6 +31,12 @@ export const ScrubField: React.FC<TScrubFieldProps> = (props) => {
 	const [draft, setDraft] = React.useState(text);
 	const [source, setSource] = React.useState(text);
 	const scrubRef = React.useRef<{ x: number; start: number; current: number; moved: boolean } | null>(null);
+	const [rangeNote, setRangeNote] = React.useState<string | null>(null);
+	React.useEffect(() => {
+		if (rangeNote == null) return;
+		const timer = setTimeout(() => setRangeNote(null), RANGE_NOTE_MS);
+		return () => clearTimeout(timer);
+	}, [rangeNote]);
 	// Reset the draft during render when the committed value changes elsewhere, such as through undo
 	if (source !== text) {
 		setSource(text);
@@ -48,7 +55,12 @@ export const ScrubField: React.FC<TScrubFieldProps> = (props) => {
 			setDraft(text);
 			return;
 		}
-		onCommit(clamp(parsed));
+		const kept = clamp(parsed);
+		if (kept !== Math.round(parsed * 10 ** precision) / 10 ** precision) {
+			setRangeNote(rangeWords(name, show, min, max, unit));
+			setDraft(show(kept));
+		}
+		onCommit(kept);
 	}
 
 	const isGlyph = typeof label === 'string' && label.length <= 1;
@@ -118,12 +130,27 @@ export const ScrubField: React.FC<TScrubFieldProps> = (props) => {
 				}}
 			/>
 			{unit.length > 0 ? <span className="mm-ifield-unit">{unit}</span> : null}
+			{rangeNote != null ? (
+				<span className="mm-ifield-note" role="status">
+					{rangeNote}
+				</span>
+			) : null}
 		</div>
 	);
 };
 
 // Longer than a field's name, a `name` is a sentence of its own
 const NAME_ONLY_LENGTH = 24;
+
+/** How long the note on a value kept in range stays, in milliseconds */
+const RANGE_NOTE_MS = 3000;
+
+/** "Tilt Limit goes from 20° to 70°", "Bounce goes up to 0.70": the range a typed value was kept in */
+function rangeWords(name: string, show: (value: number) => string, min: number, max: number, unit: string): string {
+	const withUnit = (value: number): string => `${show(value)}${unit === '°' || unit === '%' ? unit : unit.length > 0 ? ` ${unit}` : ''}`;
+	if (Number.isFinite(min) && Number.isFinite(max)) return `${name} goes from ${withUnit(min)} to ${withUnit(max)}`;
+	return Number.isFinite(min) ? `${name} is ${withUnit(min)} at least` : `${name} goes up to ${withUnit(max)}`;
+}
 
 /**
  * True when the field is too narrow for its label, its value and the unit at their usual spacing: it tightens, and the
