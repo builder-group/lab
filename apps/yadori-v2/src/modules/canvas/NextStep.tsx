@@ -44,6 +44,7 @@ export const NextStep: React.FC = () => {
 		<div
 			className="text-ui text-ink-2 bg-canvas/85 canvas-pop pointer-events-none absolute bottom-12 left-1/2 max-w-[calc(100%-48px)] -translate-x-1/2 rounded-sm px-2 py-0.5 text-center transition-opacity [transition-duration:var(--duration-fast)]"
 			data-testid="next-step"
+			data-unfolds-after="hint"
 			ref={clearRef}
 		>
 			Drag from a port to connect.

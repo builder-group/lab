@@ -153,7 +153,19 @@ export class ShellCx {
 		if (reached === this.$unfolded.value) {
 			return;
 		}
+		if (this.$unfolded.value === UNFOLD.empty) {
+			this.arriveInOrder();
+		}
 		this.$unfolded.set(reached);
+	}
+
+	/** For as long as what comes with the first part takes to arrive */
+	private arriveInOrder(): void {
+		const root = document.documentElement;
+		root.dataset['unfolding'] = 'true';
+		window.setTimeout(() => {
+			delete root.dataset['unfolding'];
+		}, 900);
 	}
 
 	/** Another project is in hand. One with something in it arrives whole, at once, with nothing sliding in. */
