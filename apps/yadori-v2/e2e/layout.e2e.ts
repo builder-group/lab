@@ -94,6 +94,24 @@ test.describe('the layout of what the board says', () => {
 		}
 	});
 
+	test('should keep the material chip off the ports it is about', async ({ page }) => {
+		test.setTimeout(60_000);
+		await buildFresh(page);
+		const runs = await page.evaluate(() => window.__yadoriCanvas.$scene.value?.runs.map((run) => run.id) ?? []);
+		for (const id of runs.slice(0, 5)) {
+			await page.evaluate((runId) => {
+				window.__yadoriCanvas.select([{ kind: 'run', id: runId }]);
+			}, id);
+			await page.waitForTimeout(150);
+			const clashes = await page.evaluate(() => {
+				const chip = document.querySelector('[data-testid=material-chip]')?.getBoundingClientRect();
+				const rings = [...document.querySelectorAll('[data-testid=ports] .canvas-port')].map((ring) => ring.getBoundingClientRect());
+				return chip == null ? -1 : rings.filter((ring) => ring.left < chip.right && ring.right > chip.left && ring.top < chip.bottom && ring.bottom > chip.top).length;
+			});
+			expect(clashes).toBeLessThanOrEqual(0);
+		}
+	});
+
 	test('should leave what is elsewhere where it is when a part moves', async ({ page }) => {
 		test.setTimeout(60_000);
 		await openLarge(page);

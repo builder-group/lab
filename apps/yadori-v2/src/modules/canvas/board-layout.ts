@@ -21,6 +21,8 @@ const NAME_LEAST_WIDTH = 54;
 const ONE_LINE_PIXELS = 180;
 /** And cut off, this much */
 const CUT_PIXELS = 96;
+/** And on two lines, this much */
+const TWO_LINES_PIXELS = 132;
 /** A small part's name doesn't repeat this close on screen */
 const REPEAT_PIXELS = 260;
 /** A middling part's name doesn't repeat right beside itself either, where a row of the same thing would only say it again */
@@ -665,10 +667,9 @@ function nameOptions(text: string, short: string | null, partWidth: number, cap:
 		if (isFar) {
 			return;
 		}
-		// A long word can't wrap, so two lines are at least as wide as it is
-		const longestWord = Math.max(...say.split(/\s+/).map((word) => measure(word, 'name'))) + 10;
-		const twoLines = Math.max(Math.min(Math.ceil(full / 2) + 14, Math.max(partWidth, 112), cap), NAME_LEAST_WIDTH, Math.min(longestWord, 96));
-		if (full <= twoLines * 1.75) {
+		// Only if the words really fall into two lines at that width, so nothing's lost to a third
+		const twoLines = Math.max(narrowestTwoLines(say, measure) + 10, NAME_LEAST_WIDTH);
+		if (twoLines <= Math.min(Math.max(partWidth, TWO_LINES_PIXELS), cap) && twoLines < full) {
 			options.push({ text: say, width: twoLines, lines: 2, cost: base + (isShortened ? SHORT_TWO_LINES_COST - SHORT_COST : WHOLE_TWO_LINES_COST), isShortened });
 		}
 	};
@@ -683,6 +684,16 @@ function nameOptions(text: string, short: string | null, partWidth: number, cap:
 		options.push({ text: say, width: wide, lines: 1, cost: CUT_COST, isShortened: true });
 	}
 	return options;
+}
+
+/** How wide words have to stand to fall into two lines at their best break. Infinity for one word, which can't break. */
+function narrowestTwoLines(text: string, measure: TMeasure): number {
+	const words = text.split(/\s+/);
+	let narrowest = Infinity;
+	for (let index = 1; index < words.length; index++) {
+		narrowest = Math.min(narrowest, Math.max(measure(words.slice(0, index).join(' '), 'name'), measure(words.slice(index).join(' '), 'name')));
+	}
+	return Math.ceil(narrowest);
 }
 
 /** How much room this part's name can borrow from either side: half the smaller gap to a part in its row */
