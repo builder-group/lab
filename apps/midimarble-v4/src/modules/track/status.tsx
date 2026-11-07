@@ -47,9 +47,12 @@ export function layerStatus(pieceStatus: TPieceStatus | undefined, hit: THitResu
 	return hit.status;
 }
 
-/** Whether a badge is a lesser one, drawn quieter so the worst stands out: amber and gray, against red */
+/**
+ * Whether a badge is a lesser one, drawn as a tint so the worst stands out: amber and gray, and a Problem with the piece
+ * rather than its note, red but quieter than a note that's Blocked or Missed
+ */
 export function isQuietBadge(status: TBadgeStatus): boolean {
-	return badgeStyles[status].color !== 'var(--bad)';
+	return badgeStyles[status].color !== 'var(--bad)' || status === 'problem';
 }
 
 /** A rounded triangle in the badge's 12 px box, for a warning */
