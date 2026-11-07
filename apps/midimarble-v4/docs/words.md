@@ -151,10 +151,10 @@ One status per hit, shown as a pill on pieces, in the inspector header and on th
 | --- | --- | --- |
 | **On Time** | within 5 ms of the note | "Marble 1 hits C4 on time" |
 | **12 ms Early** / **12 ms Late** | 5 to 20 ms off the note; a filter or count that covers both says **Early or Late** | "Lands 12 ms after the note" |
-| **Missed** | the marble does not reach the platform | "Marble 1 passes the platform without touching it" |
+| **Missed** | the marble does not reach the platform | "Marble 1 passes Platform 3 without touching it" |
 | **Blocked** | the marble's own run already passes through the platform's spot earlier | "Melody already passes through this spot earlier in its run" (name the marble) |
-| **Stopped** | the marble comes to rest on the platform | "Marble 1 stops on this platform" |
-| **Waiting** | its platform waits where it was, behind the hit an edit broke; no problem of its own | "Platform 12 waits where it was until the first hit that needs attention is fixed" |
+| **Stopped** | the marble comes to rest on the platform | "Marble 1 stops on Platform 3 instead of striking it" |
+| **Waiting** | its platform waits where it was, behind the hit an edit broke; no problem of its own | "Platform 12 waits where it was until the first note that needs attention is fixed" |
 | **Open** | the note has no platform yet | "No platform plays this note yet" |
 | **Too Soon** | an open note before the marble's release, or so soon after it that the marble cannot fall its diameter and reach strike speed | "Marble 1 can't reach a platform by 0:01.00" |
 | **Out of Reach** | an open note after the marble fell out of the run, or while it lies still on a piece; never while an earlier note of the same marble is still Open, since that note is the next step and the ones after it stay Open | "Marble 1 has fallen off the track by 0:06.00", "Marble 1 lies still on a piece at 0:03.00" |
