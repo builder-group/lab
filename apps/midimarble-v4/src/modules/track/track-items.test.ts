@@ -102,7 +102,8 @@ describe('hit dots', () => {
 		expect(layerStatus(undefined, { dot, status: 'drifting' } as THitResult)).toBe('drifting');
 		expect(layerStatus(undefined, { dot, status: 'onTime' } as THitResult)).toBeNull();
 		expect(isQuietBadge('blocked')).toBe(false);
-		expect(isQuietBadge('struck')).toBe(true);
+		expect(isQuietBadge('tip')).toBe(true);
+		expect(isQuietBadge('problem')).toBe(false);
 	});
 });
 

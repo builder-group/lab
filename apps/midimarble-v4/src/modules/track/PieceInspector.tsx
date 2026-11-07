@@ -4,7 +4,9 @@ import React from 'react';
 import { HelpTip, InspectorHeader, LinkRow, Panel, ScrubField, SelectField, StatusPill } from '@/components';
 import { type TPiece, type TPlace, type TProject, type TProjectCommand, type TVec2, formatTime, freePosition, noteName, toHitKey, tieOf } from '@/modules/project';
 import { bowlCatch, getPieceDefinition, isMusicalPiece, isPathPieceType, PIECE_TYPES, RAIL_LAYOUTS, type TPathPieceType, railLayoutInfo, resolvePiecePath, soundsHit, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import { unanchorPiece, unlinkPiece, pieceProblems, struckPieces, type TPreflightIssue, attachState, withPathType, withRailLayout } from '@/modules/building';
+import { unanchorPiece, unlinkPiece, attachState, withPathType, withRailLayout } from '@/modules/building';
+import { StatusIcon } from './status';
+import { pieceWarnings, warningStatus } from './warnings';
 import { useRunPreflight, PieceIcon } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
 import { normalizeSurfaceAngle, toDegrees, toRadians } from './angles';
@@ -28,10 +30,9 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	const selection = useFeatureState(cx.$selection);
 	// Flip sits by the angle on the platform at the end of what's built
 	const barTarget = useFeatureState(cx.bar.$state).target;
-	// Pieces another marble hits, from the problem model the hit summary and Layers read
+	// A piece's Problems and tips, from the one source the bar, Layers and the hit summary read
 	const preflight = useRunPreflight(cx);
-	const struck = React.useMemo(() => (preflight != null ? struckPieces(preflight) : new Map<string, TPreflightIssue[]>()), [preflight]);
-	const looks = React.useMemo(() => (preflight != null ? pieceProblems(preflight) : new Map<string, TPreflightIssue[]>()), [preflight]);
+	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	const pieces = project.track.pieces.filter((piece) => ids.includes(piece.id));
 	const first = pieces[0];
 	if (first == null) return null;
@@ -74,9 +75,8 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	// The same as a Pattern's, so Flatten changes only the icon: what it plays, else how many pieces it holds
 	const subtitle = group != null ? (groupNotes != null ? `${groupNotes.count} notes` : `${pieces.length} ${pieces.length === 1 ? 'piece' : 'pieces'}`) : isSingle ? tieLabel(project, first) : isSameType ? 'Multiple selection' : 'Different piece types';
 	const position = free ?? resolved?.position ?? null;
-	const hitBy = isSingle ? struck.get(first.id) : undefined;
-	const look = isSingle ? looks.get(first.id) : undefined;
-	const status = isSingle ? lookStatus(struckStatus(pieceStatus(project, first, resolved, result), hitBy), look) : null;
+	const warned = isSingle ? warnings.get(first.id) : undefined;
+	const status = isSingle ? warningStatus(pieceStatus(project, first, resolved, result), warned) : null;
 	const isBowl = kind === 'catcher';
 	const isBowlMissed = isBowl && status?.tone === 'bad';
 	// How long a rail is ridden is a fact, not a status: it reads in the subtitle, so only a status wears a pill
@@ -89,10 +89,10 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 				title={title}
 				subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle}
 				onRename={isSingle ? (name) => cx.execute([{ type: 'addPiece', piece: { ...first, name } }]) : undefined}
-				status={status == null || ride != null ? null : <StatusPill tone={status.tone} label={status.label} detail={status.detail} />}
+				status={status == null || ride != null ? null : <StatusPill tone={status.tone} label={status.label} detail={status.detail} icon={status.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} />}
 				fix={
 					// Fix sits under the problem
-					status == null || link == null ? null : ((status.tone === 'bad' || status.tone === 'warn') && soundsHit(type, link)) || (resolved?.status === 'blocked' && !soundsHit(type, link)) || hitBy != null || isBowlMissed || look != null ? <FixButton cx={cx} pieceId={first.id} /> : null
+					status == null || link == null ? null : ((status.tone === 'bad' || status.tone === 'warn') && soundsHit(type, link)) || (resolved?.status === 'blocked' && !soundsHit(type, link)) || warned != null || isBowlMissed ? <FixButton cx={cx} pieceId={first.id} /> : null
 				}
 			/>
 			{/* Several pieces at different angles have nothing in common to show here, so a lone "Mixed" never stands in for a section */}
@@ -196,24 +196,6 @@ export const FixButton: React.FC<{ cx: StudioCx; pieceId: string }> = (props) =>
 		</button>
 	);
 };
-
-/**
- * "Hit by Bass" when another marble hits the piece and its own status is fine, so the problem the summary lists
- * shows on the piece too; a Blocked, Missed or Stopped status says more and stays
- */
-export function struckStatus(status: TTimingStatus | null, hitBy: TPreflightIssue[] | undefined): TTimingStatus | null {
-	const first = hitBy?.[0];
-	if (first == null || status?.tone === 'bad') return status;
-	const marble = first.by ?? 'Another Marble';
-	return { tone: 'warn', isWarning: true, label: `Hit by ${marble}`, detail: hitBy?.map((issue) => `${issue.title}. ${issue.detail ?? ''}`.trim()).join('\n') ?? '' };
-}
-
-/** "Hit Twice" or "Touching" when nothing more serious shows, so the problem the list names shows on the piece too */
-export function lookStatus(status: TTimingStatus | null, look: TPreflightIssue[] | undefined): TTimingStatus | null {
-	const first = look?.[0];
-	if (first == null || status?.tone === 'bad' || status?.tone === 'warn') return status;
-	return { tone: 'warn', isWarning: true, label: first.label ?? first.title, detail: look?.map((issue) => `${issue.title}. ${issue.detail ?? ''}`.trim()).join('\n') ?? '' };
-}
 
 
 /** The header subtitle, the piece's tie as words.md names it: `Plays C4 · 0:03.2`, `Follows Marble 1 at 0:03.2` or `None` */

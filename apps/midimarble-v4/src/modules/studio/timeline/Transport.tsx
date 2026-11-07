@@ -2,7 +2,8 @@ import { useFeatureState } from 'feature-react/state';
 import { ChevronDown, ChevronFirst, ChevronLast, LoaderCircle, Minus, Ellipsis, Pause, Play, Plus, Repeat, SkipBack } from 'lucide-react';
 import React from 'react';
 import { MenuButton, openContextMenu } from '@/components';
-import { problemSummary } from '@/modules/building';
+import { problemSummary, type TPreflightIssue } from '@/modules/building';
+import { isTip, pieceWarnings, warningCounts } from '@/modules/track';
 import type { THitResult } from '@/modules/simulation';
 import { commandItem, getCommand, type TCommandId } from '../commands';
 import { problemMenu } from '../menus';
@@ -70,10 +71,15 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 	const workspace = useFeatureState(cx.$workspace);
 	const problems = useFeatureState(cx.simulation.$problems);
 	const checked = React.useMemo(() => problemSummary(problems, workspace), [problems, workspace]);
+	// The pieces' Problems and tips, from the one source the bar, Layers and the inspector read: a tip is counted here too
+	const warnings = React.useMemo(() => (workspace === 'track' ? pieceWarnings(problems.state === 'checked' ? problems : null) : new Map<string, TPreflightIssue[]>()), [problems, workspace]);
+	const counts = warningCounts(warnings);
+	const tipTitles = [...new Set([...warnings.values()].flat().filter(isTip).map((issue) => issue.title))];
 	// Its dot pulses with the bar's mark when an accept lands a new problem, so the two read as one
 	const pulsedAt = useFeatureState(cx.bar.$pulsedAt);
 	const isPulsing = pulsedAt > 0;
-	const summary = { ...checked, label: summaryWords(checked, results?.filter((hit) => hit.pieceId != null).length ?? 0) };
+	const summary = { ...checked, label: summaryWords(checked, results?.filter((hit) => hit.pieceId != null).length ?? 0, counts.tips) };
+	const title = [summary.label, ...tipTitles].join('\n');
 	if (!summary.total && !summary.problems.length && summary.state === 'checked') return null;
 
 	if (fixing != null || building != null || summary.state === 'pending') {
@@ -86,15 +92,15 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 	}
 	if (!summary.problems.length) {
 		return (
-			<span className="mm-hit-summary" data-tone={summary.tone} role="status" title={summary.label} data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, problemMenu(cx))}>
+			<span className="mm-hit-summary" data-tone={summary.tone} role="status" title={title} data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, problemMenu(cx))}>
 				<span className="min-w-0 truncate">{summary.label}</span>
 			</span>
 		);
 	}
 	return (
 		<span className="mm-hit-summary-group" data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, problemMenu(cx))}>
-			<button className="mm-hit-summary" data-tone="warn" onClick={() => cx.showFirstProblem()} title="Show the first problem" type="button">
-				<span key={isPulsing ? pulsedAt : 'still'} className="mm-hit-summary-dot" data-pulse={isPulsing} data-tone={results?.some((hit) => hit.pieceId != null && (hit.status === 'blocked' || hit.status === 'missed')) === true ? 'bad' : 'warn'} aria-hidden />
+			<button className="mm-hit-summary" data-tone="warn" onClick={() => cx.showFirstProblem()} title={['Show the first problem', ...tipTitles].join('\n')} type="button">
+				<span key={isPulsing ? pulsedAt : 'still'} className="mm-hit-summary-dot" data-pulse={isPulsing} data-tone={counts.problems > 0 || results?.some((hit) => hit.pieceId != null && (hit.status === 'blocked' || hit.status === 'missed')) === true ? 'bad' : 'warn'} aria-hidden />
 				<span className="min-w-0 truncate">{summary.label}</span>
 			</button>
 			<MenuButton className="mm-hit-summary mm-hit-summary-chevron" title="Show every problem" items={problemMenu(cx)} label={<ChevronDown size={12} strokeWidth={2} />} />

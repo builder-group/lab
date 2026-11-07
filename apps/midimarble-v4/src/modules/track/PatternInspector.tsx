@@ -4,10 +4,13 @@ import React from 'react';
 import { InspectorHeader, LinkRow, Panel, ScrubField, StatusPill } from '@/components';
 import { isPatternGroup, type TGroup, type TMarble, type TPiece, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { findLongGaps, groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternOfPiece, patternSpan, type TPatternProblem } from '@/modules/building';
+import { useRunPreflight } from '@/modules/canvas';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { acceptWords, isBadProposal, restWords } from './bar';
 import { GroupIcon } from './GroupIcon';
+import { StatusIcon } from './status';
+import { pieceWarnings, warningsOf, warningStatus } from './warnings';
 import { pieceStatus, rideWords } from './PieceInspector';
 import { groupSelection, type TPatternTarget } from './PatternsCx';
 
@@ -75,6 +78,9 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	const { cx, project, groupId } = props;
 	const trackCx = useFeatureState(cx.$trackCx);
 	const result = useFeatureState(cx.simulation.$result);
+	// Its pieces' Problems and tips, from the one source the bar, Layers and the hit summary read
+	const preflight = useRunPreflight(cx);
+	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	const group = project.track.groups.filter(isPatternGroup).find((item) => item.id === groupId);
 	const marble = project.marbles.find((item) => item.id === group?.marbleId);
 	const span = group != null && marble != null ? patternSpan(marble, group) : null;
@@ -98,9 +104,11 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	const railStatus = rail != null ? pieceStatus(project, rail, result?.pieces.find((item) => item.pieceId === rail.id), result) : null;
 	// A ride that goes as it should is a fact beside its note, not a pill that reads as a status
 	const ride = rideWords(railStatus);
+	// The worst warning on any of its pieces wears the pill its piece would, so a warning folded inside it still shows
+	const status = warningStatus(ride == null ? railStatus : null, warningsOf(warnings, group.pieceIds));
 	return (
 		<>
-			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle} status={railStatus != null && ride == null ? <StatusPill tone={railStatus.tone} label={railStatus.label} detail={railStatus.detail} /> : null} />
+			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle} status={status != null ? <StatusPill tone={status.tone} label={status.label} detail={status.detail} icon={status.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} /> : null} />
 			{hasPanel ? (
 				<Panel id="pattern" title="Pattern" isGrid={false}>
 					{hasFields && widthRange != null ? (

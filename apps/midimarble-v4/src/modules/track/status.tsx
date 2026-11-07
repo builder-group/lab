@@ -3,8 +3,8 @@ import type { THitResult, TPieceStatus } from '@/modules/simulation';
 
 // Hit status colors always come with a glyph, so they stay readable without color
 
-/** A hit's status, or `struck` for a piece another marble hits outside a note */
-export type TBadgeStatus = Exclude<THitResult['status'], 'open'> | 'struck';
+/** A hit's status, or a warning about the piece itself: a `problem`, such as another marble's hit, or a `tip` */
+export type TBadgeStatus = Exclude<THitResult['status'], 'open'> | 'problem' | 'tip';
 
 export const badgeStyles: Record<TBadgeStatus, { color: string; glyph: string; label: string; isTriangle?: boolean }> = {
 	onTime: { color: 'var(--good)', glyph: 'M -2.6 0.2 L -0.8 2 L 2.6 -1.8', label: 'On Time' },
@@ -13,9 +13,19 @@ export const badgeStyles: Record<TBadgeStatus, { color: string; glyph: string; l
 	blocked: { color: 'var(--bad)', glyph: 'M 0 -2.8 L 0 0.8 M 0 2.6 L 0 2.7', label: 'Blocked' },
 	// Three dots, like a pause in the run
 	waiting: { color: 'var(--text-tertiary)', glyph: 'M -2.4 0 L -2.3 0 M 0 0 L 0.1 0 M 2.4 0 L 2.5 0', label: 'Waiting' },
+	// A Problem with the piece rather than its note, red with ! as a Blocked note is
+	problem: { color: 'var(--bad)', glyph: 'M 0 -2.8 L 0 0.8 M 0 2.6 L 0 2.7', label: 'Problem' },
 	// Xcode's warning: an amber triangle with !, set low where the triangle is widest
-	struck: { color: 'var(--warn)', glyph: 'M 0 -1.6 L 0 1.2 M 0 3.1 L 0 3.2', label: 'Hit by Another Marble', isTriangle: true }
+	tip: { color: 'var(--warn)', glyph: 'M 0 -1.6 L 0 1.2 M 0 3.1 L 0 3.2', label: 'Tip', isTriangle: true }
 };
+
+/** How bad a badge is, so a row that stands for several pieces shows its worst */
+const BADGE_RANK: Record<TBadgeStatus, number> = { onTime: 0, waiting: 1, tip: 2, drifting: 3, problem: 4, missed: 5, blocked: 5 };
+
+/** The worst of several badges, or null when none needs one */
+export function worstBadge(statuses: readonly (TBadgeStatus | null)[]): TBadgeStatus | null {
+	return statuses.reduce<TBadgeStatus | null>((worst, status) => (status != null && (worst == null || BADGE_RANK[status] > BADGE_RANK[worst]) ? status : worst), null);
+}
 
 /** The badge beside a piece: what its hit's dot can't say. A hit with a dot carries its own status, scenery has none. */
 export function badgeStatus(pieceStatus: TPieceStatus | undefined, hit: THitResult | undefined): TBadgeStatus | null {
