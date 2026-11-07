@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TCore } from '@/environment/core';
-import { artKey } from './art';
+import { artKey, type TArt } from './art';
 import { useCanvasCx } from './CanvasProvider';
 import { distanceOf } from './distance';
 import { placementTransform, type TPartShape } from './geometry';
@@ -10,6 +10,15 @@ import { RunLines } from './RunLines';
 import { portLook } from './looks';
 import { anchorOf, portOf, type TSceneRun } from './scene';
 import { SimulateFlows } from './Simulate';
+
+/** A drawing to reuse. Its nodes are copied in as they are, as markup would be read again by the page's HTML parser. */
+const ArtSymbol: React.FC<{ art: TArt }> = ({ art }) => {
+	const ref = React.useRef<SVGSymbolElement>(null);
+	React.useLayoutEffect(() => {
+		ref.current?.replaceChildren(...document.importNode(art.symbolContent, true).childNodes);
+	}, [art.symbolContent]);
+	return <symbol id={art.symbolId} overflow="visible" ref={ref} viewBox={art.viewBox} />;
+};
 
 /**
  * The drawing, in millimetres, under one transformed group. Parts and connections are memoised by their immutable data, so
@@ -34,15 +43,7 @@ export const WorldLayer: React.FC = () => {
 			<defs>
 				{liveSymbols.map((key) => {
 					const art = cx.art.get(key);
-					return art != null ? (
-						<symbol
-							dangerouslySetInnerHTML={{ __html: art.symbolMarkup }}
-							id={art.symbolId}
-							key={key}
-							overflow="visible"
-							viewBox={art.viewBox}
-						/>
-					) : null;
+					return art != null ? <ArtSymbol art={art} key={key} /> : null;
 				})}
 			</defs>
 			<g

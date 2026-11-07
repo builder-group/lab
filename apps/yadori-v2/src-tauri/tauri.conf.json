@@ -11,7 +11,35 @@
 	},
 	"app": {
 		"security": {
-			"csp": null
+			"csp": {
+				"default-src": "'self'",
+				"script-src": "'self' 'wasm-unsafe-eval'",
+				"style-src": "'self' 'unsafe-inline'",
+				"img-src": "'self' data: blob: http: https:",
+				"font-src": "'self' data:",
+				"connect-src": "'self' ipc: http://ipc.localhost",
+				"media-src": "'none'",
+				"object-src": "'none'",
+				"frame-src": "'none'",
+				"worker-src": "'self' blob:",
+				"base-uri": "'none'",
+				"form-action": "'none'"
+			},
+			"devCsp": {
+				"default-src": "'self'",
+				"script-src": "'self' 'wasm-unsafe-eval' 'unsafe-inline'",
+				"style-src": "'self' 'unsafe-inline'",
+				"img-src": "'self' data: blob: http: https:",
+				"font-src": "'self' data:",
+				"connect-src": "'self' ipc: http://ipc.localhost http://localhost:1440 ws://localhost:1440",
+				"media-src": "'none'",
+				"object-src": "'none'",
+				"frame-src": "'none'",
+				"worker-src": "'self' blob:",
+				"base-uri": "'none'",
+				"form-action": "'none'"
+			},
+			"dangerousDisableAssetCspModification": ["style-src"]
 		}
 	},
 	"bundle": {

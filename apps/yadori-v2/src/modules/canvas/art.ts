@@ -1,4 +1,5 @@
 import type { TCore } from '@/environment/core';
+import drawingVocabulary from '../../../crates/core/src/validate/drawing-vocabulary.json';
 
 /**
  * Part drawings have up to a few hundred shapes each, and a project holds hundreds of parts. So a part draws from a raster
@@ -10,7 +11,8 @@ export interface TArt {
 	key: string;
 	/** The inlinable SVG with its IDs scoped, for the live symbol */
 	symbolId: string;
-	symbolMarkup: string;
+	/** The drawing's clean children, to be copied into the page as nodes and never as markup */
+	symbolContent: Element;
 	viewBox: string;
 	width: number;
 	height: number;
@@ -190,12 +192,59 @@ function whenIdle(work: () => void): void {
 	}
 }
 
+const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const XLINK_NAMESPACE = 'http://www.w3.org/1999/xlink';
+const ELEMENTS = new Set(drawingVocabulary.elements);
+const ATTRIBUTES = new Set(drawingVocabulary.attributes);
+const TEXT_ELEMENTS = new Set(drawingVocabulary.textElements);
+
+/** A value only reaches inside its own drawing, as the core's check says. Whatever's in the file, nothing else is copied. */
+function isSafeValue(name: string, value: string): boolean {
+	const lower = value.toLowerCase();
+	if (lower.includes('javascript:') || lower.includes('\\')) {
+		return false;
+	}
+	if (name === 'href' && !value.startsWith('#')) {
+		return false;
+	}
+	return [...lower.matchAll(/url\(\s*["']?\s*(.?)/g)].every((match) => match[1] === '#');
+}
+
+/**
+ * A new tree holding only the elements and attributes on the list, made node by node, so no processing instruction, comment
+ * or CDATA comes along and no markup is ever parsed again. The core refuses such a drawing, and this holds even if it misses one.
+ */
+export function cleanDrawing(source: Element): Element | null {
+	const isSvg = source.namespaceURI === SVG_NAMESPACE || source.namespaceURI == null;
+	if (!isSvg || !ELEMENTS.has(source.localName)) {
+		return null;
+	}
+	const clean = source.ownerDocument.createElementNS(SVG_NAMESPACE, source.localName);
+	for (const attribute of source.attributes) {
+		const isPlain = attribute.namespaceURI == null || (attribute.namespaceURI === XLINK_NAMESPACE && attribute.localName === 'href');
+		if (isPlain && ATTRIBUTES.has(attribute.localName) && isSafeValue(attribute.localName, attribute.value)) {
+			clean.setAttribute(attribute.localName, attribute.value);
+		}
+	}
+	for (const child of source.childNodes) {
+		if (child.nodeType === Node.ELEMENT_NODE) {
+			const cleanChild = cleanDrawing(child as Element);
+			if (cleanChild != null) {
+				clean.append(cleanChild);
+			}
+		} else if (child.nodeType === Node.TEXT_NODE && TEXT_ELEMENTS.has(source.localName)) {
+			clean.append(child.textContent ?? '');
+		}
+	}
+	return clean;
+}
+
 function parseArt(key: string, source: string): TArt | null {
 	const document = new DOMParser().parseFromString(source, 'image/svg+xml');
-	const root = document.documentElement;
-	const viewBox = root.getAttribute('viewBox');
+	const root = document.documentElement.localName === 'svg' ? cleanDrawing(document.documentElement) : null;
+	const viewBox = root?.getAttribute('viewBox');
 	const [, , width, height] = (viewBox ?? '').split(/[\s,]+/).map(Number);
-	if (root.tagName !== 'svg' || viewBox == null || width == null || height == null || !(width > 0) || !(height > 0)) {
+	if (root == null || viewBox == null || width == null || height == null || !(width > 0) || !(height > 0)) {
 		return null;
 	}
 	const symbolId = `art-${hashKey(key)}`;
@@ -223,7 +272,7 @@ function parseArt(key: string, source: string): TArt | null {
 			if (value.includes('url(#')) {
 				value = value.replace(/url\(#([^)]+)\)/g, (match, id: string) => (ids.has(id) ? `url(#${symbolId}-${id})` : match));
 			}
-			if ((attribute.name === 'href' || attribute.name === 'xlink:href') && value.startsWith('#') && ids.has(value.slice(1))) {
+			if (attribute.name === 'href' && value.startsWith('#') && ids.has(value.slice(1))) {
 				value = `#${symbolId}-${value.slice(1)}`;
 			}
 			if (value !== attribute.value) {
@@ -231,7 +280,7 @@ function parseArt(key: string, source: string): TArt | null {
 			}
 		}
 	}
-	return { key, symbolId, symbolMarkup: scoped.innerHTML, viewBox, width, height, fullSvg, coarseSvg, rasters: new Map(), url: drawingUrl(fullSvg, width, height, 512), bucket: null };
+	return { key, symbolId, symbolContent: scoped, viewBox, width, height, fullSvg, coarseSvg, rasters: new Map(), url: drawingUrl(fullSvg, width, height, 512), bucket: null };
 }
 
 function hashKey(key: string): string {

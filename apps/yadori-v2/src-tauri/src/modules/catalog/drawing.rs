@@ -62,6 +62,13 @@ pub fn review_drawing(svg: &str, body: BodySize, path: &str) -> DrawingReview {
 
     review_extent(&document, root, path, &mut review);
 
+    // What the app itself refuses to load, from a shared file too, where nothing above already named it
+    if review.issues.is_empty() {
+        if let Some(problem) = yadori_core::validate::drawing_problem(svg) {
+            review.issues.push(PartIssue::new("art-unsafe", path, format!("the drawing {problem}")).fix("A drawing holds only shapes and their plain attributes: no comments, processing instructions or styles."));
+        }
+    }
+
     let has_body_layer = root.descendants().any(|node| node.is_element() && node.tag_name().name() == "g" && node.attribute("id") == Some("body"));
     if !has_body_layer {
         review.warnings.push(PartIssue::new("art-no-body-layer", path, "no <g id=\"body\"> layer").fix("Name layer groups in drawing order: body, then part-specific ones, then detail."));
