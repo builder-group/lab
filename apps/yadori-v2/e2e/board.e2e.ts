@@ -269,7 +269,7 @@ test.describe('the board at rest', () => {
 		}
 	}
 
-	test('should keep a name where it is when a wire is drawn past it, or a check appears', async ({ page }) => {
+	test('should keep a name where it is when a wire is drawn past it or a check appears, and step aside for one that runs through it', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await openWith(page, [
 			{ id: 'lamp', part: 'lamp', x: 400, y: 300 },
@@ -281,14 +281,29 @@ test.describe('the board at rest', () => {
 		await page.evaluate(() => {
 			const hook = window.__yadori;
 			const canvasId = hook.document().canvases[0]?.id as string;
-			// A route running right across where the name is
-			hook.run('run.add', { id: 'past', canvasId, materialId: null, route: [{ x: 350, y: 500 }, { x: 350, y: 285 }, { x: 700, y: 285 }, { x: 700, y: 140 }], conductors: [{ a: { placementId: 'a', portId: 'positive' }, b: { placementId: 'b', portId: 'a' } }] });
+			// A route running well clear of the name
+			hook.run('run.add', { id: 'past', canvasId, materialId: null, route: [{ x: 350, y: 500 }, { x: 350, y: 180 }, { x: 700, y: 180 }, { x: 700, y: 140 }], conductors: [{ a: { placementId: 'a', portId: 'positive' }, b: { placementId: 'b', portId: 'a' } }] });
 		});
 		await page.waitForTimeout(250);
 		const after = await name.boundingBox();
 		expect(after?.x).toBeCloseTo(before?.x ?? 0, 0);
 		expect(after?.y).toBeCloseTo(before?.y ?? 0, 0);
 		expect(after?.width).toBeCloseTo(before?.width ?? 0, 0);
+		// One running right across where the name is sends it to the next clear spot
+		await page.evaluate(() => {
+			const hook = window.__yadori;
+			const canvasId = hook.document().canvases[0]?.id as string;
+			hook.run('run.add', { id: 'through', canvasId, materialId: null, route: [{ x: 350, y: 500 }, { x: 350, y: 285 }, { x: 700, y: 285 }, { x: 700, y: 140 }], conductors: [{ a: { placementId: 'a', portId: 'positive' }, b: { placementId: 'b', portId: 'a' } }] });
+		});
+		await page.waitForTimeout(250);
+		const clear = await name.boundingBox();
+		const lineY = await page.evaluate(() => {
+			const cx = window.__yadoriCanvas;
+			const canvas = document.querySelector('[data-testid=canvas]')?.getBoundingClientRect();
+			const run = cx.$scene.value?.runById.get('through');
+			return (canvas?.top ?? 0) + cx.$camera.value.y + (run?.drawn[2]?.y ?? 285) * cx.$camera.value.zoom;
+		});
+		expect((clear?.y ?? 0) > lineY || (clear?.y ?? 0) + (clear?.height ?? 0) < lineY).toBe(true);
 	});
 
 	test('should say a finding once, however many places it covers', async ({ page }) => {

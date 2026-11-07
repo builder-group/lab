@@ -41,8 +41,7 @@ export function checkLayout(project: TCore.Project, canvasId: string, zoom: numb
 	const parts = scene.placements.map((item) => ({ id: item.id, frameId: item.placement.frameId, box: boxOfPlacement(scene, item) }));
 	const notes = scene.notes.map(({ id, note }) => ({ id, box: boxOfNote(scene, note) }));
 	const frames = scene.frames.map(({ id, frame }) => ({ id, frame }));
-	const everywhere = unionOf([...parts.map((part) => part.box), ...notes.map((note) => note.box), ...frames.map(({ frame }) => frame), ...scene.runs.map((run) => run.box)]);
-	const { names } = layoutBoard(scene, zoom, everywhere, measure);
+	const { names } = layoutBoard(scene, zoom, measure);
 
 	const pairs = <T>(list: T[], visit: (a: T, b: T) => void): void => {
 		list.forEach((a, index) => {
@@ -109,12 +108,4 @@ export function checkLayout(project: TCore.Project, canvasId: string, zoom: numb
 	const found = { partsOverlapping, notesOverParts, notesOverlapping, framesOverlapping, outsideTheirFrame, connectionsOverParts: [...connectionsOverParts], connectionsOverNotes: [...connectionsOverNotes], partsWithNoName };
 	const listed = Object.fromEntries(Object.entries(found).map(([key, list]) => [key, list.slice(0, MOST_LISTED)])) as typeof found;
 	return { zoom, total: Object.values(found).reduce((sum, list) => sum + list.length, 0), ...listed };
-}
-
-function unionOf(boxes: TBox[]): TBox {
-	const left = Math.min(0, ...boxes.map((box) => box.x));
-	const top = Math.min(0, ...boxes.map((box) => box.y));
-	const right = Math.max(0, ...boxes.map((box) => box.x + box.width));
-	const bottom = Math.max(0, ...boxes.map((box) => box.y + box.height));
-	return { x: left, y: top, width: right - left, height: bottom - top };
 }

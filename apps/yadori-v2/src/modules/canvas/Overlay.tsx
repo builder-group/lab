@@ -11,7 +11,8 @@ import { routePath } from './routes';
 import { RunLines } from './RunLines';
 import { portLayout } from './ports';
 import { distanceOf, linePixels } from './distance';
-import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, portKey, portRings, pressBox, selectionOutline, TINY_PART_PIXELS, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
+import { useBoardLayout } from './LabelsLayer';
+import { boxOfFrame, boxOfItem, boxOfPlacement, groupOfItem, noteForm, portKey, portRings, pressBox, selectionOutline, TINY_PART_PIXELS, topGroup, type TItemRef, type TScene, type TSceneRun } from './scene';
 
 const CORNER = 8;
 
@@ -274,12 +275,18 @@ const SelectionMarks: React.FC = () => {
 	const frameResize = useFeatureState(cx.$frameResize);
 	const gesture = useFeatureState(cx.$gesture);
 	const scene = useFeatureState(cx.$scene);
+	const board = useBoardLayout();
 	if (scene == null || selection.length === 0) {
 		return null;
 	}
 
 	const translate = offset != null ? `translate(${offset.dx * zoom} ${offset.dy * zoom})` : undefined;
 	const items = selection.flatMap((ref) => {
+		// A note that shows nothing at this distance stays that way when many are selected
+		const note = ref.kind === 'note' ? scene.project.notes[ref.id] : null;
+		if (selection.length > 1 && note != null && (noteForm(scene, note) === 'none' || board.notesUnderTitles.has(ref.id))) {
+			return [];
+		}
 		const box = ref.kind === 'frame' && frameResize?.id === ref.id ? frameResize.box : boxOfItem(scene, ref);
 		// However small a part is on screen, what marks it as selected can be seen
 		return box != null ? [{ ref, box: scaled(ref.kind === 'placement' ? pressBox(box, zoom) : box, zoom) }] : [];
@@ -348,7 +355,7 @@ const RunMark: React.FC<{ run: TSceneRun; route: TPoint[]; zoom: number; isHandl
 	if (isLight) {
 		return (
 			<g>
-				<path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 5} />
+				<path d={d} data-testid="selection-core" fill="none" stroke="var(--color-selection-halo)" strokeLinejoin="round" strokeWidth={line + 2.5} />
 				{isManyLines ? null : lineOnTop}
 			</g>
 		);
@@ -613,7 +620,7 @@ const Ports: React.FC = () => {
 	// Until a project's first connection, ports are out where they can be found
 	const showsFirstPorts = unfolded === UNFOLD.part && gesture == null;
 	// After that, on what's selected and on a part with nothing on it yet, which is what's waiting to be wired
-	const isWaiting = (item: TScene['placements'][number]): boolean => selection.some((ref) => ref.kind === 'placement' && ref.id === item.id) || !item.shape.ports.some((port) => scene.connectedPorts.has(`${item.id}:${port.port.id}`));
+	const isWaiting = (item: TScene['placements'][number]): boolean => (selection.length === 1 && selection[0]?.kind === 'placement' && selection[0].id === item.id) || !item.shape.ports.some((port) => scene.connectedPorts.has(`${item.id}:${port.port.id}`));
 	const items = showsAll || showsFirstPorts ? scene.placements : scene.placements.filter((item) => item.id === hoveredId || isWaiting(item));
 	if (items.length === 0) {
 		return null;

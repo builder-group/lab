@@ -193,11 +193,7 @@ button {
 
 /* A name or a size lies over any line it can't avoid, so it still reads and the line reads as passing under it */
 .canvas-part-name {
-	background: color-mix(in srgb, var(--color-canvas) 62%, transparent);
-}
-
-.canvas-run-size {
-	background: var(--color-canvas);
+	background: color-mix(in srgb, var(--color-canvas) 92%, transparent);
 }
 
 .canvas-run,
