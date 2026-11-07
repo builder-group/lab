@@ -138,6 +138,7 @@ pub fn built_in_finding(instance_key: String, rule_id: &str, severity: Severity,
         reopened: None,
         consequence_of: None,
         missing: Vec::new(),
+        starts_network_fault: false,
     };
 }
 

@@ -452,6 +452,7 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: St
         reopened: None,
         consequence_of: None,
         missing: Vec::new(),
+        starts_network_fault: false,
     };
 }
 

@@ -138,6 +138,10 @@ pub struct Finding {
     /// What stopped a check that couldn't run. Empty for a problem it found.
     #[serde(default)]
     pub missing: Vec<Missing>,
+    /// Where a network's readings turn unreliable, so what else is on it follows from this. Only the analysis reads it.
+    #[serde(skip)]
+    #[specta(skip)]
+    pub starts_network_fault: bool,
 }
 
 /// One reason a check couldn't run, what it concerns, and what would answer it, so one answer can settle many checks
@@ -185,6 +189,7 @@ impl Finding {
             reopened: None,
             consequence_of: None,
             missing: Vec::new(),
+            starts_network_fault: false,
         };
     }
 

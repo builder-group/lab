@@ -523,7 +523,7 @@ fn shore_on_net(model: &Model, net: usize, on: &dyn Fn(usize) -> bool) -> bool {
 
 /// What's said of a device whose rated power is taken as what it draws, as nothing says what it loses
 pub(super) fn no_loss_assumption(name: &str) -> String {
-    return format!("{name}: efficiency unknown, its rated power is taken as what it draws");
+    return format!("{name}: rated power taken as what it draws, no efficiency stated");
 }
 
 /// A device's stated efficiency, or the pack's assumed figure, and then says so

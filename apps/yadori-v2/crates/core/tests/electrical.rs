@@ -799,15 +799,15 @@ fn a_rated_power_with_no_efficiency_is_said_to_be_taken_as_the_draw_and_what_res
     let mut system = simple(power_load(120.0, 12.0), 16.0, 1.0);
     system.on(&["l"]);
     let analysis = system.analyze();
-    assert!(network_assumptions(&analysis).iter().any(|assumption| assumption.contains("efficiency unknown")), "{:?}", network_assumptions(&analysis));
+    assert!(network_assumptions(&analysis).iter().any(|assumption| assumption.contains("no efficiency stated")), "{:?}", network_assumptions(&analysis));
     let reading = analysis.flows.runs.iter().find(|reading| reading.run_id.as_str() == "feed" && reading.name == "current").unwrap();
     assert!(reading.is_estimate);
-    let design = analysis.findings.iter().chain([]).flat_map(|finding| finding.working.assumptions.iter()).chain(analysis.suggestions.iter().flat_map(|suggestion| suggestion.working.assumptions.iter()));
-    assert!(design.into_iter().any(|assumption| assumption.contains("efficiency unknown")), "the cable's own answer says what it rests on");
+    let design = analysis.findings.iter().flat_map(|finding| finding.working.assumptions.iter()).chain(analysis.suggestions.iter().flat_map(|suggestion| suggestion.working.assumptions.iter()));
+    assert!(design.into_iter().any(|assumption| assumption.contains("no efficiency stated")), "the cable's own answer says what it rests on");
 
     system.project["parts"]["part-l"]["definition"]["behaviours"][0]["facts"]["efficiency"] = fact(90.0, "%");
     let stated = system.analyze();
-    assert!(!network_assumptions(&stated).iter().any(|assumption| assumption.contains("efficiency unknown")));
+    assert!(!network_assumptions(&stated).iter().any(|assumption| assumption.contains("no efficiency stated")));
 }
 
 #[test]

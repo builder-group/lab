@@ -189,7 +189,7 @@ pub fn mark_consequences(cx: &AnalysisContext, findings: &mut [crate::analysis::
         let Some(rank) = type_of(&finding.rule_id).and_then(|check_type| INVALIDATES_NETWORK.iter().position(|root| *root == check_type)) else {
             continue;
         };
-        if INVALIDATES_NETWORK[rank] == "reversed-polarity" && !finding.instance_key.contains(checks::ORIGIN_KEY) {
+        if INVALIDATES_NETWORK[rank] == "reversed-polarity" && !finding.starts_network_fault {
             continue;
         }
         for network in networks_of(finding) {

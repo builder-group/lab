@@ -436,7 +436,7 @@ fn short_path<'a>(model: &Model<'a>, batteries: &[usize]) -> Vec<&'a RunId> {
 }
 
 /// The key a finding has when it says where a network's polarity turned over
-pub const ORIGIN_KEY: &str = "origin:";
+const ORIGIN_KEY: &str = "origin:";
 
 /// Reversed polarity at a device that has its polarity marked. `pvInput` looks at a controller's solar input alone, where
 /// a maker's reverse protection means the part survives and doesn't charge. With `originExplanation`, several devices reading
@@ -521,6 +521,7 @@ fn reversed_polarity(rule: &Rule, _cx: &AnalysisContext, state: &State, output: 
         };
         let summary = render(wording, &[("run", label), ("count", origin.count.to_string())]);
         let mut finding = Finding::of_rule(rule, &format!("{ORIGIN_KEY}{about}"), rule.severity, summary, working);
+        finding.starts_network_fault = true;
         if let Some(run) = run {
             finding = finding.on_run(run);
         }
