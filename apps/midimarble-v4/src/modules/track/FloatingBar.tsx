@@ -407,8 +407,9 @@ export const PastBuiltMarkLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const at = trackCx.toScreen(mark.point);
 	return (
 		<g className="mm-ghost-in" data-past-built>
-			<circle cx={at.x} cy={at.y} r={4} fill="var(--canvas)" stroke={color} strokeWidth={1.25} strokeDasharray="2 2" />
-			<text className="mm-wall-mark" x={at.x + 9} y={at.y} dominantBaseline="central">
+			{/* Dashed, as nothing stands there yet, but bold enough to find on the dark wall too */}
+			<circle cx={at.x} cy={at.y} r={5.5} fill="var(--track-wall)" stroke={color} strokeWidth={1.75} strokeDasharray="3 2" />
+			<text className="mm-wall-mark" x={at.x + 11} y={at.y} dominantBaseline="central">
 				{mark.words}
 			</text>
 		</g>

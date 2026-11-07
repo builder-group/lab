@@ -81,8 +81,8 @@
 		--accent: #ffd60a;
 		--accent-strong: #ffd60a;
 		/* Yellow over dark gray turns olive, so secondary selection stays neutral in dark mode */
-		--selection: rgb(255 255 255 / 0.1);
-		--layer-group-tint: rgb(255 255 255 / 0.045);
+		--selection: rgb(255 255 255 / 0.13);
+		--layer-group-tint: rgb(255 255 255 / 0.08);
 		--playhead: #ff453a;
 		--window: #1c1c1e;
 		--band: #232325;
@@ -1370,11 +1370,11 @@ button.mm-hit-summary:hover,
 
 /* Quiet words on the wall, such as a note past what's built: secondary text with a halo of the wall so dots never cut it */
 .mm-wall-mark {
-	fill: var(--text-secondary);
+	fill: var(--text);
 	font-size: 11px;
 	font-weight: 500;
 	paint-order: stroke;
-	stroke: var(--canvas);
+	stroke: var(--track-wall);
 	stroke-width: 3px;
 	stroke-linejoin: round;
 }
@@ -3399,8 +3399,9 @@ button.mm-bar-mark:hover,
 }
 
 @media (prefers-color-scheme: dark) {
+	/* As clear as light's tint on the dark strip, which a faint one vanished into */
 	.mm-pattern-range {
-		background: rgb(255 255 255 / 0.07);
+		background: rgb(255 255 255 / 0.15);
 	}
 }
 
