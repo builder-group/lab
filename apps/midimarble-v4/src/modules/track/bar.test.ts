@@ -235,6 +235,12 @@ describe('moveReason', () => {
 		expect(moveReason(proposal('refused', { words: "Zigzag doesn't fit at Note 11 of Melody. Melody strikes Platform 11 three times. Nothing moved." }))).toBe('Melody strikes Platform 11 three times');
 		expect(moveReason(proposal('refused', { words: "Zigzag doesn't fit here. The marble lands 3.2 cm off. Nothing moved." }))).toBeNull();
 	});
+
+	it('names the platform and the marble where the builder says "this platform", as the other chip does', () => {
+		const marble = base.marbles[0]?.name ?? '';
+		const words = `Zigzag doesn't fit at Note 2 of ${marble}. The marble strikes this platform twice. Nothing moved.`;
+		expect(moveReason(proposal('refused', { words }))).toBe(`${marble} strikes ${base.track.pieces[1]?.name ?? ''} twice`);
+	});
 });
 
 describe('plainWords', () => {
@@ -247,12 +253,12 @@ describe('plainWords', () => {
 });
 
 describe('targetContextKeys', () => {
-	it('keeps the last three built notes before the target and the next two built after it, and none an open start has', () => {
+	it('keeps the last three built notes before the target, the release while it is among them, and the next two built after it', () => {
 		const project = track([1, 1.5, 2, 2.5, 3, 3.5], 5);
 		expect(targetContextKeys(project, targetOf(project, [hit('h6')]))).toEqual([hit('h3'), hit('h4'), hit('h5')]);
-		expect(targetContextKeys(project, targetOf(project, [hit('h2')]))).toEqual([hit('h1'), hit('h3'), hit('h4')]);
+		expect(targetContextKeys(project, targetOf(project, [hit('h2')]))).toEqual([hit('h1'), project.marbles[0]?.id, hit('h3'), hit('h4')]);
 		expect(targetContextKeys(project, targetOf(project, [hit('h4')]))).toEqual([hit('h1'), hit('h2'), hit('h3'), hit('h5')]);
-		expect(targetContextKeys(track(EVEN, 0), targetOf(track(EVEN, 0), [hit('h1')]))).toEqual([]);
+		expect(targetContextKeys(track(EVEN, 0), targetOf(track(EVEN, 0), [hit('h1')]))).toEqual([track(EVEN, 0).marbles[0]?.id]);
 	});
 });
 

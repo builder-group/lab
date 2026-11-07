@@ -234,7 +234,8 @@ export const AHEAD_NOTES = 2;
 
 /**
  * The built notes just before a target and just after it, by their hit keys: where the track comes from and where it
- * goes next. The view keeps the nearest of them, each with the marble's path to it
+ * goes next, and the marble's release while it is among the last few, so the first notes show where the marble starts.
+ * The view keeps the nearest of them, each with the marble's path to it
  */
 export function targetContextKeys(project: TProject, target: TBarTarget): string[] {
 	const marble = project.marbles.find((item) => item.id === target.marbleId);
@@ -246,7 +247,8 @@ export function targetContextKeys(project: TProject, target: TBarTarget): string
 	const built = new Set(project.track.pieces.map((piece) => (piece.place?.kind === 'plays' ? piece.place.hitId : null)));
 	const before = marble.hits.slice(Math.max(0, at - CONTEXT_NOTES), Math.max(0, at));
 	const after = end < 0 ? [] : marble.hits.slice(end + 1, end + 1 + AHEAD_NOTES);
-	return [...before, ...after].filter((hit) => built.has(hit.id)).map((hit) => toHitKey(marble.id, hit.id));
+	const release = at >= 0 && at < CONTEXT_NOTES ? [marble.id] : [];
+	return [...before.filter((hit) => built.has(hit.id)).map((hit) => toHitKey(marble.id, hit.id)), ...release, ...after.filter((hit) => built.has(hit.id)).map((hit) => toHitKey(marble.id, hit.id))];
 }
 
 /** A Pattern being dragged, in a few words by the pointer: "Plays", "Breaks 3 notes", or "Checking…" until `propose` answers */
@@ -272,8 +274,19 @@ export function moveReason(proposal: TProposal | null): string | null {
 	const found = PLAIN_REASONS.find(([pattern]) => pattern.test(words));
 	if (found != null) return (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
 	// Else the sentence after "Zigzag doesn't fit at Note 11 of Melody.", when it is short and has no measures in it
-	const [, why] = /doesn't fit [^.]*\. (.+?)\.(?:\s|$)/.exec(words) ?? [];
+	const [, said] = /doesn't fit [^.]*\. (.+?)\.(?:\s|$)/.exec(words) ?? [];
+	const why = said != null ? namedPlatform(proposal.base, words, said) : null;
 	return why != null && why.length <= MOVE_REASON_LENGTH && !MEASURE.test(why) ? why : null;
+}
+
+/** "The marble strikes this platform twice" at Note 11 of Melody, as the other chip says it: "Melody strikes Platform 11 twice" */
+function namedPlatform(project: TProject, words: string, why: string): string {
+	const [, number, name] = /at Note (\d+) of ([^.]+)\./.exec(words) ?? [];
+	const marble = project.marbles.find((item) => item.name === name);
+	const hit = marble?.hits[Number(number) - 1];
+	if (marble == null || hit == null) return why;
+	const piece = project.track.pieces.find((item) => { const tie = tieOf(item); return tie?.kind === 'plays' && tie.marbleId === marble.id && tie.hitId === hit.id; });
+	return why.replace(/^The marble\b/, marble.name).replace('this platform', piece?.name ?? `the platform of Note ${number}`);
 }
 
 /** The longest reason line under a drag's verdict, in characters */
