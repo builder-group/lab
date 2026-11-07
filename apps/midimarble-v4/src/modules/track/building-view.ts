@@ -11,19 +11,15 @@ const LEAN_REACH = 0.7;
 /** How long a default platform has to be on screen, in CSS pixels, for the work to read: its tilt and the marble on it */
 export const READABLE_PLATFORM_PX = 28;
 
-/** The least building zooms out to so more of the track stays in view: 25 px, where a tilt still reads at 1024 */
-export const LEAST_PLATFORM_PX = 25;
-
 /**
- * The least a whole selection zooms out to, like a selection too big for Figma's Zoom to Selection: 12 px, where a platform
- * is still a piece and not a dash. Past that the view stays here on the selection's start and offers Fit All
+ * The least building zooms out to so more of the track stays in view: 25 px, where a tilt still reads at 1024. A whole
+ * selection too big for it stays here on its start and offers Fit All
  */
-export const FLOOR_PLATFORM_PX = 12;
+export const LEAST_PLATFORM_PX = 25;
 
 export interface TBuildingScales {
 	readable: number;
 	least: number;
-	floor: number;
 }
 
 export interface TBuildingFrame {
@@ -35,14 +31,14 @@ export interface TBuildingFrame {
 	ahead: readonly TBounds[];
 	/** What comes along only when it fits with all the rest, such as the Pattern of a note */
 	extra: readonly TBounds[];
-	/** Several notes or a Pattern selected whole: fits whole down to `floor`, as ⇧2 does */
+	/** Several notes or a Pattern selected whole: fits whole down to `least`, as ⇧2 does */
 	isWhole: boolean;
 }
 
 export interface TBuildingView {
 	/** Where to go, or null to stay */
 	view: TView | null;
-	/** With a whole selection too big for `floor`, the view that shows it whole: Fit All */
+	/** With a whole selection too big for `least`, the view that shows it whole: Fit All */
 	whole: TView | null;
 }
 
@@ -94,11 +90,11 @@ export function centerAt(bounds: TBounds, scale: number): TVec2 {
  * the nearest of what's ahead and behind, then more of each side nearest first, as far as a readable zoom allows, and
  * centered on what's framed so the track keeps a margin above and the next pieces one above the bar. It zooms in when
  * the wall is too small to read, out only as far as `least`, and otherwise pans. A whole selection fits whole down to
- * `floor`; past that it stays there on the selection's start and names the view that would fit it whole
+ * `least`; past that it stays there on the selection's start and names the view that would fit it whole
  */
 export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales): TBuildingView {
 	const { core, behind, ahead, extra, isWhole } = frame;
-	const { readable, least, floor } = scales;
+	const { readable, least } = scales;
 	const fitScale = (bounds: TBounds): number => fitBounds(bounds, viewport, canvasPadding).scale;
 	const union = (items: readonly (TBounds | undefined)[]): TBounds => items.reduce<TBounds>((all, item) => (item == null ? all : unionBounds(all, item)), core);
 	const all = union([...behind, ...ahead, ...extra]);
@@ -108,19 +104,18 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitScale(all)));
 	if (!fitsAt(core, scale, viewport)) {
 		const fit = fitScale(core);
-		const lowest = isWhole ? floor : least;
-		if (fit >= lowest) {
+		if (fit >= least) {
 			// Selected whole, it shows whole with a margin, like Figma's ⇧2
 			if (isWhole) return { view: stay(fit, core) ? null : fitBounds(core, viewport, canvasPadding), whole: null };
 			scale = Math.min(scale, fit);
 		} else {
 			// Too big to read whole: its start at the least that reads, as the run goes down from there
 			const { top, right, bottom, left } = canvasPadding;
-			const height = (viewport.height - top - bottom) / lowest;
-			const width = (viewport.width - left - right) / lowest;
+			const height = (viewport.height - top - bottom) / least;
+			const width = (viewport.width - left - right) / least;
 			const middle = (core.minX + core.maxX) / 2;
 			const start = { minX: Math.max(core.minX, middle - width / 2), maxX: Math.min(core.maxX, middle + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
-			return go(lowest, start, isWhole ? fitBounds(core, viewport, canvasPadding) : null);
+			return go(least, start, isWhole ? fitBounds(core, viewport, canvasPadding) : null);
 		}
 	}
 	// The nearest piece on each side is worth zooming out for, down to the least that reads
