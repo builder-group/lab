@@ -81,6 +81,8 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	const selection = cx.$selection.get();
 	const selected = cx.project?.track.pieces.filter((piece) => selection.includes(piece.id)) ?? [];
 	const isOnlyPiece = selected.length === 1 && ![...(cx.project?.marbles ?? []), ...(cx.project?.film.titles ?? [])].some((layer) => selection.includes(layer.id));
+	// A live Pattern's pieces aren't edited one by one: no Group, Ungroup or Detach beside its Flatten
+	const isPattern = selectedPattern(cx) != null;
 	return tidyMenu([
 		flattenItem(cx, pieceId),
 		'separator',
@@ -93,12 +95,12 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 		'separator',
 		commandItem(cx, 'edit.copy'),
 		commandItem(cx, 'edit.duplicate'),
-		commandItem(cx, 'edit.group'),
-		canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null,
+		isPattern ? null : commandItem(cx, 'edit.group'),
+		!isPattern && canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null,
 		commandItem(cx, 'edit.rename'),
 		selectionLabelItem(cx),
 		'separator',
-		...pieceLinkItems(cx),
+		...(isPattern ? [] : pieceLinkItems(cx)),
 		'separator',
 		commandItem(cx, 'edit.delete')
 	]);

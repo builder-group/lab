@@ -895,6 +895,24 @@ textarea {
 	border: 1px solid color-mix(in srgb, var(--warn) 70%, black);
 }
 
+/* Selected, a note that needs attention keeps its status color, with the selection as a ring, so a Problem never turns yellow */
+.mm-hit[data-selected='true'][data-state='missed'] > span,
+.mm-hit[data-selected='true'][data-state='drifting'] > span {
+	box-shadow:
+		0 0 0 1.5px var(--content),
+		0 0 0 3px var(--accent-strong);
+}
+
+.mm-hit[data-selected='true'][data-state='missed'] > span {
+	background: var(--bad);
+	border-color: color-mix(in srgb, var(--bad) 70%, black);
+}
+
+.mm-hit[data-selected='true'][data-state='drifting'] > span {
+	background: var(--warn);
+	border-color: color-mix(in srgb, var(--warn) 70%, black);
+}
+
 /* Worst first: a Problem's square is the largest mark on the row, above the playhead's line, and a lesser amber one smaller */
 .mm-hit[data-state='missed'] {
 	z-index: 11;
@@ -1274,6 +1292,10 @@ button.mm-hit-summary:hover,
 	bottom: auto;
 	left: auto;
 	right: calc(100% + 8px);
+	width: max-content;
+	max-width: 200px;
+	/* A long one wraps rather than running past the wall's left edge at 1024 */
+	white-space: normal;
 	transform: translateY(-50%);
 }
 
