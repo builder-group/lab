@@ -5,7 +5,7 @@ import type { CanvasCx, TGestureKind } from './CanvasCx';
 import { clipOf, findSplice, moveCommands, moveSetIsEmpty, moveSetOf, movedRoute, newId, pasteCommands, spliceCommands, type TMoveSet, type TSplice } from './edits';
 import { placementPoint } from './geometry';
 import { materialPortKinds, portLook } from './looks';
-import { formatMetres, rollLeftText, rollOut, type TRoll } from './rolls';
+import { formatMetres, rollLeftText, growsRoll, rollOut, type TRoll } from './rolls';
 import { autoRoute, moveSegment, routeLength, segmentIsHorizontal, simplifyRoute, withMovableSegment, type TAnchor } from './routes';
 import {
 	aimPort,
@@ -520,6 +520,11 @@ function heldRefusal(scene: TScene, world: TPoint, roll: TRoll): string | null {
 }
 
 /** What's under a connection in the air that it can't take, and why, in one line */
+/** A label printed in capitals, such as `BATTERY`, reads as a word in a sentence. A short one like `USB` is an abbreviation and stays. */
+function portWords(name: string): string {
+	return name.replace(/\b[A-Z]{4,}\b/g, (word) => `${word.charAt(0)}${word.slice(1).toLowerCase()}`);
+}
+
 function refusalAt(scene: TScene, world: TPoint, from: TCore.PortRef, roll: TRoll | null): { port: TCore.PortRef | null; offered: TCore.PortRef | null; text: string } | null {
 	const fromPort = portOf(scene, from);
 	if (fromPort == null) {
@@ -535,7 +540,7 @@ function refusalAt(scene: TScene, world: TPoint, from: TCore.PortRef, roll: TRol
 		// It says where it can go on this part, when somewhere can
 		const item = scene.placementById.get(port.placementId);
 		const other = item != null ? portToTake({ ...item.definition, ports: (item.definition.ports ?? []).filter((one) => (kinds == null || kinds.includes(one.kind)) && !(port.placementId === from.placementId && one.id === from.portId)) }, fromPort.port, scene.kinds, null) : null;
-		return other != null ? { port, offered: { placementId: port.placementId, portId: other.id }, text: `${reason} Use ${other.name}.` } : { port, offered: null, text: reason };
+		return other != null ? { port, offered: { placementId: port.placementId, portId: other.id }, text: `${reason} Use ${portWords(other.name)}.` } : { port, offered: null, text: reason };
 	}
 	const underId = hitTinyPlacement(scene, world) ?? hitPlacement(scene, world);
 	const under = underId != null && underId !== from.placementId ? scene.placementById.get(underId) : null;
@@ -1106,9 +1111,10 @@ class ConnectGesture implements TGesture {
 		this.cx.$connect.set({ from: this.from, route, target: this.target, lit: this.lit, roll: this.roll, drawn: this.drawn, cursor, refused: this.refused?.port ?? null, offered: this.refused?.offered ?? null });
 		if (this.roll != null) {
 			const out = rollOut(this.roll, this.drawn / 1000);
-			if (out.opensNewRoll !== this.wasOpeningRoll) {
-				this.wasOpeningRoll = out.opensNewRoll;
-				this.cx.$landingRoll.set(out.opensNewRoll ? this.roll.materialId : null);
+			const isFresh = out.opensNewRoll || growsRoll(this.roll, out);
+			if (isFresh !== this.wasOpeningRoll) {
+				this.wasOpeningRoll = isFresh;
+				this.cx.$landingRoll.set(isFresh ? this.roll.materialId : null);
 			}
 		}
 	}
@@ -1200,6 +1206,14 @@ class ConnectGesture implements TGesture {
 			return;
 		}
 		const out = rollOut(roll, connect.drawn / 1000);
+		if (growsRoll(roll, out) && roll.rollLength != null && out.rollLength != null) {
+			this.cx.showNotice({
+				title: `Now a ${String(out.rollLength)} m roll`,
+				body: `The ${String(roll.rollLength)} m roll ran out with this connection, so the parts list moves up to the next size.`,
+				canUndo: true
+			});
+			return;
+		}
 		if (!out.opensNewRoll || roll.left == null || out.rollLength == null) {
 			return;
 		}

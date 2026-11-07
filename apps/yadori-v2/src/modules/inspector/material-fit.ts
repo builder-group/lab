@@ -28,6 +28,11 @@ function measure(material: TCore.PartDefinition['material'], unit: string | null
 	return null;
 }
 
+/** Under what the checks ask for, by the score below */
+export function isTooSmall(fit: number): boolean {
+	return fit >= 1e6 && fit < 1e7;
+}
+
 /**
  * How well a material suits a connection, lower is better: 0 is the smallest that meets the suggestion, then larger ones, then
  * ones that merely can carry it, then smaller than suggested, then what isn't said, and last what it can't carry. The rule

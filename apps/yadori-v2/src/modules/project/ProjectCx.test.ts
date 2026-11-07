@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
-import { partLook } from '@/environment/core';
+import { partLook, serializeProject } from '@/environment/core';
 import type { THost, TMenuCommandId, TUnsavedAnswer, TWindowBridge } from '@/environment/host/types';
 import { partOf, samplePack } from '@/test-packs';
 import { documentNameOf, ProjectCx } from './ProjectCx';
@@ -305,6 +305,68 @@ describe('ProjectCx as a document', () => {
 		await project.closeWindow();
 		expect(project.$isDirty.value).toBe(false);
 		expect(closed).toHaveBeenCalledOnce();
+	});
+
+	describe('losing work', () => {
+		const example = (): string => {
+			const other = new ProjectCx(createFakeHost());
+			other.run('canvas.add', { id: 'from-example', name: 'From the example' });
+			const [, , text] = serializeProject(other.$document.value);
+			return text ?? '';
+		};
+
+		it('should let an example take the place of a blank project', () => {
+			const { project } = withWindow('cancel');
+			expect(project.$isBlank.value).toBe(true);
+			expect(project.startFromExample(example())[2]).toBe(true);
+			expect(project.$document.value.canvases.some((canvas) => canvas.id === 'from-example')).toBe(true);
+			expect(project.$isDirty.value).toBe(false);
+		});
+
+		it('should never let an example replace work, saved or not, even with nothing left in it', () => {
+			const { project } = withWindow('discard');
+			edit(project);
+			expect(project.$isBlank.value).toBe(false);
+			expect(project.startFromExample(example())[2]).toBe(false);
+			expect(project.$document.value.canvases.some((canvas) => canvas.id === 'another')).toBe(true);
+
+			// Taken back, it can still be brought back, so that's not blank either
+			project.undo();
+			expect(project.$isBlank.value).toBe(false);
+			expect(project.startFromExample(example())[2]).toBe(false);
+			project.redo();
+			expect(project.$document.value.canvases.some((canvas) => canvas.id === 'another')).toBe(true);
+		});
+
+		it('should not count a file with work in it as blank', () => {
+			const { project } = withWindow('cancel');
+			edit(project);
+			const [, , text] = serializeProject(project.$document.value);
+			project.load(text ?? '', '/saved.yadori');
+			expect(project.$isDirty.value).toBe(false);
+			expect(project.$isBlank.value).toBe(false);
+			expect(project.startFromExample(example())[2]).toBe(false);
+			expect(project.$filePath.value).toBe('/saved.yadori');
+		});
+
+		it('should ask before a file from Finder or Open Recent replaces unsaved work', async () => {
+			const { project, asked } = withWindow('cancel');
+			edit(project);
+			await project.openFile('/other.yadori');
+			expect(asked).toHaveBeenCalledOnce();
+			expect(project.$document.value.canvases.some((canvas) => canvas.id === 'another')).toBe(true);
+		});
+
+		it('should ask before a new project replaces unsaved work, and stay on cancel', async () => {
+			const { project, asked } = withWindow('cancel');
+			edit(project);
+			const went = await project.whenSafe(() => {
+				project.newProject();
+			});
+			expect(went).toBe(false);
+			expect(asked).toHaveBeenCalledOnce();
+			expect(project.$document.value.canvases.some((canvas) => canvas.id === 'another')).toBe(true);
+		});
 	});
 
 	it('should name what Undo and Redo would do', () => {

@@ -2,10 +2,11 @@ import { isTextField } from '@/modules/shell';
 import type { CanvasCx } from './CanvasCx';
 import { parseClip } from './clipboard';
 
-/** Every shortcut, for the keys and for the list a person can read. Follows Figma and Paper, so nothing needs learning. */
-export const SHORTCUTS: { group: string; items: { keys: string; action: string }[] }[] = [
+/** Every shortcut, for the keys and for the list a person can read, which shows what applies to what it's opened over. Follows Figma and Paper, so nothing needs learning. */
+export const SHORTCUTS: { group: string; only?: 'canvas' | 'parts-list'; items: { keys: string; action: string }[] }[] = [
 	{
 		group: 'Tools',
+		only: 'canvas',
 		items: [
 			{ keys: 'A', action: 'Add a part' },
 			{ keys: 'V', action: 'Select' },
@@ -19,6 +20,7 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 	},
 	{
 		group: 'Edit',
+		only: 'canvas',
 		items: [
 			{ keys: '⌘A', action: 'Select all' },
 			{ keys: '⌘D, ⌥ drag', action: 'Duplicate' },
@@ -36,6 +38,7 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 	},
 	{
 		group: 'View',
+		only: 'canvas',
 		items: [
 			{ keys: '⇧1', action: 'Zoom to fit' },
 			{ keys: '⇧2', action: 'Zoom to selection' },
@@ -48,11 +51,28 @@ export const SHORTCUTS: { group: string; items: { keys: string; action: string }
 	},
 	{
 		group: 'Group and frame',
+		only: 'canvas',
 		items: [
 			{ keys: '⌘G ⇧⌘G', action: 'Group, ungroup' },
 			{ keys: '⌥⌘G', action: 'Frame the selection' },
 			{ keys: '⌘ click', action: 'Select through a group' },
 			{ keys: '↩ ⇧↩', action: 'Into a group or frame, out of it' }
+		]
+	},
+	{
+		group: 'Parts list',
+		only: 'parts-list',
+		items: [
+			{ keys: '⌥G', action: 'Group' },
+			{ keys: '/', action: 'Filter' },
+			{ keys: '⌥S', action: 'Sort' },
+			{ keys: 'Letters', action: 'Find a part' },
+			{ keys: 'Numbers', action: 'Fill in quantity or price' },
+			{ keys: '↩', action: 'Peek' },
+			{ keys: 'F2', action: 'Rename' },
+			{ keys: '⌥1 ⌥2 ⌥3', action: 'Needed, ordered, bought' },
+			{ keys: '←', action: 'Fold the group, from the first cell' },
+			{ keys: '+', action: 'Type a part to add' }
 		]
 	},
 	{
@@ -281,6 +301,8 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			}
 		} else if (key === 'Escape') {
 			isHandled = escape(cx);
+		} else if (key === '?') {
+			cx.$isHelpOpen.set(!cx.$isHelpOpen.value);
 		} else if (cx.scene == null) {
 			isHandled = false;
 		} else if (key === ' ') {
@@ -333,8 +355,6 @@ export function listenForShortcuts(cx: CanvasCx): () => void {
 			} else {
 				cx.selectIn();
 			}
-		} else if (key === '?') {
-			cx.$isHelpOpen.set(!cx.$isHelpOpen.value);
 		} else {
 			isHandled = false;
 		}

@@ -293,6 +293,18 @@ const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; keepsOnEs
 	const cx = useCanvasCx();
 	const isDoneRef = React.useRef(false);
 
+	// By the canvas's edge it opens to the left, rather than running under what stands beside the canvas
+	const keepInView = (field: HTMLElement | null): void => {
+		const stage = cx.dom.stage?.getBoundingClientRect();
+		if (field != null && stage != null) {
+			field.style.marginLeft = '';
+			const over = field.getBoundingClientRect().right + 8 - stage.right;
+			if (over > 0) {
+				field.style.marginLeft = `${String(-over)}px`;
+			}
+		}
+	};
+
 	const finish = (text: string | null): void => {
 		if (!isDoneRef.current) {
 			isDoneRef.current = true;
@@ -322,7 +334,8 @@ const InlineEditor: React.FC<{ initial: string; isMultiline?: boolean; keepsOnEs
 		},
 		onPointerDown: (event: React.PointerEvent) => {
 			event.stopPropagation();
-		}
+		},
+		ref: keepInView
 	};
 
 	return isMultiline ? <textarea {...shared} rows={2} /> : <input {...shared} />;

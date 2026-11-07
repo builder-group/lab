@@ -392,7 +392,7 @@ test.describe('picking up and letting go', () => {
 
 	test('should put a roll down when Simulate starts', async ({ page }) => {
 		await plain(page);
-		await page.getByTestId('roll').first().click();
+		await page.getByTestId('roll').first().getByTestId('roll-spool').click();
 		expect((await canvasState(page)).held).not.toBeUndefined();
 		await page.getByRole('button', { name: 'Simulate' }).click();
 		expect((await canvasState(page)).held).toBeUndefined();

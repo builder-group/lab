@@ -13,6 +13,8 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 	const { anchorRef, onClose, children, align = 'start', side = 'below', width, className, label, testId } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [position, setPosition] = React.useState<{ left: number; top: number } | null>(null);
+	// Read before what's inside takes focus for itself, so closing goes back to what really had it
+	const [previous] = React.useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
 
 	React.useLayoutEffect(() => {
 		const element = ref.current;
@@ -35,7 +37,6 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 
 	React.useEffect(() => {
 		const panel = ref.current;
-		const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 		const onPress = (event: PointerEvent): void => {
 			const target = event.target as Node;
 			if (panel?.contains(target) !== true && anchorRef.current?.contains(target) !== true) {
@@ -54,13 +55,14 @@ export const Popover: React.FC<TPopoverProps> = (props) => {
 		return () => {
 			window.removeEventListener('pointerdown', onPress, true);
 			window.removeEventListener('keydown', onKey, true);
-			if (previous?.isConnected === true && (document.activeElement == null || document.activeElement === document.body || panel?.contains(document.activeElement) === true)) {
+			// Still in the page means this is only a re-run of the effect, and whatever's inside keeps its focus
+			if (panel?.isConnected !== true && previous?.isConnected === true && (document.activeElement == null || document.activeElement === document.body)) {
 				previous.focus({ preventScroll: true });
 			}
 		};
 		// Stays subscribed for the life of the popover, so a new `onClose` closure doesn't restore focus early
 		// eslint-disable-next-line react-hooks/exhaustive-deps -- `onClose` only closes, so a stale closure does the same
-	}, [anchorRef]);
+	}, [anchorRef, previous]);
 
 	return createPortal(
 		<div
@@ -166,6 +168,7 @@ export const MenuList = <TId extends string>(props: TMenuListProps<TId>): React.
 				>
 					{item.glyph}
 					<span className="min-w-0 flex-1 truncate">{item.label}</span>
+					{item.note != null ? <span className="text-ui text-ink-3 shrink-0">{item.note}</span> : null}
 					{item.keyHint != null ? <span className="mono-tabular text-micro text-ink-3">{item.keyHint}</span> : null}
 				</button>
 			))}
@@ -178,6 +181,8 @@ export interface TMenuItem<TId extends string> {
 	label: string;
 	glyph?: React.ReactNode;
 	keyHint?: string;
+	/** A word on what's special about this one */
+	note?: string | undefined;
 }
 
 interface TMenuListProps<TId extends string> {

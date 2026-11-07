@@ -85,7 +85,64 @@ describe('PartsListCx class', () => {
 		});
 	});
 
+	describe('group heads', () => {
+		function grouped() {
+			const set = setUp();
+			set.cx.setGroup('status');
+			return set;
+		}
+
+		it('should pass over an open head, both ways', () => {
+			const { cx } = grouped();
+			const parts = cx.$view.value.filter((row) => row.type === 'part').map((row) => row.key);
+			cx.key(press('ArrowDown'), COLUMNS);
+			expect(cx.$cursor.value?.key).toBe(parts[0]);
+			cx.key(press('ArrowDown'), COLUMNS);
+			expect(cx.$cursor.value?.key).toBe(parts[1]);
+			cx.key(press('Home'), COLUMNS);
+			expect(cx.$cursor.value?.key).toBe(parts[0]);
+		});
+
+		it('should stop on a folded head, which is the one way in', () => {
+			const { cx } = grouped();
+			const head = cx.$view.value.find((row) => row.type === 'group');
+			cx.key(press('ArrowDown'), COLUMNS);
+			cx.key(press('ArrowLeft'), COLUMNS);
+			expect(cx.$cursor.value?.key).toBe(head?.key);
+			expect(cx.$view.value.find((row) => row.type === 'group')).toMatchObject({ group: { isCollapsed: true } });
+			cx.key(press('ArrowRight'), COLUMNS);
+			expect(cx.$view.value.find((row) => row.type === 'group')).toMatchObject({ group: { isCollapsed: false } });
+		});
+
+		it('should lose nothing typed on a folded head', () => {
+			const { cx } = grouped();
+			cx.key(press('ArrowDown'), COLUMNS);
+			cx.key(press('ArrowLeft'), COLUMNS);
+			expect(cx.key(press('2'), COLUMNS)).toBe(true);
+			expect(cx.$hint.value).toContain('folded');
+			expect(cx.key(press('z'), COLUMNS)).toBe(true);
+			expect(cx.$hint.value).toContain('No part starts with');
+		});
+	});
+
 	describe('typing on a name', () => {
+		it('should find a part with letters from a value, keep to the column, and write nothing', () => {
+			const { cx, project } = setUp();
+			const before = project.$document.value;
+			cx.setCursor({ key: 'part:a', column: 'each' });
+			cx.key(press('g'), COLUMNS);
+			expect(cx.$editing.value).toBeNull();
+			expect(cx.$cursor.value).toEqual({ key: 'part:c', column: 'each' });
+			expect(project.$document.value).toBe(before);
+		});
+
+		it('should still start an edit on a digit in a value', () => {
+			const { cx } = setUp();
+			cx.setCursor({ key: 'part:a', column: 'each' });
+			cx.key(press('1'), COLUMNS);
+			expect(cx.$editing.value).toMatchObject({ column: 'each', seed: '1' });
+		});
+
 		it('should never open the name, and find the part that starts with the letters', () => {
 			const { cx, project } = setUp();
 			cx.setCursor({ key: 'part:a', column: 'name' });

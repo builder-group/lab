@@ -94,6 +94,8 @@ export type MenuState = {
 	canRevert: boolean,
 	/**  A canvas is showing, as opposed to the parts list */
 	isOnCanvas: boolean,
+	/**  A field has the keyboard, so a key that types a character is the field's */
+	isTyping: boolean,
 	hasSelection: boolean,
 	/**  More than one thing is selected, so it can be grouped */
 	canGroup: boolean,

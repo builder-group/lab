@@ -78,7 +78,7 @@ test.describe('parts list keyboard', () => {
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('Tab');
 		await page.keyboard.press('Tab');
-		await page.keyboard.type('x');
+		await page.keyboard.type('1x');
 		await page.keyboard.press('Enter');
 		await expect(page.getByTestId('cell-editor')).toBeVisible();
 		await expect(page.getByTestId('cell-editor')).toHaveAttribute('aria-invalid', 'true');
@@ -133,12 +133,10 @@ test.describe('parts list peek', () => {
 
 	test('should open with Enter, follow the cursor, stay usable and close with Escape', async ({ page }) => {
 		await page.keyboard.press('ArrowDown');
-		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('Enter');
 		const peek = page.getByTestId('peek');
 		await expect(peek.getByRole('heading', { name: 'Cable 70 mm², red' })).toBeVisible();
 
-		await page.keyboard.press('ArrowDown');
 		await page.keyboard.press('ArrowDown');
 		await expect(peek.getByRole('heading', { name: 'Hose 13 mm' })).toBeVisible();
 		await expect(page.getByTestId('parts-table')).toBeFocused();

@@ -70,6 +70,9 @@ export class ShellCx {
 		return opened ?? (view?.type === 'canvas' && unfolded > UNFOLD.empty ? SELECTION_PANEL : null);
 	});
 
+	/** On a project being started the right column has nothing to say, and keeps its place so nothing moves when it does */
+	readonly $isRightHoldingPlace = createComputed([this.$rightPanel, this.$view, this.$arePanelsHidden, this.$unfolded], ([panel, view, arePanelsHidden, unfolded]) => panel == null && view?.type === 'canvas' && !arePanelsHidden && unfolded === UNFOLD.empty);
+
 	/** The menu open at the pointer, whatever opened it */
 	readonly $contextMenu = createState<TContextMenu | null>(null);
 	/** The search-everything field */

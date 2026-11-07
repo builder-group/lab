@@ -207,11 +207,14 @@ test.describe('the sidebar', () => {
 		await page.keyboard.press('Escape');
 	});
 
-	test('should be there from the start, with nothing to do but add what is drawn with', async ({ page }) => {
+	test('should be there from the start, empty until there is something to list', async ({ page }) => {
 		await start(page);
 		await expect(page.getByTestId('sidebar')).toHaveAttribute('aria-hidden', 'false');
-		await expect(page.getByTestId('add-roll')).toBeVisible();
+		await expect(page.getByTestId('add-roll')).toHaveCount(0);
 		await expect(page.getByTestId('section-placed')).toHaveCount(0);
+		await pick(page, 'master switch');
+		await expect(page.getByTestId('add-roll')).toBeVisible();
+		await expect(page.getByTestId('section-placed')).toBeVisible();
 	});
 });
 
@@ -233,6 +236,7 @@ test.describe('rulers', () => {
 test.describe('the add panel', () => {
 	test('should read cables and hoses as a list, many to a screen', async ({ page }) => {
 		await start(page);
+		await pick(page, 'master switch');
 		await page.getByTestId('add-roll').click();
 		const rows = page.getByTestId('add-result');
 		await expect(rows.first()).toBeVisible();

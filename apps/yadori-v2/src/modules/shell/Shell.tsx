@@ -10,7 +10,6 @@ import { PointerManners } from './PointerManners';
 import type { TRightPanel } from './ShellCx';
 import { useShellCx } from './ShellProvider';
 import type { TRightPanelSlots, TShellSlots } from './slots';
-import { UNFOLD } from './unfolding';
 import { TitleBar } from './TitleBar';
 
 /**
@@ -201,10 +200,7 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 	const panel = useFeatureState(shell.$rightPanel);
 	const view = useFeatureState(shell.$view);
 	const width = useFeatureState(shell.$rightWidth);
-	const arePanelsHidden = useFeatureState(shell.$arePanelsHidden);
-	const unfolded = useFeatureState(shell.$unfolded);
-	// On a project being started the column has nothing to say, and keeps its place so nothing moves when it does
-	const isHoldingPlace = panel == null && view?.type === 'canvas' && !arePanelsHidden && unfolded === UNFOLD.empty;
+	const isHoldingPlace = useFeatureState(shell.$isRightHoldingPlace);
 
 	const [lastPanel, setLastPanel] = React.useState<TRightPanel | null>(null);
 	if (panel != null && panel !== lastPanel) {
@@ -215,7 +211,7 @@ const RightSlot: React.FC<TRightSlotProps> = (props) => {
 	return (
 		<aside
 			aria-hidden={panel == null}
-			className={cn('relative shrink-0 overflow-hidden transition-colors [transition-duration:var(--duration-base)]', isHoldingPlace ? 'bg-canvas' : 'bg-panel', view?.type !== 'canvas' && 'transition-[width] ease-standard [transition-duration:var(--duration-base)] in-data-resizing:transition-none')}
+			className={cn('relative shrink-0 overflow-hidden transition-colors [transition-duration:var(--duration-base)]', isHoldingPlace ? 'bg-transparent' : 'bg-panel', view?.type !== 'canvas' && 'transition-[width] ease-standard [transition-duration:var(--duration-base)] in-data-resizing:transition-none')}
 			data-panel={panel?.kind}
 			data-testid="right-slot"
 			style={{ width: panel != null || isHoldingPlace ? width : 0 }}

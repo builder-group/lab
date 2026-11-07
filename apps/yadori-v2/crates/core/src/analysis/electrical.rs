@@ -720,7 +720,7 @@ fn write_suggestions(rule: &Rule, cx: &AnalysisContext, circuit: &Circuit, model
 fn plain_reason(reason: Option<&str>) -> &'static str {
     return match reason {
         Some("voltage-needed") => "the system voltage is needed",
-        Some("current-needed") => "a device's current is needed",
+        Some("current-needed") => "it comes once this line reaches a device with a stated current",
         Some("vehicle-side") => "this is the vehicle's own wiring, which its body builder guide covers",
         Some("earth-conductor") => "this is an earth conductor, sized on the fault current, which isn't worked out here",
         Some("terminal") => "the protection tests want more than the device's terminal takes",

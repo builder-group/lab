@@ -18,47 +18,52 @@ export const TitleBar: React.FC<TTitleBarProps> = (props) => {
 	const isOnPartsList = useFeatureState(shell.$view)?.type === 'parts-list';
 
 	return (
+		// Two sides of equal width, so the name stays in the middle whatever each holds, until one side truly needs the room
 		<header
-			className="bg-bench border-line flex shrink-0 items-center gap-1 border-b pr-2"
+			className="bg-bench border-line grid shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(0,auto)_minmax(max-content,1fr)] items-center border-b pr-2"
 			data-tauri-drag-region
 			data-testid="title-bar"
 			style={{ height: 'var(--size-title-bar)', paddingLeft: isSidebarOpen ? 8 : host.kind === 'tauri' ? 80 : 8 }}
 		>
-			{!isSidebarOpen ? (
-				<button
-					aria-label="Show sidebar"
-					className="text-ink-2 hover:bg-hover active:bg-press mr-1 grid size-6 place-items-center rounded-sm"
-					onClick={() => {
-						shell.showSidebar();
-					}}
-					title="Show sidebar"
-					type="button"
-				>
-					<IconSidebar />
-				</button>
-			) : null}
-			<Unfolds from={UNFOLD.part} isOpen={isOnPartsList}>
-				<CanvasTabs />
-			</Unfolds>
+			<div className="flex h-full items-center gap-1" data-tauri-drag-region>
+				{!isSidebarOpen ? (
+					<button
+						aria-label="Show sidebar"
+						className="text-ink-2 hover:bg-hover active:bg-press mr-1 grid size-6 place-items-center rounded-sm"
+						onClick={() => {
+							shell.showSidebar();
+						}}
+						title="Show sidebar"
+						type="button"
+					>
+						<IconSidebar />
+					</button>
+				) : null}
+				<Unfolds from={UNFOLD.part} isOpen={isOnPartsList}>
+					<CanvasTabs />
+				</Unfolds>
+			</div>
 			<DocumentName />
-			<Unfolds from={UNFOLD.connection} isOpen={panel?.kind === 'checks'}>
-				<ChecksButton />
-			</Unfolds>
-			<Unfolds from={UNFOLD.powered} isOpen={panel?.kind === 'simulate'}>
-				<SimulateButton />
-			</Unfolds>
-			<Unfolds from={UNFOLD.part} isOpen={panel?.kind === 'guide'}>
-				<TitleButton
-					isActive={panel?.kind === 'guide'}
-					label="Guide"
-					onClick={() => {
-						shell.toggleRight({ kind: 'guide', articleId: null });
-					}}
-				/>
-			</Unfolds>
-			<Unfolds from={UNFOLD.part} isOpen={panel?.kind === 'agent'}>
-				<AgentButton />
-			</Unfolds>
+			<div className="flex h-full items-center justify-end gap-1" data-tauri-drag-region>
+				<Unfolds from={UNFOLD.connection} isOpen={panel?.kind === 'checks'}>
+					<ChecksButton />
+				</Unfolds>
+				<Unfolds from={UNFOLD.powered} isOpen={panel?.kind === 'simulate'}>
+					<SimulateButton />
+				</Unfolds>
+				<Unfolds from={UNFOLD.part} isOpen={panel?.kind === 'guide'}>
+					<TitleButton
+						isActive={panel?.kind === 'guide'}
+						label="Guide"
+						onClick={() => {
+							shell.toggleRight({ kind: 'guide', articleId: null });
+						}}
+					/>
+				</Unfolds>
+				<Unfolds from={UNFOLD.part} isOpen={panel?.kind === 'agent'}>
+					<AgentButton />
+				</Unfolds>
+			</div>
 		</header>
 	);
 };
@@ -99,7 +104,7 @@ const DocumentName: React.FC = () => {
 
 	return (
 		<div
-			className="text-ui text-ink-2 pointer-events-none flex h-full min-w-4 flex-1 items-center justify-center overflow-hidden px-3"
+			className="text-ui text-ink-2 pointer-events-none flex h-full min-w-0 items-center justify-center overflow-hidden px-3"
 			data-tauri-drag-region
 			data-testid="document-name"
 		>

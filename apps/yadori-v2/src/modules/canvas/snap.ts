@@ -73,13 +73,16 @@ function snapAxis(axis: 'x' | 'y', box: TBox, others: TBox[], movingExtra: numbe
 			}
 		}
 	}
+	const onOther: number | null = best;
 	for (const target of targetExtra) {
 		for (const line of moving) {
 			consider(target - line);
 		}
 	}
 	if (best != null) {
-		return { delta: best, isAligned: true, gaps: () => [] };
+		// Lining up with another thing lands on a whole millimetre, as a position in the panel should read. A wire's far end stays exact, so the wire stays straight.
+		const start = axis === 'x' ? box.x : box.y;
+		return { delta: best === onOther ? Math.round(start + best) - start : best, isAligned: true, gaps: () => [] };
 	}
 
 	const spaced = equalSpacing(axis, box, others, threshold);
@@ -170,7 +173,7 @@ function guidesFor(axis: 'x' | 'y', box: TBox, others: TBox[], isAligned: boolea
 	const [boxFrom, boxTo] = spanOf(across, box);
 	for (const line of linesOf(axis, box)) {
 		for (const other of others) {
-			const isOnLine = linesOf(axis, other).some((target) => Math.abs(target - line) < 0.01);
+			const isOnLine = linesOf(axis, other).some((target) => Math.abs(target - line) <= 0.5);
 			if (!isOnLine) {
 				continue;
 			}

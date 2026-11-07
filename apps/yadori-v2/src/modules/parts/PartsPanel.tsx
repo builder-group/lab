@@ -6,7 +6,7 @@ import { formatNumber, formatQuantity } from '@/modules/inspector/format';
 import { TextField } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { useProjectCx } from '@/modules/project';
-import { useShellCx } from '@/modules/shell';
+import { UNFOLD, useShellCx } from '@/modules/shell';
 import { sidebarSections, type TPartRow } from './parts-model';
 import { PlacedGlyph } from './PartThumb';
 
@@ -21,6 +21,9 @@ export const PartsPanel: React.FC = () => {
 	const project = useProjectCx();
 	const document = useFeatureState(project.$document);
 	const [query, setQuery] = React.useState('');
+	const shell = useShellCx();
+	// A project with nothing in it has nothing to list yet, and the way to start is in the middle of the window
+	const isStarted = useFeatureState(shell.$unfolded) > UNFOLD.empty;
 
 	const shown = React.useMemo(() => {
 		const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word !== '');
@@ -60,6 +63,17 @@ export const PartsPanel: React.FC = () => {
 						onKeyDown={(event) => {
 							if (event.key === 'Escape') {
 								setQuery('');
+								return;
+							}
+							const first = window.document.querySelector<HTMLButtonElement>('[data-testid=sidebar-part]');
+							if (event.key === 'Enter') {
+								// The field keeps its focus, so another word can follow
+								event.preventDefault();
+								first?.click();
+							} else if (event.key === 'ArrowDown') {
+								event.preventDefault();
+								first?.focus();
+								first?.click();
 							}
 						}}
 						placeholder="Find a part"
@@ -68,7 +82,7 @@ export const PartsPanel: React.FC = () => {
 				</div>
 			) : null}
 			<div className="min-h-0 flex-1 overflow-y-auto pb-2">
-				<RollShelf />
+				{isStarted ? <RollShelf /> : null}
 				<Section
 					rows={sections.notPlaced}
 					selectedParts={selectedParts}
@@ -171,6 +185,10 @@ const Row: React.FC<{ row: TPartRow; isSelected: boolean }> = React.memo(functio
 					pressRef.current = null;
 					const rows = [...window.document.querySelectorAll<HTMLButtonElement>('[data-testid=sidebar-part]')];
 					const next = rows[rows.indexOf(event.currentTarget) + (event.key === 'ArrowDown' ? 1 : -1)];
+					if (next == null && event.key === 'ArrowUp') {
+						window.document.querySelector<HTMLInputElement>('[data-testid=parts-panel-find]')?.focus();
+						return;
+					}
 					next?.focus();
 					next?.click();
 				}}

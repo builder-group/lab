@@ -128,6 +128,11 @@ export function rollOut(roll: TRoll, drawn: number): TRollOut {
 	return { left: most.length - most.used, rollLength: (holding ?? most).length, opensNewRoll, isTooLong: false };
 }
 
+/** The roll that's on ran out, so the plan moves up to a longer size of it */
+export function growsRoll(roll: TRoll, out: TRollOut): boolean {
+	return !out.opensNewRoll && roll.rollLength != null && out.rollLength != null && out.rollLength > roll.rollLength + LENGTH_TOLERANCE;
+}
+
 export function formatMetres(metres: number): string {
 	return `${metres.toFixed(metres >= 10 ? 0 : 1)} m`;
 }

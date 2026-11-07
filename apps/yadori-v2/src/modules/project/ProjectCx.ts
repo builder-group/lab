@@ -46,12 +46,19 @@ function isSameBesidesScenario(a: TCore.Project, b: TCore.Project | null): boole
 	return [...keys].every((key) => key === 'scenario' || a[key] === b[key]);
 }
 
+function hasNothingInIt(project: TCore.Project): boolean {
+	const { parts, placements, frames, groups, runs, joints, notes, dismissed, conditions = {} } = project;
+	return project.canvases.length <= 1 && [parts, placements, frames, groups, runs, joints, notes, dismissed, conditions].every((things) => !Object.keys(things).length);
+}
+
 export class ProjectCx {
 	private readonly $history = createState(createHistory(emptyProject()));
 
 	readonly $document = createComputed(this.$history, (history) => history.present);
 	readonly $canUndo = createComputed(this.$history, (history) => history.past.length > 0);
 	readonly $canRedo = createComputed(this.$history, (history) => history.future.length > 0);
+	/** Nothing in it and nothing to undo or redo, so something else can take its place with nothing lost */
+	readonly $isBlank = createComputed(this.$history, (history) => !history.past.length && !history.future.length && hasNothingInIt(history.present));
 	/** What each document came from, for naming Undo and Redo. A snapshot is the edit's own identity. */
 	private readonly editLabels = new WeakMap<TCore.Project, string>();
 	readonly $undoLabel = createComputed(this.$history, (history) => this.editLabels.get(history.present) ?? null);
@@ -332,6 +339,11 @@ export class ProjectCx {
 		}
 		this.setDocument(project, path);
 		return Ok(true);
+	}
+
+	/** An example only ever takes the place of a blank project, whatever asks for it. False when there's work it would replace. */
+	startFromExample(text: string): TResult<boolean, THostError> {
+		return this.$isBlank.value ? this.load(text, null) : Ok(false);
 	}
 
 	save(): Promise<TResult<boolean, THostError>> {
