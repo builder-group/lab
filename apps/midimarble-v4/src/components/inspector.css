@@ -613,3 +613,12 @@ input.mm-insp-name {
 	background: var(--accent);
 	border-color: transparent;
 }
+
+/* An empty rest: Empty, and the bar's own accept beside it */
+.mm-rest-empty {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-height: 24px;
+}

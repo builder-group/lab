@@ -1,22 +1,63 @@
 import { useFeatureState } from 'feature-react/state';
 import { Spline } from 'lucide-react';
 import React from 'react';
-import { InspectorHeader, Panel, ScrubField, SliderField, StatusPill } from '@/components';
-import { isPatternGroup, type TGroup, type TPiece, type TPatternGroup, type TProject, type TProjectCommand, formatTime, tieOf } from '@/modules/project';
-import { groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternSpan, type TPatternProblem } from '@/modules/building';
+import { InspectorHeader, LinkRow, Panel, ScrubField, SliderField, StatusPill } from '@/components';
+import { isPatternGroup, type TGroup, type TMarble, type TPiece, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
+import { findLongGaps, groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternOfPiece, patternSpan, type TPatternProblem } from '@/modules/building';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
-import { restWords } from './bar';
+import { acceptWords, isBadProposal, restWords } from './bar';
 import { GroupIcon } from './GroupIcon';
 import { pieceStatus } from './PieceInspector';
-import { type TPatternTarget } from './PatternsCx';
+import { groupSelection, type TPatternTarget } from './PatternsCx';
 
-/** An empty rest, from the bar or dragged out in the strip: "Rest · 2.0 s", as the bar says it */
-export const PatternRangeInspector: React.FC<{ project: TProject; target: { marbleId: string; from: number; to: number } }> = (props) => {
-	const { project, target } = props;
+/**
+ * A rest, from the bar or dragged out in the strip: "Rest · 2.0 s" before its note, as the bar says it, and what fills it,
+ * or Empty with what the bar would add, which is the bar's own accept
+ */
+export const PatternRangeInspector: React.FC<{ cx: StudioCx; project: TProject; target: { marbleId: string; from: number; to: number } }> = (props) => {
+	const { cx, project, target } = props;
+	const bar = useFeatureState(cx.bar.$state);
 	const marble = project.marbles.find((item) => item.id === target.marbleId);
-	return <InspectorHeader icon={<Spline size={16} strokeWidth={1.7} />} title={restWords(target.to - target.from)} subtitle={`${marble?.name ?? 'A marble'}, ${formatTime(target.from)} to ${formatTime(target.to)}`} />;
+	const filler = project.track.pieces.find((piece) => piece.id === findLongGaps(project, target.marbleId).find((gap) => gap.from <= target.from + 1e-3 && gap.to >= target.to - 1e-3)?.bridgedBy);
+	const fillerGroup = filler != null ? patternOfPiece(project, filler.id) : null;
+	const isBarHere = bar.target?.kind === 'rest' && bar.target.marbleId === target.marbleId && Math.abs(bar.target.gap.to - target.to) < 1e-3;
+	const proposal = bar.choice != null ? bar.answers[bar.choice]?.proposal : undefined;
+	const add = isBarHere && bar.target != null && bar.choice != null && filler == null ? acceptWords(project, bar.target, bar.choice, proposal != null && isBadProposal(proposal)) : null;
+	return (
+		<>
+			<InspectorHeader icon={<Spline size={16} strokeWidth={1.7} />} title={restWords(target.to - target.from)} subtitle={restSubtitle(marble, target.to)} />
+			<Panel id="rest.filledBy" title="Filled By">
+				{filler != null ? (
+					<LinkRow icon={fillerGroup != null ? <GroupIcon group={fillerGroup} /> : undefined} title={`Select ${fillerGroup?.name ?? filler.name ?? 'it'}`} onOpen={() => cx.$selection.set(fillerGroup != null ? groupSelection(fillerGroup) : [filler.id])}>
+						{fillerGroup?.name ?? filler.name ?? getPieceDefinition(filler.type)?.label ?? 'Piece'}
+					</LinkRow>
+				) : (
+					<div className="mm-insp-row mm-rest-empty" data-span="2">
+						<span className="mm-insp-secondary">Empty</span>
+						{add != null ? (
+							<button className="mm-notice-action" disabled={proposal?.status === 'refused'} onClick={() => cx.bar.enter()} title={`${add}, as the bar's ⏎ does`} type="button">
+								{add}
+							</button>
+						) : null}
+					</div>
+				)}
+			</Panel>
+		</>
+	);
 };
+
+/** "Before Note 12 · Melody": which note a rest leads to, as the bar's ◀ ▶ count them */
+function restSubtitle(marble: Pick<TMarble, 'name' | 'hits'> | undefined, to: number): string {
+	const number = noteAfterRest(marble, to);
+	return number != null ? `Before Note ${number} · ${marble?.name ?? ''}` : (marble?.name ?? '');
+}
+
+/** The number of the note a rest ending at `to` leads to, or null */
+export function noteAfterRest(marble: Pick<TMarble, 'hits'> | undefined, to: number): number | null {
+	const index = marble?.hits.findIndex((hit) => hit.time >= to - 1e-3) ?? -1;
+	return index >= 0 ? index + 1 : null;
+}
 
 /** What a plain Group plays, when that's a run of a marble's notes: a Pattern can then take its place */
 export function plainGroupNotes(project: TProject, group: TGroup): { marbleId: string; from: number; to: number; count: number } | null {
@@ -45,7 +86,10 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	const problems = groupProblems(project, result, group);
 	const count = hitsInRange(marble, span.from, span.to).length;
 	// One line: the times are on its block in the strip and in its tooltip
-	const subtitle = isRail ? restWords(span.to - span.from) : `${count} ${count === 1 ? 'note' : 'notes'}`;
+	const before = isRail ? noteAfterRest(marble, span.to) : null;
+	// A rest's rail by the note it leads to and the rest's length, short enough to sit beside its pill
+	const length = `${(span.to - span.from).toFixed(1)} s`;
+	const subtitle = isRail ? (before != null ? `Before Note ${before} · ${length}` : restWords(span.to - span.from)) : `${count} ${count === 1 ? 'note' : 'notes'}`;
 	const widthRange = pattern?.widthRange;
 	const hasFields = isPatternKind(kind) && widthRange != null;
 	// A Curved Rail has nothing to set in its Pattern: no empty Pattern section under it, only its Shape's Spread
