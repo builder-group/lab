@@ -3416,3 +3416,45 @@ button.mm-bar-mark:hover,
 .mm-ruler-end:hover {
 	background: var(--text);
 }
+
+/* MARK: - Yellow in dark mode */
+
+/* On dark gray yellow shouts, so in dark mode it stays only on the one primary action of a surface (the bar's accept,
+   Export Film…, a sheet's or popover's default button) and on the selection (selected rows, notes, clips and blocks, the
+   focus ring, an armed tile's ring). What is merely on, chosen or highlighted reads in a neutral fill, like Blender's and
+   Logic's dark themes: the active tool, Snap, Follow and the view, a menu's highlighted row, Solo, checkboxes, a
+   slider's fill, the snap chip, the Repeat range and a hint's dot (design-language.md, Visual style) */
+@media (prefers-color-scheme: dark) {
+	.mm-tool-button[data-active='true'],
+	.mm-track-toggle[data-on='true'][data-tone='solo'],
+	.mm-snap-chip[data-snapped='true'] {
+		background: rgb(255 255 255 / 0.17);
+		color: var(--text);
+	}
+
+	.mm-menu-item[data-highlighted='true'] {
+		background: rgb(255 255 255 / 0.13);
+		color: var(--text);
+	}
+
+	.mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
+		color: var(--text-secondary);
+	}
+
+	.mm-checkbox:checked,
+	.mm-ifield > input.mm-checkbox:checked {
+		background: #d8d8da;
+	}
+
+	.mm-slider {
+		background: linear-gradient(to right, #d8d8da var(--fill, 50%), var(--pressed) var(--fill, 50%));
+	}
+
+	.mm-repeat-range {
+		background: rgb(255 255 255 / 0.45);
+	}
+
+	.mm-first-hint-dot {
+		background: var(--text-secondary);
+	}
+}
