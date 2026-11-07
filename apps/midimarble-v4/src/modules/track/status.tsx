@@ -72,7 +72,7 @@ export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; 
 	return (
 		<svg width={size} height={size} viewBox="-6 -6 12 12" role="img" aria-label={props.label ?? style.label}>
 			<title>{props.label ?? style.label}</title>
-			{style.isTriangle === true ? <path d={TRIANGLE} fill={style.color} fillOpacity={isQuiet ? 0.2 : 1} stroke={style.color} strokeOpacity={isQuiet ? 0 : 1} strokeWidth={1} strokeLinejoin="round" /> : <circle r={6} fill={style.color} fillOpacity={isQuiet ? 0.2 : 1} />}
+			{style.isTriangle === true ? <path d={TRIANGLE} fill={style.color} fillOpacity={isQuiet ? 0.25 : 1} stroke={style.color} strokeWidth={1} strokeLinejoin="round" /> : <circle r={6} fill={style.color} fillOpacity={isQuiet ? 0.2 : 1} />}
 			<path d={style.glyph} fill="none" stroke={isQuiet ? style.color : 'white'} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
 		</svg>
 	);

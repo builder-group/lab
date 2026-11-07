@@ -562,8 +562,8 @@ const PieceRow = React.memo(function PieceRow(
 							<Anchor size={11} strokeWidth={1.8} aria-hidden />
 						</span>
 					) : null}
-					{/* A problem's badge takes the time's place, so the name keeps its room */}
-					{isLinked && hitTime != null && !isProblem ? <span>{formatTime(hitTime)}</span> : null}
+					{/* A Problem's red badge takes the time's place, so the name keeps its room; a quiet warning sits beside it */}
+					{isLinked && hitTime != null && (!isProblem || isQuietBadge(status)) ? <span>{formatTime(hitTime)}</span> : null}
 				</>
 			}
 			actions={

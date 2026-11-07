@@ -1125,9 +1125,10 @@ button.mm-hit-summary:hover,
 	white-space: nowrap;
 }
 
+/* Neutral, like Blender's menus, so a highlighted row never stands beside the bar's accept as a second yellow */
 .mm-menu-item[data-highlighted='true'] {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: rgb(0 0 0 / 0.08);
+	color: var(--text);
 }
 
 .mm-menu-item:disabled {
@@ -1149,7 +1150,7 @@ button.mm-hit-summary:hover,
 }
 
 .mm-menu-item[data-highlighted='true'] .mm-menu-shortcut {
-	color: color-mix(in srgb, var(--on-accent) 60%, transparent);
+	color: var(--text-secondary);
 }
 
 .mm-menu-separator {
@@ -3287,7 +3288,7 @@ button.mm-bar-mark:hover,
 }
 
 .mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
-	color: color-mix(in srgb, var(--on-accent) 70%, transparent);
+	color: var(--text-secondary);
 }
 
 

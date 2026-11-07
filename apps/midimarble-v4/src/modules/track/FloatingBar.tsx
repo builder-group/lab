@@ -101,6 +101,8 @@ interface TBarStatus {
 	actions: TBarAction[];
 	/** Whether the mark opens a popover: only when there's more to say than its color, so On Time is just the mark */
 	hasDetails: boolean;
+	/** Drawn as the amber triangle Layers shows for the same warning */
+	isWarning?: boolean | undefined;
 }
 
 /** Kinds that change what stands here rather than place something new: the marble's way here doesn't decide them */
@@ -137,9 +139,9 @@ function useBarStatus(cx: StudioCx, project: TProject, target: TBarTarget): TBar
 		const reach = hit != null ? hitReach(project, result, hit) : null;
 		const fixes = hit != null && reach != null && isUnreachable(reach) ? unreachableActions(cx, hit, releaseFixFor(project, hit, reach)) : [];
 		if (isBad) return { tone: 'bad', label: isRefused ? "Doesn't Fit" : 'Problem', words, actions: [...fixes, ...(EDITS.has(proposal.ask.kind) ? [] : goToSender)], hasDetails: true };
-		if (words != null) return { tone: base.tone, label: base.label, words, actions: [], hasDetails: true };
+		if (words != null) return { tone: base.tone, label: base.label, words, actions: [], hasDetails: true, isWarning: base.isWarning };
 	}
-	if (base.tone === 'bad' || base.tone === 'warn') return { tone: base.tone, label: base.label, words: causeWords(project, target, sender, base), actions: [...fix, ...goToSender], hasDetails: true };
+	if (base.tone === 'bad' || base.tone === 'warn') return { tone: base.tone, label: base.label, words: causeWords(project, target, sender, base), actions: [...fix, ...goToSender], hasDetails: true, isWarning: base.isWarning };
 	// On time, a click confirms it in a short popover: "Melody hits B4 on time". What's open says so in its tooltip
 	return { tone: base.tone, label: base.label, words: base.detail ?? null, actions: [], hasDetails: base.tone === 'good' && base.detail != null };
 }
@@ -176,13 +178,13 @@ const StatusMark: React.FC<{ cx: StudioCx; status: TBarStatus; isOpen: boolean }
 	if (!status.hasDetails) {
 		return (
 			<span key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-pulse={isPulsing} role="img" aria-label={title} title={title}>
-				<StatusGlyph tone={status.tone} />
+				<StatusGlyph tone={status.tone} isWarning={status.isWarning === true} />
 			</span>
 		);
 	}
 	return (
 		<button key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-open={isOpen} data-pulse={isPulsing} aria-label={title} aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => cx.bar.toggleDetails()} title={title} type="button">
-			<StatusGlyph tone={status.tone} />
+			<StatusGlyph tone={status.tone} isWarning={status.isWarning === true} />
 		</button>
 	);
 };
@@ -195,10 +197,19 @@ function toneColor(tone: TTimingStatus['tone']): string {
  * A filled circle in the status color, with "!" when it needs attention, like a macOS status light, so a red one never
  * reads as Stop or Record above the transport; a hollow ring for what's open. The timeline keeps its keyframe shapes
  */
-const StatusGlyph: React.FC<{ tone: TTimingStatus['tone'] }> = (props) => {
-	const { tone } = props;
+const StatusGlyph: React.FC<{ tone: TTimingStatus['tone']; isWarning?: boolean }> = (props) => {
+	const { tone, isWarning = false } = props;
 	const color = toneColor(tone);
 	const isAttention = tone === 'bad' || tone === 'warn';
+	if (isWarning) {
+		// The same warning as Layers shows: an amber triangle with !, set low where it is widest
+		return (
+			<svg width={14} height={14} viewBox="-7 -7 14 14" aria-hidden>
+				<path d="M 0 -5.6 L 6.2 5 L -6.2 5 Z" fill={color} stroke={color} strokeWidth={1} strokeLinejoin="round" />
+				<path d="M 0 -1.6 L 0 1.3 M 0 3.2 L 0 3.3" stroke="white" strokeWidth={1.6} strokeLinecap="round" />
+			</svg>
+		);
+	}
 	return (
 		<svg width={14} height={14} viewBox="-7 -7 14 14" aria-hidden>
 			{tone === 'neutral' ? <circle r={4.4} fill="none" stroke={color} strokeWidth={1.3} /> : <circle r={tone === 'good' ? 4.5 : 6} fill={color} />}
@@ -230,7 +241,7 @@ const BarDetails: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget;
 		<div ref={ref} className="mm-menu mm-bar-details" role="dialog" aria-label={status.label}>
 			<span className="mm-bar-details-arrow" aria-hidden />
 			<div className="mm-bar-details-title" style={{ color: status.tone === 'neutral' ? undefined : toneColor(status.tone) }}>
-				<StatusGlyph tone={status.tone} />
+				<StatusGlyph tone={status.tone} isWarning={status.isWarning === true} />
 				{status.label}
 			</div>
 			{status.words != null ? <p className="mm-bar-details-words">{status.words}</p> : null}
