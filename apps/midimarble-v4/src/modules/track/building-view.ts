@@ -123,11 +123,13 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 				const start = { minX: Math.max(core.minX, middle - width / 2), maxX: Math.min(core.maxX, middle + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
 				return go(least, start, whole);
 			}
+			// Every part shows whole, only the margins round its dots didn't fit: it's whole, centered, with nothing more to show
+			if (opening.next == null) return go(least, opening.start);
 			// It ends at the last whole piece above the bar: the next one, when the view has room, goes below the wall's edge
 			const half = viewport.height / 2;
 			const low = opening.start.maxY - (half - top) / least;
 			const high = opening.start.minY + (half - bottom) / least;
-			const clear = opening.next != null ? opening.next.maxY + half / least : -Infinity;
+			const clear = opening.next.maxY + half / least;
 			const y = Math.max(low, clear) <= high ? Math.max(low, clear) : high;
 			const center = { x: centerAt(opening.start, least).x, y };
 			return { view: stay(least, opening.start) ? null : { scale: least, center }, whole };

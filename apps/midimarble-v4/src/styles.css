@@ -1891,11 +1891,22 @@ button.mm-hit-summary:hover,
 	left: calc(100% + 8px);
 	z-index: 50;
 	width: max-content;
-	/* It wraps before the centered document title: the tabs end about 270 px in, the title starts about 70 px left of the middle */
-	max-width: min(320px, calc(50vw - 340px));
+	max-width: 320px;
 	white-space: normal;
 	text-align: left;
 	transform: translateY(-50%);
+}
+
+/* A narrow window has no room beside the tabs before the centered title: it hangs below them, over the top of Layers */
+@media (max-width: 1279px) {
+	.mm-tooltip-beside {
+		top: calc(100% + 6px);
+		/* Its right edge at the tab's, so it stays over the sidebar and clear of the tool rail */
+		left: auto;
+		right: 0;
+		max-width: 236px;
+		transform: none;
+	}
 }
 
 .mm-titlebar-workspace button:hover .mm-tooltip {

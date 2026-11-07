@@ -45,6 +45,15 @@ describe('buildingView', () => {
 		expect(next.whole?.scale).toBeLessThan(scales.least);
 	});
 
+	it('offers nothing more when every part of a whole selection shows whole, though the margins round its dots did not fit', () => {
+		const parts = [0, 1, 2].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
+		// The selection's own bounds carry a wider margin than its parts, as the wall's reveal gives its dots
+		const core = { minX: -0.2, maxX: 0.2, minY: -0.45, maxY: 0.05 };
+		const next = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales);
+		expect(next.view?.scale).toBeCloseTo(scales.least);
+		expect(next.whole).toBeNull();
+	});
+
 	it('keeps the next pieces above the bar and the nearest note behind in view, giving up what is farther behind', () => {
 		const ahead = [box(0.02, -0.12), box(-0.02, -0.2)];
 		const behind = [box(-0.03, 0.08), box(0, 0.2), box(0.03, 0.4)];
