@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { acceptProposal, createEstimate, createPatternClient, flattenCommands, groupsOfMarble, hitKey, hitsInRange, isPatternKind, MOVE_PATTERN, patternLabel, patternOfPiece, patternSpan, PATTERNS, PatternCanceledError, playingNotes, propose, type TGroupRunProgress, type TPatternAsk, type TPatternClient, type TPatternKind, type TProposal, type TProposeDeps } from '@/modules/building';
+import { acceptProposal, addedProblemWords, createEstimate, createPatternClient, flattenCommands, groupsOfMarble, hitKey, hitsInRange, isPatternKind, MOVE_PATTERN, patternLabel, patternOfPiece, patternSpan, PATTERNS, PatternCanceledError, playingNotes, propose, type TGroupRunProgress, type TPatternAsk, type TPatternClient, type TPatternKind, type TProposal, type TProposeDeps } from '@/modules/building';
 import { type TPatternAnswer } from '@/modules/building/patterns/pattern.worker';
 import { isSuperseded, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { TGroup, TPatternGroup, TProject, TProjectHistory, TVec2 } from '@/modules/project';
@@ -62,7 +62,7 @@ export class PatternsCx {
 	/**
 	 * Gravity changes how every marble falls, so live Patterns fit again, in one Undo step with it. A Group fits the later
 	 * ones on its marble itself, so the first of each marble is enough. Stop takes the change back, so nothing changed. A
-	 * change that stops notes playing is taken back too, and says which, with Change Anyway to land it knowingly.
+	 * change that stops notes playing or adds Problems is taken back too, and says which, with Change Anyway to land it knowingly.
 	 */
 	async setGravity(gravity: number, options: { isForced?: boolean } = {}): Promise<void> {
 		const before = this.studio.project;
@@ -88,15 +88,17 @@ export class PatternsCx {
 		if (words == null) return;
 		this.studio.undo();
 		const was = before.gravity.toFixed(2);
-		this.studio.notify(`${words} Gravity stays ${was}.`, 'error', { actions: [{ label: 'Change Anyway', title: `Set Gravity to ${gravity.toFixed(2)} even though those notes stop playing`, run: () => void this.setGravity(gravity, { isForced: true }) }] });
+		this.studio.notify(`${words} Gravity stays ${was}.`, 'error', { actions: [{ label: 'Change Anyway', title: `Set Gravity to ${gravity.toFixed(2)} anyway`, run: () => void this.setGravity(gravity, { isForced: true }) }] });
 	}
 
-	/** What a Gravity change stops playing, compared with the track before it, in words; null when every note still plays */
+	/** What a Gravity change breaks, compared with the track before it, in words: notes it stops playing, or else Problems it adds. Null when it breaks nothing */
 	private async lostWords(before: TProject, gravity: number): Promise<string | null> {
 		const simulate = this.studio.assist.proposeDeps()?.simulate;
 		const after = this.studio.project;
 		if (simulate == null || after == null || after.gravity !== gravity) return null;
-		return lostNotesWords(before, await simulate(before), await simulate(after), `at Gravity ${gravity.toFixed(2)}`);
+		const [was, now] = [await simulate(before), await simulate(after)];
+		const when = `at Gravity ${gravity.toFixed(2)}`;
+		return lostNotesWords(before, was, now, when) ?? addedProblemWords(before, was, after, now, when);
 	}
 
 	/** Makes or changes the Group and selects it. Null when it was stopped or couldn't be made */

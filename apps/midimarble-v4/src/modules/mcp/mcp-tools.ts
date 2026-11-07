@@ -360,7 +360,9 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 	},
 	'marble.speed': async (cx, args) => {
 		const { value } = z.object({ value: z.number().min(0.05).max(2) }).parse(args);
-		cx.execute([{ type: 'updateProject', patch: { gravity: value } }]);
+		// As the Scene inspector does: live Patterns fit again, and a change that breaks notes or adds Problems stays out
+		await cx.patterns.setGravity(value);
+		if (cx.project?.gravity !== value) throw new Error(cx.$notice.get()?.message ?? `Gravity stays ${cx.project?.gravity.toFixed(2)}.`);
 	},
 	'film.exportPack': async (cx, args) => {
 		const { path, name, description, author, theme, items } = z.object({ path: SPath, name: z.string(), description: z.string().optional(), author: z.string().optional(), theme: z.boolean().optional(), items: z.array(z.string()).optional() }).parse(args);
