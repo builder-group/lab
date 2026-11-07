@@ -286,6 +286,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 								isHidden={hidden.includes(row.id)}
 								isLocked={locked.includes(row.id)}
 								status={pieceRowStatus(row.piece, pieceResults.get(row.id), hitResults.get(row.id), struck?.get(row.id)?.[0] ?? looks?.get(row.id)?.[0])}
+								issue={(struck?.get(row.id)?.[0] ?? looks?.get(row.id)?.[0])?.title}
 								hitTime={hitResults.get(row.id)?.targetTime}
 							/>
 						);
@@ -515,10 +516,12 @@ const PieceRow = React.memo(function PieceRow(
 		isHidden: boolean;
 		isLocked: boolean;
 		status: TBadgeStatus | null;
+		/** What the warning badge is about, in its own words, when it is the run's and not the note's */
+		issue: string | undefined;
 		hitTime: number | undefined;
 	}
 ) {
-	const { cx, row, piece, isSelected, isInSelection, joinsTop, joinsBottom, isRenaming, isHidden, isLocked, status, hitTime, actions } = props;
+	const { cx, row, piece, isSelected, isInSelection, joinsTop, joinsBottom, isRenaming, isHidden, isLocked, status, issue, hitTime, actions } = props;
 	const type = piece.type ?? 'platform';
 	const name = piece.name ?? type;
 	const link = tieOf(piece);
@@ -553,7 +556,7 @@ const PieceRow = React.memo(function PieceRow(
 			// A linked piece reads by its hit time; an anchored one says it only follows the marble
 			meta={
 				<>
-					{isProblem ? <StatusIcon status={status} size={11} isQuiet={isQuietBadge(status)} /> : null}
+					{isProblem ? <StatusIcon status={status} size={11} isQuiet={isQuietBadge(status)} label={status === 'struck' ? issue : undefined} /> : null}
 					{followLabel != null ? (
 						<span className="inline-flex" title={followLabel} aria-label={followLabel} role="img">
 							<Anchor size={11} strokeWidth={1.8} aria-hidden />
