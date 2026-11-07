@@ -1,48 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { TResolvedPiece } from '@/modules/simulation';
-import type { TGapAnswer } from '@/modules/building';
-import { ghostReducer, initialGhostState, type TGhostState } from './ghosts';
 import { trackKeyAction, type TKeyContext, type TKeyInput } from './keys';
 import { pickTrack, pathHandles, pathRun, pathToLocal, pathToWorld, pieceAngleAt, turnPathRun, withPathBend, withPathEnd, withPathRun } from '@/modules/scene';
 
-function gapAnswer(revision: number): TGapAnswer {
-	return {
-		revision,
-		type: 'rail',
-		marbleId: 'marble-1',
-		fromHitId: 'hit-3',
-		toHitId: 'hit-4',
-		piece: { id: 'rail' },
-		commands: [],
-		resolved: null,
-		track: [],
-		check: null,
-		computeMs: 1
-	} as unknown as TGapAnswer;
-}
-
-describe('ghost state', () => {
-	const at = (revision: number): TGhostState => ghostReducer(initialGhostState, { type: 'revision', revision });
-
-	it('holds a requested gap piece until it is taken or an edit comes', () => {
-		const pending = ghostReducer(at(5), { type: 'requestGap', revision: 5, marbleId: 'marble-1', toHitId: 'hit-4' });
-		expect(pending.pendingGap).not.toBeNull();
-		const shown = ghostReducer(pending, { type: 'gapAnswer', answer: gapAnswer(5) });
-		expect(shown.ghost?.kind).toBe('gap');
-		expect(shown.pendingGap).toBeNull();
-		expect(ghostReducer(shown, { type: 'accepted' }).ghost).toBeNull();
-		expect(ghostReducer(shown, { type: 'revision', revision: 6 }).ghost).toBeNull();
-	});
-
-	it('drops a gap answer that arrives after Escape or an edit', () => {
-		const pending = ghostReducer(at(5), { type: 'requestGap', revision: 5, marbleId: 'marble-1', toHitId: 'hit-4' });
-		expect(ghostReducer(ghostReducer(pending, { type: 'dismiss' }), { type: 'gapAnswer', answer: gapAnswer(5) }).ghost).toBeNull();
-		expect(ghostReducer(ghostReducer(pending, { type: 'revision', revision: 6 }), { type: 'gapAnswer', answer: gapAnswer(5) }).ghost).toBeNull();
-	});
-});
-
 describe('track keys', () => {
-	const none: TKeyContext = { hasPieces: false, hasSelection: false, hasGhosts: false };
+	const none: TKeyContext = { hasPieces: false, hasSelection: false };
 	const press = (key: string, extra: Partial<TKeyInput> = {}, context: TKeyContext = none): ReturnType<typeof trackKeyAction> =>
 		trackKeyAction({ key, code: extra.code ?? `Key${key.toUpperCase()}`, shiftKey: false, metaKey: false, ctrlKey: false, altKey: false, ...extra }, context);
 
@@ -78,7 +40,6 @@ describe('track keys', () => {
 	it('uses Return and Tab only when there is something to act on', () => {
 		expect(press('Enter', { code: 'Enter' })).toBeNull();
 		expect(press('Enter', { code: 'Enter' }, { ...none, hasSelection: true })).toEqual({ type: 'next' });
-		expect(press('Enter', { code: 'Enter' }, { ...none, hasGhosts: true })).toEqual({ type: 'next' });
 		expect(press('Tab', { code: 'Tab' })).toBeNull();
 		expect(press('Tab', { code: 'Tab' }, { ...none, hasBar: true })).toEqual({ type: 'barMenu' });
 		expect(press('Enter', { code: 'Enter' }, { ...none, hasBar: true })).toEqual({ type: 'next' });

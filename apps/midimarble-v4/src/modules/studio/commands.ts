@@ -593,7 +593,6 @@ export const commands: readonly TCommand[] = [
 	},
 	{ id: 'piece.follow', title: 'Follow a Marble…', section: 'Track', keywords: 'anchor attach tie follows nearest marble', isEnabled: (cx) => hasPieces(cx) && canFollow(cx), run: (cx) => openFollowMenu(cx) },
 	{ id: 'piece.detach', title: 'Detach', section: 'Track', keywords: 'unlink unanchor untie free none', isEnabled: (cx) => hasPieces(cx) && hasTiedSelection(cx), run: (cx) => detachSelection(cx) },
-	{ id: 'build.dismiss', title: 'Dismiss Suggestions', section: 'Track', shortcut: '⎋', keywords: 'ghosts escape', isEnabled: (cx) => trackCx(cx) != null && cx.assist.hasGhosts, run: (cx) => cx.assist.dismiss() },
 
 	// MARK: - Film
 	{ id: 'film.editInBlender', title: 'Open in Blender', section: 'Film', keywords: 'edit blender window scene', isEnabled: canRunBlender, run: (cx) => void cx.film.openInBlender() },
@@ -853,7 +852,6 @@ export type TCommandId =
 	| 'build.rebuildFrom'
 	| 'build.stop'
 	| 'build.repeat'
-	| 'build.dismiss'
 	| 'build.fix'
 	| 'piece.playNote'
 	| 'piece.follow'

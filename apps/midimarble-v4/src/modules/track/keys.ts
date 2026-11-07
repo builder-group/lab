@@ -19,8 +19,6 @@ export interface TKeyContext {
 	hasPieces: boolean;
 	/** The selection holds anything */
 	hasSelection: boolean;
-	/** Ghost pieces are on the canvas */
-	hasGhosts: boolean;
 	/** The floating bar shows, whose dropdown Tab opens */
 	hasBar?: boolean;
 	/** A rail is being drawn with the path tool */
@@ -46,7 +44,6 @@ export type TTrackKeyAction =
 	| { type: 'next' }
 	| { type: 'buildTrack' }
 	| { type: 'barMenu' }
-	| { type: 'acceptGhosts' }
 	| { type: 'escape' }
 	| { type: 'delete' }
 	| { type: 'nudge'; degrees: number }
@@ -109,12 +106,11 @@ export function trackKeyAction(input: TKeyInput, context: TKeyContext): TTrackKe
 
 	switch (input.key) {
 		case 'Enter':
-			// With nothing selected and nothing offered, Return keeps its timeline meaning: back to the start
-			return context.hasSelection || context.hasGhosts || context.hasBar === true ? { type: 'next' } : null;
+			// With nothing selected and no bar, Return keeps its timeline meaning: back to the start
+			return context.hasSelection || context.hasBar === true ? { type: 'next' } : null;
 		case 'Tab':
 			if (input.shiftKey) return { type: 'snap' };
-			if (context.hasBar === true) return { type: 'barMenu' };
-			return context.hasGhosts ? { type: 'acceptGhosts' } : null;
+			return context.hasBar === true ? { type: 'barMenu' } : null;
 		case 'Escape':
 			return { type: 'escape' };
 		case 'Backspace':

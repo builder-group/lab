@@ -6,7 +6,6 @@ import { isSuperseded, layoutOf, type THitResult, type TSimulationResult } from 
 import { acceptProposal, findStepTarget, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, hitOwners, release, changedPieces, editCommands, withEditAnswer, attentionOf, checkRun, problemSummary, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, newlyBroken } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { unreachableActions } from './unreachable-fixes';
-import { ghostReducer, initialGhostState, type TGhostAction, type TGhostState } from './ghosts';
 import { commitAtHit, pieceForHit, selectedPieceIds } from './step-loop';
 
 /** How long Fix tries to bring a marble back to pieces waiting behind a break, before it says it can't */
@@ -22,8 +21,6 @@ const KEPT_PROPOSALS = 16;
  * older revision are dropped.
  */
 export class AssistCx {
-	readonly $ghosts = createState<TGhostState>(initialGhostState);
-
 	/** What an agent was offered, which it may accept while the track stands */
 	private readonly proposals = new Map<string, TProposal>();
 
@@ -40,10 +37,8 @@ export class AssistCx {
 					projectId = value?.present.id;
 					this.forget();
 				}
-				if (value != null) this.dispatch({ type: 'revision', revision: value.present.revision });
 			})
 		];
-		if (this.studio.project != null) this.dispatch({ type: 'revision', revision: this.studio.project.revision });
 		// The run shown at mount is what the first edit is compared with
 		this.reportBroken();
 		return () => {
@@ -54,17 +49,11 @@ export class AssistCx {
 
 	/** What the canvas's edits built up, which the next time Track opens starts without. A run under way goes on */
 	private forget(): void {
-		this.$ghosts.set(initialGhostState);
 		this.$lastBuild.set(null);
 		this.baseline = null;
 		this.lastGood.clear();
 		this.lastGoodProjectId = null;
 		this.lastFixRevision = null;
-	}
-
-	get hasGhosts(): boolean {
-		const state = this.$ghosts.get();
-		return state.ghost != null || state.pendingGap != null;
 	}
 
 	// MARK: - Placing
@@ -172,28 +161,6 @@ export class AssistCx {
 		this.studio.notify(`${why} Turn the platform before it, or:`, 'info', { actions: [anyway, ...unreachableActions(this.studio, hit, null)] });
 	}
 
-	// MARK: - Ghosts
-
-	/** Next on a gap's bridge: adds it as one edit */
-	acceptGhosts(): boolean {
-		const { ghost } = this.$ghosts.get();
-		const project = this.studio.project;
-		if (ghost == null || project == null || ghost.answer.revision !== project.revision) return false;
-		const commands = ghost.answer.commands;
-		if (!commands.length || !this.studio.execute(commands)) return false;
-		this.dispatch({ type: 'accepted' });
-		this.studio.$selection.set([ghost.answer.piece.id]);
-		if (!this.studio.$playing.get()) this.studio.$playhead.set(ghost.answer.resolved?.entryTime ?? this.studio.$playhead.get());
-		return true;
-	}
-
-	/** Escape: hides the ghosts until the next edit */
-	dismiss(): boolean {
-		if (!this.hasGhosts) return false;
-		this.dispatch({ type: 'dismiss' });
-		return true;
-	}
-
 	// MARK: - Build Track
 
 	/** How far the running Build Track is, null when none runs */
@@ -258,7 +225,6 @@ export class AssistCx {
 		const deps = this.buildDeps(isCanceled);
 		if (deps == null) return null;
 		this.buildRun = run;
-		this.dispatch({ type: 'dismiss' });
 		this.studio.$selection.set([]);
 		const startedAt = performance.now();
 		// A build's first hits come fast and say little about the stuck ones to come
@@ -464,7 +430,7 @@ export class AssistCx {
 
 	/** An assist is still working on the latest edit: what it answers next can change the project */
 	get isAnswering(): boolean {
-		return this.studio.simulation.isSettling || this.isPlacing || this.fixRun != null || this.buildRun != null || this.$ghosts.get().pendingGap != null;
+		return this.studio.simulation.isSettling || this.isPlacing || this.fixRun != null || this.buildRun != null;
 	}
 
 	/** The worker calls Fix and Add Bowl need: runs, Auto place and a new bridge for a long gap */
@@ -549,7 +515,6 @@ export class AssistCx {
 		const deps = this.fixDeps(isCanceled);
 		if (deps == null) return;
 		this.fixRun = run;
-		this.dispatch({ type: 'dismiss' });
 		const stop = { label: 'Stop', title: 'Keep the notes fixed so far', run: () => (run.isCanceled = true) };
 		const progressId = this.studio.notify('Fixing', 'info', { progress: 0, actions: [stop] });
 		const commands: TProjectCommand[] = [];
@@ -733,11 +698,6 @@ export class AssistCx {
 		const project: TProject | null = this.studio.project;
 		if (result == null || project == null || simulation.isPreviewing || result.revision !== project.revision) return null;
 		return result;
-	}
-
-	private dispatch(action: TGhostAction): void {
-		const next = ghostReducer(this.$ghosts.get(), action);
-		if (next !== this.$ghosts.get()) this.$ghosts.set(next);
 	}
 
 }

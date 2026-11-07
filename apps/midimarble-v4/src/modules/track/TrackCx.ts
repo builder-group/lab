@@ -2295,7 +2295,6 @@ export class TrackCx {
 			hasPieces: project != null && (selectedPieceIds(project, selection).length > 0 || project.marbles.some((marble) => selection.includes(marble.id))),
 			// A selected Song or Camera track is no Next target, so Return keeps its timeline meaning there
 			hasSelection: selection.some((key) => parseSongKey(key) == null && key !== CAMERA_KEY),
-			hasGhosts: this.studio.assist.hasGhosts,
 			hasBar: this.studio.bar.isShown,
 			canTilt: project != null && this.tiltTargets(project).length > 0,
 			isDrawing: this.$pen.get() != null,
@@ -2342,8 +2341,6 @@ export class TrackCx {
 			case 'barMenu':
 				this.studio.bar.toggleMenu();
 				return true;
-			case 'acceptGhosts':
-				return this.studio.assist.acceptGhosts();
 			case 'escape':
 				this.escape();
 				return true;
@@ -2397,7 +2394,7 @@ export class TrackCx {
 		else this.studio.execute(value.commands);
 	}
 
-	/** Escape cancels a drag or a rail in progress, then dismisses ghosts, then leaves a tool, then clears the selection */
+	/** Escape cancels a drag or a rail in progress, then leaves a tool, then clears the selection */
 	escape(): void {
 		if (this.studio.bar.escape()) return;
 		if (this.$playNoteFor.get() != null) {
@@ -2414,8 +2411,6 @@ export class TrackCx {
 			this.syncMarbles();
 		} else if (this.$pen.get() != null) {
 			this.cancelPen();
-		} else if (this.studio.assist.dismiss()) {
-			return;
 		} else if (this.$tool.get() !== 'select') {
 			this.$tool.set('select');
 		} else {

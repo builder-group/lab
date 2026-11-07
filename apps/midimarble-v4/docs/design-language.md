@@ -138,7 +138,7 @@ The canvas is open like Figma: every element is placed with its tool, moved by d
 | T          | Tap a hit at the playhead in Compose; Add Title in Film         |
 | Return, N  | Accept what the bar shows and move on, or just move on when nothing is chosen; with nothing selected, open the bar where building goes on. Return finishes a rail being drawn. A press before the answer waits for it, shown as "×2" on the bar; Escape drops it. With only the Song or Camera track selected, Return goes to the start |
 | Tab        | Open the bar's dropdown; ↑ ↓ and Return choose                  |
-| Escape     | Close the Insert library or cancel a drag out of it, cancel the drag or rail, then dismiss ghosts, then leave the tool, then clear the selection; in Film it leaves title placing, then clears the selection (a piece, a title or shots) |
+| Escape     | Close the Insert library or cancel a drag out of it, cancel the drag or rail, then leave the tool, then clear the selection; in Film it leaves title placing, then clears the selection (a piece, a title or shots) |
 | R          | Repeat Last Platform                                            |
 | M          | Flip, at the end of what's built                                |
 | A          | Fix                                                             |
