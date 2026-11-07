@@ -485,6 +485,7 @@ export class CanvasCx {
 			this.hasPendingFit = true;
 			return;
 		}
+		this.boardLayouts.forget();
 		this.zoomToFit(false);
 		const framed = this.$camera.value;
 		requestAnimationFrame(() => {
@@ -614,6 +615,12 @@ export class CanvasCx {
 		this.layOutRunsForZoom();
 		this.$rested.set(this.$rested.value + 1);
 		this.refreshHover();
+	}
+
+	/** A camera that jumps with nothing to follow lays out its lines before they're painted, so they don't settle where anyone can see */
+	private settleLanesNow(): void {
+		this.drawAt(this.dom.applyCamera(this.$camera.value, true));
+		this.layOutRunsForZoom();
 	}
 
 	/** Lanes keep their spacing on screen, so they're worked out again once the zoom has settled */
@@ -764,6 +771,7 @@ export class CanvasCx {
 			this.animateCamera(target);
 		} else {
 			this.setCamera(target);
+			this.settleLanesNow();
 		}
 	}
 

@@ -139,9 +139,14 @@ function groundIn(frames: number): string {
 
 const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; under: TPartUnder | null }>(
 	(props) => {
-		const { item, name, under } = props;
+		const { item, under } = props;
 		const { placement, shape } = item;
 		const cx = useCanvasCx();
+		// What another zoom hides fades where it stood, and comes back there
+		const lastName = React.useRef(props.name);
+		lastName.current = props.name ?? lastName.current;
+		const isFading = props.name == null;
+		const name = lastName.current;
 		const ref = useLabel(`placement:${item.id}`, placement.x, placement.y, null, 0);
 		const zoom = useFeatureState(cx.$zoom);
 		const hover = useFeatureState(cx.$hover);
@@ -161,13 +166,15 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 			<div className="absolute top-0 left-0" ref={ref}>
 				{name != null ? (
 					<div
-						className={cn('text-ui absolute top-0 left-0 flex', name.width > (box?.width ?? 0) * zoom ? 'justify-center' : 'justify-start')}
+						aria-hidden={isFading}
+						className={cn('text-ui absolute top-0 left-0 flex transition-opacity [transition-duration:var(--duration-fast)] starting:opacity-0', name.place.slide === 0 && (name.place.side === 'top' || name.place.side === 'bottom') ? 'justify-center' : name.width > (box?.width ?? 0) * zoom ? 'justify-center' : 'justify-start', isFading && 'pointer-events-none opacity-0')}
 						style={{ transform: `translate(${name.dx + away.x}px, ${name.dy + away.y - (isLifted && away.y === 0 ? 20 : 0)}px)`, width: name.width }}
 					>
 						<div
 							className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate')}
-							data-label-of={`part:${item.id}`}
-								data-testid={name.isTiny ? 'tiny-part-name' : 'part-name'}
+							data-label-of={isFading ? undefined : `part:${item.id}`}
+							data-label-place={isFading ? undefined : `${name.place.side} ${String(name.place.slide)} ${String(name.place.out)}`}
+							data-testid={isFading ? undefined : name.isTiny ? 'tiny-part-name' : 'part-name'}
 							style={name.isOverLine ? { background: groundIn(name.frames) } : undefined}
 						>
 							{name.text}
@@ -183,7 +190,7 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 			</div>
 		);
 	},
-	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && previous.name?.dx === next.name?.dx && previous.name?.dy === next.name?.dy && previous.name?.width === next.name?.width && previous.name?.lines === next.name?.lines && previous.name?.isOverLine === next.name?.isOverLine && previous.name?.frames === next.name?.frames && previous.name?.text === next.name?.text && previous.under?.dx === next.under?.dx && previous.under?.dy === next.under?.dy && previous.under?.price === next.under?.price && previous.under?.isSizeUnknown === next.under?.isSizeUnknown
+	(previous, next) => previous.item.placement === next.item.placement && previous.item.definition === next.item.definition && (previous.name == null) === (next.name == null) && previous.name?.dx === next.name?.dx && previous.name?.dy === next.name?.dy && previous.name?.width === next.name?.width && previous.name?.lines === next.name?.lines && previous.name?.isOverLine === next.name?.isOverLine && previous.name?.frames === next.name?.frames && previous.name?.text === next.name?.text && previous.under?.dx === next.under?.dx && previous.under?.dy === next.under?.dy && previous.under?.price === next.under?.price && previous.under?.isSizeUnknown === next.under?.isSizeUnknown
 );
 
 const FrameLabel = React.memo<{ id: string; frame: TCore.Frame; tag: TFrameTag | null }>((props) => {

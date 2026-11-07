@@ -159,8 +159,8 @@ One calm scrolling column. No tabs, no accordions, no coloured status cards. The
 
 | Layer | What appears | Rule |
 | --- | --- | --- |
-| 1 Value | `6 mm²` and a small question mark, and with a suggestion why it comes to that in a few words | Nothing else. A fuse that sets a size says so, with what a fuse of its own would come to, and its button steps back |
-| 2 Question mark | One plain sentence and the deciding number, `2.6%` with `limit 3%`, then "Show working" | A popover, one screen glance |
+| 1 Value | `6 mm²` and a small question mark, and with a suggestion why it comes to that in a few words | Nothing else. A fuse that sets a size says so, with what a fuse of its own would come to, and its button steps back. A value that's proposed or assumed is paler and dashed under, and says `Suggested` beside it, so it can't be read as the thing's own. One that goes by assumed conditions says that too. |
+| 2 Question mark | One plain sentence and the deciding number, `2.6%` with `limit 3%`, then "Show working" | A popover beside the column, one screen glance, so what's in the column stays in view |
 | 3 Show working | What each test asks for, which test decided, the formula with this project's numbers, the inputs and the source | Inline in the panel. Every working names its source. |
 | 4 Guide | The article, beside the canvas, with this project's numbers highlighted | The formula name in the working opens it |
 
@@ -217,6 +217,8 @@ A part's look comes from what is known. It must be obvious at a glance that a da
 | Neither | An empty dashed box | Not real |
 
 **A label stays where it is.** Part names, prices, sizes on connections and what's beneath a part are placed by one pass that remembers where each one stood. Whatever can stand where it stood takes that spot first, so a change elsewhere can't move it. A label moves only when its own part or line has, and then it comes along, or when something really lies there now: a part, other words, or a line that wasn't there before. Marks of checks have no say in this. Only then does it look for a new spot, as near as it can.
+
+A label has one place on its part, kept across zoom and across undo. What another zoom can't hold there says less of itself or fades, and comes back in the same place, and it never goes looking elsewhere for another zoom's sake. Undo and redo bring back what stood there. Opening a project reads it afresh, so opening it twice reads the same, and its lines are laid out before they're painted, so nothing settles after the first look.
 
 A name sits above the part, or below if all its ports face up, where its connections leave, past any rings on that edge. It keeps off lines as well as parts, words and notes, and keeps 3 px from other words so two names don't read as one. Each spot is tried along that side, then a little further out, then on the next side: a line through a name costs more than saying less of it, and standing outside the part's frame or past the edge of the board costs more again. A line it can't avoid passes under it, on a ground matching what's around it. With more than two lines there it stays out, and a hover says it. Bigger parts choose first. Selected, a part's name makes way for its ports' names.
 
