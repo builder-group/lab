@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TSimulationResult } from '@/modules/simulation';
-import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, whereTitle, whereWords, type TBarTarget } from './bar';
+import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetRevealIds, whereTitle, whereWords, type TBarTarget } from './bar';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
 function track(times: number[], built = 0): TProject {
@@ -194,5 +194,13 @@ describe('causeWords', () => {
 		expect(causeWords(project, target, sender, { label: 'Missed', detail: 'Marble 1 passes Platform 2 without touching it' })).toBe('Platform 1 sends Marble 1 past Platform 2');
 		expect(causeWords(project, target, sender, { label: 'Missed', detail: 'Lands 12 ms before the note' })).toBe('Lands 12 ms before the note');
 		expect(causeWords(project, target, null, { label: 'Missed', detail: 'Marble 1 passes Platform 2 without touching it' })).toBe('Marble 1 passes Platform 2 without touching it');
+	});
+});
+
+describe('targetRevealIds', () => {
+	it('keeps a note with its platform, and a rest with both its notes, in view', () => {
+		const project = track(WITH_REST, 2);
+		expect(targetRevealIds(targetOf(project, ['p1']))).toEqual([hit('h1'), 'p1']);
+		expect(targetRevealIds(targetOf(project, [toRangeKey('m', 1.5, 5)]))).toEqual([hit('h2'), hit('h3')]);
 	});
 });

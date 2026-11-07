@@ -875,7 +875,7 @@ export class TrackCx {
 		const pending = this.studio.$reveal.get();
 		if (pending == null || this.result == null || this.$viewport.get().width <= 1) return;
 		this.studio.$reveal.set(null);
-		this.reveal(pending.ids, pending.point, pending.isFramed === true, pending.isZoomKept === true, pending.also ?? []);
+		this.reveal(pending.ids, pending.point, pending.isFramed === true, pending.isZoomKept === true, pending.also ?? [], pending.shape ?? []);
 	}
 
 	/**
@@ -883,7 +883,7 @@ export class TrackCx {
 	 * Hit keys reveal their dot. `also`, and a marble's start already in view, come into view with them when all of it fits
 	 * at the zoom
 	 */
-	private reveal(ids: string[], point?: TVec2, isFramed = false, isZoomKept = false, also: readonly TVec2[] = []): void {
+	private reveal(ids: string[], point?: TVec2, isFramed = false, isZoomKept = false, also: readonly TVec2[] = [], shape: TResolvedPiece[] = []): void {
 		const result = this.result;
 		if (result == null) return;
 		const points: TVec2[] = [];
@@ -896,7 +896,7 @@ export class TrackCx {
 		}
 		const margin = 0.03;
 		// What's asked about itself, then with the point, such as where the hint sends the marble next
-		const core = [boundsOfPieces(result.pieces.filter((piece) => ids.includes(piece.pieceId))), ...points.map((item) => boundsAround(item, margin))].reduce<TBounds | null>((union, item) => (item == null ? union : union == null ? item : unionBounds(union, item)), null);
+		const core = [boundsOfPieces(result.pieces.filter((piece) => ids.includes(piece.pieceId))), boundsOfPieces(shape), ...points.map((item) => boundsAround(item, margin))].reduce<TBounds | null>((union, item) => (item == null ? union : union == null ? item : unionBounds(union, item)), null);
 		const bounds = point != null ? (core != null ? unionBounds(core, boundsAround(point, margin)) : boundsAround(point, margin)) : core;
 		if (bounds == null) return;
 		const viewport = this.$viewport.get();

@@ -209,6 +209,17 @@ export function targetHitKeys(target: TBarTarget): string[] {
 	return target.kind === 'note' ? [toHitKey(target.marbleId, target.hitId)] : target.hitIds.map((hitId) => toHitKey(target.marbleId, hitId));
 }
 
+/**
+ * What a target is about on the wall, to keep whole above the bar: its notes' dots, a rest's two notes, the pieces on
+ * them, and the whole Pattern a note belongs to
+ */
+export function targetRevealIds(target: TBarTarget): string[] {
+	const dots = target.kind === 'rest' ? [toHitKey(target.marbleId, target.gap.fromHitId), toHitKey(target.marbleId, target.gap.toHitId)] : targetHitKeys(target);
+	const pieces = target.kind === 'notes' ? target.pieces.map((piece) => piece.id) : target.piece != null ? [target.piece.id] : [];
+	const pattern = target.kind === 'rest' ? [] : (target.group?.pieceIds ?? []);
+	return [...new Set([...dots, ...pieces, ...pattern])];
+}
+
 /** What identifies a target across runs of the same track */
 export function targetKey(target: TBarTarget): string {
 	return target.kind === 'rest' ? `rest:${target.marbleId}:${target.gap.toHitId}` : target.kind === 'note' ? `note:${target.marbleId}:${target.hitId}` : `notes:${target.marbleId}:${target.hitIds.join(',')}`;
