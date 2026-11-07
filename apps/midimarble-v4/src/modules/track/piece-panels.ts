@@ -18,10 +18,11 @@ export function pieceParamPanels(type: string, railLayout?: TRailLayout): { shap
 	};
 }
 
-// Length and Thickness lead and Depth comes last; the rest keep the definition's order
+// Length leads, then the rest in the definition's order, Depth, and Thickness last: its name is too long for a half-width
+// field with its value and unit at 1024, so it takes a whole row (PieceInspector) after the pairs
 function shapeRank(name: string): number {
 	if (name === 'length') return 0;
-	if (name === 'thickness') return 1;
+	if (name === 'thickness') return 4;
 	return name === 'depth' ? 3 : 2;
 }
 

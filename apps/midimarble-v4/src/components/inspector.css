@@ -391,7 +391,8 @@ input.mm-insp-name {
 	-webkit-appearance: none;
 }
 
-/* A value always shows whole; a narrow field drops its unit first (see ScrubField) */
+/* A value always shows whole, and so does its unit; a narrow field tightens first, then shortens its label, whose
+   tooltip names it in full (see ScrubField) */
 .mm-ifield > input[aria-invalid='true'] {
 	color: var(--bad);
 }
@@ -400,9 +401,22 @@ input.mm-insp-name {
 	min-width: calc(5ch + 8px);
 }
 
+.mm-ifield[data-compact='true'] .mm-ifield-label:not([data-glyph='true']) {
+	display: block;
+	flex-shrink: 1;
+	min-width: 0;
+	overflow: hidden;
+	padding: 0 3px 0 6px;
+	line-height: 24px;
+	text-overflow: ellipsis;
+}
+
+.mm-ifield[data-compact='true'] input {
+	padding-right: 3px;
+}
+
 .mm-ifield[data-compact='true'] .mm-ifield-unit {
-	position: absolute;
-	visibility: hidden;
+	padding-right: 6px;
 }
 
 .mm-ifield input::placeholder {

@@ -117,7 +117,7 @@ The canvas is open like Figma: every element is placed with its tool, moved by d
 - Long-gap dots are diamonds with a dashed ring; their insert menu offers Rail, Rail: Switchback, Rail: Chain and Tunnel. Dots outside the frame are red and say by how much
 - Delete removes, ⌘A selects all pieces, ⌘Z and ⇧⌘Z undo and redo. Duplicate (⌘D, like Figma and Finder) copies the selected pieces as free pieces a little right of and below them, with the next default names, or the nearest spot clear of every marble's path and every piece, checked with a what-if; without one nearby they go beside the run at their height and the notice says so, and if even that would break hits nothing is copied. A copy never changes a hit. A note has one platform, so a copy never plays it. ⌘D is Don't Save only while the save alert is open. Repeat and Continue copy a piece onto the next hits
 - Right-click selects what is under the pointer and opens a context menu with the same commands and shortcuts as the palette: pieces (Fix, Rebuild From Here, Zoom to Selection, Duplicate, Rename, Delete; in Film only Rename and the piece's link), open dots (place any piece type, bridge a long gap), marbles and lanes (Add Note, Rename, Delete Marble), timeline hits (Go to Note, Play from Note, Select Piece, Move to another marble, Delete) and empty canvas (step loop and view)
-- Numeric fields scrub when dragging their label, like Figma, and show units: cm, degrees, ms
+- Numeric fields scrub when dragging their label, like Figma, and always show their unit: cm, degrees, %, ms. A narrow field tightens its spacing first and then shortens its label, never the value or the unit; a name as long as Thickness takes the whole row, after the pairs
 
 ## Keys
 

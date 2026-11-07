@@ -98,7 +98,7 @@ export const ScrubField: React.FC<TScrubFieldProps> = (props) => {
 				aria-label={name}
 				disabled={disabled}
 				// The value it holds always shows whole, leaving the rest for the unit
-				style={{ minWidth: `calc(${Math.max(draft.length, 3)}ch + 8px)` }}
+				style={{ minWidth: `calc(${Math.max(draft.length, 3)}ch + ${isCompact ? 3 : 8}px)` }}
 				value={draft}
 				placeholder={value == null ? 'Mixed' : undefined}
 				inputMode={parse != null ? 'text' : 'decimal'}
@@ -126,9 +126,12 @@ export const ScrubField: React.FC<TScrubFieldProps> = (props) => {
 const NAME_ONLY_LENGTH = 24;
 
 /**
- * True when the field is too narrow for its label, its value and the unit, so the unit steps aside and the value stays
- * whole; the label's tooltip still names the unit
+ * True when the field is too narrow for its label, its value and the unit at their usual spacing: it tightens, and the
+ * label shortens before the value or the unit would, its tooltip naming it in full
  */
+/** Pixels the tightened spacing saves: 3 beside the label, 5 after the value, 2 after the unit (inspector.css) */
+const COMPACT_SAVING = 10;
+
 function useCompactUnit(unit: string, valueLength: number): [React.RefObject<HTMLDivElement | null>, boolean] {
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [value, setValue] = React.useState(false);
@@ -141,7 +144,9 @@ function useCompactUnit(unit: string, valueLength: number): [React.RefObject<HTM
 			const unitElement = field.querySelector<HTMLElement>('.mm-ifield-unit');
 			if (label == null || input == null || unitElement == null) return;
 			const minValue = Number.parseFloat(getComputedStyle(input).minWidth) || 0;
-			setValue(label.offsetWidth + minValue + unitElement.offsetWidth > field.clientWidth);
+			// What it needs at the usual spacing, measured the same while tightened, so the field never flips back and forth
+			const saved = field.dataset['compact'] === 'true' ? COMPACT_SAVING : 0;
+			setValue(label.scrollWidth + minValue + unitElement.offsetWidth + saved > field.clientWidth);
 		};
 		measure();
 		const observer = new ResizeObserver(measure);

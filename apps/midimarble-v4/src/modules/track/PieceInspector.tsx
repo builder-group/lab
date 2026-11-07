@@ -521,7 +521,8 @@ const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[];
 						id={`piece-param-${name}`}
 						label={label}
 						name={spec.label}
-						span={label.length > 9 ? 2 : undefined}
+						// A name as long as Thickness takes the whole row, so its value and unit show beside it at 1024
+						span={label.length >= 9 ? 2 : undefined}
 						value={shared == null ? null : Math.round(shared * display.factor * 10 ** display.precision) / 10 ** display.precision}
 						unit={display.unit}
 						step={display.step}
