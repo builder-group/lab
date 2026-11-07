@@ -318,7 +318,8 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 			const number = marble.hits.indexOf(hit) + 1;
 			const piece = project.track.pieces.find((item) => tieOf(item)?.marbleId === marble.id && tieOf(item)?.hitId === hit.id);
 			const found = result?.hits.find((item) => item.marbleId === marble.id && item.hitId === hit.id);
-			const status = piece != null ? timingStatus(undefined, found) : null;
+			// A piece's Problem or tip shows here as everywhere, from the one source
+			const status = piece != null ? warningStatus(timingStatus(undefined, found), warnings.get(piece.id)) : null;
 			return { key: `${marble.id}:${hit.id}`, marble, hit, number, piece, status };
 		});
 		const worst = rows.find((row) => row.status?.tone === 'bad') ?? rows.find((row) => row.status?.tone === 'warn');
@@ -329,7 +330,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 		const subtitle = isOneRun ? `${hits[0]?.marble.name ?? ''} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : [...ownerIds].map((id) => owners.find((owner) => owner.id === id)?.name).join(', ');
 		return (
 			<>
-				<InspectorHeader icon={<HitGlyph />} title={`${hits.length} notes`} subtitle={subtitle} status={pill != null ? <StatusPill tone={pill.tone} label={pill.label} detail={pill.detail} /> : null} />
+				<InspectorHeader icon={<HitGlyph />} title={`${hits.length} notes`} subtitle={subtitle} status={pill != null ? <StatusPill tone={pill.tone} label={pill.label} detail={pill.detail} icon={'isTip' in pill && pill.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} /> : null} />
 				<Panel id="hit.notes" title="Notes">
 					{rows.map((row) => (
 						<LinkRow key={row.key} title={`Select Note ${row.number}`} onOpen={() => cx.$selection.set([toHitKey(row.marble.id, row.hit.id)])}>

@@ -293,8 +293,9 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 					if (row.kind === 'decor' || row.kind === 'madeInBlender') {
 						return <DecorRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} tip={tips?.get(row.id)?.label} />;
 					}
-					// A Pattern or Group badges the worst of its pieces, so a warning folded inside it still shows
-					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : null;
+					// A Pattern or Group, and a folded marble, badges the worst of its pieces, so a warning folded inside still shows
+					const folded = row.kind === 'marble' && !row.isOpen ? project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === row.marble.id).map((piece) => piece.id) : null;
+					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : folded != null ? groupRowBadge(project, folded, pieceResults, hitResults, warnings) : null;
 					return <OutlineRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} isHidden={hidden.includes(row.id)} badge={badge} />;
 				})}
 			</div>
@@ -326,7 +327,7 @@ function pieceRowStatus(piece: TPiece, resolved: TResolvedPiece | undefined, hit
 	return worstBadge([own, warning == null ? null : isTip(warning) ? 'tip' : 'problem']);
 }
 
-/** The worst badge of a Pattern's or Group's pieces, with what it's about for its tooltip */
+/** The worst badge of a Pattern's or Group's pieces, or a folded marble's, with what it's about for its tooltip */
 function groupRowBadge(
 	project: TProject,
 	pieceIds: readonly string[],

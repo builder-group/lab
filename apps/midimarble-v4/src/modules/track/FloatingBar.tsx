@@ -156,8 +156,10 @@ function useStanding(cx: StudioCx, target: TBarTarget): TTimingStatus | null {
 	if (project == null) return null;
 	if (target.kind === 'notes') {
 		const hits = result?.hits.filter((hit) => hit.marbleId === target.marbleId && target.hitIds.includes(hit.hitId)) ?? [];
-		const worst = hits.find((hit) => hit.status !== 'onTime' && hit.status !== 'open');
-		return worst != null ? timingStatus(undefined, worst) : hits.every((hit) => hit.status === 'onTime') ? { tone: 'good', label: 'On Time', detail: `${hits.length} notes on time` } : null;
+		// Each note's status with its piece's Problem or tip, as the inspector lists them, and the worst of them
+		const statuses = hits.map((hit) => warningStatus(timingStatus(undefined, hit), hit.pieceId != null ? warnings.get(hit.pieceId) : undefined));
+		const worst = statuses.find((status) => status?.tone === 'bad') ?? statuses.find((status) => status?.tone === 'warn');
+		return worst ?? (hits.every((hit) => hit.status === 'onTime') ? { tone: 'good', label: 'On Time', detail: `${hits.length} notes on time` } : null);
 	}
 	const { piece } = target;
 	if (piece == null) return null;
