@@ -1,5 +1,5 @@
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { deflateSync } from 'node:zlib';
 import { expect, test } from '@playwright/test';
@@ -84,7 +84,7 @@ test('should serve the open desktop app over its own socket', async () => {
 	const shots = join(APP_ROOT, '.local/e2e');
 	mkdirSync(shots, { recursive: true });
 	const binary = resolve(APP_ROOT, appBinary ?? '');
-	const env = { YADORI_USER_PACKS: userPacks };
+	const env = { YADORI_USER_PACKS: userPacks, YADORI_RECOVERY_DIR: join(temporary, 'recovery') };
 
 	// No socket override: both ends work the path out from the binary, as they do for a person
 	const app: ChildProcess = spawn(binary, [], { env: { ...process.env, ...env }, stdio: 'ignore' });
@@ -172,6 +172,144 @@ test('should serve the open desktop app over its own socket', async () => {
 		client.close();
 		otherBinary.close();
 		app.kill();
+		rmSync(temporary, { recursive: true, force: true });
+	}
+});
+
+/** Starts the real app with its own folders, and gives the client that talks to it */
+async function startApp(temporary: string): Promise<{ app: ChildProcess; client: McpClient; binary: string; env: Record<string, string> }> {
+	const userPacks = join(temporary, 'packs');
+	mkdirSync(userPacks, { recursive: true });
+	const binary = resolve(APP_ROOT, appBinary ?? '');
+	const env = { YADORI_USER_PACKS: userPacks, YADORI_RECOVERY_DIR: join(temporary, 'recovery') };
+	const app = spawn(binary, [], { env: { ...process.env, ...env }, stdio: 'ignore' });
+	const client = new McpClient(binary, env);
+	await client.initialize('claude-code');
+	await untilAnswered(client);
+	return { app, client, binary, env };
+}
+
+const addBattery = {
+	label: 'Add the battery',
+	commands: [{ name: 'catalog.add', input: { partId: 'electrical-eu/victron-lifepo4-12-100-smart', id: 'battery', place: { id: 'battery-1', x: 100, y: 100 } } }]
+};
+
+test('should refuse an inline script, an inline handler and a request outside in the real window', async () => {
+	const temporary = shortTemporaryFolder();
+	const { app, client } = await startApp(temporary);
+	try {
+		const guard = await client.json('run_command', { name: 'window.checkGuard' });
+		expect(guard.ran).toBeNull();
+		expect(guard.didReachOutside).toBe(false);
+		expect(guard.refusedBy).toEqual(expect.arrayContaining(['connect-src']));
+		expect(guard.refusedBy.join(' ')).toContain('script-src');
+
+		// With all that refused, the app itself still draws, checks and reads its packs
+		await client.json('run_command', addBattery);
+		const canvas = await client.tool('preview', {});
+		expect(canvas.isError).toBe(false);
+		expect(isPng(canvas.content[0]?.data)).toBe(true);
+		expect((await client.json('check')).summary).toBeDefined();
+	} finally {
+		client.close();
+		app.kill('SIGKILL');
+		rmSync(temporary, { recursive: true, force: true });
+	}
+});
+
+test('should reach only .yadori files through the host, whatever a page or an agent names', async () => {
+	const temporary = shortTemporaryFolder();
+	const { app, client } = await startApp(temporary);
+	try {
+		const secret = join(temporary, 'secret.txt');
+		writeFileSync(secret, 'secret');
+		const opened = await client.tool('run_command', { name: 'project.open', input: { path: secret } });
+		expect(opened.isError).toBe(true);
+		expect(opened.content[0]?.text).toContain("isn't a .yadori file");
+		expect(opened.content[0]?.text).not.toContain('"secret"');
+		const saved = await client.tool('run_command', { name: 'project.saveAs', input: { path: secret } });
+		expect(saved.isError).toBe(true);
+		expect(readFileSync(secret, 'utf8')).toBe('secret');
+	} finally {
+		client.close();
+		app.kill('SIGKILL');
+		rmSync(temporary, { recursive: true, force: true });
+	}
+});
+
+test('should offer unsaved work after the process is killed, leaving the file as it was until asked', async () => {
+	const temporary = realpathSync(shortTemporaryFolder());
+	const file = join(temporary, 'van.yadori');
+	const recovery = join(temporary, 'recovery');
+	const first = await startApp(temporary);
+	let second: Awaited<ReturnType<typeof startApp>> | null = null;
+	try {
+		expect((await first.client.json('run_command', { name: 'project.saveAs', input: { path: file } })).file).toBe(file);
+		const onDisk = readFileSync(file, 'utf8');
+		await first.client.json('run_command', addBattery);
+		await expect.poll(() => (existsSync(recovery) ? readdirSync(recovery).filter((name) => name.endsWith('.json')).length : 0), { timeout: 15_000 }).toBe(1);
+
+		// No chance to do anything on the way out
+		first.app.kill('SIGKILL');
+		first.client.close();
+		await expect.poll(() => first.app.exitCode ?? first.app.signalCode, { timeout: 10_000 }).toBe('SIGKILL');
+		expect(readFileSync(file, 'utf8')).toBe(onDisk);
+
+		second = await startApp(temporary);
+		const { offers } = await second.client.json('run_command', { name: 'project.listRecovered' });
+		expect(offers).toHaveLength(1);
+		expect(offers[0].name).toBe('van');
+		expect(offers[0].path).toBe(file);
+		expect((await second.client.json('get_state')).project.counts.placements).toBe(0);
+		expect(readFileSync(file, 'utf8')).toBe(onDisk);
+
+		const restored = await second.client.json('run_command', { name: 'project.restoreRecovered', input: { id: offers[0].id } });
+		expect(restored.file).toBe(file);
+		expect(restored.isDirty).toBe(true);
+		expect((await second.client.json('get_state')).project.counts.placements).toBe(1);
+		expect(readFileSync(file, 'utf8')).toBe(onDisk);
+
+		// Saving is the person's to ask for, and it's the end of the copy
+		await second.client.json('run_command', { name: 'project.save' });
+		expect(readFileSync(file, 'utf8')).not.toBe(onDisk);
+		await expect.poll(() => readdirSync(recovery).filter((name) => name.endsWith('.json')).length, { timeout: 10_000 }).toBe(0);
+	} finally {
+		first.client.close();
+		first.app.kill('SIGKILL');
+		second?.client.close();
+		second?.app.kill('SIGKILL');
+		rmSync(temporary, { recursive: true, force: true });
+	}
+});
+
+test('should ask before a system quit drops unsaved work, and quit at once with none', async () => {
+	const temporary = shortTemporaryFolder();
+	const { app, client } = await startApp(temporary);
+	// What the Dock's Quit and a shutdown do: the system asks the app to terminate
+	const askToQuit = (): void => {
+		spawnSync('swift', ['-e', `import AppKit; _ = NSRunningApplication(processIdentifier: ${String(app.pid)})?.terminate()`]);
+	};
+	try {
+		await client.json('run_command', addBattery);
+		askToQuit();
+		await new Promise((resolve) => setTimeout(resolve, 2000));
+		expect(app.exitCode).toBeNull();
+		expect(app.signalCode).toBeNull();
+	} finally {
+		client.close();
+		app.kill('SIGKILL');
+	}
+
+	const clean = await startApp(temporary);
+	const quitClean = (): void => {
+		spawnSync('swift', ['-e', `import AppKit; _ = NSRunningApplication(processIdentifier: ${String(clean.app.pid)})?.terminate()`]);
+	};
+	try {
+		quitClean();
+		await expect.poll(() => clean.app.exitCode ?? clean.app.signalCode, { timeout: 10_000 }).not.toBeNull();
+	} finally {
+		clean.client.close();
+		clean.app.kill('SIGKILL');
 		rmSync(temporary, { recursive: true, force: true });
 	}
 });

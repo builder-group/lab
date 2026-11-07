@@ -10,6 +10,7 @@ import type { TMeasure } from '@/modules/canvas/board-layout';
 import { rerouteCommands } from '@/modules/canvas/edits';
 import { buildScene } from '@/modules/canvas/scene';
 import { describeChanges, diffProjects, type TProjectChanges } from './changes';
+import { checkPageGuard } from './guard-check';
 import { checkLayout } from './layout-check';
 
 /** What only the window knows. Selection and the canvas in front never enter a document. */
@@ -104,7 +105,10 @@ const SUndoInput = z.strictObject({ isPersonsEdit: z.boolean().optional() });
 const SEmptyInput = z.strictObject({});
 const SDiscardInput = z.strictObject({ discardChanges: z.boolean().optional() });
 const SOpenInput = z.strictObject({ path: z.string().min(1), discardChanges: z.boolean().optional() });
-const SSaveAsInput = z.strictObject({ path: z.string().min(1), overwrite: z.boolean().optional() });
+const SSaveAsInput = z.strictObject({ path: z.string().min(1) });
+const SRestoreInput = z.strictObject({ id: z.string().min(1) });
+
+const IS_DEBUG_BUILD = import.meta.env.DEV || import.meta.env['TAURI_ENV_DEBUG'] === 'true';
 
 /** Commands that aren't pure edits of the document. They go through `run_command` all the same, so a tool isn't needed. */
 const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] = [
@@ -117,7 +121,10 @@ const APP_COMMANDS: { name: string; description: string; schema: z.ZodType }[] =
 	{ name: 'project.new', description: 'Start an empty project. Refuses to drop unsaved edits unless `discardChanges` is true: ask the person first.', schema: SDiscardInput },
 	{ name: 'project.open', description: 'Open a .yadori file by its path. Refuses to drop unsaved edits unless `discardChanges` is true: ask the person first.', schema: SOpenInput },
 	{ name: 'project.save', description: 'Save to the current file. A project with no file yet needs project.saveAs.', schema: SEmptyInput },
-	{ name: 'project.saveAs', description: 'Save to a path, which becomes the current file. Refuses to replace another file unless `overwrite` is true: ask the person first.', schema: SSaveAsInput },
+	{ name: 'project.saveAs', description: 'Save to a path, which becomes the current file. Replacing another file asks the person, in a dialog of the app\'s own, and refuses if they say no.', schema: SSaveAsInput },
+	{ name: 'project.listRecovered', description: 'What an earlier run left unsaved, on offer to the person: id, name, path and when. It never replaces a file by itself.', schema: SEmptyInput },
+	{ name: 'project.restoreRecovered', description: 'Bring a copy from project.listRecovered back as unsaved changes. Asks the person first if this window has unsaved work.', schema: SRestoreInput },
+	...(IS_DEBUG_BUILD ? [{ name: 'window.checkGuard', description: 'Debug builds only. Hands the page a harmless inline script and handler and a request outside, and says what it refused.', schema: SEmptyInput }] : []),
 	{ name: 'catalog.reload', description: 'Read the packs from disk again, after their files changed outside the app.', schema: SEmptyInput }
 ];
 
@@ -404,15 +411,20 @@ async function runAppCommand(context: TToolContext, name: string, input: unknown
 			if (path == null) {
 				return { reply: failedJson({ code: 'no-file', command: name, message: 'This project has no file yet. Use project.saveAs with a path, or ask the person where.' }) };
 			}
-			const isOtherFile = name === 'project.saveAs' && path !== cx.$filePath.value && value['overwrite'] !== true;
-			if (isOtherFile && bridge != null) {
-				const [isThere] = await bridge.readProject(path);
-				if (isThere) {
-					return { reply: failedJson({ code: 'file-exists', command: name, message: `${path} already exists. Ask the person, and pass \`overwrite: true\` to replace it.` }) };
-				}
+			const isOtherFile = name === 'project.saveAs' && path !== cx.$filePath.value;
+			if (isOtherFile && bridge != null && !(await bridge.confirmReplace(path))) {
+				return { reply: failedJson({ code: 'file-exists', command: name, message: `The person kept ${path} rather than have it replaced, so nothing was saved.` }) };
 			}
 			const [isSaveOk, saveErr] = await cx.saveTo(path);
 			return { reply: isSaveOk ? json({ ok: true, file: cx.$filePath.value }) : failedJson({ code: saveErr.code, command: name, message: saveErr.message }) };
+		}
+		case 'window.checkGuard':
+			return { reply: json(await checkPageGuard()) };
+		case 'project.listRecovered':
+			return { reply: json({ ok: true, offers: cx.recovery?.$offers.value ?? [] }) };
+		case 'project.restoreRecovered': {
+			const isRestored = (await cx.recovery?.restore(value['id'] as string)) ?? false;
+			return { reply: isRestored ? json({ ok: true, file: cx.$filePath.value, isDirty: cx.$isDirty.value }) : failedJson({ code: 'not-restored', command: name, message: 'That copy is gone, or the person kept what this window holds.' }) };
 		}
 		case 'catalog.reload': {
 			const [isReloadOk, reloadErr] = await cx.reloadPacks();

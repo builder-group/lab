@@ -14,6 +14,12 @@ fn specta_builder() -> SpectaBuilder<tauri::Wry> {
         project::commands::project_read,
         project::commands::project_save,
         project::commands::project_save_as,
+        project::commands::project_confirm_replace,
+        project::commands::recovery_write,
+        project::commands::recovery_clear,
+        project::commands::recovery_offers,
+        project::commands::recovery_read,
+        project::commands::recovery_discard,
         menu::menu_set_state,
         document::window_front_end_ready,
         document::window_set_document,
@@ -22,9 +28,11 @@ fn specta_builder() -> SpectaBuilder<tauri::Wry> {
         document::window_ask_unsaved,
         document::window_show_error,
         document::window_has_material,
+        document::window_open_link,
         packs::commands::packs_load,
         mcp::commands::mcp_status,
         mcp::commands::mcp_front_end_ready,
+        mcp::commands::mcp_begin,
         mcp::commands::mcp_respond,
     ]);
 }
@@ -41,6 +49,7 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .manage(mcp::McpState::default())
         .manage(document::DocumentState::default())
+        .manage(project::access::FileAccess::default())
         .menu(menu::build)
         .on_menu_event(|app, event| menu::on_menu_event(app, event.id().as_ref()))
         .on_window_event(|window, event| {
@@ -59,6 +68,8 @@ pub fn run() {
             // https://docs.rs/tauri-specta/2.0.0-rc.21/tauri_specta/index.html
             specta_builder.mount_events(app);
 
+            app.manage(document::recovery_store(app.handle()));
+            document::hold_termination(app.handle());
             mcp::commands::start_if_enabled(app.handle());
             document::load_recent(app.handle());
             document::take_launch_file(app.handle());
@@ -74,6 +85,9 @@ pub fn run() {
             // Leaves no socket behind, so a later launch needn't find a stale one
             if matches!(event, tauri::RunEvent::Exit) {
                 app.state::<mcp::McpState>().stop();
+                if let Some(store) = app.try_state::<project::recovery::RecoveryStore>() {
+                    store.let_go();
+                }
             }
             // Finder asking for a file, at launch or while running. A double click arrives here, not as an argument.
             #[cfg(target_os = "macos")]

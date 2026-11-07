@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
-import type { TAgentToolReply, THost } from '@/environment/host/types';
+import type { TAgentBridge, TAgentToolCall, TAgentToolReply, THost } from '@/environment/host/types';
 import { ProjectCx } from '@/modules/project/ProjectCx';
 import { samplePack } from '@/test-packs';
 import { clientName, McpCx } from './McpCx';
@@ -109,6 +109,33 @@ describe('McpCx class', () => {
 		expect(reply.isError).toBe(true);
 		expect(textOf(reply)).toContain('boom');
 		expect((await broken.answer('list_commands', {}, null)).isError).toBe(false);
+	});
+
+	it('should not run a call that was cancelled while it waited for its turn', async () => {
+		const replies: number[] = [];
+		const calls: ((call: TAgentToolCall) => void)[] = [];
+		const bridge = {
+			onToolCall: (listener: (call: TAgentToolCall) => void) => {
+				calls.push(listener);
+				return () => undefined;
+			},
+			onClients: () => () => undefined,
+			onNotice: () => () => undefined,
+			clients: async () => [],
+			begin: async (requestId: number) => requestId !== 1,
+			respond: async (requestId: number) => {
+				replies.push(requestId);
+			}
+		} as unknown as TAgentBridge;
+		const bridged = new McpCx(project, { agent: bridge }, renderer);
+		const stop = bridged.mount();
+		calls[0]?.({ requestId: 1, tool: 'run_command', arguments: addBattery, client: 'codex' });
+		calls[0]?.({ requestId: 2, tool: 'run_command', arguments: { ...addBattery, input: { ...addBattery.input, id: 'second', place: { id: 'b', x: 0, y: 0 } } }, client: 'codex' });
+		await vi.waitFor(() => {
+			expect(replies).toEqual([2]);
+		});
+		expect(Object.keys(project.$document.value.placements)).toEqual(['b']);
+		stop();
 	});
 
 	it('should say when a part reached the Catalog', async () => {

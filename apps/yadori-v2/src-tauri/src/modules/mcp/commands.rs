@@ -81,6 +81,13 @@ pub fn mcp_front_end_ready(state: State<'_, McpState>) {
 }
 
 /// Answers a `McpRequestEvent` with `{ content, isError }`
+/// The front end's turn has come to run a call. False when it has been cancelled, and it must not run.
+#[tauri::command]
+#[specta::specta]
+pub fn mcp_begin(state: State<'_, McpState>, request_id: u32) -> bool {
+    return state.begin(request_id);
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn mcp_respond(state: State<'_, McpState>, request_id: u32, reply_json: String) -> Result<(), String> {

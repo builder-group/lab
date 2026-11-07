@@ -1,6 +1,6 @@
 import { Err, Ok, t, tAsync, type TResult } from 'tuple-result';
 import { buildPack, settlePackLoads, type TCore } from '@/environment/core';
-import type { THost, THostError } from './types';
+import type { THost, THostError, TRecoveryBridge, TRecoveryOffer } from './types';
 
 const PROJECT_KEY = 'yadori.project';
 const BROWSER_PATH = 'browser-storage.yadori';
@@ -16,6 +16,10 @@ export function createBrowserHost(options: TBrowserHostOptions = {}): THost {
 
 	return {
 		kind: 'browser',
+		recovery: createBrowserRecovery(storage),
+		openWebLink(url) {
+			globalThis.open(url, '_blank', 'noopener,noreferrer');
+		},
 		async openProject() {
 			const text = inMemory ?? readStorage(storage);
 			return Ok(text != null ? { path: BROWSER_PATH, text } : null);
@@ -52,6 +56,55 @@ export function createBrowserHost(options: TBrowserHostOptions = {}): THost {
 export interface TBrowserHostOptions {
 	fetch?: typeof globalThis.fetch;
 	storage?: Pick<Storage, 'getItem' | 'setItem'> | null;
+}
+
+const RECOVERY_PREFIX = 'yadori.recovery.';
+const LOCK_PREFIX = 'yadori-recovery-';
+
+/**
+ * The same promise as the desktop app's: each page holds a lock for as long as it lives, which the browser lets go of however
+ * it ends, so a copy whose lock nobody holds is one nobody is working on. Only where storage and locks exist.
+ */
+function createBrowserRecovery(storage: TBrowserHostOptions['storage']): TRecoveryBridge | undefined {
+	const store = storage != null && 'removeItem' in storage && 'key' in storage ? (storage as Storage) : null;
+	const locks = typeof navigator !== 'undefined' ? navigator.locks : undefined;
+	if (store == null || locks == null) {
+		return undefined;
+	}
+	const id = crypto.randomUUID();
+	void locks.request(`${LOCK_PREFIX}${id}`, () => new Promise(() => undefined));
+	const parse = (copyId: string): (TRecoveryOffer & { text: string }) | null => {
+		const [isParsedOk, , copy] = t(() => JSON.parse(store.getItem(`${RECOVERY_PREFIX}${copyId}`) ?? 'null') as (TRecoveryOffer & { text: string }) | null);
+		return isParsedOk ? copy : null;
+	};
+	return {
+		async write(name, path, text) {
+			t(() => {
+				store.setItem(`${RECOVERY_PREFIX}${id}`, JSON.stringify({ id, name, path, savedAt: Date.now(), text }));
+			});
+		},
+		async clear() {
+			store.removeItem(`${RECOVERY_PREFIX}${id}`);
+		},
+		async offers() {
+			const held = new Set((await locks.query()).held?.map((lock) => lock.name) ?? []);
+			const copies: TRecoveryOffer[] = [];
+			for (let index = 0; index < store.length; index++) {
+				const copyId = store.key(index)?.startsWith(RECOVERY_PREFIX) ? (store.key(index) ?? '').slice(RECOVERY_PREFIX.length) : null;
+				const copy = copyId != null && copyId !== id && !held.has(`${LOCK_PREFIX}${copyId}`) ? parse(copyId) : null;
+				if (copy != null) {
+					copies.push({ id: copy.id, name: copy.name, path: copy.path, savedAt: copy.savedAt });
+				}
+			}
+			return copies.sort((a, b) => b.savedAt - a.savedAt);
+		},
+		async read(copyId) {
+			return parse(copyId)?.text ?? null;
+		},
+		async discard(copyId) {
+			store.removeItem(`${RECOVERY_PREFIX}${copyId}`);
+		}
+	};
 }
 
 function browserStorage(): Storage | null {

@@ -179,7 +179,7 @@ describe('who did it', () => {
 		const facts = context.project.$document.value.parts['battery']?.definition.behaviours?.find((behaviour) => behaviour.type === 'battery')?.facts;
 		expect(facts?.['nominalVoltage']?.by).toBe('agent');
 		await run({ name: 'finding.dismiss', input: { instanceKey: 'k', reason: 'Why' } });
-		expect(context.project.$document.value.dismissed['k']).toEqual({ by: 'agent', reason: 'Why' });
+		expect(context.project.$document.value.dismissed['k']).toEqual({ by: 'agent', reason: 'Why', against: null });
 	});
 
 	it('should make a project-wide condition from an agent a real edit', async () => {
@@ -233,7 +233,7 @@ describe('edit.undo command', () => {
 		await run({ name: 'finding.restore', input: { instanceKey: 'k' } });
 		expect(context.project.$document.value.dismissed).toEqual({});
 		await run({ name: 'edit.undo' });
-		expect(context.project.$document.value.dismissed).toEqual({ k: { by: 'person', reason: null } });
+		expect(context.project.$document.value.dismissed).toEqual({ k: { by: 'person', reason: null, against: null } });
 	});
 
 	it('should say when there is nothing to take back', async () => {
@@ -261,15 +261,31 @@ describe('project commands', () => {
 		expect(parsed(await run({ name: 'project.save' }))['ok']).toBe(true);
 	});
 
-	it('should not replace another file without being told', async () => {
-		const bridge = { readProject: async (path: string) => Ok({ path, text: '{}' }) } as unknown as TAgentBridge;
+	it('should replace another file only when the person says so, whatever the agent asks', async () => {
+		const asked: string[] = [];
+		let doesPersonAgree = false;
+		const bridge = {
+			confirmReplace: async (path: string) => {
+				asked.push(path);
+				return doesPersonAgree;
+			}
+		} as unknown as TAgentBridge;
 		context = { ...context, bridge };
 		const refused = await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori' } });
 		expect(parsed(refused)['code']).toBe('file-exists');
 		expect(context.project.$filePath.value).toBeNull();
-		expect(parsed(await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori', overwrite: true } }))['ok']).toBe(true);
+
+		// An agent has no way to grant this itself
+		const signed = await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori', overwrite: true } });
+		expect(signed.isError).toBe(true);
+		expect(context.project.$filePath.value).toBeNull();
+		expect(asked).toEqual(['/tmp/other.yadori']);
+
+		doesPersonAgree = true;
+		expect(parsed(await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori' } }))['ok']).toBe(true);
 		// Its own file is no surprise
 		expect(parsed(await run({ name: 'project.saveAs', input: { path: '/tmp/other.yadori' } }))['ok']).toBe(true);
+		expect(asked).toHaveLength(2);
 	});
 
 	it('should open a file through the bridge and say when there is none', async () => {

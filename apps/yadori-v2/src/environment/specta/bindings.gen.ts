@@ -15,6 +15,16 @@ export const commands = {
 	projectSave: (path: string, text: string) => typedError<null, ProjectFileError>(__TAURI_INVOKE("project_save", { path, text })),
 	/**  Asks where to save and returns the path. Null when the person cancels. */
 	projectSaveAs: (suggestedName: string, text: string) => typedError<string | null, ProjectFileError>(__TAURI_INVOKE("project_save_as", { suggestedName, text })),
+	/**  An agent wants to save over another file. Nothing there needs no asking, and otherwise only the person can say yes. */
+	projectConfirmReplace: (path: string) => __TAURI_INVOKE<boolean>("project_confirm_replace", { path }),
+	/**  Keeps a copy of unsaved work for the next launch. A path goes along only if the person's file was already reachable. */
+	recoveryWrite: (name: string, path: string | null, text: string) => typedError<null, string>(__TAURI_INVOKE("recovery_write", { name, path, text })),
+	recoveryClear: () => typedError<null, string>(__TAURI_INVOKE("recovery_clear")),
+	/**  Copies left by an app that's gone */
+	recoveryOffers: () => typedError<RecoveryOffer[], string>(__TAURI_INVOKE("recovery_offers")),
+	/**  The project text of a copy. The file it belongs to can be saved to again, once the person says so. */
+	recoveryRead: (id: string) => typedError<string, string>(__TAURI_INVOKE("recovery_read", { id })),
+	recoveryDiscard: (id: string) => typedError<null, string>(__TAURI_INVOKE("recovery_discard", { id })),
 	/**  Sets what can be chosen now, and what Undo and Redo would undo and redo */
 	menuSetState: (state: MenuState) => __TAURI_INVOKE<void>("menu_set_state", { state }),
 	/**  The front end is listening. Gives what was asked for while it wasn't, oldest first. */
@@ -30,12 +40,18 @@ export const commands = {
 	windowShowError: (title: string, message: string) => __TAURI_INVOKE<void>("window_show_error", { title, message }),
 	/**  Whether the window has a material behind the web view, so the sidebar can show it */
 	windowHasMaterial: () => __TAURI_INVOKE<boolean>("window_has_material"),
+	/**  Opens a link from a part or a source in the person's browser */
+	windowOpenLink: (link: string) => __TAURI_INVOKE<boolean>("window_open_link", { link }),
 	/**  Every pack folder as a JSON array of `PackLoad`. JSON text, so one set of generated types describes packs. */
 	packsLoad: () => typedError<string, string>(__TAURI_INVOKE("packs_load")),
 	mcpStatus: () => __TAURI_INVOKE<McpStatusDto>("mcp_status"),
 	/**  The front end listens now, so tool calls can reach it */
 	mcpFrontEndReady: () => __TAURI_INVOKE<void>("mcp_front_end_ready"),
-	/**  Answers a `McpRequestEvent` with `{ content, isError }` */
+	/**
+	 *  Answers a `McpRequestEvent` with `{ content, isError }`
+	 *  The front end's turn has come to run a call. False when it has been cancelled, and it must not run.
+	 */
+	mcpBegin: (requestId: number) => __TAURI_INVOKE<boolean>("mcp_begin", { requestId }),
 	mcpRespond: (requestId: number, replyJson: string) => typedError<null, string>(__TAURI_INVOKE("mcp_respond", { requestId, replyJson })),
 };
 
@@ -120,6 +136,15 @@ export type ProjectFileDto = {
 };
 
 export type ProjectFileError = { kind: "io"; message: string } | { kind: "invalid"; messages: string[] };
+
+/**  What's offered on the next launch */
+export type RecoveryOffer = {
+	id: string,
+	name: string,
+	path: string | null,
+	/**  Milliseconds since 1970 */
+	savedAt: number | null,
+};
 
 export type UnsavedAnswer = "save" | "discard" | "cancel";
 

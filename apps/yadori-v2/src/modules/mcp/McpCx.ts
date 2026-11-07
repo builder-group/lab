@@ -107,6 +107,10 @@ export class McpCx {
 	}
 
 	private async answerCall(bridge: TAgentBridge, call: TAgentToolCall): Promise<void> {
+		// The agent was told it's cancelled when it waited too long, so it must not change anything now
+		if (!(await bridge.begin(call.requestId))) {
+			return;
+		}
 		const reply = await this.answer(call.tool, call.arguments, call.client);
 		await bridge.respond(call.requestId, reply);
 	}
