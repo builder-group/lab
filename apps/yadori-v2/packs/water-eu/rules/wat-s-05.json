@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-s-05",
 	"type": "potable-hose",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Rhein-Sieg local leaflet on drinking water hygiene for mobile homes",
 		"link": null,

@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-s-02",
 	"type": "mains-needs",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Rhein-Sieg local leaflet on drinking water hygiene for mobile homes",
 		"link": null,

@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-07",
 	"type": "drain-valve-required",
 	"severity": "error",
+	"danger": "damage",
 	"source": {
 		"title": "Truma Combi (E) installation instructions, CP plus ready edition",
 		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-mo",

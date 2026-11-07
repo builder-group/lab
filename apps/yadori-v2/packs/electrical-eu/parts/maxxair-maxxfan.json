@@ -49,7 +49,12 @@
 					"unit": null,
 					"source": "owner"
 				},
-				"connection": null
+				"connection": null,
+				"role": {
+					"value": "Black wire with the (+) tag goes to vehicle 12 V positive",
+					"unit": null,
+					"source": "MX-G"
+				}
 			}
 		},
 		{
@@ -120,11 +125,11 @@
 	"priceHistory": [],
 	"sources": {
 		"MX-G": {
-			"title": "MaxxFan Deluxe operating guide, Airxcel / Maxxair, hosted by Forest River: \"requires a minimum 12 Volt DC, 5 amp service\"; \"self-resetting fuse on the circuit board\"",
+			"title": "MaxxFan Deluxe operating guide, maker's document, copy hosted by Forest River",
 			"link": "https://forestriverinc.com/files/Component-Manuals/Interior%20Equipment/MaxxAir%20-%20Exhaust%20Fan%20Model%20All%20MaxxFan%20Deluxe%20Operating%20Guide.pdf",
 			"date": null,
 			"access": "public",
-			"reading": "read",
+			"reading": "read-part",
 			"kind": "maker"
 		},
 		"owner": {

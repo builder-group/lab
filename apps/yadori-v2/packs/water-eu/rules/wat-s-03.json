@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-s-03",
 	"type": "potable-hose",
 	"severity": "warning",
+	"danger": "advice",
 	"source": {
 		"title": "TrinkwV § 13 and KTW-BWGL status",
 		"link": null,

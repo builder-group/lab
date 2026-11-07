@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-12",
 	"type": "pump-installation",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "SHURflo Trail King II manual 911-1038",
 		"link": null,

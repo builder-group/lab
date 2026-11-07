@@ -33,16 +33,21 @@ pub fn check(args: &[String]) -> i32 {
 }
 
 fn print_summary(analysis: &Analysis) {
-    for finding in &analysis.findings {
-        let severity = serde_json::to_value(finding.severity).ok().and_then(|value| value.as_str().map(str::to_string)).unwrap_or_default();
+    let severity_of = |severity: Severity| serde_json::to_value(severity).ok().and_then(|value| value.as_str().map(str::to_string)).unwrap_or_default();
+    // Most dangerous first, with what repeats on one line. A proposal waits on the person, so it keeps its own.
+    for row in &analysis.rows {
+        let places = row.run_ids.len().max(row.placement_ids.len());
+        let count = if places > 1 { format!(" ({places} places)") } else { String::new() };
+        println!("{}: {}{count}. {}", severity_of(row.severity), row.title, row.summary);
+    }
+    for finding in analysis.findings.iter().filter(|finding| finding.dismissal.is_some()) {
         let closed = match (finding.is_dismissed, &finding.dismissal) {
             (true, Some(dismissal)) if dismissal.by == Actor::Agent => " (dismissed by agent)",
             (true, _) => " (dismissed)",
-            (false, Some(_)) => " (agent proposes dismissing, the person hasn't answered)",
-            (false, None) => "",
+            (false, _) => " (agent proposes dismissing, the person hasn't answered)",
         };
         let reason = finding.dismissal.as_ref().and_then(|dismissal| dismissal.reason.as_deref()).map_or(String::new(), |reason| format!(" Agent's reason: {reason}"));
-        println!("{severity}{closed}: {}. {}{reason}", finding.title, finding.summary);
+        println!("{}{closed}: {}. {}{reason}", severity_of(finding.severity), finding.title, finding.summary);
     }
     for stated in &analysis.stated_by_agent {
         let thing = stated.part_id.as_ref().map(ToString::to_string).or_else(|| stated.run_id.as_ref().map(ToString::to_string)).unwrap_or_else(|| "project".to_string());

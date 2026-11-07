@@ -2,6 +2,7 @@
 	"id": "electrical-eu.size-c2",
 	"type": "cable-installation",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Lapp H07V-K sheet DB8120001DE, valid from 11 September 2014: \"Ungeschützt auf oder unter Putz sowie in zu öffnenden Elektroinstallationskanälen\"",
 		"link": null,

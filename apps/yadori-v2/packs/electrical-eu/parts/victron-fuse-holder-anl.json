@@ -71,6 +71,11 @@
 					"value": "Sensible position on the drawing. No source dimensions this port.",
 					"unit": null,
 					"source": "V-FHANL-DD"
+				},
+				"fuseSlot": {
+					"value": true,
+					"unit": null,
+					"source": "V-FUSE-DS"
 				}
 			}
 		}
@@ -93,7 +98,8 @@
 					"value": "A follow-up could read the size from the STEP file",
 					"unit": null,
 					"source": "V-FUSE-DS"
-				}
+				},
+				"rating": null
 			}
 		}
 	],

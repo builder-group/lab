@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-pv-03",
 	"type": "device-limit",
 	"severity": "info",
+	"danger": "advice",
 	"source": {
 		"title": "Victron Energy, SmartSolar MPPT 100/30 and 100/50 datasheet",
 		"link": "https://www.victronenergy.com/upload/documents/Datasheet-SmartSolar-charge-controller-MPPT-100-30-&-100-50-EN.pdf",

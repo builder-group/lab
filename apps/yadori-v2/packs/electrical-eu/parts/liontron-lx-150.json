@@ -58,6 +58,11 @@
 					"value": "stud M8",
 					"unit": null,
 					"source": "LT-150"
+				},
+				"role": {
+					"value": "Plus pole is on the left",
+					"unit": null,
+					"source": "LT-150-DS"
 				}
 			}
 		},
@@ -205,6 +210,14 @@
 		"LT-cold": {
 			"title": "LX Smart Arctic Upgrade Kit handbook, Liontron, hosted by greenakku.de, on the LX Smart series: \"die Aufnahme des Ladestroms ab 0°C einstellt\"",
 			"link": "https://greenakku.de/media/b6/09/dc/1710779580/LIDUCSM12150LX-A_Handbuch%20(2).pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read",
+			"kind": "maker"
+		},
+		"LT-150-DS": {
+			"title": "Liontron LX 12,8V 150Ah data sheet, maker's document, copy hosted by Greenakku",
+			"link": "https://greenakku.de/media/58/cf/a7/1748797671/LISMART12150LX.pdf",
 			"date": null,
 			"access": "public",
 			"reading": "read",

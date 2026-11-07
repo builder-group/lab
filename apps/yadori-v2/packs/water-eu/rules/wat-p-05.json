@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-p-05",
 	"type": "tank-vent",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "Yadori, derived from gravity and the research on drains",
 		"link": null,

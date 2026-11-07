@@ -995,7 +995,10 @@ fn a_side_with_no_maker_figure_answers_not_verified() {
 
 /// Rules that said nothing on any catalog system in the holdout, and why that isn't them waiting on a fact nothing can state.
 /// A new rule that says nothing has to come here with its reason, or be made to answer.
-const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 23] = [
+const QUIET_UNTIL_THE_FAULT_IS_THERE: [(&str, &str); 26] = [
+    ("water-eu.wat-note-01", "Reads notes on the board, which no suite system has. Its own pair builds them."),
+    ("electrical-eu.elec-sup-01", "Speaks where what's on an output adds up above it, and the fault pairs build that"),
+    ("electrical-eu.elec-fuse-07", "Only a charger output with no fuse on either pole answers it, and the fault pairs build that"),
     ("electrical-eu.elec-ser-04", "Speaks on a bank past a maker's largest number, far past any system here"),
     ("electrical-eu.elec-inv-02-largest", "Speaks on a bank past a device's largest, and silent where a part states none"),
     ("electrical-eu.elec-note-01", "Reads notes on the board, which no suite system has. Its own pairs build them."),
@@ -1089,7 +1092,8 @@ fn a_fresh_tank_with_no_way_to_empty_is_said_and_unknown_heights_are_not_a_pass(
         "joints": [], "on": ["pump"], "open": []
     });
     let mut project = built(&setup, system);
-    assert!(found_on(&analysis_of(&setup, &project), "wat-p-06", "not-verified", "tank"));
+    // No drain anywhere needs no height to say
+    assert!(found_on(&analysis_of(&setup, &project), "wat-p-06", "info", "tank"));
     with_heights(&mut project, 100.0);
     assert!(found_on(&analysis_of(&setup, &project), "wat-p-06", "warning", "tank"), "{:?}", findings_of(&analysis_of(&setup, &project), "wat-p-06"));
 }
@@ -1241,6 +1245,35 @@ fn a_gathered_row_keeps_what_is_missing_and_its_answer() {
 }
 
 /// One thing to answer reads once: no not-verified sentence twice from one rule in one system
+/// What's most dangerous comes first in every system, and a row holds what repeats with nothing lost
+#[test]
+fn findings_come_most_dangerous_first_and_rows_hold_each_one_once() {
+    const DANGERS: [&str; 5] = ["harm", "damage", "failure", "wear", "advice"];
+    let stage = |severity: &str| match severity {
+        "error" | "warning" => 0,
+        "not-verified" => 1,
+        _ => 2,
+    };
+    let setup = setup();
+    let mut problems = Vec::new();
+    for (id, _, project) in &setup.systems {
+        let analysis = analysis_of(&setup, project);
+        let findings = analysis["findings"].as_array().unwrap();
+        // Where to start stands where the worst it causes does, so what causes nothing is what's ordered here
+        let causes: BTreeSet<&str> = findings.iter().filter_map(|finding| finding["consequenceOf"].as_str()).collect();
+        let order: Vec<(i32, usize)> = findings.iter().filter(|finding| !causes.contains(finding["instanceKey"].as_str().unwrap())).map(|finding| (stage(finding["severity"].as_str().unwrap()), DANGERS.iter().position(|danger| finding["danger"] == *danger).unwrap())).collect();
+        if order.windows(2).any(|pair| pair[0] > pair[1]) {
+            problems.push(format!("{id}: out of order {order:?}"));
+        }
+        let open: BTreeSet<&str> = findings.iter().filter(|finding| finding["isDismissed"] == false).map(|finding| finding["instanceKey"].as_str().unwrap()).collect();
+        let in_rows: BTreeSet<&str> = analysis["rows"].as_array().unwrap().iter().flat_map(|row| row["instanceKeys"].as_array().unwrap().iter().map(|key| key.as_str().unwrap())).collect();
+        if in_rows != open {
+            problems.push(format!("{id}: rows hold {} of {} open", in_rows.len(), open.len()));
+        }
+    }
+    assert!(problems.is_empty(), "{} systems:\n{}", problems.len(), problems.join("\n"));
+}
+
 #[test]
 fn a_not_verified_sentence_appears_once() {
     let setup = setup();

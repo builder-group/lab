@@ -322,11 +322,10 @@ fn checks_counts(analysis: &Analysis) -> Value {
 }
 
 fn checks_summary(analysis: &Analysis) -> Value {
-    let open: Vec<&Finding> = analysis.findings.iter().filter(|finding| !finding.is_dismissed).collect();
     return json!({
         "counts": checks_counts(analysis),
-        "top": open.iter().take(TOP_FINDINGS).map(|finding| finding_line(finding)).collect::<Vec<_>>(),
-        "more": open.len().saturating_sub(TOP_FINDINGS),
+        "top": analysis.rows.iter().take(TOP_FINDINGS).collect::<Vec<_>>(),
+        "more": analysis.rows.len().saturating_sub(TOP_FINDINGS),
         "notice": NOT_A_SAFETY_STATEMENT,
     });
 }

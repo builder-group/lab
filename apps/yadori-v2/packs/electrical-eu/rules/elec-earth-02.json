@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-earth-02",
 	"type": "ground-cable",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, rev 04, p.69: \"able to carry a fault current at least equal to the DC fuse rating\"",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

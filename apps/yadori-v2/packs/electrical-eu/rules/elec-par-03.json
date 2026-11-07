@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-par-03",
 	"type": "parallel-conductors",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Schneider Electric on parallel conductors: same area, length and material",
 		"link": null,

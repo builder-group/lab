@@ -2,6 +2,7 @@
 	"id": "electrical-eu.size-f4-value",
 	"type": "device-fuse-range",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "The device maker's manual, recommended fuse",
 		"link": null,

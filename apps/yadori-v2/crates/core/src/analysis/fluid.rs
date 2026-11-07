@@ -743,6 +743,7 @@ struct Output<'a> {
     rule: &'a Rule,
     findings: &'a mut Vec<Finding>,
     missing: BTreeMap<String, (BTreeSet<RunId>, BTreeSet<PlacementId>)>,
+    notes: &'a BTreeMap<crate::ids::NoteId, crate::project::Note>,
 }
 
 impl Output<'_> {
@@ -765,7 +766,7 @@ impl Output<'_> {
     }
 
     fn finish(self) {
-        let Output { rule, findings, missing } = self;
+        let Output { rule, findings, missing, .. } = self;
         if missing.is_empty() {
             return;
         }
@@ -811,7 +812,7 @@ impl CheckType for Check {
         let Some(state) = state_of(cx) else {
             return;
         };
-        let mut output = Output { rule, findings, missing: BTreeMap::new() };
+        let mut output = Output { rule, findings, missing: BTreeMap::new(), notes: &cx.project.notes };
         (self.run)(rule, state, &mut output);
         output.finish();
     }
@@ -2001,6 +2002,13 @@ fn low_point_drain(_rule: &Rule, state: &State, output: &mut Output) {
         let on_it: Vec<usize> = devices_on(model, nodes).into_iter().filter(|&index| holds_water(model.devices[index].kind)).collect();
         let ports_here: Vec<&FPort> = model.ports.iter().enumerate().filter(|(index, _)| nodes.contains(&model.nodes[*index])).map(|(_, port)| port).collect();
         if ports_here.iter().any(|port| port.height().is_none()) {
+            // With no drain on the section at all, there's none at its lowest point, wherever that is. It's said at `info` while
+            // heights aren't stated, as a system being drawn often has none yet, and stating them gives the rule's own answer.
+            let has_any_drain = devices_on(model, nodes).into_iter().any(|index| model.devices[index].is_drain_valve()) || model.ports.iter().enumerate().any(|(index, port)| nodes.contains(&model.nodes[index]) && port.text("purpose") == Some("drain"));
+            if !has_any_drain {
+                undrained.push((nodes.clone(), f64::NAN));
+                continue;
+            }
             for index in on_it {
                 output.missing_placement("a port's height isn't known", model.devices[index].placement_id);
             }
@@ -2016,7 +2024,7 @@ fn low_point_drain(_rule: &Rule, state: &State, output: &mut Output) {
     }
     for (nodes, lowest) in &undrained {
         // What's reached from further along is part of the larger section that says this already
-        if undrained.iter().any(|(other, other_lowest)| nodes != other && nodes.is_subset(other) && lowest >= other_lowest) {
+        if undrained.iter().any(|(other, other_lowest)| nodes != other && nodes.is_subset(other) && (lowest >= other_lowest || lowest.is_nan() || other_lowest.is_nan())) {
             continue;
         }
         let on_it: Vec<&Device> = devices_on(model, nodes).into_iter().map(|index| &model.devices[index]).filter(|device| holds_water(device.kind)).collect();
@@ -2024,17 +2032,72 @@ fn low_point_drain(_rule: &Rule, state: &State, output: &mut Output) {
             continue;
         };
         let lowest = *lowest;
+        let is_any_height = lowest.is_nan();
         let working = Working {
-            inputs: vec![WorkingValue::number("lowest point", lowest, Millimetres::UNIT)],
-            method: "No drain valve sits at the lowest point of this section, so water can stay in it and freeze.".to_string(),
-            deciding: Some(WorkingValue::number("lowest point", lowest, Millimetres::UNIT)),
+            inputs: vec![if is_any_height { WorkingValue::unknown("lowest point") } else { WorkingValue::number("lowest point", lowest, Millimetres::UNIT) }],
+            method: if is_any_height { "This section has no drain valve anywhere, so it has none at its lowest point, whatever the heights are.".to_string() } else { "No drain valve sits at the lowest point of this section, so water can stay in it and freeze.".to_string() },
+            deciding: (!is_any_height).then(|| WorkingValue::number("lowest point", lowest, Millimetres::UNIT)),
             ..Working::default()
         };
         // The lowest node keeps a tap's hot and cold apart in one key
         let about = nodes.iter().next().map_or(String::new(), |node| format!(":{node}"));
-        let summary = render(&output.rule.wording.explanation, &[("device", named.name().to_string()), ("lowest", number(lowest))]);
-        let finding = Finding::of_rule(output.rule, &format!("{}{about}", named.placement_id), output.rule.severity, summary, working).on_placements(on_it.iter().map(|device| device.placement_id));
+        let wording = output.rule.params.get("anyHeightExplanation").and_then(FactValue::as_text).filter(|_| is_any_height).unwrap_or(&output.rule.wording.explanation);
+        let summary = render(wording, &[("device", named.name().to_string()), ("lowest", number(lowest))]);
+        let finding = Finding::of_rule(output.rule, &format!("{}{about}", named.placement_id), if is_any_height { Severity::Info } else { output.rule.severity }, summary, working).on_placements(on_it.iter().map(|device| device.placement_id));
         output.findings.push(finding);
+    }
+}
+
+/// Litres a note states, with the unit right after the figure. A figure with a sign before it, or one of several, is a limit or a
+/// choice, and a rate in litres per minute isn't a volume.
+fn litres_in_note(text: &str) -> Vec<f64> {
+    let characters: Vec<char> = text.chars().collect();
+    let mut figures = Vec::new();
+    let mut at = 0;
+    while at < characters.len() {
+        if !characters[at].is_ascii_digit() || (at > 0 && (characters[at - 1].is_alphanumeric() || characters[at - 1] == '.' || characters[at - 1] == ',')) {
+            at += 1;
+            continue;
+        }
+        let start = at;
+        while at < characters.len() && (characters[at].is_ascii_digit() || ((characters[at] == '.' || characters[at] == ',') && characters.get(at + 1).is_some_and(char::is_ascii_digit))) {
+            at += 1;
+        }
+        let digits: String = characters[start..at].iter().map(|character| if *character == ',' { '.' } else { *character }).collect();
+        let before = characters[..start].iter().rev().find(|character| !character.is_whitespace()).copied();
+        let rest: String = characters[at..].iter().skip_while(|character| **character == ' ').take(12).collect();
+        let word: String = rest.chars().take_while(|character| character.is_alphabetic()).collect();
+        let is_limit_or_choice = matches!(before, Some('<' | '>' | '≤' | '≥' | '~' | '±' | '/' | '-' | '–')) || rest.starts_with(['/', '-', '–']);
+        let is_rate = rest[word.len()..].starts_with('/');
+        if matches!(word.as_str(), "L" | "l" | "Liter" | "liter" | "Litre" | "litre" | "Litres" | "litres" | "Liters" | "liters") && !is_limit_or_choice && !is_rate {
+            figures.extend(digits.parse::<f64>().ok());
+        }
+    }
+    return figures;
+}
+
+/// Litres in a note against what the tanks and boilers on the drawing hold. It only asks, and only with every one's capacity known.
+fn note_capacity(rule: &Rule, state: &State, output: &mut Output) {
+    let model = &state.model;
+    let holding: Vec<&Device> = model.devices.iter().filter(|device| matches!(device.kind, Kind::Tank | Kind::Boiler)).collect();
+    let capacities: Vec<f64> = holding.iter().filter_map(|device| known::<Litres>(device.facts, "capacity")).collect();
+    if capacities.is_empty() || capacities.len() != holding.len() {
+        return;
+    }
+    let notes = output.notes;
+    for (id, note) in notes {
+        let differing: Vec<String> = litres_in_note(&note.text).into_iter().filter(|litres| !capacities.iter().any(|capacity| (capacity - litres).abs() <= capacity * 0.05)).map(|litres| format!("{} L", number(litres))).collect();
+        if differing.is_empty() {
+            continue;
+        }
+        let figures = differing.join(", ");
+        let working = Working {
+            inputs: vec![WorkingValue::text("note", note.text.as_str()), WorkingValue::text("figures nothing on the drawing has", figures.as_str())],
+            method: "Litres in a note are compared with what the tanks and boilers on the drawing hold. The note's words aren't read, so this is a question and not a fault.".to_string(),
+            ..Working::default()
+        };
+        let summary = render(&rule.wording.explanation, &[("figures", figures), ("note", note.text.clone())]);
+        output.findings.push(Finding::of_rule(rule, id.as_str(), rule.severity, summary, working));
     }
 }
 
@@ -2399,7 +2462,8 @@ check!(HOSE, "potable-hose", &["test"], &[], hose_on_potable);
 check!(FALL, "drain-fall", &[], &[], drain_fall);
 check!(GREY_INLET, "grey-inlet-height", &[], &[], grey_inlet_height);
 check!(VENT, "tank-vent", &[], &[], tank_vent);
-check!(LOW_POINT, "low-point-drain", &[], &[], low_point_drain);
+check!(NOTE_CAPACITY, "note-capacity", &[], &[], note_capacity);
+check!(LOW_POINT, "low-point-drain", &[], &["anyHeightExplanation"], low_point_drain);
 check!(RELIEF, "heated-volume-relief", &[], &[], heated_volume_relief);
 check!(TAPS, "switched-taps", &[], &[], switched_taps);
 check!(DEAD_END, "dead-end", &[], &[], dead_end);
@@ -2408,4 +2472,4 @@ check!(TRAP, "fixture-trap", &[], &[], fixture_trap);
 check!(MASS, "tank-mass", &[], &[], tank_mass);
 check!(FLOW_DIRECTION, "flow-direction", &[], &[], flow_direction);
 
-pub static CHECK_TYPES: &[&dyn CheckType] = &[&PORT_MATCH, &PRESSURE, &HOSE_T, &VALVE, &DRAIN_VALVE, &MAINS, &INLET, &LIQUID, &BORE, &PRIME, &PUMP_INSTALL, &PRECHARGE, &ACCUMULATOR_SIDE, &SAFETY_DRAIN, &POTABLE, &HOSE, &FALL, &GREY_INLET, &VENT, &LOW_POINT, &RELIEF, &TAPS, &DEAD_END, &GREY_OUTLET, &TRAP, &MASS, &FLOW_DIRECTION];
+pub static CHECK_TYPES: &[&dyn CheckType] = &[&NOTE_CAPACITY, &PORT_MATCH, &PRESSURE, &HOSE_T, &VALVE, &DRAIN_VALVE, &MAINS, &INLET, &LIQUID, &BORE, &PRIME, &PUMP_INSTALL, &PRECHARGE, &ACCUMULATOR_SIDE, &SAFETY_DRAIN, &POTABLE, &HOSE, &FALL, &GREY_INLET, &VENT, &LOW_POINT, &RELIEF, &TAPS, &DEAD_END, &GREY_OUTLET, &TRAP, &MASS, &FLOW_DIRECTION];

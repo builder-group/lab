@@ -7,7 +7,10 @@ export type Amps = number;
 export type Analysis = {
 	/**  Each part's look, so the canvas, the panels and agents share one answer */
 	looks: { [key in PartId]: PartLook },
+	/**  Most dangerous first. What's found comes ahead of what couldn't be checked, and that ahead of what's only said. */
 	findings: Finding[],
+	/**  The open findings in that order, with what repeats folded into one row */
+	rows: FindingRow[],
 	suggestions: Suggestion[],
 	flows: Flows,
 	materials: Materials,
@@ -150,6 +153,19 @@ export type CurrencyTotal = {
 	bought: number,
 };
 
+/**  What a rule's problem can lead to, worst first. A rule that doesn't say counts as `failure`. */
+export type Danger = 
+/**  Someone or the vehicle can come to harm: fire, shock, scalding, poison */
+"harm" | 
+/**  A part can be destroyed */
+"damage" | 
+/**  Something stops working or doesn't do its job */
+"failure" | 
+/**  It works, and ages faster or loses performance */
+"wear" | 
+/**  What a source advises, or something to know */
+"advice";
+
 /**
  *  `on` goes through `scenario.on`, for what's turned on or made available. `open` goes through `scenario.open`, for what
  *  breaks a connection when opened.
@@ -220,6 +236,8 @@ export type Finding = {
 	/**  Stable across edits, so a dismissal stays with the same problem */
 	instanceKey: string,
 	severity: Severity,
+	/**  What the problem can lead to, from what its rule is about */
+	danger?: Danger,
 	title: string,
 	/**  One plain sentence, quoting the deciding number when there is one */
 	summary: string,
@@ -245,6 +263,23 @@ export type Finding = {
 	consequenceOf: string | null,
 	/**  What stopped a check that couldn't run. Empty for a problem it found. */
 	missing?: Missing[],
+};
+
+/**  One problem once, however many places it's in */
+export type FindingRow = {
+	ruleId: RuleId,
+	severity: Severity,
+	danger: Danger,
+	title: string,
+	/**  What the first of them says */
+	summary: string,
+	/**
+	 *  The findings under this row, the one that speaks first. A problem found in several places, what several rules say about
+	 *  one place, and what follows from a fault further up all fold here.
+	 */
+	instanceKeys: string[],
+	runIds: RunId[],
+	placementIds: PlacementId[],
 };
 
 /**  A fix is a description: applying it runs ordinary edit commands, as one Undo step */
@@ -739,6 +774,8 @@ export type Rule = {
 	id: RuleId,
 	type: string,
 	severity: Severity,
+	/**  What the problem it finds can lead to, which orders findings. A rule that doesn't say counts as `failure`. */
+	danger?: Danger | null,
 	source: Source,
 	wording: RuleWording,
 	table: TableId | null,

@@ -140,6 +140,11 @@
 					"value": "ac-input",
 					"unit": null,
 					"source": "VT-WR"
+				},
+				"role": {
+					"value": "Mains pass-through: automatic transfer carries up to 2300 W, protected by a built-in 10 A breaker",
+					"unit": null,
+					"source": "VT-SMI-MAN"
 				}
 			}
 		},
@@ -374,6 +379,26 @@
 					"value": 90,
 					"unit": "%",
 					"source": "VT-SMI-eff"
+				},
+				"minCableArea": {
+					"value": 35,
+					"unit": "mm2",
+					"source": "VT-SMI-MAN"
+				},
+				"maxInputCurrent": {
+					"value": 165,
+					"unit": "A",
+					"source": "VT-SMI-MAN"
+				},
+				"cutOutVoltage": {
+					"value": 10.5,
+					"unit": "V",
+					"source": "VT-SMI-MAN"
+				},
+				"maxVoltage": {
+					"value": 16,
+					"unit": "V",
+					"source": "VT-SMI-MAN"
 				}
 			}
 		}
@@ -425,6 +450,14 @@
 			"link": "https://www.votronic.de/download/103/produktbroschueren/20019/broschuere-wechselrichter2025_low.pdf",
 			"date": "2026-11-05",
 			"access": "public"
+		},
+		"VT-SMI-MAN": {
+			"title": "Votronic SMI 1200/1700 Sinus ST-NVS manual (German), maker's document, copy hosted by Offgridtec",
+			"link": "https://www.offgridtec.com/media/product_attachements/3184_SMI-1700-ST-NVS_Bedienungsanleitung.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
+			"kind": "maker"
 		}
 	}
 }

@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-emc-01",
 	"type": "device-flag",
 	"severity": "warning",
+	"danger": "advice",
 	"source": {
 		"title": "UN ECE R10, section 3.2.9",
 		"link": "https://lexaris.de/book/version/documentflat/head/2048439",

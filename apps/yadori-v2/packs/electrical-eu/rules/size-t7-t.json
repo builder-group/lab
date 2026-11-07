@@ -2,6 +2,7 @@
 	"id": "electrical-eu.size-t7-t",
 	"type": "cable-temperature",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "Physics: circuit laws",
 		"link": null,

@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-std-sep",
 	"type": "mixed-voltage-run",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "EN 1648 (2004 text) 5.2.3 preview; sources differ",
 		"link": "",

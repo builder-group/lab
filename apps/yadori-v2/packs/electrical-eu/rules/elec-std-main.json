@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-std-main",
 	"type": "required-in-path",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "DIN VDE 0100-721:2019 summary",
 		"link": "https://vde-verlag.de/standards/0100540/din-vde-0100-721-vde-0100-721-2019-10.html",

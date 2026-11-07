@@ -100,6 +100,11 @@
 					],
 					"unit": null,
 					"source": "owner-wiring"
+				},
+				"ratedPower": {
+					"value": 40,
+					"unit": "W",
+					"source": "KISS-43"
 				}
 			}
 		}
@@ -128,9 +133,9 @@
 			"kind": "derived"
 		},
 		"KISS-43": {
-			"title": "KB 43 IPENTt technical data, KISSMANN Kühlgeräte München: \"Abmessungen cm. / Chest size cm. 34 x 49,7 x 46,3\"",
+			"title": "Kissmann KB 43 IPENTt technical data page",
 			"link": "http://www.kissmann.net/kuehlbox/kb43ipentt.htm",
-			"date": "2026-11-06",
+			"date": null,
 			"access": "public",
 			"reading": "read",
 			"kind": "maker"

@@ -262,6 +262,26 @@
 					"value": true,
 					"unit": null,
 					"source": "V-IP22-fuse"
+				},
+				"fuseMin": {
+					"value": 40,
+					"unit": "A",
+					"source": "VIC-IP22-MAN"
+				},
+				"fuseMax": {
+					"value": 70,
+					"unit": "A",
+					"source": "VIC-IP22-MAN"
+				},
+				"maxBatteryCapacity": {
+					"value": 300,
+					"unit": "Ah",
+					"source": "VIC-IP22-MAN"
+				},
+				"cableTableTemperature": {
+					"value": 90,
+					"unit": "degC",
+					"source": "VIC-IP22-MAN"
 				}
 			}
 		}
@@ -308,6 +328,14 @@
 			"date": null,
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-IP22-MAN": {
+			"title": "Blue Smart IP22 Charger 230 V manual",
+			"link": "https://www.victronenergy.com/upload/documents/Blue_Smart_IP22_Charger_230V_manual/181363-Blue_Smart_Charger-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

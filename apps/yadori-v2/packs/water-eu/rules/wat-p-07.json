@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-p-07",
 	"type": "heated-volume-relief",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Truma Combi relief figure 4.5 bar; the relief rule itself is derived",
 		"link": null,

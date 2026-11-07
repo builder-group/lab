@@ -140,6 +140,11 @@
 					"value": "ac-output",
 					"unit": null,
 					"source": "V-INV-DS"
+				},
+				"role": {
+					"value": "No fuse on the AC output; a current limiter protects it, so size the wiring to the inverter rating",
+					"unit": null,
+					"source": "VIC-INV-MAN"
 				}
 			}
 		},
@@ -424,6 +429,14 @@
 			"date": null,
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-INV-MAN": {
+			"title": "Inverter VE.Direct, Smart and SUN manual",
+			"link": "https://www.victronenergy.com/upload/documents/Inverter_VE.Direct_230V_-_HW15/106668-Inverter_VE_Direct__Smart_and_SUN-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

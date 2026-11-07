@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-fuse-04-neg",
 	"type": "unfused-branch",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, p.33 and p.37",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

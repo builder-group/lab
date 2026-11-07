@@ -41,6 +41,17 @@ fn pack_files(folder: &Path) -> PackFiles {
     };
 }
 
+/// What a finding can lead to orders the list, so every rule that can give one says
+#[test]
+fn every_rule_says_what_its_problem_can_lead_to() {
+    for name in CATALOG_PACKS {
+        let pack = build_pack(&pack_files(&app_root().join("packs").join(name))).unwrap();
+        for rule in pack.rules.iter().filter(|rule| rule.check_type != "not-covered") {
+            assert!(rule.danger.is_some(), "{} has no danger", rule.id);
+        }
+    }
+}
+
 fn catalog() -> Vec<(String, Pack)> {
     return CATALOG_PACKS
         .iter()

@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-ser-02",
 	"type": "midpoint-tap",
 	"severity": "warning",
+	"danger": "wear",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, p.20",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

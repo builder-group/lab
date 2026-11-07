@@ -62,6 +62,11 @@
 					"value": "stud M8",
 					"unit": null,
 					"source": "V-LFP-DS"
+				},
+				"role": {
+					"value": "Fuse the battery on this positive side",
+					"unit": null,
+					"source": "VIC-LFP-MAN"
 				}
 			}
 		},
@@ -115,6 +120,11 @@
 					"value": "male and female cable with M8 circular connector, 50 cm",
 					"unit": null,
 					"source": "V-LFP-DS"
+				},
+				"role": {
+					"value": "M8 3-pole BMS cable, daisy-chained between batteries; first and last go to the BMS",
+					"unit": null,
+					"source": "VIC-LFP-MAN"
 				}
 			}
 		}
@@ -273,6 +283,14 @@
 			"date": "2026-11-06",
 			"access": "public",
 			"reading": "read",
+			"kind": "maker"
+		},
+		"VIC-LFP-MAN": {
+			"title": "Lithium Smart Battery manual",
+			"link": "https://www.victronenergy.com/upload/documents/Lithium_Battery_Smart/15958-Manual_Lithium_Smart_Battery-pdf-en.pdf",
+			"date": null,
+			"access": "public",
+			"reading": "read-part",
 			"kind": "maker"
 		}
 	}

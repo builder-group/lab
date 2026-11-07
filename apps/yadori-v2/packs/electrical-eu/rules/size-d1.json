@@ -2,6 +2,7 @@
 	"id": "electrical-eu.size-d1",
 	"type": "device-minimum-voltage",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "The device maker's stated minimum",
 		"link": null,

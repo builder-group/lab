@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-std-vdc",
 	"type": "device-limit",
 	"severity": "error",
+	"danger": "advice",
 	"source": {
 		"title": "IEC 60364-7-721 ed.2 preview, 721.313.1.101",
 		"link": "https://www.vde-verlag.de/iec-normen/preview-pdf/info_iec60364-7-721{ed2.0}b.pdf",

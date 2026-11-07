@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-reversed-polarity-pv",
 	"type": "reversed-polarity",
 	"severity": "warning",
+	"danger": "damage",
 	"source": {
 		"title": "Victron Energy, SmartSolar 100/30 datasheet: PV reverse polarity protection",
 		"link": null,

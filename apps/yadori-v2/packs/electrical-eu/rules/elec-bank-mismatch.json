@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-bank-mismatch",
 	"type": "bank-voltage-mismatch",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "Physics: circuit laws",
 		"link": null,

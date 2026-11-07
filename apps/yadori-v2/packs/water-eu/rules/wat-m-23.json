@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-23",
 	"type": "safety-drain-route",
 	"severity": "warning",
+	"danger": "harm",
 	"source": {
 		"title": "Truma Combi installation manual: the safety drain valve drains directly outside",
 		"link": "https://vancore.fr/wp-content/uploads/Mode-emploi-montage-Combi-Truma.pdf",

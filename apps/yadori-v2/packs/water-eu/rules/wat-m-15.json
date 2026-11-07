@@ -2,6 +2,7 @@
 	"id": "water-eu.wat-m-15",
 	"type": "prime-height",
 	"severity": "warning",
+	"danger": "failure",
 	"source": {
 		"title": "SHURflo Trail King 7 and 4009 sheets: prime heights",
 		"link": null,

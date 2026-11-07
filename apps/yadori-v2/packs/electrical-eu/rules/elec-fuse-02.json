@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-fuse-02",
 	"type": "fuse-voltage",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "Victron Energy, Wiring Unlimited, p.34",
 		"link": "https://www.victronenergy.com.au/upload/documents/Wiring-Unlimited.pdf",

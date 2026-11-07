@@ -2,6 +2,7 @@
 	"id": "electrical-eu.elec-short",
 	"type": "source-short",
 	"severity": "error",
+	"danger": "harm",
 	"source": {
 		"title": "Physics: circuit laws",
 		"link": null,

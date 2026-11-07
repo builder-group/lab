@@ -7,6 +7,7 @@ function finding(ruleId: string, severity: TFindingView['severity'], extra: Part
 		ruleId,
 		instanceKey: `${ruleId}:${(extra.runIds ?? []).join()}`,
 		severity,
+		danger: 'failure',
 		title: ruleId,
 		summary: '',
 		working: { inputs: [], method: '', formula: null, formulaId: null, numbers: [], deciding: null, decidingTest: null, assumptions: [] },
@@ -31,6 +32,21 @@ const FAMILIES: TRuleFamilies = new Map([
 	['drop-target', { family: 'drop', rank: 2 }],
 	['drop-advice', { family: 'drop', rank: 1 }]
 ]);
+
+describe('the order of the rows', () => {
+	it('should put the most dangerous first within a severity, whatever is most common', () => {
+		const wear = ['one', 'two', 'three'].map((run) => finding('worn', 'error', { danger: 'wear', instanceKey: run }));
+		const groups = groupInstances([...wear, finding('fire', 'error', { danger: 'harm' }), finding('broken', 'error', { danger: 'damage' })].map((one) => ({ finding: one, also: [] })));
+		expect(groups.map((group) => group.title)).toEqual(['fire', 'broken', 'worn']);
+	});
+
+	it('should keep a fault ahead of what it causes, by the worst it causes', () => {
+		const origin = finding('reversed', 'error', { danger: 'damage', instanceKey: 'origin' });
+		const follows = finding('burnt', 'error', { danger: 'harm', instanceKey: 'follows', consequenceOf: 'origin' });
+		const groups = groupInstances([...foldConsequences([origin, follows].map((one) => ({ finding: one, also: [] }))), { finding: finding('fire', 'error', { danger: 'harm' }), also: [] }]);
+		expect(groups[0]?.title).toEqual('reversed');
+	});
+});
 
 describe('a proposal to dismiss', () => {
 	const proposed = { isProposed: true, dismissal: { by: 'agent' as const, reason: 'Why' } };
