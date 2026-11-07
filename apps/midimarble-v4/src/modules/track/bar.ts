@@ -263,8 +263,17 @@ export function moveReason(proposal: TProposal | null): string | null {
 	if (off.length > 0) return `${lostNotes(off)} ${off.length === 1 ? "doesn't" : "don't"} play`;
 	const words = withNoteNames(proposal, proposal.words ?? '');
 	const found = PLAIN_REASONS.find(([pattern]) => pattern.test(words));
-	return found != null ? (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]) : null;
+	if (found != null) return (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
+	// Else the sentence after "Zigzag doesn't fit at Note 11 of Melody.", when it is short and has no measures in it
+	const [, why] = /doesn't fit [^.]*\. ([^.]+)\./.exec(words) ?? [];
+	return why != null && why.length <= MOVE_REASON_LENGTH && !MEASURE.test(why) ? why : null;
 }
+
+/** The longest reason line under a drag's verdict, in characters */
+const MOVE_REASON_LENGTH = 48;
+
+/** A number with a unit, which a plain reason never shows */
+const MEASURE = /\d+(\.\d+)? ?(s|cm|m|°)(\s|$)/;
 
 /**
  * The builder's reasons in the person's words, at a row's end, in the status popover and under a drag's verdict: what
