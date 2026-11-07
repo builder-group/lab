@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
+import { useCanvasCx } from '@/modules/canvas/CanvasProvider';
 import { currencySymbol, formatMoney, formatNumber, formatQuantity } from '@/modules/inspector/format';
 import { MenuList, Popover } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
@@ -38,6 +39,7 @@ function gridTemplate(columns: TPartColumn[]): string {
 export const PartsTable: React.FC = () => {
 	const { partsList } = usePanels();
 	const shell = useShellCx();
+	const canvas = useCanvasCx();
 	const view = useFeatureState(partsList.$view);
 	const cursor = useFeatureState(partsList.$cursor);
 	const selected = useFeatureState(partsList.$selected);
@@ -171,7 +173,8 @@ export const PartsTable: React.FC = () => {
 	}, [hint, partsList]);
 
 	const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-		if (event.target !== gridRef.current) {
+		// The shortcuts stand on top, so Esc is theirs first
+		if (event.target !== gridRef.current || (event.key === 'Escape' && canvas.$isHelpOpen.value)) {
 			return;
 		}
 		const isHandled = partsList.key(event, columns);
@@ -183,7 +186,7 @@ export const PartsTable: React.FC = () => {
 	};
 
 	const isSelectionBarShown = selected.size > 1;
-	const helpLine = !hasSeenHelp && isFocused && isUsingKeyboard ? 'Arrows move. Enter peeks. Numbers fill quantity and price, letters find a part, F2 renames. Option+1, 2, 3 set status.' : null;
+	const helpLine = !hasSeenHelp && isFocused && isUsingKeyboard ? 'Arrows move, Enter peeks. Numbers fill in, letters find a part. ? lists the keys.' : null;
 	React.useEffect(() => {
 		if (helpLine == null) {
 			return;
@@ -196,7 +199,13 @@ export const PartsTable: React.FC = () => {
 		};
 	}, [helpLine]);
 
-	const pill = hint ?? (isSelectionBarShown ? `${String(selected.size)} selected. Option+1, 2, 3 set status. Backspace removes. Esc clears.` : helpLine);
+	const line = hint ?? (isSelectionBarShown ? `${String(selected.size)} selected. Option+1, 2, 3 set status. Backspace removes. Esc clears.` : helpLine);
+	React.useEffect(() => {
+		partsList.$line.set(line);
+		return () => {
+			partsList.$line.set(null);
+		};
+	}, [line, partsList]);
 
 	// MARK: - UI
 
@@ -307,15 +316,6 @@ export const PartsTable: React.FC = () => {
 				/>
 				{!view.some((row) => row.type === 'part') ? <NothingMatches /> : null}
 			</div>
-			{pill != null ? (
-				<div
-					className="bg-ink text-on-ink text-ui shadow-float pointer-events-none absolute bottom-4 left-1/2 z-30 -translate-x-1/2 rounded-md px-2.5 py-1.5 whitespace-nowrap"
-					data-testid="table-hint"
-					role="status"
-				>
-					{pill}
-				</div>
-			) : null}
 		</div>
 	);
 };

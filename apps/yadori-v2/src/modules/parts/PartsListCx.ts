@@ -72,6 +72,9 @@ export class PartsListCx {
 	/** Set when the filter field should take focus */
 	readonly $wantsFilterFocus = createState(0);
 	readonly $wantsGroupMenu = createState(0);
+	readonly $wantsSortMenu = createState(0);
+	/** What the table has to say for now. It stands beside Group, Filter and Sort, so it's never over a row. */
+	readonly $line = createState<string | null>(null);
 
 	readonly $rows;
 	readonly $view;
@@ -190,6 +193,10 @@ export class PartsListCx {
 		return first != null ? { key: first.key, column: cursor?.column ?? 'name' } : null;
 	}
 
+	/**
+	 * Moves over what can be worked on. An open group's head holds no value and would only swallow what's typed, so the cursor passes
+	 * it. A folded head stays a stop, as it's the one way into what's folded.
+	 */
 	private moveRow(delta: number, shouldExtend: boolean): void {
 		const view = this.$view.value;
 		const cursor = this.ensureCursor(view);
@@ -197,7 +204,11 @@ export class PartsListCx {
 			return;
 		}
 		const index = this.cursorIndex(view);
-		const next = view[Math.max(0, Math.min(view.length - 1, (index < 0 ? -1 : index) + delta))];
+		const stops = view.flatMap((row, at) => (row.type !== 'group' || row.group.isCollapsed ? [at] : []));
+		const at = stops.filter((stop) => stop <= index).length - 1;
+		// From a head that isn't a stop, a step up is from the first one below it
+		const from = delta < 0 && stops[at] !== index ? at + 1 : at;
+		const next = view[stops[Math.max(0, Math.min(stops.length - 1, from + delta))] ?? -1];
 		if (next == null) {
 			return;
 		}
@@ -345,6 +356,14 @@ export class PartsListCx {
 			this.$wantsGroupMenu.set(this.$wantsGroupMenu.value + 1);
 			return true;
 		}
+		if (press.altKey && !hasCommand && press.code === 'KeyS') {
+			this.$wantsSortMenu.set(this.$wantsSortMenu.value + 1);
+			return true;
+		}
+		// The shortcuts are the window's to show
+		if (press.key === '?' && !hasCommand) {
+			return false;
+		}
 
 		// A status from any cell, with the selection if there is one
 		if (press.altKey && !hasCommand) {
@@ -414,6 +433,15 @@ export class PartsListCx {
 		if (row?.type === 'group') {
 			if (delta < 0 !== row.group.isCollapsed) {
 				this.toggleCollapsed(row.group.key);
+			}
+			return true;
+		}
+		// Past the first cell it folds the group it's in, and the cursor waits on the head
+		if (delta < 0 && cursor?.column === 'name') {
+			const head = view.slice(0, view.findIndex((candidate) => candidate.key === cursor.key)).filter((candidate) => candidate.type === 'group').at(-1);
+			if (head?.type === 'group') {
+				this.toggleCollapsed(head.group.key);
+				this.setCursor({ key: head.key, column: 'name' });
 			}
 			return true;
 		}
@@ -493,6 +521,13 @@ export class PartsListCx {
 			this.$wantsAddFocus.set(this.$wantsAddFocus.value + 1);
 			return false;
 		}
+		if (row?.type === 'group' && cursor != null) {
+			if (/\p{L}/u.test(character)) {
+				return this.typeOnName(character, cursor.key);
+			}
+			this.$hint.set('This group is folded. Right opens it.');
+			return true;
+		}
 		if (row?.type !== 'part' || cursor == null) {
 			return false;
 		}
@@ -507,11 +542,15 @@ export class PartsListCx {
 			this.$hint.set('1 Needed, 2 Ordered, 3 Bought');
 			return true;
 		}
-		// A total is worked out and can't be typed over, so a letter there finds a part, as it does on a name
-		if (cursor.column === 'name' || (cursor.column === 'total' && /\p{L}/u.test(character))) {
+		// A value is a number, so a letter on one finds a part, as it does on a name, and the cursor keeps to its column
+		if (cursor.column === 'name' || /\p{L}/u.test(character) || this.isFinding()) {
 			return this.typeOnName(character, cursor.key);
 		}
 		return this.startEdit(character);
+	}
+
+	private isFinding(): boolean {
+		return Date.now() - this.typeAhead.at < TYPE_AHEAD_MS && this.typeAhead.text !== '';
 	}
 
 	/**
@@ -520,7 +559,7 @@ export class PartsListCx {
 	 */
 	private typeOnName(character: string, rowKey: string): boolean {
 		const now = Date.now();
-		const isContinuing = now - this.typeAhead.at < TYPE_AHEAD_MS && this.typeAhead.text !== '';
+		const isContinuing = this.isFinding();
 		if (!isContinuing && /\d/.test(character)) {
 			this.setCursor({ key: rowKey, column: 'quantity' });
 			return this.startEdit(character);
@@ -529,7 +568,8 @@ export class PartsListCx {
 		this.typeAhead = { text, at: now };
 		const match = this.$view.value.find((row) => row.type === 'part' && row.row.name.toLowerCase().startsWith(text));
 		if (match != null) {
-			this.setCursor({ key: match.key, column: 'name' });
+			const column = this.$cursor.value?.column;
+			this.setCursor({ key: match.key, column: column != null && this.partOfKey(rowKey) != null ? column : 'name' });
 		}
 		this.$hint.set(match != null ? null : `No part starts with “${text}”. F2 or a double click renames.`);
 		return true;

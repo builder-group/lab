@@ -80,6 +80,7 @@ const Palette: React.FC = () => {
 			action('Show every control', () => { shell.unfoldAll(); }),
 			action('Group the parts list', () => { shell.showPartsList(); partsList.$wantsGroupMenu.set(partsList.$wantsGroupMenu.value + 1); }, '⌥G'),
 			action('Filter the parts list', () => { shell.showPartsList(); partsList.$wantsFilterFocus.set(partsList.$wantsFilterFocus.value + 1); }, '/'),
+			action('Sort the parts list', () => { shell.showPartsList(); partsList.$wantsSortMenu.set(partsList.$wantsSortMenu.value + 1); }, '⌥S'),
 			action('Zoom to fit', () => { cx.zoomToFit(); }, '⇧1', !isOnCanvas),
 			action('Zoom to selection', () => { cx.zoomToSelection(); }, '⇧2', !hasSelection),
 			action('Zoom to 100%', () => { cx.zoomTo100(); }, '⌘0', !isOnCanvas),
@@ -115,7 +116,7 @@ const Palette: React.FC = () => {
 		].filter((item) => matches(words, item.label));
 
 		const parts = words.length === 0 ? [] : Object.entries(document.parts).flatMap(([id, part]): TPaletteItem[] => {
-			if (!matches(words, `${part.definition.name} ${part.definition.brand ?? ''} ${part.definition.model ?? ''}`)) {
+			if (!matches(words, `${part.definition.name} ${part.definition.brand ?? ''} ${part.definition.model ?? ''} ${part.definition.category ?? ''}`)) {
 				return [];
 			}
 			const placed = Object.entries(document.placements).flatMap(([placementId, placement]) => (placement.partId === id ? [{ kind: 'placement' as const, id: placementId }] : []));

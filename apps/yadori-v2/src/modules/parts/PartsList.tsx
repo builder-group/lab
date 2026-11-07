@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
+import { HelpList } from '@/modules/canvas/Canvas';
 import { formatMoney } from '@/modules/inspector/format';
 import { QuestionMark } from '@/modules/inspector/Explain';
 import { ControlButton, MenuList, Popover, TextField, type TMenuItem } from '@/modules/inspector/kit';
@@ -31,12 +32,13 @@ export const PartsList: React.FC = () => {
 
 	return (
 		<div
-			className="flex h-full flex-col"
+			className="relative flex h-full flex-col"
 			data-testid="parts-list"
 		>
 			<BudgetStrip />
 			<Toolbar />
 			<PartsTable />
+			<HelpList />
 		</div>
 	);
 };
@@ -257,6 +259,16 @@ const Toolbar: React.FC = () => {
 		}
 	}, [wantsGroupMenu]);
 
+	const wantsSortMenu = useFeatureState(partsList.$wantsSortMenu);
+	const lastSortRequestRef = React.useRef(wantsSortMenu);
+	React.useEffect(() => {
+		if (wantsSortMenu !== lastSortRequestRef.current) {
+			lastSortRequestRef.current = wantsSortMenu;
+			setOpenMenu('sort');
+		}
+	}, [wantsSortMenu]);
+	const line = useFeatureState(partsList.$line);
+
 	const closeMenu = (): void => {
 		setOpenMenu(null);
 	};
@@ -294,7 +306,9 @@ const Toolbar: React.FC = () => {
 				value={sort != null ? `${SORT_LABEL[sort.column]} ${sort.isDescending ? '↓' : '↑'}` : null}
 			/>
 			<FilterChips filter={filter} />
-			<div className="flex-1" />
+			<div className="text-ui text-ink-2 ml-2 min-w-0 flex-1 truncate" data-testid="table-hint" role="status">
+				{line}
+			</div>
 			<ControlButton onClick={addToList}>Add a part</ControlButton>
 
 			{openMenu === 'group' ? (
