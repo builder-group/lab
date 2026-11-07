@@ -133,7 +133,7 @@ function clearSimulate(cx: StudioCx): ((trial: TProject) => Promise<TSimulationR
 
 /** The text that says a copy would break the run, so nothing changed */
 function refusedWords(what: string, breaks: number): string {
-	return `Every spot for a copy of ${what} would break ${breaks === 1 ? 'a note' : `${breaks} hits`}, so nothing changed`;
+	return `Every spot for a copy of ${what} would break ${breaks === 1 ? 'a note' : `${breaks} notes`}, so nothing changed`;
 }
 
 /**
