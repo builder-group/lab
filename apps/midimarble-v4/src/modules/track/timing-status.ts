@@ -5,6 +5,8 @@ export interface TTimingStatus {
 	tone: 'good' | 'warn' | 'bad' | 'neutral';
 	label: string;
 	detail?: string;
+	/** A warning about the piece rather than its note's timing, another marble's hit or a tip: Xcode's amber triangle */
+	isWarning?: boolean;
 }
 
 /** Names the tooltips use, such as `Marble 1` and `C4`; generic words stand in for missing ones */

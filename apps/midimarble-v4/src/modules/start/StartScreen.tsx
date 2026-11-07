@@ -12,7 +12,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 	const { cx, extraActions } = props;
 	const recent = useFeatureState(cx.$recent);
 	// A song dropped here starts a project named after it, as Import Song… does
-	useFileDropped((file) => void cx.newProjectFromFile(file));
+	const isDropping = useFileDropped((file) => void cx.newProjectFromFile(file));
 	const [showAllRecent, setShowAllRecent] = React.useState(false);
 
 	// ⌘N and ⌘O work here as in the studio
@@ -129,6 +129,14 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 							</button>
 						))
 					)}
+				</div>
+				{/* The rest of the height is where a song is dropped, like Figma's import area: quiet until a file is over the window */}
+				<div className="mm-start-drop-room mt-5" aria-hidden>
+					<div className="mm-start-drop" data-over={isDropping}>
+						<FileMusic size={26} strokeWidth={1.3} />
+						<span className="text-[13px] font-medium text-[var(--text-secondary)]">New from Song</span>
+						<span className="text-[12px]">Drop a MIDI file or a recording here to start a project from it</span>
+					</div>
 				</div>
 			</main>
 		</div>

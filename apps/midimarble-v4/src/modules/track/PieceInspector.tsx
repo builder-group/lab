@@ -205,14 +205,14 @@ export function struckStatus(status: TTimingStatus | null, hitBy: TPreflightIssu
 	const first = hitBy?.[0];
 	if (first == null || status?.tone === 'bad') return status;
 	const marble = first.by ?? 'Another Marble';
-	return { tone: 'warn', label: `Hit by ${marble}`, detail: hitBy?.map((issue) => `${issue.title}. ${issue.detail ?? ''}`.trim()).join('\n') ?? '' };
+	return { tone: 'warn', isWarning: true, label: `Hit by ${marble}`, detail: hitBy?.map((issue) => `${issue.title}. ${issue.detail ?? ''}`.trim()).join('\n') ?? '' };
 }
 
 /** "Hit Twice" or "Touching" when nothing more serious shows, so the problem the list names shows on the piece too */
 export function lookStatus(status: TTimingStatus | null, look: TPreflightIssue[] | undefined): TTimingStatus | null {
 	const first = look?.[0];
 	if (first == null || status?.tone === 'bad' || status?.tone === 'warn') return status;
-	return { tone: 'warn', label: first.label ?? first.title, detail: look?.map((issue) => `${issue.title}. ${issue.detail ?? ''}`.trim()).join('\n') ?? '' };
+	return { tone: 'warn', isWarning: true, label: first.label ?? first.title, detail: look?.map((issue) => `${issue.title}. ${issue.detail ?? ''}`.trim()).join('\n') ?? '' };
 }
 
 

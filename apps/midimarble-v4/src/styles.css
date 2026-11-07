@@ -72,7 +72,8 @@
 		--content-raised: #2a2a2c;
 		--canvas: #19191a;
 		/* Dark birch, lighter than the chrome like Blender's viewport, its holes darker as real holes are */
-		--track-wall: #2b2926;
+		/* A step lighter than the chrome, like Blender's viewport, so the wall and the popovers on it read apart */
+		--track-wall: #36332f;
 		--track-wall-hole: rgb(0 0 0 / 0.55);
 		/* The run still to come goes gray toward this, as fading toward a dark wall would only darken it */
 		--track-run-ahead: #77746f;
@@ -1124,9 +1125,10 @@ button.mm-hit-summary:hover,
 	white-space: nowrap;
 }
 
+/* Neutral, like Blender's menus, so a highlighted row never stands beside the bar's accept as a second yellow */
 .mm-menu-item[data-highlighted='true'] {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: rgb(0 0 0 / 0.08);
+	color: var(--text);
 }
 
 .mm-menu-item:disabled {
@@ -1148,7 +1150,7 @@ button.mm-hit-summary:hover,
 }
 
 .mm-menu-item[data-highlighted='true'] .mm-menu-shortcut {
-	color: color-mix(in srgb, var(--on-accent) 60%, transparent);
+	color: var(--text-secondary);
 }
 
 .mm-menu-separator {
@@ -1861,8 +1863,9 @@ button.mm-hit-summary:hover,
 	margin-left: 4px;
 	padding: 0 4px;
 	border-radius: 999px;
-	background: var(--warn);
-	color: white;
+	/* Neutral like Mail's counts: the other workspace's problems wait, so the bar's accept stays the one color */
+	background: color-mix(in srgb, var(--text) 16%, transparent);
+	color: var(--text-secondary);
 	font-size: 10px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
@@ -2609,6 +2612,11 @@ button.mm-layer-disclosure:hover {
 	color: var(--text);
 }
 
+/* Fit All is a word, not a percentage */
+.mm-fit-all {
+	min-width: 0;
+}
+
 .mm-zoom-button:hover,
 .mm-zoom-button[data-active='true'] {
 	background: var(--hover);
@@ -3280,7 +3288,7 @@ button.mm-bar-mark:hover,
 }
 
 .mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
-	color: color-mix(in srgb, var(--on-accent) 70%, transparent);
+	color: var(--text-secondary);
 }
 
 
@@ -3445,7 +3453,7 @@ button.mm-bar-mark:hover,
 @media (prefers-color-scheme: dark) {
 	/* As clear as light's tint on the dark strip, which a faint one vanished into */
 	.mm-pattern-range {
-		background: rgb(255 255 255 / 0.15);
+		background: rgb(255 255 255 / 0.08);
 	}
 }
 
@@ -3475,6 +3483,14 @@ button.mm-bar-mark:hover,
 
 .mm-pattern-block[data-problem='true'] {
 	box-shadow: inset 0 0 0 1px var(--warn);
+}
+
+/* The row color reads on the dark strip at a stronger mix, where a light one went navy */
+@media (prefers-color-scheme: dark) {
+	.mm-pattern-block:not([data-selected='true']) {
+		background: color-mix(in srgb, var(--row-color) 42%, transparent);
+		box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--row-color) 80%, transparent);
+	}
 }
 
 .mm-pattern-block-name {
@@ -3565,5 +3581,49 @@ button.mm-bar-mark:hover,
 
 	.mm-first-hint-dot {
 		background: var(--text-secondary);
+	}
+}
+
+/* The start window's lower part: where a song is dropped, a hairline dashed area in what the gallery leaves, gone when
+   too little is left, so the window never scrolls for it */
+.mm-start-drop-room {
+	flex: 1 1 0;
+	min-height: 0;
+	container-type: size;
+}
+
+.mm-start-drop {
+	display: flex;
+	height: 100%;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 4px;
+	border: 1px dashed var(--separator);
+	border-radius: 12px;
+	color: var(--text-tertiary);
+}
+
+@container (max-height: 110px) {
+	.mm-start-drop {
+		display: none;
+	}
+}
+
+.mm-start-drop[data-over='true'] {
+	border-color: var(--text-secondary);
+	background: var(--hover);
+}
+
+/* The hint's flight in the marble's color; on a dark wall mixed toward white, where a dark marble color sank in */
+.mm-hint-flight {
+	stroke: var(--flight);
+	opacity: 0.7;
+}
+
+@media (prefers-color-scheme: dark) {
+	.mm-hint-flight {
+		stroke: color-mix(in srgb, var(--flight) 55%, white);
+		opacity: 0.85;
 	}
 }

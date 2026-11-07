@@ -3,7 +3,7 @@ import type React from 'react';
 import * as THREE from 'three';
 import { isEditingTarget } from '@/lib';
 import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
-import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TPadding, type TView, type TViewport, trackPieceColors } from '@/modules/scene';
+import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TView, type TViewport, trackPieceColors } from '@/modules/scene';
 import { stageBand, gravityOf, isMusicalPiece, isPathPieceType, layoutOf, platformDefinition, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, patternOfPiece, dotClickAction, ANCHOR_LEAD, asAnchored, asFree, canLink, clearRotorPosition, createFreePiece, displayPiece, KEEP_PLAYS_REACH, piecePose, playsDrop, railPath, rotateResolved, withPiece, withSnap, type TPlaysDrop, type TPose, type TSnap, rebaseNodes, withNodeHandle, withNodePoint, marblesWithoutBowl, newlyBroken } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
@@ -14,6 +14,7 @@ import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, t
 import { insertTool, type TInsertItem } from './library';
 import { asMarbleBowl, commitAtHit, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles, type TStepMode } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
+import { boundsAround, buildingView, canvasPadding, centerAt, fitsAt, FLOOR_PLATFORM_PX, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
 
 export type { TTrackTool } from './keys';
 
@@ -46,6 +47,8 @@ export class TrackCx {
 	readonly $hover = createState<TPick | null>(null);
 	readonly $drag = createState<TTrackDrag | null>(null);
 	readonly $spaceHeld = createState(false);
+	/** The view that shows a whole selection too big to read whole, while the wall shows its start: the Fit All chip */
+	readonly $wholeFit = createState<TView | null>(null);
 	/** Rail being drawn with the path tool, in world coordinates */
 	readonly $pen = createState<TPen | null>(null);
 	/**
@@ -185,6 +188,10 @@ export class TrackCx {
 				this.renderer?.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
 			}),
 			this.studio.$playing.listen(() => this.wakeMotion()),
+			// Fit All is about the selection it was offered for
+			this.studio.$selection.listen(({ value }) => {
+				if (value.join() !== this.wholeFitFor) this.$wholeFit.set(null);
+			}),
 			this.studio.$trackView.listen(() => {
 				renderer.setPaused(!this.isFlatShown());
 				this.syncTracks();
@@ -488,6 +495,7 @@ export class TrackCx {
 
 	/** ⇧1: shows everything: the pieces, the releases and the run up to the last hit, however small that makes it */
 	fitAll(): void {
+		this.$wholeFit.set(null);
 		const project = this.project;
 		const viewport = this.$viewport.get();
 		if (project == null || viewport.width <= 1) return;
@@ -620,6 +628,7 @@ export class TrackCx {
 
 	private takeView(): void {
 		if (this.$follow.get()) this.$follow.set(false);
+		if (this.$wholeFit.get() != null) this.$wholeFit.set(null);
 		this.isNavigating = false;
 		this.stopMotion();
 	}
@@ -696,6 +705,7 @@ export class TrackCx {
 	};
 
 	fitSelection(): void {
+		this.$wholeFit.set(null);
 		const project = this.project;
 		const result = this.result;
 		if (project == null || result == null) return;
@@ -903,6 +913,10 @@ export class TrackCx {
 		this.studio.$reveal.set(null);
 		const result = this.result;
 		const alsoIds = pending.alsoIds ?? [];
+		if (pending.isReadable === true) {
+			this.reveal(pending.ids, { point: pending.point, isReadable: true, isWhole: pending.isWhole, also: pending.also, alsoIds, shape: pending.shape });
+			return;
+		}
 		const alsoPieces = boundsOfPieces(result.pieces.filter((piece) => alsoIds.includes(piece.pieceId)));
 		const also = [...(pending.also ?? []), ...this.pointsOf(alsoIds), ...(alsoPieces != null ? [{ x: alsoPieces.minX, y: alsoPieces.minY }, { x: alsoPieces.maxX, y: alsoPieces.maxY }] : [])];
 		this.reveal(pending.ids, { point: pending.point, isFramed: pending.isFramed, isZoomKept: pending.isZoomKept, isReadable: pending.isReadable, isWhole: pending.isWhole, also, shape: pending.shape });
@@ -928,7 +942,7 @@ export class TrackCx {
 	 * at the zoom. `isReadable` sets the zoom as building does (`revealReadable`)
 	 */
 	private reveal(ids: string[], options: TRevealOptions = {}): void {
-		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, also = [], shape = [] } = options;
+		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, also = [], alsoIds = [], shape = [] } = options;
 		const result = this.result;
 		if (result == null) return;
 		const points = this.pointsOf(ids);
@@ -952,7 +966,7 @@ export class TrackCx {
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
 		if (isReadable) {
-			this.revealReadable(view, core ?? bounds, [...also, ...starts], point != null ? [point] : [], isWhole);
+			this.revealReadable(view, core ?? bounds, ids, alsoIds, also, starts, point, isWhole);
 			return;
 		}
 		const withAlso = [...also, ...starts].reduce((union, item) => unionBounds(union, boundsAround(item, margin)), bounds);
@@ -972,55 +986,56 @@ export class TrackCx {
 	}
 
 	/**
-	 * Building's view, like Figma's Zoom to Selection and Blender's Frame Selected but steadier: `core` (the note, its piece
-	 * and the hint) always whole, then `context` (the last notes built) and `ahead` (where the hint sends the marble) as far
-	 * as a readable zoom allows, leaning toward what's ahead. It zooms in when the wall is too small to read, out only as
-	 * far as that, and otherwise pans. `isWhole` fits a core too big to read whole anyway, as ⇧2 does: several notes or a
-	 * Pattern selected whole
+	 * Building's view (`buildingView`): `core` (the note, its piece and the hint) whole; the notes around it in `alsoIds`
+	 * by their hit keys, each with the marble's path between it and the core, so the arcs the track comes from and the
+	 * next pieces built keep a margin above and below; their pieces, releases and `also` after those. A whole selection
+	 * too big for the floor stays on its start and offers Fit All
 	 */
-	private revealReadable(view: TView, core: TBounds, context: readonly TVec2[], ahead: readonly TVec2[], isWhole = false): void {
-		const viewport = this.$viewport.get();
+	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean): void {
+		const result = this.result;
+		if (result == null) return;
+		const hitOf = (key: string): THitResult | null => {
+			const parsed = parseHitKey(key);
+			return parsed == null ? null : (result.hits.find((hit) => hit.marbleId === parsed.marbleId && hit.hitId === parsed.hitId) ?? null);
+		};
+		const own = ids.map(hitOf).filter((hit) => hit != null);
+		const from = Math.min(...own.map((hit) => hit.targetTime));
+		const to = Math.max(...own.map((hit) => hit.targetTime));
+		const notes = alsoIds.map(hitOf).filter((hit) => hit != null);
+		// One note's dot and piece, and with a time span the marble's path between it and the nearer side
+		const noteBounds = (hit: THitResult, start = 0, end = -1): TBounds => {
+			const piece = result.pieces.find((item) => item.pieceId === hit.pieceId);
+			const samples = result.marbles.find((marble) => marble.marbleId === hit.marbleId)?.samples ?? [];
+			const path = end >= start ? boundsOf(samples.filter((sample) => sample.time >= start && sample.time <= end).map((sample) => sample.position)) : null;
+			return [path, piece != null ? boundsOfPieces([piece]) : null, hit.dot != null ? boundsAround(hit.dot, 0.02) : null].reduce<TBounds>((union, item) => (item == null ? union : unionBounds(union, item)), boundsAround(hit.dot ?? piece?.position ?? { x: 0, y: 0 }, 0));
+		};
+		const earlier = notes.filter((hit) => own.length > 0 && hit.targetTime < from).sort((a, b) => b.targetTime - a.targetTime);
+		const later = notes.filter((hit) => own.length > 0 && hit.targetTime > to).sort((a, b) => a.targetTime - b.targetTime);
+		// Behind, each note first and then the arc from it, which may rise far above it and gives way to the next pieces
+		const behind = earlier.flatMap((hit, index) => [noteBounds(hit), noteBounds(hit, hit.targetTime, earlier[index - 1]?.targetTime ?? from)]);
+		const ahead = [...(point != null ? [boundsAround(point, 0.02)] : []), ...later.map((hit, index) => noteBounds(hit, later[index - 1]?.targetTime ?? to, hit.targetTime))];
+		// Pieces, such as the Pattern of a note or the last piece before a note past what's built, and releases: after the notes
+		const pieceIds = alsoIds.filter((id) => !notes.some((hit) => toHitKey(hit.marbleId, hit.hitId) === id));
+		const pieces = boundsOfPieces(result.pieces.filter((piece) => pieceIds.includes(piece.pieceId)));
+		const after = [...(pieces != null ? [pieces] : []), ...this.pointsOf(pieceIds).map((item) => boundsAround(item, 0.02)), ...also.map((item) => boundsAround(item, 0.02))];
 		const readable = this.readableScale();
-		const withPoints = (bounds: TBounds, points: readonly TVec2[]): TBounds => points.reduce((union, item) => unionBounds(union, boundsAround(item, 0.02)), bounds);
-		const behind = withPoints(core, context);
-		const all = withPoints(behind, ahead);
-		// Closer than the view only up to readable, farther only as far as readable, unless the core needs it
-		const least = readable * LEAST_READABLE;
-		// A view that still reads keeps its zoom; one too small comes in to readable
-		let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitBounds(all, viewport, canvasPadding).scale));
-		// The track it comes from may take it a little smaller, down to the least that still reads
-		if (!fitsAt(behind, scale, viewport)) scale = Math.min(scale, Math.max(least, fitBounds(behind, viewport, canvasPadding).scale));
-		if (!fitsAt(core, scale, viewport) && isWhole) {
-			// Selected whole, it shows whole, however small, like Figma's ⇧2: a start alone read as cut off
-			const fit = fitBounds(core, viewport, canvasPadding);
-			if (Math.abs(fit.scale - view.scale) < fit.scale * 0.02 && isInFrame(view, viewport, core)) return;
-			this.navigateTo(fit);
-			return;
-		}
-		if (!fitsAt(core, scale, viewport)) {
-			// A note's own stretch too tall to read whole: its start at the least that reads, as the run goes down from there
-			scale = Math.max(least, Math.min(scale, fitBounds(core, viewport, canvasPadding).scale));
-			if (!fitsAt(core, scale, viewport)) {
-				const { top, right, bottom, left } = canvasPadding;
-				const height = (viewport.height - top - bottom) / scale;
-				const width = (viewport.width - left - right) / scale;
-				const middle = (core.minX + core.maxX) / 2;
-				const start = { minX: Math.max(core.minX, middle - width / 2), maxX: Math.min(core.maxX, middle + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
-				if (Math.abs(scale - view.scale) < scale * 0.02 && isInFrame(view, viewport, start)) return;
-				this.navigateTo({ scale, center: centerAt(start, scale) });
-				return;
-			}
-		}
-		const isSameScale = Math.abs(scale - view.scale) < scale * 0.02;
-		if (isSameScale) scale = view.scale;
-		if (isSameScale && isInFrame(view, viewport, all)) return;
-		if (fitsAt(all, scale, viewport)) {
-			this.navigateTo({ scale, center: centerAt(all, scale) });
-			return;
-		}
-		// The track it comes from stays when it fits, so building never runs off the top of the wall
-		const kept = fitsAt(behind, scale, viewport) ? behind : core;
-		this.navigateTo({ scale, center: centerAt(leanToward(kept, all, scale, viewport), scale) });
+		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX, floor: (readable * FLOOR_PLATFORM_PX) / READABLE_PLATFORM_PX };
+		const frame = { core, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole };
+		const next = buildingView(view, this.$viewport.get(), frame, scales);
+		this.wholeFitFor = this.studio.$selection.get().join();
+		this.$wholeFit.set(next.whole);
+		if (next.view != null) this.navigateTo(next.view);
+	}
+
+	/** The selection Fit All was offered for */
+	private wholeFitFor = '';
+
+	/** Fit All: a whole selection too big to read whole, shown whole however small, as Figma's ⇧2 does */
+	fitWhole(): void {
+		const whole = this.$wholeFit.get();
+		if (whole == null) return;
+		this.$wholeFit.set(null);
+		this.navigateTo(whole);
 	}
 
 	private onWheel(event: WheelEvent, container: HTMLElement): void {
@@ -2644,75 +2659,19 @@ interface TRevealOptions {
 	isReadable?: boolean | undefined;
 	isWhole?: boolean | undefined;
 	also?: readonly TVec2[] | undefined;
+	/** With `isReadable`: notes by their hit keys, pieces and marbles around what's asked about */
+	alsoIds?: readonly string[] | undefined;
 	shape?: TResolvedPiece[] | undefined;
 }
 
 /** Longest time a newly opened project's wall stays hidden while its first run frames it */
 const OPENING_WAIT_MS = 400;
 
-/**
- * How long a default platform has to be on screen, in CSS pixels, for the work to read: its tilt and the marble on it.
- * Opening a track and building with the bar never go smaller unless what's asked about needs it. Zoom to Fit does
- */
-const READABLE_PLATFORM_PX = 28;
-
-/** The share of `READABLE_PLATFORM_PX` building may zoom out to so the last notes built stay in view: 25 px, where a tilt still reads at 1024 */
-const LEAST_READABLE = 25 / READABLE_PLATFORM_PX;
-
-// Keeps framed content clear of the corner controls and the contextual bar
-const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 56 };
-
 /** How far the run still to come goes toward gray on a dark wall */
 const DARK_AHEAD_AMOUNT = 0.85;
 
 /** CSS pixels kept between a popover and what it's about */
 const POPOVER_CLEARANCE = 24;
-
-function boundsAround(point: TVec2, margin: number): TBounds {
-	return { minX: point.x - margin, minY: point.y - margin, maxX: point.x + margin, maxY: point.y + margin };
-}
-
-function unionBounds(a: TBounds, b: TBounds): TBounds {
-	return { minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY) };
-}
-
-/** Whether `bounds` fits inside the padded canvas at this zoom */
-function fitsAt(bounds: TBounds, scale: number, viewport: TViewport): boolean {
-	const { top, right, bottom, left } = canvasPadding;
-	return (bounds.maxX - bounds.minX) * scale <= viewport.width - left - right && (bounds.maxY - bounds.minY) * scale <= viewport.height - top - bottom;
-}
-
-/** How far from the middle a lean may put what's asked about, as a share of half the padded canvas */
-const LEAN_REACH = 0.7;
-
-/** Whether `bounds` lies inside the padded canvas, clear of the corner group and the bar */
-function isInFrame(view: TView, viewport: TViewport, bounds: TBounds): boolean {
-	const { top, right, bottom, left } = canvasPadding;
-	const topLeft = worldToScreen(view, viewport, { x: bounds.minX, y: bounds.maxY });
-	const bottomRight = worldToScreen(view, viewport, { x: bounds.maxX, y: bounds.minY });
-	return topLeft.x >= left && topLeft.y >= top && bottomRight.x <= viewport.width - right && bottomRight.y <= viewport.height - bottom;
-}
-
-/**
- * Where to center when `bounds` is too big for the padded canvas at this zoom: as near its middle as keeps all of `core`
- * inside, as a point bounds
- */
-function leanToward(core: TBounds, bounds: TBounds, scale: number, viewport: TViewport): TBounds {
-	const { top, right, bottom, left } = canvasPadding;
-	// Not quite to the edge, so a little of what comes before it shows too
-	const halfWidth = Math.max(0, ((viewport.width - left - right) / 2 / scale) * LEAN_REACH);
-	const halfHeight = Math.max(0, ((viewport.height - top - bottom) / 2 / scale) * LEAN_REACH);
-	const clamp = (value: number, low: number, high: number): number => (low > high ? (low + high) / 2 : Math.min(high, Math.max(low, value)));
-	const x = clamp((bounds.minX + bounds.maxX) / 2, core.maxX - halfWidth, core.minX + halfWidth);
-	const y = clamp((bounds.minY + bounds.maxY) / 2, core.maxY - halfHeight, core.minY + halfHeight);
-	return { minX: x, maxX: x, minY: y, maxY: y };
-}
-
-/** The view center that puts `bounds` in the middle of the padded canvas at this zoom */
-function centerAt(bounds: TBounds, scale: number): TVec2 {
-	const { top, right, bottom, left } = canvasPadding;
-	return { x: (bounds.minX + bounds.maxX) / 2 - (left - right) / 2 / scale, y: (bounds.minY + bounds.maxY) / 2 - (bottom - top) / 2 / scale };
-}
 
 /**
  * Each marble's release and where its free fall from there reaches its first note: what the run's first hits

@@ -124,9 +124,9 @@ export function hintFacts(
 }
 
 /**
- * The next hint state. The open hint closes when its step is done: the song once it plays or the project is
- * edited, tapping once a marble has a hit, the dot once a platform fills a note, Film once Film is open.
- * Then the next unseen hint whose step is possible opens: the song first, tapping once a song has no hits yet, the dot
+ * The next hint state. The open hint closes when its step is done: the song at its first useful moment, once it
+ * plays or a note is built, or the project is edited, tapping once a marble has a hit, the dot once a platform fills a note, Film once Film is open.
+ * Then the next unseen hint whose step is possible opens: the song first, while nothing is built, tapping once a song has no hits yet, the dot
  * after those, Film after the first edit that leaves every hit on time.
  */
 export function stepHints(state: THintState, facts: THintFacts): THintState {
@@ -147,7 +147,7 @@ const hintOrder: THintId[] = ['song', 'tap', 'film'];
 function isStepDone(id: THintId, mark: THintMark, facts: THintFacts): boolean {
 	switch (id) {
 		case 'song':
-			return facts.isPlaying || facts.editCount > mark.editCount;
+			return facts.isPlaying || facts.hasPieces || facts.editCount > mark.editCount;
 		case 'tap':
 			return facts.hasHits;
 		case 'film':
@@ -159,7 +159,7 @@ function canOpen(id: THintId, seen: THintId[], facts: THintFacts): boolean {
 	if (facts.workspace !== 'track') return false;
 	switch (id) {
 		case 'song':
-			return facts.hasSong;
+			return facts.hasSong && !facts.hasPieces;
 		case 'tap':
 			return facts.hasSong && !facts.hasHits;
 		case 'film':
