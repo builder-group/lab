@@ -72,7 +72,7 @@ A pack gives each kind `{ id, name, hue | neutral, pattern, icon }`. The app der
 | --- | --- |
 | Line | `oklch(0.56 0.15 hue)` in light, `oklch(0.68 0.15 hue)` in dark, chroma reduced until in gamut |
 | Tint | `oklch(0.955 0.025 hue)` in light, `oklch(0.32 0.05 hue)` in dark |
-| Neutral kind | `#292929` for a dark line such as a negative, `#747474` for a mid one, and `#E4E4E6` and `#A0A0A4` in dark |
+| Neutral kind | `#292929` for a dark line such as a negative, `#747474` for a mid one, and `#C6C6CA` and `#8E8E93` in dark, so a negative stays clear on the dark canvas without being the loudest thing on it |
 
 `pattern` is one of `solid`, `dash`, `hollow` or `multi`. Hollow is a thick line with a white bore, for things that flow through a hose. Dash is for signals. Multi stripes a cable's conductor colours, so a two-core cable reads as one connection. Colour is never the only signal: pattern, icon and port name carry the same fact.
 
