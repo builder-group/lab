@@ -44,6 +44,17 @@ describe('snapping a moved box', () => {
 		expect(result.dy).toBe(-5);
 	});
 
+	it('should land on a whole millimetre when lining up with something at a fraction, and still show the guide', () => {
+		const result = snapBox({ box: box(271, 500), others: [box(272.9, 0, 40, 40)], threshold: 8, grid: 10 });
+		expect(271 + result.dx).toBe(273);
+		expect(result.guides.length).toBeGreaterThan(0);
+	});
+
+	it('should keep a wire straight, lining up exactly with its far end', () => {
+		const result = snapBox({ box: box(0, 1003), others: [], movingLines: { x: [], y: [1020] }, targetLines: { x: [], y: [1015.4] }, threshold: 8, grid: 10 });
+		expect(result.dy).toBeCloseTo(-4.6);
+	});
+
 	it('should not catch beyond the threshold', () => {
 		expect(snapBox({ box: box(320, 500), others: [box(300, 0, 40, 40)], threshold: 8, grid: 10 }).dx).toBe(0);
 	});

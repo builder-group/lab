@@ -45,7 +45,7 @@ const Breadcrumb: React.FC<{ article: TGuideArticle | null; requestedId: string 
 	return (
 		<nav
 			aria-label="Where you are in the Guide"
-			className="border-line text-ui text-ink-2 flex h-[38px] shrink-0 items-center gap-1.5 border-b pr-10 pl-4"
+			className="border-line text-ui text-ink-2 @container flex h-[38px] shrink-0 items-center gap-1.5 border-b pr-10 pl-4"
 			data-testid="guide-breadcrumb"
 		>
 			{cameFrom != null ? (
@@ -71,10 +71,11 @@ const Breadcrumb: React.FC<{ article: TGuideArticle | null; requestedId: string 
 				Guide
 			</button>
 			{article?.group != null ? (
-				<>
+				// Short of room the article's own name is what says where you are
+				<span className="hidden min-w-0 items-center gap-1.5 @[400px]:flex">
 					<span aria-hidden>/</span>
 					<span className="truncate">{article.group}</span>
-				</>
+				</span>
 			) : null}
 			{article != null ? (
 				<>

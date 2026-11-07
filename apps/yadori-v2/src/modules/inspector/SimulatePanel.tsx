@@ -4,6 +4,7 @@ import type { TCore } from '@/environment/core';
 import { cn } from '@/lib';
 import { placementName } from '@/modules/parts/part-names';
 import { useProjectCx } from '@/modules/project';
+import { useShellCx } from '@/modules/shell';
 import { deviceViews, isNoteworthyState, networkViews, type TNetworkView } from './analysis-fields';
 import { humanise } from './format';
 import { PanelSection, TextButton } from './kit';
@@ -14,6 +15,7 @@ import { PanelSection, TextButton } from './kit';
  */
 export const SimulatePanel: React.FC = () => {
 	const project = useProjectCx();
+	const shell = useShellCx();
 	const document = useFeatureState(project.$document);
 	const analysis = useFeatureState(project.$analysis);
 	const packs = useFeatureState(project.$catalog);
@@ -53,6 +55,7 @@ export const SimulatePanel: React.FC = () => {
 	const open = new Set(document.scenario.open ?? []);
 	const onCount = loads.filter(({ id }) => on.has(id)).length;
 	const unsettled = networkViews(analysis).filter((network) => network.status !== 'solved');
+	const hasReadings = (analysis?.flows.runs ?? []).some((reading) => reading.isMoving && typeof reading.value?.value === 'number' && reading.value.value !== 0);
 
 	const setAll = (isOn: boolean): void => {
 		project.runAll(loads.map(({ id }) => ({ name: 'scenario.setOn', input: { placementId: id, isOn } })));
@@ -64,7 +67,7 @@ export const SimulatePanel: React.FC = () => {
 			data-testid="simulate-panel"
 		>
 			<div className="flex items-baseline gap-3 px-4 pt-3 pr-10 pb-3">
-				<h2 className="text-title text-ink font-semibold tracking-[var(--tracking-title)]">Loads</h2>
+				<h2 className="text-title text-ink font-semibold tracking-[var(--tracking-title)]">Simulate</h2>
 				<span
 					className="mono-tabular text-ui text-ink-2"
 					data-testid="simulate-count"
@@ -72,6 +75,36 @@ export const SimulatePanel: React.FC = () => {
 					{onCount} of {loads.length} on
 				</span>
 			</div>
+			{switches.length > 0 && !hasReadings ? (
+				<div className="border-line text-ui flex items-baseline justify-between gap-3 border-t px-4 py-2.5" data-testid="simulate-needs">
+					{onCount === 0 && loads.length > 0 ? (
+						<>
+							<span className="text-ink-2">Switch something on to see readings.</span>
+							<TextButton
+								className="text-ink shrink-0 underline decoration-current"
+								onClick={() => {
+									setAll(true);
+								}}
+							>
+								All on
+							</TextButton>
+						</>
+					) : (
+						<>
+							<span className="text-ink-2">Readings need a supply and the figures from each part.</span>
+							<TextButton
+								className="text-ink shrink-0 underline decoration-current"
+								data-testid="simulate-needs-open"
+								onClick={() => {
+									shell.openRight({ kind: 'checks', instanceKey: null });
+								}}
+							>
+								What's missing
+							</TextButton>
+						</>
+					)}
+				</div>
+			) : null}
 			<NetworkNotes
 				document={document}
 				networks={unsettled}

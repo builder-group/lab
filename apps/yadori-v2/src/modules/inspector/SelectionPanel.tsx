@@ -144,7 +144,8 @@ const ProjectOverview: React.FC = () => {
 	const document = useFeatureState(project.$document);
 	const analysis = useFeatureState(project.$analysis);
 	const placed = Object.keys(document.placements).length;
-	const connections = Object.keys(document.runs).length + Object.keys(document.joints).length;
+	const connections = Object.keys(document.runs).length;
+	const joints = Object.keys(document.joints).length;
 	const totals = (analysis?.budget.totals ?? []).filter((total) => total.known !== 0 || total.bought !== 0);
 	const unpriced = new Set((analysis?.budget.gaps ?? []).filter((gap) => gap.reason === 'missing-price').map((gap) => gap.partId)).size;
 
@@ -157,6 +158,7 @@ const ProjectOverview: React.FC = () => {
 				<h2 className="text-title text-ink font-semibold tracking-[var(--tracking-title)] break-words">{name}</h2>
 				<div className="text-ui text-ink-2 mt-0.5">
 					{placed === 1 ? '1 part placed' : `${String(placed)} parts placed`}, {connections === 1 ? '1 connection' : `${String(connections)} connections`}
+					{joints > 0 ? `, ${joints === 1 ? '1 joint' : `${String(joints)} joints`}` : ''}
 				</div>
 			</div>
 			{totals.length > 0 || unpriced > 0 ? (
@@ -240,12 +242,30 @@ function useThingFindings(placementIds: string[], runIds: string[]): TFindingVie
 const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 	const { findings } = props;
 	const shell = useShellCx();
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
 	const [showsWaiting, setShowsWaiting] = React.useState(false);
+	const [openTitle, setOpenTitle] = React.useState<string | null>(null);
 	if (!findings.length) {
 		return null;
 	}
 	const found = findings.filter((finding) => finding.severity !== 'not-verified');
 	const waiting = findings.filter((finding) => finding.severity === 'not-verified');
+	// The same words several times, as on a part with four connections, are one line with a count, opening to which ones
+	const sameWords = new Map<string, TFindingView[]>();
+	for (const finding of found) {
+		sameWords.set(finding.title, [...(sameWords.get(finding.title) ?? []), finding]);
+	}
+	const placeName = (finding: TFindingView): string => {
+		const [runId] = finding.runIds;
+		const [placementId] = finding.placementIds;
+		return runId != null ? connectionName(document, runId) : placementId != null ? placementName(document, placementId) : finding.title;
+	};
+	// Two connections between the same two parts, such as a pair of + and -, are told apart by their ports
+	const portsOf = (finding: TFindingView): string | null => {
+		const conductor = document.runs[finding.runIds[0] ?? '']?.conductors[0];
+		return conductor != null ? `${portName(document, conductor.a)} to ${portName(document, conductor.b)}` : null;
+	};
 
 	const row = (finding: TFindingView): React.ReactElement => (
 		<button
@@ -266,7 +286,43 @@ const ThingFindings: React.FC<{ findings: TFindingView[] }> = (props) => {
 
 	return (
 		<PanelSection testId="thing-findings">
-			{found.map(row)}
+			{[...sameWords.entries()].map(([title, same]) =>
+				same.length === 1 ? (
+					same.map(row)
+				) : (
+					<React.Fragment key={title}>
+						<button
+							aria-expanded={openTitle === title}
+							className="text-ui text-ink hover:bg-hover -mx-1 flex min-h-[24px] w-[calc(100%+2*var(--spacing))] items-start gap-2 rounded-sm px-1 text-left [&>[role=img]]:mt-[7px]"
+							data-testid="thing-same"
+							onClick={() => {
+								setOpenTitle(openTitle === title ? null : title);
+							}}
+							type="button"
+						>
+							<SeverityGlyph severity={same[0]?.severity ?? 'warning'} />
+							<span className="min-w-0 flex-1 py-[3px]">{title}</span>
+							<span className="mono-tabular text-ink-2 shrink-0 py-[3px]">{same.length}</span>
+						</button>
+						{openTitle === title
+							? same.map((finding) => (
+									<button
+										className="text-ui text-ink-2 hover:bg-hover hover:text-ink -mx-1 block w-[calc(100%+2*var(--spacing))] rounded-sm py-[3px] pr-1 pl-[20px] text-left"
+										data-testid="thing-same-place"
+										key={finding.instanceKey}
+										onClick={() => {
+											shell.openRight({ kind: 'checks', instanceKey: finding.instanceKey });
+										}}
+										type="button"
+									>
+										{placeName(finding)}
+										{same.filter((other) => placeName(other) === placeName(finding)).length > 1 && portsOf(finding) != null ? <span className="text-ink-3 block">{portsOf(finding)}</span> : null}
+									</button>
+								))
+							: null}
+					</React.Fragment>
+				)
+			)}
 			{waiting.length === 1 ? waiting.map(row) : null}
 			{waiting.length > 1 ? (
 				<button
@@ -935,6 +991,48 @@ const LengthRow: React.FC<{ runId: string; run: TCore.Run }> = (props) => {
 	);
 };
 
+/** Several connections' lengths in one line, and the ones still drawn all confirmed in one press, as one Undo step */
+const LengthsRow: React.FC<{ runIds: string[] }> = (props) => {
+	const { runIds } = props;
+	const project = useProjectCx();
+	const document = useFeatureState(project.$document);
+	const lengths = runIds.flatMap((id) => {
+		const metres = document.runs[id]?.length.metres;
+		return metres != null ? [{ id, metres, isDrawn: document.runs[id]?.length.status === 'drawn' }] : [];
+	});
+	if (!lengths.length) {
+		return null;
+	}
+	const drawn = lengths.filter((one) => one.isDrawn);
+	const total = lengths.reduce((sum, one) => sum + one.metres, 0);
+
+	return (
+		<FactRow
+			aside={
+				drawn.length > 0 ? (
+					<ControlButton
+						data-testid="confirm-lengths"
+						onClick={() => {
+							project.runAll(drawn.map(({ id, metres }) => ({ name: 'run.confirmLength', input: { id, metres } })));
+						}}
+						title="Say these drawn lengths are the real ones"
+					>
+						Confirm {drawn.length}
+					</ControlButton>
+				) : null
+			}
+			label="Length"
+			testId="lengths-row"
+			value={
+				<>
+					{drawn.length > 0 ? <span className="text-ink-2">≈ </span> : null}
+					{formatNumber(total, 2)} m{drawn.length === 0 ? <span className="text-ink-2"> confirmed</span> : null}
+				</>
+			}
+		/>
+	);
+};
+
 const RollRow: React.FC<{ runId: string; materialId: string | null }> = (props) => {
 	const { runId, materialId } = props;
 	const project = useProjectCx();
@@ -1429,6 +1527,7 @@ const ManySelected: React.FC<{ refs: TCanvasRef[] }> = (props) => {
 						label={commonMaterial != null ? (document.parts[commonMaterial]?.definition.name ?? undefined) : undefined}
 						runIds={runIds}
 					/>
+					<LengthsRow runIds={runIds} />
 				</PanelSection>
 			) : null}
 			<ArrangeSection refs={refs} />

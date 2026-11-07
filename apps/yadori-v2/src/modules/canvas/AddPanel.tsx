@@ -165,7 +165,14 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 	const grid = React.useMemo(() => rows.flatMap((row) => (row.type === 'tiles' ? [row] : [])), [rows]);
 	const firstTile = grid[0]?.tiles[0] ?? null;
 	// Enter only takes what it can't be wrong about unseen. Anything else it just points at, for a second Enter or the arrows.
-	const isTopSure = isSearching && firstTile?.type === 'part' && isStrongMatch(firstTile.entry, query);
+	// What's drawn with is told apart by its size, so a word many of them go by, such as `hose`, doesn't say which
+	const isTopSure = React.useMemo(() => {
+		if (!isSearching || firstTile?.type !== 'part' || !isStrongMatch(firstTile.entry, query)) {
+			return false;
+		}
+		const isTheName = firstTile.entry.part.name.toLowerCase() === query.trim().toLowerCase();
+		return firstTile.entry.part.material == null || isTheName || !grid.flatMap((row) => row.tiles).some((tile) => tile !== firstTile && (tile.type === 'part' ? isStrongMatch(tile.entry, query) : tile.entries.some((entry) => isStrongMatch(entry, query))));
+	}, [firstTile, grid, isSearching, query]);
 
 	// A rating the checks already suggest for this project, by what its family calls that version. Words and numbers are the core's.
 	const analysis = useFeatureState(project.$analysis);
