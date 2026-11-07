@@ -242,6 +242,11 @@ export class BarCx {
 		if (watching == null || count == null) return;
 		this.watching = null;
 		if (count <= watching.before && !watching.isBad) return;
+		this.pulse();
+	}
+
+	/** The mark and the timeline summary's dot pulse once: a new problem landed, by an accept or any edit */
+	pulse(): void {
 		const at = performance.now();
 		this.$pulsedAt.set(at);
 		setTimeout(() => {
