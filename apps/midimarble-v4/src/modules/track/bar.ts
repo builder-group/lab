@@ -265,7 +265,7 @@ export function moveReason(proposal: TProposal | null): string | null {
 	const found = PLAIN_REASONS.find(([pattern]) => pattern.test(words));
 	if (found != null) return (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
 	// Else the sentence after "Zigzag doesn't fit at Note 11 of Melody.", when it is short and has no measures in it
-	const [, why] = /doesn't fit [^.]*\. ([^.]+)\./.exec(words) ?? [];
+	const [, why] = /doesn't fit [^.]*\. (.+?)\.(?:\s|$)/.exec(words) ?? [];
 	return why != null && why.length <= MOVE_REASON_LENGTH && !MEASURE.test(why) ? why : null;
 }
 
