@@ -51,6 +51,13 @@ export function useStudioShortcuts(cx: StudioCx): void {
 				if (isCommandEnabled(cx, target)) target.run(cx);
 				return;
 			}
+			// ⌥⌘B flattens the selected Pattern, Figma's Detach Instance; ⌥ changes the key's character, so it goes by its code
+			if (command && event.altKey && !event.ctrlKey && !event.shiftKey && event.code === 'KeyB') {
+				event.preventDefault();
+				const target = getCommand('edit.flatten');
+				if (isCommandEnabled(cx, target)) target.run(cx);
+				return;
+			}
 			const shortcut = command && !event.ctrlKey && !event.shiftKey ? commandKeys[key] : undefined;
 			if (shortcut != null) {
 				const target = getCommand(shortcut);

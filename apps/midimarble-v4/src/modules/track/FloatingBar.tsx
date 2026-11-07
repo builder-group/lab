@@ -10,7 +10,7 @@ import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
 import { FlattenIcon, GroupIcon, KindIcon } from './GroupIcon';
 import { pastBuiltMark } from './past-built';
-import { FLATTEN_HELP } from './PatternsCx';
+import { FLATTEN_HELP, FLATTEN_KEY } from './PatternsCx';
 import { lookStatus, pieceStatus, struckStatus } from './PieceInspector';
 import { timingStatus, type TTimingStatus } from './timing-status';
 import type { TrackCx } from './TrackCx';
@@ -69,7 +69,10 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 						<button className="mm-bar-arrow mm-bar-flatten" aria-label={`Flatten ${group.name}`} onClick={() => cx.patterns.flatten(group)} type="button">
 							<FlattenIcon />
 							<span className="mm-tooltip mm-tooltip-stacked" role="tooltip">
-								<span className="font-medium">Flatten {group.name}</span>
+								<span className="flex items-center gap-1.5">
+									<span className="font-medium">Flatten {group.name}</span>
+									<kbd>{FLATTEN_KEY}</kbd>
+								</span>
 								<span className="opacity-70">{FLATTEN_HELP}</span>
 							</span>
 						</button>

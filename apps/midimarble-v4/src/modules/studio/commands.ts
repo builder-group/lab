@@ -1,7 +1,7 @@
 import { hasPieceProblem, marblesWithoutBowl, canMakeBacking } from '@/modules/building';
 import { onNextFrame } from './next-frame';
 import { fitsSong, lastHitTime } from '@/modules/music';
-import { followKey, toolKeys, tunnelPathKey, type TTrackTool, removeSelectedHits, canGroup, canUngroup, groupSelected, selectedPattern, ungroupSelected, selectedPieceIds, armPlayNote, canFollow, canPlayNote, detachSelection, hasTiedSelection, openFollowMenu, handNotes } from '@/modules/track';
+import { FLATTEN_KEY, followKey, toolKeys, tunnelPathKey, type TTrackTool, removeSelectedHits, canGroup, canUngroup, groupSelected, selectedPattern, ungroupSelected, selectedPieceIds, armPlayNote, canFollow, canPlayNote, detachSelection, hasTiedSelection, openFollowMenu, handNotes } from '@/modules/track';
 import { $rollHasFocus } from './timeline/timeline-state';
 import type { TMenuItem } from '@/components';
 import { newProjectTitle } from '@/environment';
@@ -380,7 +380,9 @@ export const commands: readonly TCommand[] = [
 		workspace: 'track',
 		title: 'Flatten',
 		section: 'Edit',
-		keywords: 'pattern apply plain pieces keep edit one by one modifier',
+		// Figma's Detach Instance: the pieces stay as they are, the Pattern goes
+		shortcut: FLATTEN_KEY,
+		keywords: 'pattern apply plain pieces keep edit one by one modifier detach',
 		isEnabled: (cx) => trackCx(cx) != null && selectedPattern(cx) != null,
 		run: (cx) => {
 			const group = selectedPattern(cx);
