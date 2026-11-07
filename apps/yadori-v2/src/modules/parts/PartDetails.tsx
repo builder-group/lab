@@ -450,15 +450,11 @@ export const FactsTable: React.FC<{ definition: TCore.PartDefinition; showsSourc
 		return (
 			<span className="text-micro text-ink-2 block text-right">
 				{source?.link != null ? (
-					<a
-						className="underline decoration-[0.5px] underline-offset-2"
-						href={source.link}
-						rel="noreferrer"
-						target="_blank"
-						title={source.title}
-					>
-						{source.title}
-					</a>
+					<span title={source.title}>
+						<OutLink className="text-micro" href={source.link}>
+							{source.title}
+						</OutLink>
+					</span>
 				) : (
 					<span title={source?.title}>{source?.title ?? ''}</span>
 				)}

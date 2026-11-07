@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { isWebLink, openLink } from '@/environment/host';
 import { cn } from '@/lib';
 import type { TSourceView } from './analysis-fields';
 
@@ -298,12 +299,20 @@ export const TextField: React.FC<React.ComponentProps<'input'> & { ref?: React.R
 export const OutLink: React.FC<{ href: string; children: React.ReactNode; className?: string }> = (props) => {
 	const { href, children, className } = props;
 
+	// What a shared file calls a link may be anything, and then it's only words
+	if (!isWebLink(href)) {
+		return <span className={cn('text-ui text-ink-2', className)}>{children}</span>;
+	}
 	return (
 		<a
 			className={cn('text-ui text-ink-2 hover:text-ink inline-flex items-baseline gap-0.5 underline decoration-[0.5px] underline-offset-2', className)}
 			href={href}
 			rel="noreferrer"
-			target="_blank"
+			onClick={(event) => {
+				// A desktop web view has no new window to give, so the person's own browser opens it
+				event.preventDefault();
+				openLink(href);
+			}}
 		>
 			{children}
 			<span aria-hidden>↗</span>
