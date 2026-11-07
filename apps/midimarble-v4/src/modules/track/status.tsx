@@ -26,6 +26,22 @@ export function badgeStatus(pieceStatus: TPieceStatus | undefined, hit: THitResu
 	return hit.status;
 }
 
+/**
+ * The badge on a piece's row in Layers, which has no dot beside it to carry the status: the note's own, or the piece's
+ * when the run never plays it. On time and open stay quiet
+ */
+export function layerStatus(pieceStatus: TPieceStatus | undefined, hit: THitResult | undefined): TBadgeStatus | null {
+	if (pieceStatus === 'blocked') return 'blocked';
+	if (pieceStatus === 'unreached') return 'missed';
+	if (hit == null || hit.status === 'open' || hit.status === 'onTime') return null;
+	return hit.status;
+}
+
+/** Whether a badge is a lesser one, drawn quieter so the worst stands out: amber and gray, against red */
+export function isQuietBadge(status: TBadgeStatus): boolean {
+	return badgeStyles[status].color !== 'var(--bad)';
+}
+
 /** Badge glyph centered on the origin, for use inside an SVG */
 export const StatusBadge: React.FC<{ status: TBadgeStatus; radius?: number }> = (props) => {
 	const { status, radius = 6 } = props;
@@ -39,9 +55,9 @@ export const StatusBadge: React.FC<{ status: TBadgeStatus; radius?: number }> = 
 	);
 };
 
-/** Standalone status icon for lists and the inspector */
-export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number }> = (props) => {
-	const { status, size = 12 } = props;
+/** Standalone status icon for lists and the inspector. `isQuiet` draws it as a tint with the glyph in its color, for a lesser badge beside a worse one */
+export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; isQuiet?: boolean }> = (props) => {
+	const { status, size = 12, isQuiet = false } = props;
 	if (status == null) {
 		return (
 			<svg width={size} height={size} viewBox="-6 -6 12 12" aria-label="Open">
@@ -52,8 +68,8 @@ export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number }
 	const style = badgeStyles[status];
 	return (
 		<svg width={size} height={size} viewBox="-6 -6 12 12" role="img" aria-label={style.label}>
-			<circle r={6} fill={style.color} />
-			<path d={style.glyph} fill="none" stroke="white" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
+			<circle r={6} fill={style.color} fillOpacity={isQuiet ? 0.2 : 1} />
+			<path d={style.glyph} fill="none" stroke={isQuiet ? style.color : 'white'} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
 		</svg>
 	);
 };

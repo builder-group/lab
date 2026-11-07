@@ -4,7 +4,7 @@ import React from 'react';
 import { HelpTip, openContextMenu, RenameField } from '@/components';
 import { attachState, decorTips, pieceProblems, struckPieces, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { badgeStatus, GroupIcon, StatusIcon, type TBadgeStatus, groupSelection } from '@/modules/track';
+import { GroupIcon, isQuietBadge, layerStatus, StatusIcon, type TBadgeStatus, groupSelection } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
 import { $scatterPanel, revealMadeInBlender } from '@/modules/film';
 import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf } from '@/modules/project';
@@ -315,11 +315,14 @@ interface TRowActions {
 	onToggle: (groupKey: string) => void;
 }
 
-/** A piece's badge: like Xcode's navigator, only problems get one; on-time pieces stay quiet */
+/**
+ * A piece's badge: like Xcode's navigator, only problems get one and on-time pieces stay quiet. Its note's own status
+ * comes first, as a row has no dot to carry it, so a Blocked note's piece badges red where a piece struck twice is amber
+ */
 function pieceRowStatus(piece: TPiece, resolved: TResolvedPiece | undefined, hit: THitResult | undefined, hitBy: TPreflightIssue | undefined): TBadgeStatus | null {
-	const own = soundsHit(piece.type ?? 'platform', tieOf(piece)) ? badgeStatus(resolved?.status, hit) : resolved?.status === 'blocked' ? 'blocked' : null;
-	// Another marble hitting it shows when the piece's own status is fine
-	return hitBy != null && (own == null || own === 'onTime') ? 'struck' : own;
+	const own = soundsHit(piece.type ?? 'platform', tieOf(piece)) ? layerStatus(resolved?.status, hit) : resolved?.status === 'blocked' ? 'blocked' : null;
+	// Another marble hitting it, or a look problem, shows when the piece's own status is fine
+	return hitBy != null && own == null ? 'struck' : own;
 }
 
 function canRename(row: TOutlineRow): boolean {
@@ -550,7 +553,7 @@ const PieceRow = React.memo(function PieceRow(
 			// A linked piece reads by its hit time; an anchored one says it only follows the marble
 			meta={
 				<>
-					{isProblem ? <StatusIcon status={status} size={11} /> : null}
+					{isProblem ? <StatusIcon status={status} size={11} isQuiet={isQuietBadge(status)} /> : null}
 					{followLabel != null ? (
 						<span className="inline-flex" title={followLabel} aria-label={followLabel} role="img">
 							<Anchor size={11} strokeWidth={1.8} aria-hidden />
