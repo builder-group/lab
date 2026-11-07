@@ -5,9 +5,9 @@ import { handNotes } from './hand-notes';
 import { canMakeBacking, hitReach, moveHitLaterFix, type TReleaseFix } from '@/modules/building';
 
 /**
- * Fixes for an unreachable hit, in the notice N shows and the Played By section of the hit inspector: the
- * release change that fixes it when one does, Move Hit Later for a tapped hit that is too soon, then Make
- * Backing, or Delete Hit in a project without a song, where a Backing note could not be seen again
+ * Fixes for an unreachable note, in the bar's popover, the notice a clicked dot gives and the note inspector: the
+ * release change that fixes it when one does, Move Note Later for a tapped note that is too soon, then Make
+ * Backing, or Delete Note in a project without a song, where a Backing note could not be seen again
  */
 export function unreachableActions(studio: StudioCx, hit: THitResult, fix: TReleaseFix | null): TNoticeAction[] {
 	const project = studio.project;
