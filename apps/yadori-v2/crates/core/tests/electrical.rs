@@ -725,3 +725,67 @@ fn a_plain_inverter_with_no_charge_current_is_still_sized_on_what_it_draws() {
     let main = analysis.suggestions.iter().find(|suggestion| suggestion.kind == "cable-size" && suggestion.run_id.as_ref().is_some_and(|id| id.as_str() == "main")).unwrap();
     assert!(main.working.assumptions.iter().any(|text| text.contains("no charge current")));
 }
+
+/// A person's dismissal as the app records it: against what the check reads now
+fn dismissed_by_person(system: &mut System, key: &str) {
+    system.project["dismissed"][key] = json!({ "by": "person", "reason": "Only for a moment" });
+    let recorded = yadori_core::analysis::dismissal::record(&parse(&system.project), &[electrical_pack()], &[key.to_string()]);
+    system.project = serde_json::to_value(recorded).unwrap();
+}
+
+fn finding_of<'a>(analysis: &'a Analysis, key: &str) -> &'a yadori_core::analysis::Finding {
+    return analysis.findings.iter().find(|finding| finding.instance_key == key).unwrap();
+}
+
+#[test]
+fn a_dismissed_overload_reopens_when_the_load_is_raised_and_closes_again_when_it_goes_back() {
+    let key = "electrical-eu.size-t1:feed";
+    let mut system = simple(load(20.0), 1.5, 2.0);
+    dismissed_by_person(&mut system, key);
+    assert!(finding_of(&system.analyze(), key).is_dismissed);
+
+    // Within a tenth is the same fault
+    system.project["parts"]["part-l"]["definition"] = load(21.0);
+    let close_to_it = system.analyze();
+    assert!(finding_of(&close_to_it, key).is_dismissed);
+    assert!(finding_of(&close_to_it, key).reopened.is_none());
+
+    system.project["parts"]["part-l"]["definition"] = load(60.0);
+    let raised = system.analyze();
+    let finding = finding_of(&raised, key);
+    assert!(!finding.is_dismissed, "{:?}", finding.working);
+    assert_eq!(finding.dismissal, None, "it isn't a proposal to accept");
+    let reopened = finding.reopened.as_ref().unwrap();
+    assert_eq!(reopened.reason.as_deref(), Some("Only for a moment"));
+    assert!(reopened.was_summary.as_deref().unwrap().contains("20"), "{reopened:?}");
+    assert!(!reopened.why.is_empty());
+    assert!(raised.rows.iter().any(|row| row.instance_keys.iter().any(|instance| instance == key)), "it counts as open");
+
+    system.project["parts"]["part-l"]["definition"] = load(20.0);
+    assert!(finding_of(&system.analyze(), key).is_dismissed);
+}
+
+#[test]
+fn a_dismissal_closes_nothing_when_nothing_records_what_it_was_against() {
+    let key = "electrical-eu.size-t1:feed";
+    let mut system = simple(load(20.0), 1.5, 2.0);
+    system.project["dismissed"][key] = json!({ "by": "person", "reason": null });
+    let finding = finding_of(&system.analyze(), key).clone();
+    assert!(!finding.is_dismissed);
+    assert!(finding.reopened.is_some());
+}
+
+#[test]
+fn a_dismissal_reopens_when_the_severity_changes_or_the_fault_reaches_something_new() {
+    let key = "electrical-eu.size-t1:feed";
+    let mut system = simple(load(20.0), 1.5, 2.0);
+    dismissed_by_person(&mut system, key);
+    let against = system.project["dismissed"][key]["against"].clone();
+
+    system.project["dismissed"][key]["against"]["severity"] = json!("warning");
+    assert!(finding_of(&system.analyze(), key).reopened.as_ref().unwrap().why.contains("an error"));
+
+    system.project["dismissed"][key]["against"] = against;
+    system.project["dismissed"][key]["against"]["about"] = json!([]);
+    assert!(finding_of(&system.analyze(), key).reopened.as_ref().unwrap().why.contains("concerns"));
+}

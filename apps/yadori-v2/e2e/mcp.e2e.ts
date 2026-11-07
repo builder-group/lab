@@ -442,7 +442,7 @@ test("should leave an error an agent dismisses open, as a proposal, until the pe
 		expect(reply.checks.proposedDismissals).toBe(1);
 		expect(reply.proposed[0].instanceKey).toBe(key);
 		expect(reply.note).toContain("can't close an error");
-		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'agent', reason: 'The person cuts this one from a drum' });
+		expect((await documentOf(page)).dismissed[key]).toMatchObject({ by: 'agent', reason: 'The person cuts this one from a drum' });
 		await expect(page.getByTestId('agent-pill')).toContainText('Proposed dismissing 1 check');
 
 		const proposed = await client.json('check', { severity: ['error'] });
@@ -470,7 +470,7 @@ test("should leave an error an agent dismisses open, as a proposal, until the pe
 
 		// MARK: - The person accepts, and it's recorded as theirs with the reason it was accepted on
 		await row.getByTestId('proposal-accept').click();
-		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'person', reason: 'The person cuts this one from a drum' });
+		expect((await documentOf(page)).dismissed[key]).toMatchObject({ by: 'person', reason: 'The person cuts this one from a drum' });
 		await expect(panel.getByTestId('group-dismissed').getByTestId('dismissed-row')).toHaveCount(1);
 		const accepted = await client.json('check', { severity: ['error'] });
 		expect(accepted.summary).toMatchObject({ error: 0, dismissed: 1, proposedDismissals: 0 });
@@ -508,13 +508,13 @@ test("should leave a person's own dismissal as it was", async ({ page }) => {
 		await expect(row.getByTestId('check-proposal')).toHaveCount(0);
 		await row.getByRole('button').first().click();
 		await row.getByTestId('dismiss').click();
-		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'person', reason: null });
+		expect((await documentOf(page)).dismissed[key]).toMatchObject({ by: 'person', reason: null });
 		await expect(panel.getByTestId('group-dismissed').getByTestId('dismissed-row')).toHaveCount(1);
 		await expect(panel.getByTestId('dismissed-by')).toHaveCount(0);
 
 		// An agent saying the same changes nothing about whose it is
 		await client.json('run_command', { name: 'finding.dismiss', input: { instanceKey: key, reason: 'Me too' } });
-		expect((await documentOf(page)).dismissed[key]).toEqual({ by: 'person', reason: null });
+		expect((await documentOf(page)).dismissed[key]).toMatchObject({ by: 'person', reason: null });
 		expect((await checkAsSaved(page, folder)).code).toBe(0);
 
 		await panel.getByTestId('restore').click();

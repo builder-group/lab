@@ -304,6 +304,7 @@ fn finding_line(finding: &Finding) -> Value {
         "runIds": finding.run_ids,
         "isDismissed": finding.is_dismissed,
         "dismissal": finding.dismissal,
+        "reopened": finding.reopened,
     });
 }
 

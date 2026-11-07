@@ -57,12 +57,14 @@ The person owns the result: it's their electrical system. So what an agent does 
 
 | What | The file records | What shows |
 | --- | --- | --- |
-| Dismissing a check | `dismissed[instanceKey]`: `{ by, reason }`. An agent has to give a `reason`. | On an error, a proposal. On anything else, "Dismissed by agent" in the Dismissed group, with the reason a press away and Restore beside it. |
+| Dismissing a check | `dismissed[instanceKey]`: `{ by, reason, against }`, with what the check read then. An agent has to give a `reason`. | On an error, a proposal. On anything else, "Dismissed by agent" in the Dismissed group, with the reason a press away and Restore beside it. |
 | Stating a fact or a condition | `by` on the fact, as `part.setFact`, `part.add`, `part.edit`, `part.startFrom`, `run.setConditions` and `project.setConditions` write it. An agent's has no `source`, and naming one is refused: it counts as stated, not as a part's own sourced fact. A part the app finds word for word in a loaded pack, as `catalog.add` and a fix's `part.add` bring, stays the pack's. | "Stated by agent" in one line on the part or wire, and once for all in Checks. |
 | Recording a price | `recordedBy` on the observation, `person` or `agent`, and `research` on a pack's own. Naming it is refused. | |
 | Confirming a length | `by` on the run's `length` | "stated by agent" where it would say "confirmed" |
 
 **An agent can't close an error.** Its `finding.dismiss` on one is a proposal. `analyze` decides this, by reading who dismissed against the finding's severity, so the app, `check` and `yadori check` give one answer: `isDismissed` stays false, `dismissal` holds who and why, the counts and pins stay, and `yadori check` still exits 1. The check shows one line, "Agent proposes dismissing", with Accept and Reject beside it and the reason in the row. Accept is a person's `finding.dismiss`, which makes it theirs and keeps the reason. Reject is `finding.restore`. A proposal never folds under a family, a fault or a rule's count, as it waits on the person. `edit.undo` and `edit.redo` refuse a step of the person's that would bring back their closing a check.
+
+**A dismissal ends when what it was about changes.** Either's dismissal reopens when the check has [materially changed](checks.md#dismissed-checks-reopen), and a proposal stops being one then. A person's dismissal that has reopened stays theirs to replace: an agent's `finding.dismiss` on it changes nothing.
 
 **Warnings and not-verified lines don't need accepting.** An agent's dismissal closes them, marked as its own, and one press restores them. A warning rests on advice, not on a source's must, so deciding against one is a judgement that can be seen and taken back. A press on each would teach people to press without reading, and the press on an error has to mean something.
 

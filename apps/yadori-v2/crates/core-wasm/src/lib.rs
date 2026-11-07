@@ -70,6 +70,17 @@ pub fn analyze(project_json: &str, packs_json: &str) -> String {
     return envelope(result);
 }
 
+/// Writes what these checks read now on their dismissals, so each can reopen when that has materially changed
+#[wasm_bindgen(js_name = recordDismissals)]
+pub fn record_dismissals(project_json: &str, packs_json: &str, keys_json: &str) -> String {
+    let result = parse_input::<Project>(project_json, "project").and_then(|project| {
+        let packs = parse_input::<Vec<Pack>>(packs_json, "packs")?;
+        let keys = parse_input::<Vec<String>>(keys_json, "keys")?;
+        return Ok(yadori_core::analysis::dismissal::record(&project, &packs, &keys));
+    });
+    return envelope(result);
+}
+
 /// Turns the raw text of a pack's files into a validated pack
 #[wasm_bindgen(js_name = buildPack)]
 pub fn build_pack(files_json: &str) -> String {

@@ -704,11 +704,28 @@ const CheckRow: React.FC<TCheckRowProps> = (props) => {
 					onOpen={onClick}
 				/>
 			) : null}
+			{finding.reopened != null ? (
+				<p
+					className={cn('text-ui text-ink-2 pr-4 pb-1.5', indent)}
+					data-testid="check-reopened"
+				>
+					Dismissed earlier, and open again. {finding.reopened.why}
+				</p>
+			) : null}
 			{isOpen ? (
 				<div
 					className={cn('flex flex-col gap-2 pr-4 pb-3', indent)}
 					data-testid="check-detail"
 				>
+					{finding.reopened?.wasSummary != null ? (
+						<p
+							className="text-ui text-ink-2"
+							data-testid="reopened-was"
+						>
+							When dismissed it read: {finding.reopened.wasSummary}
+							{finding.reopened.reason != null ? ` The reason given: ${finding.reopened.reason}` : ''}
+						</p>
+					) : null}
 					{finding.isProposed && finding.dismissal?.reason != null ? (
 						<p
 							className="text-ui text-ink-2"

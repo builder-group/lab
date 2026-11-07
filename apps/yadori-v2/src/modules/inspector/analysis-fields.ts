@@ -60,6 +60,8 @@ export interface TFindingView {
 	dismissal: TCore.Dismissal | null;
 	/** An agent proposes dismissing it, and it stays open until the person answers */
 	isProposed: boolean;
+	/** A dismissal that no longer holds, as what it was dismissed against has materially changed */
+	reopened?: TCore.Reopened | null;
 	/** What stopped a check that couldn't run, and what would answer it */
 	missing: TCore.Missing[];
 	/** The finding that makes this one's reading unreliable, and where to start */
@@ -135,6 +137,7 @@ export function findingView(finding: TCore.Finding): TFindingView {
 		isDismissed: finding.isDismissed,
 		dismissal: finding.dismissal ?? null,
 		isProposed: finding.dismissal != null && !finding.isDismissed,
+		reopened: finding.reopened ?? null,
 		missing: finding.missing ?? [],
 		consequenceOf: finding.consequenceOf
 	};

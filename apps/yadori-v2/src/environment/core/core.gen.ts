@@ -188,6 +188,21 @@ export type DeviceState = {
 export type Dismissal = {
 	by: Actor,
 	reason: string | null,
+	/**
+	 *  What the check read when it was dismissed. It reopens when that has materially changed, and a dismissal with none
+	 *  closes nothing. See `analysis/dismissal.rs`.
+	 */
+	against?: DismissedAgainst | null,
+};
+
+/**  A finding's severity, sentence, figures and what it concerned, at the moment it was dismissed */
+export type DismissedAgainst = {
+	severity: Severity,
+	summary: string,
+	/**  The numbers in its working, by name */
+	figures: { [key in string]: number[] },
+	/**  The connections and placements it concerned */
+	about: string[],
 };
 
 /**  A family of connections, such as a communication bus or a diesel line */
@@ -236,7 +251,10 @@ export type Finding = {
 	/**  Stable across edits, so a dismissal stays with the same problem */
 	instanceKey: string,
 	severity: Severity,
-	/**  What the problem can lead to, from what its rule is about */
+	/**
+	 *  What the problem can lead to, from what its rule is about. A fault that makes a network's readings unreliable takes the worst
+	 *  found on that network, as that's where to start.
+	 */
 	danger?: Danger,
 	title: string,
 	/**  One plain sentence, quoting the deciding number when there is one */
@@ -256,6 +274,8 @@ export type Finding = {
 	isDismissed: boolean,
 	/**  Who dismissed it or proposes to, and why */
 	dismissal?: Dismissal | null,
+	/**  A dismissal that no longer holds, as what it was dismissed against has materially changed. `dismissal` is then null. */
+	reopened?: Reopened | null,
 	/**
 	 *  The `instanceKey` of the finding that makes this one's reading unreliable, such as a reversal further up. It stays a
 	 *  finding at its own severity, and that one is where to start.
@@ -757,6 +777,16 @@ export type Ratio = number;
 
 /**  Who recorded a price: a person or an agent in this project, or a pack's author looking it up */
 export type RecordedBy = "person" | "agent" | "research";
+
+/**  A dismissal that no longer holds, kept apart from `dismissal`, so the finding reads as open and not as a proposal */
+export type Reopened = {
+	by: Actor,
+	reason: string | null,
+	/**  What it read when it was dismissed. Null when nothing recorded that. */
+	wasSummary: string | null,
+	/**  What changed, in a sentence */
+	why: string,
+};
 
 export type RollPlan = {
 	materialId: PartId,

@@ -1,6 +1,6 @@
 import { createComputed, createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { analyzeProject, emptyProject, parseProject, serializeProject, type TCore } from '@/environment/core';
+import { analyzeProject, emptyProject, parseProject, recordDismissals, serializeProject, type TCore } from '@/environment/core';
 import type { THost, THostError } from '@/environment/host/types';
 import { applyCommands, type TCommandCall, type TCommandError } from './commands';
 import { editLabel } from './edit-labels';
@@ -191,10 +191,11 @@ export class ProjectCx {
 	runAll(commands: TCommandCall[], by: TCore.Actor = 'person'): TResult<TCore.Project, TCommandError> {
 		const history = this.$history.value;
 		const result = applyCommands(history.present, commands, by);
-		const [isEditOk, , next] = result;
+		const [isEditOk, , edited] = result;
 		if (!isEditOk) {
 			return result;
 		}
+		const next = this.withDismissalsRecorded(history.present, edited);
 		const label = editLabel(commands);
 		if (label != null) {
 			this.editLabels.set(next, label);
@@ -203,7 +204,19 @@ export class ProjectCx {
 		if (history.gestureBase == null) {
 			this.analyze();
 		}
-		return result;
+		return Ok(next);
+	}
+
+	/** A check dismissed by this edit keeps what it read just now, so it can reopen when that has materially changed */
+	private withDismissalsRecorded(before: TCore.Project, after: TCore.Project): TCore.Project {
+		const keys = Object.entries(after.dismissed)
+			.filter(([key, dismissal]) => dismissal.against == null && dismissal !== before.dismissed[key])
+			.map(([key]) => key);
+		if (keys.length === 0) {
+			return after;
+		}
+		const [isRecordedOk, , recorded] = recordDismissals(after, this.$catalog.value, keys);
+		return isRecordedOk ? { ...after, dismissed: recorded.dismissed } : after;
 	}
 
 	// MARK: - Gestures

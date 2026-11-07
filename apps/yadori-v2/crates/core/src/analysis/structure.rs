@@ -449,6 +449,7 @@ fn finding(rule: &Rule, connection: &Connection, severity: Severity, summary: St
         to_do: if severity == Severity::NotVerified { None } else { rule.wording.to_do.clone() },
         is_dismissed: false,
         dismissal: None,
+        reopened: None,
         consequence_of: None,
         missing: Vec::new(),
     };
