@@ -5,7 +5,6 @@ import { hitReach, isUnreachable, patternOfPiece, pieceProblems, releaseFixFor, 
 import type { TPatternGroup, TProject, TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
-import { bandAlongGuide } from '@/modules/simulation';
 import { acceptWords, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
@@ -377,26 +376,13 @@ export const PastBuiltMarkLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const isPlaying = useFeatureState(cx.$playing);
 	const building = useFeatureState(cx.assist.$building);
 	useFeatureState(trackCx.$camera);
-	const viewport = useFeatureState(trackCx.$viewport);
+	useFeatureState(trackCx.$viewport);
 	const project = cx.project;
 	const mark = project != null && target != null && !isPlaying && building == null ? pastBuiltMark(project, result, target) : null;
 	if (mark == null || project == null || target == null) return null;
 	const color = project.marbles.find((marble) => marble.id === target.marbleId)?.labelColor ?? 'var(--text)';
+	// Only ever where the note would be, which the wall frames on selecting it, so it never reads as where building stops
 	const at = trackCx.toScreen(mark.point);
-	// Further down than the view reaches: the mark waits on the line above the bar, pointing down it, like a map's pin off screen
-	const lowest = viewport.height - MARK_ABOVE_BAR;
-	if (at.y > lowest) {
-		const y = trackCx.toWorld({ x: at.x, y: lowest }).y;
-		const { x } = trackCx.toScreen({ x: bandAlongGuide(project, target.marbleId)(y).centerX, y });
-		return (
-			<g className="mm-ghost-in" data-past-built="below">
-				<path d={`M ${x - 4} ${lowest - 2} L ${x} ${lowest + 2.5} L ${x + 4} ${lowest - 2}`} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
-				<text className="mm-wall-mark" x={x + 9} y={lowest} dominantBaseline="central">
-					{mark.words}
-				</text>
-			</g>
-		);
-	}
 	return (
 		<g className="mm-ghost-in" data-past-built>
 			<circle cx={at.x} cy={at.y} r={4} fill="var(--canvas)" stroke={color} strokeWidth={1.25} strokeDasharray="2 2" />
@@ -406,6 +392,3 @@ export const PastBuiltMarkLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
 		</g>
 	);
 };
-
-/** How far above the canvas's bottom a mark that's further down waits, clear of the bar, in CSS pixels */
-const MARK_ABOVE_BAR = 92;

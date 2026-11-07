@@ -518,7 +518,7 @@ export class BarCx {
 		session.isRevealed = true;
 		const mark = pastBuiltMark(session.project, result, target);
 		// With nothing built yet, where building starts is the marble's release
-		if (mark != null) this.studio.$reveal.set({ ids: [mark.lastPieceId ?? target.marbleId], also: [mark.point], isReadable: true });
+		if (mark != null) this.studio.$reveal.set({ ids: [], point: mark.point, alsoIds: [mark.lastPieceId ?? target.marbleId], isReadable: true });
 		// A note or a rest with the last notes built before it and its Pattern as far as a readable zoom allows; a whole Pattern selected zooms out to fit
 		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: [...targetPatternIds(target), ...targetContextKeys(session.project, target)], isReadable: true });
 	}

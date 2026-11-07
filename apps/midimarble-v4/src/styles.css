@@ -3351,14 +3351,22 @@ button.mm-bar-mark:hover,
 	pointer-events: none;
 }
 
+/* A selected or dragged range reads as a selection, like Logic's marquee: a light tint the strip's full height with an edge each side, never a block */
 .mm-pattern-range {
 	position: absolute;
-	top: 2px;
-	bottom: 2px;
-	border-radius: 3px;
-	background: var(--selection);
-	box-shadow: inset 0 0 0 1px var(--accent-strong);
+	top: 0;
+	bottom: 0;
+	background: color-mix(in srgb, var(--accent) 16%, transparent);
+	box-shadow:
+		inset 1px 0 0 var(--accent-strong),
+		inset -1px 0 0 var(--accent-strong);
 	pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+	.mm-pattern-range {
+		background: rgb(255 255 255 / 0.07);
+	}
 }
 
 .mm-pattern-block {
