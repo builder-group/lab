@@ -220,8 +220,12 @@ export class ShellCx {
 			if (opened?.kind !== 'guide') {
 				this.$guideReturn.set(opened?.kind === 'checks' ? { kind: 'checks', instanceKey: this.$openCheck.value } : null);
 			}
+			// Reading on in the Guide isn't leaving the list
 		} else {
 			this.$guideReturn.set(null);
+			if (panel.kind !== 'checks') {
+				this.$isChecksRestAsked.set(false);
+			}
 		}
 		this.$openedPanel.set(panel);
 		this.$arePanelsHidden.set(false);
@@ -231,6 +235,10 @@ export class ShellCx {
 	closeRight(): void {
 		const opened = this.$openedPanel.value;
 		this.$guideReturn.set(null);
+		// Back to errors and warnings next time it's opened
+		if (opened?.kind === 'checks') {
+			this.$isChecksRestAsked.set(false);
+		}
 		if (opened?.kind === 'simulate') {
 			this.$isSimulating.set(false);
 			this.$openedPanel.set(null);

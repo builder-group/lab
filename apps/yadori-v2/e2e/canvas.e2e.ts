@@ -525,9 +525,11 @@ test.describe('notes and checks', () => {
 			const hook = window.__yadori;
 			hook.run('run.add', { id: 'wrong', canvasId: hook.document().canvases[0]?.id, conductors: [{ a: { placementId: 'bat', portId: 'positive' }, b: { placementId: 'pump', portId: 'in' } }] });
 		});
-		// These ports' kinds aren't all known, so it's a question: its mark shows once the checks are open
+		// These ports' kinds aren't all known, so it's a question: its mark shows once someone asks what's waiting
 		await expect(page.getByTestId('check-pin')).toHaveCount(0);
 		await page.getByTestId('checks-button').click();
+		await expect(page.getByTestId('check-pin')).toHaveCount(0);
+		await page.getByTestId('chip-not-verified').click();
 		const pin = page.getByTestId('check-pin').first();
 		await expect(pin).toBeVisible();
 		await pin.click();

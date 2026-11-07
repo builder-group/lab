@@ -545,6 +545,7 @@ test('should close a warning or a not-verified line an agent dismisses, marked a
 
 		await page.getByTestId('checks-button').click();
 		const panel = page.getByTestId('checks-panel');
+		await panel.getByTestId('checks-rest').click();
 		const rows = panel.getByTestId('group-dismissed').getByTestId('dismissed-row');
 		await expect(rows).toHaveCount(2);
 		const row = rows.filter({ hasText: warning.title });

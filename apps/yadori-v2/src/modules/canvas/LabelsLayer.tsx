@@ -1182,7 +1182,8 @@ const Refusal: React.FC = () => {
 		}
 		element.style.translate = '';
 		const box = element.getBoundingClientRect();
-		const dx = box.right > stage.right - 8 ? stage.right - 8 - box.right : box.left < stage.left + 8 ? stage.left + 8 - box.left : 0;
+		// Past the ruler on the left, which would cut its first letters off
+		const dx = box.right > stage.right - 8 ? stage.right - 8 - box.right : box.left < stage.left + 26 ? stage.left + 26 - box.left : 0;
 		element.style.translate = dx !== 0 ? `${String(dx)}px 0` : '';
 	});
 

@@ -37,17 +37,6 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 	const { canvas } = usePanels();
 	const isRestAsked = useFeatureState(shell.$isChecksRestAsked);
 
-	// Back to errors and warnings next time it's opened
-	React.useEffect(
-		() => () => {
-			// Reading on in the Guide isn't leaving
-			if (shell.$rightPanel.value?.kind !== 'guide') {
-				shell.$isChecksRestAsked.set(false);
-			}
-		},
-		[shell]
-	);
-
 	// Reading on in the Guide and coming back finds the same check open
 	React.useEffect(() => {
 		shell.$openCheck.set(openKey);
@@ -102,7 +91,12 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 	const notConnected = notConnectedList(analysis);
 	// Errors and warnings first. The rest is one line away, and with nothing above it there's no reason to fold it.
 	const hasProblems = groups.some((group) => group.severity === 'error' || group.severity === 'warning');
-	const isRestOpen = filter != null || isRestAsked || !hasProblems;
+	// What's listed stays where it is while the list is open, so a problem an answer brings doesn't fold what was being answered
+	const [hadNothingAbove, setHadNothingAbove] = React.useState(false);
+	if (analysis != null && !hasProblems && !hadNothingAbove) {
+		setHadNothingAbove(true);
+	}
+	const isRestOpen = filter != null || isRestAsked || !hasProblems || hadNothingAbove;
 	const shown = SEVERITY_ORDER.filter((severity) => severity !== 'not-verified' && (filter == null ? isRestOpen || severity !== 'info' : filter === severity));
 	const asksConditions = questions.some((question) => question.ask === 'conditions');
 
@@ -166,7 +160,9 @@ export const ChecksPanel: React.FC<{ panel: { kind: 'checks'; instanceKey: strin
 							onClick={() => {
 								setFilter(filter === severity ? null : severity);
 								// Pressing it is asking for what's waiting, and for where on the canvas it is
-								shell.$isChecksRestAsked.set(severity === 'not-verified' && filter !== severity);
+								if (severity === 'not-verified') {
+									shell.$isChecksRestAsked.set(filter !== severity);
+								}
 							}}
 							type="button"
 						>
