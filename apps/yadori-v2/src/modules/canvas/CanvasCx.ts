@@ -240,7 +240,6 @@ export class CanvasCx {
 	private cameras = new Map<string, TCamera>();
 	private canvasId: string | null = null;
 	private runFactsKey = '';
-	private lanesZoom = 0;
 	private settleTimer: number | null = null;
 	private cameraFrame: number | null = null;
 	private clip: TClip | null = null;
@@ -439,7 +438,6 @@ export class CanvasCx {
 		const runFacts = runFactsOf(this.project.$analysis.value);
 		this.runFactsKey = JSON.stringify([...runFacts]);
 		const scene = buildScene(project, canvasId, portKindsOf(this.project.$catalog.value), this.$zoom.value, runFacts);
-		this.lanesZoom = scene.zoom;
 		// Drawings first, so a part's first paint already has one
 		this.ensureArt(scene);
 		this.$scene.set(scene);
@@ -588,6 +586,8 @@ export class CanvasCx {
 				if (a != null && b != null) {
 					run.route = run.run.route.length >= 2 ? fitRoute(run.run.route, a, b) : routeBetweenPorts(scene, conductor.a, a, conductor.b, b);
 					Object.assign(run, plainLanes(run.route));
+					// Out of their lanes for now, so the next rest lays them out again, even at the zoom it was before
+					scene.lanesZoom = -1;
 					run.box = routeBox(run.route);
 					this.dom.setRoutePath(run.id, routePath(run.route));
 				}
@@ -619,10 +619,9 @@ export class CanvasCx {
 	/** Lanes keep their spacing on screen, so they're worked out again once the zoom has settled */
 	private layOutRunsForZoom(): void {
 		const scene = this.scene;
-		if (scene == null || scene.zoom === this.lanesZoom) {
+		if (scene == null || scene.zoom === scene.lanesZoom) {
 			return;
 		}
-		this.lanesZoom = scene.zoom;
 		const before = new Map(scene.runs.map((run) => [run.id, run.drawn]));
 		layOutRuns(scene);
 		for (const run of scene.runs) {

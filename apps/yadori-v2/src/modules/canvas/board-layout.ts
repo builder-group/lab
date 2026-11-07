@@ -34,6 +34,8 @@ const OUT_PIXELS = 14;
 const OUT_COST = 2;
 /** A line through a name costs more than cutting the name, as a name that's crossed can't be read at all */
 const LINE_COST = 18;
+/** Standing outside the frame its part is in reads as belonging to something else */
+const OUT_OF_FRAME_COST = 12;
 /** What it costs a label to leave where it was */
 const LEAVING_COST = 6;
 /** Words keep this far from other words, so two names don't read as one */
@@ -144,7 +146,8 @@ export interface TBoardLayout {
  */
 export class LayoutMemory {
 	zoom: number | null = null;
-	names = new Map<string, { place: TNamePlace; option: TNameOption }>();
+	/** With how many lines it had to lie on, as one more is what sends it looking again */
+	names = new Map<string, { place: TNamePlace; option: TNameOption; through: number }>();
 	/** Where a size stands on its line, in millimetres, and how far off the line in pixels */
 	sizes = new Map<string, { x: number; y: number; dx: number; dy: number }>();
 }
@@ -510,7 +513,7 @@ function samePlace(a: TNamePlace | undefined, b: TNamePlace): boolean {
 function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[], zoom: number, measure: TMeasure, taken: BoxGrid, partGrid: BoxGrid, lines: LineGrid, memory: LayoutMemory, isSameZoom: boolean): Map<string, TPartName> {
 	const names = new Map<string, TPartName>();
 	const seen = new Map<string, TPoint[]>();
-	const seats = new Map<string, { place: TNamePlace; option: TNameOption }>();
+	const seats = new Map<string, { place: TNamePlace; option: TNameOption; through: number }>();
 	const shorter = shorterNames(scene.placements.map((item) => item.placement.label ?? item.definition.name));
 	const boxes = parts.map((part) => part.box);
 	const byArea = [...parts].sort((a, b) => b.box.width * b.box.height - a.box.width * a.box.height || (a.item.id < b.item.id ? -1 : 1));
@@ -518,9 +521,10 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 	const isFree = (spot: TBox, own: TBox): boolean => !taken.hits(padded(spot, TEXT_PAD)) && !partGrid.hits(spot, own);
 	const seat = (item: TScenePlacement, box: TBox, spot: TBox, place: TNamePlace, option: TNameOption, text: string): void => {
 		const isSmall = Math.max(box.width, box.height) < NAME_MIN_PIXELS;
-		names.set(item.id, { id: item.id, dx: spot.x - box.x, dy: spot.y - box.y, width: option.width, lines: option.lines, isTiny: isSmall, isOverLine: lines.through(padded(spot, -1)) > 0, text: option.text, isShortened: option.isShortened, place });
+		const through = lines.through(padded(spot, LINE_PAD));
+		names.set(item.id, { id: item.id, dx: spot.x - box.x, dy: spot.y - box.y, width: option.width, lines: option.lines, isTiny: isSmall, isOverLine: through > 0, text: option.text, isShortened: option.isShortened, place });
 		taken.add(spot);
-		seats.set(item.id, { place, option });
+		seats.set(item.id, { place, option, through });
 		seen.set(text, [...(seen.get(text) ?? []), { x: box.x + box.width / 2, y: box.y + box.height / 2 }]);
 	};
 
@@ -532,7 +536,7 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 		const text = item.placement.label ?? item.definition.name;
 		if (remembered != null && (remembered.option.text === text || remembered.option.isShortened)) {
 			const spot = nameSpot(remembered.place, remembered.option, box, ringRoom(scene, item, box, zoom));
-			if (isFree(spot, box) && lines.through(padded(spot, LINE_PAD)) === 0) {
+			if (isFree(spot, box) && lines.through(padded(spot, LINE_PAD)) <= remembered.through) {
 				seat(item, box, spot, remembered.place, remembered.option, text);
 				continue;
 			}
@@ -560,6 +564,8 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 		const sides = [first, first === 'top' ? 'bottom' : 'top', 'right', 'left'] as TNamePlace['side'][];
 		const room = ringRoom(scene, item, box, zoom);
 		const remembered = memory.names.get(item.id)?.place;
+		const frame = item.placement.frameId != null ? scene.project.frames[item.placement.frameId] : null;
+		const home = frame != null ? { x: frame.x * zoom, y: frame.y * zoom, width: frame.width * zoom, height: frame.height * zoom } : null;
 		let best: { option: TNameOption; spot: TBox; place: TNamePlace; cost: number } | null = null;
 		for (const option of options) {
 			if (best != null && best.cost + LEAVING_COST <= option.cost) {
@@ -572,7 +578,8 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 						const spot = nameSpot(place, option, box, room);
 						if (isFree(spot, box)) {
 							const through = lines.through(padded(spot, LINE_PAD));
-							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST - (samePlace(remembered, place) ? LEAVING_COST : 0);
+							const isAtHome = home == null || (spot.x >= home.x && spot.y >= home.y && spot.x + spot.width <= home.x + home.width && spot.y + spot.height <= home.y + home.height);
+							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST + (isAtHome ? 0 : OUT_OF_FRAME_COST) - (samePlace(remembered, place) ? LEAVING_COST : 0);
 							if (best == null || cost < best.cost) {
 								best = { option, spot, place, cost };
 							}

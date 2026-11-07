@@ -132,7 +132,8 @@ export function buildScene(project: TCore.Project, canvasId: string, kinds: Map<
 		.filter(([, note]) => note.canvasId === canvasId)
 		.map(([id, note]) => ({ id, note }));
 
-	for (const [id, run] of Object.entries(project.runs)) {
+	// In a set order, as which lane a line takes follows it, and a project read from a file can list them any way
+	for (const [id, run] of Object.entries(project.runs).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
 		if (run.canvasId !== canvasId) {
 			continue;
 		}

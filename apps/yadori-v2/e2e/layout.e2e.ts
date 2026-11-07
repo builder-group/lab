@@ -142,6 +142,6 @@ function shiftedLabels(before: TLabelSpots, after: TLabelSpots, own: Set<string>
 		if (now == null) {
 			return [`${key} gone`];
 		}
-		return Math.abs(now.x - spot.x) > 1 || Math.abs(now.y - spot.y) > 1 || Math.abs(now.width - spot.width) > 1 ? [`${key} (${spot.text})`] : [];
+		return Math.abs(now.x - spot.x) > 1 || Math.abs(now.y - spot.y) > 1 || Math.abs(now.width - spot.width) > 1 ? [`${key} (${spot.text}) by ${String(Math.round(now.x - spot.x))},${String(Math.round(now.y - spot.y))}`] : [];
 	});
 }
