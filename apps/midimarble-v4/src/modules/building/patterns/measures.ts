@@ -10,6 +10,8 @@ export interface TPatternMeasures {
 	onTime: number;
 	/** Median sideways distance, in meters, between a bar and the bar two hits before: 0 is a straight column */
 	columnStraightness: number | null;
+	/** Median sideways distance, in meters, between the centers of two bars in a row that tilt opposite ways: a Zigzag's columns apart */
+	columnSpacing: number | null;
 	/** Median fall between two hits, in meters */
 	dropPerHit: number | null;
 	/** The largest fall between two hits, in meters */
@@ -33,10 +35,12 @@ export function measurePattern(project: TProject, result: TSimulationResult, mar
 	});
 	const drops: number[] = [];
 	const sideways: number[] = [];
+	const apart: number[] = [];
 	for (let index = 1; index < rows.length; index++) {
 		const before = rows[index - 1];
 		const here = rows[index];
 		if (before != null && here != null) drops.push(before.y - here.y);
+		if (before != null && here != null && Math.sign(before.angle) === -Math.sign(here.angle)) apart.push(Math.abs(before.x - here.x));
 		const further = rows[index - 2];
 		if (further != null && before != null && here != null && Math.sign(further.angle) === Math.sign(here.angle)) sideways.push(Math.abs(further.x - here.x));
 	}
@@ -46,6 +50,7 @@ export function measurePattern(project: TProject, result: TSimulationResult, mar
 		hits: hits.length,
 		onTime: hits.filter((hit) => hit.status === 'onTime' || hit.status === 'drifting').length,
 		columnStraightness: median(sideways),
+		columnSpacing: median(apart),
 		dropPerHit: median(drops),
 		largestDrop: drops.length > 0 ? Math.max(...drops) : null,
 		medianTilt: median(tilts),

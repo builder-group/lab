@@ -452,7 +452,7 @@ const SPropose = z.strictObject({
 
 /** What an agent reads of a proposal: everything but the track it's about */
 function proposalReply(proposal: TProposal): Record<string, unknown> {
-	const { id, ask, status, words, notes, changes, facts, reasons, pieces, instead } = proposal;
+	const { id, ask, status, words, notes, changes, facts, reasons, pieces, instead, measures } = proposal;
 	return {
 		proposalId: id,
 		kind: ask.kind,
@@ -463,7 +463,8 @@ function proposalReply(proposal: TProposal): Record<string, unknown> {
 		facts,
 		reasons: reasons.map((reason) => reasonWords(proposal.base, reason)),
 		pieces: pieces.map((piece) => ({ id: piece.id, name: piece.name, type: piece.type, ...(piece.layout != null ? { layout: piece.layout } : {}), angle: piece.angle, ...(tieOf(piece) != null ? { hitId: tieOf(piece)?.hitId } : {}) })),
-		...(instead != null ? { instead: instead.map(proposalReply) } : {})
+		...(instead != null ? { instead: instead.map(proposalReply) } : {}),
+		...(measures != null ? { measures } : {})
 	};
 }
 

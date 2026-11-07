@@ -218,6 +218,11 @@ describe('propose a Pattern', () => {
 		expect(proposal.status).toBe('fits');
 		expect(proposal.notes.map((note) => note.state)).toEqual(['onTime', 'onTime', 'onTime', 'onTime']);
 		expect(proposal.pieces.length).toBeGreaterThanOrEqual(4);
+		// How the stretch comes out, to compare with the reference without a dry run: columns about a Width apart
+		expect(proposal.measures?.onTime).toBe(4);
+		expect(proposal.measures?.columnSpacing).toBeCloseTo(0.1, 1);
+		expect(proposal.measures?.dropPerHit).toBeGreaterThan(0);
+		expect(proposal.measures?.medianTilt).toBeGreaterThan(0);
 		const next = landed(project, proposal);
 		expect(next.track.groups.at(-1)?.pattern?.kind).toBe('zigzag');
 		const played = simulator.simulate(next).hits.filter((hit) => ids.includes(hit.hitId));
