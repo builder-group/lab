@@ -3,7 +3,7 @@ import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternO
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { isSuperseded, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
-import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, fallbackOf, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
+import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, fallbackOf, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetContextKeys, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
 import { pastBuiltMark } from './past-built';
 import { pieceForHit } from './step-loop';
 
@@ -518,9 +518,9 @@ export class BarCx {
 		session.isRevealed = true;
 		const mark = pastBuiltMark(session.project, result, target);
 		// With nothing built yet, where building starts is the marble's release
-		if (mark != null) this.studio.$reveal.set({ ids: [mark.lastPieceId ?? target.marbleId], also: [mark.point], isZoomKept: true });
-		// A whole Pattern selected zooms out to fit; a note or a rest pans, its Pattern coming along when it fits too
-		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: targetPatternIds(target), isZoomKept: target.kind !== 'notes' });
+		if (mark != null) this.studio.$reveal.set({ ids: [], point: mark.point, alsoIds: [mark.lastPieceId ?? target.marbleId], isReadable: true });
+		// A note or a rest with the last notes built before it and its Pattern as far as a readable zoom allows; a whole Pattern selected zooms out to fit
+		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: [...targetPatternIds(target), ...targetContextKeys(session.project, target)], isReadable: true });
 	}
 
 	/** A new track with nothing built starts on its first note, so the bar is there at once */
@@ -588,7 +588,7 @@ export class BarCx {
 		if (proposal == null) return;
 		write({ proposal, answerMs: performance.now() - startedAt, ...(proposal.shown.length > 0 ? { shape: proposal.shown } : {}) });
 		// The hint whole and where it sends the marble stay above the bar with the note
-		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, isZoomKept: true });
+		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, alsoIds: targetContextKeys(session.project, target), isReadable: true });
 		if (session === this.session && proposal.status === 'refused' && this.fallThrough(target, kind)) return;
 		const state = this.$state.get();
 		if (session !== this.session || state.choice !== kind || state.queued === 0) return;

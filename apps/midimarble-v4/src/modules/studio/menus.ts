@@ -1,5 +1,5 @@
 import { tidyMenu, type TMenuEntry } from '@/components';
-import { canUngroup, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
+import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
 import { createId, type TPiece, type TMarble, type TSong, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
 import { problemSummary } from '@/modules/building';
 import { selectedDecorIds, updateDecorCommands } from '@/modules/scene';
@@ -61,9 +61,10 @@ function clearLabelItem(cx: StudioCx, isSet: boolean, commands: () => TProjectCo
 	return isSet ? { label: 'Clear Label Color', onSelect: () => cx.execute(commands()) } : null;
 }
 
+/** First in a Pattern piece's menu, named for what it flattens, as it's the one way to edit its pieces: "Flatten Zigzag" */
 function flattenItem(cx: StudioCx, pieceId: string | undefined): TMenuEntry | null {
 	const group = selectedPattern(cx);
-	return group != null ? { ...commandItem(cx, 'edit.flatten'), onSelect: () => cx.patterns.flatten(group, pieceId) } : null;
+	return group != null ? { ...commandItem(cx, 'edit.flatten'), label: `Flatten ${group.name}`, title: FLATTEN_HELP, onSelect: () => cx.patterns.flatten(group, pieceId) } : null;
 }
 
 /** Clear Label Color for the selected pieces' and titles' menu */
@@ -81,6 +82,8 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	const selected = cx.project?.track.pieces.filter((piece) => selection.includes(piece.id)) ?? [];
 	const isOnlyPiece = selected.length === 1 && ![...(cx.project?.marbles ?? []), ...(cx.project?.film.titles ?? [])].some((layer) => selection.includes(layer.id));
 	return tidyMenu([
+		flattenItem(cx, pieceId),
+		'separator',
 		isOnlyPiece && tieOf(selected[0]) != null ? commandItem(cx, 'build.fix') : null,
 		// At the end of what's built, as the bar's hint to accept
 		isOnlyPiece && cx.bar.canFlip ? { label: 'Flip', shortcut: 'M', onSelect: () => void cx.bar.flip() } : null,
@@ -92,7 +95,6 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 		commandItem(cx, 'edit.duplicate'),
 		commandItem(cx, 'edit.group'),
 		canUngroup(cx) ? commandItem(cx, 'edit.ungroup') : null,
-		flattenItem(cx, pieceId),
 		commandItem(cx, 'edit.rename'),
 		selectionLabelItem(cx),
 		'separator',

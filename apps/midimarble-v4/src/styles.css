@@ -67,8 +67,11 @@
 		--content: #1e1e1f;
 		--content-raised: #2a2a2c;
 		--canvas: #19191a;
-		--track-wall: #19191a;
-		--track-wall-hole: rgb(255 255 255 / 0.14);
+		/* Dark birch, lighter than the chrome like Blender's viewport, its holes darker as real holes are */
+		--track-wall: #2b2926;
+		--track-wall-hole: rgb(0 0 0 / 0.55);
+		/* The run still to come goes gray toward this, as fading toward a dark wall would only darken it */
+		--track-run-ahead: #77746f;
 		--separator: rgb(255 255 255 / 0.1);
 		--hover: rgb(255 255 255 / 0.06);
 		--pressed: rgb(255 255 255 / 0.11);
@@ -1218,9 +1221,22 @@ button.mm-hit-summary:hover,
 	}
 }
 
-.mm-tool-button:hover .mm-tooltip {
+.mm-tool-button:hover .mm-tooltip,
+.mm-bar-flatten:hover .mm-tooltip {
 	opacity: 1;
 	transition-delay: 0.45s;
+}
+
+.mm-bar-flatten {
+	position: relative;
+}
+
+/* A name over a line of what it does */
+.mm-tooltip-stacked {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 1px;
+	padding: 4px 8px;
 }
 
 /* 2D and 3D as words in the view switch, at the weight of a glyph */
@@ -1512,23 +1528,29 @@ button.mm-hit-summary:hover,
 	border-radius: 3px;
 }
 
-/* macOS sheet sliding from the toolbar */
+/* A macOS sheet: attached under the title bar, square where it meets it, dropping down out of it */
 .mm-sheet {
 	display: flex;
 	flex-direction: column;
 	gap: 14px;
 	height: fit-content;
+	margin-top: 38px;
 	padding: 20px;
-	border-radius: 12px;
+	border-radius: 0 0 12px 12px;
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
-	animation: mm-sheet-in 0.16s ease-out;
+	animation: mm-sheet-in 0.2s ease-out;
 }
 
 @keyframes mm-sheet-in {
 	from {
-		transform: translateY(-8px);
-		opacity: 0;
+		clip-path: inset(0 -48px 100% -48px);
+		transform: translateY(-12px);
+	}
+
+	to {
+		clip-path: inset(0 -48px -48px -48px);
+		transform: none;
 	}
 }
 
@@ -2805,6 +2827,25 @@ button.mm-lcd-length:hover {
 	color: var(--on-accent);
 }
 
+/* What dropping a dragged Pattern would do, by the pointer on the wall or in the strip */
+.mm-move-chip {
+	position: fixed;
+	z-index: 60;
+}
+
+.mm-move-chip[data-tone='asking'] {
+	color: var(--text-secondary);
+}
+
+.mm-move-chip[data-tone='good'] {
+	background: var(--accent);
+	color: var(--on-accent);
+}
+
+.mm-move-chip[data-tone='bad'] {
+	color: var(--bad);
+}
+
 /* Why a moved Pattern doesn't fit, in the bar's place while dragging: the one red line on the wall */
 .mm-move-reason {
 	bottom: 18px;
@@ -3329,14 +3370,22 @@ button.mm-bar-mark:hover,
 	pointer-events: none;
 }
 
+/* A selected or dragged range reads as a selection, like Logic's marquee: a light tint the strip's full height with an edge each side, never a block */
 .mm-pattern-range {
 	position: absolute;
-	top: 2px;
-	bottom: 2px;
-	border-radius: 3px;
-	background: var(--selection);
-	box-shadow: inset 0 0 0 1px var(--accent-strong);
+	top: 0;
+	bottom: 0;
+	background: color-mix(in srgb, var(--accent) 16%, transparent);
+	box-shadow:
+		inset 1px 0 0 var(--accent-strong),
+		inset -1px 0 0 var(--accent-strong);
 	pointer-events: none;
+}
+
+@media (prefers-color-scheme: dark) {
+	.mm-pattern-range {
+		background: rgb(255 255 255 / 0.07);
+	}
 }
 
 .mm-pattern-block {

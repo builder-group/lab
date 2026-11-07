@@ -68,6 +68,8 @@ export interface TRenderTrack {
 
 export interface TTrackTheme {
 	canvas: string;
+	/** What the run still to come fades toward: the wall in light, a gray on a dark wall */
+	ahead: string;
 	guide: string;
 }
 
@@ -97,7 +99,7 @@ export class TrackRenderer {
 	private viewport: TViewport = { width: 1, height: 1 };
 	private pixelRatio = 1;
 	private camera: TTrackCamera = { mode: '2d', view: { center: { x: 0, y: 0 }, scale: 500 } };
-	private theme: TTrackTheme = { canvas: '#f2f1ee', guide: '#000000' };
+	private theme: TTrackTheme = { canvas: '#f2f1ee', ahead: '#f2f1ee', guide: '#000000' };
 	private playhead = 0;
 	private frame: number | null = null;
 	private isDisposed = false;
@@ -162,7 +164,7 @@ export class TrackRenderer {
 
 	setTheme(theme: TTrackTheme): void {
 		this.theme = theme;
-		for (const track of this.tracks.values()) track.setFutureMix(theme.canvas);
+		for (const track of this.tracks.values()) track.setFutureMix(theme.ahead);
 		this.guides.setColor(theme.guide);
 		this.invalidate();
 	}
@@ -334,7 +336,7 @@ export class TrackRenderer {
 			}
 			track.mesh.visible = this.camera.mode !== 'camera';
 			track.setColor(item.color);
-			track.setFutureMix(this.theme.canvas);
+			track.setFutureMix(this.theme.ahead);
 			track.setPoints(item.points, item.times, MARBLE_Z);
 		}
 		for (const [id, track] of this.tracks) {

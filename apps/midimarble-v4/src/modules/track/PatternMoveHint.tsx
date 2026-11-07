@@ -1,6 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
+import { Music } from 'lucide-react';
 import React from 'react';
-import { oneLine } from './bar';
+import type { StudioCx } from '@/modules/studio';
+import { moveVerdict, oneLine } from './bar';
 import { GhostPiece } from './GhostLayer';
 import type { TrackCx } from './TrackCx';
 
@@ -25,6 +27,34 @@ export const PatternMoveHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 				<GhostPiece key={piece.pieceId} trackCx={trackCx} piece={piece} scale={camera.view.scale} isOk={isOk} color={color} />
 			))}
 		</g>
+	);
+};
+
+/**
+ * What a drop would do, by the pointer while a Pattern is dragged on the wall or along its row, as Figma shows a
+ * measurement live: "Plays", or "Breaks 3 notes" in red, from `propose`. A drop that doesn't play changes nothing, so the
+ * chip says it all and no notice follows
+ */
+export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
+	const move = useFeatureState(props.cx.patterns.$move);
+	const [pointer, setPointer] = React.useState<{ x: number; y: number } | null>(null);
+	const isMoving = move != null;
+	React.useEffect(() => {
+		if (!isMoving) return undefined;
+		const onMove = (event: PointerEvent): void => setPointer({ x: event.clientX, y: event.clientY });
+		window.addEventListener('pointermove', onMove, true);
+		return () => {
+			window.removeEventListener('pointermove', onMove, true);
+			setPointer(null);
+		};
+	}, [isMoving]);
+	if (move == null || pointer == null) return null;
+	const verdict = moveVerdict(move.proposal);
+	return (
+		<div className="mm-snap-chip mm-move-chip" data-tone={verdict.tone} style={{ left: pointer.x + 14, top: pointer.y + 16 }} role="status">
+			{verdict.tone === 'good' ? <Music size={11} strokeWidth={2.2} /> : null}
+			<span className="font-medium">{verdict.words}</span>
+		</div>
 	);
 };
 

@@ -4,6 +4,7 @@ export * from './FloatingBar';
 export * from './GroupIcon';
 export * from './InsertLibrary';
 export * from './PatternInspector';
+export { PatternMoveChip } from './PatternMoveHint';
 export * from './PatternsCx';
 export * from './PieceInspector';
 export * from './TrackCanvas';

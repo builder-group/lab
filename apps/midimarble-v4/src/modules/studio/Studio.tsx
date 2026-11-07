@@ -8,7 +8,7 @@ import { HintLayer } from './HintLayer';
 import { ImportMidiSheet } from './ImportMidiSheet';
 import { Inspector } from './Inspector';
 import { LabelColorSuggestions } from './LabelColorInput';
-import { FloatingBar } from '@/modules/track';
+import { FloatingBar, PatternMoveChip } from '@/modules/track';
 import { Notice } from './Notice';
 import { QuickHelp } from './QuickHelp';
 import { SaveChangesAlert } from './SaveChangesAlert';
@@ -59,6 +59,7 @@ export const Studio: React.FC<TStudioProps> = (props) => {
 			<SaveChangesAlert cx={cx} />
 			<ConfirmAlert cx={cx} />
 			<HintLayer cx={cx} />
+			<PatternMoveChip cx={cx} />
 			<QuickHelp cx={cx} />
 			<ContextMenuHost />
 			{isDropping ? <DropOverlay /> : null}

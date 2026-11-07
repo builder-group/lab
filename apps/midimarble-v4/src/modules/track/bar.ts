@@ -226,6 +226,31 @@ export function targetPatternIds(target: TBarTarget): string[] {
 	return target.kind === 'note' ? (target.group?.pieceIds ?? []) : [];
 }
 
+/** How many built notes before a target stay in view with it while building, so the track never runs off the wall */
+export const CONTEXT_NOTES = 3;
+
+/** The built notes just before a target, by their hit keys: where the track comes from */
+export function targetContextKeys(project: TProject, target: TBarTarget): string[] {
+	const marble = project.marbles.find((item) => item.id === target.marbleId);
+	if (marble == null) return [];
+	const firstId = target.kind === 'rest' ? target.gap.fromHitId : target.kind === 'note' ? target.hitId : target.hitIds[0];
+	const at = marble.hits.findIndex((hit) => hit.id === firstId);
+	const built = new Set(project.track.pieces.map((piece) => (piece.place?.kind === 'plays' ? piece.place.hitId : null)));
+	return marble.hits
+		.slice(Math.max(0, at - CONTEXT_NOTES), Math.max(0, at))
+		.filter((hit) => built.has(hit.id))
+		.map((hit) => toHitKey(marble.id, hit.id));
+}
+
+/** A Pattern being dragged, in a few words by the pointer: "Plays", "Breaks 3 notes", or "Checking…" until `propose` answers */
+export function moveVerdict(proposal: TProposal | null): { words: string; tone: 'asking' | 'good' | 'bad' } {
+	if (proposal == null) return { words: 'Checking…', tone: 'asking' };
+	if (proposal.status === 'fits') return { words: 'Plays', tone: 'good' };
+	// The notes it leaves off time, and those a refusal's reasons name
+	const broken = new Set([...proposal.notes.filter((note) => note.state !== 'onTime').map((note) => note.hitId), ...proposal.reasons.flatMap((reason) => ('hitId' in reason ? [reason.hitId] : []))]).size;
+	return { words: broken > 0 ? `Breaks ${broken} ${broken === 1 ? 'note' : 'notes'}` : "Doesn't fit", tone: 'bad' };
+}
+
 /** What identifies a target across runs of the same track */
 export function targetKey(target: TBarTarget): string {
 	return target.kind === 'rest' ? `rest:${target.marbleId}:${target.gap.toHitId}` : target.kind === 'note' ? `note:${target.marbleId}:${target.hitId}` : `notes:${target.marbleId}:${target.hitIds.join(',')}`;

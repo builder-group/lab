@@ -7,7 +7,7 @@ import { deleteHitCommands } from './hand-notes';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { trackKeyAction } from './keys';
 import { pick, PLACED_DOT_PICK_RADIUS, firstHitsView, isBoundsVisible, worldToScreen } from '@/modules/scene';
-import { badgeStatus } from './status';
+import { badgeStatus, isQuietBadge, layerStatus } from './status';
 
 const viewport = { width: 900, height: 600 };
 const padding = { top: 56, right: 56, bottom: 72, left: 56 };
@@ -94,6 +94,15 @@ describe('hit dots', () => {
 		expect(badgeStatus('blocked', hit)).toBeNull();
 		expect(badgeStatus('blocked', undefined)).toBe('blocked');
 		expect(badgeStatus(undefined, { dot: null, status: 'missed' } as THitResult)).toBe('missed');
+	});
+
+	it('badges a row in Layers by its note even with a dot, red over the quieter amber', () => {
+		const dot = { x: 0, y: 0 };
+		expect(layerStatus('blocked', { dot, status: 'blocked' } as THitResult)).toBe('blocked');
+		expect(layerStatus(undefined, { dot, status: 'drifting' } as THitResult)).toBe('drifting');
+		expect(layerStatus(undefined, { dot, status: 'onTime' } as THitResult)).toBeNull();
+		expect(isQuietBadge('blocked')).toBe(false);
+		expect(isQuietBadge('struck')).toBe(true);
 	});
 });
 

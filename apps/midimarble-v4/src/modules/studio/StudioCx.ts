@@ -1261,9 +1261,11 @@ export interface TReveal {
 	isFramed?: boolean;
 	/** Pans to it only, as a range chosen for a Pattern does: what doesn't fit in view stays cut off rather than the wall zooming out */
 	isZoomKept?: boolean;
+	/** Sets the zoom as building does: never so small that pieces don't read, unless what's asked about needs it */
+	isReadable?: boolean;
 	/** Points that come into view with the rest only when all of it fits at the zoom, such as where a note past what's built would be */
 	also?: TVec2[];
-	/** Pieces that come into view with the rest only when all of it fits at the zoom, such as the Pattern of a note */
+	/** Pieces, or notes by their hit keys, that come into view with the rest only when all of it fits at the zoom, such as the Pattern of a note */
 	alsoIds?: string[];
 	/** Pieces not on the wall yet, such as the bar's hint, that come into view with the rest */
 	shape?: TResolvedPiece[];

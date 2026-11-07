@@ -7,7 +7,7 @@ import { host, newProjectTitle } from '@/environment';
 import { useFileDropped } from '@/hooks';
 import type { StartCx } from './StartCx';
 
-/** Welcome window modeled on Xcode: actions on the left, recent projects on the right */
+/** Welcome window modeled on Logic's Project Chooser and Figma's start: actions in a sidebar, recent projects and examples across the rest */
 export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 	const { cx, extraActions } = props;
 	const recent = useFeatureState(cx.$recent);
@@ -45,15 +45,13 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 	return (
 		<div className="relative flex h-full">
 			<WindowHeader floating />
-			<section className="relative flex flex-1 flex-col items-center justify-center gap-8 bg-[var(--content)] px-10">
-				<div className="flex flex-col items-center gap-2">
-					<img alt="" src="/app-icon.svg" className="h-28 w-28" draggable={false} />
-					<h1 className="m-0 text-[28px] font-semibold tracking-tight">MidiMarble</h1>
-					<p className="m-0 text-[var(--text-secondary)]">
-						Build a marble track that plays a song, then make the film
-					</p>
+			<section className="relative flex w-[280px] shrink-0 flex-col gap-6 bg-[var(--chrome)] px-4 pt-14 pb-10">
+				<div className="flex flex-col gap-1.5 px-2">
+					<img alt="" src="/app-icon.svg" className="h-14 w-14" draggable={false} />
+					<h1 className="m-0 mt-1 text-[20px] font-semibold tracking-tight">MidiMarble</h1>
+					<p className="m-0 text-[12px] text-[var(--text-secondary)]">Build a marble track that plays a song, then make the film</p>
 				</div>
-				<div className="flex w-[300px] flex-col gap-1">
+				<div className="flex flex-col gap-1">
 					<StartAction
 						icon={<Plus size={18} strokeWidth={1.7} />}
 						title={newProjectTitle()}
@@ -74,21 +72,21 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 						onClick={() => void cx.openProject()}
 					/>
 				</div>
-				<p className="absolute bottom-3 m-0 text-[11px] text-[var(--text-tertiary)] tabular-nums select-text" data-testid="build-version">
+				<p className="absolute bottom-3 left-6 m-0 text-[11px] text-[var(--text-tertiary)] tabular-nums select-text" data-testid="build-version">
 					Version {__APP_VERSION__} · {__APP_COMMIT__}
 				</p>
 			</section>
-			<aside className="flex w-[360px] flex-col overflow-y-auto bg-[var(--chrome)] pt-12 pb-4" aria-label="Recent projects and examples">
+			{/* The window's width goes to what's opened, like Logic's Project Chooser and Figma's file browser */}
+			<main className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--content)] px-5 pt-12 pb-6" aria-label="Recent projects and examples">
 				<div className="mm-section-title">Recent</div>
 				{!recent.length ? (
-					<div className="mm-placeholder !h-auto pt-10">
-						<span className="mm-placeholder-body">No recent projects</span>
-					</div>
+					<p className="m-0 px-4 pt-1 pb-2 text-[12px] text-[var(--text-tertiary)]">No recent projects. Open an example below to see how a track is built.</p>
 				) : (
-					(showAllRecent ? recent : recent.slice(0, RECENT_LIMIT)).map((item) => (
+					<div className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-2">
+					{(showAllRecent ? recent : recent.slice(0, RECENT_LIMIT)).map((item) => (
 						<button
 							key={item.path}
-							className="mm-row !h-11 w-[calc(100%-16px)] shrink-0 text-left"
+							className="mm-row !mx-0 !h-11 min-w-0 shrink-0 text-left"
 							onClick={() => void cx.openProject(item.path)}
 							// The browser's stored path (/browser/…) means nothing to a user; the name does
 							title={host.isDesktop() ? item.path : item.name}
@@ -102,11 +100,12 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 								</span>
 							</span>
 						</button>
-					))
+					))}
+					</div>
 				)}
 				{recent.length > RECENT_LIMIT ? (
 					<button
-						className="mm-row !h-7 w-[calc(100%-16px)] shrink-0 text-left text-[12px] text-[var(--text-secondary)]"
+						className="mm-row !mx-0 !h-7 w-fit shrink-0 text-left text-[12px] text-[var(--text-secondary)]"
 						onClick={() => setShowAllRecent(!showAllRecent)}
 						type="button"
 					>
@@ -117,7 +116,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 					<React.Fragment key={group.title}>
 						<div className="mm-section-title mt-4">{group.title}</div>
 						{/* A gallery of stills like GarageBand's project templates, so a run is recognized before it opens */}
-						<div className="grid shrink-0 grid-cols-3 gap-x-2 gap-y-3 px-3 pt-1">
+						<div className="grid shrink-0 grid-cols-[repeat(auto-fill,minmax(148px,1fr))] gap-x-2 gap-y-3 pt-1">
 							{group.examples.map((example) => (
 								<button
 									key={example.id}
@@ -133,7 +132,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 						</div>
 					</React.Fragment>
 				))}
-			</aside>
+			</main>
 		</div>
 	);
 };
