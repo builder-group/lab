@@ -56,7 +56,7 @@ Severity uses shape as well as colour: error is a round dot, warning a square, a
 
 A selected connection stays its own colour. A hairline in the strong accent runs along each side of it, a pixel off, with the canvas colour between, so it can be told from what's around it on any colour.
 
-Several things selected are one thing with a hairline for each of them: a one pixel line in the strong accent around a part, a narrow soft tint under a connection, and one outline around them all. A group has that one outline alone, not a mark on every member. Selecting many only selects: no note opens, nothing that shows nothing at this distance appears, no port says its name, no price or check says its words. A note opens when it's pointed at, or when it's the one thing selected.
+Several things selected are one thing with a hairline for each of them: a one pixel line in the strong accent around a part, a narrow soft tint under a connection, and one outline around them all. A group has that one outline alone, not a mark on every member. Selecting many only selects: no note opens, nothing that shows nothing at this distance appears, no port says its name, and from four things on no price or check says its words. A note opens when it's pointed at, or when it's the one thing selected.
 
 ### Light and dark
 

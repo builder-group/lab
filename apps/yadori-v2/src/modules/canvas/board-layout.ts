@@ -623,6 +623,7 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 		const remembered = memory.names.get(item.id)?.place;
 		const frame = item.placement.frameId != null ? scene.project.frames[item.placement.frameId] : null;
 		const home = frame != null ? { x: frame.x * zoom, y: frame.y * zoom, width: frame.width * zoom, height: frame.height * zoom } : null;
+		const isInBoard = isWithin(box, board);
 		let best: { option: TNameOption; spot: TBox; place: TNamePlace; cost: number } | null = null;
 		for (const option of options) {
 			if (best != null && best.cost + LEAVING_COST <= option.cost) {
@@ -636,7 +637,7 @@ function placeNames(scene: TScene, parts: TBoardPart[], zoom: number, measure: T
 						if (isFree(spot, part)) {
 							const through = lines.through(padded(spot, LINE_PAD));
 							const isAtHome = home == null || isWithin(spot, home);
-							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST + (isAtHome ? 0 : OUT_OF_FRAME_COST + (isWithin(spot, board) ? 0 : OUT_OF_BOARD_COST)) - (samePlace(remembered, place) ? LEAVING_COST : 0);
+							const cost = option.cost + sideRank * SIDE_COST + slide * SLIDE_COST + out * OUT_COST + through * LINE_COST + (isAtHome ? 0 : OUT_OF_FRAME_COST) + (isInBoard && !isWithin(spot, board) ? OUT_OF_BOARD_COST : 0) - (samePlace(remembered, place) ? LEAVING_COST : 0);
 							if (best == null || cost < best.cost) {
 								best = { option, spot, place, cost };
 							}

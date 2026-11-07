@@ -147,11 +147,11 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 		const hover = useFeatureState(cx.$hover);
 		const box = cx.scene != null ? boxOfPlacement(cx.scene, item) : null;
 		const isHovered = (hover?.kind === 'port' && hover.placementId === item.id) || (hover?.kind === 'placement' && hover.id === item.id);
-		// At rest a part says its name, and its price when it's the one being looked at
+		// At rest a part says its name, and its price when it's among the few being looked at
 		const selection = useFeatureState(cx.$selection);
 		const [only] = selection;
 		const isOnlySelected = selection.length === 1 && only?.kind === 'placement' && only.id === item.id;
-		const showsPrice = isHovered || isOnlySelected;
+		const showsPrice = isHovered || (selection.length <= MOST_SPOKEN && selection.some((ref) => ref.kind === 'placement' && ref.id === item.id));
 		// Rings stepped out above the part take its name's place, so the name stands above them
 		const isLifted = (isHovered || isOnlySelected) && name != null && name.dy < 0 && portLayout(shape, placement.rotation, zoom).isStepped;
 		// Selected, its ports say their names, and the part's own name makes way for them
