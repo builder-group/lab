@@ -130,6 +130,14 @@ describe('the parts list and placing', () => {
 		expect(project.placements['a']?.partId).toBe('battery');
 	});
 
+	it("should keep what's opened and on in the scenario when another placement goes, and forget only the one that went", () => {
+		const project = edit(projectWithBatteries(), ['scenario.setOpen', { placementId: 'a', isOpen: true }], ['scenario.setOpen', { placementId: 'b', isOpen: true }], ['scenario.setOn', { placementId: 'a', isOn: true }]);
+		const removed = edit(project, ['placement.remove', { id: 'b' }]);
+		expect(removed.scenario.open).toEqual(['a']);
+		expect(removed.scenario.on).toEqual(['a']);
+		expect(edit(removed, ['placement.remove', { id: 'a' }]).scenario).toEqual({ on: [], open: [] });
+	});
+
 	it('should keep a part on the list when its placement goes, and refuse to drop one in use', () => {
 		const project = edit(projectWithBatteries(), ['placement.remove', { id: 'a' }]);
 		expect(project.parts['battery']).toBeDefined();

@@ -133,7 +133,8 @@ export const placementCommands = [
 		z.strictObject({ id: SId }),
 		(project, { id }) => {
 			requireEntry(project.placements, id, 'Placement');
-			const scenario = { on: project.scenario.on.filter((placementId) => placementId !== id) };
+			const open = project.scenario.open?.filter((placementId) => placementId !== id);
+			const scenario = { ...project.scenario, on: project.scenario.on.filter((placementId) => placementId !== id), ...(open != null ? { open } : {}) };
 			return ok({ ...removeConnectionsOf(project, id), placements: omit(project.placements, id), scenario });
 		}
 	)
