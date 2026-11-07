@@ -61,37 +61,17 @@ export function nextOpenHit(
 	};
 }
 
-/** Linked piece for the next open hit with the previous piece's angle, contact and parameters */
-export function repeatPiece(
-	project: TProject,
-	result: TSimulationResult | null,
-	marbleId: string,
-	options: TAssistIdOptions = {}
-): TResult<TAssistPlacement, Error> {
-	return copyToNextOpenHit(project, result, marbleId, false, options);
-}
-
-/** Like `repeatPiece` with the previous piece mirrored left to right, which alternates into a zigzag */
+/** Linked piece for the next open hit: the previous piece mirrored left to right, which alternates into a zigzag */
 export function mirrorPiece(
 	project: TProject,
 	result: TSimulationResult | null,
 	marbleId: string,
 	options: TAssistIdOptions = {}
 ): TResult<TAssistPlacement, Error> {
-	return copyToNextOpenHit(project, result, marbleId, true, options);
-}
-
-function copyToNextOpenHit(
-	project: TProject,
-	result: TSimulationResult | null,
-	marbleId: string,
-	isMirrored: boolean,
-	options: TAssistIdOptions
-): TResult<TAssistPlacement, Error> {
 	const open = nextOpenHit(project, result, marbleId);
 	if (open == null) return Err(new Error('The marble has no open note after its last piece'));
 	if (open.previous == null) return Err(new Error('There is no earlier piece to copy'));
-	const piece = copyLinkedPiece(open.previous.piece, open.hit.id, isMirrored, {
+	const piece = copyLinkedPiece(open.previous.piece, open.hit.id, true, {
 		pieces: project.track.pieces,
 		id: options.id
 	});
@@ -1178,18 +1158,6 @@ function travelPattern(
 
 // Continue
 
-export interface TContinueOptions {
-	simulate: TSimulateFn;
-	/** Most ghost pieces offered at once */
-	maxCount?: number;
-	/** Largest difference between matching inter-onset intervals, in seconds */
-	rhythmTolerance?: number;
-	/** Piece ID per ghost hit, generated when omitted */
-	idFor?: (hitId: string) => string;
-	/** Whether a copied tilt may turn a little to clear a second strike, a roll or a touch. Build Track has its own search and says no. */
-	canTurn?: boolean;
-}
-
 export interface TContinueSuggestion {
 	hitId: string;
 	piece: TPiece;
@@ -1214,9 +1182,8 @@ export interface TContinueResult {
 }
 
 const ANGLE_TOLERANCE = 0.5 * DEGREE;
-// Turns Continue tries on a copied tilt that would strike twice or touch, smallest first, and how many runs that may cost
-const CONTINUE_TURNS = [1, -1, 2, -2, 3, -3, 4, -4];
-const CONTINUE_TURN_TRIES = 48;
+// Most ghost pieces offered at once
+const CONTINUE_MAX = 16;
 
 /**
  * Ghost pieces that continue the marble's recent pattern. The last two to four placed pieces must repeat
@@ -1235,15 +1202,8 @@ export function continueSuggestions(
 	project: TProject,
 	result: TSimulationResult,
 	marbleId: string,
-	options: TContinueOptions
+	simulate: TSimulateFn
 ): TContinueResult | null {
-	const {
-		simulate,
-		maxCount = 16,
-		rhythmTolerance = 0.015,
-		idFor = () => createId('piece'),
-		canTurn = true
-	} = options;
 	const marble = project.marbles.find((item) => item.id === marbleId);
 	if (marble == null) return null;
 	const owners = hitOwners(project, marbleId);
@@ -1273,7 +1233,7 @@ export function continueSuggestions(
 	run.forEach((item, i) => sources.set(open.index - run.length + i, item.piece));
 	const ghosts: { hit: THit; piece: TPiece }[] = [];
 	const pieces = [...project.track.pieces];
-	for (let k = open.index; k < marble.hits.length && ghosts.length < maxCount; k++) {
+	for (let k = open.index; k < marble.hits.length && ghosts.length < CONTINUE_MAX; k++) {
 		const hit = marble.hits[k];
 		const previous = marble.hits[k - 1];
 		const earlier = marble.hits[k - period];
@@ -1300,11 +1260,11 @@ export function continueSuggestions(
 		const interval = hit.time - previous.time;
 		if (interval > longGap) break;
 		const reference = referenceEnd.time - beforeEarlier.time;
-		if (Math.abs(interval - reference) > rhythmTolerance) break;
+		if (Math.abs(interval - reference) > RHYTHM_TOLERANCE) break;
 		const source = sources.get(k - period);
 		if (source == null) break;
 		// A mirror pattern copies the piece two hits back, which equals mirroring the previous one
-		const piece = copyLinkedPiece(source, hit.id, false, { pieces, id: idFor(hit.id) });
+		const piece = copyLinkedPiece(source, hit.id, false, { pieces });
 		pieces.push(piece);
 		sources.set(k, piece);
 		ghosts.push({ hit, piece });
@@ -1317,7 +1277,7 @@ export function continueSuggestions(
 	const after = marble.hits[lastIndex + 1];
 	const probe =
 		after != null && !owners.has(after.id) && after.time - last.hit.time <= longGap
-			? createLinkedPiece('platform', marbleId, after.id, 0, { id: `${idFor(after.id)}-probe` })
+			? createLinkedPiece('platform', marbleId, after.id, 0, { id: `${createId('piece')}-probe` })
 			: null;
 	const bandAt = stageAlongGuide(project);
 	const pace = result.pace ?? descentPace(project, result.hits);
@@ -1327,72 +1287,35 @@ export function continueSuggestions(
 			? Math.max(pace.limit, Math.abs(openDot.y - paceAt(pace, open.hit.time)) + PACE_SLACK)
 			: Infinity;
 
-	/** Plays the ghosts and finds the first one that is not ok; a ghost is to blame for what its own bounce or spot causes */
-	const verify = (list: TGhost[]): TGhostCheck => {
-		const trial = simulateTrial(
-			simulate,
-			withPieces(project, [...list.map((ghost) => ghost.piece), ...(probe != null ? [probe] : [])]),
-			(probe != null && after != null ? after.time : last.hit.time) + 0.05
-		);
-		const isProbeBlocked = probe != null && trial.pieces.find((piece) => piece.pieceId === probe.id)?.status === 'blocked';
-		const flawed = flawedGhosts(withPieces(project, list.map((ghost) => ghost.piece)), trial, list);
-		const suggestions: TContinueSuggestion[] = [];
-		let isLook = false;
-		for (const [index, ghost] of list.entries()) {
-			const hitResult = findHitResult(trial, marbleId, ghost.hit.id);
-			const dot = hitResult?.dot ?? null;
-			const isInFrame = dot != null && isInBand(dot, bandAt(dot.y), 1);
-			const status = hitResult?.status ?? 'missed';
-			const paceError = dot != null && pace != null ? dot.y - paceAt(pace, ghost.hit.time) : null;
-			const isPlaying = isOnTime(status) && isInFrame && Math.abs(paceError ?? 0) <= allowed && !(index === list.length - 1 && isProbeBlocked);
-			const isOk = isPlaying && !flawed.has(index);
-			suggestions.push({
-				hitId: ghost.hit.id,
-				piece: ghost.piece,
-				resolved: trial.pieces.find((piece) => piece.pieceId === ghost.piece.id) ?? null,
-				dot,
-				status,
-				error: hitResult?.error ?? null,
-				isInFrame,
-				paceError,
-				isOk
-			});
-			if (!isOk) {
-				isLook = isPlaying;
-				break;
-			}
-		}
-		return { suggestions, reach: suggestions.filter((suggestion) => suggestion.isOk).length, isLook };
-	};
-
-	// A copied tilt the marble strikes twice, rolls on or that touches gets the smallest turn that lets the run go on: the physics
-	// is chaotic enough that one degree more or less clears a graze the exact copy has. The next ghosts keep copying the
-	// pattern's own tilt, not the turn.
-	let list = ghosts;
-	let check = verify(list);
-	let tries = canTurn ? CONTINUE_TURN_TRIES : 0;
-	while (check.isLook && tries > 0) {
-		const reach = check.reach;
-		let turned: { list: TGhost[]; check: TGhostCheck } | null = null;
-		// What a ghost touches also depends on where the one before it sends the marble
-		for (const index of [reach, reach - 1]) {
-			const ghost = list[index];
-			const angle = ghost?.piece.angle;
-			if (ghost == null || angle == null) continue;
-			for (const degrees of CONTINUE_TURNS) {
-				if (tries <= 0 || turned != null) break;
-				tries--;
-				const candidate = list.map((item, at) => (at === index ? { ...item, piece: withAngle(item.piece, Math.round((angle + degrees * DEGREE) * 1e4) / 1e4) } : item));
-				const verified = verify(candidate);
-				if (verified.reach > reach) turned = { list: candidate, check: verified };
-			}
-			if (turned != null) break;
-		}
-		if (turned == null) break;
-		list = turned.list;
-		check = turned.check;
+	// Plays the ghosts and stops at the first one that is not ok; a ghost is to blame for what its own bounce or spot causes
+	const trial = simulateTrial(
+		simulate,
+		withPieces(project, [...ghosts.map((ghost) => ghost.piece), ...(probe != null ? [probe] : [])]),
+		(probe != null && after != null ? after.time : last.hit.time) + 0.05
+	);
+	const isProbeBlocked = probe != null && trial.pieces.find((piece) => piece.pieceId === probe.id)?.status === 'blocked';
+	const flawed = flawedGhosts(withPieces(project, ghosts.map((ghost) => ghost.piece)), trial, ghosts);
+	const suggestions: TContinueSuggestion[] = [];
+	for (const [index, ghost] of ghosts.entries()) {
+		const hitResult = findHitResult(trial, marbleId, ghost.hit.id);
+		const dot = hitResult?.dot ?? null;
+		const isInFrame = dot != null && isInBand(dot, bandAt(dot.y), 1);
+		const status = hitResult?.status ?? 'missed';
+		const paceError = dot != null && pace != null ? dot.y - paceAt(pace, ghost.hit.time) : null;
+		const isOk = isOnTime(status) && isInFrame && Math.abs(paceError ?? 0) <= allowed && !(index === ghosts.length - 1 && isProbeBlocked) && !flawed.has(index);
+		suggestions.push({
+			hitId: ghost.hit.id,
+			piece: ghost.piece,
+			resolved: trial.pieces.find((piece) => piece.pieceId === ghost.piece.id) ?? null,
+			dot,
+			status,
+			error: hitResult?.error ?? null,
+			isInFrame,
+			paceError,
+			isOk
+		});
+		if (!isOk) break;
 	}
-	const { suggestions } = check;
 	return {
 		pattern,
 		suggestions,
@@ -1405,15 +1328,6 @@ export function continueSuggestions(
 interface TGhost {
 	hit: THit;
 	piece: TPiece;
-}
-
-interface TGhostCheck {
-	/** In hit order, up to and including the first that is not ok */
-	suggestions: TContinueSuggestion[];
-	/** How many ghosts in a row are ok */
-	reach: number;
-	/** The first that is not ok plays on time and only looks wrong, so a small turn may mend it */
-	isLook: boolean;
 }
 
 /**

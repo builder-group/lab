@@ -30,6 +30,5 @@ export const switchback: TPatternDefinition = {
 	defaults: { width: 0.14, bounce: 0.5 },
 	widthRange: null,
 	drop: null,
-	glyph: { marks: ['M8 8 L 40 13 L 12 19 L 40 25'], markWidth: 1.5, marble: { x: 8, y: 5 } },
 	fit: fitSwitchbackPattern
 };

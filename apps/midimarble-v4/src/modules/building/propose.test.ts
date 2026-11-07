@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyProjectCommands, createMarble, createProject, tieOf, type TProject } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
-import { nextStepOf } from './next-step';
 import { acceptProposal, localProposeDeps, MOVE_PATTERN, propose, type TProposal, type TProposeDeps } from './propose';
 
 let simulator: TSimulator;
@@ -291,24 +290,5 @@ describe('propose a Pattern', () => {
 		expect(proposal.words).toBe('A rest comes before this note.');
 		expect(proposal.instead?.slice(0, 2).map((item) => item.ask.kind)).toEqual(['longRail', 'switchback']);
 		for (const item of proposal.instead ?? []) expect(item.base).toBe(placed);
-	});
-});
-
-describe('nextStepOf', () => {
-	it('places at the first open dot, and says so when none is left', async () => {
-		let project = fourNotes();
-		const first = nextStepOf(project, simulator.simulate(project), []);
-		expect(first).toMatchObject({ kind: 'place', hit: { hitId: 'hit-0' } });
-		for (const hitId of ['hit-0', 'hit-1', 'hit-2', 'hit-3']) project = landed(project, await asked(project, hitId));
-		expect(nextStepOf(project, simulator.simulate(project), []).kind).toBe('done');
-	});
-
-	it('finds the long gap first', async () => {
-		const project = fourNotes();
-		const marble = project.marbles[0];
-		if (marble == null) throw new Error('No marble');
-		const gapped: TProject = { ...project, length: 6, marbles: [{ ...marble, hits: [{ id: 'hit-0', time: 0.5 }, { id: 'hit-1', time: 4 }] }] };
-		const placed = landed(gapped, await asked(gapped, 'hit-0'));
-		expect(nextStepOf(placed, simulator.simulate(placed), [])).toMatchObject({ kind: 'gap', gap: { toHitId: 'hit-1' } });
 	});
 });

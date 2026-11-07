@@ -261,12 +261,11 @@ describe('Project files', () => {
 });
 
 describe('PATTERNS', () => {
-	it('should give every Pattern what the tiles and the commands read', () => {
+	it('should give every Pattern what the bar and the commands read', () => {
 		for (const kind of PATTERN_KINDS) {
 			const pattern = PATTERNS[kind];
 			expect(pattern.label).not.toBe('');
 			expect(pattern.title).not.toBe('');
-			expect(pattern.glyph.marks.length).toBeGreaterThan(0);
 			expect(pattern.defaults.width).toBeGreaterThan(0);
 			expect(isPatternKind(kind)).toBe(true);
 		}

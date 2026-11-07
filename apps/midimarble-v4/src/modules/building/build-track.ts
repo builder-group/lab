@@ -162,7 +162,7 @@ export interface TBuildTrackDeps {
 	autoPlace: (request: TBuildAutoPlaceRequest) => Promise<TAutoPlaceAnswer> | TAutoPlaceAnswer;
 	/** Rejects when no piece fits */
 	gapPiece: (request: TBuildGapRequest) => Promise<TGapAnswer> | TGapAnswer;
-	continueRun: (request: { project: TProject; marbleId: string; canTurn?: boolean }) => Promise<TContinueAnswer | null> | TContinueAnswer | null;
+	continueRun: (request: { project: TProject; marbleId: string }) => Promise<TContinueAnswer | null> | TContinueAnswer | null;
 	/** Shows a step: the first starts the undo step, later ones join it. False stops the build. */
 	commit?: (commands: TProjectCommand[], isFirst: boolean, hit: THitResult | null) => boolean;
 	onProgress?: (progress: TBuildProgress) => void;
@@ -486,7 +486,7 @@ async function buildStep(state: TBuildState, current: TProject, target: THitResu
 	if (isCanceled(state)) return null;
 
 	const isLaunch = findLongGaps(current, marbleId).some((item) => item.fromHitId === hitId && item.bridgedBy == null);
-	const continued = !isLaunch ? await ask(state, 'continue', () => deps.continueRun({ project: current, marbleId, canTurn: false })) : null;
+	const continued = !isLaunch ? await ask(state, 'continue', () => deps.continueRun({ project: current, marbleId })) : null;
 	// Ghosts get the build's IDs, so the track is the same on every run
 	const taken = new Set<string>();
 	const ghosts: TProjectCommand[] = (continued?.commands ?? []).map((command) => {
@@ -884,20 +884,6 @@ function withSkinsOf(was: TProject, built: TProject): TProject {
 			return wanted != null && piece.skin == null ? { ...piece, skin: wanted } : piece;
 		}) }
 	};
-}
-
-/**
- * One step of the build for the hit next in time, as Next's answer to a gap it cannot bridge, leaving every piece already
- * there as it is. Null when nothing works.
- */
-export async function buildOneStep(project: TProject, deps: TBuildTrackDeps): Promise<{ project: TProject; commands: TProjectCommand[]; target: THitResult } | null> {
-	// Continue would add several pieces, where a press adds one
-	const state = createState({ ...deps, continueRun: () => null }, project, false);
-	await tolerate(state, project);
-	const target = nextTarget(state, project, await run(state, project));
-	if (target == null) return null;
-	const next = await solveHit(state, project, target);
-	return next == null ? null : { project: next, commands: diffCommands(project, next), target };
 }
 
 /**

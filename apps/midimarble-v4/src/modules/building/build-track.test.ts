@@ -6,7 +6,7 @@ import { loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, hitPlace, type TSimulator } from '@/modules/simulation';
 import { findLongGaps } from './assists';
 import { type TAutoPlaceAnswer } from './worker-protocol';
-import { buildOneStep, buildTrack, localBuildDeps, withoutPiecesAfter } from './build-track';
+import { buildTrack, localBuildDeps, withoutPiecesAfter } from './build-track';
 
 const MINUTES = 60_000;
 let simulator: TSimulator;
@@ -238,25 +238,4 @@ describe('a chosen gap piece', () => {
 		const outcome = await buildTrack(chosen, localBuildDeps(simulator));
 		expect(outcome.project.track.pieces.find((piece) => piece.name === 'My Rail')?.type).toBe('rail');
 	}, MINUTES);
-});
-
-describe('buildOneStep function', () => {
-	it('takes the next step, for Next past a gap it cannot bridge', async () => {
-		const project = fromHitTimes([[1, 1.5, 2, 2.5]]);
-		const step = await buildOneStep(project, localBuildDeps(simulator));
-		expect(step?.target.targetTime).toBe(1);
-		expect(step?.commands.length).toBeGreaterThan(0);
-	});
-
-	it('leaves the pieces already there as they are, and adds one', async () => {
-		const bare = fromHitTimes([[1, 1.5, 2, 2.5]]);
-		const first = await buildOneStep(bare, localBuildDeps(simulator));
-		if (first == null) throw new Error('Expected a first step');
-
-		const step = await buildOneStep(first.project, localBuildDeps(simulator));
-
-		const kept = first.project.track.pieces;
-		expect(kept.every((piece) => step?.project.track.pieces.find((item) => item.id === piece.id) === piece)).toBe(true);
-		expect(step?.project.track.pieces.length).toBe(kept.length + 1);
-	});
 });

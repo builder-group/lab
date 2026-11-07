@@ -39,7 +39,7 @@ export type TWorkerRequest =
 			search: string;
 			proposal: TGapPieceProposal;
 	  }
-	| { kind: 'continue'; project: TProject; marbleId: string; maxCount?: number; canTurn?: boolean }
+	| { kind: 'continue'; project: TProject; marbleId: string }
 	| ({ kind: 'settle' } & TEditRequest)
 	| { kind: 'reconnect'; project: TProject }
 	| {
@@ -167,8 +167,8 @@ export function answerWorkerRequest(
 			};
 		}
 		case 'continue': {
-			const { project, marbleId, maxCount, canTurn } = request;
-			const answer = continueSuggestions(project, result, marbleId, { simulate, maxCount, canTurn });
+			const { project, marbleId } = request;
+			const answer = continueSuggestions(project, result, marbleId, simulate);
 			if (answer == null) return null;
 			return { ...answer, revision: project.revision, marbleId, computeMs: performance.now() - startedAt };
 		}

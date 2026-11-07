@@ -2,12 +2,12 @@
 // Pattern first gets against it, and Build Track as the yardstick. No going back in the first two. Nothing here chooses for the app.
 // Usage: tsx scripts/one-marble-measure.ts <out.json> [songs, comma] [gravities, comma] [modes, comma: plain,pattern,build]
 import { readFileSync, writeFileSync } from 'node:fs';
-import { assignNotesCommands, buildTrack, checkRun, hitOwners, hitReach, localBuildDeps, localProposeDeps, NO_BLENDER_OBJECTS, nextStepOf, openLongGaps, problemSummary, propose, type TProposal, type TProposeDeps } from '../src/modules/building';
+import { assignNotesCommands, buildTrack, checkRun, findStepTarget, hitOwners, hitReach, isUnreachable, localBuildDeps, localProposeDeps, NO_BLENDER_OBJECTS, openLongGaps, problemSummary, propose, type TLongGap, type TProposal, type TProposeDeps } from '../src/modules/building';
 import { withStartRails } from '../src/modules/building/start-rail';
 import { filmCamera } from '../src/modules/camera';
 import { applyProjectCommands, BACKING_ID, type TProject, type TProjectCommand } from '../src/modules/project';
 import { parseProject } from '../src/modules/project/project-file';
-import { createSimulator, type TSimulationResult, type TSimulator } from '../src/modules/simulation';
+import { createSimulator, type THitResult, type TSimulationResult, type TSimulator } from '../src/modules/simulation';
 import { odeToJoy } from './songs';
 
 const [out = '', songsText = 'jingle-bells,reference-20,ode-to-joy', gravitiesText = '0.25,0.3,0.35,0.5', modesText = 'plain,pattern,build'] = process.argv.slice(2);
@@ -72,6 +72,19 @@ interface TRest {
 	took: string;
 }
 
+type TStep = { kind: 'gap'; gap: TLongGap } | { kind: 'unreachable'; hit: THitResult } | { kind: 'place'; hit: THitResult } | { kind: 'done' };
+
+/** What a plain Next press acts on for one marble: a long rest that comes first, an open note no platform reaches, or the first open note */
+function nextStep(project: TProject, result: TSimulationResult): TStep {
+	const target = findStepTarget(project, result, []);
+	const gap = project.marbles.flatMap((marble) => openLongGaps(project, marble.id)).sort((a, b) => a.to - b.to)[0];
+	if (gap != null && (target == null || gap.to <= target.targetTime + 1e-9)) return { kind: 'gap', gap };
+	const open = result.hits.filter((hit) => hit.status === 'open' && (target == null || (hit.marbleId === target.marbleId && hit.targetTime <= target.targetTime))).sort((a, b) => a.targetTime - b.targetTime);
+	const unreachable = open.find((hit) => isUnreachable(hitReach(project, result, hit)));
+	if (unreachable != null) return { kind: 'unreachable', hit: unreachable };
+	return target != null ? { kind: 'place', hit: target } : { kind: 'done' };
+}
+
 const statusOf = (proposal: TProposal): string => (proposal.status === 'fits' ? 'fits' : `${proposal.status}: ${(proposal.words ?? '').slice(0, 90)}`);
 
 /** The kind of every Next press until one can't go on: a rest is asked of all its kinds, a note of a platform, and nothing goes back */
@@ -104,7 +117,7 @@ async function walk(start: TProject, deps: TProposeDeps, sim: TSimulator, option
 			stop = `the ${RUN_LIMIT} s limit`;
 			break;
 		}
-		const step = nextStepOf(project, result, []);
+		const step = nextStep(project, result);
 		if (step.kind === 'done') break;
 		if (step.kind === 'unreachable') {
 			stop = `Hit ${hits.findIndex((hit) => hit.id === step.hit.hitId) + 1} at ${step.hit.targetTime.toFixed(2)} s: ${hitReach(project, result, step.hit).kind}`;

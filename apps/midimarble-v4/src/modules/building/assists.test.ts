@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { applyProjectCommands, MARBLE_SPACING, type TPiece, type TProject, tieOf } from '@/modules/project';
-import { autoPlace, continueSuggestions, copyLinkedPiece, crossesOtherMarbles, findLongGaps, mirrorPiece, nextOpenHit, openLongGaps, repeatPiece, type TSimulateFn } from './assists';
+import { autoPlace, continueSuggestions, copyLinkedPiece, crossesOtherMarbles, findLongGaps, mirrorPiece, nextOpenHit, openLongGaps, type TSimulateFn } from './assists';
 import { resolvedPieceShapes, shapesGap, paceAt, createLinkedPiece, frameBand, stageBand, createSimulator, type TContact, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { createBareRunProject } from '@/modules/simulation/fixture-projects';
 import { createRailForGap, createSwitchbackForGap } from './gap-pieces';
@@ -124,13 +124,9 @@ describe('assists', () => {
 		expect(open?.result?.status).toBe('open');
 	});
 
-	it('repeats and mirrors the previous piece', () => {
+	it('mirrors the previous piece', () => {
 		const project = zigzagStart(evenTimes(4));
 		const result = simulate(project);
-		const [isRepeatOk, , repeated] = repeatPiece(project, result, 'marble-1', { id: 'r' });
-		expect(isRepeatOk).toBe(true);
-		expect(repeated?.hitId).toBe('hit-1-3');
-		expect(repeated?.piece.angle).toBe(TILT);
 		const [isMirrorOk, , mirrored] = mirrorPiece(project, result, 'marble-1', { id: 'm' });
 		expect(isMirrorOk).toBe(true);
 		expect(mirrored?.piece).toMatchObject({ angle: -TILT, place: { hitId: 'hit-1-3' } });
@@ -143,7 +139,7 @@ describe('assists', () => {
 			end: 1,
 			marbles: [{ x: 0, y: 0.6, releaseTime: 0, hitTimes: [0.3] }]
 		});
-		const [isEmptyOk, emptyErr] = repeatPiece(empty, null, 'marble-1');
+		const [isEmptyOk, emptyErr] = mirrorPiece(empty, null, 'marble-1');
 		expect(isEmptyOk).toBe(false);
 		expect(emptyErr?.message).toMatch(/no earlier piece/);
 	});
@@ -249,10 +245,7 @@ describe('assists', () => {
 		// Continue copies the default bounce, which mirrors cleanly from a steeper start, and a gentler one touches at 0.3 s
 		const tilt = 0.5;
 		const project = zigzagStart(times, tilt);
-		const continued = continueSuggestions(project, simulate(project), 'marble-1', {
-			simulate,
-			idFor: (hitId) => `ghost-${hitId}`
-		});
+		const continued = continueSuggestions(project, simulate(project), 'marble-1', simulate);
 		expect(continued?.pattern).toBe('mirror');
 		const suggestions = continued?.suggestions ?? [];
 		expect(suggestions.map((s) => s.hitId)).toEqual([
@@ -283,7 +276,7 @@ describe('assists', () => {
 			createLinkedPiece('platform', 'marble-1', 'hit-1-1', -0.2, { id: 'piece-1-1' }),
 			createLinkedPiece('platform', 'marble-1', 'hit-1-2', -0.2, { id: 'piece-1-2' })
 		);
-		const continued = continueSuggestions(project, simulate(project), 'marble-1', { simulate });
+		const continued = continueSuggestions(project, simulate(project), 'marble-1', simulate);
 		expect(continued?.pattern).toBe('repeat');
 		const suggestions = continued?.suggestions ?? [];
 		const last = suggestions[suggestions.length - 1];
@@ -418,10 +411,7 @@ describe('assists', () => {
 	it('stops Continue before the hit ahead of a launch into a long gap', () => {
 		// hit-1-5 launches into the gap, and hit-1-4's piece sets how firmly it is struck
 		const project = zigzagStart([0.15, 0.45, 0.75, 1.05, 1.35, 2.85]);
-		const continued = continueSuggestions(project, simulate(project), 'marble-1', {
-			simulate,
-			idFor: (hitId) => `ghost-${hitId}`
-		});
+		const continued = continueSuggestions(project, simulate(project), 'marble-1', simulate);
 		expect(continued?.suggestions.map((s) => s.hitId)).toEqual(['hit-1-3']);
 	});
 

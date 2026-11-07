@@ -63,6 +63,5 @@ export const longRail: TPatternDefinition = {
 	defaults: { width: 0.14, bounce: 0.5 },
 	widthRange: null,
 	drop: null,
-	glyph: { marks: ['M8 8 C 16 8, 30 12, 40 16 C 44 18, 44 22, 38 23 C 30 25, 20 25, 14 28'], markWidth: 1.5, marble: { x: 8, y: 5 } },
 	fit: fitRailPattern
 };

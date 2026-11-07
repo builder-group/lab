@@ -101,15 +101,15 @@ export interface TPatternFit {
 }
 
 /**
- * One Pattern. A new one is this object in a file of its own and a line in `PATTERNS`: the tiles, the words, the commands
- * and the agent's list read from here.
+ * One Pattern. A new one is this object in a file of its own and a line in `PATTERNS`: the bar's dropdown, the words, the
+ * commands and the agent's list read from here.
  */
 export interface TPatternDefinition {
-	/** The tile's name, and the Group's */
+	/** Its name, and the Group's */
 	label: string;
-	/** The tile's tooltip */
+	/** What it does in one sentence, for the agent's list */
 	title: string;
-	/** Whether it plays notes or fills the silence between them; it decides which ranges offer its tile */
+	/** Whether it plays notes or fills the silence between them; it decides which selections offer it */
 	takes: 'notes' | 'silence';
 	/** Where its settings start */
 	defaults: Pick<TPatternSettings, 'width' | 'bounce'>;
@@ -117,14 +117,5 @@ export interface TPatternDefinition {
 	widthRange: { min: number; max: number } | null;
 	/** The wall drop per hit at Bounce 0.5, when it plays notes */
 	drop: number | null;
-	/** The tile's drawing, in a 48 by 36 box: thick marks, a thin guide and a marble */
-	glyph: TPatternGlyph;
 	fit: (input: TPatternInput, world: TPatternWorld) => TPatternFit;
-}
-
-export interface TPatternGlyph {
-	marks: readonly string[];
-	markWidth: number;
-	guide?: string;
-	marble?: { x: number; y: number };
 }
