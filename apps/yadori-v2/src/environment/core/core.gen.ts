@@ -404,6 +404,18 @@ export type Material = {
 	facts?: { [key in string]: Fact<FactValue> },
 };
 
+/**  A kind of thing drawn with, in a pack's own words, so the app can talk about it for any domain */
+export type MaterialKind = {
+	/**  In a sentence: `cable` */
+	one: string,
+	/**  In a sentence: `cables` */
+	many: string,
+	/**  What comes before `one`, when it isn't `a` */
+	article?: string | null,
+	/**  The fact that says how many connections one length holds, so a length with another number isn't offered first */
+	conductorsFact?: string | null,
+};
+
 export type MaterialLine = {
 	partId: PartId,
 	name: string,
@@ -539,6 +551,8 @@ export type Pack = {
 	flowOrder?: string[],
 	/**  One quiet line of what's typical, by the name of a family of versions or a category */
 	catalogNotes?: { [key in string]: string },
+	/**  What each kind of thing drawn with is called, and what its facts mean, by a material's `kind` */
+	materialKinds?: { [key in string]: MaterialKind },
 	/**  Parts a person can start their own from when what they want isn't in the catalog */
 	ownPartStarts?: OwnPartStart[],
 };

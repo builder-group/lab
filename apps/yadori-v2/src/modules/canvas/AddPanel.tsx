@@ -8,7 +8,7 @@ import { CopyButton, TextButton } from '@/modules/inspector/kit';
 import { usePanels } from '@/modules/inspector/PanelsProvider';
 import { originOf, ownPartStarts, portKindsOf, useProjectCx } from '@/modules/project';
 import { useShellCx } from '@/modules/shell';
-import { addGroups, CABLES_AND_HOSES, connectsTo, drawnWithShelf, entryKey, kindName, noteFor, partTiles, recentEntries, tileName, tilesOf, type TAddGroup, type TAddTile } from './add-parts';
+import { addGroups, connectsTo, DRAWN_WITH, drawnWithShelf, entryKey, kindName, noteFor, partTiles, recentEntries, tileName, tilesOf, type TAddGroup, type TAddTile } from './add-parts';
 import type { TAddOrigin } from './AddCx';
 import { useCanvasCx } from './CanvasProvider';
 import { materialLook } from './looks';
@@ -127,7 +127,7 @@ const OpenPanel: React.FC<{ origin: TAddOrigin }> = (props) => {
 	}, [packs, wire, fits]);
 
 	const drawnWith = React.useMemo(() => drawnWithShelf(packs), [packs]);
-	const shelf = path[0] === CABLES_AND_HOSES ? (drawnWith ?? undefined) : path[0] != null ? groups.flatMap((group) => group.shelves).find((one) => one.key === path[0]) : undefined;
+	const shelf = path[0] === DRAWN_WITH ? (drawnWith ?? undefined) : path[0] != null ? groups.flatMap((group) => group.shelves).find((one) => one.key === path[0]) : undefined;
 	const shelfEntries = shelf?.type === 'shelf' ? shelf.entries : [];
 	const family = path[1] != null ? tilesOf(shelfEntries).find((one) => one.key === path[1]) : undefined;
 

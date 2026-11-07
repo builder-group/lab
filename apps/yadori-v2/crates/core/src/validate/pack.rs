@@ -108,6 +108,7 @@ fn build_pack_in(files: &PackFiles, home: PartHome) -> Result<Pack, Vec<Validati
         catalog_groups: port_kinds.catalog_groups,
         flow_order: port_kinds.flow_order,
         catalog_notes: port_kinds.catalog_notes,
+        material_kinds: port_kinds.material_kinds,
         own_part_starts: port_kinds.own_part_starts,
         parts: parts.into_iter().map(|(_, part)| part).collect(),
         tables: tables.into_iter().map(|(_, table)| table).collect(),

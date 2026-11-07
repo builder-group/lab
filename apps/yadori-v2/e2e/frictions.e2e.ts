@@ -371,10 +371,10 @@ test.describe('the window', () => {
 		const add = await page.getByTestId('empty-add').boundingBox();
 		const name = await page.getByTestId('document-name').boundingBox();
 		expect(Math.abs((add?.x ?? 0) + (add?.width ?? 0) / 2 - ((name?.x ?? 0) + (name?.width ?? 0) / 2))).toBeLessThan(2);
-		await expect(page.getByTestId('cables-and-hoses')).toHaveCount(0);
+		await expect(page.getByTestId('roll-shelf')).toHaveCount(0);
 		const stage = await page.getByTestId('canvas').boundingBox();
 		await addToList(page, 'master switch');
-		await expect(page.getByTestId('cables-and-hoses')).toBeVisible();
+		await expect(page.getByTestId('roll-shelf')).toBeVisible();
 		expect(await page.getByTestId('canvas').boundingBox()).toEqual(stage);
 	});
 });

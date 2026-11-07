@@ -11,7 +11,7 @@ function part(id: string, category: string | null, ports: TCore.Port[], material
 }
 
 const KINDS = new Map<string, TCore.PortKind>([
-	['power', { id: 'power', name: 'Power', connectsTo: ['power'], hue: 28, neutral: null, pattern: 'solid', icon: null } as unknown as TCore.PortKind],
+	['power', { id: 'power', name: 'Power', connectsTo: ['power'], hue: 28, neutral: null, pattern: 'solid', icon: null, looksByFact: { fact: 'polarity', looks: {} } } as unknown as TCore.PortKind],
 	['water', { id: 'water', name: 'Water', connectsTo: ['water'], hue: 235, neutral: null, pattern: 'hollow', icon: null } as unknown as TCore.PortKind]
 ]);
 
@@ -60,7 +60,7 @@ describe('addGroups', () => {
 		expect(shelves.map((shelf) => (shelf.type === 'shelf' ? shelf.label : ''))).toEqual(['Hose', 'Pump', 'Tank']);
 		const tanks = shelves.find((shelf) => shelf.key.toLowerCase() === 'tank');
 		expect(tanks?.type === 'shelf' ? tanks.entries.map((entry) => entry.part.id) : []).toEqual(['tank-a', 'tank-b']);
-		expect(drawnWithShelf(packs)?.type === 'shelf' ? drawnWithShelf(packs)?.key : null).toBe('cables-and-hoses');
+		expect(drawnWithShelf(packs)?.type === 'shelf' ? drawnWithShelf(packs)?.key : null).toBe('drawn-with');
 	});
 
 	it('should follow the order packs give, across packs, and put what no pack gathers last', () => {

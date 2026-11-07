@@ -320,6 +320,12 @@
 			]
 		}
 	],
+	"materialKinds": {
+		"hose": {
+			"one": "hose",
+			"many": "hoses"
+		}
+	},
 	"flowOrder": [
 		"inlet",
 		"tank",

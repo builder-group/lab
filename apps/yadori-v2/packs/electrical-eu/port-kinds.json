@@ -1099,6 +1099,18 @@
 			]
 		}
 	],
+	"materialKinds": {
+		"cable": {
+			"one": "cable",
+			"many": "cables",
+			"conductorsFact": "cores"
+		},
+		"communication-cable": {
+			"one": "cable",
+			"many": "cables",
+			"conductorsFact": "cores"
+		}
+	},
 	"flowOrder": [
 		"solar",
 		"alternator",

@@ -38,14 +38,15 @@ export function isTooSmall(fit: number): boolean {
  * ones that merely can carry it, then smaller than suggested, then what isn't said, and last what it can't carry. The rule
  * reads only what parts state, so it holds for any kind a pack brings.
  */
-export function materialFit(definition: TCore.PartDefinition, input: TFitInput): number {
+export function materialFit(definition: TCore.PartDefinition, input: TFitInput, kinds: Record<string, TCore.MaterialKind> = {}): number {
 	const { material } = definition;
 	const carries = materialCarries(definition);
 	if (kindsRefused(definition, input).length > 0) {
 		return 1e9;
 	}
-	const cores = material?.facts?.['cores']?.value;
-	if (typeof cores === 'number' && cores !== input.conductors) {
+	const conductorsFact = material != null ? kinds[material.kind]?.conductorsFact : null;
+	const holds = conductorsFact != null ? material?.facts?.[conductorsFact]?.value : null;
+	if (typeof holds === 'number' && holds !== input.conductors) {
 		return 1e8;
 	}
 	if (carries == null) {
