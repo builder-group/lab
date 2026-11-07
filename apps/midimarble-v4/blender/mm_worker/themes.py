@@ -531,28 +531,31 @@ def glass_marble_material(color):
     return _shared('MM · glass marble ' + color, build)
 
 
-# How strongly the clear marble's color core and gathered light shine. Emission, so it holds under any theme's exposure
-CLEAR_MARBLE_CORE = 3.6
-CLEAR_MARBLE_GATHER = 1.6
+# How strongly the deep glass marble's lighter swirl and gathered light shine. Emission, so it holds under any theme's exposure
+DEEP_GLASS_SWIRL = 0.9
+DEEP_GLASS_GATHER = 1.1
+# Display luminance of the deep glass body: the reference's marble measures L* 33, chroma 42
+DEEP_GLASS_LUMINANCE = 0.075
 
 
-def clear_marble_material(color):
-    """Brass's marble, the film's hero: nearly clear glass that bends the wall behind it, so it stays as bright as the wall,
-    with a band of its color wound through the middle, light gathered low in the ball and a window on top. At about 7 % of
-    the frame the color and the highlights are what reads. Eevee refracts it through its ray tracing; Cycles through the glass
-    itself."""
+def deep_glass_marble_material(color):
+    """Deep glass marble, Brass's marble and the Deep skin, the film's hero like the reference's: a body of the marble's
+    hue made deep (L* about 33) under a clear coat, a lighter swirl of the same hue inside, light gathered low in the ball
+    and the painted window on top. At about 7 % of the frame it reads as a saturated ball apart from the pale wall and
+    the gold, where nearly clear glass took the wall's lightness and read pale."""
     from . import skin_materials as paint
 
     def build(material):
         tree = material.node_tree
         nodes, links = tree.nodes, tree.links
         principled = _principled(material)
-        material.diffuse_color = (*paint._hue(color, 0.5, 0.8), 1.0)
-        _set(principled, 'Base Color', (*paint._hue(color, 1.0, 0.12), 1.0))
-        _set(principled, 'Roughness', 0.02)
-        _set(principled, 'IOR', 1.45)
-        _set(principled, 'Transmission Weight', 1.0)
-        # The core: bands of the marble's color, only in the middle of the ball, where glass looks deepest
+        body = parse_color(deep_color(color, DEEP_GLASS_LUMINANCE))
+        material.diffuse_color = body
+        _set(principled, 'Base Color', body)
+        _set(principled, 'Roughness', 0.08)
+        _set(principled, 'Coat Weight', 1.0)
+        _set(principled, 'Coat Roughness', 0.03)
+        # The swirl: bands of a lighter, saturated hue, only in the middle of the ball, where glass looks deepest
         coordinates = nodes.new('ShaderNodeTexCoord')
         bands = nodes.new('ShaderNodeTexNoise')
         bands.inputs['Scale'].default_value = 3.2
@@ -560,33 +563,29 @@ def clear_marble_material(color):
         links.new(coordinates.outputs['Generated'], bands.inputs['Vector'])
         weight = nodes.new('ShaderNodeLayerWeight')
         weight.inputs['Blend'].default_value = 0.5
-        inside = paint._math(tree, 'SUBTRACT', 1.0, paint._range(tree, weight.outputs['Facing'], 0.25, 0.72))
-        core = nodes.new('ShaderNodeEmission')
-        core.inputs['Color'].default_value = (*paint._hue(color, 1.0, 1.0), 1.0)
-        links.new(paint._math(tree, 'MULTIPLY', paint._math(tree, 'MULTIPLY', paint._range(tree, bands.outputs['Fac'], 0.40, 0.56), inside), CLEAR_MARBLE_CORE), core.inputs['Strength'])
+        inside = paint._math(tree, 'SUBTRACT', 1.0, paint._range(tree, weight.outputs['Facing'], 0.3, 0.75))
+        swirl = nodes.new('ShaderNodeEmission')
+        swirl.inputs['Color'].default_value = (*paint._hue(color, 0.8, 1.0), 1.0)
+        links.new(paint._math(tree, 'MULTIPLY', paint._math(tree, 'MULTIPLY', paint._range(tree, bands.outputs['Fac'], 0.42, 0.6), inside), DEEP_GLASS_SWIRL), swirl.inputs['Strength'])
         # Light gathered in the lower right of the ball, as the glass focuses the room
         dot = nodes.new('ShaderNodeVectorMath')
         dot.operation = 'DOT_PRODUCT'
         links.new(paint._camera_normal(tree), dot.inputs[0])
         dot.inputs[1].default_value = (0.42, -0.72, -0.55)
         gather = nodes.new('ShaderNodeEmission')
-        gather.inputs['Color'].default_value = (*paint._hue(color, 1.0, 0.35), 1.0)
-        links.new(paint._math(tree, 'MULTIPLY', paint._range(tree, dot.outputs['Value'], 0.55, 0.98), CLEAR_MARBLE_GATHER), gather.inputs['Strength'])
+        gather.inputs['Color'].default_value = (*paint._hue(color, 1.0, 0.8), 1.0)
+        links.new(paint._math(tree, 'MULTIPLY', paint._range(tree, dot.outputs['Value'], 0.55, 0.98), DEEP_GLASS_GATHER), gather.inputs['Strength'])
         # The painted studio's softbox and window on top, so it reads as glass whatever the room shows
         studio = nodes.new('ShaderNodeEmission')
         links.new(paint.painted_studio(tree, horizon=False), studio.inputs['Color'])
         total = principled.outputs[0]
-        for light in (core, gather, studio):
+        for light in (swirl, gather, studio):
             add = nodes.new('ShaderNodeAddShader')
             links.new(total, add.inputs[0])
             links.new(light.outputs[0], add.inputs[1])
             total = add.outputs[0]
         links.new(total, nodes['Material Output'].inputs['Surface'])
-        if hasattr(material, 'use_raytrace_refraction'):
-            material.use_raytrace_refraction = True
-        if hasattr(material, 'thickness_mode'):
-            material.thickness_mode = 'SPHERE'
-    return _shared('MM · clear marble ' + color, build)
+    return _shared('MM · deep glass marble ' + color, build)
 
 
 def glossy_marble_material(color):

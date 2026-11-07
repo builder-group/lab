@@ -71,8 +71,8 @@ describe('hidden skins', () => {
 		expect(used.has('rail:candy')).toBe(true);
 	});
 
-	it('should offer Glass, Metal and Magic for marbles, with the theme\'s Pearl or Deep first', () => {
-		expect(skinTiles(brassProject().film, 'marble', []).map((tile) => tile.label)).toEqual([expect.stringMatching(/^Theme: (Pearl|Deep)$/), 'None', 'Glass', 'Metal', 'Magic']);
+	it('should offer Glass, Metal, Magic and Deep Glass for marbles, with the theme\'s first: Deep Glass on Brass', () => {
+		expect(skinTiles(brassProject().film, 'marble', []).map((tile) => tile.label)).toEqual(['Theme: Deep Glass', 'None', 'Glass', 'Metal', 'Magic', 'Deep Glass']);
 	});
 });
 

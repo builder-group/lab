@@ -63,7 +63,11 @@ SCREEN_TITLE_FONT_SCALE = 1.4
 SCREEN_TITLE_STYLES = ('caption', 'songName', 'endCard')
 # Height of a screen title's center above the frame center, as a fraction of the half frame height
 # (`walltext.SCREEN_HEIGHTS`)
-SCREEN_TITLE_HEIGHTS = {'caption': 0.7, 'songName': 0.3, 'endCard': 0.0}
+SCREEN_TITLE_HEIGHTS = {'caption': 0.8, 'songName': 0.3, 'endCard': 0.0}
+# A screen title without a plate gets a thin dark outline and a soft shadow below, so bold white letters keep their
+# weight over a pale wall, like the reference's section titles: outline width and shadow offset over the font size
+SCREEN_TITLE_OUTLINE = 1 / 18
+SCREEN_TITLE_DROP = 1 / 14
 
 
 # Live worker side
@@ -537,8 +541,9 @@ def remove_screen_titles(scene):
 
 
 def screen_title_filters(job, job_dir):
-    """FFmpeg drawtext filters for the job's screen titles: plain text, centered, faded in and out, like the preview's
-    title; a title that asks for a plate also gets a soft dark box and shadow"""
+    """FFmpeg drawtext filters for the job's screen titles: bold text, centered, faded in and out, like the preview's
+    title, with a thin dark outline and a soft shadow; a title that asks for a plate gets a soft dark box and shadow
+    instead"""
     titles = job.get('screenTitles') or []
     font = next((candidate for candidate in SCREEN_TITLE_FONTS if Path(candidate).is_file()), None)
     if not titles or font is None:
@@ -556,7 +561,9 @@ def screen_title_filters(job, job_dir):
         center_y = job['height'] / 2 * (1 - SCREEN_TITLE_HEIGHTS.get(title['style'], 0.0))
         color = '0x' + str(title['color']).lstrip('#')[:6]
         plate = (':box=1:boxcolor=black@0.28:boxborderw=%d:shadowcolor=black@0.35:shadowx=0:shadowy=%d'
-                 % (max(4, size // 3), max(1, size // 24))) if title.get('plate') else ''
+                 % (max(4, size // 3), max(1, size // 24))) if title.get('plate') else (
+                 ':borderw=%d:bordercolor=black@0.55:shadowcolor=black@0.35:shadowx=0:shadowy=%d'
+                 % (max(1, round(size * SCREEN_TITLE_OUTLINE)), max(1, round(size * SCREEN_TITLE_DROP))))
         filters.append(
             "drawtext=fontfile='{font}':textfile='{text}':fontsize={size}:fontcolor={color}:alpha='{alpha}'"
             ":x=(w-text_w)/2:y={y:.1f}-text_h/2{plate}".format(

@@ -51,11 +51,13 @@ SCREEN_STYLES = ('caption', 'songName', 'endCard')
 SCREEN_PROPERTY = 'mm_screen'
 # Screen titles sit this far along the way to the nearest wall in the frame, in front of bars on long posts at the default camera
 SCREEN_DEPTH = 0.65
-# Glow of a screen title: the themes darken the film (Brass exposure -1.25), so plain strength 1 reads gray
-SCREEN_GLOW = 3.0
+# Glow of a screen title: the themes darken the film (Brass exposure -1.25) and the view transform rolls off bright
+# values, so strength 3 still read pale lavender; at 6 a white title reads white
+SCREEN_GLOW = 6.0
 # Height of a screen title's center above the frame center, as a fraction of the half frame height; matches
-# `render.SCREEN_TITLE_HEIGHTS` and the Draft Preview's `SCREEN_TITLE_HEIGHT`
-SCREEN_HEIGHTS = {'caption': 0.7, 'songName': 0.3, 'endCard': 0.0}
+# `render.SCREEN_TITLE_HEIGHTS` and the Draft Preview's `SCREEN_TITLE_HEIGHT`. A caption sits a tenth of the frame from
+# its top, as the reference's section titles do
+SCREEN_HEIGHTS = {'caption': 0.8, 'songName': 0.3, 'endCard': 0.0}
 # Font size over letter height, the same as `render.SCREEN_TITLE_FONT_SCALE` and the Draft Preview's: the encoder
 # draws a title's font at 1.4 times its `size`, so the Blender preview scales its unit letters the same way
 SCREEN_FONT_SCALE = 1.4

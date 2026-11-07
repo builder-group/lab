@@ -632,14 +632,13 @@
 				},
 				{
 					"id": "marble:deep",
-					"label": "Deep",
-					"hidden": true,
+					"label": "Deep Glass",
 					"colorSource": "marble",
 					"colorSources": [
 						"marble"
 					],
 					"reacts": "none",
-					"preview": "marble-deep.png"
+					"preview": "marble-deep-glass.png"
 				}
 			]
 		}

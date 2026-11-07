@@ -101,9 +101,9 @@ describe('draft look', () => {
 				expect(marbleContrast(theme, color)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 			}
 		}
-		// Light walls get deep marbles in the marble's hue, the dark Neon wall pearl ones with a rim
+		// Light walls get deep marbles in the marble's hue, Brass Deep Glass in every color, the dark Neon wall pearl ones with a rim
 		expect(draftMarble('pegboard', '#3478f6').tone).toBe('deep');
-		expect(draftMarble('brass', '#ff9f0a').tone).toBe('pearl');
+		expect(draftMarble('brass', '#ff9f0a').tone).toBe('deep');
 		expect(draftMarble('neon', '#ff9f0a').tone).toBe('pearl');
 		expect(draftMarble('brass', '#3478f6').rim).toBeNull();
 	});
@@ -180,7 +180,7 @@ describe('screenTitleLayout function', () => {
 	it('should place and size screen titles like the film encoder, scaled to the preview', () => {
 		const film = screenTitleLayout('caption', 0.06, { width: 1080, height: 1920 }, 1920);
 		expect(film.center.x).toBe(540);
-		expect(film.center.y).toBeCloseTo(288);
+		expect(film.center.y).toBeCloseTo(192);
 		expect(film.fontSize).toBeCloseTo(161.28);
 		expect(film.padding).toBeCloseTo(53.76);
 		expect(film.shadow).toBeCloseTo(6.72);

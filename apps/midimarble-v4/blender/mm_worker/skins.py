@@ -1334,7 +1334,7 @@ def marble_mesh(marble, context):
     elif skin == 'marble:pearl':
         material = themes.neon_marble_material('#d0d4dc' if look['colorSource'] == 'skin' else color)
     elif skin == 'marble:deep':
-        material = themes.glossy_marble_material(themes.deep_color(color))
+        material = themes.deep_glass_marble_material(color)
     elif skin == 'marble:none':
         # None wears the label color the scene builder passes
         material = themes.glossy_marble_material(color)
@@ -1343,7 +1343,7 @@ def marble_mesh(marble, context):
         if theme == 'neon' and tone['tone'] == 'pearl':
             material = themes.neon_marble_material(color)
         elif theme == 'brass':
-            material = themes.clear_marble_material(color)
+            material = themes.deep_glass_marble_material(color)
         else:
             material = themes.glossy_marble_material(tone['body'])
     builder = MeshBuilder()
