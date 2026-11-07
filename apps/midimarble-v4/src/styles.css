@@ -2846,18 +2846,18 @@ button.mm-lcd-length:hover {
 	color: var(--bad);
 }
 
-/* Why a moved Pattern doesn't fit, in the bar's place while dragging: the one red line on the wall */
-.mm-move-reason {
-	bottom: 18px;
-	left: 50%;
-	transform: translateX(-50%);
+/* Why it doesn't play, one short line under the verdict, like Logic's help tags */
+.mm-move-chip[data-tone='bad'] {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0;
 	height: auto;
-	width: max-content;
-	max-width: min(440px, calc(100% - 32px));
 	padding: 3px 7px;
-	color: var(--bad);
-	line-height: 15px;
-	white-space: normal;
+	line-height: 14px;
+}
+
+.mm-move-chip-reason {
+	color: var(--text-secondary);
 }
 
 .mm-snap-chip kbd {

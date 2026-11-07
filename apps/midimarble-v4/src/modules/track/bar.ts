@@ -251,6 +251,63 @@ export function moveVerdict(proposal: TProposal | null): { words: string; tone: 
 	return { words: broken > 0 ? `Breaks ${broken} ${broken === 1 ? 'note' : 'notes'}` : "Doesn't fit", tone: 'bad' };
 }
 
+/**
+ * Why a dragged Pattern doesn't play, as one short line under its verdict by the pointer, like Logic's help tags: what
+ * goes wrong first, in the person's words, never the builder's numbers. Null when it plays or no short reason is known
+ */
+export function moveReason(proposal: TProposal | null): string | null {
+	if (proposal == null || proposal.status === 'fits' || proposal.status === 'buildUpTo') return null;
+	const [reason] = proposal.reasons;
+	if (reason != null) return reasonLine(proposal.base, reason);
+	const off = proposal.notes.filter((note) => note.state !== 'onTime').map((note) => note.number);
+	if (off.length > 0) return `${lostNotes(off)} ${off.length === 1 ? "doesn't" : "don't"} play`;
+	const words = proposal.words ?? '';
+	return REFUSAL_LINES.find(([pattern]) => pattern.test(words))?.[1] ?? null;
+}
+
+/** The builder's refusals of a Pattern, as the short line a drag shows */
+const REFUSAL_LINES: readonly (readonly [RegExp, string])[] = [
+	[/needs more than \d+° of tilt/, 'Steeper than its Tilt Limit'],
+	[/off its column/, 'Bounces miss their places at this Width'],
+	[/strikes another platform/, 'Hits another platform on the way'],
+	[/touches a piece/, 'Touches a piece beside it'],
+	[/lets go [\d.]+ s early/, 'The rail ends too early'],
+	[/lets go [\d.]+ s late/, 'The rail ends too late'],
+	[/falls [\d.]+ m after/, 'A long fall follows a note'],
+	[/out of order/, 'Notes before it have no pieces yet'],
+	[/doesn't play/, 'A note stops playing']
+];
+
+function reasonLine(project: TProject, reason: TProposal['reasons'][number]): string {
+	const piece = (id: string): string => project.track.pieces.find((item) => item.id === id)?.name ?? 'a piece';
+	const marble = (id: string): string => project.marbles.find((item) => item.id === id)?.name ?? 'a marble';
+	const note = (marbleId: string, hitId: string): string => `Note ${(project.marbles.find((item) => item.id === marbleId)?.hits.findIndex((hit) => hit.id === hitId) ?? -1) + 1}`;
+	switch (reason.kind) {
+		case 'late':
+			return `${note(reason.marbleId, reason.hitId)} off time`;
+		case 'blocked':
+			return `${piece(reason.pieceId)} is left out`;
+		case 'crossing':
+			return `${marble(reason.marbleId)} hits ${project.marbles.some((item) => item.id === reason.otherId) ? marble(reason.otherId) : piece(reason.otherId)}`;
+		case 'outsideBand':
+			return `${note(reason.marbleId, reason.hitId)} leaves the frame`;
+		case 'struckTwice':
+			return `Strikes ${piece(reason.pieceId)} twice`;
+		case 'rolls':
+			return `Rolls on ${piece(reason.pieceId)}`;
+		case 'passesThrough':
+			return `Passes through ${piece(reason.pieceId)}`;
+		case 'touching':
+			return `${piece(reason.a)} touches ${piece(reason.b)}`;
+		case 'nextOutOfBand':
+			return 'The marble lands outside the frame';
+		case 'noRoom':
+			return `No room for a platform at ${note(reason.marbleId, reason.hitId)}`;
+		case 'offPace':
+			return `${note(reason.marbleId, reason.hitId)} is out of step with the other marbles`;
+	}
+}
+
 /** What identifies a target across runs of the same track */
 export function targetKey(target: TBarTarget): string {
 	return target.kind === 'rest' ? `rest:${target.marbleId}:${target.gap.toHitId}` : target.kind === 'note' ? `note:${target.marbleId}:${target.hitId}` : `notes:${target.marbleId}:${target.hitIds.join(',')}`;

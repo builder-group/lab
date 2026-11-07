@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TSimulationResult } from '@/modules/simulation';
-import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, moveVerdict, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
+import { acceptWords, barRows, causeWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, moveReason, moveVerdict, oneLine, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
 function track(times: number[], built = 0): TProject {
@@ -217,6 +217,21 @@ describe('moveVerdict', () => {
 		expect(moveVerdict(proposal('refused', [note('off')])).words).toBe('Breaks 1 note');
 		expect(moveVerdict(proposal('refused', [], [{ kind: 'rolls', pieceId: 'p', hitId: 'h9' }, { kind: 'late', marbleId: 'm', hitId: 'h9', why: '' }])).words).toBe('Breaks 1 note');
 		expect(moveVerdict(proposal('refused', [])).words).toBe("Doesn't fit");
+	});
+});
+
+describe('moveReason', () => {
+	const base = track(EVEN, 2);
+	const proposal = (status: TProposal['status'], fields: Partial<TProposal> = {}): TProposal => ({ status, notes: [], reasons: [], words: null, base, ...fields }) as TProposal;
+
+	it("says why in one short line, in the person's words, never the builder's numbers", () => {
+		expect(moveReason(null)).toBeNull();
+		expect(moveReason(proposal('fits'))).toBeNull();
+		expect(moveReason(proposal('problems', { reasons: [{ kind: 'outsideBand', marbleId: 'm', hitId: 'h3' }] }))).toBe('Note 3 leaves the frame');
+		expect(moveReason(proposal('problems', { reasons: [{ kind: 'rolls', pieceId: 'p2', hitId: 'h2' }] }))).toBe(`Rolls on ${base.track.pieces[1]?.name ?? 'a piece'}`);
+		expect(moveReason(proposal('refused', { notes: [{ hitId: 'h3', number: 3, time: 2, state: 'off', words: '' }] }))).toBe("Note 3 doesn't play");
+		expect(moveReason(proposal('refused', { words: 'Zigzag doesn\'t fit here. The 0.25 s hop needs more than 40° of tilt at Width 10 cm. Nothing moved.' }))).toBe('Steeper than its Tilt Limit');
+		expect(moveReason(proposal('refused', { words: 'Something new.' }))).toBeNull();
 	});
 });
 
