@@ -847,7 +847,16 @@ export class CanvasCx {
 	// MARK: - Selection
 
 	select(refs: TItemRef[]): void {
-		this.$selection.set(refs);
+		// Asked for by what's found on them, one thing can come up several times, and it's still one thing selected
+		const seen = new Set<string>();
+		this.$selection.set(
+			refs.filter((ref) => {
+				const key = `${ref.kind}:${ref.id}`;
+				const isNew = !seen.has(key);
+				seen.add(key);
+				return isNew;
+			})
+		);
 	}
 
 	isSelected(ref: TItemRef): boolean {

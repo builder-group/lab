@@ -28,9 +28,9 @@ export type TAddOrigin =
 
 const GRID = 10;
 /** Room kept between parts, on screen: across for its rings and a line, between rows for a name as well */
-const GAP_X_PIXELS = 36;
-const GAP_Y_PIXELS = 52;
-const LEAST_GAP = 30;
+const GAP_X_PIXELS = 64;
+const GAP_Y_PIXELS = 84;
+const LEAST_GAP = 40;
 /** What's kept clear on screen: from the edge and what floats at the foot, and for a name above and below a part */
 const VIEW_MARGIN = 12;
 const NAME_MARGIN = 22;

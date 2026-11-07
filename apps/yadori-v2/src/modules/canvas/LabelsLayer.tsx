@@ -5,14 +5,15 @@ import { cn } from '@/lib';
 import { chooseMaterial, fitOfConnections, materialChoices, MaterialMenu, materialOffers } from '@/modules/inspector/MaterialMenu';
 import { useShellCx } from '@/modules/shell';
 import { DETAIL_MIN_PIXELS } from './art';
-import { boxesTouch, type TBox } from './camera';
-import { BoxGrid, runLengthText, sizesInView, textBoxesOf, type TBoardLayout, type TFrameTag, type TMeasure, type TPartName, type TPartUnder, type TRunSize } from './board-layout';
+import { boxesTouch, type TBox, type TPoint } from './camera';
+import type { TSide } from './geometry';
+import { BoxGrid, NAME_LINE, runLengthText, sizesInView, textBoxesOf, type TBoardLayout, type TFrameTag, type TMeasure, type TPartName, type TPartUnder, type TRunSize } from './board-layout';
 import { useCanvasCx } from './CanvasProvider';
 import { shortMaterialName } from './looks';
 import { portLayout } from './ports';
 import { nearestOnRoute, routeLength } from './routes';
 import { pinMarks, pinThings, pointAlong, type TPinMark, type TPinThing } from './pins';
-import { connectionsOnPort, boxOfPlacement, noteForm, noteWords, portRings, pressBox, TINY_PART_PIXELS, type THit, type TScenePlacement } from './scene';
+import { connectionsOnPort, boxOfPlacement, noteForm, noteWords, portRings, pressBox, TINY_PART_PIXELS, type THit, type TScene, type TScenePlacement } from './scene';
 import { OVERSCAN, type TLabelEntry } from './scene-dom';
 
 /**
@@ -50,7 +51,7 @@ export const LabelsLayer: React.FC = () => {
 			<NewNote />
 			{!isSimulating ? <Pins layout={layout} /> : null}
 			{!isSimulating ? <RunTags sizes={layout.sizes} /> : null}
-			{!isSimulating ? <MaterialChip /> : null}
+			{!isSimulating ? <MaterialChip layout={layout} /> : null}
 			{!isSimulating ? <SelectedPortNames /> : null}
 			<HoverTip layout={layout} />
 			<Refusal />
@@ -140,18 +141,22 @@ const PartLabel = React.memo<{ item: TScenePlacement; name: TPartName | null; un
 		const hover = useFeatureState(cx.$hover);
 		const box = cx.scene != null ? boxOfPlacement(cx.scene, item) : null;
 		const isHovered = (hover?.kind === 'port' && hover.placementId === item.id) || (hover?.kind === 'placement' && hover.id === item.id);
+		// At rest a part says its name, and its price when it's the one being looked at
+		const selection = useFeatureState(cx.$selection);
+		const [only] = selection;
+		const isOnlySelected = selection.length === 1 && only?.kind === 'placement' && only.id === item.id;
+		const showsPrice = isHovered || isOnlySelected;
 		// Rings stepped out above the part take its name's place, so the name stands above them
-		const isLifted = isHovered && name != null && name.dy < 0 && portLayout(shape, placement.rotation, zoom).isStepped;
-		// At rest a part says its name, and its price when it's being looked at
-		const isSelected = useFeatureState(cx.$selection).some((ref) => ref.kind === 'placement' && ref.id === item.id);
-		const showsPrice = isHovered || isSelected;
+		const isLifted = (isHovered || isOnlySelected) && name != null && name.dy < 0 && portLayout(shape, placement.rotation, zoom).isStepped;
+		// Selected, its ports say their names, and the part's own name makes way for them
+		const away = isOnlySelected && name != null && cx.scene != null && box != null ? nameAwayFromPorts(cx.scene, item, box, name, zoom) : { x: 0, y: 0 };
 
 		return (
 			<div className="absolute top-0 left-0" ref={ref}>
 				{name != null ? (
 					<div
 						className={cn('text-ui absolute top-0 left-0 flex', name.width > (box?.width ?? 0) * zoom ? 'justify-center' : 'justify-start')}
-						style={{ transform: `translate(${name.dx}px, ${name.dy - (isLifted ? 20 : 0)}px)`, width: name.width }}
+						style={{ transform: `translate(${name.dx + away.x}px, ${name.dy + away.y - (isLifted && away.y === 0 ? 20 : 0)}px)`, width: name.width }}
 					>
 						<div
 							className={cn('text-ink w-fit max-w-full rounded-[3px] px-1 font-medium', name.lines === 2 ? 'line-clamp-2 text-center' : 'truncate', name.isOverLine && 'canvas-part-name')}
@@ -222,7 +227,9 @@ const NoteLabel = React.memo<{ id: string; note: TCore.Note }>((props) => {
 	const editing = useFeatureState(cx.$editing);
 	const scene = useFeatureState(cx.$scene);
 	useFeatureState(cx.$zoom);
-	const isSelected = useFeatureState(cx.$selection).some((ref) => ref.kind === 'note' && ref.id === id);
+	const selection = useFeatureState(cx.$selection);
+	// Selecting many selects them and opens nothing, as what's opened would lie over the work
+	const isOnlySelected = selection.length === 1 && selection[0]?.kind === 'note' && selection[0].id === id;
 	const [isHovered, setIsHovered] = React.useState(false);
 	React.useEffect(
 		() =>
@@ -234,10 +241,10 @@ const NoteLabel = React.memo<{ id: string; note: TCore.Note }>((props) => {
 	const isEditing = editing?.kind === 'note' && editing.id === id;
 	const form = scene != null ? noteForm(scene, note) : 'full';
 	const ref = useLabel(`note:${id}`, note.x, note.y, null, 0, form === 'full' && !isEditing);
-	if (form === 'none' && !isEditing && !isSelected) {
+	if (form === 'none' && !isEditing && !isOnlySelected) {
 		return <div className="hidden" ref={ref} />;
 	}
-	const isOpen = form !== 'full' && (isHovered || isSelected);
+	const isOpen = form !== 'full' && (isHovered || isOnlySelected);
 
 	return (
 		<div className={cn('text-ui text-ink absolute top-0 left-0 origin-top-left', isOpen && 'z-30', !isEditing && form !== 'full' ? '' : 'px-1.5 py-1')} data-note-form={form} data-testid="note" ref={ref}>
@@ -384,7 +391,8 @@ const Pins: React.FC<{ layout: TBoardLayout }> = (props) => {
 		if (scene == null) {
 			return [];
 		}
-		const standAlone = new Set(selected);
+		// Whatever's looked at keeps its own mark. A whole board selected isn't being looked at piece by piece.
+		const standAlone = new Set(selected.size <= MOST_SPOKEN ? selected : []);
 		if (hoverKey != null) {
 			standAlone.add(hoverKey);
 		}
@@ -430,6 +438,8 @@ interface TSpoken {
 	isOpen: boolean;
 }
 
+/** How many things selected at once still say what's on them */
+const MOST_SPOKEN = 3;
 /** Roughly how far a mark's words reach, in pixels */
 const WORDS_PIXELS = 240;
 const WORDS_HEIGHT = 24;
@@ -447,7 +457,7 @@ function whoSpeaks(marks: TPinMark[], openKey: string | null, selected: Readonly
 			continue;
 		}
 		const open = thing.findings.find((one) => one.instanceKey === openKey);
-		const found = selected.size <= 3 && selected.has(thing.key) ? thing.findings.find((one) => one.severity !== 'not-verified') : undefined;
+		const found = selected.size <= MOST_SPOKEN && selected.has(thing.key) ? thing.findings.find((one) => one.severity !== 'not-verified') : undefined;
 		const finding = open ?? found;
 		if (finding != null) {
 			candidates.push({ mark, finding, isOpen: open != null });
@@ -619,7 +629,7 @@ const PinCluster = React.memo<{ mark: TPinMark }>((props) => {
 				type="button"
 			>
 				{isQuiet ? (
-					<RestingMark severity={mark.worst} size={markSize(zoom)} />
+					<RestingMark isFar={zoom < FAR_MARK_ZOOM} severity={mark.worst} size={markSize(zoom)} />
 				) : (
 					<>
 						<SeverityMark severity={mark.worst} />
@@ -631,25 +641,31 @@ const PinCluster = React.memo<{ mark: TPinMark }>((props) => {
 	);
 });
 
-/** A mark at rest. A hairline of canvas around it keeps it apart from the line it sits on. */
-const RestingMark: React.FC<{ severity: TCore.Severity; isQuiet?: boolean; isOpen?: boolean; size?: number }> = (props) => {
-	const { severity, isQuiet = false, isOpen = false, size = 9 } = props;
-	const style = { width: size, height: size };
+/**
+ * A mark at rest. A hairline of canvas around it keeps it apart from the line it sits on. Across a whole board what's read is the
+ * names and frames, so a mark stays findable without the hairline's extra size, and a warning steps well back from an error.
+ */
+const RestingMark: React.FC<{ severity: TCore.Severity; isQuiet?: boolean; isOpen?: boolean; isFar?: boolean; size?: number }> = (props) => {
+	const { severity, isQuiet = false, isOpen = false, isFar = false, size = 9 } = props;
+	const ring = isOpen ? 'ring-1 ring-accent-strong' : isFar ? '' : 'ring-1 ring-canvas';
 	if (severity === 'error') {
-		return <span className={cn('bg-error rounded-full ring-1', isOpen ? 'ring-accent-strong' : 'ring-canvas', isQuiet && !isOpen && 'opacity-40')} style={style} />;
+		return <span className={cn('bg-error rounded-full', ring, isQuiet && !isOpen && 'opacity-40')} style={{ width: size, height: size }} />;
 	}
 	if (severity === 'warning') {
-		return <span className={cn('bg-warning rounded-[2px] ring-1', isOpen ? 'ring-accent-strong' : 'ring-canvas', isQuiet && !isOpen && 'opacity-40')} style={style} />;
+		const side = isFar ? size - 1 : size;
+		return <span className={cn('bg-warning rounded-[2px]', ring, isQuiet && !isOpen ? 'opacity-40' : isFar && !isOpen && 'opacity-60')} style={{ width: side, height: side }} />;
 	}
-	return <span className="bg-canvas border-not-verified rounded-full border border-dashed" style={style} />;
+	return <span className="bg-canvas border-not-verified rounded-full border border-dashed" style={{ width: size, height: size }} />;
 };
 
 /** Below this zoom several marks together are one mark, with no count to read */
 const CLUSTER_COUNT_ZOOM = 0.4;
+/** Below this zoom a board is read like a map */
+const FAR_MARK_ZOOM = 0.35;
 
 /** Marks grow with attention: small over a whole project, full size when working close */
 function markSize(zoom: number): number {
-	return zoom < 0.2 ? 5 : zoom < 0.4 ? 6 : zoom < 0.7 ? 8 : 9;
+	return zoom < 0.2 ? 4 : zoom < 0.4 ? 5 : zoom < 0.7 ? 8 : 9;
 }
 
 /** Severity uses shape as well as colour: a round dot, a square, and a dashed ring */
@@ -757,13 +773,16 @@ const RunTags: React.FC<{ sizes: TRunSize[] }> = (props) => {
 
 /** How far back along the line from where it was let go of the chip starts, on screen, so it covers neither the port nor the part */
 const CHIP_BACK_PIXELS = 28;
+/** How much room a chip keeps around it, past a ring on a part's edge */
+const CHIP_ROOM = 7;
 
 /**
  * Material is decided on the connection. A connection with none selected has this beside it, at the point it was let go of if
  * it's just been drawn: its length, then what fits best, first what meets the suggestion. It can be ignored, and goes
  * with the selection. It never picks a size itself.
  */
-const MaterialChip: React.FC = () => {
+const MaterialChip: React.FC<{ layout: TBoardLayout }> = (props) => {
+	const { layout } = props;
 	const cx = useCanvasCx();
 	const selection = useFeatureState(cx.$selection);
 	const scene = useFeatureState(cx.$scene);
@@ -788,8 +807,20 @@ const MaterialChip: React.FC = () => {
 		}
 		element.style.translate = '';
 		const box = element.getBoundingClientRect();
-		const dx = box.right > stage.right - 8 ? stage.right - 8 - box.right : box.left < stage.left + 8 ? stage.left + 8 - box.left : 0;
-		const dy = box.bottom > stage.bottom - 8 ? stage.bottom - 8 - box.bottom : box.top < stage.top + 8 ? stage.top + 8 - box.top : 0;
+		const { x: cameraX, y: cameraY } = cx.$camera.value;
+		const left = box.left - stage.left - cameraX;
+		const top = box.top - stage.top - cameraY;
+		// The chip is about what's under it, so it looks for a spot beside the line that covers no part, port or word
+		const across = box.height + 24;
+		const tries = [[0, 0], [0, across], [-60, 0], [60, 0], [-60, across], [60, across], [0, -30], [-120, 0], [120, 0], [0, across + 30]] as const;
+		const isClear = ([x, y]: readonly [number, number]): boolean => {
+			const spot = { x: left + x - CHIP_ROOM, y: top + y - CHIP_ROOM, width: box.width + CHIP_ROOM * 2, height: box.height + CHIP_ROOM * 2 };
+			return !layout.parts.hits(spot) && !layout.taken.hits(spot);
+		};
+		const [nudgeX, nudgeY] = tries.find(isClear) ?? [0, 0];
+		const shifted = { left: box.left + nudgeX, right: box.right + nudgeX, top: box.top + nudgeY, bottom: box.bottom + nudgeY };
+		const dx = nudgeX + (shifted.right > stage.right - 8 ? stage.right - 8 - shifted.right : shifted.left < stage.left + 8 ? stage.left + 8 - shifted.left : 0);
+		const dy = nudgeY + (shifted.bottom > stage.bottom - 8 ? stage.bottom - 8 - shifted.bottom : shifted.top < stage.top + 8 ? stage.top + 8 - shifted.top : 0);
 		if (dx !== 0 || dy !== 0) {
 			element.style.translate = `${String(dx)}px ${String(dy)}px`;
 		}
@@ -880,9 +911,77 @@ const PORT_NAMES_FROM_ZOOM = 0.2;
 const PORT_NAME_GAP = 4;
 const PORT_NAME_ROW = 13;
 
+interface TPortName {
+	key: string;
+	name: string;
+	side: TSide;
+	/** The ring, in pixels */
+	x: number;
+	y: number;
+	/** Standing past another name, so a hairline ties it to its ring */
+	isFarOut: boolean;
+	out: number;
+	/** The box it takes, in pixels */
+	box: TBox;
+}
+
+/** Where the names of a part's ports stand: on the outward side of each ring, in a further row where they'd run into each other. A sign is on the ring already. */
+function portNamesOf(scene: TScene, item: TScenePlacement, zoom: number): TPortName[] {
+	const lanesOf: Record<TSide, { end: number; reach: number }[]> = { top: [], bottom: [], left: [], right: [] };
+	return portRings(scene, item)
+		.map((ring) => ({ ring, name: item.ports.get(ring.ref.portId)?.port.name ?? '' }))
+		.filter(({ name }) => !/^[+\-−]$/.test(name) && name !== '')
+		.sort((a, b) => (a.ring.side === 'left' || a.ring.side === 'right' ? a.ring.y - b.ring.y : a.ring.x - b.ring.x))
+		.map(({ ring, name }) => {
+			const width = measureText(name, 'size') + 6;
+			const x = ring.x * zoom;
+			const y = ring.y * zoom;
+			const isAcross = ring.side === 'top' || ring.side === 'bottom';
+			const along = isAcross ? x : y;
+			const size = isAcross ? width : PORT_NAME_ROW;
+			const lanes = lanesOf[ring.side];
+			// The first row it fits in along this side
+			let lane = lanes.findIndex((one) => along - size / 2 >= one.end + PORT_NAME_GAP);
+			lane = lane < 0 ? lanes.length : lane;
+			const reach = isAcross ? PORT_NAME_ROW : width;
+			lanes[lane] = { end: along + size / 2, reach: Math.max(lanes[lane]?.reach ?? 0, reach) };
+			const out = 8 + lanes.slice(0, lane).reduce((total, one) => total + one.reach, 0);
+			const box = {
+				top: { x: x - width / 2, y: y - out - PORT_NAME_ROW, width, height: PORT_NAME_ROW },
+				bottom: { x: x - width / 2, y: y + out, width, height: PORT_NAME_ROW },
+				left: { x: x - out - width, y: y - PORT_NAME_ROW / 2, width, height: PORT_NAME_ROW },
+				right: { x: x + out, y: y - PORT_NAME_ROW / 2, width, height: PORT_NAME_ROW }
+			}[ring.side];
+			return { key: ring.ref.portId, name, side: ring.side, x, y, isFarOut: lane > 0, out, box };
+		});
+}
+
+/** How far a selected part's name has to step away, along the side it stands on, to clear its ports' names */
+function nameAwayFromPorts(scene: TScene, item: TScenePlacement, part: TBox, name: TPartName, zoom: number): TPoint {
+	if (zoom < PORT_NAMES_FROM_ZOOM) {
+		return { x: 0, y: 0 };
+	}
+	const spot = { x: part.x * zoom + name.dx, y: part.y * zoom + name.dy, width: name.width, height: NAME_LINE * name.lines };
+	const onSide = portNamesOf(scene, item, zoom).filter((one) => one.side === name.place.side).map((one) => one.box);
+	if (!onSide.some((box) => boxesTouch(box, spot))) {
+		return { x: 0, y: 0 };
+	}
+	const hit = onSide;
+	switch (name.place.side) {
+		case 'top':
+			return { x: 0, y: Math.min(...hit.map((box) => box.y)) - spot.y - spot.height - 2 };
+		case 'bottom':
+			return { x: 0, y: Math.max(...hit.map((box) => box.y + box.height)) - spot.y + 2 };
+		case 'right':
+			return { x: Math.max(...hit.map((box) => box.x + box.width)) - spot.x + 2, y: 0 };
+		case 'left':
+			return { x: Math.min(...hit.map((box) => box.x)) - spot.x - spot.width - 2, y: 0 };
+	}
+}
+
 /**
- * What's selected says its ports by name, so which one is which doesn't take a hover or a guess. They stand on the outward side
- * of each ring, in a second row where they'd run into each other. A sign is on the ring already.
+ * What's selected says its ports by name, so which one is which doesn't take a hover or a guess. A name standing past another has
+ * a hairline back to its ring, so it's never left floating.
  */
 const SelectedPortNames: React.FC = () => {
 	const cx = useCanvasCx();
@@ -896,50 +995,26 @@ const SelectedPortNames: React.FC = () => {
 	if (item == null || scene == null || gesture != null || zoom < PORT_NAMES_FROM_ZOOM) {
 		return null;
 	}
-	const ends: Record<string, number[]> = { top: [], bottom: [], left: [], right: [] };
-	const names = portRings(scene, item)
-		.map((ring) => ({ ring, name: item.ports.get(ring.ref.portId)?.port.name ?? '' }))
-		.filter(({ name }) => !/^[+\-−]$/.test(name) && name !== '')
-		.sort((a, b) => (a.ring.side === 'left' || a.ring.side === 'right' ? a.ring.y - b.ring.y : a.ring.x - b.ring.x));
+	const names = portNamesOf(scene, item, zoom).filter((one) => !(hover?.kind === 'port' && hover.placementId === item.id && hover.portId === one.key));
 
 	return (
 		<>
-			{names.map(({ ring, name }) => {
-				if (hover?.kind === 'port' && hover.placementId === ring.ref.placementId && hover.portId === ring.ref.portId) {
-					return null;
-				}
-				const width = measureText(name, 'size') + 6;
-				const x = ring.x * zoom;
-				const y = ring.y * zoom;
-				const isAcross = ring.side === 'top' || ring.side === 'bottom';
-				const along = isAcross ? x : y;
-				const size = isAcross ? width : PORT_NAME_ROW;
-				const lanes = ends[ring.side] ?? [];
-				// The first row it fits in along this side
-				let lane = lanes.findIndex((end) => along - size / 2 >= end + PORT_NAME_GAP);
-				lane = lane < 0 ? lanes.length : lane;
-				lanes[lane] = along + size / 2;
-				const out = 8 + lane * (isAcross ? PORT_NAME_ROW : width);
-				const placement = {
-					top: `translate(${String(x)}px, ${String(y - out)}px) translate(-50%, -100%)`,
-					bottom: `translate(${String(x)}px, ${String(y + out)}px) translateX(-50%)`,
-					left: `translate(${String(x - out)}px, ${String(y)}px) translate(-100%, -50%)`,
-					right: `translate(${String(x + out)}px, ${String(y)}px) translateY(-50%)`
-				}[ring.side];
-				return (
-					<div className="text-micro text-ink-2 bg-canvas/85 pointer-events-none absolute top-0 left-0 rounded-xs px-0.5 whitespace-nowrap" data-testid="port-name" key={ring.ref.portId} style={{ transform: placement }}>
-						{name}
-					</div>
-				);
+			{names.filter((one) => one.isFarOut).map((one) => {
+				const isAcross = one.side === 'top' || one.side === 'bottom';
+				const left = isAcross ? one.x : one.side === 'left' ? one.x - one.out : one.x + 6;
+				const top = isAcross ? (one.side === 'top' ? one.y - one.out : one.y + 6) : one.y;
+				return <div className="bg-ink-3 pointer-events-none absolute top-0 left-0 opacity-60" data-testid="port-name-leader" key={`${one.key}-leader`} style={{ transform: `translate(${String(left)}px, ${String(top)}px)`, width: isAcross ? 1 : one.out - 6, height: isAcross ? one.out - 6 : 1 }} />;
 			})}
+			{names.map((one) => (
+				<div className="text-micro text-ink-2 bg-canvas/85 pointer-events-none absolute top-0 left-0 rounded-xs px-0.5 whitespace-nowrap" data-testid="port-name" key={one.key} style={{ transform: `translate(${String(one.box.x)}px, ${String(one.box.y)}px)` }}>
+					{one.name}
+				</div>
+			))}
 		</>
 	);
 };
 
 // MARK: - Hover tip
-
-/** How much a part's name needs above it, so a port's tip above the part leaves it readable */
-const NAME_BAND_PIXELS = 18;
 
 /**
  * One small tip at a time: a port's name, or a connection's material and length. A port's tip stands on the outward side of
@@ -969,9 +1044,13 @@ const HoverTip: React.FC<{ layout: TBoardLayout }> = (props) => {
 		const onPort = connectionsOnPort(scene, { placementId: hover.placementId, portId: hover.portId });
 		const x = ring.x * zoom;
 		const y = ring.y * zoom;
+		// Past the part's name when that's on the same side, wherever it stands
+		const name = layout.names.get(hover.placementId);
+		const above = name != null && name.place.side === 'top' ? box.y * zoom + name.dy - 2 : box.y * zoom - 4;
+		const below = name != null && name.place.side === 'bottom' ? box.y * zoom + name.dy + name.lines * NAME_LINE + 2 : (box.y + box.height) * zoom + 4;
 		const placement = {
-			top: `translate(${x}px, ${Math.min(y - 10, box.y * zoom - NAME_BAND_PIXELS)}px) translate(-50%, -100%)`,
-			bottom: `translate(${x}px, ${Math.max(y + 10, (box.y + box.height) * zoom + 4)}px) translateX(-50%)`,
+			top: `translate(${x}px, ${Math.min(y - 10, above)}px) translate(-50%, -100%)`,
+			bottom: `translate(${x}px, ${Math.max(y + 10, below)}px) translateX(-50%)`,
 			left: `translate(${Math.min(x - 10, box.x * zoom - 4)}px, ${y}px) translate(-100%, -50%)`,
 			right: `translate(${Math.max(x + 10, (box.x + box.width) * zoom + 4)}px, ${y}px) translateY(-50%)`
 		}[ring.side];
@@ -1001,6 +1080,11 @@ const HoverTip: React.FC<{ layout: TBoardLayout }> = (props) => {
 		if (item != null && (name == null || name.isShortened || (item.shape.isTrueScale && Math.max(item.shape.width, item.shape.height) * zoom < DETAIL_MIN_PIXELS))) {
 			const box = pressBox(boxOfPlacement(scene, item), zoom);
 			text = item.placement.label ?? item.definition.name;
+			// Over the name it says in full, in its place, rather than just off it
+			if (name != null) {
+				const part = boxOfPlacement(scene, item);
+				return <TipInCanvas placement={`translate(${String(part.x * zoom + name.dx + name.width / 2)}px, ${String(part.y * zoom + name.dy)}px) translateX(-50%)`}>{text}</TipInCanvas>;
+			}
 			point = { x: box.x + box.width / 2, y: box.y };
 		}
 	}

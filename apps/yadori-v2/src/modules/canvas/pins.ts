@@ -7,8 +7,10 @@ const SEVERITY_ORDER: TCore.Severity[] = ['error', 'warning', 'not-verified', 'i
 
 /** How much room a mark takes on screen, in pixels */
 const MARK_PIXELS = 12;
-/** Marks closer than this on screen collapse into one */
+/** Marks closer than this on screen collapse into one, and further apart when a board is read like a map */
 const CLUSTER_PIXELS = 22;
+const CLUSTER_PIXELS_FAR = 34;
+const CLUSTER_FAR_ZOOM = 0.35;
 
 /** Along a connection, the middle first, then outward, so a mark stays where it was as long as it can */
 export const ALONG_ROUTE = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82, 0.1, 0.9];
@@ -92,18 +94,20 @@ export function pinSpot(scene: TScene, thing: TPinThing, zoom: number, boxes: TB
 			return null;
 		}
 		const own = pressBox(boxOfPlacement(scene, item), zoom);
-		const away = (MARK_PIXELS / 2 + 1) / zoom;
-		// Its corners, then along its sides, as far from what's on them as it takes
-		const spots = [
-			{ x: own.x + own.width + away, y: own.y - away },
-			{ x: own.x - away, y: own.y - away },
-			{ x: own.x + own.width + away, y: own.y + own.height + away },
-			{ x: own.x - away, y: own.y + own.height + away },
-			{ x: own.x + own.width + away, y: own.y + own.height / 2 },
-			{ x: own.x - away, y: own.y + own.height / 2 },
-			{ x: own.x + own.width / 2, y: own.y - away },
-			{ x: own.x + own.width / 2, y: own.y + own.height + away }
-		];
+		// Its corners, then along its sides, then the same a little further out, as far from what's on them as it takes
+		const spots = [MARK_PIXELS / 2 + 1, MARK_PIXELS * 2].flatMap((pixels) => {
+			const away = pixels / zoom;
+			return [
+				{ x: own.x + own.width + away, y: own.y - away },
+				{ x: own.x - away, y: own.y - away },
+				{ x: own.x + own.width + away, y: own.y + own.height + away },
+				{ x: own.x - away, y: own.y + own.height + away },
+				{ x: own.x + own.width + away, y: own.y + own.height / 2 },
+				{ x: own.x - away, y: own.y + own.height / 2 },
+				{ x: own.x + own.width / 2, y: own.y - away },
+				{ x: own.x + own.width / 2, y: own.y + own.height + away }
+			];
+		});
 		return spots.find((spot) => isClear(spot, null)) ?? (spots[0] as TPoint);
 	}
 
@@ -137,7 +141,7 @@ export function pointAlong(route: TSceneRun['route'], distance: number): TPoint 
 export function pinMarks(scene: TScene, things: TPinThing[], zoom: number, standAlone: ReadonlySet<string> = new Set(), text: TBox[] = []): TPinMark[] {
 	const boxes = [...scene.placements.map((item) => boxOfPlacement(scene, item)), ...text];
 	const sorted = [...things].sort((a, b) => severityRank(a.worst) - severityRank(b.worst) || (a.key < b.key ? -1 : 1));
-	const reach = CLUSTER_PIXELS / zoom;
+	const reach = (zoom < CLUSTER_FAR_ZOOM ? CLUSTER_PIXELS_FAR : CLUSTER_PIXELS) / zoom;
 	const cells = new Map<string, TPinMark[]>();
 	const marks: TPinMark[] = [];
 

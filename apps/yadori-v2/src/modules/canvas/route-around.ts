@@ -2,17 +2,24 @@ import type { TBox, TPoint } from './camera';
 import type { TSide } from './geometry';
 import { autoRoute, simplifyRoute, type TAnchor } from './routes';
 
-/** How far a route keeps from a part it goes around, in millimetres */
+/** How far a route keeps from a part it goes around, in millimetres, when there's room to */
 const CLEARANCE = 14;
+/** How close it may come when that's the only way through. A closer pass costs more, but a wall here sent routes around whole rows. */
+const LEAST_CLEARANCE = 4;
+/** What a stretch costs, times its length, close by a part and across a name that isn't its own */
+const NEAR_COST = 2.5;
+const NAME_COST = 4;
 /** How close a plain route may pass a part and still be left alone */
 const NEAR_MISS = 4;
 /** A bend costs as much as this much extra length, so routes stay simple */
 const BEND_COST = 60;
 /** Parts further than this from the straight way between the ends don't enter the first try */
 const NEARBY = 400;
-const MAX_STEPS = 40000;
+const MAX_STEPS = 80000;
 /** A stretch across a part it can't avoid costs this many times its length, so the route spends as little there as it can */
 const INSIDE_COST = 12;
+
+const AREA_CELL = 200;
 
 const DIRECTIONS: Record<TSide, TPoint> = { top: { x: 0, y: -1 }, right: { x: 1, y: 0 }, bottom: { x: 0, y: 1 }, left: { x: -1, y: 0 } };
 const STEPS: TPoint[] = [DIRECTIONS.right, DIRECTIONS.bottom, DIRECTIONS.left, DIRECTIONS.top];
@@ -22,6 +29,8 @@ export interface TRouteEnd extends TAnchor {
 	own: TBox | null;
 	/** The part alone, which this route has to leave. Without it, `own` is the part. */
 	body?: TBox | null;
+	/** Where its name stands, which a route from it may pass over */
+	name?: TBox | null;
 }
 
 function inflate(box: TBox, by: number): TBox {
@@ -89,7 +98,7 @@ function directionIndex(side: TSide | null): number {
  * A square route from `a` to `b` around the parts, or null when there's none. It searches the lines along the parts' edges,
  * so it costs what's near the ends and not what's on the canvas, and prefers few bends over a short way.
  */
-export function routeAround(a: TRouteEnd, b: TRouteEnd, boxes: TBox[]): TPoint[] | null {
+export function routeAround(a: TRouteEnd, b: TRouteEnd, boxes: TBox[], names: TBox[] = []): TPoint[] | null {
 	const start = outOf(a);
 	const end = outOf(b);
 	const left = Math.min(start.x, end.x);
@@ -101,18 +110,27 @@ export function routeAround(a: TRouteEnd, b: TRouteEnd, boxes: TBox[]): TPoint[]
 	// A route doesn't go around its own part's name, only its own part
 	const ownBodies = boxes.map((box) => (box === a.own ? (a.body ?? box) : box === b.own ? (b.body ?? box) : box));
 	const nearby = ownBodies.filter(isNearby);
-	const path = search(a, b, start, end, nearby) ?? (nearby.length < ownBodies.length ? search(a, b, start, end, ownBodies) : null);
+	const otherNames = names.filter((box) => box !== a.name && box !== b.name && isNearby(box));
+	const path = search(a, b, start, end, nearby, otherNames) ?? (nearby.length < ownBodies.length ? search(a, b, start, end, ownBodies, otherNames) : null);
 	return path != null ? simplifyRoute([{ x: a.x, y: a.y }, ...path, { x: b.x, y: b.y }]) : null;
 }
 
-function search(a: TRouteEnd, b: TRouteEnd, start: TPoint, end: TPoint, boxes: TBox[]): TPoint[] | null {
+function search(a: TRouteEnd, b: TRouteEnd, start: TPoint, end: TPoint, boxes: TBox[], names: TBox[]): TPoint[] | null {
 	// A part the route starts or ends inside can't be gone around, so it leaves that part by the shortest way it can
 	const isInside = (point: TPoint, box: TBox): boolean => point.x > box.x && point.x < box.x + box.width && point.y > box.y && point.y < box.y + box.height;
-	const inflated = boxes.map((box) => inflate(box, CLEARANCE - 0.01));
+	const inflated = boxes.map((box) => inflate(box, LEAST_CLEARANCE - 0.01));
 	const walls = inflated.filter((box) => !isInside(start, box) && !isInside(end, box));
 	const leaving = inflated.filter((box) => isInside(start, box) || isInside(end, box));
-	const xs = uniqueSorted([start.x, end.x, ...walls.flatMap((box) => [box.x - 0.01, box.x + box.width + 0.01])]);
-	const ys = uniqueSorted([start.y, end.y, ...walls.flatMap((box) => [box.y - 0.01, box.y + box.height + 0.01])]);
+	const nearParts = boxes.map((box) => inflate(box, CLEARANCE - 0.01));
+	const nameBoxes = names.map((box) => inflate(box, LEAST_CLEARANCE));
+	const lines = [...walls, ...nearParts, ...nameBoxes];
+	const areas = new CostAreas();
+	walls.forEach((box) => { areas.add(box, Infinity); });
+	leaving.forEach((box) => { areas.add(box, INSIDE_COST); });
+	nameBoxes.forEach((box) => { areas.add(box, NAME_COST); });
+	nearParts.forEach((box) => { areas.add(box, NEAR_COST); });
+	const xs = uniqueSorted([start.x, end.x, ...lines.flatMap((box) => [box.x - 0.01, box.x + box.width + 0.01])]);
+	const ys = uniqueSorted([start.y, end.y, ...lines.flatMap((box) => [box.y - 0.01, box.y + box.height + 0.01])]);
 	const columns = xs.length;
 	const rows = ys.length;
 	const startX = xs.indexOf(Math.round(start.x * 100) / 100);
@@ -164,12 +182,12 @@ function search(a: TRouteEnd, b: TRouteEnd, start: TPoint, end: TPoint, boxes: T
 			const fromY = ys[iy] as number;
 			const toX = xs[nx] as number;
 			const toY = ys[ny] as number;
-			if (walls.some((wall) => crosses(fromX, fromY, toX, toY, wall))) {
+			const weight = areas.weightOf(fromX, fromY, toX, toY);
+			if (weight === Infinity) {
 				continue;
 			}
 			const length = Math.abs(toX - fromX) + Math.abs(toY - fromY);
-			const inPart = leaving.some((wall) => crosses(fromX, fromY, toX, toY, wall));
-			let nextCost = cost + length * (inPart ? INSIDE_COST : 1) + (next !== direction ? BEND_COST : 0);
+			let nextCost = cost + length * weight + (next !== direction ? BEND_COST : 0);
 			if (nx === endX && ny === endY && endDirection >= 0 && next !== endDirection) {
 				nextCost += BEND_COST;
 			}
@@ -208,10 +226,49 @@ function leavesOutward(from: TPoint, to: TPoint, end: TRouteEnd): boolean {
 }
 
 /** The plain square route when it stays off the parts, otherwise one that goes around them */
-export function routeBetween(a: TRouteEnd, b: TRouteEnd, boxes: TBox[]): TPoint[] {
+export function routeBetween(a: TRouteEnd, b: TRouteEnd, boxes: TBox[], names: TBox[] = []): TPoint[] {
 	const plain = autoRoute(a, b);
 	const isOutward = plain.length >= 2 && leavesOutward(plain[0] as TPoint, plain[1] as TPoint, a) && leavesOutward(plain.at(-1) as TPoint, plain.at(-2) as TPoint, b);
-	return isOutward && routeIsClear(plain, boxes, a.own, b.own) ? plain : (routeAround(a, b, boxes) ?? plain);
+	const otherNames = names.filter((box) => box !== a.name && box !== b.name);
+	return isOutward && routeIsClear(plain, [...boxes, ...otherNames], a.own, b.own) ? plain : (routeAround(a, b, boxes, names) ?? plain);
+}
+
+/** What a stretch costs per millimetre where it goes, found by where it is, as a search asks many thousands of times */
+class CostAreas {
+	private readonly cells = new Map<number, { box: TBox; weight: number }[]>();
+
+	add(box: TBox, weight: number): void {
+		const area = { box, weight };
+		for (let column = Math.floor(box.x / AREA_CELL); column <= Math.floor((box.x + box.width) / AREA_CELL); column++) {
+			for (let row = Math.floor(box.y / AREA_CELL); row <= Math.floor((box.y + box.height) / AREA_CELL); row++) {
+				const key = column * 65536 + row;
+				const cell = this.cells.get(key);
+				if (cell != null) {
+					cell.push(area);
+				} else {
+					this.cells.set(key, [area]);
+				}
+			}
+		}
+	}
+
+	/** The dearest area a stretch passes through. Infinity for one it can't. */
+	weightOf(ax: number, ay: number, bx: number, by: number): number {
+		let weight = 1;
+		for (let column = Math.floor(Math.min(ax, bx) / AREA_CELL); column <= Math.floor(Math.max(ax, bx) / AREA_CELL); column++) {
+			for (let row = Math.floor(Math.min(ay, by) / AREA_CELL); row <= Math.floor(Math.max(ay, by) / AREA_CELL); row++) {
+				for (const area of this.cells.get(column * 65536 + row) ?? []) {
+					if (area.weight > weight && crosses(ax, ay, bx, by, area.box)) {
+						weight = area.weight;
+						if (weight === Infinity) {
+							return weight;
+						}
+					}
+				}
+			}
+		}
+		return weight;
+	}
 }
 
 class MinHeap {

@@ -32,10 +32,12 @@ const SLIDE_COST = 1;
 /** A name a little further out, clear of a line that runs close along its part */
 const OUT_PIXELS = 14;
 const OUT_COST = 2;
+/** How far a name stands past the middle of its part when it keeps to one side of it */
+const PAST_MIDDLE = 4;
 /** A line through a name costs more than cutting the name, as a name that's crossed can't be read at all */
 const LINE_COST = 18;
 /** Standing outside the frame its part is in reads as belonging to something else */
-const OUT_OF_FRAME_COST = 12;
+const OUT_OF_FRAME_COST = 24;
 /** What it costs a label to leave where it was */
 const LEAVING_COST = 6;
 /** Words keep this far from other words, so two names don't read as one */
@@ -84,7 +86,7 @@ export function runLengthText(run: TSceneRun): string {
 /** Which side of its part a name stands on, how far along that side, and how far out */
 export interface TNamePlace {
 	side: 'top' | 'bottom' | 'right' | 'left';
-	slide: 0 | 1 | 2;
+	slide: 0 | 1 | 2 | 3 | 4;
 	out: 0 | 1;
 }
 
@@ -130,7 +132,7 @@ export interface TRunSize {
 }
 
 export interface TBoardLayout {
-	/** Notes showing as a mark that a frame's title covers. A title says more, and the mark shows closer in. */
+	/** Notes showing as a mark or a few words that a frame's title covers. A title says more, and they show closer in. */
 	notesUnderTitles: Set<string>;
 	names: Map<string, TPartName>;
 	unders: Map<string, TPartUnder>;
@@ -355,7 +357,7 @@ export function layoutBoard(scene: TScene, zoom: number, measure: TMeasure, memo
 	const marks: { id: string; box: TBox }[] = [];
 	for (const { id, note } of scene.notes) {
 		const form = noteForm(scene, note);
-		if (form === 'mark') {
+		if (form === 'mark' || form === 'excerpt') {
 			marks.push({ id, box: scaled(boxOfNote(scene, note)) });
 		} else if (form !== 'none') {
 			taken.add(scaled(boxOfNote(scene, note)));
@@ -469,8 +471,6 @@ export interface TNameOption {
 	isShortened: boolean;
 }
 
-const SIDES: TNamePlace['side'][] = ['top', 'bottom', 'right', 'left'];
-
 /** How far rings stand out of each side of a part, in pixels: those on its edge always, and those stepped out while it waits to be wired */
 function ringRoom(scene: TScene, item: TScenePlacement, box: TBox, zoom: number): Record<TNamePlace['side'], number> {
 	const room = { top: 0, bottom: 0, left: 0, right: 0 };
@@ -499,10 +499,11 @@ function nameSpot(place: TNamePlace, option: TNameOption, box: TBox, room: Recor
 		const middle = box.x + box.width / 2 - width / 2;
 		const first = width <= box.width ? box.x : middle;
 		const second = width <= box.width ? middle : box.x;
-		const x = place.slide === 0 ? first : place.slide === 1 ? second : box.x + box.width - width;
+		// The last two stand wholly to one side of the part's middle, where a line leaving its port goes
+		const x = place.slide === 0 ? first : place.slide === 1 ? second : place.slide === 2 ? box.x + box.width - width : place.slide === 3 ? box.x + box.width / 2 + PAST_MIDDLE : box.x + box.width / 2 - width - PAST_MIDDLE;
 		return { x, y: place.side === 'top' ? box.y - height - gap : box.y + box.height + gap, width, height };
 	}
-	const y = place.slide === 0 ? box.y + box.height / 2 - height / 2 : place.slide === 1 ? box.y : box.y + box.height - height;
+	const y = place.slide === 0 ? box.y + box.height / 2 - height / 2 : place.slide === 1 ? box.y : place.slide === 2 ? box.y + box.height - height : place.slide === 3 ? box.y + box.height / 2 + PAST_MIDDLE : box.y + box.height / 2 - height - PAST_MIDDLE;
 	return { x: place.side === 'right' ? box.x + box.width + gap + 2 : box.x - width - gap - 2, y, width, height };
 }
 
@@ -572,7 +573,7 @@ function placeNames(scene: TScene, parts: { item: TScenePlacement; box: TBox }[]
 				break;
 			}
 			for (const [sideRank, side] of sides.entries()) {
-				for (const slide of [0, 1, 2] as const) {
+				for (const slide of [0, 1, 2, 3, 4] as const) {
 					for (const out of isFar ? ([0] as const) : ([0, 1] as const)) {
 						const place = { side, slide, out };
 						const spot = nameSpot(place, option, box, room);

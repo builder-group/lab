@@ -194,39 +194,45 @@ export function nameGoesBelowPart(item: TScenePlacement): boolean {
 	return sides.includes('top') && !sides.includes('bottom');
 }
 
-/** The room a part's name takes above it, on screen and at most in millimetres */
-const NAME_BAND_PIXELS = 18;
-const NAME_BAND_MOST = 40;
+/** The room a part's name takes beside it on screen, at a zoom a route is usually looked at from */
+const NAME_LINE_PIXELS = 18;
+const NAME_CHARACTER_PIXELS = 6.4;
+const NAME_MOST_PIXELS = 180;
+const NAME_ZOOM_LEAST = 0.5;
 
-const partBoxes = new WeakMap<TScene, { zoom: number; boxes: TBox[] }>();
+const routeBoxes = new WeakMap<TScene, { zoom: number; parts: TBox[]; names: TBox[] }>();
 
-/** What routes keep off, once per scene and zoom, as many routes ask: each part with its name, then each note. A dashed box's size follows the zoom. */
-export function boxesOfParts(scene: TScene): TBox[] {
-	const known = partBoxes.get(scene);
+/** What routes keep off, once per scene and zoom, as many routes ask: each part then each note, and apart from those, each part's name. A dashed box's size follows the zoom. */
+function boxesForRoutes(scene: TScene): { parts: TBox[]; names: TBox[] } {
+	const known = routeBoxes.get(scene);
 	if (known != null && known.zoom === scene.zoom) {
-		return known.boxes;
+		return known;
 	}
-	const band = Math.min(NAME_BAND_PIXELS / scene.zoom, NAME_BAND_MOST);
-	const parts = scene.placements.map((item) => {
-		// A part's name sits beside it, so routes stay out of that too
-		const box = boxOfPlacement(scene, item);
-		return { x: box.x, y: nameGoesBelowPart(item) ? box.y : box.y - band, width: box.width, height: box.height + band };
+	const zoom = Math.max(scene.zoom, NAME_ZOOM_LEAST);
+	const bodies = scene.placements.map((item) => boxOfPlacement(scene, item));
+	const names = scene.placements.map((item, index) => {
+		const box = bodies[index] as TBox;
+		const text = item.placement.label ?? item.definition.name;
+		const width = Math.max(box.width, Math.min(text.length * NAME_CHARACTER_PIXELS + 10, NAME_MOST_PIXELS) / zoom);
+		const height = NAME_LINE_PIXELS / zoom;
+		return { x: box.x + box.width / 2 - width / 2, y: nameGoesBelowPart(item) ? box.y + box.height : box.y - height, width, height };
 	});
-	const boxes = [...parts, ...scene.notes.map(({ note }) => fullNoteBox(note, Math.min(scene.zoom, 1)))];
-	partBoxes.set(scene, { zoom: scene.zoom, boxes });
-	return boxes;
+	const found = { zoom: scene.zoom, parts: [...bodies, ...scene.notes.map(({ note }) => fullNoteBox(note, Math.min(scene.zoom, 1)))], names };
+	routeBoxes.set(scene, found);
+	return found;
 }
 
-/** A route end with the part it's on, in the same box a route around that part sees, and the part alone: a line may pass over its own part's name */
+/** A route end with the part it's on, in the same box a route around that part sees */
 export function routeEndOf(scene: TScene, ref: TCore.PortRef, anchor: TAnchor): TRouteEnd {
 	const index = scene.placements.findIndex((item) => item.id === ref.placementId);
-	const item = scene.placements[index];
-	return { ...anchor, own: boxesOfParts(scene)[index] ?? null, body: item != null ? boxOfPlacement(scene, item) : null };
+	const { parts, names } = boxesForRoutes(scene);
+	return { ...anchor, own: parts[index] ?? null, name: names[index] ?? null };
 }
 
 /** A route around the parts between two ports */
 export function routeBetweenPorts(scene: TScene, refA: TCore.PortRef, a: TAnchor, refB: TCore.PortRef, b: TAnchor): TPoint[] {
-	return routeBetween(routeEndOf(scene, refA, a), routeEndOf(scene, refB, b), boxesOfParts(scene));
+	const { parts, names } = boxesForRoutes(scene);
+	return routeBetween(routeEndOf(scene, refA, a), routeEndOf(scene, refB, b), parts, names);
 }
 
 const freshRoutes = new WeakMap<TCore.Run, { key: string; route: TPoint[] }>();
