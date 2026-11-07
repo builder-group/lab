@@ -66,10 +66,11 @@ Measured from the reference short and an earlier Jingle Bells film, with both ch
 
 ## The default camera and bars on long posts
 
-The main finding on the look. The reference fans its bars out and gives every piece depth. It takes three things together, none of them physics:
+The main finding on the look. The reference fans its bars out and gives every piece depth. It takes four things together, none of them physics:
 
 - **A wide lens, close.** 30 mm at 48 cm, Tilt 0.54 rad. A marble spans the same share of the frame as through a long lens further away, but the bars' vanishing point sits just beside the frame.
 - **A side-turned view.** Turn 90°, so bars show their long sides.
+- **A leaning frame.** The reference's columns run from the upper left to the lower right with near-level bars, and its roll hardly changes over time. A constant 30° lean of the camera's up direction, about 26° in the image, reproduces it on a run straight down the wall; Sway 0 keeps the wall upright.
 - **Bars on long posts.** Platforms are 3 cm along the wall and 15 cm deep. Past 9 cm a Depth keeps the bar's size and stands it out on a post. Hops, columns and the canvas's fit stay spaced by `PLACEMENT_LENGTH`, 9 cm, since spacing by 3 cm stopped repeated Next at 4 of 16 hits on a 0.25 s run.
 
 Measured on rendered frames of Reference 20 rebuilt with today's bars and of the reference's whole film. Jingle Bells' marble size comes from the baked camera:

@@ -25,7 +25,7 @@ Film dresses the run without changing a single hit. Make the environment fit the
 | `distance` | 0.48 | How close: the 30 mm lens shows about `0.68 × distance` of wall across in 9:16 from the front, about `0.79 × distance` at the default tilt. Marbles get smaller as it grows, and side Decor belongs inside that width |
 | `tilt` | 0.54 | Downward angle: 0 looks straight at the wall, larger looks further along it |
 | `turn` | 1.57 (90°) | How far around the marbles the camera stands, 0 to 2π radians |
-| `sway` | 1 | 0 to 1, how much the view turns with the run and rolls on its own, by about a degree. 0 holds `turn` and keeps the wall upright, so a vertical line stays vertical |
+| `sway` | 1 | 0 to 1, how much the view leans, turns with the run and rolls on its own. At 1 the frame leans about 26° like the reference, so a run down the wall reads as a diagonal; it rolls by about a degree beyond that. 0 holds `turn` and keeps the wall upright, so a vertical line stays vertical |
 | `focusMarbleId` | first marble | The marble kept when they don't all fit |
 | `shots` | none | Moves at given times |
 

@@ -39,7 +39,7 @@ describe('follow camera', () => {
 		expect(Array.from(framed.position)).toEqual(Array.from(alone.position));
 	});
 
-	it('should keep the wall upright at Sway 0, and roll on its own at the default', () => {
+	it('should keep the wall upright at Sway 0, and lean like the reference at the default', () => {
 		const { project, result } = fixture(FIXTURES[0] as string);
 		const tilts = (sway: number | undefined): number[] => {
 			const camera = { ...project.film.camera, ...(sway != null ? { sway } : {}) };
@@ -52,9 +52,10 @@ describe('follow camera', () => {
 			});
 		};
 		expect(Math.max(...tilts(0))).toBeLessThan(1e-6);
-		// The reference hardly rolls: under a degree or so, and only with Sway
-		expect(Math.max(...tilts(undefined))).toBeGreaterThan(0.005);
-		expect(Math.max(...tilts(undefined))).toBeLessThan(0.05);
+		// The reference's frame leans about 26° and hardly rolls beyond that: within a degree or so, and only with Sway
+		const leaning = tilts(undefined);
+		expect(Math.min(...leaning)).toBeGreaterThan(Math.sin((24 * Math.PI) / 180));
+		expect(Math.max(...leaning)).toBeLessThan(Math.sin((29 * Math.PI) / 180));
 		expect(Math.max(...tilts(0.5))).toBeLessThan(Math.max(...tilts(undefined)));
 	});
 
@@ -263,7 +264,9 @@ describe('follow camera', () => {
 	});
 
 	it('keeps both marbles of a duet in frame, close and steady', () => {
-		const { project: duet, result } = fixture('two-marbles');
+		const { project: leaning, result } = fixture('two-marbles');
+		// The lean turns two marbles side by side into a diagonal pair, which stands further away; upright, Sway 0, it stays close
+		const duet = { ...leaning, film: { ...leaning.film, camera: { ...leaning.film.camera, sway: 0 } } };
 		const track = required(followCameraTrack(duet, result, 30));
 		const halfWidth = Math.tan((verticalFov(track.lens, track.aspect) * Math.PI) / 360) * track.aspect;
 		for (let frame = 0; frame <= 1.5 * 30; frame += 3) {
@@ -286,8 +289,9 @@ describe('follow camera', () => {
 		const releases = result.marbles.map((marble) => required(marble.samples[0]).position);
 		for (const { x, y } of [...firstPieces.map((piece) => piece.position), ...releases]) {
 			const [u, v] = project(track, 0, x, y);
-			expect(Math.min(u, v)).toBeGreaterThan(0.1);
-			expect(Math.max(u, v)).toBeLessThan(0.9);
+			// In the leaning frame the box's corners sit a little closer to the edges: 9 % at the least on this fixture
+			expect(Math.min(u, v)).toBeGreaterThan(0.08);
+			expect(Math.max(u, v)).toBeLessThan(0.92);
 		}
 	});
 

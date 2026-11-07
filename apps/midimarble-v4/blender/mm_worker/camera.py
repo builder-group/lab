@@ -16,8 +16,9 @@ The camera stands close through a wide lens, turned to the side, and travels wit
 3. Placement: the camera stands `distance` from the target at `pitch` from the wall normal, above and to the side
    of the run (the Turn, `side`, by default SIDE_ANGLE from straight below, following the run direction by SIDE_FOLLOW). Seen from there the
    bars fan out from a point just beside the frame and show their long sides and tops.
-4. Roll: image up stays nearly the wall's up direction, with a little of the run direction and a slow drift
-   (ROLL_DRIFT over ROLL_PERIOD), since the reference hardly rolls. Shot markers scale the
+4. Roll: the image leans by ROLL_LEAN, as the reference's does, so a run straight down the wall reads as a diagonal,
+   with a little of the run direction and a slow drift (ROLL_DRIFT over ROLL_PERIOD), since the reference hardly
+   rolls over time. Sway 0 keeps the wall upright. Shot markers scale the
    automatic distance by their distance over the rig's with eased transitions (a Push In to 0.7 of the rig distance
    comes to 0.7 of the current framing and frames the leading marble); a shot with a `length` eases back to the rig's
    distance after it unless the next shot comes first.
@@ -44,6 +45,10 @@ from .util import path_depth
 ROLL_FOLLOW = 0.05
 ROLL_DRIFT = math.radians(1)
 ROLL_PERIOD = 56.0
+# The frame leans like the reference's: seen from the side, the run reads as a diagonal from the upper left to the
+# lower right, and the bars as near level. Scaled by how far to the side the camera stands, so a camera straight
+# below stays upright and one on the other side leans the other way
+ROLL_LEAN = math.radians(-30)
 # Where the camera stands around the target on the wall: 0 straight below, positive to the right
 SIDE_ANGLE = math.radians(90)
 SIDE_FOLLOW = 0.3
@@ -335,7 +340,7 @@ def view_turn(times, heading, hold, base_side=SIDE_ANGLE, sway=1.0):
     Sway scales what moves on its own: at 0 the side holds the Turn and the wall's up stays straight up in the image."""
     side = base_side + sway * SIDE_FOLLOW * heading
     drift = ROLL_DRIFT * np.sin(2 * math.pi * drift_times(times, hold) / ROLL_PERIOD)
-    roll = sway * (ROLL_FOLLOW * heading + drift)
+    roll = sway * (ROLL_LEAN * math.sin(base_side) + ROLL_FOLLOW * heading + drift)
     return side, roll
 
 
