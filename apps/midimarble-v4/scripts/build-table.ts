@@ -87,7 +87,7 @@ for (const song of songsText.split(',')) {
 			const sim = await createSimulator();
 			const started = performance.now();
 			const outcome = await buildTrack(project, localBuildDeps(sim));
-			const line = { song, marbles, gravity, ...standing(outcome.project, outcome.result), seconds: Number(((performance.now() - started) / 1000).toFixed(1)), rests: rests(outcome.project), lineCm: fromLine(outcome.project, outcome.result), repeats: repeatShape(outcome.project, outcome.result), counts: Object.fromEntries(Object.entries(outcome.counts).filter(([, count]) => count > 0)) };
+			const line = { song, marbles, gravity, ...standing(outcome.project, outcome.result), seconds: Number(((performance.now() - started) / 1000).toFixed(1)), attempts: outcome.attempts, rests: rests(outcome.project), lineCm: fromLine(outcome.project, outcome.result), repeats: repeatShape(outcome.project, outcome.result), counts: Object.fromEntries(Object.entries(outcome.counts).filter(([, count]) => count > 0)) };
 			sim.dispose();
 			if (saveDir !== '') {
 				mkdirSync(saveDir, { recursive: true });

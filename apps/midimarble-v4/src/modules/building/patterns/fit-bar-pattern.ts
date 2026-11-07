@@ -45,7 +45,7 @@ export function fitBarPattern(kind: 'zigzag' | 'staircase', input: TPatternInput
 	const asked = settings.width;
 	const bandAt = bandAlongGuide(project, marbleId);
 
-	const askedDrop = world.fixedBounce != null ? null : (world.drop ?? (kind === 'zigzag' ? 0.08 : 0.12));
+	const askedDrop = world.fixedBounce != null ? null : (world.drop ?? (kind === 'zigzag' ? 0.045 : 0.12));
 
 	const shape: TBarShape = {
 		kind,
