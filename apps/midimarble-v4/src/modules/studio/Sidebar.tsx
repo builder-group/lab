@@ -13,7 +13,7 @@ import { commandItem } from './commands';
 import { inspectorTarget } from './inspector-target';
 import { LabelColorInput } from './LabelColorInput';
 import { decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu, titleMenu } from './menus';
-import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, type TOutlineRow } from './outline';
+import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, type TOutlineRow } from './outline';
 import { AddLayerButton } from './add-layers';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
@@ -108,6 +108,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	const order = rows.filter((row) => isSelectableRow(row) && (isFilm || !isFilmRow(row))).map((row) => row.id);
 	const selectedSet = new Set(selection);
 	const selectedMarbles = new Set(selection.flatMap((key) => (key.startsWith('hit:') ? [key.split(':')[1] ?? ''] : [])));
+	// A selected note's piece, even inside a Pattern, gets the lighter tint, as its note is what's selected
+	const notePieces = new Set(selection.flatMap((key) => pieceOfNoteKey(project, key) ?? []));
 	const isSceneSelected = inspectorTarget(project, selection, workspace).kind === 'scene';
 
 	function isSelected(row: TOutlineRow): boolean {
@@ -120,6 +122,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	// The children of a selected marble or camera and a marble whose hits are selected get the lighter tint
 	function isInSelection(row: TOutlineRow): boolean {
 		if (row.kind === 'marble') return selectedMarbles.has(row.marble.id);
+		if (notePieces.has(row.id)) return true;
 		return row.parentId != null && selectedSet.has(row.parentId);
 	}
 
@@ -140,7 +143,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 			setToggled((current) => ({ ...current, [workspace]: [...current[workspace].filter((key) => !closed.includes(key)), ...closed.filter((key) => !current[workspace].includes(key))] }));
 			return;
 		}
-		treeRef.current?.querySelector(`[data-id="${CSS.escape(first)}"]`)?.scrollIntoView({ block: 'nearest' });
+		const shown = pieceOfNoteKey(project, first) ?? first;
+		treeRef.current?.querySelector(`[data-id="${CSS.escape(shown)}"]`)?.scrollIntoView({ block: 'nearest' });
 	}, [first, collapsed.length]); // eslint-disable-line react-hooks/exhaustive-deps -- only a new selection opens a group, and the row scrolls in once its group opened
 
 	function toggleGroup(groupKey: string, isOpen?: boolean): void {
