@@ -268,7 +268,7 @@ test.describe('a refused connection', () => {
 
 	test('should say why a roll in hand can not take a port, before and on a press', async ({ page }) => {
 		const canvas = await open(page);
-		await page.locator('[data-testid=roll][data-material="test/hose"]').click();
+		await page.locator('[data-testid=roll][data-material="test/hose"]').getByTestId('roll-spool').click();
 		const battery = await canvas.screen(350, 300);
 		await page.mouse.move(battery.x, battery.y, { steps: 3 });
 		await expect(page.getByTestId('refusal')).toContainText("Hose 12 mm doesn't carry");
@@ -308,7 +308,7 @@ test.describe('roll numbers', () => {
 		const left = roll.getByTestId('roll-left');
 		await expect(roll.getByTestId('roll-name')).toHaveText('25 mm²');
 		const before = await left.innerText();
-		await roll.click();
+		await roll.getByTestId('roll-spool').click();
 		expect(await panelLeft(page)).toBe(before);
 
 		await canvas.drag(await canvas.screen(350, 300), await canvas.screen(600, 220));
@@ -330,7 +330,7 @@ test.describe('roll numbers', () => {
 		});
 		await page.waitForTimeout(200);
 		const roll = page.locator('[data-testid=roll][data-material="test/cable"]');
-		await roll.click();
+		await roll.getByTestId('roll-spool').click();
 		const from = await canvas.screen(350, 300);
 		await canvas.drag(from, await canvas.screen(1500, 130));
 		const left = roll.getByTestId('roll-left');

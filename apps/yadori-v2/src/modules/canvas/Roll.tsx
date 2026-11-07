@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { useCanvasCx } from './CanvasProvider';
-import { formatMetres, rollLeftText, rollOut, type TRoll } from './rolls';
+import { formatMetres, growsRoll, rollLeftText, rollOut, type TRoll } from './rolls';
 import { connectionsOnPort } from './scene';
 
 /**
@@ -89,6 +89,7 @@ export const RollCursor: React.FC = () => {
 						<div className="bg-control shadow-float mono-tabular text-micro text-ink flex h-5 items-center gap-1.5 rounded-sm px-1.5 whitespace-pre" data-testid="length-chip">
 							<span className="font-semibold">~{formatMetres(drawnMetres)}</span>
 							{out?.left != null && connect.roll != null ? <span className="text-ink-2">{rollLeftText(connect.roll, out.left)} left</span> : null}
+							{out != null && connect.roll != null && growsRoll(connect.roll, out) ? <span className="text-accent-strong" data-testid="roll-grows">now a {out.rollLength} m roll</span> : null}
 							{out?.isTooLong === true ? <span className="text-warning">longer than any roll</span> : null}
 							{alreadyOn > 0 ? <span className="text-ink-2" data-testid="port-joins">joins {alreadyOn === 1 ? 'the one' : `the ${String(alreadyOn)}`} on this port</span> : null}
 						</div>

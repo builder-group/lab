@@ -70,7 +70,7 @@ async function wire(page: Page, from: TPoint, to: TPoint): Promise<void> {
 }
 
 async function pickUp(page: Page, materialId: string): Promise<void> {
-	await page.locator(`[data-testid=roll][data-material="${materialId}"]`).click();
+	await page.locator(`[data-testid=roll][data-material="${materialId}"]`).getByTestId('roll-spool').click();
 }
 
 const runCount = (page: Page): Promise<number> => page.evaluate(() => Object.keys(window.__yadori.document().runs).length);

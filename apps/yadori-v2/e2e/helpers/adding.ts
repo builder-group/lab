@@ -50,5 +50,5 @@ export async function openShelf(page: Page, name: string | RegExp): Promise<void
 
 /** Holds a roll from the sidebar */
 export async function holdRoll(page: Page, materialId: string): Promise<void> {
-	await page.locator(`[data-testid=roll][data-material="${materialId}"]`).click();
+	await page.locator(`[data-testid=roll][data-material="${materialId}"]`).getByTestId("roll-spool").click();
 }

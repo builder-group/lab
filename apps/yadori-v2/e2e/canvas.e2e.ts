@@ -172,7 +172,7 @@ test.describe('rolls', () => {
 		const canvas = await open(page);
 		const roll = page.locator('[data-testid=roll][data-material="test/cable"]');
 		await expect(roll.getByTestId('roll-left')).toHaveText('2.0 m');
-		await roll.click();
+		await roll.getByTestId('roll-spool').click();
 		expect((await canvasState(page)).held).toBe('test/cable');
 
 		const from = await canvas.screen(350, 300);
@@ -212,7 +212,7 @@ test.describe('rolls', () => {
 			(window as unknown as { __yadoriCanvas: { setCamera: (c: unknown) => void } }).__yadoriCanvas.setCamera({ x: 60, y: 60, zoom: 0.4 });
 		});
 		const roll = page.locator('[data-testid=roll][data-material="test/cable"]');
-		await roll.click();
+		await roll.getByTestId('roll-spool').click();
 		const from = await canvas.screen(350, 300);
 		await canvas.drag(from, await canvas.screen(1500, 130));
 		await expect(roll.getByTestId('roll-left')).toHaveText('~0.7 m');

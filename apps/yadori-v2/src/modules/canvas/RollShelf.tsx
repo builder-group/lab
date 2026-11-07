@@ -109,14 +109,17 @@ const ShelfRoll: React.FC<{ roll: TRoll }> = (props) => {
 		}
 		cx.pickUpRoll(roll.materialId);
 	};
-	// With connections drawn in it, the row is about them. With none there's nothing to select, and all it can do is come to hand.
+	// As every row in the sidebar: a press goes to what's drawn in it, and with nothing drawn it says what it is. The spool, a drag or R picks it up.
 	const pressRow = (): void => {
-		if (isHeld || runIds.length === 0) {
+		if (isHeld) {
 			hold();
-		} else {
+		} else if (runIds.length > 0) {
 			cx.focusItems(runIds.map((id) => ({ kind: 'run' as const, id })));
+		} else if (roll.materialId != null) {
+			shell.openRight({ kind: 'peek', partId: roll.materialId });
 		}
 	};
+	const [isOnSpool, setIsOnSpool] = React.useState(false);
 
 	return (
 		<li>
@@ -151,11 +154,17 @@ const ShelfRoll: React.FC<{ roll: TRoll }> = (props) => {
 			>
 				<button
 					aria-label={`Pick up ${roll.name}`}
-					className="hover:bg-control -m-0.5 shrink-0 rounded-full p-0.5"
+					className="hover:bg-control hover:shadow-control -my-1 -ml-1 shrink-0 rounded-full p-1 transition-shadow [transition-duration:var(--duration-instant)]"
 					data-testid={isLanding ? 'roll-emptied' : 'roll-spool'}
 					onClick={(event) => {
 						event.stopPropagation();
 						hold();
+					}}
+					onPointerEnter={() => {
+						setIsOnSpool(true);
+					}}
+					onPointerLeave={() => {
+						setIsOnSpool(false);
 					}}
 					title={isHeld ? 'Put it down (Esc)' : 'Pick it up and draw with it (R)'}
 					type="button"
@@ -163,7 +172,11 @@ const ShelfRoll: React.FC<{ roll: TRoll }> = (props) => {
 					<RollDisc left={out.left} roll={roll} rollLength={out.rollLength} size={20} />
 				</button>
 				<span className="min-w-0 flex-1 truncate" data-testid="roll-name">{roll.shortName}</span>
-				{toBuy != null && !isHeld ? (
+				{isOnSpool ? (
+					<span className="text-micro text-ink-2 shrink-0" data-testid="roll-spool-says">
+						{isHeld ? 'Put down' : 'Pick up'}
+					</span>
+				) : toBuy != null && !isHeld ? (
 					<span className="mono-tabular text-micro text-ink-2 shrink-0" data-testid="roll-buy" title={`To buy: ${toBuy}`}>
 						{toBuy}
 					</span>

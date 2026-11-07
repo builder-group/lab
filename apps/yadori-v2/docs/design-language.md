@@ -368,7 +368,7 @@ Routes are square with draggable bends and keep their shape when a part moves: o
 | Drag starts on a port | Others dim in 90 ms, compatible stay lit |
 | Snap to a port | Halo of the kind's tint, settle, optional tick, off by default and set in the shortcuts list |
 | Roll draws | Roll spins, length ticks, ring empties |
-| Roll runs out | The ring empties fully, the row in the sidebar lands afresh over 420 ms and highlights, and a popover explains why. Undo is one step. |
+| Roll runs out | The ring empties fully, the row in the sidebar lands afresh over 420 ms and highlights, and a popover explains why, whether it opens a new roll or moves up to the next size, which the chip beside the pointer says as it happens: `now a 10 m roll`. Undo is one step. |
 | Part lands | 220 ms settle, row moves from Not placed to Placed |
 | Fuse splices | The gap closes around the fuse |
 | Suggestion accepted | The line changes to the material's width and colour in 180 ms |
