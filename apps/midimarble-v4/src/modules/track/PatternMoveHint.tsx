@@ -2,14 +2,14 @@ import { useFeatureState } from 'feature-react/state';
 import { Music } from 'lucide-react';
 import React from 'react';
 import type { StudioCx } from '@/modules/studio';
-import { moveVerdict, oneLine } from './bar';
+import { moveReason, moveVerdict } from './bar';
 import { GhostPiece } from './GhostLayer';
 import type { TrackCx } from './TrackCx';
 
 /**
  * Where a live Pattern being moved would stand: its pieces with the pointer, then where `propose` says, in the marble's
- * color. Where it doesn't fit, the ghost turns red and says why beside it, as the bar waits for the release. Nothing is on
- * the track yet
+ * color. Where it doesn't fit, the ghost turns red and the chip by the pointer says why, as the bar waits for the
+ * release. Nothing is on the track yet
  */
 export const PatternMoveHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const { trackCx } = props;
@@ -32,8 +32,8 @@ export const PatternMoveHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 
 /**
  * What a drop would do, by the pointer while a Pattern is dragged on the wall or along its row, as Figma shows a
- * measurement live: "Plays", or "Breaks 3 notes" in red, from `propose`. A drop that doesn't play changes nothing, so the
- * chip says it all and no notice follows
+ * measurement and Logic a drag's help tag: "Plays", or "Breaks 3 notes" in red with one short line on why, from
+ * `propose`. A drop that doesn't play changes nothing, so the chip says it all and no notice follows
  */
 export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	const move = useFeatureState(props.cx.patterns.$move);
@@ -50,27 +50,12 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	}, [isMoving]);
 	if (move == null || pointer == null) return null;
 	const verdict = moveVerdict(move.proposal);
+	const reason = moveReason(move.proposal);
 	return (
 		<div className="mm-snap-chip mm-move-chip" data-tone={verdict.tone} style={{ left: pointer.x + 14, top: pointer.y + 16 }} role="status">
 			{verdict.tone === 'good' ? <Music size={11} strokeWidth={2.2} /> : null}
 			<span className="font-medium">{verdict.words}</span>
-		</div>
-	);
-};
-
-/**
- * Why a moved Pattern doesn't fit where it is, in the bar's place at the bottom of the wall while the drag goes on, as
- * the bar steps aside until release and the ghost may stand out of view
- */
-export const PatternMoveReason: React.FC<{ trackCx: TrackCx }> = (props) => {
-	const { trackCx } = props;
-	const move = useFeatureState(trackCx.studio.patterns.$move);
-	const proposal = move?.proposal;
-	if (proposal == null || proposal.status === 'fits') return null;
-	const words = oneLine(proposal.words?.replace(/ Nothing changed\.$/, '') ?? "Doesn't fit here");
-	return (
-		<div className="mm-snap-chip mm-move-reason" data-snapped={false} role="status">
-			{words}
+			{reason != null ? <span className="mm-move-chip-reason">{reason}</span> : null}
 		</div>
 	);
 };

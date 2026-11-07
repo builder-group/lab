@@ -8,7 +8,7 @@ import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { acceptWords, isBadProposal, restWords } from './bar';
 import { GroupIcon } from './GroupIcon';
-import { pieceStatus } from './PieceInspector';
+import { pieceStatus, rideWords } from './PieceInspector';
 import { groupSelection, type TPatternTarget } from './PatternsCx';
 
 /**
@@ -93,12 +93,14 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	const hasFields = isPatternKind(kind) && widthRange != null;
 	// A Curved Rail has nothing to set in its Pattern: no empty Pattern section under it, only its Shape's Spread
 	const hasPanel = hasFields || problems.length > 0 || !isRail;
-	// A Curved Rail has nothing to set, so its header says what the marble does on it, as a piece's does: Rides 1.0 s
+	// A Curved Rail has nothing to set, so its header says what the marble does on it, as a piece's does: rides 1.0 s
 	const rail = isRail ? project.track.pieces.find((piece) => group.pieceIds.includes(piece.id)) : undefined;
 	const railStatus = rail != null ? pieceStatus(project, rail, result?.pieces.find((item) => item.pieceId === rail.id), result) : null;
+	// A ride that goes as it should is a fact beside its note, not a pill that reads as a status
+	const ride = rideWords(railStatus);
 	return (
 		<>
-			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={subtitle} status={railStatus != null ? <StatusPill tone={railStatus.tone} label={railStatus.label} detail={railStatus.detail} /> : null} />
+			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle} status={railStatus != null && ride == null ? <StatusPill tone={railStatus.tone} label={railStatus.label} detail={railStatus.detail} /> : null} />
 			{hasPanel ? (
 				<Panel id="pattern" title="Pattern" isGrid={false}>
 					{hasFields && widthRange != null ? (

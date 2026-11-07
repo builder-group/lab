@@ -1,5 +1,4 @@
 import { useFeatureState } from 'feature-react/state';
-import { X } from 'lucide-react';
 import React from 'react';
 import { hintTexts, type THintId } from './HintsCx';
 import type { StudioCx } from './StudioCx';
@@ -28,15 +27,16 @@ export const HintLayer: React.FC<THintLayerProps> = (props) => {
 	}, [cx, open, isActive, anchor]);
 
 	if (!isActive || anchor == null) return null;
-	return <HintPopover id={open} anchor={anchor} onDismiss={() => cx.hints.dismiss(open)} />;
+	return <HintPopover id={open} anchor={anchor} />;
 };
 
 interface THintLayerProps {
 	cx: StudioCx;
 }
 
-const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect; onDismiss: () => void }> = (props) => {
-	const { id, anchor, onDismiss } = props;
+/** Nothing to dismiss: it goes by itself once its step is done */
+const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect }> = (props) => {
+	const { id, anchor } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [width, setWidth] = React.useState(0);
 	const side = hintSides[id];
@@ -64,9 +64,6 @@ const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect; onDismiss: () =>
 			<span className="mm-first-hint-caret" style={caret} aria-hidden />
 			<span className="mm-first-hint-dot" aria-hidden />
 			<span>{hintTexts[id]}</span>
-			<button className="mm-icon-button !h-5 !w-5" onClick={onDismiss} title="Dismiss" aria-label="Dismiss Hint" type="button">
-				<X size={12} strokeWidth={2} />
-			</button>
 		</div>
 	);
 };

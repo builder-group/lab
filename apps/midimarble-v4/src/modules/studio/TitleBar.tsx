@@ -269,8 +269,9 @@ function useWorkingWord(label: string | null): { word: string; isShown: boolean 
 }
 
 /**
- * The window's one accent button. While a film exports with the sheet closed it carries the progress as a
- * small ring, like Final Cut's background tasks; a failed export leaves a dot until the sheet opens
+ * A quiet title bar button like Final Cut's Share, so the bar's accept stays the one yellow while building. While a
+ * film exports with the sheet closed it carries the progress as a small ring, like Final Cut's background tasks; a
+ * failed export leaves a dot until the sheet opens
  */
 const ExportButton: React.FC<{ cx: StudioCx }> = (props) => {
 	const { cx } = props;
@@ -284,7 +285,6 @@ const ExportButton: React.FC<{ cx: StudioCx }> = (props) => {
 	return (
 		<button
 			className="mm-button mm-titlebar-export"
-			data-variant="primary"
 			data-quick-help="export"
 			onClick={() => cx.filmExport.openSheet()}
 			title={title}

@@ -383,6 +383,9 @@ export function groupSelection(group: TGroup): string[] {
 /** What Flatten does, in its tooltip wherever it's offered */
 export const FLATTEN_HELP = 'Keep these pieces as they are, as a plain Group, and remove the Pattern';
 
+/** Flatten's key, Figma's Detach Instance, as Flatten keeps the pieces and drops what made them */
+export const FLATTEN_KEY = '⌥⌘B';
+
 /** How far apart notes can be and still read as one phrase for a Pattern, in seconds */
 const PHRASE_GAP = 1.2;
 /** A phrase's most notes: a first choice to change, not a whole verse */

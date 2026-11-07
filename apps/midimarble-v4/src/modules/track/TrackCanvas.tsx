@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { Anchor, ChevronDown, LocateFixed, Magnet, Music, Unplug } from 'lucide-react';
 import React from 'react';
 import { MenuButton, openContextMenu } from '@/components';
-import { DEFAULT_MARBLE_RADIUS, type TPathNode, type TProject, type TVec2, formatTime, noteName, parseHitKey, toHitKey } from '@/modules/project';
+import { DEFAULT_MARBLE_RADIUS, type TPathNode, type TProject, type TVec2, formatTime, noteName, parseHitKey, tieOf, toHitKey } from '@/modules/project';
 import { stageAlongGuide, stageBand, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { formatDegrees, toDegrees } from './angles';
@@ -16,7 +16,7 @@ import { followKey } from './keys';
 import { BarHint, PastBuiltMarkLayer } from './FloatingBar';
 import { GuideLayer } from './GuideLayer';
 import { HitFlashLayer } from './HitFlashLayer';
-import { PatternMoveHint, PatternMoveReason } from './PatternMoveHint';
+import { PatternMoveHint } from './PatternMoveHint';
 import { canvasMenu } from './menus';
 import { PieceLayer, usePannedProjection } from './PieceLayer';
 import { ZOOM_100_SCALE, hiddenMarbleIds, pathRun, pathToWorld, pieceKind } from '@/modules/scene';
@@ -212,12 +212,14 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const hoveredPiece = hover?.kind === 'piece' ? hover.pieceId : null;
 	const hoveredDot = hover?.kind === 'dot' ? result.hits.find((hit) => hit.marbleId === hover.marbleId && hit.hitId === hover.hitId) : undefined;
 	const snap = drag?.kind === 'move' ? drag.snap : (insertSnap?.snap ?? null);
+	// A selected note's piece is outlined with it, as Figma outlines everything selected, so a range reads by its pieces
+	const noteSelected = new Set(project.track.pieces.flatMap((piece) => { const tie = tieOf(piece); return tie?.kind === 'plays' && selection.includes(toHitKey(tie.marbleId, tie.hitId)) ? [piece.id] : []; }));
 
 	return (
 		<>
 			<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 				{pieces.map((piece) => {
-					const isSelected = selection.includes(piece.pieceId);
+					const isSelected = selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId);
 					const isHovered = hoveredPiece === piece.pieceId && !isSelected;
 					if (!isSelected && !isHovered) return null;
 					// It hugs the piece, like Figma's selection: just clear of its edge
@@ -329,7 +331,6 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 					<SnapChip trackCx={trackCx} project={project} position={drag.current.position} snap={drag.snap} />
 				)
 			) : null}
-			<PatternMoveReason trackCx={trackCx} />
 			{insertSnap != null && drag == null ? <SnapChip trackCx={trackCx} project={project} position={insertSnap.position} snap={insertSnap.snap} /> : null}
 			{drag?.kind === 'rotate' ? <AngleReadout position={{ x: drag.pointer.x + 14, y: drag.pointer.y + 14 }} angle={drag.angle} /> : null}
 			{drag?.kind === 'path' && pathHandles != null && single != null ? <PathReadout piece={single} points={drag.points} position={pathHandles.end} /> : null}
@@ -349,7 +350,7 @@ const HitDot = React.memo(function HitDot(props: { x: number; y: number; color: 
 	return (
 		<g>
 			{isPulsing ? <circle className="mm-dot-pulse" cx={x} cy={y} r={size} fill="none" stroke={color} strokeWidth={1.5} style={{ transformOrigin: `${x}px ${y}px` }} /> : null}
-			{isFocused ? <circle cx={x} cy={y} r={radius + 4} fill="none" stroke="var(--accent-strong)" strokeWidth={2} /> : null}
+			{isFocused ? <circle cx={x} cy={y} r={radius + 3} fill="none" stroke="var(--accent-strong)" strokeWidth={1.5} /> : null}
 			{isLongGap ? (
 				<>
 					<circle cx={x} cy={y} r={radius + 5} fill="none" stroke={color} strokeWidth={1.25} strokeDasharray="2.5 2.5" />

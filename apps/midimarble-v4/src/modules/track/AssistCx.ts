@@ -3,7 +3,7 @@ import { Err, Ok, type TResult } from 'tuple-result';
 import { builtRunCommands } from './group-commands';
 import { applyProjectCommands, createId, type TPiece, type TProject, type TProjectCommand, formatTime, parseHitKey, toHitKey, tieOf } from '@/modules/project';
 import { isSuperseded, layoutOf, type THitResult, type TSimulationResult } from '@/modules/simulation';
-import { acceptProposal, findStepTarget, nextStepOf, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, focusedMarbleId, gapPieceReads, hitOwners, release, changedPieces, editCommands, withEditAnswer, type TGapPieceType, attentionOf, checkRun, problemSummary, strayCause, buildOneStep, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, canMakeBacking, hitReach, reachMessage, releaseFixFor, newlyBroken } from '@/modules/building';
+import { acceptProposal, findStepTarget, nextStepOf, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, focusedMarbleId, gapPieceReads, hitOwners, release, changedPieces, editCommands, withEditAnswer, type TGapPieceType, attentionOf, checkRun, problemSummary, buildOneStep, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, canMakeBacking, hitReach, reachMessage, releaseFixFor, newlyBroken } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { unreachableActions } from './unreachable-fixes';
 import { ghostReducer, initialGhostState, type TGhostAction, type TGhostState } from './ghosts';
@@ -621,9 +621,10 @@ export class AssistCx {
 	private lastFixRevision: number | null = null;
 
 	/**
-	 * After an edit, compares the new run with the one before it. When later hits became Blocked, Missed or Stopped, a
-	 * notice names which, with Undo; Fix lives on the problem itself, in the inspector's pill and the bar's popover. Undo,
-	 * redo and Fix itself say nothing.
+	 * After an edit, compares the new run with the one before it. When later hits became Blocked, Missed or Stopped, the
+	 * bar's mark and the timeline summary's dot pulse once, as an accept that lands a problem does: the edit's what-if said
+	 * it before, so no notice follows. Fix lives on the problem itself, in the inspector's pill and the bar's popover.
+	 * Undo, redo and Fix itself say nothing.
 	 */
 	private reportBroken(): void {
 		const project = this.studio.project;
@@ -642,9 +643,7 @@ export class AssistCx {
 		const notice = this.studio.$notice.get();
 		// A run under way, such as Gravity's re-fit, keeps its progress and Stop; the edit's own notice already speaks for it
 		if (notice?.progress != null || (notice != null && notice.revision === result.revision)) return;
-		const first = [...broken].sort((a, b) => a.targetTime - b.targetTime)[0];
-		const cause = first != null ? strayCause(project, result, first.marbleId, first.targetTime) : null;
-		this.studio.notifyEdit(`${cause != null ? `${cause}: ` : ''}${brokenWords(broken)}`, [], { isUndoFirst: true });
+		this.studio.bar.pulse();
 	}
 
 	private rememberGood(project: TProject, result: TSimulationResult): void {
@@ -938,22 +937,6 @@ export class AssistCx {
 		if (next !== this.$ghosts.get()) this.$ghosts.set(next);
 	}
 
-}
-
-/**
- * The notes an edit broke, named by their actual status, most first: "1 note is now Blocked", "2 notes are now
- * Missed and 1 Stopped". Counts every hit the edit broke, the edited one included, so "later" would miscount
- */
-export function brokenWords(hits: readonly THitResult[]): string {
-	const counts = new Map<string, number>();
-	for (const hit of hits) {
-		const label = hit.status === 'blocked' ? 'Blocked' : hit.reason === 'resting' ? 'Stopped' : 'Missed';
-		counts.set(label, (counts.get(label) ?? 0) + 1);
-	}
-	const [first, ...rest] = [...counts].sort((a, b) => b[1] - a[1]);
-	if (first == null) return '';
-	const lead = `${first[1] === 1 ? '1 note is' : `${first[1]} notes are`} now ${first[0]}`;
-	return [lead, ...rest.map(([label, count]) => `${count} ${label}`)].join(rest.length > 1 ? ', ' : ' and ').replace(/, ([^,]*)$/, ' and $1');
 }
 
 /** The earliest hit whose piece waits behind a break */

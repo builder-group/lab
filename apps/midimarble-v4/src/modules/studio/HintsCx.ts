@@ -5,7 +5,7 @@ import type { StudioCx, TWorkspace } from './StudioCx';
 
 /**
  * First-run hints: at most three one-line hints, each shown once, where the next step is. A hint opens when its
- * step becomes possible, counts as seen once it is on screen, and closes when its step is done or it is dismissed.
+ * step becomes possible, counts as seen once it is on screen, and closes by itself when its step is done.
  */
 export class HintsCx {
 	/** The hint that should show now; the hint layer draws it once its anchor is on screen */
@@ -39,12 +39,6 @@ export class HintsCx {
 	/** Called by the hint layer when the hint is on screen */
 	markSeen(id: THintId): void {
 		if (!this.$seen.get().includes(id)) this.$seen.set([...this.$seen.get(), id]);
-	}
-
-	dismiss(id: THintId): void {
-		this.markSeen(id);
-		if (this.$open.get() === id) this.$open.set(null);
-		this.evaluate();
 	}
 
 	/** Reset Hints: every hint can show again */

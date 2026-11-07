@@ -102,10 +102,9 @@ export class SourcesCx {
 		if (!applied) return;
 		this.$midiImport.set(null);
 		this.studio.$fitFirstHits.set(true);
-		const marbles = `${preview.marbles.length} ${preview.marbles.length === 1 ? 'marble' : 'marbles'}`;
-		const backing = preview.backing.length;
-		const lands = shownSongs(project).length > 0 && pending.replaces == null && this.studio.$playhead.get() > 0 ? ` It starts at the playhead, ${formatTime(this.studio.$playhead.get())}.` : '';
-		this.studio.notify(`${backing > 0 ? `Imported ${marbles}. ${backing} ${backing === 1 ? 'note plays' : 'notes play'} as Backing.` : `Imported ${marbles}.`}${lands}`);
+		// The sheet said what it imports and the wall shows it, so no notice repeats it; only a song added beside another
+		// starts where it can't be seen, at the playhead
+		if (shownSongs(project).length > 0 && pending.replaces == null && this.studio.$playhead.get() > 0) this.studio.notify(`The song starts at the playhead, ${formatTime(this.studio.$playhead.get())}.`);
 	}
 
 	// MARK: - Audio

@@ -47,6 +47,10 @@
 	/* Selected rows: the active row is filled with the accent, other selected rows are tinted */
 	--selection-active: var(--accent);
 	--on-selection-active: var(--on-accent);
+	/* What is on or checked, never the accent: yellow is only the main action and the selection */
+	--toggle-on: rgb(0 0 0 / 0.1);
+	--check-fill: #3a3a3c;
+	--check-mark: #ffffff;
 	/* Type scale: 13 px body, 11 px secondary, 15 px only for the command palette search field */
 	--text-body: 13px;
 	--text-small: 11px;
@@ -81,8 +85,8 @@
 		--accent: #ffd60a;
 		--accent-strong: #ffd60a;
 		/* Yellow over dark gray turns olive, so secondary selection stays neutral in dark mode */
-		--selection: rgb(255 255 255 / 0.1);
-		--layer-group-tint: rgb(255 255 255 / 0.045);
+		--selection: rgb(255 255 255 / 0.13);
+		--layer-group-tint: rgb(255 255 255 / 0.08);
 		--playhead: #ff453a;
 		--window: #1c1c1e;
 		--band: #232325;
@@ -91,6 +95,9 @@
 		--key-white: #3a3a3d;
 		--key-black: #161617;
 		--menu: rgb(40 40 42 / 0.86);
+		--toggle-on: rgb(255 255 255 / 0.17);
+		--check-fill: #d8d8da;
+		--check-mark: #1d1d1f;
 	}
 }
 
@@ -307,14 +314,14 @@ textarea {
 	width: 8px;
 	height: 5px;
 	margin-top: -2px;
-	border-left: 1.75px solid var(--on-accent);
-	border-bottom: 1.75px solid var(--on-accent);
+	border-left: 1.75px solid var(--check-mark);
+	border-bottom: 1.75px solid var(--check-mark);
 	transform: rotate(-45deg);
 	opacity: 0;
 }
 
 .mm-checkbox:checked {
-	background: var(--accent);
+	background: var(--check-fill);
 	border-color: transparent;
 }
 
@@ -519,8 +526,8 @@ textarea {
 }
 
 .mm-track-toggle[data-on='true'][data-tone='solo'] {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: var(--toggle-on);
+	color: var(--text);
 }
 
 /* A tall expanded header takes a lighter tint, so selection does not turn into a block of yellow */
@@ -880,14 +887,41 @@ textarea {
 }
 
 .mm-hit[data-state='drifting'] > span {
+	width: 7px;
+	height: 7px;
 	border-radius: 50%;
 	transform: none;
 	background: var(--warn);
 	border: 1px solid color-mix(in srgb, var(--warn) 70%, black);
 }
 
+/* Selected, a note that needs attention keeps its status color, with the selection as a ring, so a Problem never turns yellow */
+.mm-hit[data-selected='true'][data-state='missed'] > span,
+.mm-hit[data-selected='true'][data-state='drifting'] > span {
+	box-shadow:
+		0 0 0 1.5px var(--content),
+		0 0 0 3px var(--accent-strong);
+}
+
+.mm-hit[data-selected='true'][data-state='missed'] > span {
+	background: var(--bad);
+	border-color: color-mix(in srgb, var(--bad) 70%, black);
+}
+
+.mm-hit[data-selected='true'][data-state='drifting'] > span {
+	background: var(--warn);
+	border-color: color-mix(in srgb, var(--warn) 70%, black);
+}
+
+/* Worst first: a Problem's square is the largest mark on the row, above the playhead's line, and a lesser amber one smaller */
+.mm-hit[data-state='missed'] {
+	z-index: 11;
+}
+
 .mm-hit[data-state='missed'] > span {
-	border-radius: 1px;
+	width: 10px;
+	height: 10px;
+	border-radius: 1.5px;
 	transform: none;
 }
 
@@ -1181,8 +1215,8 @@ button.mm-hit-summary:hover,
 }
 
 .mm-tool-button[data-active='true'] {
-	background: var(--accent);
-	color: var(--on-accent);
+	background: var(--toggle-on);
+	color: var(--text);
 }
 
 /* Figma-style tooltip with the shortcut, shown above the button after a short delay */
@@ -1252,12 +1286,18 @@ button.mm-hit-summary:hover,
 	position: static;
 }
 
+/* Beside the group on its left, level with it, so a tooltip never lies over the marble's start or the track below it */
 .mm-canvas-corner .mm-tooltip {
-	top: calc(100% + 8px);
+	top: 50%;
 	bottom: auto;
 	left: auto;
-	right: 0;
-	transform: none;
+	right: calc(100% + 8px);
+	width: max-content;
+	max-width: 200px;
+	/* A long one wraps rather than running past the wall's left edge at 1024 */
+	white-space: normal;
+	text-align: left;
+	transform: translateY(-50%);
 }
 
 .mm-corner-divider {
@@ -1322,6 +1362,11 @@ button.mm-hit-summary:hover,
 	fill-opacity: 0.1;
 }
 
+/* A rail's hint, lighter than the rail it suggests */
+.mm-ghost-line {
+	stroke: color-mix(in srgb, var(--ghost-stroke) 70%, white);
+}
+
 @media (prefers-color-scheme: dark) {
 	/* On a dark wall a low fill and the darker shade read as a solid dark bar; a light outline and more fill keep it a suggestion */
 	.mm-ghost-piece {
@@ -1370,11 +1415,11 @@ button.mm-hit-summary:hover,
 
 /* Quiet words on the wall, such as a note past what's built: secondary text with a halo of the wall so dots never cut it */
 .mm-wall-mark {
-	fill: var(--text-secondary);
+	fill: var(--text);
 	font-size: 11px;
 	font-weight: 500;
 	paint-order: stroke;
-	stroke: var(--canvas);
+	stroke: var(--track-wall);
 	stroke-width: 3px;
 	stroke-linejoin: round;
 }
@@ -1870,15 +1915,14 @@ button.mm-hit-summary:hover,
 }
 
 .mm-titlebar-export:hover {
-	filter: brightness(1.04);
+	background: var(--hover);
 }
 
 .mm-titlebar-export:active {
-	background: var(--accent);
-	filter: brightness(0.94);
+	background: var(--pressed);
 }
 
-/* Failed while the sheet was closed; a ring on the accent so it reads on yellow */
+/* Failed while the sheet was closed */
 .mm-titlebar-export-dot {
 	width: 7px;
 	height: 7px;
@@ -2633,13 +2677,13 @@ button.mm-layer-disclosure:hover {
 	transition-delay: 0.2s;
 }
 
-/* Native-looking slider with the accent fill up to the value */
+/* Native-looking slider with a neutral fill up to the value, as yellow is only the main action and the selection */
 .mm-slider {
 	appearance: none;
 	-webkit-appearance: none;
 	height: 4px;
 	border-radius: 2px;
-	background: linear-gradient(to right, var(--accent) var(--fill, 50%), var(--pressed) var(--fill, 50%));
+	background: linear-gradient(to right, var(--check-fill) var(--fill, 50%), var(--pressed) var(--fill, 50%));
 	outline: none;
 }
 
@@ -2703,8 +2747,8 @@ button.mm-layer-disclosure:hover {
 
 /* Repeat on: a quiet fill and full-strength icon. Play has no color of its own: its icon says Play or Pause. */
 .mm-transport-button[data-repeat='true'] {
-	background: var(--selection);
-	color: var(--accent-strong);
+	background: var(--toggle-on);
+	color: var(--text);
 	opacity: 1;
 }
 
@@ -2846,18 +2890,18 @@ button.mm-lcd-length:hover {
 	color: var(--bad);
 }
 
-/* Why a moved Pattern doesn't fit, in the bar's place while dragging: the one red line on the wall */
-.mm-move-reason {
-	bottom: 18px;
-	left: 50%;
-	transform: translateX(-50%);
+/* Why it doesn't play, one short line under the verdict, like Logic's help tags */
+.mm-move-chip[data-tone='bad'] {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0;
 	height: auto;
-	width: max-content;
-	max-width: min(440px, calc(100% - 32px));
 	padding: 3px 7px;
-	color: var(--bad);
-	line-height: 15px;
-	white-space: normal;
+	line-height: 14px;
+}
+
+.mm-move-chip-reason {
+	color: var(--text-secondary);
 }
 
 .mm-snap-chip kbd {
@@ -3133,13 +3177,29 @@ button.mm-bar-mark:hover,
 	}
 }
 
+/* A macOS popover on the status mark: opaque so its arrow joins it, the arrow over the mark's middle at the bar's end */
 .mm-bar-details {
 	position: absolute;
 	right: 0;
-	bottom: calc(100% + 6px);
+	bottom: calc(100% + 10px);
 	width: min(300px, calc(100vw - 32px));
 	padding: 10px 12px;
-	font-size: 12px;
+	overflow: visible;
+	background: var(--content-raised);
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	font-size: 13px;
+}
+
+.mm-bar-details-arrow {
+	position: absolute;
+	right: 13px;
+	bottom: -5px;
+	width: 10px;
+	height: 10px;
+	background: var(--content-raised);
+	box-shadow: 0.5px 0.5px 0 0 var(--control-border);
+	transform: rotate(45deg);
 }
 
 .mm-bar-details-title {
@@ -3285,7 +3345,7 @@ button.mm-bar-mark:hover,
 	box-shadow: var(--shadow-popover);
 }
 
-/* A first-run hint: one calm line where the next step is, with a caret toward it and a dismiss button */
+/* A first-run hint: one calm line where the next step is, with a caret toward it; it goes by itself */
 .mm-first-hint {
 	position: fixed;
 	z-index: 44;
@@ -3293,7 +3353,7 @@ button.mm-bar-mark:hover,
 	align-items: center;
 	gap: 7px;
 	height: 30px;
-	padding: 0 5px 0 10px;
+	padding: 0 12px 0 10px;
 	border-radius: 8px;
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
@@ -3383,8 +3443,9 @@ button.mm-bar-mark:hover,
 }
 
 @media (prefers-color-scheme: dark) {
+	/* As clear as light's tint on the dark strip, which a faint one vanished into */
 	.mm-pattern-range {
-		background: rgb(255 255 255 / 0.07);
+		background: rgb(255 255 255 / 0.15);
 	}
 }
 
@@ -3479,14 +3540,11 @@ button.mm-bar-mark:hover,
 
 /* MARK: - Yellow in dark mode */
 
-/* On dark gray yellow shouts, so in dark mode it stays only on the one primary action of a surface (the bar's accept,
-   Export Film…, a sheet's or popover's default button) and on the selection (selected rows, notes, clips and blocks, the
-   focus ring, an armed tile's ring). What is merely on, chosen or highlighted reads in a neutral fill, like Blender's and
-   Logic's dark themes: the active tool, Snap, Follow and the view, a menu's highlighted row, Solo, checkboxes, a
-   slider's fill, the snap chip, the Repeat range and a hint's dot (design-language.md, Visual style) */
+/* Yellow is only the one primary action of a surface and the selection, in both looks; what is on or checked is
+   neutral (`--toggle-on`, `--check-fill`). On dark gray yellow shouts, so dark mode also keeps highlights neutral, like
+   Blender's and Logic's dark themes: a menu's highlighted row, the snap chip, the Repeat range and a hint's dot
+   (design-language.md, Visual style) */
 @media (prefers-color-scheme: dark) {
-	.mm-tool-button[data-active='true'],
-	.mm-track-toggle[data-on='true'][data-tone='solo'],
 	.mm-snap-chip[data-snapped='true'] {
 		background: rgb(255 255 255 / 0.17);
 		color: var(--text);
@@ -3499,15 +3557,6 @@ button.mm-bar-mark:hover,
 
 	.mm-menu-item[data-highlighted='true'] .mm-bar-row-note {
 		color: var(--text-secondary);
-	}
-
-	.mm-checkbox:checked,
-	.mm-ifield > input.mm-checkbox:checked {
-		background: #d8d8da;
-	}
-
-	.mm-slider {
-		background: linear-gradient(to right, #d8d8da var(--fill, 50%), var(--pressed) var(--fill, 50%));
 	}
 
 	.mm-repeat-range {

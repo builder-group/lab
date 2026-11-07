@@ -242,6 +242,11 @@ export class BarCx {
 		if (watching == null || count == null) return;
 		this.watching = null;
 		if (count <= watching.before && !watching.isBad) return;
+		this.pulse();
+	}
+
+	/** The mark and the timeline summary's dot pulse once: a new problem landed, by an accept or any edit */
+	pulse(): void {
 		const at = performance.now();
 		this.$pulsedAt.set(at);
 		setTimeout(() => {
@@ -519,8 +524,8 @@ export class BarCx {
 		const mark = pastBuiltMark(session.project, result, target);
 		// With nothing built yet, where building starts is the marble's release
 		if (mark != null) this.studio.$reveal.set({ ids: [], point: mark.point, alsoIds: [mark.lastPieceId ?? target.marbleId], isReadable: true });
-		// A note or a rest with the last notes built before it and its Pattern as far as a readable zoom allows; a whole Pattern selected zooms out to fit
-		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: [...targetPatternIds(target), ...targetContextKeys(session.project, target)], isReadable: true });
+		// A note or a rest with the last notes built before it and its Pattern as far as a readable zoom allows; several notes or a whole Pattern zoom out to fit
+		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: [...targetPatternIds(target), ...targetContextKeys(session.project, target)], isReadable: true, isWhole: target.kind === 'notes' });
 	}
 
 	/** A new track with nothing built starts on its first note, so the bar is there at once */
@@ -588,7 +593,7 @@ export class BarCx {
 		if (proposal == null) return;
 		write({ proposal, answerMs: performance.now() - startedAt, ...(proposal.shown.length > 0 ? { shape: proposal.shown } : {}) });
 		// The hint whole and where it sends the marble stay above the bar with the note
-		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, alsoIds: targetContextKeys(session.project, target), isReadable: true });
+		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, alsoIds: targetContextKeys(session.project, target), isReadable: true, isWhole: target.kind === 'notes' });
 		if (session === this.session && proposal.status === 'refused' && this.fallThrough(target, kind)) return;
 		const state = this.$state.get();
 		if (session !== this.session || state.choice !== kind || state.queued === 0) return;

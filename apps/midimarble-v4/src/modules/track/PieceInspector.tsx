@@ -79,15 +79,17 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	const status = isSingle ? lookStatus(struckStatus(pieceStatus(project, first, resolved, result), hitBy), look) : null;
 	const isBowl = kind === 'catcher';
 	const isBowlMissed = isBowl && status?.tone === 'bad';
+	// How long a rail is ridden is a fact, not a status: it reads in the subtitle, so only a status wears a pill
+	const ride = rideWords(status);
 
 	return (
 		<>
 			<InspectorHeader
 				icon={group != null ? <GroupIcon group={group} size={16} /> : <PieceIcon type={isSameType ? type : 'platform'} size={16} />}
 				title={title}
-				subtitle={subtitle}
+				subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle}
 				onRename={isSingle ? (name) => cx.execute([{ type: 'addPiece', piece: { ...first, name } }]) : undefined}
-				status={status == null ? null : <StatusPill tone={status.tone} label={status.label} detail={status.detail} />}
+				status={status == null || ride != null ? null : <StatusPill tone={status.tone} label={status.label} detail={status.detail} />}
 				fix={
 					// Fix sits under the problem
 					status == null || link == null ? null : ((status.tone === 'bad' || status.tone === 'warn') && soundsHit(type, link)) || (resolved?.status === 'blocked' && !soundsHit(type, link)) || hitBy != null || isBowlMissed || look != null ? <FixButton cx={cx} pieceId={first.id} /> : null
@@ -267,6 +269,11 @@ function bowlStatus(project: TProject, piece: TPiece, resolvedPiece: TResolvedPi
 }
 
 /** What the marble does on a rail or tunnel, read from the simulation */
+/** "rides 0.6 s" for a rail ridden as it should be, said in a subtitle; null for a status that needs its pill */
+export function rideWords(status: TTimingStatus | null): string | null {
+	return status != null && status.tone === 'neutral' && status.label.startsWith('Rides') ? status.label.toLowerCase() : null;
+}
+
 function rideStatus(project: TProject, piece: TResolvedPiece, result: TSimulationResult, marbleId: string): TTimingStatus {
 	const marble = project.marbles.find((item) => item.id === marbleId);
 	const start = pieceTime(piece) ?? 0;

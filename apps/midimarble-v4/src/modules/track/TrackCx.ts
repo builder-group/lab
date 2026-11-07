@@ -9,7 +9,7 @@ import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, 
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
 import { groupSelection, withWholeGroups } from './PatternsCx';
-import { TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
+import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
 import { asMarbleBowl, commitAtHit, followerAt, pieceAngle, pieceAngleCommands, pieceForHit, selectedPieceIds, withPieceAngles, type TStepMode } from './step-loop';
@@ -112,8 +112,9 @@ export class TrackCx {
 			renderer.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
 			const guide = new THREE.Color(canvasColor).lerp(new THREE.Color(scheme.matches ? '#ffffff' : '#000000'), 0.13);
 			// The run still to come fades toward the wall in light; on a dark wall that only darkens it, so it goes gray instead
-			const ahead = wallColor == null ? style.getPropertyValue('--track-run-ahead').trim() || canvasColor : canvasColor;
-			renderer.setTheme({ canvas: canvasColor, ahead, guide: `#${guide.getHexString()}` });
+			const gray = wallColor == null ? style.getPropertyValue('--track-run-ahead').trim() : '';
+			// Most of the way to gray on a dark wall, as a lighter share left the marble's blue reading lavender
+			renderer.setTheme({ canvas: canvasColor, ahead: gray || canvasColor, aheadAmount: gray ? DARK_AHEAD_AMOUNT : AHEAD_AMOUNT, guide: `#${guide.getHexString()}` });
 		};
 		applyTheme();
 		scheme.addEventListener('change', applyTheme);
@@ -722,6 +723,26 @@ export class TrackCx {
 		this.fit({ minX: bounds.minX - margin, minY: bounds.minY - margin, maxX: bounds.maxX + margin, maxY: bounds.maxY + margin });
 	}
 
+	/**
+	 * Keeps what a popover is about clear of it, as a macOS popover never covers its subject: when those dots or pieces in
+	 * view lie under `cover` (window pixels), the wall glides up at the same zoom just far enough, never pushing them off the top
+	 */
+	keepClearOf(ids: readonly string[], cover: { left: number; top: number; right: number }): void {
+		const result = this.result;
+		const box = this.container?.getBoundingClientRect();
+		if (result == null || box == null) return;
+		const points = [...this.pointsOf(ids), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap(pieceOutline)];
+		const viewport = this.$viewport.get();
+		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
+		const screen = points.map((point) => worldToScreen(view, viewport, point)).filter((point) => point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height);
+		const top = cover.top - box.top - POPOVER_CLEARANCE;
+		const under = screen.filter((point) => point.y > top && point.x >= cover.left - box.left - POPOVER_CLEARANCE && point.x <= cover.right - box.left + POPOVER_CLEARANCE);
+		if (!under.length) return;
+		const shift = Math.min(Math.max(...under.map((point) => point.y)) - top, Math.min(...screen.map((point) => point.y)) - canvasPadding.top);
+		if (shift <= 0) return;
+		this.navigateTo({ scale: view.scale, center: { x: view.center.x, y: view.center.y - shift / view.scale } });
+	}
+
 	/** CSS pixels per wall meter, for strokes drawn at wall size */
 	screenScale(): number {
 		return this.$camera.get().view.scale;
@@ -884,7 +905,7 @@ export class TrackCx {
 		const alsoIds = pending.alsoIds ?? [];
 		const alsoPieces = boundsOfPieces(result.pieces.filter((piece) => alsoIds.includes(piece.pieceId)));
 		const also = [...(pending.also ?? []), ...this.pointsOf(alsoIds), ...(alsoPieces != null ? [{ x: alsoPieces.minX, y: alsoPieces.minY }, { x: alsoPieces.maxX, y: alsoPieces.maxY }] : [])];
-		this.reveal(pending.ids, { point: pending.point, isFramed: pending.isFramed, isZoomKept: pending.isZoomKept, isReadable: pending.isReadable, also, shape: pending.shape });
+		this.reveal(pending.ids, { point: pending.point, isFramed: pending.isFramed, isZoomKept: pending.isZoomKept, isReadable: pending.isReadable, isWhole: pending.isWhole, also, shape: pending.shape });
 	}
 
 	/** Where hit keys' dots and marbles' releases are on the wall */
@@ -907,7 +928,7 @@ export class TrackCx {
 	 * at the zoom. `isReadable` sets the zoom as building does (`revealReadable`)
 	 */
 	private reveal(ids: string[], options: TRevealOptions = {}): void {
-		const { point, isFramed = false, isZoomKept = false, isReadable = false, also = [], shape = [] } = options;
+		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, also = [], shape = [] } = options;
 		const result = this.result;
 		if (result == null) return;
 		const points = this.pointsOf(ids);
@@ -931,7 +952,7 @@ export class TrackCx {
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
 		if (isReadable) {
-			this.revealReadable(view, core ?? bounds, [...also, ...starts], point != null ? [point] : []);
+			this.revealReadable(view, core ?? bounds, [...also, ...starts], point != null ? [point] : [], isWhole);
 			return;
 		}
 		const withAlso = [...also, ...starts].reduce((union, item) => unionBounds(union, boundsAround(item, margin)), bounds);
@@ -954,9 +975,10 @@ export class TrackCx {
 	 * Building's view, like Figma's Zoom to Selection and Blender's Frame Selected but steadier: `core` (the note, its piece
 	 * and the hint) always whole, then `context` (the last notes built) and `ahead` (where the hint sends the marble) as far
 	 * as a readable zoom allows, leaning toward what's ahead. It zooms in when the wall is too small to read, out only as
-	 * far as that, and otherwise pans
+	 * far as that, and otherwise pans. `isWhole` fits a core too big to read whole anyway, as ⇧2 does: several notes or a
+	 * Pattern selected whole
 	 */
-	private revealReadable(view: TView, core: TBounds, context: readonly TVec2[], ahead: readonly TVec2[]): void {
+	private revealReadable(view: TView, core: TBounds, context: readonly TVec2[], ahead: readonly TVec2[], isWhole = false): void {
 		const viewport = this.$viewport.get();
 		const readable = this.readableScale();
 		const withPoints = (bounds: TBounds, points: readonly TVec2[]): TBounds => points.reduce((union, item) => unionBounds(union, boundsAround(item, 0.02)), bounds);
@@ -968,9 +990,15 @@ export class TrackCx {
 		let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitBounds(all, viewport, canvasPadding).scale));
 		// The track it comes from may take it a little smaller, down to the least that still reads
 		if (!fitsAt(behind, scale, viewport)) scale = Math.min(scale, Math.max(least, fitBounds(behind, viewport, canvasPadding).scale));
+		if (!fitsAt(core, scale, viewport) && isWhole) {
+			// Selected whole, it shows whole, however small, like Figma's ⇧2: a start alone read as cut off
+			const fit = fitBounds(core, viewport, canvasPadding);
+			if (Math.abs(fit.scale - view.scale) < fit.scale * 0.02 && isInFrame(view, viewport, core)) return;
+			this.navigateTo(fit);
+			return;
+		}
 		if (!fitsAt(core, scale, viewport)) {
-			// Several notes or a whole Pattern too tall to read whole: its start at the least that reads, as the run goes down
-			// from there. Zoom to Selection (⇧2) still fits it whole
+			// A note's own stretch too tall to read whole: its start at the least that reads, as the run goes down from there
 			scale = Math.max(least, Math.min(scale, fitBounds(core, viewport, canvasPadding).scale));
 			if (!fitsAt(core, scale, viewport)) {
 				const { top, right, bottom, left } = canvasPadding;
@@ -2614,6 +2642,7 @@ interface TRevealOptions {
 	isFramed?: boolean | undefined;
 	isZoomKept?: boolean | undefined;
 	isReadable?: boolean | undefined;
+	isWhole?: boolean | undefined;
 	also?: readonly TVec2[] | undefined;
 	shape?: TResolvedPiece[] | undefined;
 }
@@ -2627,11 +2656,17 @@ const OPENING_WAIT_MS = 400;
  */
 const READABLE_PLATFORM_PX = 28;
 
-/** The share of `READABLE_PLATFORM_PX` building may zoom out to so the last notes built stay in view: 20 px */
-const LEAST_READABLE = 20 / READABLE_PLATFORM_PX;
+/** The share of `READABLE_PLATFORM_PX` building may zoom out to so the last notes built stay in view: 25 px, where a tilt still reads at 1024 */
+const LEAST_READABLE = 25 / READABLE_PLATFORM_PX;
 
 // Keeps framed content clear of the corner controls and the contextual bar
 const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 56 };
+
+/** How far the run still to come goes toward gray on a dark wall */
+const DARK_AHEAD_AMOUNT = 0.85;
+
+/** CSS pixels kept between a popover and what it's about */
+const POPOVER_CLEARANCE = 24;
 
 function boundsAround(point: TVec2, margin: number): TBounds {
 	return { minX: point.x - margin, minY: point.y - margin, maxX: point.x + margin, maxY: point.y + margin };
