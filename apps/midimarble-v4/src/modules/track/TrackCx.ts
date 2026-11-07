@@ -884,7 +884,7 @@ export class TrackCx {
 		const alsoIds = pending.alsoIds ?? [];
 		const alsoPieces = boundsOfPieces(result.pieces.filter((piece) => alsoIds.includes(piece.pieceId)));
 		const also = [...(pending.also ?? []), ...this.pointsOf(alsoIds), ...(alsoPieces != null ? [{ x: alsoPieces.minX, y: alsoPieces.minY }, { x: alsoPieces.maxX, y: alsoPieces.maxY }] : [])];
-		this.reveal(pending.ids, { point: pending.point, isFramed: pending.isFramed, isZoomKept: pending.isZoomKept, isReadable: pending.isReadable, also, shape: pending.shape });
+		this.reveal(pending.ids, { point: pending.point, isFramed: pending.isFramed, isZoomKept: pending.isZoomKept, isReadable: pending.isReadable, isWhole: pending.isWhole, also, shape: pending.shape });
 	}
 
 	/** Where hit keys' dots and marbles' releases are on the wall */
@@ -907,7 +907,7 @@ export class TrackCx {
 	 * at the zoom. `isReadable` sets the zoom as building does (`revealReadable`)
 	 */
 	private reveal(ids: string[], options: TRevealOptions = {}): void {
-		const { point, isFramed = false, isZoomKept = false, isReadable = false, also = [], shape = [] } = options;
+		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, also = [], shape = [] } = options;
 		const result = this.result;
 		if (result == null) return;
 		const points = this.pointsOf(ids);
@@ -931,7 +931,7 @@ export class TrackCx {
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
 		if (isReadable) {
-			this.revealReadable(view, core ?? bounds, [...also, ...starts], point != null ? [point] : []);
+			this.revealReadable(view, core ?? bounds, [...also, ...starts], point != null ? [point] : [], isWhole);
 			return;
 		}
 		const withAlso = [...also, ...starts].reduce((union, item) => unionBounds(union, boundsAround(item, margin)), bounds);
@@ -954,9 +954,10 @@ export class TrackCx {
 	 * Building's view, like Figma's Zoom to Selection and Blender's Frame Selected but steadier: `core` (the note, its piece
 	 * and the hint) always whole, then `context` (the last notes built) and `ahead` (where the hint sends the marble) as far
 	 * as a readable zoom allows, leaning toward what's ahead. It zooms in when the wall is too small to read, out only as
-	 * far as that, and otherwise pans
+	 * far as that, and otherwise pans. `isWhole` fits a core too big to read whole anyway, as ⇧2 does: several notes or a
+	 * Pattern selected whole
 	 */
-	private revealReadable(view: TView, core: TBounds, context: readonly TVec2[], ahead: readonly TVec2[]): void {
+	private revealReadable(view: TView, core: TBounds, context: readonly TVec2[], ahead: readonly TVec2[], isWhole = false): void {
 		const viewport = this.$viewport.get();
 		const readable = this.readableScale();
 		const withPoints = (bounds: TBounds, points: readonly TVec2[]): TBounds => points.reduce((union, item) => unionBounds(union, boundsAround(item, 0.02)), bounds);
@@ -968,9 +969,15 @@ export class TrackCx {
 		let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitBounds(all, viewport, canvasPadding).scale));
 		// The track it comes from may take it a little smaller, down to the least that still reads
 		if (!fitsAt(behind, scale, viewport)) scale = Math.min(scale, Math.max(least, fitBounds(behind, viewport, canvasPadding).scale));
+		if (!fitsAt(core, scale, viewport) && isWhole) {
+			// Selected whole, it shows whole, however small, like Figma's ⇧2: a start alone read as cut off
+			const fit = fitBounds(core, viewport, canvasPadding);
+			if (Math.abs(fit.scale - view.scale) < fit.scale * 0.02 && isInFrame(view, viewport, core)) return;
+			this.navigateTo(fit);
+			return;
+		}
 		if (!fitsAt(core, scale, viewport)) {
-			// Several notes or a whole Pattern too tall to read whole: its start at the least that reads, as the run goes down
-			// from there. Zoom to Selection (⇧2) still fits it whole
+			// A note's own stretch too tall to read whole: its start at the least that reads, as the run goes down from there
 			scale = Math.max(least, Math.min(scale, fitBounds(core, viewport, canvasPadding).scale));
 			if (!fitsAt(core, scale, viewport)) {
 				const { top, right, bottom, left } = canvasPadding;
@@ -2614,6 +2621,7 @@ interface TRevealOptions {
 	isFramed?: boolean | undefined;
 	isZoomKept?: boolean | undefined;
 	isReadable?: boolean | undefined;
+	isWhole?: boolean | undefined;
 	also?: readonly TVec2[] | undefined;
 	shape?: TResolvedPiece[] | undefined;
 }

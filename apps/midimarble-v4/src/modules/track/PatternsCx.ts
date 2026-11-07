@@ -203,7 +203,7 @@ export class PatternsCx {
 			if (!isCurrent()) return null;
 			this.$move.set({ groupId: group.id, shape: proposal.shown, proposal });
 			// Dragged along its row, the wall comes to where it would stand; dragged on the wall, the pointer is already there
-			if (move.shift != null && proposal.shown.length > 0) this.studio.$reveal.set({ ids: [], shape: proposal.shown, isReadable: true });
+			if (move.shift != null && proposal.shown.length > 0) this.studio.$reveal.set({ ids: [], shape: proposal.shown, isReadable: true, isWhole: true });
 			return proposal;
 		} catch (error) {
 			if (isCurrent() && !isSuperseded(error) && !(error instanceof PatternCanceledError)) console.warn(error);

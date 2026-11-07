@@ -1263,6 +1263,8 @@ export interface TReveal {
 	isZoomKept?: boolean;
 	/** Sets the zoom as building does: never so small that pieces don't read, unless what's asked about needs it */
 	isReadable?: boolean;
+	/** With `isReadable`, fits what's asked about whole with a margin, below a readable zoom if it must, as Zoom to Selection does: several notes or a Pattern selected whole */
+	isWhole?: boolean;
 	/** Points that come into view with the rest only when all of it fits at the zoom, such as where a note past what's built would be */
 	also?: TVec2[];
 	/** Pieces, or notes by their hit keys, that come into view with the rest only when all of it fits at the zoom, such as the Pattern of a note */
