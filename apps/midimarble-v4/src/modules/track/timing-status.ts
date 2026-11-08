@@ -1,6 +1,6 @@
 import type { THitResult, TResolvedPiece } from '@/modules/simulation';
 
-/** What the inspector header pill says about a piece's hit: a short label, its tone and the detail for the tooltip */
+/** What the status mark says about a piece's hit: a short label, its tone and the detail for the popover */
 export interface TTimingStatus {
 	tone: 'good' | 'warn' | 'bad' | 'neutral';
 	label: string;
@@ -14,13 +14,12 @@ export interface TTimingNames {
 	marble?: string;
 	note?: string;
 	piece?: string;
-	/** Whether a drag left the platform off its dot; says what is behind a late hit when known */
 }
 
 /**
- * Timing of a linked piece for the status pill, with the words of the Timing statuses table in words.md: On Time
- * in green, "12 ms Late" in amber, Missed, Rolls and Blocked in red, Open for a note without a platform, and
- * `unreachable` (Can't Reach) in amber for an open note no platform can play yet
+ * Timing of a linked piece for the status mark, with the words of the Timing statuses table in words.md: On Time
+ * in green; "12 ms Late", Missed, Rolls and Blocked in red as Problems; Open for a note without a platform; and
+ * `unreachable` (Can't Reach) in red for an open note no platform can play yet
  */
 export function timingStatus(
 	piece: Pick<TResolvedPiece, 'status'> | undefined,
@@ -55,7 +54,7 @@ export function timingStatus(
 	}
 }
 
-/** How the timeline draws a note's status: Rolls and Blocked share Missed's red, Can't Reach is hollow amber */
+/** How the timeline draws a note's status: Rolls and Blocked share Missed's red, Can't Reach is hollow with a red dashed outline */
 export type TTimingState = 'open' | 'onTime' | 'drifting' | 'missed' | 'unreachable';
 
 export function timingState(hit: THitResult | undefined, unreachable?: { label: string; detail: string } | null): TTimingState {
@@ -79,8 +78,8 @@ function offTimeCause(names: TTimingNames): string {
 	return names.piece == null ? '' : '. The marble arrives off time from the piece before: Fix';
 }
 
-/** The status pill for an early or late hit, such as `12 ms Late` */
-export function latenessLabel(error: number): string {
+/** The status for an early or late hit, such as `12 ms Late` */
+function latenessLabel(error: number): string {
 	const ms = Math.round(Math.abs(error) * 1000);
 	return `${ms} ms ${error > 0 ? 'Late' : 'Early'}`;
 }

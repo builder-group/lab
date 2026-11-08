@@ -1,4 +1,4 @@
-import { isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
+import { formatClock, isPatternGroup, type THit, type TPiece, type TGroup, type TMarble, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { columnSkins } from '@/modules/scene';
 import { type TSimulationResult, type TSimulator, soundsHit } from '@/modules/simulation';
 import { LONG_FALL, touchingPairs } from '../track-problems';
@@ -10,7 +10,6 @@ import { sampleAt } from './fit-bars';
 import { fitPattern, type TFitPatternResult, type TPatternProblem } from './fit-pattern';
 import { measurePattern, type TPatternMeasures } from './measures';
 import { dropForBounce, patternKinds, patternLabel, patternOfKind } from './registry';
-import { wordsForHitTime } from './words';
 
 // Making or changing a Group: fits it, then fits the Groups after it on that marble again when the marble now leaves it
 // differently, so everything stays on time. All of it is one edit, applied only when the whole run is done.
@@ -387,7 +386,7 @@ export function runGroupChange(project: TProject, change: TGroupChange, options:
 					const [mine, other] = made.has(pair.a) ? [pair.a, pair.b] : [pair.b, pair.a];
 					const otherMarble = marbleOf(other);
 					if (!made.has(mine) || otherMarble == null || otherMarble === marble.id) return [];
-					return [`${name} touches ${working.marbles.find((item) => item.id === otherMarble)?.name ?? 'another marble'}’s pieces at ${wordsForHitTime(pair.time)}. Patterns work one marble at a time for now.`];
+					return [`${name} touches ${working.marbles.find((item) => item.id === otherMarble)?.name ?? 'another marble'}’s pieces at ${formatClock(pair.time)}. Patterns work one marble at a time for now.`];
 				});
 	return {
 		commands,

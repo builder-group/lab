@@ -7,7 +7,7 @@ export const LIVE_PREVIEW_WIDTH = 360;
 /** Frames ahead of the playhead rendered before the job widens outward: playback runs forward */
 export const LIVE_PREVIEW_LEAD = 3 * LIVE_PREVIEW_FPS;
 /** A rendered frame stands in for a time at most this many frames away */
-export const LIVE_PREVIEW_TOLERANCE = 1;
+const LIVE_PREVIEW_TOLERANCE = 1;
 
 /** Frames of one scene signature on disk, as the host lists them */
 export interface TLivePreviewFrames {

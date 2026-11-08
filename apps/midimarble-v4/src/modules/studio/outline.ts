@@ -163,25 +163,25 @@ export interface TOutlineOptions {
 export const FREE_PIECES_KEY = 'group:free';
 
 /** Name of the group of pieces no marble plays or follows (words.md: Track Pieces) */
-export const PIECES_GROUP_LABEL = 'Track Pieces';
+const PIECES_GROUP_LABEL = 'Track Pieces';
 
 /** The ? beside the Track Pieces group: unlinked pieces still collide */
-export const PIECES_GROUP_HELP = 'Pieces no marble plays or moves with; marbles can still hit them';
+const PIECES_GROUP_HELP = 'Pieces no marble plays or moves with; marbles can still hit them';
 
-/** Group row of the titles on the wall; its ID is never a selection key */
+/** Group row of the screen titles; its ID is never a selection key */
 export const TITLES_KEY = 'group:titles';
 
 /** Group row of the decorations; its ID is never a selection key */
 export const DECOR_KEY = 'group:decor';
 
 /** Name of the group of decorations (words.md: Decor) */
-export const DECOR_GROUP_LABEL = 'Decor';
+const DECOR_GROUP_LABEL = 'Decor';
 
 /** Group row of the Key Light and the added lights; its ID is never a selection key */
 export const LIGHTS_KEY = 'group:lights';
 
 /** Name of the theme's light (words.md: Key Light) */
-export const KEY_LIGHT_LABEL = 'Key Light';
+const KEY_LIGHT_LABEL = 'Key Light';
 
 interface TOutlineRowBase {
 	/** Selection key of the row, or a group key for a group row */

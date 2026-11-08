@@ -223,7 +223,7 @@ function boxRect(box: TBox): { left: number; top: number; width: number; height:
 }
 
 /** Every pitched note of the song with the track that holds it */
-export function songNotes(project: TProject, song: TSong): TSongNote[] {
+function songNotes(project: TProject, song: TSong): TSongNote[] {
 	const owners = [
 		...project.marbles.map((marble) => ({ id: marble.id, name: marble.name, color: marble.labelColor, hits: marble.hits.filter((hit) => hit.songId === song.id) })),
 		{ id: BACKING_ID, name: 'Backing', color: BACKING_COLOR, hits: song.backing }

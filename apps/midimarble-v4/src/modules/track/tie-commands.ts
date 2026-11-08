@@ -14,7 +14,7 @@ import { selectedPieceIds } from './step-loop';
  * Move with a Marble for the selected pieces: each piece moves with the moment of `marbleId`'s
  * fall closest to it, or of the nearest marble's fall without one, keeping where it is. One undo step.
  */
-export function followSelection(cx: StudioCx, marbleId?: string): void {
+function followSelection(cx: StudioCx, marbleId?: string): void {
 	const project = cx.project;
 	const result = cx.simulation.$result.get();
 	if (project == null || result == null) return;

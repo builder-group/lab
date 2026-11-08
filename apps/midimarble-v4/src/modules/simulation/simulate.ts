@@ -66,7 +66,7 @@ const NO_RECYCLING: RAPIER.PhysicsHooks = {
 	filterIntersectionPair: () => true
 };
 // A stored hand-over stands while the hop before it lands this near it: a seam at a bounce doesn't show
-export const SEAM_DISTANCE = 0.01;
+const SEAM_DISTANCE = 0.01;
 export const SEAM_SPEED = 0.1;
 // Steps into a hop in which a touch the hop before ended in may be reported again
 const CARRIED_STEPS = 3;

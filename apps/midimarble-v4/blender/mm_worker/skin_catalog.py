@@ -12,7 +12,6 @@ CATALOG = json.loads(Path(__file__).with_name('skin_catalog.json').read_text())
 ELEMENTS = CATALOG['elements']
 THEME_PARTS = CATALOG['themes']
 _SKINS = {skin['id']: skin for element in ELEMENTS.values() for skin in element['skins']}
-PART_FIELDS = ('colorSource', 'onHit', 'glowColor', 'variant')
 
 
 def element_of(piece_type):

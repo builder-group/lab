@@ -1,4 +1,4 @@
-import { patched, type TMarble, type TPiece, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
+import { roundStored, patched, type TMarble, type TPiece, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
 import { BOWL_TYPE, isPathPieceType, getPieceDefinition, gravityOf, isMusicalPiece, layoutOf, shapesBounds, shapesDistance, soundsHit, trajectoryAt, transformShape, type THitResult, type TResolvedPiece, type TSimulationResult, resolvedPieceShapes, shapesGap } from '@/modules/simulation';
 import { extraStrikes, rollingHits, passThroughs, railReturns, touchingPairs } from './track-problems';
 import { freePose } from './attach';
@@ -102,7 +102,7 @@ function fixedCount(counted: string[], hits: THitResult[]): number {
 // MARK: - Move Clear
 
 /** Scenery that follows a marble but is left out because the marble's earlier run passes through it */
-export function blockedScenery(project: TProject, result: TSimulationResult): TResolvedPiece[] {
+function blockedScenery(project: TProject, result: TSimulationResult): TResolvedPiece[] {
 	return result.pieces.filter((other) => {
 		if (other.status !== 'blocked') return false;
 		const piece = project.track.pieces.find((item) => item.id === other.pieceId);
@@ -212,7 +212,7 @@ export function moveClear(project: TProject, result: TSimulationResult, pieceId:
 		};
 		angle = pose.angle;
 	}
-	const place = { ...link, offset: { x: round4(offset.x), y: round4(offset.y) } };
+	const place = { ...link, offset: { x: roundStored(offset.x), y: roundStored(offset.y) } };
 	return {
 		commands: [{ type: 'updatePiece', pieceId: pieceId, patch: { place, angle } }],
 		distance: Math.hypot(best.d.x, best.d.y)
@@ -376,7 +376,7 @@ async function fixProblemPiece(
 		const length = piece.params['length'] ?? getPieceDefinition(piece.type)?.params['length']?.default;
 		for (const share of SHORTER_LENGTHS) {
 			if (length == null) break;
-			const params = { ...piece.params, length: round4(length * share) };
+			const params = { ...piece.params, length: roundStored(length * share) };
 			const fixed = await tryCommands([{ type: 'updatePiece', pieceId: pieceId, patch: { params } }], `Shortened ${name}`);
 			if (fixed != null) return fixed;
 		}
@@ -390,7 +390,7 @@ async function fixProblemPiece(
 		for (const platform of platforms) {
 			if (tieOf(platform) == null) continue;
 			for (const degrees of SMALL_TURNS) {
-				const turn: TProjectCommand = { type: 'updatePiece', pieceId: platform.id, patch: { angle: round4(platform.angle + degrees * DEGREE) } };
+				const turn: TProjectCommand = { type: 'updatePiece', pieceId: platform.id, patch: { angle: roundStored(platform.angle + degrees * DEGREE) } };
 				const fixed = await tryCommands([turn, ...((await takeUp?.(turn)) ?? [])], `Turned ${pieceName(project, platform.id)} by ${degrees}°`);
 				if (fixed != null) return fixed;
 			}
@@ -431,7 +431,7 @@ async function fixProblemPiece(
  * The other marbles that hit a piece tied to a marble, in the order they first do, as the problem model reports
  * them ("Bass hits Switchback 6 of Melody"): a marble touching another marble's piece outside a note
  */
-export function strayHitters(project: TProject, result: TSimulationResult, pieceId: string): { marbleId: string; time: number }[] {
+function strayHitters(project: TProject, result: TSimulationResult, pieceId: string): { marbleId: string; time: number }[] {
 	const link = tieOf(project.track.pieces.find((piece) => piece.id === pieceId));
 	if (link == null) return [];
 	const hitters = new Map<string, { marbleId: string; time: number }>();
@@ -789,7 +789,7 @@ async function replaceStep(fixing: TFixing, base: TProject, run: TSimulationResu
 		const link = tieOf(piece);
 		const type = piece?.type;
 		if (piece == null || link == null || type == null || !isMusicalPiece(type)) return null;
-		commands = [{ type: 'updatePiece', pieceId: piece.id, patch: { angle: round4(piece.angle + turn) } }];
+		commands = [{ type: 'updatePiece', pieceId: piece.id, patch: { angle: roundStored(piece.angle + turn) } }];
 	} else {
 		const open = gap == null ? base : { ...base, track: { ...base.track, pieces: base.track.pieces.filter((item) => item.id !== gap.bridgedBy) } };
 		const placed = await placeAgain(fixing, open, target);
@@ -1043,10 +1043,10 @@ export function releaseFix(project: TProject, results: THitResult[], marbleId: s
 	};
 	const next: TMarble['start'] = {
 		...release,
-		time: round4(first.time - lead),
-		position: { x: round4(position.x), y: round4(position.y) },
-		velocity: { x: round4(velocity.x), y: round4(velocity.y) },
-		...(old.spin != null ? { spin: round4(old.spin) } : {})
+		time: roundStored(first.time - lead),
+		position: { x: roundStored(position.x), y: roundStored(position.y) },
+		velocity: { x: roundStored(velocity.x), y: roundStored(velocity.y) },
+		...(old.spin != null ? { spin: roundStored(old.spin) } : {})
 	};
 	return [{ type: 'updateMarble', marbleId: marble.id, patch: { start: next } }];
 }
@@ -1105,8 +1105,4 @@ export function withCommands(project: TProject, commands: TProjectCommand[]): TP
 function firstBrokenTime(result: TSimulationResult): number {
 	const times = [...brokenHits(result.hits).map((hit) => hit.targetTime), ...result.pieces.filter((piece) => piece.status === 'blocked').map((piece) => piece.entryTime ?? piece.hitTime ?? 0)];
 	return times.length ? Math.min(...times) : 0;
-}
-
-function round4(value: number): number {
-	return Math.round(value * 10000) / 10000;
 }

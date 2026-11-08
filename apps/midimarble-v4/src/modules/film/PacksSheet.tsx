@@ -153,12 +153,12 @@ const MissingPackCard: React.FC<{ origin: TPackOrigin; onBack: () => void }> = (
 );
 
 /** The app's Packs and the added ones, each once, Starter first; an added copy has the items as they stand in the library */
-export function shownPacks(bundled: readonly TPack[], added: readonly TPack[]): TPack[] {
+function shownPacks(bundled: readonly TPack[], added: readonly TPack[]): TPack[] {
 	return [...added, ...bundled.filter((pack) => !added.some((item) => item.id === pack.id))].sort((a, b) => Number(b.id === STARTER_PACK_ID) - Number(a.id === STARTER_PACK_ID) || a.name.localeCompare(b.name));
 }
 
 /** A Pack's items in words, themes first */
-export function packItemLabels(pack: TPack): string[] {
+function packItemLabels(pack: TPack): string[] {
 	const builtIn = pack.builtIn ?? [];
 	return [...pack.themes.map((theme) => `${theme.name} (theme)`), ...builtIn.filter((item) => item.kind === 'theme').map((item) => `${item.label} (theme)`), ...builtIn.filter((item) => item.kind === 'skin').map((item) => item.label), ...pack.items.map(libraryItemLabel), ...pack.builtInDecor.map((source) => decorItem(source)?.label ?? source)];
 }

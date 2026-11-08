@@ -28,7 +28,7 @@ export function filmCamera(project: TProject, result: TSimulationResult): TFilmC
 }
 
 /** The same run through other angles, for a drag on the preview: the scene stays, only the camera bakes again */
-export function filmCameraAt(film: TFilmCamera, angles: TCameraAngles): TFilmCamera {
+function filmCameraAt(film: TFilmCamera, angles: TCameraAngles): TFilmCamera {
 	const { description, motionFiles } = film.build;
 	const camera = description.camera != null ? { ...description.camera, side: angles.turn, pitch: angles.tilt } : undefined;
 	return { ...film, track: bakeFollowCamera(followCameraInput({ ...description, ...(camera != null ? { camera } : {}) }, motionFiles)) };

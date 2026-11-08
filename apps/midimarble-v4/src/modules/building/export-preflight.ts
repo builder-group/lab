@@ -1,7 +1,7 @@
 import { cachedFollowCameraTrack, framingStretches, isInFrame, builtStretch, measureOpeningFrame, openingFrameNotes, type TCameraTrack, type TFramingStretch } from '@/modules/camera';
 import { hitReach, isUnreachable, reachStatus } from './reachability';
 import { hasSong, marbleSounds } from '@/modules/music';
-import { type TProject, type TVec2, formatTime, CAMERA_KEY, toHitKey, toSongKey, tieOf } from '@/modules/project';
+import { type TProject, type TVec2, formatClock, formatTime, CAMERA_KEY, toHitKey, toSongKey, tieOf } from '@/modules/project';
 import { BOWL_TYPE, bowlCatch, getPieceDefinition, paceAt, soundsHit, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { extraStrikes, FALL_TIP, passThroughs, railReturns, rollingHits, touchingPairs } from './track-problems';
 import { problemsInTimeOrder } from './hit-status';
@@ -99,7 +99,7 @@ export function isSameProblemInput(a: TProject, b: TProject): boolean {
 
 const NO_MISSING_RECORDINGS: readonly string[] = [];
 
-export const ADD_SONG_LABEL = 'Add a Song';
+const ADD_SONG_LABEL = 'Add a Song';
 
 /** Hits without a Song or a note play silently and export silently, which the sheet warns of */
 function songIssues(project: TProject): TPreflightIssue[] {
@@ -559,7 +559,7 @@ function contactIssues(project: TProject, result: TSimulationResult, names: TNam
 // MARK: - What's physically wrong with the run
 
 /** How many times, in words: "twice", "three times", up to ten, then in digits */
-export function timesWords(times: number): string {
+function timesWords(times: number): string {
 	if (times === 2) return 'twice';
 	const words = ['three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][times - 3];
 	return `${words ?? times} times`;
@@ -671,7 +671,7 @@ function fallIssues(project: TProject, result: TSimulationResult, names: TNames)
 				kind: 'fall',
 				severity: 'info',
 				marbleId: marble.id,
-				title: `${names.marble(marble.id)} falls ${fall < 1 ? `${Math.round(fall * 100)} cm` : `${fall.toFixed(1)} m`} at ${wholeSeconds(from.targetTime)}: a Curved Rail fills that gap`,
+				title: `${names.marble(marble.id)} falls ${fall < 1 ? `${Math.round(fall * 100)} cm` : `${fall.toFixed(1)} m`} at ${formatClock(from.targetTime)}: a Curved Rail fills that gap`,
 				label: 'Long fall',
 				time: from.targetTime,
 				target: { ids: [from.pieceId ?? '', marble.id].filter(Boolean), point: from.dot, time: from.targetTime }
@@ -706,7 +706,7 @@ function restPaceIssues(project: TProject, result: TSimulationResult, names: TNa
 			kind: 'pace',
 			severity: 'info',
 			marbleId: tie.marbleId,
-			title: `${names.marble(tie.marbleId)} ends ${off} after the rest at ${wholeSeconds(from.targetTime)}`,
+			title: `${names.marble(tie.marbleId)} ends ${off} after the rest at ${formatClock(from.targetTime)}`,
 			label: 'Off Pace',
 			detail: `No piece for this rest ends within ${pace.limit.toFixed(2)} m of the height the marbles share, so ${names.piece(piece.id)} lands its next note ${off}.`,
 			time: from.targetTime,
@@ -714,11 +714,6 @@ function restPaceIssues(project: TProject, result: TSimulationResult, names: TNa
 		});
 	}
 	return issues;
-}
-
-function wholeSeconds(time: number): string {
-	const whole = Math.round(time);
-	return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
 // MARK: - Framing

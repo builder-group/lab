@@ -299,7 +299,7 @@ export class AssistCx {
 		const report = lengthened !== '' ? { ...built, message: `${built.message} ${lengthened}` } : built;
 		this.$lastBuild.set(report);
 		const changed = present?.revision !== project.revision;
-		// Fix lives on each problem, in the inspector's pill and the bar's popover, and in the Track menu for the whole run.
+		// Fix lives on each problem, in the inspector's status mark and the bar's popover, and in the Track menu for the whole run.
 		// The notice is one line, like Logic's bounce report; the rest is behind Details
 		const more = [built.message.slice(built.headline.length).trim(), lengthened, report.details].filter(Boolean).join('\n');
 		if (changed) this.studio.notifyEdit(report.headline, [], { details: more });
@@ -405,7 +405,7 @@ export class AssistCx {
 	/**
 	 * After an edit, compares the new run with the one before it. When later hits became Blocked, Missed or Rolls, the
 	 * bar's mark and the timeline summary's dot pulse once, as an accept that lands a problem does: the edit's what-if said
-	 * it before, so no notice follows. Fix lives on the problem itself, in the inspector's pill and the bar's popover.
+	 * it before, so no notice follows. Fix lives on the problem itself, in the inspector's status mark and the bar's popover.
 	 * Undo, redo and Fix itself say nothing.
 	 */
 	private reportBroken(): void {

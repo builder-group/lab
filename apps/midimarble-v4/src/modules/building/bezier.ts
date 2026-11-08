@@ -5,7 +5,7 @@ import type { TPathNode, TVec2 } from '@/modules/project';
 // sampled densely into `path.points`, which its smoothing passes through almost unchanged.
 
 /** Spacing of the sampled polyline in meters, fine enough that the engine's smoothing keeps the curve */
-export const PATH_SAMPLE_SPACING = 0.006;
+const PATH_SAMPLE_SPACING = 0.006;
 
 /** Point on the cubic segment from node `a` to node `b` at `t` */
 export function segmentPoint(a: TPathNode, b: TPathNode, t: number): TVec2 {

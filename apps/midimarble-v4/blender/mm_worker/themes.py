@@ -1156,9 +1156,6 @@ def rim_settings(theme):
     }
 
 
-STUDIO_NODE = 'MM studio environment'
-
-
 def studio_environment(world, settings):
     """Soft studio surroundings for metal reflections: bright above, darker below, with large soft patches.
 

@@ -84,7 +84,7 @@ export function layoutAtMarble(
  * Places the piece so its contact surface holds `contactPoint` with `normal` facing the marble. Without a
  * normal the surface keeps its unflipped normal.
  */
-export function layoutAtContact(
+function layoutAtContact(
 	input: TLayoutInput,
 	contactPoint: TVec2,
 	normal: TVec2 | null = null

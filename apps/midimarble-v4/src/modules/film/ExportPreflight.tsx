@@ -66,7 +66,7 @@ const PreflightRow: React.FC<{ issue: TPreflightIssue; onReveal?: () => void }> 
 };
 
 /** Problem, tip, check or spinner for the preflight summary, the mark the timeline's summary leads with */
-export const PreflightIcon: React.FC<{ preflight: TExportPreflight }> = (props) => {
+const PreflightIcon: React.FC<{ preflight: TExportPreflight }> = (props) => {
 	const { preflight } = props;
 	if (preflight.state === 'pending') return <LoaderCircle size={14} strokeWidth={2} className="shrink-0 animate-spin text-[var(--text-secondary)]" aria-label="Checking" />;
 	if (preflight.warnings > 0) return <SeverityIcon severity="warning" />;

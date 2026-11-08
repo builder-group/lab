@@ -1,4 +1,4 @@
-import { BACKING_ID, createId, createMarble, MARBLE_SPACING, type THit, type TMarble, type TProject, type TProjectCommand, type TSong, backingOf, backingSong, tieOf } from '@/modules/project';
+import { roundStored, BACKING_ID, createId, createMarble, MARBLE_SPACING, type THit, type TMarble, type TProject, type TProjectCommand, type TSong, backingOf, backingSong, tieOf } from '@/modules/project';
 import { MIN_HIT_GAP } from './marble-proposal';
 import type { TMidiNote } from './midi';
 
@@ -38,7 +38,7 @@ export function createImportCommands(
 			...created,
 			...(named != null && !takenNames.has(named) ? { name: named } : {}),
 			sound: instrument ?? created.sound,
-			start: Number.isFinite(first) ? { ...created.start, time: round(Math.max(0, first - IMPORT_RELEASE_LEAD)) } : created.start,
+			start: Number.isFinite(first) ? { ...created.start, time: roundStored(Math.max(0, first - IMPORT_RELEASE_LEAD)) } : created.start,
 			hits
 		};
 		commands.push({ type: 'addMarble', marble });
@@ -115,7 +115,7 @@ export function lastPlayingMarbles(project: TProject): string[] {
 }
 
 /** Whether a marble's marble has a Bowl, the piece that catches it after its last note */
-export function hasBowl(project: TProject, marbleId: string): boolean {
+function hasBowl(project: TProject, marbleId: string): boolean {
 	return project.track.pieces.some((piece) => piece.type === BOWL_TYPE && tieOf(piece)?.marbleId === marbleId);
 }
 
@@ -197,13 +197,13 @@ export interface TImportCommandsOptions {
 	keepsBacking?: boolean;
 }
 
-export function noteToHit(note: TMidiNote, songId?: string): THit {
+function noteToHit(note: TMidiNote, songId?: string): THit {
 	return {
 		id: createId('hit'),
-		time: round(note.time),
+		time: roundStored(note.time),
 		pitch: note.pitch,
-		velocity: round(note.velocity),
-		...(note.duration > 0 ? { duration: round(note.duration) } : {}),
+		velocity: roundStored(note.velocity),
+		...(note.duration > 0 ? { duration: roundStored(note.duration) } : {}),
 		...(songId != null ? { songId } : {})
 	};
 }
@@ -221,8 +221,4 @@ export function findMarbleConflicts(marble: TMarble): Set<string> {
 		}
 	}
 	return conflicts;
-}
-
-function round(value: number): number {
-	return Math.round(value * 10000) / 10000;
 }

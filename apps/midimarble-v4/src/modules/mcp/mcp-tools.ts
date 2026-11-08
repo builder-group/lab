@@ -796,7 +796,7 @@ export function busyReason(cx: StudioCx): string | null {
 }
 
 /** Waits until the project stopped changing and the run matches it, so a reply reports the edit it answers */
-export async function settled(cx: StudioCx): Promise<void> {
+async function settled(cx: StudioCx): Promise<void> {
 	const deadline = Date.now() + SETTLE_LIMIT_MS;
 	let revision = cx.project?.revision;
 	let since = Date.now();

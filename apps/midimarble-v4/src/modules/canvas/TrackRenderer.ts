@@ -84,7 +84,7 @@ export interface TTrackTheme {
 /** Marble centers move in this plane, see `MARBLE_Z` in the simulation */
 export const MARBLE_Z = 0.01;
 /** Marbles never shrink below this radius on screen, so a zoomed-out run still shows where they are */
-export const MIN_MARBLE_PX = 3.5;
+const MIN_MARBLE_PX = 3.5;
 
 export class TrackRenderer {
 	private readonly renderer: THREE.WebGLRenderer;

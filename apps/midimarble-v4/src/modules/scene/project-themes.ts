@@ -66,7 +66,7 @@ export function isBuiltInTheme(id: string): boolean {
 	return BUILT_IN_THEMES.some((theme) => theme.id === id);
 }
 
-export function builtInThemeLabel(id: string): string | null {
+function builtInThemeLabel(id: string): string | null {
 	return BUILT_IN_THEMES.find((theme) => theme.id === id)?.label ?? null;
 }
 

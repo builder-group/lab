@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { THitResult } from '@/modules/simulation';
-import { hitLandings, landedBetween, offsetLabel } from './hit-flash';
+import { hitLandings, landedBetween } from './hit-flash';
 
 function hit(hitId: string, status: THitResult['status'], targetTime: number, actualTime: number | null = null): THitResult {
 	return { marbleId: 'marble', hitId, status, targetTime, actualTime, error: actualTime == null ? null : actualTime - targetTime, pieceId: null, dot: { x: 0, y: 0 }, velocity: null };
@@ -32,13 +32,5 @@ describe('landedBetween function', () => {
 	it('should flash nothing for a seek back or a jump', () => {
 		expect(landedBetween(landings, 2, 0.5)).toEqual([]);
 		expect(landedBetween(landings, 0, 2)).toEqual([]);
-	});
-});
-
-describe('offsetLabel function', () => {
-	it('should sign the offset in milliseconds', () => {
-		expect(offsetLabel(0.0124)).toBe('+12 ms');
-		expect(offsetLabel(-0.003)).toBe('−3 ms');
-		expect(offsetLabel(0.0001)).toBe('0 ms');
 	});
 });

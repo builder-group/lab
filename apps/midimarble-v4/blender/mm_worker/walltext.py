@@ -13,7 +13,7 @@ Timing: optional `in` and `out` seconds show a title only inside its range. The 
 from 0 to 1 over `FADE` seconds after `in` and back to 0 over the `FADE` seconds before `out`; the title material
 mixes to transparent by it, and `hide_render` keeps the title out of renders and the ID pass while it is hidden.
 
-Styles: `style` `wall` (the default) sits on the wall as above. `caption` (near the top of the frame), `songName`
+Styles: a Text has no `style` and sits on the wall as above. `caption` (near the top of the frame), `songName`
 (above the center) and `endCard` (centered) are screen titles: `attach_screen_texts` parents them to the film camera, after the camera
 exists, and drivers on its lens and distance keep them the same size and place in the frame while it moves. Their
 `size` is the letter height as a fraction of the frame height; they cast no shadow and have no extrusion.
@@ -37,16 +37,14 @@ BOLD_FONTS = ('/System/Library/Fonts/Supplemental/Arial Rounded Bold.ttf', '/Sys
 BOLD_OFFSET = 0.03
 # Gap between the back of the letters and the wall plane so they never z-fight with it
 WALL_GAP = 0.0002
-# How far a wall title stands out of the wall, in meters; a bevel on it catches the light and the relief casts its soft shadow
+# How far a Text stands out of the wall, in meters; a bevel on it catches the light and the relief casts its soft shadow
 TITLE_RELIEF = 0.004
-# Glow of a wall title on top of the light it takes: the themes darken the film, and a white title would read gray
+# Glow of a Text on the wall on top of the light it takes: the themes darken the film, and a white title would read gray
 WALL_GLOW = 1.2
 # Seconds a timed title takes to fade in after its `in` time and out before its `out` time
 FADE = 0.25
 VISIBLE_PROPERTY = 'mm_visible'
 TIMING_PATHS = ('["%s"]' % VISIBLE_PROPERTY, 'hide_render')
-# `KeyframePoint.interpolation` enum value for CONSTANT
-INTERPOLATION_CONSTANT = 0
 SCREEN_STYLES = ('caption', 'songName', 'endCard')
 SCREEN_PROPERTY = 'mm_screen'
 # Screen titles sit this far along the way to the nearest wall in the frame, in front of bars on long posts at the default camera
@@ -209,7 +207,7 @@ def add_variable(driver, name, target_id, data_path):
 
 
 def detach_from_camera(obj):
-    """Turns a screen title back into a wall title: no camera parent, drivers or screen tags"""
+    """Turns a screen title back into text on the wall: no camera parent, drivers or screen tags"""
     if SCREEN_PROPERTY not in obj and obj.parent is None:
         return
     for path, index in SCREEN_PATHS:

@@ -58,7 +58,7 @@ function restSubtitle(marble: Pick<TMarble, 'name' | 'hits'> | undefined, to: nu
 }
 
 /** The number of the note a rest ending at `to` leads to, or null */
-export function noteAfterRest(marble: Pick<TMarble, 'hits'> | undefined, to: number): number | null {
+function noteAfterRest(marble: Pick<TMarble, 'hits'> | undefined, to: number): number | null {
 	const index = marble?.hits.findIndex((hit) => hit.time >= to - 1e-3) ?? -1;
 	return index >= 0 ? index + 1 : null;
 }

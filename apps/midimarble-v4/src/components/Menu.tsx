@@ -240,7 +240,7 @@ interface TContextMenu {
 	entries: TMenuEntry[];
 }
 
-export function isItem(entry: TMenuEntry): entry is TMenuItem {
+function isItem(entry: TMenuEntry): entry is TMenuItem {
 	return entry !== 'separator' && !('section' in entry);
 }
 

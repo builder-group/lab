@@ -1,6 +1,5 @@
 import { MAX_BACKING_NOTE_LENGTH, MAX_NOTE_LENGTH } from '@/modules/music';
-import { BACKING_ID, createId, hitsOfSong, type THit, type TProject, type TProjectCommand, type TSong, toHitKey, backingOf } from '@/modules/project';
-import { round } from './timeline-layout';
+import { roundStored, BACKING_ID, createId, hitsOfSong, type THit, type TProject, type TProjectCommand, type TSong, toHitKey, backingOf } from '@/modules/project';
 
 // Semitones shown above the highest and below the lowest note of the Song's piano roll
 const PITCH_MARGIN = 2;
@@ -32,7 +31,7 @@ export function noteDragCommands(project: TProject, drag: { keys: string[]; delt
 			.filter((hit) => drag.keys.includes(toHitKey(owner.id, hit.id)))
 			.map((hit) => ({
 				...hit,
-				time: round(Math.max(0, hit.time + drag.delta)),
+				time: roundStored(Math.max(0, hit.time + drag.delta)),
 				pitch: hit.pitch != null && range != null && drag.pitchDelta !== 0 ? clampPitch(hit.pitch + drag.pitchDelta, range) : hit.pitch
 			}));
 		return moved.length ? [{ type: 'upsertHits' as const, marbleId: owner.id, hits: moved }] : [];
@@ -53,7 +52,7 @@ const FREE_GRID = 0.05;
 export function snapNoteTime(time: number, bpm: number | undefined, zoom: number): number {
 	const step = bpm != null && bpm > 0 ? 60 / bpm / 4 : FREE_GRID;
 	const grid = Math.round(time / step) * step;
-	return Math.max(0, round(Math.abs(grid - time) * zoom <= NOTE_SNAP_PIXELS ? grid : time));
+	return Math.max(0, roundStored(Math.abs(grid - time) * zoom <= NOTE_SNAP_PIXELS ? grid : time));
 }
 
 /**
@@ -61,7 +60,7 @@ export function snapNoteTime(time: number, bpm: number | undefined, zoom: number
  * for it, or a Backing note of that song. One command, so one undo step.
  */
 export function addNoteCommands(ownerId: string, songId: string, note: { time: number; pitch: number; duration: number }): { hit: THit; commands: TProjectCommand[] } {
-	const hit: THit = { id: createId('hit'), time: round(note.time), pitch: note.pitch, duration: round(note.duration), songId };
+	const hit: THit = { id: createId('hit'), time: roundStored(note.time), pitch: note.pitch, duration: roundStored(note.duration), songId };
 	return { hit, commands: [{ type: 'upsertHits', marbleId: ownerId, hits: [hit] }] };
 }
 
@@ -72,7 +71,7 @@ export function maxNoteLength(ownerId: string): number {
 
 /** The length a right-edge drag gives a note */
 export function resizedNoteLength(ownerId: string, start: number, deltaX: number, zoom: number): number {
-	return round(Math.min(maxNoteLength(ownerId), Math.max(MIN_NOTE_LENGTH, start + deltaX / zoom)));
+	return roundStored(Math.min(maxNoteLength(ownerId), Math.max(MIN_NOTE_LENGTH, start + deltaX / zoom)));
 }
 
 export function rowCount(range: TPitchRange): number {
@@ -98,7 +97,7 @@ export function isBlackKey(pitch: number): boolean {
 }
 
 /** Notes the piano roll opens on: the song's first ones in time */
-export const OPENING_NOTES = 8;
+const OPENING_NOTES = 8;
 
 /** Space kept above the opening notes' top row, so a drag there selects notes instead of reaching the ruler */
 export const OPENING_GAP = 6;

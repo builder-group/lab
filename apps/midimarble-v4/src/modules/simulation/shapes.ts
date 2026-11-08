@@ -113,7 +113,7 @@ export function transformShape(shape: TPieceShape, offset: TVec2, angle: number)
 	}
 }
 
-export function closestPointOnSegment(a: TVec2, b: TVec2, x: number, y: number): TVec2 {
+function closestPointOnSegment(a: TVec2, b: TVec2, x: number, y: number): TVec2 {
 	const dx = b.x - a.x;
 	const dy = b.y - a.y;
 	const lengthSq = dx * dx + dy * dy;

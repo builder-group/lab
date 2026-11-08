@@ -6,12 +6,12 @@ import { useRunPreflight } from '@/modules/canvas';
 import { cameraBadge, StatusIcon } from '@/modules/track';
 import type { TProject } from '@/modules/project';
 import { commandItem } from '../commands';
-import { formatTime, CAMERA_KEY, parseShotKey, toShotKey } from '@/modules/project';
+import { roundStored, formatTime, CAMERA_KEY, parseShotKey, toShotKey } from '@/modules/project';
 import type { StudioCx } from '../StudioCx';
 import { CameraIssues } from './CameraIssues';
 import { CameraShotSpans } from './CameraShotSpans';
 import { TimeGutter } from './Ruler';
-import { CAMERA_ROW_HEIGHT, HEADER_WIDTH, round } from './timeline-layout';
+import { CAMERA_ROW_HEIGHT, HEADER_WIDTH } from './timeline-layout';
 
 /**
  * The Camera track, in both workspaces, first like the Camera row in Layers: its shots are the marks on the marble, like
@@ -86,7 +86,7 @@ export const CameraRow: React.FC<TCameraRowProps> = (props) => {
 							onPointerMove={(event) => {
 								if (drag?.shotId !== shot.id) return;
 								const moved = drag.moved || Math.abs(event.clientX - drag.originX) > 2;
-								if (moved) setDrag({ ...drag, moved, time: round(Math.max(0, timeAt(event.clientX) - drag.grab)) });
+								if (moved) setDrag({ ...drag, moved, time: roundStored(Math.max(0, timeAt(event.clientX) - drag.grab)) });
 							}}
 							onPointerUp={() => {
 								if (drag?.shotId !== shot.id) return;

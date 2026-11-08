@@ -47,12 +47,6 @@ export function landedBetween(landings: readonly THitFlash[], from: number, to: 
 	return landings.filter((landing) => landing.time > from && landing.time <= to);
 }
 
-/** The offset of a landed hit from its note, for its tooltip: "+12 ms", "−3 ms", "0 ms" */
-export function offsetLabel(error: number): string {
-	const ms = Math.round(error * 1000);
-	return ms === 0 ? '0 ms' : `${ms > 0 ? '+' : '−'}${Math.abs(ms)} ms`;
-}
-
 /**
  * Publishes landed hits on `$hitFlash` as the playhead crosses them. Only a crossing sets state, so a frame without
  * one costs a small filter over the run's hits, and the rows and the wall never re-render per frame.

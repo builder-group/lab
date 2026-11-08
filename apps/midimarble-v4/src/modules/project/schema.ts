@@ -19,7 +19,7 @@ export const SHit = z.strictObject({
 });
 
 // Musical meter of a song, known from an imported MIDI file
-export const STempo = z.strictObject({
+const STempo = z.strictObject({
 	bpm: z.number().positive(),
 	beatsPerBar: z.number().int().positive()
 });

@@ -6,12 +6,26 @@ export function formatTime(seconds: number): string {
 	return `${minutes}:${rest.toFixed(2).padStart(5, '0')}`;
 }
 
+/** A clock time or duration in whole seconds, as progress and a note's place in the song read: `0:42`, `12:05`, `1:02:09` */
+export function formatClock(seconds: number): string {
+	const total = Math.max(0, Math.round(seconds));
+	const hours = Math.floor(total / 3600);
+	const minutes = Math.floor((total % 3600) / 60);
+	const secs = String(total % 60).padStart(2, '0');
+	return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${minutes}:${secs}`;
+}
+
+/** Rounds a length or time the document stores to 0.1 mm or 0.1 ms, so saved files stay short */
+export function roundStored(value: number): number {
+	return Math.round(value * 10000) / 10000;
+}
+
 /** A time that may lie before 0, as a song's start can */
 export function formatSignedTime(seconds: number): string {
 	return seconds < 0 ? `−${formatTime(-seconds)}` : formatTime(seconds);
 }
 
-export const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
 export function noteName(pitch: number): string {
 	return `${noteNames[pitch % 12] ?? 'C'}${Math.floor(pitch / 12) - 1}`;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TExportPreflight, TPreflightIssue } from '@/modules/building';
 import { worstBadge } from './status';
-import { pieceWarnings, warningCounts, warningsOf, warningStatus } from './warnings';
+import { pieceWarnings, warningsOf, warningStatus } from './warnings';
 
 const issue = (id: string, patch: Partial<TPreflightIssue>): TPreflightIssue => ({ id, kind: 'strike', severity: 'warning', title: id, target: { ids: [] }, ...patch });
 const preflight = (issues: TPreflightIssue[]): TExportPreflight => ({ state: 'checked', issues, summary: '', warnings: 0, notes: 0, hitCount: 0, onTimeCount: 0 });
@@ -19,10 +19,6 @@ describe('pieceWarnings', () => {
 
 	it('gives a Pattern the worst warning of its pieces, each once', () => {
 		expect(warningsOf(warnings, ['platform-4', 'rail-1']).map((item) => item.id)).toEqual(['hit', 'back']);
-	});
-
-	it('counts each Problem and tip once for the summary', () => {
-		expect(warningCounts(warnings)).toEqual({ problems: 2, tips: 1 });
 	});
 
 	it('shows a Problem in red and a tip in amber with its triangle, in the same words everywhere', () => {

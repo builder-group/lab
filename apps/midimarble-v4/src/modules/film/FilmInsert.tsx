@@ -14,18 +14,18 @@ import type { TTitleStyle } from './film-commands';
 /** MIME type of a library item dragged onto the preview or the inspector */
 export const LIBRARY_DRAG_TYPE = 'application/x-midimarble-asset';
 /** MIME type of a listed Decor item dragged onto the viewer */
-export const DECOR_DRAG_TYPE = 'application/x-midimarble-decor';
+const DECOR_DRAG_TYPE = 'application/x-midimarble-decor';
 /** MIME type of a title style dragged onto the viewer */
-export const TITLE_DRAG_TYPE = 'application/x-midimarble-title';
+const TITLE_DRAG_TYPE = 'application/x-midimarble-title';
 
 /** Whether a drag over the viewer brings something Insert offers */
-export function isInsertDrag(event: React.DragEvent): boolean {
+function isInsertDrag(event: React.DragEvent): boolean {
 	const { types } = event.dataTransfer;
 	return types.includes(LIBRARY_DRAG_TYPE) || types.includes(DECOR_DRAG_TYPE) || types.includes(TITLE_DRAG_TYPE);
 }
 
 /** The decoration a drop on the viewer brings: a built-in item, or a library item whose role is decoration */
-export function readDecorDrop(event: React.DragEvent, cx: StudioCx): TDecorSource | null {
+function readDecorDrop(event: React.DragEvent, cx: StudioCx): TDecorSource | null {
 	const builtIn = event.dataTransfer.getData(DECOR_DRAG_TYPE);
 	if (builtIn !== '') return builtInSource(builtIn);
 	const data = event.dataTransfer.getData(LIBRARY_DRAG_TYPE);
@@ -33,7 +33,7 @@ export function readDecorDrop(event: React.DragEvent, cx: StudioCx): TDecorSourc
 }
 
 /** Adds the title a drop on the viewer brings; a screen title sits in the frame, so where it lands doesn't matter */
-export function dropTitle(event: React.DragEvent, cx: StudioCx): boolean {
+function dropTitle(event: React.DragEvent, cx: StudioCx): boolean {
 	const style = event.dataTransfer.getData(TITLE_DRAG_TYPE);
 	if (style === '') return false;
 	event.preventDefault();

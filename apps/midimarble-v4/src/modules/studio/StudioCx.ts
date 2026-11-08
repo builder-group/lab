@@ -804,16 +804,6 @@ export class StudioCx {
 		this.$references.set(path != null && isTauri() ? await specta.commands.agentReferencesRead(path) : NO_REFERENCES);
 	}
 
-	/** Names of the agent's Undo steps, latest first */
-	get agentUndoSteps(): { group: number; name: string }[] {
-		const groups = this.$history.get()?.groups;
-		if (groups == null) return [];
-		return [groups.present, ...[...groups.past].reverse()].flatMap((group) => {
-			const name = this.stepLabels.get(group);
-			return name != null ? [{ group, name }] : [];
-		});
-	}
-
 	/** Show Agent Folder: the package's `agent/` in Finder, created on first use */
 	async showAgentFolder(): Promise<void> {
 		const path = this.$path.get();
@@ -1434,7 +1424,7 @@ function watchForWork(onWork: () => void): () => void {
 }
 
 /** The piece tied to the hit nearest before `removed`'s on the same marble, in `project`; null when there is none */
-export function pieceBefore(project: TProject, removed: TPiece | undefined): string | null {
+function pieceBefore(project: TProject, removed: TPiece | undefined): string | null {
 	const tie = tieOf(removed);
 	const hits = project.marbles.find((marble) => marble.id === tie?.marbleId)?.hits;
 	if (tie == null || hits == null) return null;
