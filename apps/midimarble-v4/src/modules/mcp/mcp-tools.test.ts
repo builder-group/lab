@@ -106,6 +106,28 @@ describe('MCP tools', () => {
 		});
 	});
 
+	it("should leave a person's own Build Entire Track running when an agent asks build.stop", async () => {
+		const { cx } = studio();
+		Object.defineProperty(cx.assist, 'isBuilding', { get: () => true });
+		let stopped = false;
+		cx.assist.stopBuild = () => void (stopped = true);
+		const reply = await runTool(cx, 'run_command', { id: 'build.stop' });
+		expect(reply.isError).toBe(true);
+		expect(textOf(reply)).toMatch(/theirs to stop/);
+		expect(stopped).toBe(false);
+	});
+
+	it("should end play.range on a pause, so the person's own Play later goes past its end", async () => {
+		const { cx } = studio();
+		await runTool(cx, 'run_command', { id: 'play.range', args: { from: 0, to: 1 } });
+		expect(cx.$playing.get()).toBe(true);
+		cx.$playing.set(false);
+		cx.$playing.set(true);
+		cx.$playhead.set(2);
+		expect(cx.$playing.get()).toBe(true);
+		cx.$playing.set(false);
+	});
+
 	it('should say so when no project is open', async () => {
 		const cx = new StudioCx();
 		expect(JSON.parse(textOf(await runTool(cx, 'get_state', {})))).toMatchObject({ project: null });
