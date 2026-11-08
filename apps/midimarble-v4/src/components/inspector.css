@@ -359,7 +359,8 @@ input.mm-insp-name {
 	box-shadow: inset 0 0 0 0.5px var(--field-ring);
 }
 
-.mm-ifield:focus-within {
+/* Typing in a field, or reaching it with the keys, rings it; a pop-up chosen with the pointer doesn't keep a ring after */
+.mm-ifield:has(:focus-visible) {
 	box-shadow: inset 0 0 0 1px var(--accent-strong);
 }
 
