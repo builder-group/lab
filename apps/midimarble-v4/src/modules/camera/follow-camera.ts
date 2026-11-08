@@ -17,7 +17,7 @@ import type { TMotionFile, TSceneCamera, TSceneDescription } from '@/modules/sce
 const ROLL_FOLLOW = 0.05;
 const ROLL_DRIFT = radians(1);
 const ROLL_PERIOD = 56.0;
-/** The frame's lean like the reference's at the default Turn, scaled by how far to the side the camera stands: `ROLL_LEAN` in `camera.py` */
+/** The frame's lean with Sway at Turn 225°, scaled by twice the Turn: `ROLL_LEAN` in `camera.py` */
 const ROLL_LEAN = radians(-30);
 /** The Turn of a project that sets none: `SIDE_ANGLE` in `camera.py` */
 export const SIDE_ANGLE = DEFAULT_CAMERA_TURN;
@@ -356,7 +356,7 @@ function settingsFrom(
 		lead: number(camera.lead, 0.15, 0.0, 2.0),
 		smoothing: number(camera.smoothing, 0.6, 0.0, 1.0),
 		side: number(camera.side, SIDE_ANGLE, 0.0, 2 * Math.PI),
-		sway: number(camera.sway, 1.0, 0.0, 1.0),
+		sway: number(camera.sway, 0.0, 0.0, 1.0),
 		lens: CAMERA_LENS,
 		shots,
 		focus: camera.focusMarbleId ?? null,
@@ -564,11 +564,11 @@ function viewTurn(
 }
 
 /**
- * `lean_roll`: the frame's lean at a Turn, `ROLL_LEAN` at the default, as much the other way on the mirrored side, none
+ * `lean_roll`: the frame's lean at a Turn, `ROLL_LEAN` at 225°, as much the other way on the mirrored side, none
  * from straight below, above or the side
  */
 function leanRoll(side: number): number {
-	return (ROLL_LEAN * Math.sin(2 * side)) / Math.sin(2 * SIDE_ANGLE);
+	return ROLL_LEAN * Math.sin(2 * side);
 }
 
 /**

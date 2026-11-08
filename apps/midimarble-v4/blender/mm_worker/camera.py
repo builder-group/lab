@@ -13,12 +13,12 @@ The camera stands close through a wide lens, turned to the side, and travels wit
    0.04 + 0.5 * smoothing seconds), so the frame follows the run's line rather than each hop and fall, and neither
    lags nor overshoots. Where smoothing still lets a marble drift toward the frame edge (free falls accelerate), a
    correction as slow as the frame's own move (KEEP_EASE) pulls the target along.
-3. Placement: the camera stands `distance` from the target at `pitch` from the wall normal, above and to the side
-   of the run (the Turn, `side`, by default SIDE_ANGLE from straight below, following the run direction by SIDE_FOLLOW). Seen from there the
-   bars fan out from a point just beside the frame and show their tops.
-4. Roll: the image leans by ROLL_LEAN, as the reference's does, so a run straight down the wall reads as a diagonal,
-   with a little of the run direction and a slow drift (ROLL_DRIFT over ROLL_PERIOD), since the reference hardly
-   rolls over time. Sway 0 keeps the wall upright. Shot markers scale the
+3. Placement: the camera stands `distance` from the target at `pitch` from the wall normal, to the side of the run
+   (the Turn, `side`, by default SIDE_ANGLE from straight below, following the run direction by SIDE_FOLLOW with
+   Sway). Seen from there the bars recede toward a point just beside the frame.
+4. Roll: with Sway the image leans by up to ROLL_LEAN, so a run straight down the wall reads as a diagonal, with a
+   little of the run direction and a slow drift (ROLL_DRIFT over ROLL_PERIOD). Sway 0, the default, keeps the wall
+   upright, as the reference does. Shot markers scale the
    automatic distance by their distance over the rig's with eased transitions (a Push In to 0.7 of the rig distance
    comes to 0.7 of the current framing and frames the leading marble); a shot with a `length` eases back to the rig's
    distance after it unless the next shot comes first.
@@ -45,14 +45,14 @@ from .util import path_depth
 ROLL_FOLLOW = 0.05
 ROLL_DRIFT = math.radians(1)
 ROLL_PERIOD = 56.0
-# The frame leans like the reference's at the default Turn: the run reads as a diagonal from the upper left to the lower
-# right, and the bars as near level. Scaled by how far to the side the camera stands, so a camera straight below or
-# above stays upright and one on the other side leans the other way
+# The frame's lean with Sway at Turn 225°, above and to the left: the run reads as a diagonal from the upper left to the
+# lower right. Scaled by twice the Turn, so a camera straight below, above or at the side stays upright and one on the
+# mirrored side leans the other way
 ROLL_LEAN = math.radians(-30)
-# Where the camera stands around the target on the wall: 0 straight below, positive to the right. 225° is above and to
-# the left, as in the reference: bars show their tops, point back toward a vanishing point beside the frame and read as
-# chunky plates, where a camera at the side (90°) saw their thin long sides
-SIDE_ANGLE = math.radians(225)
+# Where the camera stands around the target on the wall: 0 straight below, positive to the right. 95° is at the right of
+# the run, a little below it: with the default Tilt 32° from straight on and nearly level, as measured from the
+# reference, so bars recede toward a vanishing point right of the frame and the two columns read as separate rows
+SIDE_ANGLE = math.radians(95)
 SIDE_FOLLOW = 0.3
 HEADING_TAU = 1.5
 # The lead may move the target at most this fraction of the camera distance ahead of the marble
@@ -146,7 +146,7 @@ def settings_from(description_camera, theme_settings):
         'lead': number('lead', 0.15, 0.0, 2.0),
         'smoothing': number('smoothing', 0.6, 0.0, 1.0),
         'side': number('side', SIDE_ANGLE, 0.0, 2.0 * math.pi),
-        'sway': number('sway', 1.0, 0.0, 1.0),
+        'sway': number('sway', 0.0, 0.0, 1.0),
         'lens': number('lens', LENS, 10.0, 300.0),
         'shots': shots,
         'fstop': float(theme_settings.get('fstop', 4.0)),
@@ -347,9 +347,9 @@ def view_turn(times, heading, hold, base_side=SIDE_ANGLE, sway=1.0):
 
 
 def lean_roll(side):
-    """The frame's lean at a Turn: ROLL_LEAN at the default, as much the other way on the mirrored side, none from straight
-    below, above or the side. A line has no direction, so a camera opposite the default leans the same way"""
-    return ROLL_LEAN * math.sin(2 * side) / math.sin(2 * SIDE_ANGLE)
+    """The frame's lean at a Turn: ROLL_LEAN at 225°, as much the other way on the mirrored side, none from straight
+    below, above or the side. A line has no direction, so a camera opposite 225° leans the same way"""
+    return ROLL_LEAN * math.sin(2 * side)
 
 
 def frame_axes(settings):

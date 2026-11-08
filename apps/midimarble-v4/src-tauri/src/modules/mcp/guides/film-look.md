@@ -33,10 +33,10 @@ The Christmas Pack brings Decor only, no theme, so the rest of a Christmas look 
 | Field | Default | What it does |
 | --- | --- | --- |
 | `auto` | `true` | The Follow Marbles toggle. On, the camera follows the marbles. Off, the camera is left to Blender, so use it only with Open in Blender, as it freezes the camera where it is. It goes off by itself when the person edits the camera in Blender, and turning it on discards that edit |
-| `distance` | 0.48 | How close: the 30 mm lens shows about `0.68 × distance` of wall across in 9:16 from the front, about `0.79 × distance` at the default tilt. Marbles get smaller as it grows, and side Decor belongs inside that width |
-| `tilt` | 0.54 | Downward angle: 0 looks straight at the wall, larger looks further along it |
-| `turn` | 3.93 (225°) | How far around the marbles the camera stands, 0 to 2π radians from straight below. 225° is above and to the left, so bars show their tops as in the reference; 90° stands at the side and shows their thin long sides |
-| `sway` | 1 | 0 to 1, how much the view leans, turns with the run and rolls on its own. At 1 the frame leans like the reference, so a run down the wall reads as a diagonal; it rolls by about a degree beyond that. 0 holds `turn` and keeps the wall upright, so a vertical line stays vertical |
+| `distance` | 0.55 | How close: the 30 mm lens shows about `0.68 × distance` of wall across in 9:16 from the front, about `0.79 × distance` at the default tilt. Marbles get smaller as it grows, and side Decor belongs inside that width |
+| `tilt` | 0.56 | How far from straight on: 0 looks straight at the wall, larger looks further along it from the `turn` side |
+| `turn` | 1.66 (95°) | How far around the marbles the camera stands, 0 to 2π radians from straight below. 95° with the default tilt stands 32° to the right of straight on and nearly level, as in the reference: bars recede toward a point right of the frame and the two columns read as separate rows. 225° is above and to the left and shows the bars' tops |
+| `sway` | 0 | 0 to 1, how much the view leans, turns with the run and rolls on its own. 0 holds `turn` and keeps the wall upright, as the reference does, so a vertical line stays vertical. At 1 seen from above and to the left the frame leans 30°, so a run down the wall reads as a diagonal, and rolls by about a degree beyond that; seen from the side it hardly leans |
 | `focusMarbleId` | first marble | The marble kept when they don't all fit |
 | `shots` | none | Moves at given times |
 

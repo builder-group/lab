@@ -94,9 +94,9 @@ describe('buildSceneDescription', () => {
 
 	it('carries the camera sway', () => {
 		const { project, result } = fixture();
-		expect(buildSceneDescription(project, result, { fps: 30 }).description.camera?.sway).toBe(1);
-		project.film.camera.sway = 0;
 		expect(buildSceneDescription(project, result, { fps: 30 }).description.camera?.sway).toBe(0);
+		project.film.camera.sway = 1;
+		expect(buildSceneDescription(project, result, { fps: 30 }).description.camera?.sway).toBe(1);
 	});
 
 	it('writes one [time, x, y, angle] record per marble sample', () => {
@@ -301,7 +301,7 @@ describe('buildSceneDescription with moving and path pieces', () => {
 			distance: project.film.camera.distance,
 			pitch: project.film.camera.tilt,
 			lead: 0.15,
-			sway: 1,
+			sway: 0,
 			smoothing: 0.6,
 			shots: [{ time: 1, distance: 0.4, length: 2 }],
 			focusMarbleId: null,

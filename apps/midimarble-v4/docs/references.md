@@ -50,9 +50,9 @@ Measured from the reference short and an earlier Jingle Bells film, with both ch
 
 The reference fans its bars out, shows their tops and gives every piece depth. It takes four things together, none of them physics:
 
-- **A wide lens, close:** 30 mm at 48 cm, Tilt 0.54 rad. The marble spans the same share of the frame as through a long lens further away, but the vanishing point sits just beside the frame.
-- **From above and to the left:** Turn 225°. Bars show their tops as chunky plates. From the side (Turn 90°) they showed thin long sides.
-- **A leaning frame:** the reference's columns run about 26° from upright and its roll hardly changes. A constant 30° lean of the camera's up direction reproduces it on a run straight down the wall; Sway 0 keeps the wall upright. The lean follows twice the Turn, so side views stand upright and Turn 135° leans the other way. A steeper lean sends the run out of the frame's narrow sides: pieces framed went 8.7, 9.2, 9.5 and 9.8 at a 45°, 35°, 30° and 25° lean.
+- **A wide lens, close:** 30 mm at 55 cm. The marble spans 5.9 % of the frame width, the reference's median over 600 frames, and the vanishing point sits just beside the frame.
+- **From the right, nearly level:** Turn 95°, Tilt 0.56, 32° to the right of straight on and 3° above. Measured from the reference: the bars' long edges meet 880 to 1230 px right of the center of a 540 px frame (48 to 57° through our lens), 10 to 50 px above it (0 to 4° up), and their near ends are on the left. Of the angles filmed on the test short from 50° to 27° right, 32° came closest by eye: its two zigzag columns read as separate rows of bars, which 50° and 43° merge into one band, and the right column's bars still recede, where at 27° they look stubby.
+- **An upright frame:** Sway 0. The marble's free flight, fitted in 142 stretches of the reference, falls straight down the image (median 0.0°, quartiles ±3°); the lean the eye sees is the run drifting down and to the right across the wall. Sway leans the frame by up to 30° × sin(2 · Turn): 30° from above and to the left (Turn 225°), none from the side.
 - **Bars as one body:** platforms 3 cm along the wall and 15 cm deep. A 9 cm slab on a 6 cm post read as a long thin shape from above. Hops and columns stay spaced by `PLACEMENT_LENGTH`, 9 cm, since spacing by 3 cm stopped repeated Next at 4 of 16 hits on a 0.25 s run.
 
 On the reference's 58 hits rebuilt as Zigzags at Gravity 0.35, Eevee stills at ten matched moments:

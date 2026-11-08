@@ -39,10 +39,10 @@ describe('follow camera', () => {
 		expect(Array.from(framed.position)).toEqual(Array.from(alone.position));
 	});
 
-	it('should keep the wall upright at Sway 0, and lean like the reference at the default', () => {
+	it('should keep the wall upright at Sway 0, and lean the run into a diagonal with Sway from above and to the left', () => {
 		const { project, result } = fixture(FIXTURES[0] as string);
 		const tilts = (sway: number | undefined): number[] => {
-			const camera = { ...project.film.camera, ...(sway != null ? { sway } : {}) };
+			const camera = { ...project.film.camera, turn: (5 * Math.PI) / 4, ...(sway != null ? { sway } : {}) };
 			const track = required(followCameraTrack({ ...project, film: { ...project.film, camera } }, result, 30));
 			const frames = track.rotation.length / 4;
 			return Array.from({ length: frames }, (_, frame) => {
@@ -52,8 +52,8 @@ describe('follow camera', () => {
 			});
 		};
 		expect(Math.max(...tilts(0))).toBeLessThan(1e-6);
-		// Seen from above and to the left, the frame's right runs about 25° up the wall, like the reference's 26°, so the run
-		// reads as its diagonal, and hardly rolls beyond that: within a degree or so, and only with Sway
+		// The zigzag fixture sets Sway 1. Seen from above and to the left, the frame's right runs about 25° up the wall, so the
+		// run reads as a diagonal, and hardly rolls beyond that: within a degree or so, and only with Sway
 		const leaning = tilts(undefined);
 		expect(Math.min(...leaning)).toBeGreaterThan(Math.sin((23 * Math.PI) / 180));
 		expect(Math.max(...leaning)).toBeLessThan(Math.sin((27 * Math.PI) / 180));

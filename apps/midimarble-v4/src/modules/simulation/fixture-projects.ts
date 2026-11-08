@@ -1,4 +1,4 @@
-import { DEFAULT_CAMERA_DISTANCE, DEFAULT_CAMERA_TILT, DEFAULT_GRAVITY, type TProject, type TVec2, type TMarble, createMarble } from '@/modules/project';
+import { DEFAULT_CAMERA_DISTANCE, DEFAULT_CAMERA_SWAY, DEFAULT_CAMERA_TILT, DEFAULT_GRAVITY, type TProject, type TVec2, type TMarble, createMarble } from '@/modules/project';
 import { createLinkedPiece } from './placement';
 
 // Deterministic example projects for fixtures and tests. Pieces are linked to hits, so their positions
@@ -128,7 +128,7 @@ export function createBareRunProject(options: {
 			madeInBlender: [],
 			titles: [],
 			quality: 'final',
-			camera: { auto: true, distance: DEFAULT_CAMERA_DISTANCE, tilt: DEFAULT_CAMERA_TILT, sway: 1, shots: [] }
+			camera: { auto: true, distance: DEFAULT_CAMERA_DISTANCE, tilt: DEFAULT_CAMERA_TILT, sway: DEFAULT_CAMERA_SWAY, shots: [] }
 		}
 	};
 }
