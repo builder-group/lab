@@ -307,6 +307,7 @@ def main():
     check_color_by_note()
     check_marble_contrast()
     check_switchback_skins()
+    check_wires_hold_marble()
     check_readable_camera_and_wall()
     print('\n'.join(summary))
     print('CHECK PASSED: %d assertions' % sum(1 for line in summary if line.startswith('ok')))
@@ -587,7 +588,7 @@ def bent_wire(wall_u, top, high_y, along, slope, low_u, low_y, bend, points=12):
 
 def check_switchback_skins():
     """Switchback wires are drawn in both themes along the bent capsules the simulation collides with: brass wire
-    pairs stay one setback behind the physics wire through the bend, on the side away from the marble"""
+    pairs stay one setback from the physics wire through the bend, on the marble's side"""
     from mm_worker import skins
     slope, bend = math.radians(8), 0.04
     first, center_a, radius_a = bent_wire(0.0, 0.0, -0.03, 1, slope, 0.068, -0.03 - math.tan(slope) * 0.068, bend)
@@ -609,13 +610,55 @@ def check_switchback_skins():
     check(skins.marble_side(stop, (0.05, -0.05)) > 0, 'a straight stop faces the middle of the rail')
     setback = 0.004
     for wire, center, radius, label in ((first, center_a, radius_a, 'left'), (second, center_b, radius_b, 'right')):
-        line = skins.offset_wire(wire, -setback * skins.marble_side(wire, (0.05, -0.05)))
+        line = skins.offset_wire(wire, setback * skins.marble_side(wire, (0.05, -0.05)))
         bend_points = line[1:-1]
-        error = max(abs(math.dist(point, center) - (radius + setback)) for point in bend_points)
-        check(error < 2e-4, '%s brass wire follows the bend one setback outside it (%.5f m)' % (label, error))
+        error = max(abs(math.dist(point, center) - (radius - setback)) for point in bend_points)
+        check(error < 2e-4, '%s brass wire follows the bend one setback inside it (%.5f m)' % (label, error))
         low = line[-1]
-        check(low[1] < wire[-1][1] - setback * 0.9, '%s brass wire runs below the leg (%.4f m)' % (label, wire[-1][1] - low[1]))
+        check(low[1] > wire[-1][1] + setback * 0.9, '%s brass wire runs above the leg (%.4f m)' % (label, low[1] - wire[-1][1]))
         check(len(skins.wire_post_indices(wire)) == 3, '%s bent wire gets a post at its bend' % label)
+
+
+def check_wires_hold_marble():
+    """A marble resting on a Rail's or Bowl's capsule, as physics leaves it, touches the brass wire pair it is drawn
+    between, and rolls over the ties without sinking into them: a Rail with one path, one with several and a Bowl"""
+    from mathutils.bvhtree import BVHTree
+    from mm_worker import skins
+    physics_radius = 0.0025
+    slope = (0.06, -0.01)
+    length = math.hypot(*slope)
+    # Up from the capsule line, the marble's side of a rail sloping down to the right
+    normal = (-slope[1] / length, slope[0] / length)
+    rail_line = [(-slope[0], -slope[1]), slope]
+    stop = [(0.08, 0.03), (0.08, -0.03)]
+    arc_center, arc_radius = (0.0, 0.05), 0.04
+    arc = [(arc_center[0] + arc_radius * math.cos(angle), arc_center[1] + arc_radius * math.sin(angle))
+           for angle in (math.radians(200 + 10 * step) for step in range(15))]
+    reach = RADIUS + physics_radius
+
+    def points(wire):
+        return [{'x': x, 'y': y} for x, y in wire]
+
+    # Where the marble's center is while it rolls along: from end to end of the rail, around the bottom of the bowl
+    along_rail = [(slope[0] * step / 50 + normal[0] * reach, slope[1] * step / 50 + normal[1] * reach) for step in range(-45, 46)]
+    around_bowl = [(arc_center[0] + (arc_radius - reach) * math.cos(math.radians(angle)),
+                    arc_center[1] + (arc_radius - reach) * math.sin(math.radians(angle))) for angle in range(230, 311)]
+    cases = (
+        ('one path', {'type': 'rail', 'path': points(rail_line)}, along_rail),
+        ('several paths', {'type': 'rail', 'paths': [points(rail_line), points(stop)]}, along_rail),
+        ('bowl', {'type': 'bowl', 'paths': [points(arc)]}, around_bowl),
+    )
+    context = skins.skin_context('brass', RADIUS)
+    for label, shape, centers in cases:
+        piece = {'id': 'wires-' + label, 'params': {'radius': physics_radius, 'gap': 0.0125}, 'angle': 0.0,
+                 'position': {'x': 0.0, 'y': 0.0}, **shape}
+        mesh = skins.build_spec('piece', piece, context)['root']
+        tree = BVHTree.FromPolygons([vertex.co.copy() for vertex in mesh.vertices], [tuple(polygon.vertices) for polygon in mesh.polygons])
+        marble_y = skins.PieceFrame(piece, context).marble_y
+        gaps = [tree.find_nearest(Vector((x, marble_y, z)))[3] - RADIUS for x, z in centers]
+        check(-0.0004 < min(gaps) and max(gaps) < 0.0004,
+              'a marble rolling on a %s touches its wires (%+.2f to %+.2f mm)' % (label, min(gaps) * 1000, max(gaps) * 1000))
+        bpy.data.meshes.remove(mesh)
 
 
 def check_readable_camera_and_wall():
