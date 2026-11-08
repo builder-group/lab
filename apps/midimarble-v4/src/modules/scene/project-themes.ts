@@ -21,7 +21,7 @@ export function packOriginLine(origin: TPackOrigin, isPackAdded: (packId: string
 export const BUILT_IN_THEMES: readonly { id: string; label: string; description: string }[] = [
 	{ id: 'pegboard', label: 'Pegboard', description: 'Birch pegboard and toy colors' },
 	{ id: 'brass', label: 'Brass', description: 'Plaster wall, brass bars and warm studio light' },
-	{ id: 'neon', label: 'Neon', description: 'Dark navy wall, glossy pieces with glowing edges that flash on a hit' }
+	{ id: 'neon', label: 'Neon', description: 'Dark navy wall, glossy pieces with glowing edges that flash when struck' }
 ];
 
 /** Built-in theme Blender falls back to for an unknown id, `DEFAULT_THEME` in themes.py */

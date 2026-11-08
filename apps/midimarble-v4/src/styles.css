@@ -3255,6 +3255,13 @@ button.mm-bar-mark:hover,
 	transform: rotate(45deg);
 }
 
+/* The inspector header's popover opens below its mark, the arrow on top */
+.mm-bar-details[data-side='below'] .mm-bar-details-arrow {
+	top: -5px;
+	bottom: auto;
+	box-shadow: -0.5px -0.5px 0 0 var(--control-border);
+}
+
 .mm-bar-details-title {
 	display: flex;
 	align-items: center;
@@ -3267,6 +3274,8 @@ button.mm-bar-mark:hover,
 	margin: 4px 0 0 18px;
 	color: var(--text-secondary);
 	line-height: 1.4;
+	/* A ride's start and what follows it are two lines */
+	white-space: pre-line;
 }
 
 .mm-bar-details-actions {

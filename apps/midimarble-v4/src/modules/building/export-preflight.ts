@@ -262,7 +262,7 @@ export interface TPreflightIssue {
 	detail?: string;
 	/** Run time the issue happens at, if it has one */
 	time?: number;
-	/** A tip's or problem's words on its own layer, without its name: "Overlaps Melody's path", "Hit Twice", "Rolls", "Touching" */
+	/** A tip's or problem's words on its own layer, without its name: "Overlaps Melody's path", "Struck Twice", "Rolls", "Touching" */
 	label?: string;
 	/** The stretch of the run a framing issue lasts, for the Camera track */
 	span?: { from: number; to: number };
@@ -335,7 +335,8 @@ function hitIssues(project: TProject, result: TSimulationResult, names: TNames):
 		const marble = names.marble(hit.marbleId);
 		const key = toHitKey(hit.marbleId, hit.hitId);
 		// "Hit 12 of Melody is Blocked", as words.md names a hit by its number on its marble
-		const is = (label: string): string => `Note ${numbers.get(key) ?? '?'} of ${marble} is ${label}`;
+		const note = `Note ${numbers.get(key) ?? '?'}`;
+		const is = (label: string): string => `${note} of ${marble} is ${label}`;
 		const piece = hit.pieceId != null ? pieces.get(hit.pieceId) : undefined;
 		const target: TPreflightTarget = { ids: hit.pieceId != null ? [hit.pieceId] : [key], point: hit.dot ?? undefined, time: hit.targetTime };
 		const id = `hit:${hit.marbleId}:${hit.hitId}`;
@@ -352,8 +353,10 @@ function hitIssues(project: TProject, result: TSimulationResult, names: TNames):
 				target
 			});
 		} else if (hit.status === 'missed') {
-			const label = hit.reason === 'resting' && piece?.status !== 'unreached' ? 'Stopped' : 'Missed';
-			issues.push({ id, kind: 'hit', severity: 'warning', marbleId: hit.marbleId, title: is(label), detail: because(hit, missDetail(hit, piece?.status, result.duration)), time: hit.targetTime, target });
+			// A marble that rolls to a stop on its platform Rolls, as one that rolls along it does: "Melody rolls on Platform 3 at Note 2"
+			const rolls = hit.reason === 'resting' && piece?.status !== 'unreached';
+			const title = rolls ? `${marble} rolls on ${hit.pieceId != null ? names.piece(hit.pieceId) : 'its platform'} at ${note}` : is('Missed');
+			issues.push({ id, kind: 'hit', severity: 'warning', marbleId: hit.marbleId, title, detail: because(hit, missDetail(hit, piece?.status, result.duration)), time: hit.targetTime, target });
 		} else if (hit.status === 'drifting') {
 			const ms = Math.round((hit.error ?? 0) * 1000);
 			issues.push({
@@ -369,7 +372,7 @@ function hitIssues(project: TProject, result: TSimulationResult, names: TNames):
 		} else if (hit.status === 'open') {
 			const reach = hitReach(project, result, hit);
 			const status = isUnreachable(reach) ? reachStatus(reach, { marble, time: formatTime(hit.targetTime) }) : null;
-			if (status != null) issues.push({ id, kind: 'hit', severity: 'warning', marbleId: hit.marbleId, title: is(status.label), detail: `${status.detail}.`, time: hit.targetTime, target });
+			if (status != null) issues.push({ id, kind: 'hit', severity: 'warning', marbleId: hit.marbleId, title: `${marble} can't reach ${note}`, detail: `${status.detail}.`, time: hit.targetTime, target });
 			else open.push(hit);
 		}
 	}
@@ -405,7 +408,7 @@ function missDetail(hit: THitResult, pieceStatus: string | undefined, duration: 
 	if (hit.targetTime > duration) return `The film ends at ${formatTime(duration)}, before this note. Fit to Song lengthens it.`;
 	if (pieceStatus === 'unreached') return 'The marble never reaches this platform.';
 	if (pieceStatus === 'held') return 'An edit before it keeps the marble from this platform. The pieces after it wait where they were until this is fixed.';
-	if (hit.reason === 'resting') return 'The marble stops on the platform instead of striking it.';
+	if (hit.reason === 'resting') return 'The marble rolls to a stop on the platform instead of striking it.';
 	if (hit.actualTime == null || hit.error == null) return 'The marble passes the platform without touching it.';
 	const ms = Math.round(hit.error * 1000);
 	return `Lands ${Math.abs(ms)} ms ${ms > 0 ? 'after' : 'before'} the note.`;
@@ -536,7 +539,7 @@ function contactIssues(project: TProject, result: TSimulationResult, names: TNam
 			marbleId: marbleOfPiece.get(group.otherId),
 			by: marble,
 			title: `${marble} hits ${other} of ${names.marble(marbleOfPiece.get(group.otherId) ?? '')}`,
-			detail: `Hits it ${times}, without a note.`,
+			detail: `Strikes it ${times}, without a note.`,
 			time: group.time,
 			target: { ids: [group.otherId], point: group.first, time: group.time }
 		};
@@ -565,7 +568,7 @@ function strikeIssues(project: TProject, result: TSimulationResult, names: TName
 			severity: 'warning' as const,
 			marbleId: strike.marbleId,
 			title: `${names.marble(strike.marbleId)} strikes ${names.piece(strike.pieceId)} ${timesWords(strike.times)}`,
-			label: strike.times === 2 ? 'Hit Twice' : `Hit ${strike.times} Times`,
+			label: strike.times === 2 ? 'Struck Twice' : `Struck ${strike.times} Times`,
 			detail: `Strikes it ${timesWords(strike.times)} from ${formatTime(strike.time)}, with one note.`,
 			time: strike.time,
 			target: { ids: [strike.pieceId], point: strike.position, time: strike.time }

@@ -69,17 +69,17 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 
 ## Inspector
 
-The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it and a status pill on the right; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠, L, or a short word) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
+The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it and the bar's status mark on the right, whose click opens the bar's popover below it with the status, its reason and the fixes; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠ or a short word such as Length) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
 
-- **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape, the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The pill shows timing or a Rail's problem; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
-- **A live Pattern's Group:** Width, Bounce and Tilt Limit, scrubbing from their labels like a Blender modifier's, then Depth under Shape
-- **Several notes:** "4 notes", the worst status as the pill, a row per note with its status and what stands on it, then Played By
+- **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape with its fine values in sub-panels by domain (words.md, Piece settings), the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The mark shows timing or a Rail's problem, and its popover offers Fix; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
+- **A live Pattern's Group:** Width and Bounce, scrubbing from their labels like a Blender modifier's, Tilt Limit in the Limits sub-panel, then Depth under Shape
+- **Several notes:** "4 notes", the worst status as the mark, a row per note with its status and what stands on it, then Played By
 - **Rest:** "Rest · 2.0 s", then Filled By: what fills it, or Empty with the bar's own accept beside it
 - **Note:** Pitch (a note name with a semitone stepper that plays the change), Velocity and Time; Played By with Marble and Song, where Song None is the marble's own
-- **Marble:** Sound once it has notes that play; in Track Timing (Song, Start) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
+- **Marble:** Sound once it has notes that play; in Track Timing (Start, with Song in the Song Tie sub-panel) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
 - **Song:** the file (a click chooses another), Start, tempo and meter when known, then Backing with its Sound
-- **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead with its fix, Reset Camera
-- **Wall:** Color in Track; Skin, Wall color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
+- **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead with its fix
+- **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin, its one color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
 - **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
 
 ## Canvas
@@ -104,7 +104,7 @@ The canvas is open like Figma: every element is placed with its tool, moved by d
 Centered at the bottom of the wall above the transport, like Photoshop Elements' Contextual Task Bar fixed in one place: one row with a raised surface that hugs what it holds yet holds steady. Its left edge stays put, so ◀ never moves between notes; only its right end follows What, and its width doesn't animate.
 
 - **Where** at the left in tabular figures: ◀ 12 / 149 ▶, 8 notes, Rest · 1.0 s. **What** is a split button: its accent half the accept with the ⏎ keycap, its ▾ the dropdown. No Adjust group. On a live Pattern, **Flatten** is a word, like Blender's Apply.
-- **The status mark** at the right end is a filled circle in the status color, like a macOS status light, never a square that reads as Stop or Record: green on time, amber or red with "!", a hollow ring open, Xcode's amber triangle for a tip. A Problem or tip shows the same way in the mark, its Layers rows, the inspector's pill and the timeline summary. A click opens a popover above the mark, like Blender's report popover, with the actions; the wall glides so it never covers the problem.
+- **The status mark** at the right end is a filled circle in the status color, like a macOS status light, never a square that reads as Stop or Record: green on time, amber or red with "!", a hollow ring open, Xcode's amber triangle for a tip. A Problem or tip shows the same way in the mark, its Layers rows, the inspector header's mark and the timeline summary. A click opens a popover above the mark, like Blender's report popover, with the actions; the wall glides so it never covers the problem.
 - **When an accept lands a new problem** anywhere, the mark pulses once in the problem red as the summary takes the new count: one quiet place, no notice of its own.
 - **The dropdown** is a menu above the bar with no check marks; each Pattern row is led by its shape and Platform by its piece icon. A row reads Checking… until answered; one that doesn't fit is greyed with its reason and skipped by ↑ ↓; one that can be taken but lands a Problem keeps its color with its reason in red. Reasons name the note ("Note 12"), never its time. Build Entire Track stays last after a separator.
 - **It hides** while playing, drawing, building and during any drag, until release.
@@ -160,7 +160,7 @@ One key has one meaning at a time: the editor that holds the selection takes it,
 - **Layers column:** the layers that change over time in the sidebar's order, with only a +. Headers stick to the left like GarageBand: a color chip, name and note count, and a chain mark with the song the notes move with. Mute and Solo stay quiet until the header is hovered.
 - **Song rows** sit on a clip with a quiet tint that drags to move the song; a line in the same tint runs under the notes tied to it on each marble's row. A recording shows its waveform; a MIDI song its notes.
 - **Piano roll,** only a song's, expanding like Logic's, at most 240 px and scrolling inside, so the canvas and marble rows stay in view like GarageBand's editor. Its notes show who plays them: the marble's color, Backing gray.
-- **Marble rows** are flat rows of notes drawn by status, the diamond being Blender's keyframe shape: a hollow diamond Open, a green diamond On Time, a smaller amber circle early or late, a larger red square Missed, Blocked or Stopped, drawn above the playhead so the worst reads first. Selected notes are accent yellow, except one that needs attention, which keeps its color with an accent ring. A red ring marks notes closer than 180 ms.
+- **Marble rows** are flat rows of notes drawn by status, the diamond being Blender's keyframe shape: a hollow diamond Open, a green diamond On Time, a smaller amber circle early or late, a larger red square Missed, Blocked or Rolls, drawn above the playhead so the worst reads first. Selected notes are accent yellow, except one that needs attention, which keeps its color with an accent ring. A red ring marks notes closer than 180 ms.
 - **Pattern strip:** a slim strip above a marble's notes, nearly invisible while empty; a Group shows as a block there, away from the ruler where the playhead lives. A selected range is a light tint with an edge each side, like Logic's marquee, never a block that could read as a new Pattern.
 - **Ruler:** minutes and seconds, a red playhead head and a draggable end bracket, Logic's end marker. It runs on past the end, shaded like Blender's area past the end frame. The separator under it is Film's render bar, green over rendered frames.
 - **Camera row** first: shots as small amber tabs like Final Cut markers, each drawing its span. **Titles row** last, in Film: clips from In to Out like Final Cut's title clips, overlapping clips in two rows. Framing problems show as amber spans on the Camera row.
@@ -173,7 +173,7 @@ One key has one meaning at a time: the editor that holds the selection takes it,
 | Open note | Marble color, hollow in the timeline |
 | On Time, within 5 ms | Green |
 | Early or Late, 5 to 20 ms | Amber |
-| Missed, Blocked or Stopped | Red |
+| Missed, Blocked or Rolls | Red |
 | Preview out of date | Dimmed with a label |
 
 Colors always come with a shape or label so they read without color.

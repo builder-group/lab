@@ -8,7 +8,7 @@ const preflight = (issues: TPreflightIssue[]): TExportPreflight => ({ state: 'ch
 
 describe('pieceWarnings', () => {
 	const back = issue('back', { severity: 'info', title: 'Melody bounces back onto Rail', label: 'Back on Rail', target: { ids: ['platform-4', 'rail-1'] } });
-	const twice = issue('twice', { title: 'Melody strikes Platform 5 twice', label: 'Hit Twice', target: { ids: ['platform-5'] } });
+	const twice = issue('twice', { title: 'Melody strikes Platform 5 twice', label: 'Struck Twice', target: { ids: ['platform-5'] } });
 	const hit = issue('hit', { kind: 'contact', by: 'Bass', marbleId: 'melody', title: 'Bass hits Rail 1 of Melody', target: { ids: ['rail-1'] } });
 	const warnings = pieceWarnings(preflight([back, twice, hit]));
 

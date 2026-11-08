@@ -19,7 +19,7 @@ Use these with the person. One word per thing.
 | Track Piece | object, prop, asset | One of any kind of thing the marbles run on, when the kind doesn't matter; after the first mention, piece |
 | Platform | bar, pad, peg | The piece that plays a note |
 | Rail, Tunnel, Windmill, Bowl | scenery | The other pieces. A Rail's Layout is Drawn, Curve, C, Chain or Switchback |
-| On Time, 12 ms Early, 12 ms Late, Missed, Stopped, Blocked, Waiting, Open, Too Soon, Out of Reach | | A note's status. Early and Late carry the milliseconds |
+| On Time, 12 ms Early, 12 ms Late, Missed, Rolls, Blocked, Waiting, Open, Can't Reach | | A note's status. Early and Late carry the milliseconds |
 | Track, Film | Compose, Design | The two workspaces |
 | Theme | style, preset | Dresses the whole film; one per project |
 | Gravity | Marble Speed | How fast all marbles fall; the command stays `marble.speed` |

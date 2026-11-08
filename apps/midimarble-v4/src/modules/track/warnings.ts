@@ -41,7 +41,7 @@ export function warningCounts(warnings: ReadonlyMap<string, readonly TPreflightI
 
 /**
  * The status a piece's warnings give it where its own says nothing worse, in the same words everywhere: "Hit by Bass",
- * "Hit Twice", "Back on Rail". A Problem is red, as a Blocked note is; a tip amber, with Xcode's triangle. A note
+ * "Struck Twice", "Back on Rail". A Problem is red, as a Blocked note is; a tip amber, with Xcode's triangle. A note
  * that's early or late keeps its own status over a tip
  */
 export function warningStatus(status: TTimingStatus | null, issues: readonly TPreflightIssue[] | undefined): TTimingStatus | null {

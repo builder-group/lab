@@ -19,8 +19,8 @@ export interface TTimingNames {
 
 /**
  * Timing of a linked piece for the status pill, with the words of the Timing statuses table in words.md: On Time
- * in green, "12 ms Late" in amber, Missed, Stopped and Blocked in red, Open for a note without a platform, and
- * `unreachable` (Too Soon or Out of Reach) in amber for an open note no platform can play yet
+ * in green, "12 ms Late" in amber, Missed, Rolls and Blocked in red, Open for a note without a platform, and
+ * `unreachable` (Can't Reach) in amber for an open note no platform can play yet
  */
 export function timingStatus(
 	piece: Pick<TResolvedPiece, 'status'> | undefined,
@@ -44,7 +44,7 @@ export function timingStatus(
 		case 'drifting':
 			return { tone: 'warn', label: hit.error == null ? 'Off Time' : latenessLabel(hit.error), detail: `${hit.error == null ? 'Lands off the note' : landsDetail(hit.error)}${offTimeCause(names)}` };
 		case 'missed':
-			if (hit.reason === 'resting') return { tone: 'bad', label: 'Stopped', detail: `${marble} stops on ${target} instead of striking it` };
+			if (hit.reason === 'resting') return { tone: 'bad', label: 'Rolls', detail: `${marble} rolls to a stop on ${target} instead of striking it` };
 			if (hit.error == null) return { tone: 'bad', label: 'Missed', detail: `${marble} passes ${target} without touching it` };
 			return { tone: 'bad', label: 'Missed', detail: landsDetail(hit.error) };
 		case 'waiting':
@@ -55,7 +55,7 @@ export function timingStatus(
 	}
 }
 
-/** How the timeline draws a note's status: Stopped and Blocked share Missed's red, Too Soon and Out of Reach are hollow amber */
+/** How the timeline draws a note's status: Rolls and Blocked share Missed's red, Can't Reach is hollow amber */
 export type TTimingState = 'open' | 'onTime' | 'drifting' | 'missed' | 'unreachable';
 
 export function timingState(hit: THitResult | undefined, unreachable?: { label: string; detail: string } | null): TTimingState {

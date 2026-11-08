@@ -20,7 +20,7 @@ export function hitsBeforeStartWords(marble: Pick<TMarble, 'hits'>, time: number
 
 /**
  * Moves a marble's start as one Undo step. Past its first note it still goes there, as asked: those notes keep their hits
- * and their platforms, show as Too Soon or Missed in every place they did, and the notice says so.
+ * and their platforms, show as Can't Reach or Missed in every place they did, and the notice says so.
  */
 export function moveMarbleStart(cx: StudioCx, marble: TMarble, time: number): void {
 	const before = hitsBeforeStart(marble, marble.start.time);

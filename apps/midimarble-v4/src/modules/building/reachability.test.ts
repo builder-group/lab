@@ -45,7 +45,7 @@ describe('hitReach function', () => {
 		expect(hitReach(project, result, hits[0] as THitResult)).toEqual({ kind: 'reachable' });
 	});
 
-	it('should call a note before the release Too Soon', () => {
+	it("should call a note before the release too soon, which reads Can't Reach", () => {
 		// Prepare
 		const { project, result, hits } = tapped([1, 2.5], 1.5);
 
@@ -54,17 +54,17 @@ describe('hitReach function', () => {
 
 		// Assert
 		expect(reach.kind).toBe('tooSoon');
-		expect(reachStatus(reach, { marble: 'Marble 1', time: '0:01.00' })).toEqual({ label: 'Too Soon', detail: "Marble 1 can't reach a platform by 0:01.00" });
+		expect(reachStatus(reach, { marble: 'Marble 1', time: '0:01.00' })).toEqual({ label: "Can't Reach", detail: "Marble 1 can't reach a platform by 0:01.00: the note comes too soon after the marble's start" });
 	});
 
-	it('should call a note right after the release Too Soon, before the marble falls its diameter', () => {
+	it('should call a note right after the release too soon, before the marble falls its diameter', () => {
 		const { project, result, hits } = tapped([0.02, 1]);
 
 		expect(hitReach(project, result, hits[0] as THitResult).kind).toBe('tooSoon');
 		expect(hitReach(project, result, hits[1] as THitResult).kind).toBe('reachable');
 	});
 
-	it('should call a note after the marble fell out of the run Out of Reach', () => {
+	it('should call a note after the marble fell out of the run out of reach', () => {
 		const { project, result, hits } = tapped([6]);
 
 		expect(hits[0]?.dot).toBeNull();

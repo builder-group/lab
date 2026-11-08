@@ -35,7 +35,6 @@ export class Track3DCx {
 	private pathZ = MARBLE_Z;
 	private size = { width: 1, height: 1 };
 	private view: 'orbit' | 'camera' = 'orbit';
-	private wallColor: string | undefined;
 	private container: HTMLElement | null = null;
 	private readonly cameras = new FilmCameraCache();
 	private readonly scratchPose = createCameraPose();
@@ -152,12 +151,10 @@ export class Track3DCx {
 		return pickPiece(this.pieces(), point, (at, z) => this.toScreen(at, z), this.pathZ);
 	}
 
-	/** The same wall as the flat view */
+	/** The same plain Pegboard wall as the flat view */
 	private paintWall(renderer: TrackRenderer): void {
 		if (this.container == null) return;
-		const wallColor = this.trackCx.studio.project?.film.wall.labelColor;
-		renderer.setWallLook(trackWall(this.container, wallColor));
-		this.wallColor = wallColor;
+		renderer.setWallLook(trackWall(this.container, undefined));
 	}
 
 	private draw(): void {
@@ -165,7 +162,6 @@ export class Track3DCx {
 		const studio = this.trackCx.studio;
 		const project = studio.project;
 		if (renderer == null || project == null) return;
-		if (project.film.wall.labelColor !== this.wallColor) this.paintWall(renderer);
 		const pieces = this.pieces();
 		const playhead = studio.$playhead.get();
 		const radius = project.marbles[0]?.radius ?? 0.012;

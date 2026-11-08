@@ -29,7 +29,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | The document, as a file | **Project**: New Project, Save, Close Project | session | GarageBand, Logic, Final Cut |
 | The film as a whole, selectable | **Scene**: the first row of Layers and its inspector | Project (in the inspector), World, Settings | Blender's Scene Collection |
 | The music | **Song**: a MIDI file or a recording; a project has any number, or none | source, music, audio file, track | "track" means only what the marbles run on; a MIDI file has instruments |
-| One musical event | **Note**, shown by name: "C4"; one of a marble's: "Note 12 of 51", "Notes 12 to 19" | event, MIDI note, hit object, Hit (as a noun) | keeps notes (music) apart from pieces (things on the wall). The verb stays: a marble hits a platform, **Hit Twice**, **On Hit**; code and agent keys say `hit` |
+| One musical event | **Note**, shown by name: "C4"; one of a marble's: "Note 12 of 51", "Notes 12 to 19" | event, MIDI note, hit object, Hit (as a noun) | keeps notes (music) apart from pieces (things on the wall). The verb stays: a marble hits a platform, **On Hit**; a label says **Struck Twice**; code and agent keys say `hit` |
 | An event found in a recording | **Beat**: a note without a pitch | onset, transient, marker | "onset" is engine language |
 | A note without a pitch | no Pitch row at all: timing alone, no sound | None, No Pitch, Add Pitch | a note has a pitch only from a MIDI note |
 | Where a marble is at a note's time, on its run | **Dot** | ghost (in the UI), marker, landing point | a note is a dot on the wall and a diamond in the timeline |
@@ -37,7 +37,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | How loud a marble or Backing plays | **Level** under its Sound: **Auto** or a chosen level in dB; Auto reads **Auto · Melody** on top and **Auto · −10 dB** for the rest | Volume, Gain, Fader, Mix | Volume is the Mac's |
 | Notes no marble plays | **Backing**: heard in the film, no piece needed, per song | dropped, unassigned, left out | musicians know a backing track |
 | A note that moves with a song | **tied** to it: its **Song** in the note's inspector, a line under it on the marble's row. **None** is the marble's own | linked, synced, attached | "Moves with Song.mid" in its tooltip |
-| What a marble's notes move with | **Song** in the marble's inspector: a song, **None** or **Mixed**. **Detach from Song** is its None | Unlink, Link, group | Final Cut's connected clips: a mark where a link is, none where it isn't |
+| What a marble's notes move with | **Song** under the marble's Timing › **Song Tie**: a song, **None** or **Mixed**. **Detach from Song** is its None | Unlink, Link, group | Final Cut's connected clips: a mark where a link is, none where it isn't |
 | Notes from a recording's beats | **Add 193 Suggested Notes** | Add Beats, Auto Hits | says what lands on the row |
 | A long silence on a marble's row | **Rest**: "Rest · 2.0 s" | gap (in the UI), silence | musicians' word |
 | A note during a rail ride | **Still Riding**: "Melody is still on the Rail at note 14" | | no platform can play it there |
@@ -55,7 +55,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | The piece that plays a note | **Platform** | bar, pad, peg | |
 | Other pieces | **Rail**, **Tunnel**, **Windmill** | scenery | each named for what the marble does on it; "scenery" is internal |
 | How a Rail gets its paths | **Layout**: **Drawn**, **Curve**, **C**, **Chain** (curved turns one under another), **Switchback** (straight runs one under another) | preset, shape, Style, Switchback as a piece | one Blender curve with several splines |
-| The piece that collects a marble | **Bowl**, one per marble; its pill reads **Catches**, **Missed**, **Bounces Out** or **Blocked**; the problem reads "Melody misses the Bowl" | Finish, Cup, Chute, catcher, goal | what the marble does: it lands in a bowl |
+| The piece that collects a marble | **Bowl**, one per marble; its status reads **Catches**, **Missed**, **Bounces Out** or **Blocked**; the problem reads "Melody misses the Bowl" | Finish, Cup, Chute, catcher, goal | what the marble does: it lands in a bowl |
 | The tool that draws a rail or tunnel | **Rail** (B; U draws a tunnel) | Path, spline, Bézier | one word for the piece and its tool, like Figma's pen |
 | Where pieces sit | **Wall** | canvas, board, pegboard (except as a skin name) | the 2.5D premise |
 | A platform tied to its note | **Plays** Note 3 · C4; dragged past 25 cm the chip reads "Detaches Note 3 · C4", and the notice "Platform 3 no longer plays Note 3 · C4" · Undo | linked, attached, bound, pinned, Moved | Final Cut's connected clip |
@@ -65,7 +65,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | A piece's size | **Shape** (Length, Thickness, Depth, Arms…); skins follow it | Dimensions, Size, Geometry | Depth is part of it, not of the Hitbox |
 | What a marble touches | **Hitbox** | collider, physics shape | Unity's collider; the Skin is the mesh |
 | How a piece behaves | **Physics** (Bounce, Brake, Spin) | Advanced, material, restitution | |
-| A copy of pieces | **Duplicate** (⌘D); without a free spot nearby the notice ends ", beside the run: no free spot near it"; when every spot breaks hits, "Every spot for a copy of Platform 1 would break 3 hits, so nothing changed" | clone, copy | Figma and Finder |
+| A copy of pieces | **Duplicate** (⌘D); without a free spot nearby the notice ends ", beside the run: no free spot near it"; when every spot breaks notes, "Every spot for a copy of Platform 1 would break 3 notes, so nothing changed" | clone, copy | Figma and Finder |
 | How fast marbles fall | **Gravity**, tooltip "How fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time."; ⌘K finds it by "marble speed" | Marble Speed, physics scale | what it is |
 | What the 2D wall draws over the work | **Overlays**: **Guide Lines**, **Runs**, **Hitboxes**; **Show Guide Lines** and so on in menus | Gizmos, Show Colliders, Debug | Blender's viewport Overlays |
 | Track's views | **2D**, **3D** (D), **Camera** (**Camera View** in menus) | Wall, Orbit, viewport | Blender's front, free and Camera views |
@@ -85,7 +85,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | An action that makes pieces for a range | **Pattern**: **Zigzag** and **Staircase** over notes, **Curved Rail** and **Switchback** on a rest. Switchback is a Pattern there, never a piece type; it makes a Rail with the Switchback layout. A refusal reads **Zigzag doesn't fit at Note 25 of Melody.** and why. A Pattern whose earlier notes have no pieces is **out of order** | Section, Array, template | Blender's operators |
 | Pieces kept together | **Group**, with a row in Layers and a block in the strip. A live Pattern's shows its shape (a zigzag line, steps, a C); a plain Group shows a folder, so Flatten visibly changes the icon. **Group Selection** ⌘G, **Ungroup** ⇧⌘G | Collection, cluster | Figma |
 | Keeping a Pattern's pieces and removing the Pattern | **Flatten** ("Flatten Zigzag"); a locked piece says "Part of Zigzag." | Apply, Detach, Bake | |
-| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Bounce** (how lively the hops are), **Tilt Limit** (40° unless asked); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing | |
+| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Bounce** (how lively the hops are), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing | |
 
 ### Film
 
@@ -103,7 +103,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Back to the theme | the picker's first tile, **Theme: Gold Plate** | Clear Skin, Reset to Theme | |
 | The inspector's sections, in this order | **Position**, **Shape**, **Appearance** (the **Skin** row and its properties), then the rest such as **Physics** and **Plays** | Look | Figma's sections |
 | Choosing a skin or theme | a floating **picker**, the same panel as Insert | tile grid in the inspector, drawer | Figma's pickers |
-| The layer of the wall | **Wall**: **Color** in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), **Wall** color and, in the **Surroundings** sub-panel, the **Background** (the room around the wall, never seen, tinting the fill light and reflections) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
+| The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) and, in the **Surroundings** sub-panel, the **Background** (the room around the wall, never seen, tinting the fill light and reflections) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
 | The theme's main light | **Key Light**, in **Lights**, with Color, Strength, Side and Height; **Reset to Theme**; it can't be deleted | Sun, main light | film lighting's word |
 | A light added | **Light** ("Light 1"), **Add Light** | lamp, sun, fill | "Sun" is Blender's, in tooltips at most |
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |
@@ -144,7 +144,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | --- | --- | --- | --- |
 | A thing with its own row | **Layer** (Layers) | track, lane, channel | Blender's Outliner and dope sheet hold the same objects under one word |
 | Inspector with nothing selected | **Scene**: Theme and **Format** in Film; **Gravity** under **Physics** in Track | World, Settings, Document | |
-| Settings most people never need | **Advanced**, a disclosure at a section's end | expert, more, details | Final Cut, Logic |
+| Settings most people never need | a **sub-panel** at a section's end named by its domain, such as **Edges**, **Gauge**, **Limits** or **Song Tie**, closed until opened and remembered | Advanced, expert, more, details | Blender's sub-panels (Transform › Delta Transform) |
 | A person's edit, and the way back | **Undo Move Platform**, **Undo Tilt**; **Revert to Opened…** | Undo Edit, Restore, Reset | Logic's named steps |
 | An edit an agent made | **Agent: Place Platform** | AI, bot, MCP step | who did it and what |
 | The agent | **Agent**: the person's own app, by name in the Agent menu | AI, assistant, bot | |
@@ -158,7 +158,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 
 ## Timing statuses
 
-One status per note, as a pill on pieces, in the inspector header and on the marble's row. Color is never the only signal.
+One status per note, as the status mark in the bar and the inspector header, and on the marble's row. Color is never the only signal.
 
 | Status | When | Tooltip |
 | --- | --- | --- |
@@ -166,15 +166,14 @@ One status per note, as a pill on pieces, in the inspector header and on the mar
 | **12 ms Early** / **12 ms Late** | 5 to 20 ms off; a count covering both says **Early or Late** | "Lands 12 ms after the note" |
 | **Missed** | the marble doesn't reach the platform | "Marble 1 passes Platform 3 without touching it" |
 | **Blocked** | the marble's own run already passes through the platform's spot earlier | "Melody already passes through this spot earlier in its run" |
-| **Stopped** | the marble comes to rest on the platform | "Marble 1 stops on Platform 3 instead of striking it" |
+| **Rolls** | the marble rolls to a stop on the platform, as Rolls (Fix) is a marble that rolls along it | "Marble 1 rolls to a stop on Platform 3 instead of striking it" |
 | **Waiting** | its platform waits behind the note an edit broke; no problem of its own | "Platform 12 waits where it was until the first note that needs attention is fixed" |
 | **Open** | no platform yet | "No platform plays this note yet" |
-| **Too Soon** | open, before the release or too soon after it for the marble to fall its diameter and reach strike speed | "Marble 1 can't reach a platform by 0:01.00" |
-| **Out of Reach** | open, after the marble fell out of the run or while it lies still; never while an earlier note of the marble is still Open | "Marble 1 has fallen off the track by 0:06.00" |
+| **Can't Reach** | open, and no platform can play it: before the release or too soon after it for the marble to fall its diameter and reach strike speed, after the marble fell out of the run, or while it lies still; never while an earlier note of the marble is still Open. The popover says which, and the fix | "Marble 1 can't reach a platform by 0:01.00: the note comes too soon after the marble's start", "Marble 1 has fallen off the track by 0:06.00" |
 
-A rail ridden as it should be isn't a status: its subtitle says "Before Note 4 · rides 0.6 s", with no pill, and the bar's mark there is green. A rail that goes wrong shows its pill.
+A rail ridden as it should be isn't a status: its subtitle says "Before Note 4 · rides 0.6 s", with no mark in the inspector, and the bar's mark there is green. A rail that goes wrong shows its mark.
 
-Too Soon and Out of Reach are drawn hollow with an amber dashed outline and count as needing attention. Their fixes: **Move Start Earlier** (the start moves 0.5 s before the note, never before the song starts), **Move Start Later** (Out of Reach on the first note), **Move Note Later** (a tapped note whose start can't move earlier) and **Make Backing**. A fix that doesn't help isn't offered. Make Backing needs a song; without one **Delete Note** takes its place.
+Can't Reach is drawn hollow with an amber dashed outline and counts as needing attention; its problem reads "Melody can't reach Note 2". Its fixes: **Move Start Earlier** (a note too soon: the start moves 0.5 s before the note, never before the song starts), **Move Start Later** (a marble fallen off before its first note), **Move Note Later** (a tapped note whose start can't move earlier) and **Make Backing**. A fix that doesn't help isn't offered. Make Backing needs a song; without one **Delete Note** takes its place.
 
 **The note summary** in the timeline header reads from the same problem list as the export sheet, Layers and the Camera row, like Xcode's issue count: "12 built · all on time", "2 need attention", "107 notes on time · 4 other problems" (never "all on time" beside a problem), tips last ("12 built · all on time · 1 tip"), "Nothing built yet" before the first piece. It counts built notes, so open ones never read as failures. It reads **Checking…** until the run for the latest edit arrives and while Build Entire Track or Fix works, never a stale count. A click goes to the first note that needs attention, else the first other problem (**Show First Problem**), and opens the bar's popover there; its menu lists every problem in time order, then **Fix**, and **Fit to Song** where the length no longer fits.
 
@@ -185,8 +184,8 @@ Fix sits next to the problem.
 | Action | Where | Meaning |
 | --- | --- | --- |
 | **Undo** | every notice that reports an edit, like Mail's and Finder's toasts | takes back that edit while it is still the latest |
-| **Fix** | A, the bar's popover, the Track menu, ⌘K, the wand beside a pill. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's dot | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 71 broken hits and 88 other problems, where there are now 1 broken hit and 5 other problems, so nothing changed." A label never names the fix beforehand |
-| **Hit Twice** (**Hit 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the pill and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no hit; when a change moves later hits its notice offers **Rebuild From Here** |
+| **Fix** | A, the bar's popover, the Track menu, ⌘K, the inspector's status mark's popover. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's dot | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 71 broken notes and 88 other problems, where there are now 1 broken note and 5 other problems, so nothing changed." A label never names the fix beforehand |
+| **Struck Twice** (**Struck 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the status mark and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no note; when a change moves later notes its notice offers **Rebuild From Here** |
 | **Rebuild From Here** | the Track menu, a note's or piece's menu, ⌘K | keeps everything up to that note and builds the rest again, in one undo step |
 | **Stop** | Fix's progress notice | keeps the notes fixed so far |
 
@@ -200,7 +199,7 @@ A dropped platform that can't reach its spot says so in the chip, **Stays: the m
 | **Next** | N, the bar's ↩ | accepts what the bar shows and moves on; an agent uses `build.propose` and `build.accept` |
 | **Build Entire Track** | ⇧N | builds every open note, starting each marble on a short Rail and ending it in a Bowl. "Building track · 42 of 115 notes · about 40 s left" with Stop, then "Built the track: 115 of 115 notes on time, 129 pieces." or "Built what fits: …" |
 | **Flip** | M, on the last platform built | the platform's tilt mirrored, as a hint to accept |
-| **Add Bowl** | Insert's Bowl tile while a marble that plays last has none, the Track menu, ⌘K | places a Bowl that catches the marble, breaks no hit and touches nothing else |
+| **Add Bowl** | Insert's Bowl tile while a marble that plays last has none, the Track menu, ⌘K | places a Bowl that catches the marble, breaks no note and touches nothing else |
 
 ## Piece settings
 
@@ -222,6 +221,8 @@ Fields name what a piece looks like or does, not how it is built. A half-width f
 | Tunnel | **Wall**, **Room**, **Mouth** | wall thickness, room around the marble, mouth width | bore |
 | Bowl | **Size**, **Thickness** | the curve that catches the marble, the rails' thickness; it always stands upright, so no Angle | radius |
 
+What gives a piece its look stays on top of Shape; its fine values sit in sub-panels at the section's end, closed until opened: **Edges** (a Platform's or Bowl's Thickness), **Turn Shape** (Turn Gap, Guard and Turn Curve; Curve and Lip), **Gauge** (a Rail's Thickness and Spread), **Walls** (a Tunnel's Wall, Room and Mouth) and **Proportions** (a Windmill's Arm Width, Center Size and Depth).
+
 ## Layers
 
 **Layers**, in this order in both tabs and in the timeline where a row exists: Scene, Camera (with its shots), Wall, Song, Marbles (each with its pieces), Track Pieces, then in Film Lights, Titles, Decor. A group with nothing in it has no row. The marbles, and in Film Decor, are closed until opened or something in them is selected.
@@ -230,7 +231,7 @@ Fields name what a piece looks like or does, not how it is built. A half-width f
 - A marble's row shows its name and note count; it never expands.
 - A note belongs to one place, a marble or Backing, and a platform goes with its note. Handed to Backing the platform is removed, with a notice and Undo, as one tied to nothing would stand in every marble's way.
 
-**Inspector headers:** "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status pill on the right.
+**Inspector headers:** "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right.
 
 ## Capitalization and punctuation
 
@@ -273,6 +274,6 @@ Fields name what a piece looks like or does, not how it is built. A half-width f
 
 - The selection decides what the inspector shows; nothing selected shows the Scene
 - ⌘K finds layers and settings by name and everyday word (wall: warm; Camera: closer, sway; Format: aspect, portrait; Song: solo; Particles: snow)
-- Technical controls sit under a section's Advanced disclosure, which remembers its state; technical names (Eevee, samples, focal length, restitution) appear only in tooltips or under Advanced
+- Technical controls sit in a section's sub-panels, named by their domain, which remember their state; technical names (Eevee, samples, focal length, restitution) appear only in tooltips or in a sub-panel
 - No Beginner or Expert mode; the same features in the same places, density grows on demand
 - Failing notes are always visible, whatever is collapsed

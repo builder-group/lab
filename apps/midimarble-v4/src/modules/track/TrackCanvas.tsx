@@ -38,7 +38,6 @@ export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 	const spaceHeld = useFeatureState(trackCx.$spaceHeld);
 	const drag = useFeatureState(trackCx.$drag);
 	const hover = useFeatureState(trackCx.$hover);
-	const wallColor = useFeatureState(cx.$history)?.present.film.wall.labelColor;
 
 	React.useEffect(() => {
 		const container = containerRef.current;
@@ -63,7 +62,7 @@ export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 		: 'default';
 
 	return (
-		<div ref={containerRef} className="mm-pegboard relative h-full w-full overflow-hidden" style={wallColor != null ? ({ '--canvas': wallColor } as React.CSSProperties) : undefined}>
+		<div ref={containerRef} className="mm-pegboard relative h-full w-full overflow-hidden">
 			<canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
 			<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 				<GuideLayer trackCx={trackCx} />

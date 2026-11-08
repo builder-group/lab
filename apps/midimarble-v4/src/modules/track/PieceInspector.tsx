@@ -1,16 +1,16 @@
 import { useFeatureState } from 'feature-react/state';
-import { Anchor, FlipHorizontal2, Unplug, WandSparkles } from 'lucide-react';
+import { Anchor, FlipHorizontal2, Unplug } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, LinkRow, Panel, ScrubField, SelectField, StatusPill } from '@/components';
+import { HelpTip, InspectorHeader, LinkRow, Panel, ScrubField, SelectField, SubPanel } from '@/components';
 import { type TPiece, type TPlace, type TProject, type TProjectCommand, type TVec2, formatTime, freePosition, noteName, toHitKey, tieOf } from '@/modules/project';
 import { bowlCatch, getPieceDefinition, isMusicalPiece, isPathPieceType, PIECE_TYPES, RAIL_LAYOUTS, type TPathPieceType, railLayoutInfo, resolvePiecePath, soundsHit, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { unanchorPiece, unlinkPiece, attachState, withPathType, withRailLayout } from '@/modules/building';
-import { StatusIcon } from './status';
+import { InspectorStatus, markStatus, type TStatusAction } from './StatusMark';
 import { pieceWarnings, warningStatus } from './warnings';
 import { useRunPreflight, PieceIcon } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
 import { normalizeSurfaceAngle, toDegrees, toRadians } from './angles';
-import { pieceParamPanels, showsLinkPanel } from './piece-panels';
+import { pieceParamPanels, showsLinkPanel, type TShapeSubPanel } from './piece-panels';
 import { pathRide, pathRun, pieceKind, pieceTime, turnPathRun, withPathRun, worldRunSlope } from '@/modules/scene';
 import { selectedPlainGroup } from './group-commands';
 import { GroupIcon } from './GroupIcon';
@@ -21,7 +21,7 @@ import { timingStatus, type TTimingStatus } from './timing-status';
 const pathPieceTypes = PIECE_TYPES.filter(isPathPieceType);
 
 /**
- * Inspector for selected pieces like Figma UI3: a header with the tie and the timing pill, then Position, Shape, the
+ * Inspector for selected pieces like Figma UI3: a header with the tie and the status mark, then Position, Shape, the
  * collapsed Physics panel and the link panel of a linked piece (Plays or Follows). A skin is Film's Appearance.
  */
 export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
@@ -79,8 +79,10 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	const status = isSingle ? warningStatus(pieceStatus(project, first, resolved, result), warned) : null;
 	const isBowl = kind === 'catcher';
 	const isBowlMissed = isBowl && status?.tone === 'bad';
-	// How long a rail is ridden is a fact, not a status: it reads in the subtitle, so only a status wears a pill
+	// How long a rail is ridden is a fact, not a status: it reads in the subtitle, so only a status wears a mark
 	const ride = rideWords(status);
+	// What Fix can mend: a note it plays off time, a piece in the way, a tip or a Bowl that misses
+	const isFixable = status != null && link != null && (((status.tone === 'bad' || status.tone === 'warn') && soundsHit(type, link)) || (resolved?.status === 'blocked' && !soundsHit(type, link)) || warned != null || isBowlMissed);
 
 	return (
 		<>
@@ -89,11 +91,7 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 				title={title}
 				subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle}
 				onRename={isSingle ? (name) => cx.execute([{ type: 'addPiece', piece: { ...first, name } }]) : undefined}
-				status={status == null || ride != null ? null : <StatusPill tone={status.tone} label={status.label} detail={status.detail} icon={status.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} />}
-				fix={
-					// Fix sits under the problem
-					status == null || link == null ? null : ((status.tone === 'bad' || status.tone === 'warn') && soundsHit(type, link)) || (resolved?.status === 'blocked' && !soundsHit(type, link)) || warned != null || isBowlMissed ? <FixButton cx={cx} pieceId={first.id} /> : null
-				}
+				status={status == null || ride != null ? null : <PieceStatus cx={cx} status={status} subject={first.id} fixes={isFixable ? first.id : null} />}
 			/>
 			{/* Several pieces at different angles have nothing in common to show here, so a lone "Mixed" never stands in for a section */}
 			{isSingle || (sharedAngle != null && (!isPath || isFree) && !isBowl) ? (
@@ -184,17 +182,16 @@ interface TPieceInspectorProps {
 	ids: string[];
 }
 
-/** Fix under a piece's problem pill: says in the notice what it did or why it couldn't, as one undo step */
-export const FixButton: React.FC<{ cx: StudioCx; pieceId: string }> = (props) => {
-	const { cx, pieceId } = props;
+/**
+ * The inspector header's status mark for a piece or a note, with Fix first among its popover's actions when `fixes` names
+ * the piece to fix. Fix says in the notice what it did or why it couldn't, as one undo step; while it works it isn't offered
+ */
+export const PieceStatus: React.FC<{ cx: StudioCx; status: TTimingStatus; subject: string; fixes?: string | null; actions?: TStatusAction[] }> = (props) => {
+	const { cx, status, subject, fixes = null, actions = [] } = props;
 	const trackCx = useFeatureState(cx.$trackCx);
 	const fixing = useFeatureState(cx.assist.$fixing);
-	return (
-		// The wand beside the pill, its word in the tooltip, so a problem's header stays one row
-		<button className="mm-fix-it" aria-label="Fix" disabled={trackCx == null || fixing != null} onClick={() => void cx.assist.fix(pieceId)} title="Fix: try to clear this problem without breaking a note (A)" type="button">
-			<WandSparkles size={13} strokeWidth={1.9} />
-		</button>
-	);
+	const fix: TStatusAction[] = fixes != null && trackCx != null && fixing == null ? [{ label: 'Fix', title: 'Try to clear this problem without breaking a note (A)', run: () => void cx.assist.fix(fixes) }] : [];
+	return <InspectorStatus status={markStatus(status, [...fix, ...actions])} subject={subject} />;
 };
 
 
@@ -210,7 +207,7 @@ function tieLabel(project: TProject, piece: TPiece): string {
 	return hit == null ? 'Plays a note' : `Plays ${note} · ${formatTime(hit.time)}`;
 }
 
-/** The header pill: the hit's timing for a platform that plays a note, what the marble does for a rail or tunnel */
+/** The header status mark: the hit's timing for a platform that plays a note, what the marble does for a rail or tunnel */
 export function pieceStatus(project: TProject, piece: TPiece, resolved: TResolvedPiece | undefined, result: TSimulationResult | null): TTimingStatus | null {
 	const link = tieOf(piece);
 	const type = piece.type ?? '';
@@ -251,7 +248,7 @@ function bowlStatus(project: TProject, piece: TPiece, resolvedPiece: TResolvedPi
 }
 
 /** What the marble does on a rail or tunnel, read from the simulation */
-/** "rides 0.6 s" for a rail ridden as it should be, said in a subtitle; null for a status that needs its pill */
+/** "rides 0.6 s" for a rail ridden as it should be, said in a subtitle; null for a status that needs its mark */
 export function rideWords(status: TTimingStatus | null): string | null {
 	return status != null && status.tone === 'neutral' && status.label.startsWith('Rides') ? status.label.toLowerCase() : null;
 }
@@ -441,7 +438,7 @@ const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 		<>
 			<ScrubField
 				id="path-length"
-				label="L"
+				label="Length"
 				name="Length"
 				value={Math.round(run.length * 1000) / 10}
 				unit="cm"
@@ -473,15 +470,15 @@ const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 
 // MARK: - Shape and Physics
 
-/** The piece type's parameters in two panels: its size, open like Position, and how it behaves, collapsed */
+/** The piece type's parameters in two panels: its size, open like Position, its fine values in named sub-panels, and how it behaves, collapsed */
 const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; railLayout: TRailLayout | undefined }> = (props) => {
 	const { type, railLayout, cx, project, pieces } = props;
 	const panels = pieceParamPanels(type, railLayout);
 	const isPath = pieces.every((piece) => isPathPieceType(piece.type));
 	return (
 		<>
-			{panels.shape.length > 0 || isPath ? (
-				<ParamsPanel {...props} id="piece.shape" title="Shape" help="The piece's size, which skins in Film follow. Depth is how far it stands out of the wall; a marble never feels it. The rest is the hitbox, what a marble touches." names={panels.shape} isOpen>
+			{panels.shape.length > 0 || panels.subPanels.length > 0 || isPath ? (
+				<ParamsPanel {...props} id="piece.shape" title="Shape" help="The piece's size, which skins in Film follow. Depth is how far it stands out of the wall; a marble never feels it. The rest is the hitbox, what a marble touches." names={panels.shape} subPanels={panels.subPanels} isOpen>
 					{isPath ? <PathTypeFields cx={cx} project={project} pieces={pieces} /> : null}
 				</ParamsPanel>
 			) : null}
@@ -490,15 +487,30 @@ const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece
 	);
 };
 
-/** One panel of parameters, collapsed unless `isOpen`, with units people read: cm, mm, ms, rpm */
-const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; id: string; title: string; help?: string; names: string[]; isOpen?: boolean; children?: React.ReactNode }> = (props) => {
-	const { cx, project, pieces, type, id, title, help, names, isOpen = false, children } = props;
+/** One panel of parameters, collapsed unless `isOpen`, its fine values in named sub-panels after the rest */
+const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; id: string; title: string; help?: string; names: string[]; subPanels?: TShapeSubPanel[]; isOpen?: boolean; children?: React.ReactNode }> = (props) => {
+	const { cx, project, pieces, type, id, title, help, names, subPanels = [], isOpen = false, children } = props;
+	return (
+		<Panel id={id} title={title} accessory={help != null ? <HelpTip text={help} /> : undefined} defaultCollapsed={!isOpen} isDense>
+			{children}
+			<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={names} />
+			{subPanels.map((panel) => (
+				<SubPanel key={panel.id} id={panel.id} title={panel.title}>
+					<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={panel.names} />
+				</SubPanel>
+			))}
+		</Panel>
+	);
+};
+
+/** A piece type's parameter fields, with units people read: cm, mm, ms, rpm */
+const ParamFields: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; names: string[] }> = (props) => {
+	const { cx, project, pieces, type, names } = props;
 	const definition = getPieceDefinition(type);
 	if (definition == null) return null;
 
 	return (
-		<Panel id={id} title={title} accessory={help != null ? <HelpTip text={help} /> : undefined} defaultCollapsed={!isOpen} isDense>
-			{children}
+		<>
 			{names.map((name) => {
 				const spec = definition.params[name];
 				if (spec == null) return null;
@@ -530,7 +542,7 @@ const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[];
 					/>
 				);
 			})}
-		</Panel>
+		</>
 	);
 };
 
