@@ -186,7 +186,11 @@ interface THopPlaced {
 }
 
 interface THopStore {
-	hops: Map<string, THopRecord>;
+	/**
+	 * By `hopKey`, newest first, a few runs that differ in what stands near them: one walk can run a hop before another
+	 * marble places a piece in its way and again after (`takeBackMissed`), and the next walk asks for both
+	 */
+	hops: Map<string, THopRecord[]>;
 	samples: number;
 }
 
@@ -195,14 +199,12 @@ function createHopStore(): THopStore {
 }
 
 function keepHop(store: THopStore, record: THopRecord): void {
-	const count = (hop: THopRecord): number => hop.marbles.reduce((sum, marble) => sum + marble.samples.length, 0);
-	const known = store.hops.get(record.key);
-	if (known != null) {
-		store.samples -= count(known);
-		store.hops.delete(record.key);
-	}
-	store.hops.set(record.key, record);
-	store.samples += count(record);
+	const count = (hops: THopRecord[]): number => hops.reduce((sum, hop) => sum + hop.marbles.reduce((inHop, marble) => inHop + marble.samples.length, 0), 0);
+	const known = store.hops.get(record.key) ?? [];
+	const variants = [record, ...known.filter((hop) => hop !== record && hop.reachKey !== record.reachKey)].slice(0, HOP_VARIANTS);
+	store.samples += count(variants) - count(known);
+	store.hops.delete(record.key);
+	store.hops.set(record.key, variants);
 	// Least recently used first: a hop in use was just kept again
 	for (const [key, old] of store.hops) {
 		if (store.samples <= KEPT_SAMPLES) break;
@@ -210,6 +212,8 @@ function keepHop(store: THopStore, record: THopRecord): void {
 		store.samples -= count(old);
 	}
 }
+
+const HOP_VARIANTS = 4;
 
 /** One marble's way through a run */
 export interface TMarbleWalk {
@@ -358,6 +362,8 @@ function walkHops(project: TRunInput, store: THopStore, options: { horizon?: num
 				meetings++;
 				shareWorld(walk, store, walker, hop, meeting);
 			}
+			const latest = walker.hops.at(-1);
+			if (meetings < MAX_MEETINGS && latest != null && takeBackMissed(walk, latest.record)) meetings++;
 		}
 		placeRemaining(walk);
 		walk.end = limit;
@@ -489,11 +495,10 @@ function runNextHop(walk: TWalk, store: THopStore, walker: TMarbleWalk): TWalkHo
 	const events = hopEvents(walker, from, to, plan.endStep);
 	const key = hopKey(walk, [{ walker, start: start.state, from }], from, to, events);
 	const fallY = fallLimit(walk, walker.index);
-	const kept = store.hops.get(key);
-	const wholeReach = (record: THopRecord): boolean => reachKeyOf(walk, record, start.origin, to, from) === record.reachKey;
+	const kept = store.hops.get(key)?.find((hop) => reachKeyOf(walk, hop, start.origin, to, from) === hop.reachKey && hop.bounds.minY + start.origin.y >= fallY && replaysAlike(walk, hop, start.origin));
 	let record: THopRecord;
 	let isKept = false;
-	if (kept != null && wholeReach(kept) && kept.bounds.minY + start.origin.y >= fallY && replaysAlike(walk, kept, start.origin)) {
+	if (kept != null) {
 		record = kept;
 		isKept = true;
 		keepHop(store, record);
@@ -926,6 +931,30 @@ function shareWorld(walk: TWalk, store: THopStore, walker: TMarbleWalk, hop: TWa
 	runShared(walk, store, [walker, other].sort((a, b) => a.index - b.index), from, to);
 }
 
+/**
+ * A piece is placed only when its own marble's hop runs, and a hop of another marble that ends sooner ran before it, so it
+ * may have passed where the piece now stands. The first such hop whose path comes near something new is taken back, to run
+ * again with the piece there. False when none was.
+ */
+function takeBackMissed(walk: TWalk, record: THopRecord): boolean {
+	const placed = record.marbles.flatMap((track) => track.placed);
+	const first = Math.min(...placed.map((item) => walk.plan.events[item.eventIndex]?.step ?? Infinity));
+	if (!Number.isFinite(first)) return false;
+	for (const other of walk.marbles) {
+		let missed: TWalkHop | null = null;
+		for (let h = other.hops.length - 1; h >= 0; h--) {
+			const part = other.hops[h];
+			if (part == null || part.to <= first) break;
+			if (part.record !== record && reachKeyOf(walk, part.record, part.origin, part.to, part.from) !== part.record.reachKey) missed = part;
+		}
+		if (missed != null) {
+			takeBack(walk, other, missed.from);
+			return true;
+		}
+	}
+	return false;
+}
+
 /** Takes a marble back to the start of the hop that begins at `step` */
 function takeBack(walk: TWalk, walker: TMarbleWalk, step: number): void {
 	while ((walker.hops.at(-1)?.from ?? -Infinity) >= step) walker.hops.pop();
@@ -967,9 +996,9 @@ function runShared(walk: TWalk, store: THopStore, walkers: TMarbleWalk[], from: 
 	}));
 	const events = walkers.flatMap((walker) => hopEvents(walker, walker.step, to, walk.plan.endStep)).sort((a, b) => a.index - b.index);
 	const key = `shared|${hopKey(walk, marbles, from, to, events)}`;
-	const kept = store.hops.get(key);
+	const kept = store.hops.get(key)?.find((hop) => reachKeyOf(walk, hop, origin, to, from) === hop.reachKey && replaysAlike(walk, hop, origin));
 	let record: THopRecord;
-	if (kept != null && reachKeyOf(walk, kept, origin, to, from) === kept.reachKey && replaysAlike(walk, kept, origin)) {
+	if (kept != null) {
 		record = kept;
 		keepHop(store, record);
 	} else {
@@ -1464,11 +1493,13 @@ function cellKey(cx: number, cy: number): number {
 }
 
 /**
- * True when any earlier sample of any marble overlaps the piece, in wall coordinates: every marble's finished hops, and the
- * `count` first samples of the hop now running. A motor windmill is checked against its blades where they were at each
- * sample's time, since it turns before its hit.
+ * True when any earlier sample of any marble overlaps the piece, in wall coordinates: every marble's finished hops up to the
+ * piece's step, as another marble's may run past it, and the `count` first samples of the hop now running. A motor
+ * windmill is checked against its blades where they were at each sample's time, since it turns before its hit.
  */
 function isLayoutBlocked(walk: TWalk, layout: TPieceLayout, time: number, record: THopRecord, current: THopMarble, count: number, origin: TVec2): boolean {
+	// The piece's step, worked out as the event's, so it compares exactly with the samples' times
+	const until = Math.floor(time * PHYSICS_HZ + STEP_EPSILON) / PHYSICS_HZ;
 	const rotor = layout.rotor;
 	const hasMotor = rotor != null && rotor.motorSpeed !== 0;
 	const bounds = hasMotor ? sweptDisc(rotor) : shapesBounds(layout.shapes);
@@ -1491,7 +1522,8 @@ function isLayoutBlocked(walk: TWalk, layout: TPieceLayout, time: number, record
 	const touches = (samples: TMarbleSample[], total: number, at: TVec2, reach: number): boolean => {
 		for (let i = 0; i < total; i++) {
 			const sample = samples[i];
-			if (sample != null && distance(sample.position.x + at.x, sample.position.y + at.y, sample.time) < reach) return true;
+			if (sample == null || sample.time > until) break;
+			if (distance(sample.position.x + at.x, sample.position.y + at.y, sample.time) < reach) return true;
 		}
 		return false;
 	};

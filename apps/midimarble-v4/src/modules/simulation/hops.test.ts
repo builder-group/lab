@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { TProject } from '@/modules/project';
+import { createMarble, type TProject } from '@/modules/project';
 import { loadFixture } from '@/modules/project/test-helpers';
+import { createStaircaseProject } from './fixture-projects';
+import { createLinkedPiece } from './placement';
 import { createSimulator, handOversOf, type TSimulator } from './simulate';
 import type { TSimulationResult } from './types';
 
@@ -43,6 +45,29 @@ describe('hops', () => {
 		const fresh = chain.simulate(project);
 
 		expectSameRun(chain.simulate(withHandOvers(chain, project)), fresh, name);
+	});
+
+	it('should run a marble into the platform another marble placed during its hop, as one long world does', () => {
+		// Prepare: B's platform enters under A while A's first hop, to its only note, is long
+		const project = createStaircaseProject();
+		project.length = 1.6;
+		project.track.pieces = [];
+		project.marbles = [
+			{ ...createMarble(0, { x: 0, y: 0.5 }, 'marble-a'), radius: 0.008, start: { position: { x: 0, y: 0.5 }, time: 0 }, hits: [{ id: 'a-1', time: 1 }] },
+			{ ...createMarble(1, { x: 0, y: 0.3 }, 'marble-b'), radius: 0.008, start: { position: { x: 0, y: 0.3 }, time: 0 }, hits: [{ id: 'b-1', time: 0.15 }] }
+		];
+		project.track.pieces.push(createLinkedPiece('platform', 'marble-b', 'b-1', 0.5, { pieces: project.track.pieces, id: 'platform-b' }));
+		project.track.pieces.push(createLinkedPiece('platform', 'marble-a', 'a-1', 0, { pieces: project.track.pieces, id: 'platform-a' }));
+
+		// Act
+		const run = chain.simulate(project);
+
+		// Assert
+		expectSameRun(run, oneWorld.simulate(project), 'two marbles');
+		expect(run.hits.find((hit) => hit.hitId === 'b-1')?.status).toBe('onTime');
+		expect(run.contacts.some((contact) => contact.marbleId === 'marble-a' && contact.otherId === 'platform-b')).toBe(true);
+		// Asked again, the hop run before and after the platform came are both kept
+		expect(chain.simulate(project).stats.steps).toBe(0);
 	});
 
 	it('should run nothing again when nothing changed', () => {
