@@ -1,5 +1,4 @@
 import { createId, isPatternGroup, type TPiece, type TGroup, type TMarble, type TPatternGroup,  type TProject, type TProjectCommand, parseGroupKey, tieOf, toGroupKey } from '@/modules/project';
-import { type THitResult } from '@/modules/simulation';
 import { patternOfPiece } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { groupSelection } from './PatternsCx';
@@ -102,52 +101,4 @@ export function plainGroupSpan(project: TProject, marble: TMarble, group: TGroup
 	const hitIds = new Set(project.track.pieces.filter((piece) => group.pieceIds.includes(piece.id) && tieOf(piece)?.marbleId === marble.id).map((piece) => tieOf(piece)?.hitId));
 	const times = marble.hits.filter((hit) => hitIds.has(hit.id)).map((hit) => hit.time);
 	return times.length > 0 ? { from: Math.min(...times), to: Math.max(...times) } : null;
-}
-
-/** Share of the turns in a run of bars that go back the way they came, from which it reads as a Zigzag */
-const ZIGZAG_TURNS = 0.7;
-
-/** "Zigzag" when the run's dots go back and forth across the wall, else what they are: "Platforms" */
-function runName(dots: readonly number[]): string {
-	const steps = dots.slice(1).map((x, index) => x - (dots[index] ?? x));
-	const turns = steps.slice(1).filter((step, index) => step * (steps[index] ?? 0) < 0).length;
-	return steps.length > 1 && turns / (steps.length - 1) >= ZIGZAG_TURNS ? 'Zigzag' : 'Platforms';
-}
-
-/**
- * Plain Groups for what a build just placed, so its runs show on the strip: pieces in a row of one kind on a marble's
- * notes, a Rail's or a run of bars. Pieces already in a Group stay there; a lone bar or a Bowl stays a piece.
- */
-export function builtRunCommands(before: TProject, after: TProject, hits: readonly THitResult[]): TProjectCommand[] {
-	const existing = new Set(before.track.pieces.map((piece) => piece.id));
-	const grouped = new Set((after.track.groups).flatMap((group) => group.pieceIds));
-	const groups: TGroup[] = [...(after.track.groups)];
-	const commands: TProjectCommand[] = [];
-	const dotOf = new Map(hits.flatMap((hit) => (hit.pieceId != null && hit.dot != null ? [[hit.pieceId, hit.dot.x] as const] : [])));
-	for (const marble of after.marbles) {
-		const order = new Map(marble.hits.map((hit, index) => [hit.id, index]));
-		const pieces = after.track.pieces
-			.filter((piece) => tieOf(piece)?.marbleId === marble.id)
-			.sort((a, b) => (order.get(tieOf(a)?.hitId ?? '') ?? 0) - (order.get(tieOf(b)?.hitId ?? '') ?? 0));
-		const close = (run: readonly TPiece[], type: string | undefined): void => {
-			if (type === 'rail' ? !run.length : type !== 'platform' || run.length < 2) return;
-			const name = nextPlainGroupName(groups, type === 'rail' ? 'Rail' : runName(run.flatMap((piece) => dotOf.get(piece.id) ?? [])));
-			const group: TGroup = { id: createId('group'), name, marbleId: marble.id, pieceIds: run.map((piece) => piece.id) };
-			groups.push(group);
-			commands.push({ type: 'addGroup', group });
-		};
-		let run: TPiece[] = [];
-		let runType: string | undefined;
-		for (const piece of pieces) {
-			const type = piece.type;
-			if (type !== runType || existing.has(piece.id) || grouped.has(piece.id)) {
-				close(run, runType);
-				run = [];
-				runType = type;
-			}
-			if (!existing.has(piece.id) && !grouped.has(piece.id)) run.push(piece);
-		}
-		close(run, runType);
-	}
-	return commands;
 }

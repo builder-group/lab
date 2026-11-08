@@ -100,7 +100,7 @@ export interface TProposal {
 }
 
 /** What a Pattern's check says, in a worker or in this thread. Null when it was stopped */
-export type TProposedPattern = (Pick<TPatternCheck, 'commands' | 'refusal' | 'verdicts' | 'ending'> & Partial<Pick<TPatternCheck, 'measures'>> & { pieces?: TResolvedPiece[] }) | null;
+export type TProposedPattern = (Pick<TPatternCheck, 'commands' | 'refusal' | 'verdicts' | 'ending'> & Partial<Pick<TPatternCheck, 'measures' | 'offers'>> & { pieces?: TResolvedPiece[] }) | null;
 
 export interface TProposeDeps {
 	simulate: (project: TProject) => Promise<TSimulationResult> | TSimulationResult;

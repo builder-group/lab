@@ -245,7 +245,7 @@ function labelsFor(takes: 'notes' | 'silence'): string {
 }
 
 /** A new name: "Zigzag", then "Zigzag 2" */
-function nextGroupName(groups: readonly TGroup[], kind: string): string {
+export function nextGroupName(groups: readonly TGroup[], kind: string): string {
 	const label = patternLabel(kind);
 	const names = new Set(groups.map((group) => group.name));
 	if (!names.has(label)) return label;
