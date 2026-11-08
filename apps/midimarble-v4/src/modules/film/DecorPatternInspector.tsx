@@ -8,6 +8,7 @@ import type { StudioCx } from '@/modules/studio';
 import { GroupIcon } from '@/modules/canvas';
 import { applyDecorPattern, canMakeDecorPattern, decorPatternContext, makeDecorPattern, scatterDecor, scatterItems } from './decor-actions';
 import { DECOR_LAYOUTS, decorLayoutLabel, lineWidth, withDecorLayout, type TDecorLayout } from './decor-patterns';
+import { previewPointToWall } from './film-commands';
 
 // A Decor Pattern's inspector, the shape of Track's: what it arranges and how, like Blender's Array modifier. Each change
 // makes its items again as one Undo step; Flatten (⌥⌘B) keeps them as they are in a plain Group.
@@ -34,7 +35,10 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; project: TProject; group: T
 	function setLayout(kind: TDecorLayout): void {
 		const sources = pattern.sources.flatMap((source) => decorPatternContext(cx).resolve(source) ?? []);
 		const scale = first?.scale ?? 1;
-		set(withDecorLayout(pattern, kind, { position: first?.position ?? { x: 0, y: 0 }, scale, width: lineWidth(sources, scale) }));
+		// A Scatter's first item can be anywhere along the film, so a Row or Zigzag made from it starts at the left of the
+		// frame the playhead shows, where the person is looking, rather than off screen
+		const position = pattern.kind === 'scatter' ? previewPointToWall(project, cx.simulation.$result.get(), cx.$playhead.get(), LINE_START.u, LINE_START.v) : (first?.position ?? { x: 0, y: 0 });
+		set(withDecorLayout(pattern, kind, { position, scale, width: lineWidth(sources, scale) }));
 	}
 
 	return (
@@ -70,6 +74,9 @@ const DecorPatternSettings: React.FC<{ cx: StudioCx; project: TProject; group: T
 		</>
 	);
 };
+
+/** Where a Row or Zigzag made from a Scatter starts, in the frame's 0..1 image coordinates: left of center, a third down */
+const LINE_START = { u: 0.15, v: 0.35 };
 
 /** The items a Pattern repeats in turn, as toggles; one always stays */
 const PatternItems: React.FC<{ cx: StudioCx; pattern: TDecorPattern; onChange: (sources: string[]) => void }> = (props) => {
