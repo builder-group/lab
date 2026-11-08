@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyProjectCommands, createMarble, createProject, tieOf, type TProject } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
+import { withEditAnswer } from './edit-rule';
 import { acceptProposal, localProposeDeps, MOVE_PATTERN, propose, type TProposal, type TProposeDeps } from './propose';
 
 let simulator: TSimulator;
@@ -239,14 +240,32 @@ describe('propose a Pattern', () => {
 		const dot = simulator.simulate(zigzag).hits.find((hit) => hit.hitId === 'hit-1')?.dot;
 		if (group == null || dot == null) throw new Error('No Zigzag');
 		const before = JSON.stringify(zigzag);
-		const proposal = await propose(zigzag, { marbleId: 'marble', hitIds: ['hit-1'], kind: MOVE_PATTERN, settings: { groupId: group.id, dot: { x: dot.x - 0.03, y: dot.y } } }, deps);
-		expect(JSON.stringify(zigzag)).toBe(before);
-		expect(proposal.status).toBe('fits');
-		const moved = landed(zigzag, proposal);
-		const run = simulator.simulate(moved);
-		expect(run.hits.find((hit) => hit.hitId === 'hit-1')?.dot?.x).toBeCloseTo(dot.x - 0.03, 2);
-		expect(run.hits.filter((hit) => ['hit-1', 'hit-2', 'hit-3', 'hit-4'].includes(hit.hitId)).every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
-		expect(moved.track.groups.find((item) => item.id === group.id)?.pattern?.kind).toBe('zigzag');
+		// Out from its columns, and in toward the other column, where the bar after can't take the change up
+		const inward = Math.sign((simulator.simulate(zigzag).hits.find((hit) => hit.hitId === 'hit-2')?.dot?.x ?? 0) - dot.x);
+		for (const shift of [-0.03 * inward, 0.03 * inward]) {
+			const proposal = await propose(zigzag, { marbleId: 'marble', hitIds: ['hit-1'], kind: MOVE_PATTERN, settings: { groupId: group.id, dot: { x: dot.x + shift, y: dot.y } } }, deps);
+			expect(JSON.stringify(zigzag)).toBe(before);
+			expect(proposal.status).toBe('fits');
+			const moved = landed(zigzag, proposal);
+			const run = simulator.simulate(moved);
+			expect(run.hits.find((hit) => hit.hitId === 'hit-1')?.dot?.x).toBeCloseTo(dot.x + shift, 2);
+			expect(run.hits.filter((hit) => ['hit-1', 'hit-2', 'hit-3', 'hit-4'].includes(hit.hitId)).every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
+			expect(moved.track.groups.find((item) => item.id === group.id)?.pattern?.kind).toBe('zigzag');
+		}
+	});
+
+	it('keeps a dragged dot where the bar before sends it, when the bar after can not take the change up', async () => {
+		const project = await regular();
+		const zigzag = landed(project, await propose(project, { marbleId: 'marble', hitIds: ['hit-1', 'hit-2', 'hit-3', 'hit-4'], kind: 'zigzag' }, deps));
+		const run = simulator.simulate(zigzag);
+		const [dot, second] = ['hit-1', 'hit-2'].map((hitId) => run.hits.find((hit) => hit.hitId === hitId)?.dot);
+		if (dot == null || second == null) throw new Error('No Zigzag');
+		const asked = { x: dot.x + 0.03 * Math.sign(second.x - dot.x), y: dot.y };
+		const answer = await deps.settle({ before: zigzag, after: zigzag, movedDot: { marbleId: 'marble', hitId: 'hit-1', dot: asked } });
+		// The marble then flies on for real from a later note, rather than the drag going back on itself
+		expect(answer.heldFrom.length).toBeGreaterThan(0);
+		const dragged = simulator.simulate(withEditAnswer(zigzag, answer)).hits.find((hit) => hit.hitId === 'hit-1')?.dot;
+		expect(dragged?.x).toBeCloseTo(asked.x, 2);
 	});
 
 	it('moves a live Pattern along its row; the notes it leaves keep their pieces as plain ones', async () => {

@@ -115,6 +115,8 @@ export function answerEdit(simulator: TSimulator, request: TEditRequest): TEditA
 			if (aimed.takerId != null) {
 				state.absorbedBy.push(aimed.takerId);
 				state.touched.add(movedDot.marbleId);
+				// Aiming at the dot is the person's edit: taking up what follows never turns that bar back
+				state.edited.add(aimed.takerId);
 			}
 		}
 	}
