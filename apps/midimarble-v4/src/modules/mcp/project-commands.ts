@@ -10,7 +10,7 @@ import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
 import { applyProjectCommands, BACKING_ID, createId, type TDecorPattern, backingOf, longestFilmLength, patched, PROJECT_COMMAND_EXAMPLES, SProjectCommand, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
-import { getPieceDefinition, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
+import { getPieceDefinition, isSameRunInput, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
 // piece's every field. Each expands here into project commands, against the project as the earlier ones left it.
@@ -374,7 +374,10 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		const command = withCurrentValues(running, given);
 		const problem = commandProblem(command) ?? valueProblem(running, items, packThemes, command);
 		if (problem != null) return Err(new Error(problem));
-		const [isExpandedOk, expandedErr, expanded] = expandOne(running, result, items, packThemes, blenderObjects, command);
+		// The run answers the batch's starting project, and stays right for a later command while the earlier ones left
+		// it as it was, as the look, colors, skins, Decor and titles do
+		const currentRun = command.type === 'decorPattern' && result != null && result.revision === project.revision && runsAlike(project, running) ? result : null;
+		const [isExpandedOk, expandedErr, expanded] = expandOne(running, result, currentRun, items, packThemes, blenderObjects, command);
 		if (!isExpandedOk) return Err(expandedErr);
 		const [isAppliedOk, appliedErr, applied] = applyProjectCommands(running, expanded.commands);
 		if (!isAppliedOk) return Err(appliedErr);
@@ -386,12 +389,21 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 	return Ok({ commands, createdIds, summary: summaryOf(input), isChange: JSON.stringify({ ...running, revision: 0 }) !== JSON.stringify({ ...project, revision: 0 }), notices });
 }
 
+/** Whether two projects run the same: what marbles, pieces, Gravity and length hold for the run, not names, colors or skins */
+function runsAlike(a: TProject, b: TProject): boolean {
+	if (isSameRunInput(a, b)) return true;
+	const runOf = (project: TProject): string =>
+		JSON.stringify([project.gravity, project.length, project.marbles.map((marble) => [marble.id, marble.radius, marble.start, marble.hits]), project.track.pieces.map((piece) => [piece.id, physicalOf(piece)])]);
+	return runOf(a) === runOf(b);
+}
+
 function changesRadius(project: TProject, command: TAgentCommand): boolean {
 	if (command.type !== 'updateMarble' || command.patch.radius == null) return false;
 	return project.marbles.find((marble) => marble.id === command.marbleId)?.radius !== command.patch.radius;
 }
 
-function expandOne(project: TProject, result: TSimulationResult | null, items: readonly TLibraryItem[], packThemes: readonly TReadyPackTheme[], blenderObjects: readonly TBlenderObject[], command: TAgentCommand): TResult<{ commands: TProjectCommand[]; piece?: TPiece }, Error> {
+/** `currentRun` is `result` while it still answers `project`, which a Scatter needs to know the wall the camera shows */
+function expandOne(project: TProject, result: TSimulationResult | null, currentRun: TSimulationResult | null, items: readonly TLibraryItem[], packThemes: readonly TReadyPackTheme[], blenderObjects: readonly TBlenderObject[], command: TAgentCommand): TResult<{ commands: TProjectCommand[]; piece?: TPiece }, Error> {
 	switch (command.type) {
 		case 'moveSong':
 			return Ok({ commands: moveSongCommands(project, result, command.songId, command.start) });
@@ -428,7 +440,7 @@ function expandOne(project: TProject, result: TSimulationResult | null, items: r
 			return Ok({ commands: addDecorCommands(project, source, command.at).commands });
 		}
 		case 'decorPattern':
-			return decorPatternExpansion(project, result, items, blenderObjects, command);
+			return decorPatternExpansion(project, result, currentRun, items, blenderObjects, command);
 		default:
 			return Ok({ commands: [command] });
 	}
@@ -461,7 +473,7 @@ function placedPiece(project: TProject, result: TSimulationResult | null, comman
 }
 
 /** A Decor Pattern made or changed by an agent, as its inspector would: the settings given, the rest kept or usual */
-function decorPatternExpansion(project: TProject, result: TSimulationResult | null, items: readonly TLibraryItem[], blenderObjects: readonly TBlenderObject[], command: Extract<TAgentCommand, { type: 'decorPattern' }>): TResult<{ commands: TProjectCommand[] }, Error> {
+function decorPatternExpansion(project: TProject, result: TSimulationResult | null, currentRun: TSimulationResult | null, items: readonly TLibraryItem[], blenderObjects: readonly TBlenderObject[], command: Extract<TAgentCommand, { type: 'decorPattern' }>): TResult<{ commands: TProjectCommand[] }, Error> {
 	const existing = command.groupId != null ? project.film.decorGroups.find((group) => group.id === command.groupId) : undefined;
 	if (command.groupId != null && existing?.pattern == null) return Err(new Error(`There is no Decor Pattern ${command.groupId}. get_state.decor.patterns lists them.`));
 	const was = existing?.pattern;
@@ -482,9 +494,9 @@ function decorPatternExpansion(project: TProject, result: TSimulationResult | nu
 		const shared = { sources: sourcesField, position: { x: at.x, y: at.y }, rotation: command.rotation ?? line?.rotation ?? 0, count: command.count ?? line?.count ?? 5, width, scale };
 		pattern = layout === 'row' ? { kind: 'row', ...shared } : { kind: 'zigzag', ...shared, height: command.height ?? (line?.kind === 'zigzag' ? line.height : Math.round(width * 0.6 * 10000) / 10000) };
 	}
-	const track = pattern.kind === 'scatter' && result != null && result.revision === project.revision ? filmCamera(project, result).track : null;
-	if (pattern.kind === 'scatter' && track == null) return Err(new Error('The run is still updating, so a Scatter has no wall to fill yet. Try again in a moment.'));
-	const placements = decorPatternPlacements(project, pattern, { result, track, blenderObjects, resolve: (source) => decorSource(items, source) }, existing?.decorIds ?? []);
+	const track = pattern.kind === 'scatter' && currentRun != null ? filmCamera(project, currentRun).track : null;
+	if (pattern.kind === 'scatter' && track == null) return Err(new Error('The run is still updating, so a Scatter has no wall to fill yet. After a change to marbles, pieces, Gravity or length, send the Scatter in its own project.execute; otherwise try again in a moment.'));
+	const placements = decorPatternPlacements(project, pattern, { result: currentRun ?? result, track, blenderObjects, resolve: (source) => decorSource(items, source) }, existing?.decorIds ?? []);
 	if (placements == null) return Err(new Error('The run is still updating. Try again in a moment.'));
 	return Ok({ commands: applyDecorPatternCommands(project, { id: existing?.id ?? createId('group') }, pattern, placements).commands });
 }

@@ -5,10 +5,11 @@ import { host } from '@/environment';
 import { addedPacks, library } from '@/modules/library';
 import { type TLibraryItem, type TPack } from '@/modules/scene';
 import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject } from '@/modules/project';
-import type { TSimulationResult } from '@/modules/simulation';
+import { apply, loadFixture } from '@/modules/project/test-helpers';
+import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
 import { StudioCx } from '@/modules/studio';
-import { expandCommands } from './project-commands';
+import { expandCommands, type TAgentCommand } from './project-commands';
 import { busyReason, runTool } from './mcp-tools';
 
 function projectWithHit(): { project: TProject; marbleId: string; hitId: string } {
@@ -853,5 +854,27 @@ describe('expandCommands function', () => {
 		expect(expandCommands(project, null, [], [{ type: 'placePiece', pieceType: 'platform' }])[1]?.message).toContain('note or a position');
 		expect(expandCommands(project, null, [], [{ type: 'applySkin', assetId: 'gone', pieceType: 'platform' }])[1]?.message).toContain('add_asset');
 		expect(expandCommands(project, null, [], [{ type: 'placeDecor', source: 'gone', at: { x: 0, y: 0 } }])[1]?.message).toContain("isn't a Decor item");
+	});
+
+	it('should fill a Scatter against the run the batch starts from, after a change of look in the same call', async () => {
+		// Prepare
+		const simulator = await createSimulator();
+		const project = loadFixture('zigzag');
+		const result = { ...simulator.simulate(project), revision: project.revision };
+		simulator.dispose();
+		const marbleId = project.marbles[0]?.id ?? '';
+		const scatter: TAgentCommand = { type: 'decorPattern', layout: 'scatter', sources: ['decor:star'], density: 0.5, seed: 1 };
+
+		// Act
+		const [isDressedOk, dressedErr, dressed] = expandCommands(project, result, [], [{ type: 'updateFilm', film: { wall: { color: '#1d4a2c' } } }, { type: 'updateMarble', marbleId, patch: { labelColor: '#e0202e' } }, scatter]);
+		const [isMovedOk, movedErr] = expandCommands(project, result, [], [{ type: 'updateProject', patch: { gravity: project.gravity + 0.1 } }, scatter]);
+
+		// Assert
+		expect(dressedErr?.message).toBeUndefined();
+		expect(isDressedOk).toBe(true);
+		expect(apply(project, dressed?.commands ?? []).film.decor.length).toBeGreaterThan(0);
+		// A change to the run in the same call leaves it no run to fill against
+		expect(isMovedOk).toBe(false);
+		expect(movedErr?.message).toContain('in its own project.execute');
 	});
 });
