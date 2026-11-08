@@ -22,7 +22,7 @@ const pathPieceTypes = PIECE_TYPES.filter(isPathPieceType);
 
 /**
  * Inspector for selected pieces like Figma UI3: a header with the tie and the status mark, then Position, Shape, the
- * collapsed Physics panel and the link panel of a linked piece (Plays or Follows). A skin is Film's Appearance.
+ * collapsed Physics panel and the link panel of a linked piece (Plays or Moves With). A skin is Film's Appearance.
  */
 export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 	const { cx, project, ids } = props;
@@ -174,7 +174,7 @@ export const PieceInspector: React.FC<TPieceInspectorProps> = (props) => {
 };
 
 /** Why X and Y are greyed out on a tied piece */
-const FOLLOWS_REASON = 'Follows its note: drag it on the wall to move it, or Detach it to place it freely';
+const FOLLOWS_REASON = 'Plays its note: drag it on the wall to move it, or Detach it to place it freely';
 
 interface TPieceInspectorProps {
 	cx: StudioCx;
@@ -195,12 +195,12 @@ export const PieceStatus: React.FC<{ cx: StudioCx; status: TTimingStatus; subjec
 };
 
 
-/** The header subtitle, the piece's tie as words.md names it: `Plays C4 · 0:03.2`, `Follows Marble 1 at 0:03.2` or `None` */
+/** The header subtitle, the piece's tie as words.md names it: `Plays C4 · 0:03.2`, `Moves with Marble 1 at 0:03.2` or `None` */
 function tieLabel(project: TProject, piece: TPiece): string {
 	const attach = attachState(project, piece);
 	if (attach.kind === 'free') return 'None';
 	const marble = project.marbles.find((item) => item.id === attach.marbleId);
-	if (attach.kind === 'anchored') return `Follows ${marble?.name ?? 'a marble'} at ${formatTime(attach.time)}`;
+	if (attach.kind === 'anchored') return `Moves with ${marble?.name ?? 'a marble'} at ${formatTime(attach.time)}`;
 	const index = marble?.hits.findIndex((item) => item.id === attach.hitId) ?? -1;
 	const hit = marble?.hits[index];
 	const note = hit?.pitch != null ? noteName(hit.pitch) : `Note ${index + 1}`;
@@ -315,8 +315,8 @@ const AttachSection: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece }
 	return (
 		<Panel
 			id="piece.attach"
-			title={attach.kind === 'linked' ? 'Plays' : 'Follows'}
-			accessory={<HelpTip text="Drop a platform on a note's dot and it plays that note. Drop any piece near the line a marble falls along and it follows that marble without playing. Detach it, or hold ⌥ while dragging, and it stays where it is, tied to nothing." />}
+			title={attach.kind === 'linked' ? 'Plays' : 'Moves With'}
+			accessory={<HelpTip text="Drop a platform on a note's dot and it plays that note. Drop any piece near the line a marble falls along and it moves with that marble without playing. Detach it, or hold ⌥ while dragging, and it stays where it is, tied to nothing." />}
 		>
 			{attach.kind === 'linked' ? (
 				<LinkRow

@@ -308,7 +308,7 @@ const PLAIN_REASONS: readonly (readonly [RegExp, string])[] = [
 	[/The rail lets go [\d.]+ s (early|late) for (Note \d+)/, 'The rail ends too $1 for $2'],
 	[/The rail lets go [\d.]+ s (early|late)/, 'The rail ends too $1'],
 	[/The [\d.]+ s hop needs more than \d+° of tilt( at Width [\d.]+ cm)?/, 'Steeper than its Tilt Limit'],
-	[/The [\d.]+ s hop lands [\d.]+ cm off its column( at Width [\d.]+ cm)?/, 'Bounces miss their places at this Width'],
+	[/The [\d.]+ s hop lands [\d.]+ cm off its column( at Width [\d.]+ cm)?/, 'Hops miss their places at this Width'],
 	[/The marble strikes another platform on the way( at Width [\d.]+ cm)?/, 'Strikes another platform on the way'],
 	[/The marble falls [\d.]+ m after (Note \d+)/, 'A long fall follows $1'],
 	[/No (rail|Switchback) holds the marble for [\d.]+ s here(: [^.]*)?/, 'No $1 fits this rest'],

@@ -171,7 +171,7 @@ function detach(
 	if (!isFound) return Err(findErr);
 	const { piece, resolved } = found;
 	const tie = tieOf(piece);
-	if (tie == null) return Err(new Error(`${piece.name ?? pieceId} plays no note and follows no marble`));
+	if (tie == null) return Err(new Error(`${piece.name ?? pieceId} plays no note and moves with no marble`));
 	const isLinked = soundsHit(piece.type, tie);
 	if (from === 'linked' && !isLinked) return Err(new Error(`${piece.name ?? pieceId} is anchored, not linked`));
 	if (from === 'anchored' && isLinked) return Err(new Error(`${piece.name ?? pieceId} is linked, not anchored`));

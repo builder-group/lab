@@ -348,7 +348,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 				<CanvasTooltip position={hover.position}>
 					{trackCx.followsAt(hover.marbleId, hover.time) ? (
 						<>
-							<span className="font-medium">Follows {project.marbles.find((marble) => marble.id === hover.marbleId)?.name ?? 'Marble'}</span>
+							<span className="font-medium">Moves with {project.marbles.find((marble) => marble.id === hover.marbleId)?.name ?? 'Marble'}</span>
 							<span className="mm-tabular ml-1 text-[var(--text-secondary)]">at {formatTime(hover.time)}</span>
 						</>
 					) : (
@@ -556,7 +556,7 @@ const SnapChip: React.FC<{ trackCx: TrackCx; project: TProject; position: TVec2;
 		content = (
 			<>
 				<Anchor size={11} strokeWidth={2.2} />
-				<span className="font-medium">Follows {marble?.name ?? 'Marble'}</span>
+				<span className="font-medium">Moves with {marble?.name ?? 'Marble'}</span>
 				<span className="mm-tabular opacity-70">at {formatTime(snap.time)}</span>
 			</>
 		);
@@ -904,14 +904,14 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 				<button
 					className="mm-tool-button !h-7 !w-7"
 					data-active={follow}
-					aria-label="Follow"
+					aria-label="Keep in View"
 					aria-pressed={follow}
 					onClick={() => trackCx.toggleFollow()}
 					type="button"
 				>
 					<LocateFixed size={14} strokeWidth={1.7} />
 					<span className="mm-tooltip">
-						Follow the marble at the playhead · panning turns it off <kbd>{followKey.key}</kbd>
+						Keep the marble at the playhead in view · panning turns it off <kbd>{followKey.key}</kbd>
 					</span>
 				</button>
 				{trackView === '2d' ? <OverlaysMenu trackCx={trackCx} /> : null}

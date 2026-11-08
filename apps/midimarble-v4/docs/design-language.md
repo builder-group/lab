@@ -62,7 +62,7 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 - **Title bar:** no tab strip. The Track and Film switch (⌘1, ⌘2); the tab you're not in carries a neutral count of its problems, like Mail's, so the bar's accept stays the one color while building. The title is centered like a macOS document window; a saved project autosaves, so it shows no edited dot, and a failed save shows a red "Not Saved". On the right Blender, Agent and **Export Film…** in one secondary style like Final Cut's Share; Export Film… is the only export button and carries a progress ring while the sheet is closed.
 - **Sidebar,** translucent like Finder: **Layers**, drawn like Figma UI3's layer list. Its trailing column holds only information: problem badges (worst first), a linked piece's or shot's time; the eye and lock appear on hover in reserved space, so nothing moves. A note selected anywhere opens its marble and Pattern and scrolls to its piece. The foot shows the build's short commit.
 - **Tool rail:** Move and Hand, then Insert (+).
-- **Canvas:** nothing floats over it but feedback and the floating bar; Snap, Follow, Overlays, the zoom and the views sit in one corner group at the top right.
+- **Canvas:** nothing floats over it but feedback and the floating bar; Snap, Keep in View, Overlays, the zoom and the views sit in one corner group at the top right.
 - **Timeline** across the bottom, fitting its rows up to about a third of the window.
 - **Sheets** drop from the title bar as macOS sheets; Return runs the default button and Escape cancels.
 - **Start window,** like Logic's Project Chooser: a sidebar of actions and a gallery of recent projects and examples, each example a portrait still rendered in Blender (`public/examples/<id>.jpg`), as large as fits without scrolling.
@@ -72,13 +72,13 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it and the bar's status mark on the right, whose click opens the bar's popover below it with the status, its reason and the fixes; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠ or a short word such as Length) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
 
 - **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape with its fine values in sub-panels by domain (words.md, Piece settings), the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The mark shows timing or a Rail's problem, and its popover offers Fix; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
-- **Pattern:** a live Pattern's own settings under Pattern, like Blender's Adjust Last Operation and Array modifier, in Track (Width, Bounce, Limits) and for Decor (Layout, its items, then Count, Width, Height and Scale, or Density and Scatter Again); its items aren't edited one by one until Flatten.
-- **A live Pattern's Group:** Width and Bounce, scrubbing from their labels like a Blender modifier's, Tilt Limit in the Limits sub-panel, then Depth under Shape
+- **Pattern:** a live Pattern's own settings under Pattern, like Blender's Adjust Last Operation and Array modifier, in Track (Width, Hop Height, Limits) and for Decor (Layout, its items, then Count, Width, Height and Scale, or Density and Scatter Again); its items aren't edited one by one until Flatten.
+- **A live Pattern's Group:** Width and Hop Height, scrubbing from their labels like a Blender modifier's, Tilt Limit in the Limits sub-panel, then Depth under Shape
 - **Several notes:** "4 notes", the worst status as the mark, a row per note with its status and what stands on it, then Played By
 - **Rest:** "Rest · 2.0 s", then Filled By: what fills it, or Empty with the bar's own accept beside it
 - **Note:** Pitch (a note name with a semitone stepper that plays the change), Velocity and Time; Played By with Marble and Song, where Song None is the marble's own
-- **Marble:** Sound once it has notes that play; in Track Timing (Start, with Song in the Song Tie sub-panel) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
-- **Song:** the file (a click chooses another), Start, tempo and meter when known, then Backing with its Sound
+- **Marble:** Sound once it has notes that play; in Track Timing (Release, with Song in the Song Tie sub-panel) and Position (X, Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
+- **Song:** the file (a click chooses another), Starts At, tempo and meter when known, then Backing with its Sound
 - **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead with its fix
 - **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin, its one color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
 - **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
@@ -135,7 +135,7 @@ Centered at the bottom of the wall above the transport, like Photoshop Elements'
 | A | Fix |
 | ⇧N | Build Entire Track |
 | ⇧M | Add Shot at the playhead |
-| F | Follow |
+| F | Keep in View |
 | C | Repeat Range |
 | ⌘0, ⇧1, ⇧2 | Zoom to 100 %, Zoom to Fit, Zoom to Selection |
 | ⇧Z | The timeline's Zoom to Fit |
@@ -214,7 +214,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
   1. **The one primary action of a surface:** the bar's accept, a sheet's default button, a popover's first action (Fix)
   2. **The selection:** the active row, selected notes, clips, shots and blocks, a selected range, the focus ring, the armed Insert tile, a dot that links on a drop
 
-  What is merely on or checked is never yellow, like Figma UI3's toolbar and Blender's header: the active tool, Snap, Follow, the views, Solo and Repeat take a neutral fill (`--toggle-on`); checkboxes and slider fills a neutral gray (`--check-fill`). A menu's highlighted row is neutral, so it never stands beside the bar's accept as a second yellow. Hints on the wall are never yellow: they take their marble's color. Status colors are not the accent
+  What is merely on or checked is never yellow, like Figma UI3's toolbar and Blender's header: the active tool, Snap, Keep in View, the views, Solo and Repeat take a neutral fill (`--toggle-on`); checkboxes and slider fills a neutral gray (`--check-fill`). A menu's highlighted row is neutral, so it never stands beside the bar's accept as a second yellow. Hints on the wall are never yellow: they take their marble's color. Status colors are not the accent
 - The active row is filled with the accent and dark text, like a focused macOS source list; other selected rows are tinted, neutral gray in dark mode, because yellow over dark gray turns olive
 - Follows the system appearance. Every color is a token in `styles.css` with a dark value
 - Thin lucide icons at 1.6 to 1.8 stroke in one family; piece icons drawn to match
@@ -222,7 +222,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 
 ## Controls
 
-- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Follows, Played By) have a field's shape and a chevron; state rows a colored dot and a short label
+- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Moves With, Played By) have a field's shape and a chevron; state rows a colored dot and a short label
 - Title bar buttons (Blender, Agent, Export Film…) share the neutral control style, after Figma's secondary buttons. On Blender its logo carries the state: Blender's orange when ready and working, red on error, gray when not installed, never green. The state word is in the tooltip and menu, so the button keeps its width
 - Status pills are tinted in the status color with a dot and the label, the detail in a tooltip; a pill too long for the header takes its own line, as a name never breaks
 - Pop-up buttons are native selects; menus are translucent, take keyboard focus and flip to stay inside the window

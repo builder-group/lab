@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import type { TTimingStatus } from './timing-status';
 
-/** An action in a status popover, such as Fix or Move Start Earlier */
+/** An action in a status popover, such as Fix or Move Release Earlier */
 export interface TStatusAction {
 	label: string;
 	title?: string;

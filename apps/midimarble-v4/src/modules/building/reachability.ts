@@ -141,7 +141,7 @@ export function isUnreachable(reach: THitReach): boolean {
 export function reachStatus(reach: THitReach, names: { marble: string; time: string }): { label: string; detail: string } | null {
 	switch (reach.kind) {
 		case 'tooSoon':
-			return { label: "Can't Reach", detail: `${names.marble} can't reach a platform by ${names.time}: the note comes too soon after the marble's start` };
+			return { label: "Can't Reach", detail: `${names.marble} can't reach a platform by ${names.time}: the note comes too soon after the marble's release` };
 		case 'outOfReach':
 			return { label: "Can't Reach", detail: `${names.marble} has fallen off the track by ${names.time}` };
 		case 'resting':
@@ -161,13 +161,13 @@ export function reachMessage(reach: THitReach, names: { hit: string; marble: str
 	const away = hasSong ? 'make it Backing' : 'delete it';
 	switch (reach.kind) {
 		case 'tooSoon':
-			if (fix != null) return `${names.hit} is too soon for ${names.marble}. Move its start earlier or ${away}.`;
+			if (fix != null) return `${names.hit} is too soon for ${names.marble}. Move its release earlier or ${away}.`;
 			return hasSong
 				? `${names.hit} is too soon for ${names.marble}. Make it Backing, or move the note later.`
 				: `${names.hit} is too soon for ${names.marble}. Move the note later or delete it.`;
 		case 'outOfReach':
 			return fix != null
-				? `${names.marble} has fallen off the track before ${names.hit}. Move its start later or ${away}.`
+				? `${names.marble} has fallen off the track before ${names.hit}. Move its release later or ${away}.`
 				: `${names.marble} has fallen off the track before ${names.hit}. Add platforms for the notes before it or ${away}.`;
 		case 'resting':
 			return `${names.marble} lies still on ${names.piece ?? 'a piece'} before ${names.hit}. Turn or fix ${names.piece ?? 'it'}, or ${away}.`;
@@ -204,7 +204,7 @@ export function moveHitLaterFix(project: TProject, hit: THitResult, reach: THitR
 }
 
 export interface TReleaseFix {
-	/** Button title: Move Start Earlier or Move Start Later */
+	/** Button title: Move Release Earlier or Move Release Later */
 	label: string;
 	commands: TProjectCommand[];
 }
@@ -225,9 +225,9 @@ export function releaseFixFor(project: TProject, hit: THitResult, reach: THitRea
 	const command = (value: number): TProjectCommand[] => [{ type: 'updateMarble', marbleId: marble.id, patch: { start: { ...release, time: value } } }];
 	if (reach.kind === 'tooSoon') {
 		if (reach.earliest - release.time + time > hit.targetTime || time >= release.time) return null;
-		return { label: 'Move Start Earlier', commands: command(time) };
+		return { label: 'Move Release Earlier', commands: command(time) };
 	}
-	if (reach.kind === 'outOfReach' && time > release.time) return { label: 'Move Start Later', commands: command(time) };
+	if (reach.kind === 'outOfReach' && time > release.time) return { label: 'Move Release Later', commands: command(time) };
 	return null;
 }
 

@@ -154,11 +154,11 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.timing" title="Timing" accessory={<HelpTip text="Start: when the marble is released. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own." />}>
+				<Panel id="marble.timing" title="Timing" accessory={<HelpTip text="Release: when the marble is let go. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own." />}>
 					<ScrubField
 						id="marble-start"
-						label="Start"
-						name="Start Time"
+						label="Release"
+						name="Release Time"
 						span={2}
 						value={release.time}
 						unit=""
@@ -190,9 +190,9 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.release" title="Position" accessory={<HelpTip text="Start Position: where the marble is released on the wall." />}>
-					<ScrubField id="release-x" label="Start X" name="Start Position X" value={round1(release.position.x * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ x: value / 100 })} onCommit={(value) => commitRelease({ x: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
-					<ScrubField id="release-y" label="Start Y" name="Start Position Y" value={round1(release.position.y * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ y: value / 100 })} onCommit={(value) => commitRelease({ y: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
+				<Panel id="marble.release" title="Position" accessory={<HelpTip text="Position: where the marble is released on the wall." />}>
+					<ScrubField id="release-x" label="X" name="Release Position X" value={round1(release.position.x * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ x: value / 100 })} onCommit={(value) => commitRelease({ x: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
+					<ScrubField id="release-y" label="Y" name="Release Position Y" value={round1(release.position.y * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ y: value / 100 })} onCommit={(value) => commitRelease({ y: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
 				</Panel>
 			) : null}
 			{!isFilm && marble.hits.length > 0 ? <AutoBuildPanel cx={cx} marble={marble} /> : null}
@@ -537,7 +537,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 						</span>
 					</FileField>
 				) : null}
-				<ScrubField id="song-start" label="Start" name="Start" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
+				<ScrubField id="song-start" label="Starts At" name="Starts At: when the song begins in the film" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
 				{tempo != null ? (
 					<>
 						<ReadoutField label="Tempo" name="Tempo">

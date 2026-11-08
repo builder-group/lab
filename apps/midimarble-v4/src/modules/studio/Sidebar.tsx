@@ -548,11 +548,11 @@ const PieceRow = React.memo(function PieceRow(
 	const name = piece.name ?? type;
 	const link = tieOf(piece);
 	const isLinked = soundsHit(type, link);
-	// A piece that follows a moment names it, as the inspector header does: "Follows Marble 1 at 0:03.2"
+	// A piece that follows a moment names it, as the inspector header does: "Moves with Marble 1 at 0:03.2"
 	const project = cx.project;
 	const attach = link != null && !isLinked && project != null ? attachState(project, piece) : null;
 	const followLabel =
-		attach?.kind === 'anchored' ? `Follows ${project?.marbles.find((marble) => marble.id === attach.marbleId)?.name ?? 'a marble'} at ${formatTime(attach.time)}` : null;
+		attach?.kind === 'anchored' ? `Moves with ${project?.marbles.find((marble) => marble.id === attach.marbleId)?.name ?? 'a marble'} at ${formatTime(attach.time)}` : null;
 	const isProblem = status != null && status !== 'onTime';
 
 	return (

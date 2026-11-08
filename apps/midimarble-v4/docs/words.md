@@ -37,6 +37,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | How loud a marble or Backing plays | **Level** under its Sound: **Auto** or a chosen level in dB; Auto reads **Auto · Melody** on top and **Auto · −10 dB** for the rest | Volume, Gain, Fader, Mix | Volume is the Mac's |
 | Notes no marble plays | **Backing**: heard in the film, no piece needed, per song | dropped, unassigned, left out | musicians know a backing track |
 | A note that moves with a song | **tied** to it: its **Song** in the note's inspector, a line under it on the marble's row. **None** is the marble's own | linked, synced, attached | "Moves with Song.mid" in its tooltip |
+| When a song begins in the film | **Starts At** in the Song's inspector, or by dragging its clip | Start, Offset | Start would mean a marble's release too |
 | What a marble's notes move with | **Song** under the marble's Timing › **Song Tie**: a song, **None** or **Mixed**. **Detach from Song** is its None | Unlink, Link, group | Final Cut's connected clips: a mark where a link is, none where it isn't |
 | Notes from a recording's beats | **Add 193 Suggested Notes** | Add Beats, Auto Hits | says what lands on the row |
 | A long silence on a marble's row | **Rest**: "Rest · 2.0 s" | gap (in the UI), silence | musicians' word |
@@ -59,8 +60,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | The tool that draws a rail or tunnel | **Rail** (B; U draws a tunnel) | Path, spline, Bézier | one word for the piece and its tool, like Figma's pen |
 | Where pieces sit | **Wall** | canvas, board, pegboard (except as a skin name) | the 2.5D premise |
 | A platform tied to its note | **Plays** Note 3 · C4; dragged past 25 cm the chip reads "Detaches Note 3 · C4", and the notice "Platform 3 no longer plays Note 3 · C4" · Undo | linked, attached, bound, pinned, Moved | Final Cut's connected clip |
-| A piece tied to a moment of a marble's run | **Follows** Marble 1 at 0:03.2 | anchored, parented | says what it does |
-| A piece tied to nothing | link state **None**, its subtitle; it sits in **Track Pieces** ("Pieces no marble plays or follows; marbles can still hit them"), with **Play a Note…** and **Follow a Marble…** | Free, unlinked, static | a piece always collides; only its link is missing |
+| A piece tied to a moment of a marble's run | **Moves With** Marble 1 at 0:03.2 ("Moves with Melody" in the drop chip) | Follows, anchored, parented | says what it does, in the words of a note's tie ("Moves with Song.mid"); Follow is the camera's |
+| A piece tied to nothing | link state **None**, its subtitle; it sits in **Track Pieces** ("Pieces no marble plays or moves with; marbles can still hit them"), with **Play a Note…** and **Move with a Marble…** | Free, unlinked, static | a piece always collides; only its link is missing |
 | Undoing those ties | **Detach** | unlink, unanchor | one verb for both |
 | A piece's size | **Shape** (Length, Thickness, Depth, Arms…); skins follow it | Dimensions, Size, Geometry | Depth is part of it, not of the Hitbox |
 | What a marble touches | **Hitbox** | collider, physics shape | Unity's collider; the Skin is the mesh |
@@ -70,9 +71,9 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | What the 2D wall draws over the work | **Overlays**: **Guide Lines**, **Runs**, **Hitboxes**; **Show Guide Lines** and so on in menus | Gizmos, Show Colliders, Debug | Blender's viewport Overlays |
 | Track's views | **2D**, **3D** (D), **Camera** (**Camera View** in menus) | Wall, Orbit, viewport | Blender's front, free and Camera views |
 | Framing the wall | **Zoom to Fit** (⇧1), **Zoom to Selection** (⇧2), **Zoom to 100%** (⌘0) | Fit All, Home, Actual Size | Figma |
-| The wall keeping the marble in sight | **Follow** (F); in ⌘K **Follow Marble in View** | Catch Playhead, autoscroll, lock | the palette says *in View* so it never reads as the tie **Follows** |
-| When a marble is released | **Start**, in its Timing and as a ring on its row; **Move Start** in Undo; **Move Start Earlier** and **Later** as fixes | Fall, Lead-In | a person sees when the marble starts |
-| Where a marble is released | **Start Position**: **Start X**, **Start Y** | Release as a section | |
+| The wall keeping the marble in sight | **Keep in View** (F); in menus and ⌘K **Keep Marble in View** | Follow, Catch Playhead, autoscroll, lock | says what it does; **Follow** is only the camera's **Follow Marbles**, so one word has one meaning |
+| When a marble is released | **Release**, in its Timing and as a ring on its row; **Move Release** in Undo; **Move Release Earlier** and **Later** as fixes | Start, Fall, Lead-In | Start had three meanings; the marble is let go, and Release says so |
+| Where a marble is released | its **Position**: **X**, **Y**, as a piece's | Start Position, Start X | the marble is a thing on the wall like a piece |
 | How Build Entire Track places a marble's pieces | **Auto Build**, closed until opened: **Tolerance** (how close a Pattern keeps the marble to its line, 10 cm), **Look Ahead** (notes built on trial past a Pattern, 2), **Variety** (Off, or a seed) | Quality, Effort, Quick, Thorough | the defaults are what measured best |
 
 ### Building
@@ -85,7 +86,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | An action that makes pieces for a range | **Pattern**: **Zigzag** and **Staircase** over notes, **Curved Rail** and **Switchback** on a rest. Switchback is a Pattern there, never a piece type; it makes a Rail with the Switchback layout. A refusal reads **Zigzag doesn't fit at Note 25 of Melody.** and why. A Pattern whose earlier notes have no pieces is **out of order** | Section, Array, template | Blender's operators |
 | Pieces or Decor kept together | **Group**, with a row in Layers and a block in the strip. A live Pattern's shows its shape (a zigzag line, steps, a C); a plain Group shows a folder, so Flatten visibly changes the icon. **Group Selection** ⌘G, **Ungroup** ⇧⌘G | Collection, cluster | Figma |
 | Keeping a Pattern's pieces or Decor and removing the Pattern | **Flatten** ("Flatten Zigzag", ⌥⌘B, in Track and Film); a locked piece says "Part of Zigzag." | Apply, Detach, Bake | |
-| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Bounce** (how lively the hops are), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing | |
+| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Hop Height** (how high the marble hops between bars; the agents' `bounce`), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing, Bounce | Bounce is a piece's own, under Physics |
 
 ### Film
 
@@ -171,11 +172,11 @@ One status per note, as the status mark in the bar and the inspector header, and
 | **Rolls** | the marble rolls to a stop on the platform, as Rolls (Fix) is a marble that rolls along it | "Marble 1 rolls to a stop on Platform 3 instead of striking it" |
 | **Waiting** | its platform waits behind the note an edit broke; no problem of its own | "Platform 12 waits where it was until the first note that needs attention is fixed" |
 | **Open** | no platform yet | "No platform plays this note yet" |
-| **Can't Reach** | open, and no platform can play it: before the release or too soon after it for the marble to fall its diameter and reach strike speed, after the marble fell out of the run, or while it lies still; never while an earlier note of the marble is still Open. The popover says which, and the fix | "Marble 1 can't reach a platform by 0:01.00: the note comes too soon after the marble's start", "Marble 1 has fallen off the track by 0:06.00" |
+| **Can't Reach** | open, and no platform can play it: before the release or too soon after it for the marble to fall its diameter and reach strike speed, after the marble fell out of the run, or while it lies still; never while an earlier note of the marble is still Open. The popover says which, and the fix | "Marble 1 can't reach a platform by 0:01.00: the note comes too soon after the marble's release", "Marble 1 has fallen off the track by 0:06.00" |
 
 A rail ridden as it should be isn't a status: its subtitle says "Before Note 4 · rides 0.6 s", with no mark in the inspector, and the bar's mark there is green. A rail that goes wrong shows its mark.
 
-Can't Reach is drawn hollow with an amber dashed outline and counts as needing attention; its problem reads "Melody can't reach Note 2". Its fixes: **Move Start Earlier** (a note too soon: the start moves 0.5 s before the note, never before the song starts), **Move Start Later** (a marble fallen off before its first note), **Move Note Later** (a tapped note whose start can't move earlier) and **Make Backing**. A fix that doesn't help isn't offered. Make Backing needs a song; without one **Delete Note** takes its place.
+Can't Reach is drawn hollow with an amber dashed outline and counts as needing attention; its problem reads "Melody can't reach Note 2". Its fixes: **Move Release Earlier** (a note too soon: the release moves 0.5 s before the note, never before the song starts), **Move Release Later** (a marble fallen off before its first note), **Move Note Later** (a tapped note whose release can't move earlier) and **Make Backing**. A fix that doesn't help isn't offered. Make Backing needs a song; without one **Delete Note** takes its place.
 
 **The note summary** in the timeline header reads from the same problem list as the export sheet, Layers and the Camera row, like Xcode's issue count: "12 built · all on time", "2 need attention", "107 notes on time · 4 other problems" (never "all on time" beside a problem), tips last ("12 built · all on time · 1 tip"), "Nothing built yet" before the first piece. It counts built notes, so open ones never read as failures. It reads **Checking…** until the run for the latest edit arrives and while Build Entire Track or Fix works, never a stale count. A click goes to the first note that needs attention, else the first other problem (**Show First Problem**), and opens the bar's popover there; its menu lists every problem in time order, then **Fix**, and **Fit to Song** where the length no longer fits.
 
@@ -261,13 +262,13 @@ What gives a piece its look stays on top of Shape; its fine values sit in sub-pa
 | Kind | Pattern | Examples |
 | --- | --- | --- |
 | Button | Verb + object | Add Marble, Import Song…, Export Film…, Detach, Fix |
-| Toggle | State noun | Snap, Follow, Audio Scrubbing, Mute, Solo, Repeat |
+| Toggle | State noun | Snap, Keep in View, Audio Scrubbing, Mute, Solo, Repeat |
 | Tooltip | What it does + shortcut | "Add the platform for the next open note (N)" |
 | Empty state | What is missing, one line, plus the action | "No song yet" · Import Song… |
 | Error | What happened. What to do. | "Blender isn't installed. Install Blender 5.0 or later to preview and export films.", "This project can't be opened: film.theme should be an object. The file doesn't match this version of MidiMarble." |
 | Progress | Shown once, in the notice: what, how far, how long. "How far" counts against a total fixed at the start; "how long" appears once the rate is steady and counts down like Finder's copy, never rising or jumping | "Exporting film · frame 120 of 600 · about 3 min left", "Fitting Staircase · 40% · about 20 s left" |
 | Notice | At the bottom center of the canvas, above the bar when it shows, in both workspaces. What happened in one line (two at most), then its actions, the default first. Longer text goes behind **Details**, like Figma's notifications. One with a fix or Details stays until used, closed or the next edit; one with only Undo times out | "6 platforms removed: Backing needs no platform" · Fix · Undo; "Copper applied to 1 platform. It keeps Copper's color with Color by Note" |
-| Unreachable note | What happened. What to do, naming the fixes. | "Note 1 is too soon for Marble 1. Move its start earlier or make it Backing." |
+| Unreachable note | What happened. What to do, naming the fixes. | "Note 1 is too soon for Marble 1. Move its release earlier or make it Backing." |
 | Fix result | What it fixed and changed, then how the run stands as the summary says it, and what it added | "Fixed 37 notes · placed 13 platforms again · moved Windmill 1 · 108 of 108 notes on time · 1 new problem: Rail 1 of Melody is Blocked" |
 | Problem | The thing, then its state; a note by its number on its marble; distances in cm. A note a piece tied to nothing broke says so first: "Melody hits Platform 132 at 0:03.30." | "Note 12 of Melody is Blocked", "Bass leaves the frame at 0:09.03 (9 notes)" with "Out of frame for 4.6 s while it plays, until 0:13.67. The camera follows Melody there.", "Bass hits Rail 6 of Melody", "Melody strikes Platform 12 twice" (three times and on in words, up to ten), "Melody rolls on Platform 12", "Melody bounces back onto Rail 4", "Platform 12 touches Platform 13" with "0.8 cm apart on the wall, where skins reach below the hitbox." |
 | Confirmation | Question naming the thing + the action as the button | "Delete Song.mid and its 12 Backing notes?" · Delete · Cancel |

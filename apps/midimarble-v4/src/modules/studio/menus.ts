@@ -106,12 +106,12 @@ export function pieceMenu(cx: StudioCx, pieceId?: string): TMenuEntry[] {
 	]);
 }
 
-/** The piece's link: Play a Note… and Follow a Marble…, or Detach. Linking is Track's work */
+/** The piece's link: Play a Note… and Move with a Marble…, or Detach. Linking is Track's work */
 function pieceLinkItems(cx: StudioCx): TMenuEntry[] {
 	const follow = followItems(cx);
 	return [
 		{ label: 'Play a Note…', disabled: !canPlayNote(cx), onSelect: () => getCommand('piece.playNote').run(cx) },
-		{ label: 'Follow a Marble…', disabled: !canFollow(cx), submenu: follow, onSelect: () => undefined },
+		{ label: 'Move with a Marble…', disabled: !canFollow(cx), submenu: follow, onSelect: () => undefined },
 		{ label: 'Detach', disabled: !hasTiedSelection(cx), onSelect: () => detachSelection(cx) }
 	];
 }

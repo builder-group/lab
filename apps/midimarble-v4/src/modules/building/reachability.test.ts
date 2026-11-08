@@ -54,7 +54,7 @@ describe('hitReach function', () => {
 
 		// Assert
 		expect(reach.kind).toBe('tooSoon');
-		expect(reachStatus(reach, { marble: 'Marble 1', time: '0:01.00' })).toEqual({ label: "Can't Reach", detail: "Marble 1 can't reach a platform by 0:01.00: the note comes too soon after the marble's start" });
+		expect(reachStatus(reach, { marble: 'Marble 1', time: '0:01.00' })).toEqual({ label: "Can't Reach", detail: "Marble 1 can't reach a platform by 0:01.00: the note comes too soon after the marble's release" });
 	});
 
 	it('should call a note right after the release too soon, before the marble falls its diameter', () => {
@@ -122,11 +122,11 @@ describe('releaseFixFor function', () => {
 		const fix = releaseFixFor(project, first, reach);
 
 		// Assert
-		expect(fix?.label).toBe('Move Start Earlier');
+		expect(fix?.label).toBe('Move Release Earlier');
 		const command = fix?.commands[0];
 		if (command?.type !== 'updateMarble' || command.patch.start == null) throw new Error('Expected a release change');
 		expect(command.patch.start.time).toBe(0.5);
-		expect(reachMessage(reach, { hit: 'Note 1', marble: 'Marble 1' }, fix)).toBe('Note 1 is too soon for Marble 1. Move its start earlier or make it Backing.');
+		expect(reachMessage(reach, { hit: 'Note 1', marble: 'Marble 1' }, fix)).toBe('Note 1 is too soon for Marble 1. Move its release earlier or make it Backing.');
 	});
 
 	it('should offer no release change for a note at the very start of the song', () => {
@@ -142,6 +142,6 @@ describe('releaseFixFor function', () => {
 		const { project, result, hits } = tapped([6]);
 		const first = hits[0] as THitResult;
 
-		expect(releaseFixFor(project, first, hitReach(project, result, first))?.label).toBe('Move Start Later');
+		expect(releaseFixFor(project, first, hitReach(project, result, first))?.label).toBe('Move Release Later');
 	});
 });

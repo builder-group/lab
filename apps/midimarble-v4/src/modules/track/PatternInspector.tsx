@@ -73,7 +73,7 @@ export function plainGroupNotes(project: TProject, group: TGroup): { marbleId: s
 	return times.length > 1 ? { marbleId, from: Math.min(...times), to: Math.max(...times), count: times.length } : null;
 }
 
-/** A Group: Width and Bounce, like Blender's Adjust Last Operation. Using them fits it again */
+/** A Group: Width and Hop Height, like Blender's Adjust Last Operation. Using them fits it again */
 export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId: string }> = (props) => {
 	const { cx, project, groupId } = props;
 	const trackCx = useFeatureState(cx.$trackCx);
@@ -125,7 +125,7 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 								max={Math.round(widthRange.max * 100)}
 								onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { width: value / 100 })}
 							/>
-							<ScrubField id="pattern-bounce" label="Bounce" name="Bounce" value={group.pattern.bounce} unit="" step={0.005} precision={2} min={0.3} max={0.7} onCommit={(bounce) => void trackCx.studio.patterns.apply(target, kind, { bounce })} />
+							<ScrubField id="pattern-bounce" label="Hop Height" name="Hop Height: how high the marble hops between bars" value={group.pattern.bounce} unit="" step={0.005} precision={2} min={0.3} max={0.7} onCommit={(bounce) => void trackCx.studio.patterns.apply(target, kind, { bounce })} />
 							{/* The steepest a bar may tilt: 40° suits most Patterns, so it waits one click away for one it doesn't */}
 							<SubPanel id="pattern.limits" title="Limits">
 								<ScrubField id="pattern-tilt" label="Tilt Limit" name="Tilt Limit: the steepest a bar may tilt" value={group.pattern.maxTilt ?? MAX_TILT} unit="°" step={0.25} min={20} max={70} span={2} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />
