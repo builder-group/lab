@@ -134,6 +134,10 @@ export interface TGapSearchPlan {
 	fallback: TGapTry;
 	/** Neighboring slopes of the best switchback are tried once more */
 	isRefined: boolean;
+	/** Switchbacks with their turns closer together, tried only when the best of `candidates` ends beyond `paceLimit` */
+	tighter: TGapTry[];
+	/** The shared pace's limit, null when the project keeps none: one marble, or no pace */
+	paceLimit: number | null;
 }
 
 /** A prepared gap search: its plan and the simulation of one candidate, independent of every other candidate */
@@ -162,10 +166,13 @@ function gapProposal(plan: TGapSearchPlan, candidate: TGapTry, check: TGapPieceC
 /**
  * The gap search as stages of candidates: each yield asks for one stage, whose candidates are independent of each
  * other, and the answers are reduced in the order asked, with ties going to the first, so the choice never depends
- * on how the stage was computed. Switchbacks then try the best one's neighboring slopes.
+ * on how the stage was computed. Switchbacks then try the best one's neighboring slopes, and when that still ends beyond
+ * the pace limit, turns closer together and the best of those's neighboring slopes.
  */
 export function* gapSearch(plan: TGapSearchPlan): Generator<TGapTry[], TResult<TGapPieceProposal, Error>, TGapEvaluation[]> {
-	let best: { score: number; candidate: TGapTry; check: TGapPieceCheck } | null = null;
+	type TBest = { score: number; candidate: TGapTry; check: TGapPieceCheck };
+	let best: TBest | null = null;
+	const current = (): TBest | null => best;
 	const hasTurns = plan.type === 'switchback' || plan.type === 'chain';
 	const reduce = (candidates: TGapTry[], evaluations: TGapEvaluation[]): void => {
 		candidates.forEach((candidate, index) => {
@@ -176,20 +183,35 @@ export function* gapSearch(plan: TGapSearchPlan): Generator<TGapTry[], TResult<T
 		});
 	};
 	reduce(plan.candidates, yield plan.candidates);
-	const found = best as { score: number; candidate: TGapTry; check: TGapPieceCheck } | null;
+	const found = current();
 	if (found == null)
 		return Err(new Error(hasTurns ? 'Every candidate crosses the earlier trajectory or another marble, or holds the marble' : 'Every candidate crosses the earlier trajectory or another marble'));
 	// Steeper legs hold shorter and drop the marble lower; one round of neighboring slopes
-	if (plan.isRefined) {
-		const neighbors: TGapTry[] = [];
-		for (const offset of [-2, 2, -4, 4]) {
-			const slope = found.candidate.slope + offset * DEGREE;
-			if (slope >= 2 * DEGREE && slope <= 25 * DEGREE) neighbors.push({ ...found.candidate, slope });
-		}
-		if (neighbors.length) reduce(neighbors, yield neighbors);
+	const neighbors = plan.isRefined ? slopeNeighbors(found.candidate) : [];
+	if (neighbors.length) reduce(neighbors, yield neighbors);
+	// Turns closer together lose less height each, so more of them hold the marble longer for the same drop. They count
+	// only when they keep the limit: otherwise the default turns stay, as the build's closest gap piece
+	const kept = current() ?? found;
+	const limit = plan.paceLimit;
+	if (plan.tighter.length && limit != null && Math.abs(kept.check.paceError ?? 0) > limit) {
+		reduce(plan.tighter, yield plan.tighter);
+		const tight = current() ?? kept;
+		const tightNeighbors = tight !== kept && plan.isRefined ? slopeNeighbors(tight.candidate) : [];
+		if (tightNeighbors.length) reduce(tightNeighbors, yield tightNeighbors);
+		if (Math.abs(current()?.check.paceError ?? 0) > limit) best = kept;
 	}
-	const chosen = best as { score: number; candidate: TGapTry; check: TGapPieceCheck } | null;
-	return Ok(gapProposal(plan, chosen?.candidate ?? found.candidate, chosen?.check ?? found.check));
+	const chosen = current() ?? found;
+	return Ok(gapProposal(plan, chosen.candidate, chosen.check));
+}
+
+/** The slopes either side of a candidate's, within what a leg may take */
+function slopeNeighbors(candidate: TGapTry): TGapTry[] {
+	const neighbors: TGapTry[] = [];
+	for (const offset of [-2, 2, -4, 4]) {
+		const slope = candidate.slope + offset * DEGREE;
+		if (slope >= 2 * DEGREE && slope <= 25 * DEGREE) neighbors.push({ ...candidate, slope });
+	}
+	return neighbors;
 }
 
 /** Runs a prepared gap search in this thread, or proposes the first candidate unsimulated without `simulate` */
@@ -317,7 +339,7 @@ function prepareGapPiece(
 			new Error('The marble does not fall freely after the first note, or the frame has no room')
 		);
 
-	const plan: TGapSearchPlan = { type, id, count, marbleId, fromHitId, fromTime: from.time, candidates, fallback: first, isRefined: false };
+	const plan: TGapSearchPlan = { type, id, count, marbleId, fromHitId, fromTime: from.time, candidates, fallback: first, isRefined: false, tighter: [], paceLimit: null };
 	const simulate = options.simulate;
 	if (simulate == null) return Ok({ plan, evaluate: unsimulated });
 	const hasPiece = hitOwners(project, marbleId).has(to.id);
@@ -505,6 +527,15 @@ const STRIKE_WEIGHT = 30;
 const EDGE_SHARE = 0.75;
 const SHORTLIST = 10;
 const ESTIMATE_SLACK = 0.6;
+/**
+ * Where no Switchback with the default turns ends within the pace limit, turns this far apart, in meters, and as many as
+ * that takes: they lose less height each, so more of them hold the marble longer. On the long song's 2 s rest at 0:57
+ * they came within 0.22 m of the pace on one build and 0.27 m on another, where the default turns ended 0.37 m off; more
+ * turns than that still hold the marble when its note comes.
+ */
+const TIGHT_DROP = 0.035;
+const TIGHT_LEGS = [3, 4, 5, 6, 7, 8, 9];
+const TIGHT_SHORTLIST = 10;
 
 type TTurnsLayout = 'switchback' | 'chain';
 
@@ -516,6 +547,8 @@ interface TTurnsCandidate {
 	width: number;
 	turns: number;
 	slope: number;
+	/** Height between the turns when not the layout's default */
+	drop?: number;
 }
 
 /**
@@ -529,9 +562,10 @@ function chainSwing(slope: number): { arc: number; sweep: number } {
 }
 
 /** The parameters of a candidate's turns */
-function turnsParams(layout: TTurnsLayout, candidate: Pick<TTurnsCandidate, 'turns' | 'width' | 'slope'>): Record<string, number> {
-	const { turns, width, slope } = candidate;
-	return layout === 'chain' ? { turns, width, ...chainSwing(slope) } : { turns, width };
+function turnsParams(layout: TTurnsLayout, candidate: Pick<TTurnsCandidate, 'turns' | 'width' | 'slope' | 'drop'>): Record<string, number> {
+	const { turns, width, slope, drop } = candidate;
+	const spacing: Record<string, number> = drop != null ? { drop } : {};
+	return layout === 'chain' ? { turns, width, ...chainSwing(slope), ...spacing } : { turns, width, ...spacing };
 }
 
 /**
@@ -626,52 +660,53 @@ function prepareTurns(
 					(time): time is number => time != null
 				);
 	const slopes = options.slope != null ? [options.slope] : SWITCHBACK_SLOPES;
-	type TRanked = { candidate: TTurnsCandidate; predicted: number };
-	const ranked: TRanked[] = [];
-	for (const entryTime of [...new Set(entryTimes)]) {
-		const entry = trajectoryAt(samples, entryTime, -GRAVITY);
-		if (entry == null) continue;
-		const band = bandAt(entry.position.y);
-		for (const width of SWITCHBACK_WIDTHS.map((share) => share * defaultWidth)) {
-			const fits: Omit<TTurnsCandidate, 'turns' | 'slope'>[] = [];
-			for (const downhill of [1, -1]) {
-				for (const contactAt of SWITCHBACK_ENTRIES) {
-					const a = entry.position.x - downhill * contactAt * width;
-					const b = entry.position.x + downhill * (1 - contactAt) * width;
-					const reach = band.halfWidth - SWITCHBACK_MARGIN;
-					if (Math.abs(a - band.centerX) > reach || Math.abs(b - band.centerX) > reach) continue;
-					fits.push({ entryTime, downhill, contactAt, width });
+	/** Candidates by entry and width, each with the leg counts and slopes whose estimated pace error at the next hit is least */
+	const rank = (legCounts: readonly number[], shortlist: number, drop?: number): TTurnsCandidate[] => {
+		const ranked: TTurnsCandidate[] = [];
+		for (const entryTime of [...new Set(entryTimes)]) {
+			const entry = trajectoryAt(samples, entryTime, -GRAVITY);
+			if (entry == null) continue;
+			const band = bandAt(entry.position.y);
+			for (const width of SWITCHBACK_WIDTHS.map((share) => share * defaultWidth)) {
+				const fits: Omit<TTurnsCandidate, 'turns' | 'slope'>[] = [];
+				for (const downhill of [1, -1]) {
+					for (const contactAt of SWITCHBACK_ENTRIES) {
+						const a = entry.position.x - downhill * contactAt * width;
+						const b = entry.position.x + downhill * (1 - contactAt) * width;
+						const reach = band.halfWidth - SWITCHBACK_MARGIN;
+						if (Math.abs(a - band.centerX) > reach || Math.abs(b - band.centerX) > reach) continue;
+						fits.push({ entryTime, downhill, contactAt, width, ...(drop != null ? { drop } : {}) });
+					}
 				}
-			}
-			if (!fits.length) continue;
-			// Leg counts and slopes by their estimated pace error at the next hit
-			const estimates: { turns: number; slope: number; predicted: number }[] = [];
-			for (const turns of SWITCHBACK_LEGS) {
-				for (const slope of slopes) {
-					const sized = { ...defaults, ...turnsParams(layout, { turns, width, slope }) };
-					const exitTime =
-						entryTime +
-						(layout === 'chain' ? chainHoldTime(sized) : switchbackHoldTime(sized, slope, GRAVITY, Math.hypot(entry.velocity.x, entry.velocity.y)));
-					const fall = to.time - exitTime;
-					if (fall < minExitFall - ESTIMATE_SLACK) continue;
-					const geometry = (layout === 'chain' ? chainGeometry : switchbackGeometry)(sized, -slope, 0.5, entry.position, marbleRadius, null);
-					const y = geometry.exit.y - (GRAVITY * fall * fall) / 2;
-					estimates.push({ turns, slope, predicted: targetY != null ? y - targetY : 0 });
+				if (!fits.length) continue;
+				const estimates: { turns: number; slope: number; predicted: number }[] = [];
+				for (const turns of legCounts) {
+					for (const slope of slopes) {
+						const sized = { ...defaults, ...turnsParams(layout, { turns, width, slope, drop }) };
+						const exitTime =
+							entryTime +
+							(layout === 'chain' ? chainHoldTime(sized) : switchbackHoldTime(sized, slope, GRAVITY, Math.hypot(entry.velocity.x, entry.velocity.y)));
+						const fall = to.time - exitTime;
+						if (fall < minExitFall - ESTIMATE_SLACK) continue;
+						const geometry = (layout === 'chain' ? chainGeometry : switchbackGeometry)(sized, -slope, 0.5, entry.position, marbleRadius, null);
+						const y = geometry.exit.y - (GRAVITY * fall * fall) / 2;
+						estimates.push({ turns, slope, predicted: targetY != null ? y - targetY : 0 });
+					}
 				}
-			}
-			estimates.sort(
-				(a, b) =>
-					Math.abs(a.predicted) - Math.abs(b.predicted) || a.turns - b.turns || a.slope - b.slope
-			);
-			for (const estimate of estimates.slice(0, SHORTLIST)) {
-				for (const fit of fits)
-					ranked.push({
-						candidate: { ...fit, turns: estimate.turns, slope: estimate.slope },
-						predicted: estimate.predicted
-					});
+				estimates.sort(
+					(a, b) =>
+						Math.abs(a.predicted) - Math.abs(b.predicted) || a.turns - b.turns || a.slope - b.slope
+				);
+				for (const estimate of estimates.slice(0, shortlist)) {
+					for (const fit of fits) ranked.push({ ...fit, turns: estimate.turns, slope: estimate.slope });
+				}
 			}
 		}
-	}
+		return ranked;
+	};
+	const ranked = rank(SWITCHBACK_LEGS, SHORTLIST);
+	// Only a shared pace has a limit to keep; one marble may land anywhere it can go on from
+	const paceLimit = layout === 'switchback' && project.marbles.length > 1 && pace != null ? pace.limit : null;
 	const first = ranked[0];
 	if (first == null)
 		return Err(
@@ -687,9 +722,11 @@ function prepareTurns(
 		marbleId,
 		fromHitId,
 		fromTime: from.time,
-		candidates: ranked.map((item) => item.candidate),
-		fallback: first.candidate,
-		isRefined: options.slope == null
+		candidates: ranked,
+		fallback: first,
+		isRefined: options.slope == null,
+		tighter: paceLimit != null ? rank(TIGHT_LEGS, TIGHT_SHORTLIST, TIGHT_DROP) : [],
+		paceLimit
 	};
 	const simulate = options.simulate;
 	if (simulate == null) return Ok({ plan, evaluate: unsimulated });

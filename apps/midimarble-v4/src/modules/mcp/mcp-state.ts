@@ -25,7 +25,7 @@ export interface THitReport {
 
 export function hitReport(preflight: TExportPreflight): THitReport {
 	const summary = problemSummary(preflight);
-	const tips = preflight.issues.filter((issue) => issue.kind === 'fall').slice(0, MAX_PROBLEMS).map((issue) => issue.title);
+	const tips = preflight.issues.filter((issue) => issue.kind === 'fall' || issue.kind === 'pace').slice(0, MAX_PROBLEMS).map((issue) => issue.title);
 	return {
 		...(tips.length > 0 ? { tips } : {}),
 		hits: summary.label,

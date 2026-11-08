@@ -72,7 +72,7 @@ describe('asking for a gap piece', () => {
 	it('should refuse a candidate that keeps the marble in its turns', () => {
 		const candidate: TGapTry = { entryTime: 1, downhill: 1, contactAt: 0.5, width: 0.12, turns: 2, slope: 0.1 };
 		const stuck = { dot: null, isDotInFrame: true, isRunInFrame: true, leaveTime: null, pieceStatus: 'placed', nextStatus: null };
-		const plan: TGapSearchPlan = { type: 'chain', id: 'chain', count: 0, marbleId: 'marble', fromHitId: 'hit', fromTime: 0.5, candidates: [candidate], fallback: candidate, isRefined: false };
+		const plan: TGapSearchPlan = { type: 'chain', id: 'chain', count: 0, marbleId: 'marble', fromHitId: 'hit', fromTime: 0.5, candidates: [candidate], fallback: candidate, isRefined: false, tighter: [], paceLimit: null };
 		const steps = gapSearch(plan);
 		steps.next();
 		const done = steps.next([{ score: 0, check: stuck }]);
@@ -80,5 +80,29 @@ describe('asking for a gap piece', () => {
 		expect(done.done).toBe(true);
 		expect(isOk).toBe(false);
 		expect(error.message).toMatch(/holds the marble/);
+	});
+
+	it('should try turns closer together only when the best Switchback ends beyond the pace limit', () => {
+		const wide: TGapTry = { entryTime: 1, downhill: 1, contactAt: 0.5, width: 0.15, turns: 4, slope: 0.1 };
+		const tight: TGapTry = { ...wide, turns: 6, drop: 0.035 };
+		const plan: TGapSearchPlan = { type: 'switchback', id: 'switchback', count: 0, marbleId: 'marble', fromHitId: 'hit', fromTime: 0.5, candidates: [wide], fallback: wide, isRefined: false, tighter: [tight], paceLimit: 0.25 };
+		const check = (paceError: number) => ({ dot: null, isDotInFrame: true, isRunInFrame: true, leaveTime: 1.5, pieceStatus: 'placed', nextStatus: null, paceError });
+		const kept = gapSearch(plan);
+		kept.next();
+		expect(kept.next([{ score: 1, check: check(0.2) }]).done).toBe(true);
+		const off = gapSearch(plan);
+		off.next();
+		const asked = off.next([{ score: 6, check: check(-0.37) }]);
+		expect(asked.value).toEqual([tight]);
+		const done = off.next([{ score: 2, check: check(-0.22) }]);
+		const [isOk, , proposal] = done.value as unknown as [boolean, Error, { piece: { params: Record<string, number> } }];
+		expect(isOk).toBe(true);
+		expect(proposal.piece.params).toMatchObject({ turns: 6, drop: 0.035 });
+		// Closer turns that still miss the limit leave the default turns in place
+		const still = gapSearch(plan);
+		still.next();
+		still.next([{ score: 6, check: check(-0.37) }]);
+		const [, , stays] = still.next([{ score: 3, check: check(-0.3) }]).value as unknown as [boolean, Error, { piece: { params: Record<string, number> } }];
+		expect(stays.piece.params['turns']).toBe(4);
 	});
 });
