@@ -80,8 +80,10 @@ export interface TProposal {
 	/** What lands: the pieces and whatever they make change */
 	commands: TProjectCommand[];
 	pieces: TPiece[];
-	/** Those pieces as they'd stand, for a hint */
+	/** Those pieces as they'd stand, for a hint; for a moved Pattern, every piece of it the move places */
 	shown: TResolvedPiece[];
+	/** Of `shown`, the pieces whose note doesn't play, which a hint draws in red */
+	misfits?: string[];
 	/** Where the marble is at its next open note with this, and its way there; empty without a next note or a run */
 	nextDot: TVec2 | null;
 	flight: TVec2[];
@@ -286,12 +288,18 @@ async function proposeMovePattern(project: TProject, before: TSimulationResult, 
 	const { width, bounce, maxTilt } = group.pattern;
 	const answer = await deps.pattern(start, { marbleId, kind: group.pattern.kind, groupId: group.id, from: from.time, to: to.time, width, bounce, ...(maxTilt != null ? { maxTilt } : {}) });
 	if (answer == null) return notMoved('The Pattern was stopped.');
-	if (answer.refusal != null || !answer.commands.length) return { ...notMoved(answer.refusal?.words ?? answer.ending?.words ?? `${label} doesn't fit there.`), shown: answer.pieces ?? [] };
+	if (answer.refusal != null || !answer.commands.length) {
+		const shown = answer.pieces ?? [];
+		// The notes the check says don't play, by the time each piece was placed for
+		const off = new Set(answer.verdicts.filter((verdict) => !verdict.fits).flatMap((verdict) => marble.hits.find((hit) => hit.id === verdict.hitId)?.time ?? []));
+		const misfits = shown.filter((piece) => piece.hitTime != null && [...off].some((time) => Math.abs(time - (piece.hitTime ?? 0)) < 1e-6)).map((piece) => piece.pieceId);
+		return { ...notMoved(answer.refusal?.words ?? answer.ending?.words ?? `${label} doesn't fit there.`), shown, misfits };
+	}
 	const commands = [...moved, ...answer.commands];
 	const [isApplied, applyError, after] = applyProjectCommands(project, commands);
 	if (!isApplied) return notMoved(applyError.message);
-	// Pieces after it take up the change as any edit's do
-	return landed(project, before, ask, changedPieces(project, after), commands, { checksNext: true }, deps);
+	// Pieces after it take up the change as any edit's do. The hint shows the whole Pattern, the pieces that keep their shape too
+	return landed(project, before, ask, changedPieces(project, after), commands, { checksNext: true, showsGroup: group.id }, deps);
 }
 
 /** What a rest offers instead of a plain piece, in the order Build fills one (`restOffers`): a Curved Rail and a Switchback, each with its own answer, and the plain piece only when neither fits */
@@ -327,8 +335,11 @@ function refused(project: TProject, before: TSimulationResult, ask: TProposeAsk,
 	return { id: createId('proposal'), base: project, ask, status: 'refused', commands: [], pieces: [], shown: [], nextDot: null, flight: [], notes: notesOf(project, ask, before, []), changes: [], facts: null, reasons: [], words };
 }
 
-/** Applies a proposal's pieces to its track on paper and states the facts */
-async function landed(project: TProject, before: TSimulationResult, ask: TProposeAsk, pieces: TPiece[], commands: TProjectCommand[], { checksNext, isSettled = false }: { checksNext: boolean; isSettled?: boolean }, deps: TProposeDeps): Promise<TProposal> {
+/**
+ * Applies a proposal's pieces to its track on paper and states the facts. With `showsGroup` its hint is that Group's
+ * every piece, the ones whose note doesn't play named in `misfits`
+ */
+async function landed(project: TProject, before: TSimulationResult, ask: TProposeAsk, pieces: TPiece[], commands: TProjectCommand[], { checksNext, isSettled = false, showsGroup }: { checksNext: boolean; isSettled?: boolean; showsGroup?: string }, deps: TProposeDeps): Promise<TProposal> {
 	const [isApplied, applyError, applied] = applyProjectCommands(project, commands);
 	if (!isApplied) return refused(project, before, ask, applyError.message);
 	const last = project.marbles.find((item) => item.id === ask.marbleId)?.hits.findIndex((item) => item.id === ask.hitIds.at(-1)) ?? -1;
@@ -347,6 +358,9 @@ async function landed(project: TProject, before: TSimulationResult, ask: TPropos
 	const made = new Set(pieces.map((piece) => piece.id));
 	const nextDotAsked = checksNext && (!verdict.reasons.length || verdict.reasons.every((reason) => reason.kind === 'noRoom'));
 	const hitsOfMarble = project.marbles.find((item) => item.id === ask.marbleId)?.hits ?? [];
+	const group = showsGroup != null ? after.track.groups.find((item) => item.id === showsGroup) : undefined;
+	const shownIds: ReadonlySet<string> = group != null ? new Set(group.pieceIds) : made;
+	const misfits = group != null ? result.hits.filter((hit) => hit.pieceId != null && shownIds.has(hit.pieceId) && hit.status !== 'onTime' && hit.status !== 'drifting').map((hit) => hit.pieceId ?? '') : [];
 	return {
 		id: createId('proposal'),
 		base: project,
@@ -354,7 +368,8 @@ async function landed(project: TProject, before: TSimulationResult, ask: TPropos
 		status: verdict.reasons.length > 0 ? 'problems' : 'fits',
 		commands: allCommands,
 		pieces,
-		shown: result.pieces.filter((piece) => made.has(piece.pieceId)),
+		shown: result.pieces.filter((piece) => shownIds.has(piece.pieceId)),
+		...(group != null ? { misfits } : {}),
 		...wayOnward(result, ask),
 		notes: notesOf(after, ask, result, verdict.reasons),
 		changes: changesOf(project, after, before, result, made),

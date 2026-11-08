@@ -30,7 +30,7 @@ function checked(problems: number): TExportPreflight {
 	return { state: 'checked', issues: Array.from({ length: problems }, () => issue), summary: '', warnings: problems, notes: 0, hitCount: 0, onTimeCount: 0 };
 }
 
-function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => number; release: () => void; hold: () => void; undo: () => void; $problems: ReturnType<typeof createState<TExportPreflight>> } {
+function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => number; release: () => void; hold: () => void; holdPatterns: () => void; releasePatterns: () => void; undo: () => void; $problems: ReturnType<typeof createState<TExportPreflight>> } {
 	const $history = createState<TProjectHistory | null>(createHistory(project));
 	const $problems = createState<TExportPreflight>(checked(0));
 	const $result = createState<TSimulationResult | null>(simulator.simulate(project));
@@ -38,6 +38,8 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 	let landed = 0;
 	let waiting: (() => void)[] = [];
 	let isHeld = false;
+	let patternsWaiting: (() => void)[] = [];
+	let arePatternsHeld = false;
 	const deps = localProposeDeps(simulator);
 	const cx = {
 		$history,
@@ -62,7 +64,13 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 				}
 			})
 		},
-		patterns: { ask: async () => null, cancelAsk: () => undefined },
+		patterns: {
+			ask: async () => {
+				if (arePatternsHeld) await new Promise<void>((resolve) => patternsWaiting.push(resolve));
+				return null;
+			},
+			cancelAsk: () => undefined
+		},
 		simulation: {
 			$result,
 			$problems,
@@ -92,6 +100,12 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 			isHeld = false;
 			for (const go of waiting) go();
 			waiting = [];
+		},
+		holdPatterns: () => (arePatternsHeld = true),
+		releasePatterns: () => {
+			arePatternsHeld = false;
+			for (const go of patternsWaiting) go();
+			patternsWaiting = [];
 		},
 		undo: () => {
 			const history = $history.get();
@@ -153,11 +167,9 @@ describe('BarCx', () => {
 	it('waits for the answer when Enter comes first, and takes it', async () => {
 		const { cx, bar, lands, hold, release } = studio(notes());
 		await flush();
-		bar.enter();
-		await flush();
+		// Coming back to a note answers from what it kept, so the next note's answer is held from the start
 		hold();
-		bar.move(-1);
-		bar.move(1);
+		bar.enter();
 		await flush();
 		expect(bar.answerOfChoice?.proposal).toBeNull();
 		bar.enter();
@@ -172,11 +184,9 @@ describe('BarCx', () => {
 	it('drops an answer for a note it has moved on from', async () => {
 		const { bar, lands, hold, release } = studio(notes());
 		await flush();
+		hold();
 		bar.enter();
 		await flush();
-		hold();
-		bar.move(-1);
-		bar.move(1);
 		bar.enter();
 		bar.move(-1);
 		release();
@@ -268,6 +278,33 @@ describe('BarCx', () => {
 		expect(state.choice).not.toBe('longRail');
 		// Esc has nothing to take back: the choice is the default
 		expect(bar.escape()).toBe(false);
+	});
+
+	it("answers the dropdown's Platform beside the Patterns still on their way, and a rest it comes back to at once", async () => {
+		const { bar, holdPatterns, releasePatterns } = studio(notes([0.5, 1, 2.5, 3]));
+		await flush();
+		bar.enter();
+		await flush();
+		holdPatterns();
+		bar.enter();
+		await flush();
+		bar.openMenu();
+		await flush();
+		const asked = bar.$state.get().answers;
+		expect(asked['longRail']?.proposal).toBeNull();
+		const platform = asked['platform']?.proposal;
+		expect(platform).not.toBeNull();
+		releasePatterns();
+		await flush();
+		bar.closeMenu();
+		bar.move(-1);
+		await flush();
+		bar.move(1);
+		await flush();
+		bar.openMenu();
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		// The track didn't change, so the rest keeps what it answered
+		expect(bar.$state.get().answers['platform']?.proposal).toBe(platform);
 	});
 
 	it('offers past the built notes to build up to here, and asks nothing', async () => {

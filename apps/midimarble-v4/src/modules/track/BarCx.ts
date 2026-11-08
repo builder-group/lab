@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfPiece, propose, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
+import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
@@ -38,12 +38,38 @@ const DONE_ONCE: ReadonlySet<TBarChoice> = new Set(['flip', 'fix', 'remove']);
 
 const EMPTY: TBarState = { target: null, choice: null, answers: {}, menu: null, queued: 0, passed: [], isDetailsOpen: false };
 
-/** The one question at a time for one target on one track: moving on or an edit makes a new one and the old one's answers are dropped */
+/**
+ * Where a kind is asked: a Pattern in the Pattern worker, which takes one at a time, everything else in the assists
+ * workers. The lanes ask side by side, so a Platform never waits for a Curved Rail
+ */
+type TBarLane = 'pattern' | 'quick';
+const LANES: readonly TBarLane[] = ['quick', 'pattern'];
+
+function laneOf(kind: TBarChoice): TBarLane {
+	return patternOfKind(kind) != null ? 'pattern' : 'quick';
+}
+
+/**
+ * The dropdown's rows are asked cheapest first, so the quick ones fill in first and the slow ones after. Measured on
+ * two-marble Jingle Bells' open rests: a Switchback answers in 0.25 to 0.5 s, a Curved Rail in 0.55 to 0.85 s and up to
+ * 2.8 s when it refuses, nearly all of it the fit's short trial runs
+ */
+const SLOWEST_LAST: readonly TBarChoice[] = ['switchback', 'zigzag', 'staircase', 'longRail'];
+
+function askCost(kind: TBarChoice): number {
+	return SLOWEST_LAST.indexOf(kind) + 1;
+}
+
+/**
+ * The questions for one target on one track, one at a time in each lane: moving on or an edit makes a new one, and
+ * what it answered stays kept for that note and track
+ */
 interface TBarSession {
 	project: TProject;
 	key: string;
 	waiting: TBarChoice[];
-	isAsking: boolean;
+	/** The lanes asking now */
+	asking: Set<TBarLane>;
 	/** The view has gone to it, once its run said where it is */
 	isRevealed: boolean;
 	/** Asked and given up on, as the dropdown closed: what's still on its way comes to nothing */
@@ -69,6 +95,8 @@ export class BarCx {
 	private opened = new Set<string>();
 	/** Where the bar stood for each Undo step it landed */
 	private landedFrom = new Map<number, readonly string[]>();
+	/** Every answer per track, target and kind: a track never changes, so coming back to a note or its dropdown answers at once */
+	private kept = new WeakMap<TProject, Map<string, TProposal>>();
 
 	constructor(private readonly studio: StudioCx) {}
 
@@ -392,7 +420,8 @@ export class BarCx {
 		const rows = barRows(project, state.target, openNotes);
 		if (!rows.length) return;
 		this.$state.set({ ...state, isDetailsOpen: false, menu: { rows, index: rows.findIndex((row) => row.id === state.choice) } });
-		for (const row of rows) if (row.isChoice) this.ask(row.id, false);
+		const kinds = rows.filter((row) => row.isChoice).map((row) => row.id);
+		for (const kind of [...kinds].sort((a, b) => askCost(a) - askCost(b))) this.ask(kind, false);
 	}
 
 	closeMenu(): void {
@@ -500,7 +529,7 @@ export class BarCx {
 		// An amend that lands the same pieces keeps a press waiting
 		const isSameTarget = session?.key === key;
 		this.studio.patterns.cancelAsk();
-		const next: TBarSession = { project, key, waiting: [], isAsking: false, isRevealed: isSameTarget, stopped: new Set() };
+		const next: TBarSession = { project, key, waiting: [], asking: new Set(), isRevealed: isSameTarget, stopped: new Set() };
 		this.session = next;
 		// What was chosen by hand stays through an edit; the default follows the track, so past the built notes it's no more
 		// once they're built. Flip, Fix and Remove are done once landed
@@ -564,20 +593,26 @@ export class BarCx {
 		// An agent's own questions go first, as the workers keep only the newest of a kind
 		if (this.studio.assist.isBuilding || this.studio.isInAgentStep) return;
 		if (!session.waiting.includes(kind)) session.waiting = isFirst ? [kind, ...session.waiting] : [...session.waiting, kind];
-		void this.pump(session);
+		this.pump(session);
 	}
 
-	/** One question at a time, as the workers keep only the newest of a kind */
-	private async pump(session: TBarSession): Promise<void> {
-		if (session.isAsking) return;
+	/** One question at a time in each lane, as the workers keep only the newest of a kind */
+	private pump(session: TBarSession): void {
 		const result = this.currentResult(session.project);
 		if (result == null) return;
-		session.isAsking = true;
-		while (session === this.session && session.waiting.length > 0) {
-			const kind = session.waiting.shift();
-			if (kind != null) await this.askOne(session, kind, result);
+		for (const lane of LANES) void this.pumpLane(session, lane, result);
+	}
+
+	private async pumpLane(session: TBarSession, lane: TBarLane, result: TSimulationResult): Promise<void> {
+		if (session.asking.has(lane)) return;
+		session.asking.add(lane);
+		while (session === this.session) {
+			const kind = session.waiting.find((item) => laneOf(item) === lane);
+			if (kind == null) break;
+			session.waiting = session.waiting.filter((item) => item !== kind);
+			await this.askOne(session, kind, result);
 		}
-		session.isAsking = false;
+		session.asking.delete(lane);
 	}
 
 	private async askOne(session: TBarSession, kind: TBarChoice, result: TSimulationResult): Promise<void> {
@@ -590,12 +625,19 @@ export class BarCx {
 			const answer: TBarAnswer = { kind, shape: [], proposal: null, shapeMs: null, answerMs: null, ...state.answers[kind], ...patch };
 			this.$state.set({ ...state, answers: { ...state.answers, [kind]: answer } });
 		};
-		const shape = shapeNow(session.project, result, target, kind);
+		const keptHere = this.kept.get(session.project) ?? new Map<string, TProposal>();
+		this.kept.set(session.project, keptHere);
+		const keptKey = `${session.key}/${kind}`;
+		const known = keptHere.get(keptKey);
+		const shape = known?.shown ?? shapeNow(session.project, result, target, kind);
 		write({ shape, shapeMs: shape.length > 0 ? performance.now() - startedAt : null });
-		const proposal = await this.answerOf(session, kind, target, result, (pieces) => {
-			write({ shape: pieces, ...(this.$state.get().answers[kind]?.shapeMs == null ? { shapeMs: performance.now() - startedAt } : {}) });
-		});
+		const proposal =
+			known ??
+			(await this.answerOf(session, kind, target, result, (pieces) => {
+				write({ shape: pieces, ...(this.$state.get().answers[kind]?.shapeMs == null ? { shapeMs: performance.now() - startedAt } : {}) });
+			}));
 		if (proposal == null) return;
+		keptHere.set(keptKey, proposal);
 		write({ proposal, answerMs: performance.now() - startedAt, ...(proposal.shown.length > 0 ? { shape: proposal.shown } : {}) });
 		// The hint whole and where it sends the marble stay above the bar with the note
 		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, alsoIds: targetContextKeys(session.project, target), isReadable: true, isWhole: target.kind === 'notes', isPattern: isWholePattern(target) });
@@ -621,7 +663,8 @@ export class BarCx {
 
 	private async answerOf(session: TBarSession, kind: TBarChoice, target: TBarTarget, result: TSimulationResult, onShape: (pieces: TResolvedPiece[]) => void): Promise<TProposal | null> {
 		const { project } = session;
-		const base = this.studio.assist.proposeDeps({ isCanceled: () => session !== this.session });
+		// Each lane has its own line in the assists worker, so one lane's run never takes the place of the other's
+		const base = this.studio.assist.proposeDeps({ isCanceled: () => session !== this.session, line: `bar-${laneOf(kind)}` });
 		if (base == null) return null;
 		const deps: TProposeDeps = { ...base, pattern: (asked, ask) => this.studio.patterns.ask(asked, ask, onShape) };
 		const ask = { ...askOf(project, target, kind) };

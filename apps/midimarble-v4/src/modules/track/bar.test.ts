@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toGroupKey, toHitKey, toRangeKey, type TProject } from '@/modules/project';
-import { createLinkedPiece, type TSimulationResult } from '@/modules/simulation';
+import { createLinkedPiece, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { acceptWords, askOf, barRows, causeWords, rowWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, moveReason, moveVerdict, oneLine, plainWords, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
-import { withLivePatterns } from './PatternsCx';
+import { moveGhost, withLivePatterns } from './PatternsCx';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
 function track(times: number[], built = 0): TProject {
@@ -226,6 +226,24 @@ describe('moveVerdict', () => {
 		expect(moveVerdict(proposal('refused', [note('off')])).words).toBe('Breaks 1 note');
 		expect(moveVerdict(proposal('refused', [], [{ kind: 'rolls', pieceId: 'p', hitId: 'h9' }, { kind: 'late', marbleId: 'm', hitId: 'h9', why: '' }])).words).toBe('Breaks 1 note');
 		expect(moveVerdict(proposal('refused', [])).words).toBe("Doesn't fit");
+	});
+});
+
+describe('moveGhost', () => {
+	const piece = (pieceId: string, x = 0): TResolvedPiece => ({ pieceId, position: { x, y: 0 } }) as TResolvedPiece;
+	const dragged = [piece('a'), piece('b'), piece('c')];
+	const proposal = (status: TProposal['status'], shown: TResolvedPiece[], misfits?: string[]): TProposal => ({ status, shown, ...(misfits != null ? { misfits } : {}) }) as TProposal;
+
+	it('shows every piece of the Pattern, red where its note does not play or the answer could not place it', () => {
+		const fits = moveGhost(proposal('fits', [piece('a', 1), piece('b', 1), piece('c', 1)], []), dragged);
+		expect(fits.shape.map((item) => item.position.x)).toEqual([1, 1, 1]);
+		expect(fits.misfits.size).toBe(0);
+		const partly = moveGhost(proposal('refused', [piece('a', 1)], []), dragged);
+		expect(partly.shape.map((item) => item.pieceId)).toEqual(['a', 'b', 'c']);
+		expect([...partly.misfits]).toEqual(['b', 'c']);
+		expect([...moveGhost(proposal('problems', [piece('a', 1), piece('b', 1), piece('c', 1)], ['b']), dragged).misfits]).toEqual(['b']);
+		expect(moveGhost(proposal('refused', []), dragged).misfits.size).toBe(3);
+		expect(moveGhost(proposal('problems', [piece('a', 1), piece('b', 1), piece('c', 1)], []), dragged).misfits.size).toBe(3);
 	});
 });
 

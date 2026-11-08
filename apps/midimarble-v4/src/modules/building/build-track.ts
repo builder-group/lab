@@ -88,6 +88,12 @@ const LEANS = [0, 3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -
 /** At most this many dots may sit beyond the pace limit, and none more than `PACE_OVERSHOOT` beyond it */
 const OFF_PACE_DOTS = 2;
 const PACE_OVERSHOOT = 0.15;
+/**
+ * A rest no gap piece fills within the pace limit takes the one that ends closest to the pace, within this many meters,
+ * with a tip saying how far off it ends (`restPaceIssues`). On the long song's 2 s rest at 0:57 a Platform instead left
+ * Melody 3.7 m under the pace, where no piece brought it back.
+ */
+const OFF_PACE_REST = 1;
 /** A copied tilt counts only while the next dot lands this close to its column, in piece lengths; Auto place corrects the rest */
 const COLUMN_TOLERANCE = 0.6;
 /** The drop a copied tilt may give, as a share of the pace's */
@@ -515,7 +521,8 @@ async function ask<T>(state: TBuildState, kind: string, question: () => Promise<
  * workers and judged by `accept`. A piece that ends far from the pace leaves the rest to the next kind, except the last,
  * which has to do. The first that fits wins when it's the Curved Rail, asked for by name, or tried while looking ahead;
  * otherwise the plain Rail and the Switchback layout that both fit are each built on for a few notes (`chooseAhead`), the
- * Switchback's hooks costing more. One log line says what each kind did. Null leaves the note to a Platform.
+ * Switchback's hooks costing more. When none keeps the pace limit, the one that ends closest within `OFF_PACE_REST` and
+ * passes `accept` fills it. One log line says what each kind did. Null leaves the note to a Platform.
  */
 async function fillRest(state: TBuildState, current: TProject, result: TSimulationResult, gap: TLongGap): Promise<TProject | null> {
 	const { deps, counts } = state;
@@ -523,9 +530,24 @@ async function fillRest(state: TBuildState, current: TProject, result: TSimulati
 	// One marble keeps no shared height, so a gap piece may land it anywhere it can go on from
 	const paceLimit = isShared(current) ? (result.pace?.limit ?? Infinity) : Infinity;
 	const order = restOrder(state.gapPiece).flatMap((kind) => gapTypeOf(kind) ?? []);
-	const options: { project: TProject; type: TGapPieceType; cost: number; log: string; label: string }[] = [];
+	type TRestOption = { project: TProject; type: TGapPieceType; cost: number; log: string; label: string };
+	const options: TRestOption[] = [];
 	const said: string[] = [];
 	const rodeSwitchback = current.track.pieces.filter((piece) => tieOf(piece)?.marbleId === marbleId && piece.type !== 'platform' && !state.own.has(piece.id)).at(-1)?.layout === 'switchback';
+	/** The answer as an option when `accept` passes it: the note after the gap piece is placed by construction wherever the marble arrives */
+	const option = async (type: TGapPieceType, answer: TGapAnswer): Promise<TRestOption | null> => {
+		// A Curved Rail and a Switchback land as the live Patterns the bar makes; the plain Rail is Build's own piece
+		const pattern = restPattern(current, type, gap, answer.piece.id);
+		const accepted = await accept(state, current, [...answer.commands, ...(pattern != null ? [{ type: 'addGroup' as const, group: pattern }] : [])], marbleId, false);
+		if (accepted == null) return null;
+		const params = answer.piece.params;
+		const pace = answer.check?.paceError;
+		const log = `${type}${type === 'switchback' || type === 'chain' ? ` (${params['turns']} turns${params['drop'] != null ? ` ${(params['drop'] * 100).toFixed(1)} cm apart` : ''} at ${(Math.abs(answer.piece.angle ?? 0) / DEGREE).toFixed(0)}°)` : ''}, next dot ${pace != null ? `${pace.toFixed(2)} m from y*` : 'without pace'}`;
+		const isAsked = state.gapPiece === type;
+		return { project: accepted, type, log, label: type, cost: isAsked || type !== 'switchback' ? 0 : SWITCHBACK_COST + (rodeSwitchback ? SWITCHBACK_IN_A_ROW_COST : 0) };
+	};
+	// What ends beyond the limit but within `OFF_PACE_REST` of the pace, for when nothing keeps the limit
+	const nearPace: { type: TGapPieceType; answer: TGapAnswer; paceError: number }[] = [];
 	for (const type of order) {
 		if (isCanceled(state)) return null;
 		const reasonsBefore = state.reasons.length;
@@ -535,26 +557,32 @@ async function fillRest(state: TBuildState, current: TProject, result: TSimulati
 		const pieceId = gapPieceId(state, current, type, marbleId);
 		const answer = await ask(state, 'gapPiece', () => deps.gapPiece({ type, project: current, marbleId, fromHitId: gap.fromHitId, toHitId: gap.toHitId, pieceId }));
 		const paceError = Math.abs(answer?.check?.paceError ?? 0);
-		if ((type !== order.at(-1) && answer?.check != null && !gapPieceReads(answer.check, paceLimit)) || (!state.mayLeavePace && paceError > paceLimit)) {
+		const misses = (limit: number): boolean => (type !== order.at(-1) && answer?.check != null && !gapPieceReads(answer.check, limit)) || (!state.mayLeavePace && paceError > limit);
+		if (misses(paceLimit)) {
+			if (answer != null && !misses(OFF_PACE_REST)) nearPace.push({ type, answer, paceError });
 			reject(state, `the ${type} ends ${paceError.toFixed(2)} m from the pace`);
 			passed();
 			continue;
 		}
-		// The note after the gap piece is placed by construction wherever the marble arrives. A Curved Rail and a Switchback
-		// land as the live Patterns the bar makes; the plain Rail is Build's own piece
-		const pattern = answer != null ? restPattern(current, type, gap, answer.piece.id) : null;
-		const accepted = answer != null ? await accept(state, current, [...answer.commands, ...(pattern != null ? [{ type: 'addGroup' as const, group: pattern }] : [])], marbleId, false) : null;
-		if (accepted == null) {
+		const fits = answer != null ? await option(type, answer) : null;
+		if (fits == null) {
 			passed();
 			continue;
 		}
-		const params = answer?.piece.params ?? {};
-		const pace = answer?.check?.paceError;
-		const log = `${type}${type === 'switchback' || type === 'chain' ? ` (${params['turns']} turns at ${(Math.abs(answer?.piece.angle ?? 0) / DEGREE).toFixed(0)}°)` : ''}, next dot ${pace != null ? `${pace.toFixed(2)} m from y*` : 'without pace'}`;
-		const isAsked = state.gapPiece === type;
-		options.push({ project: accepted, type, log, label: type, cost: isAsked || type !== 'switchback' ? 0 : SWITCHBACK_COST + (rodeSwitchback ? SWITCHBACK_IN_A_ROW_COST : 0) });
+		options.push(fits);
 		said.push(`${type} fits`);
-		if (isAsked || state.isLooking || type === 'curve') break;
+		if (state.gapPiece === type || state.isLooking || type === 'curve') break;
+	}
+	// Nothing keeps the limit: the gap piece that ends closest to the pace, the first of equals, before a free fall that ends further off
+	if (!options.length) {
+		for (const near of [...nearPace].sort((a, b) => a.paceError - b.paceError)) {
+			if (isCanceled(state)) return null;
+			const fits = await option(near.type, near.answer);
+			if (fits == null) continue;
+			options.push({ ...fits, log: `${fits.log}, the closest to the pace` });
+			said.push(`${near.type} fits ${near.paceError.toFixed(2)} m from the pace, the closest`);
+			break;
+		}
 	}
 	const chosen = options.length > 1 ? await chooseAhead(state, options, marbleId) : options[0];
 	const rest = `  ${gap.fromHitId} -> ${gap.toHitId}, a rest of ${gap.duration.toFixed(2)} s: ${said.join('; ')}`;

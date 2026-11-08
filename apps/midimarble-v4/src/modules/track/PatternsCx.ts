@@ -180,8 +180,8 @@ export class PatternsCx {
 
 	// MARK: - Moving a Pattern
 
-	/** A live Pattern being moved: its hint on the wall, what `propose` answered once it has */
-	readonly $move = createState<{ groupId: string; shape: TResolvedPiece[]; proposal: TProposal | null } | null>(null);
+	/** A live Pattern being moved: its hint on the wall, the pieces of it drawn red, what `propose` answered once it has */
+	readonly $move = createState<{ groupId: string; shape: TResolvedPiece[]; misfits: ReadonlySet<string>; proposal: TProposal | null } | null>(null);
 	private moveAsk = 0;
 	/** A move's fits run in a worker of their own, so the bar's hints and a drag never end each other's */
 	private moveClient: TPatternClient | null = null;
@@ -189,7 +189,7 @@ export class PatternsCx {
 	/** Shows where a moved Pattern would stand before it's asked, such as its pieces shifted with the pointer */
 	showMove(group: TPatternGroup, shape: TResolvedPiece[]): void {
 		const shown = this.$move.get();
-		if (shown?.groupId !== group.id || shown.proposal == null) this.$move.set({ groupId: group.id, shape, proposal: null });
+		if (shown?.groupId !== group.id || shown.proposal == null) this.$move.set({ groupId: group.id, shape, misfits: NO_MISFITS, proposal: null });
 	}
 
 	/**
@@ -205,7 +205,7 @@ export class PatternsCx {
 		if (project == null || base == null || first == null) return null;
 		// Until this one answers, the chip by the pointer says it's checking, not what an earlier spot would do
 		const shown = this.$move.get();
-		this.$move.set({ groupId: group.id, shape: shown?.groupId === group.id ? shown.shape : [], proposal: null });
+		this.$move.set({ groupId: group.id, shape: shown?.groupId === group.id ? shown.shape : [], misfits: NO_MISFITS, proposal: null });
 		// Dragged along its row, the wall sets off for the notes it would play while it checks, so its ghost arrives in view
 		if (move.shift != null) {
 			const marble = project.marbles.find((item) => item.id === group.marbleId);
@@ -220,7 +220,10 @@ export class PatternsCx {
 		try {
 			const proposal = await propose(project, { marbleId: group.marbleId, hitIds: [first], kind: MOVE_PATTERN, settings: { groupId: group.id, ...move } }, deps, result?.revision === project.revision ? { result } : {});
 			if (!isCurrent()) return null;
-			this.$move.set({ groupId: group.id, shape: proposal.shown, proposal });
+			// The pointer's shape while it was asked fills in what the answer doesn't place
+			const dragged = this.$move.get();
+			const ghost = moveGhost(proposal, dragged?.groupId === group.id ? dragged.shape : []);
+			this.$move.set({ groupId: group.id, ...ghost, proposal });
 			// Dragged along its row, the wall comes to where it would stand; dragged on the wall, the pointer is already there
 			if (move.shift != null && proposal.shown.length > 0) this.studio.$reveal.set({ ids: [], shape: proposal.shown, isReadable: true });
 			return proposal;
@@ -383,6 +386,22 @@ function stepKey(history: TProjectHistory | null): string | null {
 }
 
 /** A selection with every piece of a live Pattern standing for its whole Group, as a click on one does */
+const NO_MISFITS: ReadonlySet<string> = new Set();
+
+/**
+ * A dragged Pattern's ghost once `propose` answers: every piece of it, where the answer places it, else where the pointer
+ * took it. A drop that plays is all in the marble's color; otherwise the pieces whose note doesn't play, or that the answer
+ * couldn't place, are red, and all of them when none is to blame
+ */
+export function moveGhost(proposal: TProposal, dragged: readonly TResolvedPiece[]): { shape: TResolvedPiece[]; misfits: ReadonlySet<string> } {
+	const placed = new Set(proposal.shown.map((piece) => piece.pieceId));
+	const unplaced = proposal.status === 'fits' && placed.size > 0 ? [] : dragged.filter((piece) => !placed.has(piece.pieceId));
+	const shape = [...proposal.shown, ...unplaced];
+	if (proposal.status === 'fits') return { shape, misfits: NO_MISFITS };
+	const named = new Set([...(proposal.misfits ?? []), ...unplaced.map((piece) => piece.pieceId)]);
+	return { shape, misfits: named.size > 0 ? named : new Set(shape.map((piece) => piece.pieceId)) };
+}
+
 export function withWholePatterns(project: TProject, selection: readonly string[]): string[] {
 	const groups = new Set(selection.flatMap((key) => patternOfPiece(project, key) ?? []));
 	return [...new Set([...selection, ...[...groups].flatMap(groupSelection)])];

@@ -2,7 +2,7 @@ import { cachedFollowCameraTrack, framingStretches, isInFrame, measureOpeningFra
 import { hitReach, isUnreachable, reachStatus } from './reachability';
 import { hasSong, marbleSounds } from '@/modules/music';
 import { type TProject, type TVec2, formatTime, CAMERA_KEY, toHitKey, toSongKey, tieOf } from '@/modules/project';
-import { BOWL_TYPE, bowlCatch, getPieceDefinition, soundsHit, type THitResult, type TSimulationResult } from '@/modules/simulation';
+import { BOWL_TYPE, bowlCatch, getPieceDefinition, paceAt, soundsHit, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { extraStrikes, FALL_TIP, passThroughs, railReturns, rollingHits, touchingPairs } from './track-problems';
 import { problemsInTimeOrder } from './hit-status';
 import { decorOverlaps, overlapLabel, type TBlenderObject, getRenderPreset } from '@/modules/scene';
@@ -82,6 +82,7 @@ export function runIssues(project: TProject, result: TSimulationResult): TPrefli
 		...touchingIssues(project, result, names),
 		...passIssues(project, result, names),
 		...fallIssues(project, result, names),
+		...restPaceIssues(project, result, names),
 		...framingIssues(project, result, names),
 		...openingIssues(project, result)
 	];
@@ -301,7 +302,7 @@ export interface TPreflightTarget {
 	workspace?: 'track' | 'film';
 }
 
-export type TPreflightKind = 'hit' | 'open' | 'scenery' | 'contact' | 'strike' | 'roll' | 'touching' | 'passes' | 'fall' | 'framing' | 'opening' | 'title' | 'decor' | 'simulation' | 'song' | 'recording';
+export type TPreflightKind = 'hit' | 'open' | 'scenery' | 'contact' | 'strike' | 'roll' | 'touching' | 'passes' | 'fall' | 'pace' | 'framing' | 'opening' | 'title' | 'decor' | 'simulation' | 'song' | 'recording';
 
 const severityOrder: Record<TPreflightSeverity, number> = { warning: 0, info: 1 };
 
@@ -674,6 +675,41 @@ function fallIssues(project: TProject, result: TSimulationResult, names: TNames)
 				target: { ids: [from.pieceId ?? '', marble.id].filter(Boolean), point: from.dot, time: from.targetTime }
 			});
 		}
+	}
+	return issues;
+}
+
+/**
+ * A rest whose rail ends with the note after it further from the shared pace than its limit: "Melody ends 0.37 m under
+ * the pace after the rest at 0:57". A tip, since every note still plays; Build Entire Track takes the gap piece that ends
+ * closest where none keeps the limit. One marble keeps no shared pace.
+ */
+function restPaceIssues(project: TProject, result: TSimulationResult, names: TNames): TPreflightIssue[] {
+	const { pace } = result;
+	if (pace == null || project.marbles.length <= 1) return [];
+	const issues: TPreflightIssue[] = [];
+	for (const piece of project.track.pieces) {
+		const tie = tieOf(piece);
+		if (tie == null || (piece.type !== 'rail' && piece.type !== 'tunnel') || soundsHit(piece.type, tie)) continue;
+		const hits = project.marbles.find((marble) => marble.id === tie.marbleId)?.hits ?? [];
+		const next = hits[hits.findIndex((hit) => hit.id === tie.hitId) + 1];
+		const from = result.hits.find((hit) => hit.marbleId === tie.marbleId && hit.hitId === tie.hitId);
+		const to = next != null ? result.hits.find((hit) => hit.marbleId === tie.marbleId && hit.hitId === next.id) : undefined;
+		if (from == null || to?.dot == null || to.status === 'open') continue;
+		const error = to.dot.y - paceAt(pace, to.targetTime);
+		if (Math.abs(error) <= pace.limit) continue;
+		const off = `${Math.abs(error).toFixed(2)} m ${error < 0 ? 'under' : 'over'} the pace`;
+		issues.push({
+			id: `pace:${piece.id}`,
+			kind: 'pace',
+			severity: 'info',
+			marbleId: tie.marbleId,
+			title: `${names.marble(tie.marbleId)} ends ${off} after the rest at ${wholeSeconds(from.targetTime)}`,
+			label: 'Off Pace',
+			detail: `No piece for this rest ends within ${pace.limit.toFixed(2)} m of the height the marbles share, so ${names.piece(piece.id)} lands its next note ${off}.`,
+			time: from.targetTime,
+			target: { ids: [piece.id], point: to.dot, time: from.targetTime }
+		});
 	}
 	return issues;
 }

@@ -131,14 +131,17 @@ export class AssistCx {
 		return Ok(proposal);
 	}
 
-	/** The worker calls a proposal needs; `isCanceled` ends a search nobody waits for any more */
-	proposeDeps(options?: { isCanceled: () => boolean }): TProposeDeps | null {
+	/**
+	 * The worker calls a proposal needs; `isCanceled` ends a search nobody waits for any more, and `line` keeps the runs of
+	 * one asker apart from another's that asks at the same time
+	 */
+	proposeDeps({ line, ...options }: { isCanceled?: () => boolean; line?: string } = {}): TProposeDeps | null {
 		const client = this.studio.simulation.assists;
 		if (client == null) return null;
 		// A Pattern asked of another track or of a Group already there, as moving one asks, fits on that track
 		const pattern: TProposeDeps['pattern'] = (project, ask) =>
 			project !== this.studio.project || ask.groupId != null ? this.studio.patterns.fitOn(project, ask) : this.studio.patterns.dryRun({ marbleId: ask.marbleId, from: ask.from, to: ask.to }, ask.kind as TPatternKind, { ...(ask.width != null ? { width: ask.width } : {}), ...(ask.bounce != null ? { bounce: ask.bounce } : {}), ...(ask.maxTilt != null ? { maxTilt: ask.maxTilt } : {}) });
-		return { simulate: (project) => client.simulateAssist(project), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request, 'propose') };
+		return { simulate: (project) => client.simulateAssist(project, line), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request, 'propose') };
 	}
 
 	/** No tilt plays this note, so placing leaves the track as it is, says why and offers what to do */

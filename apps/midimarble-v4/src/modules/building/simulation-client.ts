@@ -15,9 +15,10 @@ export interface TSimulationClient {
 	simulate: (project: TProject, horizon?: number) => Promise<TSimulationResult>;
 	/**
 	 * Simulates in the assists worker, for assists that alternate their own runs with Auto place, such as
-	 * Fix: both resume from the snapshots of that worker's latest run instead of rebuilding it.
+	 * Fix: both resume from the snapshots of that worker's latest run instead of rebuilding it. A `line` of its own keeps
+	 * an asker's waiting run from being replaced by another asker's, as the bar's two lanes ask side by side.
 	 */
-	simulateAssist: (project: TProject) => Promise<TSimulationResult>;
+	simulateAssist: (project: TProject, line?: string) => Promise<TSimulationResult>;
 	/**
 	 * What an edit does to the run (`answerEdit`), in the trajectory worker, whose hops it reuses. Each asker has its own
 	 * line, where a newer request replaces a waiting one, so a proposal, a checked edit or Fix never takes the place of an
@@ -47,7 +48,8 @@ const assistPriority: Record<string, number> = { settle: 0, reconnect: 0, autoPl
 
 export function createSimulationClient(): TSimulationClient {
 	const simulation = connect((channel) => (channel === 'settle:preview' ? 1 : 0));
-	const assists = connect((channel) => assistPriority[channel] ?? 3);
+	// A line of its own, "simulate:bar-quick", waits as its kind does
+	const assists = connect((channel) => assistPriority[channel.split(':')[0] ?? channel] ?? 3);
 	const poolSize = assistPoolSize(typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : undefined);
 	let pool: TAssistPool | null = null;
 	const startPool = (): TAssistPool => (pool ??= createAssistPool({ size: poolSize, createWorker: createPoolWorker }));
@@ -56,8 +58,8 @@ export function createSimulationClient(): TSimulationClient {
 		simulate(project, horizon) {
 			return simulation.queue.enqueue<TSimulationResult>('simulate', { kind: 'simulate', project, ...(horizon != null ? { horizon } : {}) }, { merge: true });
 		},
-		simulateAssist(project) {
-			return assists.queue.enqueue<TSimulationResult>('simulate', { kind: 'simulate', project });
+		simulateAssist(project, line) {
+			return assists.queue.enqueue<TSimulationResult>(line != null ? `simulate:${line}` : 'simulate', { kind: 'simulate', project });
 		},
 		autoPlace(request, options) {
 			if (poolSize < 2)
