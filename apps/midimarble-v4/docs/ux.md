@@ -229,7 +229,7 @@ The Theme row opens the Theme picker; selecting a marble, pieces or the Wall sho
 
 Marbles stay at least 3:1 in contrast from their wall and their pieces in every theme: the theme's default marble is pearl on a dark wall and the band's hue made deep on a light one, whichever contrasts more. Brass's marble is **Deep Glass**, the reference's deep blue hero in the marble's color.
 
-The Jingle Bells example wears **Christmas** on Brass's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and scattered Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
+The Jingle Bells example wears **Christmas** on Brass's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and a Scatter of Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
 
 ### Library and Packs
 

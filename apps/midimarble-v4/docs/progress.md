@@ -9,7 +9,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Track:** marbles, songs, notes and Backing; Platform, Rail with its Layouts, Tunnel, Windmill and Bowl. Next, Build Entire Track, Rebuild From Here and one Fix. A run is hops from stored hand-overs, so edits stay local. Problems are physics only.
 - **Patterns:** Zigzag and Staircase over notes, Curved Rail and Switchback on a rest, checked before they're applied; Groups and Flatten. Build Entire Track places them where they fit and keep the marble near its line.
 - **The bar** builds note by note on `propose` and `acceptProposal`; agents use `build.propose` and `build.accept`. Guide lines show on the wall (an agent sets them; no editing UI yet), with the runs and hitboxes as Overlays.
-- **Film:** themes, skins, Lights, Wall, Camera with shots, titles, Decor with Scatter, Packs, Draft Preview and background Blender frames. Film's Problems are clear output mistakes only.
+- **Film:** themes, skins, Lights, Wall, Camera with shots, titles on the screen, Decor with Text and Patterns (Row, Zigzag, Scatter), Packs, Draft Preview and background Blender frames. Film's Problems are clear output mistakes only.
 - **Export:** Draft and Final at −14 LUFS, true peak −1 dB, the melody 10 dB over the rest by default.
 - **Agents:** MCP only, connected from the Agent menu; no chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
 - **Defaults:** platforms 3 cm by 15 cm as one body, 30 mm lens, tilt 0.54, Turn 225°, distance 48 cm, Gravity 0.25, Brass with a Deep Glass marble, column-paired skins, bold outlined captions. Why: references.md.

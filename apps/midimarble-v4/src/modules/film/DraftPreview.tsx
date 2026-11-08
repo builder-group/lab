@@ -297,7 +297,7 @@ const AgentTouchedOutlines: React.FC<{ draft: DraftPreviewCx; touched: readonly 
 	);
 };
 
-/** A Wall Title in the frame, turned with the wall */
+/** A Text Decor in the frame, turned with the wall */
 const WallTitle: React.FC<{ title: TDraftTitle }> = (props) => {
 	const { title } = props;
 	return (

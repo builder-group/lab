@@ -126,7 +126,7 @@ function selectedPatternItems(cx: StudioCx): TDecor[] {
 }
 
 /**
- * Scatter Decor…: a new Scatter Pattern of the selected items, else of the items last scattered, else of the Starter Pack's,
+ * Scatter Decor: a new Scatter Pattern of the selected items, else of the items last scattered, else of the Starter Pack's,
  * selected so its inspector shows its items, Density and Scatter Again
  */
 export function scatterDecor(cx: StudioCx): void {

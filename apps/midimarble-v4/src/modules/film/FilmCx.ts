@@ -28,8 +28,7 @@ export class FilmCx {
 	readonly $blenderVersion = createState<string | null>(null);
 	/** Link state of app-owned holders by piece ID, from `inspect` after each sync */
 	readonly $links = createState<Record<string, TFilmLink>>({});
-	/** Set while the next click on the preview places something on the wall */
-	/** What the next click on the preview places: a Wall Title, or Decor chosen in Insert */
+	/** What the next click on the preview places: a Text, or Decor chosen in Insert */
 	readonly $placing = createState<'text' | TDecorSource | null>(null);
 	/** A title just placed, whose Text field takes focus with its contents selected; the inspector clears it */
 	readonly $editingTitle = createState<string | null>(null);
