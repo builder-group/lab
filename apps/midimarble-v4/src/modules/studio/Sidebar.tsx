@@ -12,6 +12,7 @@ import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieO
 import { soundsHit, type THitResult, type TResolvedPiece } from '@/modules/simulation';
 import { commandItem } from './commands';
 import { inspectorTarget } from './inspector-target';
+import { layerName } from './issue-names';
 import { LabelColorInput } from './LabelColorInput';
 import { decorGroupMenu, decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu, titleMenu } from './menus';
 import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, type TOutlineRow } from './outline';
@@ -93,7 +94,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	// Badges wait while Build Track works: each step would check the whole run again, and the hit summary says Building…
 	const preflight = useRunPreflight(cx);
 	// A piece's Problems and tips, from the one source the bar, the inspector and the hit summary read, each on one row
-	const warnings = React.useMemo(() => rowWarnings(pieceWarnings(preflight)), [preflight]);
+	const warnings = React.useMemo(() => rowWarnings(pieceWarnings(preflight), (id) => layerName(project, id)), [preflight, project]);
 	const tips = React.useMemo(() => (preflight != null ? decorTips(preflight) : null), [preflight]);
 	// The Camera row wears its framing problem in both workspaces, as both summaries count it
 	const camera = React.useMemo(() => cameraBadge(preflight), [preflight]);
