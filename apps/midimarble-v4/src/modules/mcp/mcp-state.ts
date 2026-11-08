@@ -1,6 +1,6 @@
 import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
 import { resolveElementLook, resolveTheme, keyLightLayer, wallLayer } from '@/modules/scene';
-import type { TPiece, TProject } from '@/modules/project';
+import type { TPiece, TProject, TSong } from '@/modules/project';
 import { DEFAULT_GRAVITY, isPatternGroup, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { hasSong } from '@/modules/music';
@@ -65,7 +65,7 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		playhead: round(view.playhead),
 		isPlaying: view.isPlaying,
 		selection: view.selection,
-		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
+		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
 		marbles: project.marbles.map((marble) => {
 			const own = hits.filter((hit) => hit.marbleId === marble.id);
 			return {
@@ -138,6 +138,29 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		},
 		quality: film.quality
 	};
+}
+
+/** Bars a phrase usually holds, which a cut or a section's caption lands on */
+const PHRASE_BARS = 4;
+/** How early a played note may come and still belong to the bar it starts */
+const BAR_LEEWAY = 0.05;
+
+/**
+ * A song's phrases from its tempo, as timeline seconds: 4 bars each from the song's start, which is the MIDI file's
+ * first bar line, up to its last note. `notes` counts the marbles' notes in each. None for a song without a tempo
+ */
+export function songPhrases(project: Pick<TProject, 'marbles'>, song: TSong): { barSeconds: number; phrases: { from: number; to: number; notes: number }[] } | Record<string, never> {
+	if (song.tempo == null) return {};
+	const barSeconds = (song.tempo.beatsPerBar * 60) / song.tempo.bpm;
+	const played = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === song.id).map((hit) => hit.time));
+	const last = Math.max(...played, ...song.backing.map((hit) => hit.time));
+	const phraseSeconds = barSeconds * PHRASE_BARS;
+	const phrases: { from: number; to: number; notes: number }[] = [];
+	for (let from = song.start; from - BAR_LEEWAY <= last; from += phraseSeconds) {
+		const to = from + phraseSeconds;
+		phrases.push({ from: round(from), to: round(to), notes: played.filter((time) => time >= from - BAR_LEEWAY && time < to - BAR_LEEWAY).length });
+	}
+	return { barSeconds: round(barSeconds), phrases };
 }
 
 /**
