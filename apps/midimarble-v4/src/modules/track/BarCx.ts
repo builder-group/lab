@@ -441,7 +441,6 @@ export class BarCx {
 	/** The pointer or the arrows on a row: its ghost shows, and it's asked next */
 	hoverRow(index: number): void {
 		const state = this.$state.get();
-		if (state.menu == null) return;
 		if (state.menu == null || state.menu.index === index) return;
 		this.$state.set({ ...state, menu: { ...state.menu, index } });
 		const row = state.menu.rows[index];
@@ -690,7 +689,6 @@ export class BarCx {
 	}
 }
 
-/** Whether a dropdown row's answer says it doesn't fit here, so the row is greyed out with its reason */
 /** How long the mark and the summary's dot pulse after an accept landed a new problem, in milliseconds */
 const PULSE_MS = 900;
 
@@ -706,6 +704,7 @@ function isWholePattern(target: TBarTarget): boolean {
 	return target.kind === 'notes' && target.group != null;
 }
 
+/** Whether a dropdown row's answer says it doesn't fit here, so the row is greyed out with its reason */
 export function isRowRefused(answer: TBarAnswer | undefined): boolean {
 	return answer?.proposal?.status === 'refused';
 }
