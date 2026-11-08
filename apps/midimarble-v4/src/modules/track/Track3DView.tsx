@@ -14,9 +14,9 @@ import { Track3DCx } from './Track3DCx';
 
 /** 2D and 3D read as words, like Apple Maps' 2D and 3D, which no glyph says as plainly; Camera is its icon */
 const views: { id: TTrackView; label: string; Icon?: LucideIcon; tooltip: string; shortcut?: string }[] = [
-	{ id: '2d', label: '2D', tooltip: '2D: flat, with all editing' },
-	{ id: '3d', label: '3D', tooltip: '3D: drag to look around', shortcut: 'D' },
-	{ id: 'camera', label: 'Camera', Icon: Video, tooltip: "Camera: through the film's camera" }
+	{ id: '2d', label: '2D', tooltip: '2D View' },
+	{ id: '3d', label: '3D', tooltip: '3D View', shortcut: 'D' },
+	{ id: 'camera', label: 'Camera', Icon: Video, tooltip: 'Camera View' }
 ];
 
 /** Track's 2D, 3D or Camera view, at the end of the canvas's corner group */

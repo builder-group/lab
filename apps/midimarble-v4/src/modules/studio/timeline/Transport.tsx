@@ -92,8 +92,9 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 		);
 	}
 	if (!summary.problems.length) {
+		// Beside the tips' amber triangle the words stay neutral, as Xcode's warning count colors only its glyph
 		const status = (
-			<span className="mm-hit-summary" data-tone={summary.tone} role="status" title={title} data-quick-help={tips.length > 0 ? undefined : 'hitSummary'} onContextMenu={(event) => openContextMenu(event, menu())}>
+			<span className="mm-hit-summary" data-tone={tips.length > 0 ? 'neutral' : summary.tone} role="status" title={title} data-quick-help={tips.length > 0 ? undefined : 'hitSummary'} onContextMenu={(event) => openContextMenu(event, menu())}>
 				{tips.length > 0 ? (
 					<span className="mm-hit-summary-dot" aria-hidden>
 						<StatusGlyph tone="warn" isTip size={12} />

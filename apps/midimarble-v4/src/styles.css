@@ -3613,6 +3613,12 @@ button.mm-bar-mark:hover,
 	}
 }
 
+/* Dragged where it won't play, the block is red as the wall's ghost pieces and the chip are, like Figma's refused drop preview */
+.mm-pattern-block[data-moving='true'][data-refused='true'] {
+	background: color-mix(in srgb, var(--bad) 22%, transparent);
+	box-shadow: inset 0 0 0 1px var(--bad);
+}
+
 .mm-pattern-block-name {
 	overflow: hidden;
 	color: var(--text);

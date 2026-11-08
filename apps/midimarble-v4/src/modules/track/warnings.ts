@@ -17,7 +17,7 @@ export function isTip(issue: TPreflightIssue): boolean {
 export function pieceWarnings(preflight: TExportPreflight | null): Map<string, TPreflightIssue[]> {
 	const warnings = new Map<string, TPreflightIssue[]>();
 	if (preflight == null) return warnings;
-	for (const source of [struckPieces(preflight), pieceProblems(preflight)]) {
+	for (const source of [struckPieces(preflight), pieceProblems(preflight), stretchTips(preflight)]) {
 		for (const [id, issues] of source) warnings.set(id, [...(warnings.get(id) ?? []), ...issues]);
 	}
 	for (const [id, issues] of warnings) warnings.set(id, worstFirst(issues));
@@ -25,16 +25,65 @@ export function pieceWarnings(preflight: TExportPreflight | null): Map<string, T
 }
 
 /**
- * `pieceWarnings` for Layers, where each issue marks one row, as Xcode's issue navigator lists an issue once: one about
- * two pieces, such as "Platform 7 touches Platform 8", marks the first it names, so the marks match the summary's count
+ * Tips about the stretch after a note, a long fall or a rest's rail off the pace, on the piece of the note they start
+ * at, so every tip the summary counts sits on a piece the inspector and Layers can show
  */
-export function rowWarnings(warnings: ReadonlyMap<string, readonly TPreflightIssue[]>): Map<string, TPreflightIssue[]> {
+function stretchTips(preflight: TExportPreflight): Map<string, TPreflightIssue[]> {
+	const tips = new Map<string, TPreflightIssue[]>();
+	for (const issue of preflight.issues) {
+		if (issue.kind !== 'fall' && issue.kind !== 'pace') continue;
+		const id = issue.target?.ids[0];
+		if (id != null && id !== issue.marbleId) tips.set(id, [...(tips.get(id) ?? []), issue]);
+	}
+	return tips;
+}
+
+/**
+ * `pieceWarnings` for Layers, where each issue marks one row, as Xcode's issue navigator lists an issue once: the
+ * first piece its title names, "Platform 7" in "Platform 7 touches Platform 8", or its first piece when it names none,
+ * so Layers' marks match the summary's count. `nameOf` names a piece as the titles do
+ */
+export function rowWarnings(warnings: ReadonlyMap<string, readonly TPreflightIssue[]>, nameOf: (id: string) => string | undefined): Map<string, TPreflightIssue[]> {
 	const rows = new Map<string, TPreflightIssue[]>();
 	for (const [id, issues] of warnings) {
-		const own = issues.filter((issue) => (issue.target?.ids?.[0] ?? id) === id);
+		const own = issues.filter((issue) => markedPiece(issue, nameOf) === id);
 		if (own.length > 0) rows.set(id, own);
 	}
 	return rows;
+}
+
+/** The piece an issue marks in Layers: the one named first in its title, else its target's first */
+function markedPiece(issue: TPreflightIssue, nameOf: (id: string) => string | undefined): string | undefined {
+	const ids = issue.target?.ids ?? [];
+	let first: { id: string; at: number } | null = null;
+	for (const id of ids) {
+		const at = namedAt(issue.title, nameOf(id));
+		if (at >= 0 && (first == null || at < first.at)) first = { id, at };
+	}
+	return first?.id ?? ids[0];
+}
+
+/** Where `name` stands in `title` as a whole name, so "Platform 1" isn't found in "Platform 12"; -1 when it doesn't */
+function namedAt(title: string, name: string | undefined): number {
+	if (name == null || name === '') return -1;
+	for (let at = title.indexOf(name); at >= 0; at = title.indexOf(name, at + 1)) {
+		const before = title[at - 1];
+		const after = title[at + name.length];
+		if ((before == null || !/[\p{L}\p{N}]/u.test(before)) && (after == null || !/[\p{L}\p{N}]/u.test(after))) return at;
+	}
+	return -1;
+}
+
+/**
+ * The pieces that touch any of `pieceIds`, from their "Platform 7 touches Platform 8" Problems: the wall marks them
+ * beside a selected piece, as Xcode marks both lines an issue names
+ */
+export function touchingPieces(warnings: ReadonlyMap<string, readonly TPreflightIssue[]>, pieceIds: readonly string[]): string[] {
+	const touching = new Set<string>();
+	for (const id of pieceIds) {
+		for (const issue of warnings.get(id) ?? []) if (issue.kind === 'touching') for (const other of issue.target?.ids ?? []) touching.add(other);
+	}
+	return [...touching];
 }
 
 /**

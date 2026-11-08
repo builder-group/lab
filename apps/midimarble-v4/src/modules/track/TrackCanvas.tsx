@@ -9,7 +9,8 @@ import { formatDegrees, toDegrees } from './angles';
 import type { TPose, TSnap } from '@/modules/building';
 import { mapNodes, nodesPathData } from '@/modules/building';
 import { TrackCx, noteLabel, type TTrackDrag } from './TrackCx';
-import { HitboxPaths, hitboxOutlines, paletteOf, projectedOutline, toPoints, type TScreenProjection } from '@/modules/canvas';
+import { HitboxPaths, hitboxOutlines, paletteOf, projectedOutline, toPoints, type TScreenProjection, useRunPreflight } from '@/modules/canvas';
+import { pieceWarnings, touchingPieces } from './warnings';
 import { Track3DView, TrackViewSwitch } from './Track3DView';
 import { timingStatus } from './timing-status';
 import { followKey, overlaysKey, snapKey } from './keys';
@@ -227,6 +228,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const project = history?.present;
 	const { projection, scale, transform } = usePannedProjection(trackCx);
 	const nextDots = React.useMemo(() => (result != null ? nextOpenHitPerMarble(result) : null), [result]);
+	const preflight = useRunPreflight(cx);
+	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	if (project == null || result == null || nextDots == null || viewport.width <= 1) return null;
 
 	const pieces = trackCx.displayPieces(result);
@@ -250,6 +253,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const isSeveral = pieces.filter((piece) => selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId)).length > 1;
 	// A note that's Missed or Blocked marks the piece that sends the marble there, as Xcode marks an issue's cause
 	const cause = target != null && drag == null ? causePiece(project, result, target, pieces) : null;
+	// A selected piece that touches another marks both, as Xcode marks each line an issue names
+	const touching = drag == null ? touchingPieces(warnings, [...selectedPieces, ...noteSelected]).flatMap((id) => pieces.find((piece) => piece.pieceId === id && piece.pieceId !== cause?.pieceId) ?? []) : [];
 
 	return (
 		<>
@@ -274,7 +279,9 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 						/>
 					);
 				})}
-				{cause != null ? <polygon points={toPoints(pieceKind(cause) === 'box' ? inflate(trackCx.screenOutline(cause), 3) : trackCx.screenOutline(cause))} className="mm-cause-outline" fill="none" strokeDasharray="3 2" strokeLinejoin="round" data-cause={cause.pieceId} /> : null}
+				{[...(cause != null ? [cause] : []), ...touching].map((piece) => (
+					<polygon key={`cause-${piece.pieceId}`} points={toPoints(pieceKind(piece) === 'box' ? inflate(trackCx.screenOutline(piece), 3) : trackCx.screenOutline(piece))} className="mm-cause-outline" fill="none" strokeDasharray="3 2" strokeLinejoin="round" data-cause={piece.pieceId} />
+				))}
 				<AgentTouched trackCx={trackCx} pieces={pieces} />
 				<g transform={transform}>
 					{drag == null ? <PieceBadges projection={projection} result={result} /> : null}
@@ -912,7 +919,7 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 					>
 						<Magnet size={14} strokeWidth={1.7} />
 						<span className="mm-tooltip">
-							Snap: to notes and marbles, hold ⌥ to skip <kbd>{snapKey.key}</kbd>
+							Snap <kbd>{snapKey.key}</kbd>
 						</span>
 					</button>
 				) : null}
@@ -926,7 +933,7 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 				>
 					<LocateFixed size={14} strokeWidth={1.7} />
 					<span className="mm-tooltip">
-						Keep in View: the marble at the playhead, panning turns it off <kbd>{followKey.key}</kbd>
+						Keep in View <kbd>{followKey.key}</kbd>
 					</span>
 				</button>
 				{trackView === '2d' ? <OverlaysMenu trackCx={trackCx} /> : null}
