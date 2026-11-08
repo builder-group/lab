@@ -307,7 +307,7 @@ type THitOwner = Pick<TMarble, 'id' | 'name' | 'labelColor' | 'sound' | 'hits'>;
 const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[] }> = (props) => {
 	const { cx, project, hitKeys } = props;
 	const result = useFeatureState(cx.simulation.$result);
-	// What the run says of pieces beyond timing, struck twice, rolled on or touching, so the pill says what the bar's mark does
+	// What the run says of pieces beyond timing, struck twice, rolled on or touching, so the header's mark says what the bar's does
 	const preflight = useRunPreflight(cx);
 	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	// Backing joins the marbles so a Backing note shows like a hit without a marble

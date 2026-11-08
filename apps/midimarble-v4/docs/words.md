@@ -238,7 +238,7 @@ What gives a piece its look stays on top of Shape; its fine values sit in sub-pa
 
 ## Capitalization and punctuation
 
-- **Title Case** for buttons, menu titles and items, tabs, segmented controls, window and sheet titles, inspector section titles, layer names and status pills: "Export Film…", "Add Platform", "On Time"
+- **Title Case** for buttons, menu titles and items, tabs, segmented controls, window and sheet titles, inspector section titles, layer names and statuses: "Export Film…", "Add Platform", "On Time"
 - **Sentence case** for tooltips, hints, empty-state lines, alerts, progress and errors: "Play the song (Space)"
 - **Counts are plain words**, "4 notes", in the bar, headers, timeline and progress, and after a · in a label: "Add Zigzag · 4 notes". A button whose count is its object keeps Title Case: "Undo Delete 2 Platforms", "Add 193 Suggested Notes"
 - No period on labels, tooltips or one-line hints; periods only in multi-sentence text

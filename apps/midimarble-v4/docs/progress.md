@@ -53,7 +53,7 @@ Each line names the commit it ran on; later commits may have changed what it che
 - The bar's Next lands what `propose` offers even with a fault, saying so in a notice; 2 of 26 on Jingle Bells' Melody.
 - With two marbles at Gravity 0.3 to 0.5 the camera frames a little wider (0.70 to 0.72 m against 0.62 to 0.66). At 3 s and 30 s of Jingle Bells the bass touches the frame's edge for a frame or two.
 - `long-gap` has a marble passing through a skin, a real Problem in that fixture.
-- Fixtures keep 9 cm bars, reading as wide slabs; example stills aren't regenerated.
+- Fixtures keep 15 cm deep bars, where new pieces stand 13 cm out, and all but Jingle Bells and `staircase` keep 9 cm long ones, reading as wide slabs; example stills aren't regenerated.
 - Applying a Pattern can still zoom the wall out a little (17 % to 11 % on Jingle Bells), from something other than the reveal.
 - A drag's chip can run past a narrow wall's edge at 1280 px. Dragging a platform on a fresh Pattern's flattened pieces named its Undo step Change Marble.
 - Dragging a platform off its dot lands through its own settle from the project as it was, so the drop's run comes 60 to 220 ms after release and can differ from the preview.

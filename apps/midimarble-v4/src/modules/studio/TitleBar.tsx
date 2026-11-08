@@ -66,7 +66,7 @@ function problemsLabel(workspace: TWorkspace, count: number): string {
 }
 
 /**
- * Track and Film, the window's two workspaces; an amber count, like Xcode's and Mail's badges, says how many problems the
+ * Track and Film, the window's two workspaces; a neutral count, like Mail's badges, says how many problems the
  * other one has, as the timeline's summary counts only this one's. Hovering the tab says which, in a Figma-style tooltip
  */
 const WorkspaceSwitch: React.FC<{ cx: StudioCx }> = (props) => {

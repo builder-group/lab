@@ -1109,7 +1109,7 @@ button.mm-hit-summary:hover,
 	}
 }
 
-/* A Fix-it beside a status pill, such as Place Again in a Blocked platform's inspector header */
+/* A Fix-it beside a status, such as Move Clear on a Decor item's tip */
 .mm-fix-it {
 	display: inline-grid;
 	place-items: center;

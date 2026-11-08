@@ -411,11 +411,11 @@ function causePiece(project: TProject, result: TSimulationResult, target: TBarTa
 	return sender != null ? (pieces.find((piece) => piece.pieceId === sender.piece.id) ?? null) : null;
 }
 
-/** An open hit dot. Long gaps get a diamond with a dashed ring; dots outside the frame are red. */
 /**
- * Every hit's dot, where the marble is at the hit's time: a solid dot with its small outline ring. Open dots take the
- * marble's color, on-time dots are green at the same size, and a hit that needs attention is a little larger, amber or
- * red. The next open dot and every dot that needs attention pulse, in CSS alone. Selecting the hit adds the accent ring.
+ * Every hit's dot, where the marble is at the hit's time: a solid dot with its small outline ring, or a diamond with a
+ * dashed ring after a long gap. Open dots take the marble's color, on-time dots are green at the same size, and a hit
+ * that needs attention is a little larger and red. The next open dot and every dot that needs attention pulse, in CSS
+ * alone. Selecting the hit adds the accent ring.
  */
 const HitDot = React.memo(function HitDot(props: { x: number; y: number; color: string; size: number; isPulsing: boolean; isHovered: boolean; isFocused: boolean; isLongGap?: boolean }) {
 	const { x, y, color, size, isPulsing, isHovered, isFocused, isLongGap = false } = props;

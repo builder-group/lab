@@ -168,7 +168,7 @@ const PIECES_GROUP_LABEL = 'Track Pieces';
 /** The ? beside the Track Pieces group: unlinked pieces still collide */
 const PIECES_GROUP_HELP = 'Pieces no marble plays or moves with; marbles can still hit them';
 
-/** Group row of the titles on the wall; its ID is never a selection key */
+/** Group row of the screen titles; its ID is never a selection key */
 export const TITLES_KEY = 'group:titles';
 
 /** Group row of the decorations; its ID is never a selection key */
