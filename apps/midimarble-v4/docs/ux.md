@@ -255,7 +255,7 @@ Caption, Song Name and End Card are screen titles, like the reference's overlays
 
 Decor dresses the film and never collides: the simulation doesn't read it, so it can't change a note. Film only: a **Decor** group in Layers, one layer per item, with Position, Scale, Rotation, In and Out and no skin. Insert's Decor section has Sphere, Ring, Cube and Particles from the Starter Pack, then what added Packs bring.
 
-- **Particles** belong to the frame, not the wall, because the camera turns as it follows the run: they drift in front of everything and always fill it, with Density, Size, Speed and Color. They fall the same in every render. Flat Light leaves them out.
+- **Particles** belong to the frame, not the wall, because the camera turns as it follows the run: they drift in front of everything and always fill it, with Density and Color, and Size and Speed in the Motion sub-panel. They fall the same in every render. Flat Light leaves them out.
 - **Path awareness.** Decor a marble's path crosses carries the tip "Overlaps Melody's path" with **Move Clear**, the shortest move clear of every run and piece. Tips count with the export sheet's tips, never with the note summary's problems.
 - **Scatter Decor…** asks what to scatter and places nothing until **Scatter**; after that each change re-scatters in place, replacing only what it placed. It fills the free wall the camera shows in the frame's side bands, keeping the middle clear where the run passes. A theme brings no Decor.
 - **Made in Blender.** An object added directly in Blender (lights and cameras aside) is Decor with the origin "Made in Blender". It takes Hide, In and Out as keyframes on its own visibility and gets the overlap tip, but the app never moves or deletes it.

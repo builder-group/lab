@@ -372,13 +372,14 @@ export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSki
 				}
 			>
 				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={skinned} selected={pieces} />
-				<SkinPropertyRows cx={cx} project={project} pieces={pieces} />
-				{ownSkin != null ? (
-					<button className="mm-button" data-span="2" onClick={() => applyToAll(ownSkin)} type="button">
-						Apply to All {typeLabel}s
-					</button>
-				) : null}
-				<LinkState cx={cx} link={link} unlinked={unlinked} />
+				<SkinPropertyRows cx={cx} project={project} pieces={pieces}>
+					{ownSkin != null ? (
+						<button className="mm-button" data-span="2" onClick={() => applyToAll(ownSkin)} type="button">
+							Apply to All {typeLabel}s
+						</button>
+					) : null}
+					<LinkState cx={cx} link={link} unlinked={unlinked} />
+				</SkinPropertyRows>
 			</Panel>
 		</>
 	);

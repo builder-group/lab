@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Panel, ScrubField, SelectField } from '@/components';
+import { Panel, ScrubField, SelectField, SubPanel } from '@/components';
 import type { TAssetProperty } from '@/modules/scene';
 import type { TMarble, TProject } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
@@ -15,11 +15,12 @@ const MIXED = '__mixed__';
 const FROM_THEME = '__theme__';
 
 /**
- * Color, On Hit, Glow Color, Variant and a library skin's extra properties for the selected pieces: what their skins
- * share, each with its theme's value as the first choice. Every change is one undo step.
+ * Color, On Hit, Variant and a library skin's extra properties for the selected pieces: what their skins share, each
+ * with its theme's value as the first choice, then `children` and Glow Color in the Glow sub-panel, which a Pack theme
+ * or the skin already sets. Every change is one undo step.
  */
-export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; pieces: TSkinned[] }> = (props) => {
-	const { cx, project, pieces } = props;
+export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; pieces: TSkinned[]; children?: React.ReactNode }> = (props) => {
+	const { cx, project, pieces, children } = props;
 	const projectItems = useFeatureState(cx.library.$projectItems);
 	const looks = pieces.map((piece) => {
 		const element = skinElementOf(piece);
@@ -74,7 +75,6 @@ export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; piece
 					}}
 				/>
 			) : null}
-			{shared.glowColor ? <SkinColor cx={cx} id="skin-glow" label="Glow Color" value={sameOf(pieces.map((piece) => piece.skin?.glowColor))} fallback={first?.look.glowColor ?? '#ffffff'} origin={origin} patch={(color) => skinPropertyCommands(cx.project ?? project, ids, { glowColor: color })} /> : null}
 			{shared.variants.length > 0 ? (
 				<SelectField
 					id="skin-variant"
@@ -114,6 +114,12 @@ export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; piece
 					/>
 				)
 			)}
+			{children}
+			{shared.glowColor ? (
+				<SubPanel id="skin.glow" title="Glow">
+					<SkinColor cx={cx} id="skin-glow" label="Glow Color" value={sameOf(pieces.map((piece) => piece.skin?.glowColor))} fallback={first?.look.glowColor ?? '#ffffff'} origin={origin} patch={(color) => skinPropertyCommands(cx.project ?? project, ids, { glowColor: color })} />
+				</SubPanel>
+			) : null}
 		</>
 	);
 };
