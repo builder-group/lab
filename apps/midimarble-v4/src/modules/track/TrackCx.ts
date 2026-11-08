@@ -1093,7 +1093,7 @@ export class TrackCx {
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
 		if (isReadable) {
-			this.revealReadable(view, core ?? bounds, ids, alsoIds, also, starts, point, isWhole, isPattern);
+			this.revealReadable(view, core ?? bounds, ids, alsoIds, also, starts, point, isWhole, isPattern, shape);
 			return;
 		}
 		const withAlso = [...also, ...starts].reduce((union, item) => unionBounds(union, boundsAround(item, margin)), bounds);
@@ -1118,7 +1118,7 @@ export class TrackCx {
 	 * next pieces built keep a margin above and below; their pieces, releases and `also` after those. A whole selection
 	 * too big to read whole opens on the stretch of it with the most parts; Zoom to Selection (⇧2) shows all of it
 	 */
-	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean, isPattern: boolean): void {
+	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean, isPattern: boolean, shape: readonly TResolvedPiece[] = []): void {
 		const result = this.result;
 		if (result == null) return;
 		const hitOf = (key: string): THitResult | null => {
@@ -1160,8 +1160,13 @@ export class TrackCx {
 		const focus = isPattern && this.patternFocus?.selection === selection && !fitsAt(shown, scales.least, viewport) ? this.focusBounds(this.patternFocus.pieceIds, own, noteBounds) : null;
 		const frame = focus != null ? { core: focus, behind: [], ahead: [], extra: parts ?? [], isWhole: false } : { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, viewport, frame, scales);
-		// Where it settles, no earlier or later piece shows cut at the top or bottom edge
-		const settled = uncutView(next.view ?? view, viewport, this.pieceBounds(result), focus ?? shown);
+		// Where it settles, no earlier or later piece shows cut at the top or bottom edge, a hint's ghost included, and
+		// what it framed whole, the selection's parts and the ghost, stays clear of the corner group and the bar
+		const target = next.view ?? view;
+		const ghost = shape.flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		const framed = [shown, ...(parts ?? []), ...ghost, ...(focus != null ? [focus] : [])].filter((item) => isInFrame(target, viewport, item));
+		const kept = framed.length > 0 ? framed.reduce(unionBounds) : (focus ?? shown);
+		const settled = uncutView(target, viewport, [...this.pieceBounds(result), ...ghost], kept);
 		if (settled !== view) this.navigateTo(settled);
 	}
 

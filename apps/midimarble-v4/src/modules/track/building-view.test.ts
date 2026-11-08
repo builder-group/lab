@@ -14,8 +14,8 @@ const screenY = (at: TView, y: number): number => worldToScreen(at, viewport, { 
 
 /**
  * The parts that show whole in the padded canvas sit in its middle, as Figma's ⇧2 centers what it frames: as much room
- * above the first as below the last. The opening used to put the first just under the corner group with the rest of the
- * wall empty below; round 27's reviews found that half-empty view worse than Figma's
+ * above the first as below the last. A stretch that runs to the selection's end used to open just under the corner group
+ * with the rest of the wall empty below; round 27's reviews found that half-empty view worse than Figma's
  */
 function expectCentered(at: TView, parts: readonly TBounds[]): void {
 	const bottom = viewport.height - canvasPadding.bottom;
@@ -52,13 +52,13 @@ describe('buildingView', () => {
 		expect(screenY(next.view as TView, core.maxY)).toBeCloseTo(canvasPadding.top, 0);
 	});
 
-	it('opens a whole selection too big to read whole on its first parts, centered like ⇧2, the next ones below', () => {
+	it('opens a whole selection too big to read whole on its first parts under the corner group, the next ones below', () => {
 		const parts = [0, 1, 2, 3, 4, 5].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
 		const core = parts.reduce((all, part) => ({ minX: Math.min(all.minX, part.minX), maxX: Math.max(all.maxX, part.maxX), minY: Math.min(all.minY, part.minY), maxY: Math.max(all.maxY, part.maxY) }));
 		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales).view as TView;
 		expect(opened.scale).toBeCloseTo(scales.least);
 		const bottom = viewport.height - canvasPadding.bottom;
-		expectCentered(opened, parts);
+		expect(screenY(opened, parts[0]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
 		// The first four show whole above the bar
 		for (const part of parts.slice(0, 4)) expect(screenY(opened, part.minY)).toBeLessThanOrEqual(bottom + 0.5);
 	});
@@ -87,7 +87,8 @@ describe('buildingView', () => {
 			// Each part is under the top margin or wholly off above the wall
 			expect(top >= canvasPadding.top - 0.5 || bottom <= 0.5).toBe(true);
 		}
-		expectCentered(opened, parts.slice(1));
+		// More of it follows below, so the stretch starts under the corner group rather than in the middle
+		expect(screenY(opened, parts[1]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
 	});
 
 	it('opens a track on its top from its release, however the pieces lie below', () => {

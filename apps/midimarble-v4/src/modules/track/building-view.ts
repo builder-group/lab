@@ -92,8 +92,9 @@ export function centerAt(bounds: TBounds, scale: number): TVec2 {
  * the nearest of what's ahead and behind, then more of each side nearest first, as far as a readable zoom allows, and
  * centered on what's framed so the track keeps a margin above and the next pieces one above the bar. It zooms in when
  * the wall is too small to read, out only as far as `least`, and otherwise pans. A whole selection fits whole down to
- * `least`, centered; past that it stays there on the stretch of it that shows the most parts whole, centered too, and
- * Zoom to Selection (⇧2) shows all of it; a track opening from its top starts just under the corner group. A Pattern is no exception: a framed
+ * `least`, centered; past that it stays there on the stretch of it that shows the most parts whole, centered when that
+ * stretch runs to its end, else its top just under the corner group with what follows below, and Zoom to Selection
+ * (⇧2) shows all of it; a track opening from its top starts just under the corner group. A Pattern is no exception: a framed
  * selection keeps a default platform at `least` or more
  */
 export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales): TBuildingView {
@@ -128,7 +129,9 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 			// Every part shows whole, only the margins round its dots didn't fit: it's whole, centered, with nothing more to show
 			if (opening?.isAll === true) return centered(least, start);
 			// A track opens from its top, under the corner group; a selection's stretch sits in the middle like ⇧2's, not in the top half
-			if (frame.isFromTop !== true) return centered(least, start);
+			// A stretch that runs to the selection's end has nothing of it below, so it sits in the middle like ⇧2's; one with
+			// more below keeps its top under the corner group so the rest follows below
+			if (frame.isFromTop !== true && opening?.isToEnd === true) return centered(least, start);
 			if (stay(least, start)) return { view: null };
 			return { view: { scale: least, center: { x: centerAt(start, least).x, y: start.maxY - (viewport.height / 2 - top) / least } } };
 		}
@@ -261,9 +264,9 @@ function clearOfTop(y: number, framed: TBounds, newest: TBounds, pieces: readonl
  * the first piece doesn't leave the opening on that piece alone while the rest of the selection reads together below it.
  * A run opens only where what's above it ends at least `above` higher, so no earlier part sits cut under the corner group
  */
-function openingOf(parts: readonly TBounds[], width: number, height: number, above: number, isFromTop: boolean): { start: TBounds; isAll: boolean } | null {
+function openingOf(parts: readonly TBounds[], width: number, height: number, above: number, isFromTop: boolean): { start: TBounds; isAll: boolean; isToEnd: boolean } | null {
 	const sorted = [...parts].sort((a, b) => b.maxY - a.maxY);
-	let best: { start: TBounds; count: number } | null = null;
+	let best: { start: TBounds; count: number; isToEnd: boolean } | null = null;
 	for (let from = 0; from < (isFromTop ? 1 : sorted.length); from++) {
 		const top = (sorted[from] as TBounds).maxY;
 		if (sorted.slice(0, from).some((part) => part.maxY > top && part.minY < top + above)) continue;
@@ -275,10 +278,10 @@ function openingOf(parts: readonly TBounds[], width: number, height: number, abo
 			start = next;
 			count++;
 		}
-		if (best == null || count > best.count) best = { start, count };
+		if (best == null || count > best.count) best = { start, count, isToEnd: from + count >= sorted.length };
 		if (from + count >= sorted.length) break;
 	}
-	return best == null ? null : { start: best.start, isAll: best.count === sorted.length };
+	return best == null ? null : { start: best.start, isAll: best.count === sorted.length, isToEnd: best.isToEnd };
 }
 
 /** What building frames: what has to stay clear of the corner group and the bar with a margin, and the next pieces */
