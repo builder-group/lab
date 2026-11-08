@@ -1,6 +1,6 @@
 import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
 import { PLAIN_PIECE_COLOR } from './draft-look';
-import { pieceLabelColor } from './label-colors';
+import { pieceMarbleColor } from './label-colors';
 import { columnSkins } from './column-skins';
 import { baseThemeOf, defaultTitleColor, resolveElementLook, sceneThemeOverrides, sceneThemeParts } from './project-themes';
 import { skinElement } from './skin-catalog';
@@ -137,9 +137,9 @@ export function buildSceneDescription(
 			sampleCount,
 			skin: piece?.skin != null ? piece.skin : null,
 			assetPath: skinAssetPath(piece?.skin?.assetId),
-			// The skin None wears the label color, the only skin that does
+			// The skin None wears its marble's color, or plain wood
 			color:
-				piece != null && resolveElementLook(project.film, skinElement(item.type), piece.skin).skin.endsWith(':none') ? (pieceLabelColor(project, piece) ?? PLAIN_PIECE_COLOR)
+				piece != null && resolveElementLook(project.film, skinElement(item.type), piece.skin).skin.endsWith(':none') ? (pieceMarbleColor(project, piece) ?? PLAIN_PIECE_COLOR)
 				: (project.marbles.find((marble) => marble.id === marbleId)?.labelColor ?? DEFAULT_PIECE_COLOR),
 			...notePitchOf(project, piece),
 			path: item.path?.map((point) => ({ x: point.x, y: point.y })) ?? null,

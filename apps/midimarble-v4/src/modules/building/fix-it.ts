@@ -50,7 +50,7 @@ export interface TFixStanding {
 /** What a Fix is judged by, from the one problem model */
 export type TFixCount = Pick<TProblemSummary, 'onTime' | 'total' | 'otherProblems'>;
 
-/** Hits that don't play on time, waiting ones too, and the problems beside them */
+/** Hits that don't play on time, waiting ones too, and the problems beside them: every Problem once, as the summary counts them */
 function fixTotal(run: TFixCount): number {
 	return run.total - run.onTime + run.otherProblems;
 }
@@ -61,15 +61,14 @@ export function fixHelps(before: TFixCount, after: TFixCount): boolean {
 }
 
 function countWords(run: TFixCount): string {
-	const broken = run.total - run.onTime;
-	const hits = `${broken} broken ${broken === 1 ? 'note' : 'notes'}`;
-	return run.otherProblems > 0 ? `${hits} and ${run.otherProblems} other ${run.otherProblems === 1 ? 'problem' : 'problems'}` : hits;
+	const count = fixTotal(run);
+	return `${count} ${count === 1 ? 'problem' : 'problems'}`;
 }
 
-/** Why a Fix didn't land, with the real counts: "Fix would leave 71 broken notes and 88 other problems, where there are now 20 broken notes and 5 other problems, so nothing changed." */
+/** Why a Fix didn't land, with the real counts: "Fix would leave 159 problems, where there are now 25, so nothing changed." */
 export function fixWorseWords(before: TFixCount, after: TFixCount): string {
 	if (fixTotal(after) === fixTotal(before)) return `Fix found nothing better than the ${countWords(before)} there are now, so nothing changed. Undo the edit, or turn the pieces by hand.`;
-	return `Fix would leave ${countWords(after)}, where there ${before.total - before.onTime + before.otherProblems === 1 ? 'is' : 'are'} now ${countWords(before)}, so nothing changed. Undo the edit, or turn the pieces by hand.`;
+	return `Fix would leave ${countWords(after)}, where there ${fixTotal(before) === 1 ? 'is' : 'are'} now ${fixTotal(before)}, so nothing changed. Undo the edit, or turn the pieces by hand.`;
 }
 
 /**

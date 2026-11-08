@@ -1,42 +1,32 @@
 import { Plus } from 'lucide-react';
 import React from 'react';
-import { openContextMenu, type TMenuItem } from '@/components';
-import { commandItem, type TCommandId } from './commands';
+import { openContextMenu, type TMenuEntry } from '@/components';
+import { addMenu, type TAddPlace } from './add-menu';
+import { commandItem } from './commands';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
-type TAddPlace = 'layers' | 'timeline';
-
-/** What a + beside a Layers heading adds, by workspace and place: Logic's + above its tracks and Blender's add in the Outliner */
-const ADD_ROWS: readonly { command: TCommandId; title: string; workspaces: readonly TWorkspace[]; places: readonly TAddPlace[] }[] = [
-	{ command: 'file.importMidi', title: 'Song…', workspaces: ['track', 'film'], places: ['layers', 'timeline'] },
-	{ command: 'marble.add', title: 'Marble', workspaces: ['track'], places: ['layers', 'timeline'] },
-	{ command: 'camera.addShot', title: 'Shot', workspaces: ['track', 'film'], places: ['layers', 'timeline'] },
-	{ command: 'film.addTitle', title: 'Title', workspaces: ['film'], places: ['layers', 'timeline'] },
-	{ command: 'light.add', title: 'Light', workspaces: ['film'], places: ['layers'] },
-	{ command: 'decor.add', title: 'Decor…', workspaces: ['film'], places: ['layers'] },
-	{ command: 'film.addText', title: 'Text', workspaces: ['film'], places: ['layers'] }
-];
-
-export function addLayerRows(workspace: TWorkspace, place: TAddPlace): readonly (typeof ADD_ROWS)[number][] {
-	return ADD_ROWS.filter((row) => row.workspaces.includes(workspace) && row.places.includes(place));
+function addLayerEntries(cx: StudioCx, workspace: TWorkspace, place: TAddPlace): TMenuEntry[] {
+	return addMenu(place, workspace).map((item) =>
+		item === 'separator'
+			? item
+			: {
+					...commandItem(cx, item.command),
+					label: item.title,
+					// An Add menu adds, so an armed tool shows no check mark here
+					checked: undefined,
+					// From a list a marble is added at once, as a new track is; the rail's Insert is what waits for a click on the wall
+					...(item.command === 'marble.add' ? { onSelect: () => cx.addMarble() } : {})
+				}
+	);
 }
 
-function addLayerItems(cx: StudioCx, workspace: TWorkspace, place: TAddPlace): TMenuItem[] {
-	return addLayerRows(workspace, place).map((row) => ({
-		...commandItem(cx, row.command),
-		label: row.title,
-		// From a list a marble is added at once, as a new track is; the rail's Insert is what waits for a click on the wall
-		...(row.command === 'marble.add' ? { checked: undefined, onSelect: () => cx.addMarble() } : {})
-	}));
-}
-
-/** The small + beside a Layers heading */
-export const AddLayerButton: React.FC<{ cx: StudioCx; workspace: TWorkspace; place: TAddPlace }> = (props) => {
+/** The small + beside a Layers heading and atop the timeline's column: Blender's ⇧A and Logic's + above its tracks */
+export const AddLayerButton: React.FC<{ cx: StudioCx; workspace: TWorkspace; place: Exclude<TAddPlace, 'menuBar'> }> = (props) => {
 	const { cx, workspace, place } = props;
 	return (
 		<button
 			className="mm-icon-button !h-5 !w-5"
-			onClick={(event) => openContextMenu(event, addLayerItems(cx, workspace, place))}
+			onClick={(event) => openContextMenu(event, addLayerEntries(cx, workspace, place))}
 			title="Add a Layer"
 			aria-label="Add a Layer"
 			aria-haspopup="menu"

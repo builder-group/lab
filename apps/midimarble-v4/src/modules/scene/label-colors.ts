@@ -2,13 +2,13 @@ import { type TPiece, type TProject, tieOf } from '@/modules/project';
 import { draftPieceColors, type TDraftColors } from './draft-look';
 import { startRailOf } from './stage-band';
 
-// A label color shows in Track, and in Film only on the skin None.
+// One color per object: a piece draws in its marble's color, in Track and in Film on the skin None. A piece's own label
+// color is only its Layers icon's, as Blender's color tags are.
 
 const startRails = new WeakMap<TProject, Map<string, string>>();
 
-/** The piece's own label color, else its marble's; null for a piece no marble plays or starts on */
-export function pieceLabelColor(project: TProject, piece: TPiece): string | null {
-	if (piece.labelColor != null) return piece.labelColor;
+/** The color of the marble a piece is tied to or starts; null for a piece no marble plays, moves with or starts on */
+export function pieceMarbleColor(project: TProject, piece: TPiece): string | null {
 	const marbleId = tieOf(piece)?.marbleId ?? startRailsOf(project).get(piece.id);
 	return project.marbles.find((marble) => marble.id === marbleId)?.labelColor ?? null;
 }
@@ -43,12 +43,12 @@ function pieceOf(project: TProject, pieceId: string): TPiece | undefined {
 const trackColors = new Map<string, TDraftColors>();
 
 /**
- * A piece in Track, 2D and 3D, the way the Pegboard theme's Draft draws it whatever the project's theme: in its label color,
- * or plain wood without one. The same object for the same color, so memoized shapes stay put.
+ * A piece in Track, 2D and 3D, the way the Pegboard theme's Draft draws it whatever the project's theme: in its marble's
+ * color, or plain wood without one. The same object for the same color, so memoized shapes stay put.
  */
 export function trackPieceColors(project: TProject | null | undefined, pieceId: string, type: string): TDraftColors {
 	const piece = project != null ? pieceOf(project, pieceId) : undefined;
-	const color = project != null && piece != null ? pieceLabelColor(project, piece) : null;
+	const color = project != null && piece != null ? pieceMarbleColor(project, piece) : null;
 	const key = `${type}:${color ?? ''}`;
 	let colors = trackColors.get(key);
 	if (colors == null) {

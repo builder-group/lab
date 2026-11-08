@@ -3,7 +3,7 @@ import { ChevronDown, ChevronFirst, ChevronLast, LoaderCircle, Minus, Ellipsis, 
 import React from 'react';
 import { MenuButton, openContextMenu } from '@/components';
 import { problemSummary, type TPreflightIssue } from '@/modules/building';
-import { isTip, pieceWarnings, warningCounts } from '@/modules/track';
+import { isTip, pieceWarnings, StatusGlyph, warningCounts } from '@/modules/track';
 import type { THitResult } from '@/modules/simulation';
 import { commandItem, getCommand, type TCommandId } from '../commands';
 import { problemMenu } from '../menus';
@@ -57,11 +57,12 @@ interface TTransportProps {
 }
 
 /**
- * The hit summary, like Xcode's issue count, read from the same problem model as the export sheet, Layers and
- * the Camera track. It counts what's built, not the notes still to build: "11 built · all on time · 4 other problems",
- * or "2 need attention" in amber. With problems a
- * click goes to the first in time order, and the chevron or a right-click lists them all. Until the run for the current
- * edit arrives it reads "Checking…", and while Fix runs only its progress line shows, in the notice.
+ * The hit summary, like Xcode's issue count of errors and warnings, read from the same problem model as the export
+ * sheet, Layers and the Camera track, with the status mark they show: red for Problems, the amber triangle for tips. It
+ * counts what's built, not the notes still to build: "11 built · all on time · 1 tip", "9 of 11 on time · 3 problems".
+ * With problems a click goes to the first in time order and opens the bar's popover there, and the chevron or a
+ * right-click lists them all. Until the run for the current edit arrives it reads "Checking…", and while Fix runs only
+ * its progress line shows, in the notice.
  */
 const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (props) => {
 	const { cx, results } = props;
@@ -93,6 +94,11 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 	if (!summary.problems.length) {
 		return (
 			<span className="mm-hit-summary" data-tone={summary.tone} role="status" title={title} data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, problemMenu(cx))}>
+				{counts.tips > 0 ? (
+					<span className="mm-hit-summary-dot" aria-hidden>
+						<StatusGlyph tone="warn" isTip size={12} />
+					</span>
+				) : null}
 				<span className="min-w-0 truncate">{summary.label}</span>
 			</span>
 		);
@@ -100,7 +106,10 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 	return (
 		<span className="mm-hit-summary-group" data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, problemMenu(cx))}>
 			<button className="mm-hit-summary" data-tone="warn" onClick={() => cx.showFirstProblem()} title={['Show the first problem', ...tipTitles].join('\n')} type="button">
-				<span key={isPulsing ? pulsedAt : 'still'} className="mm-hit-summary-dot" data-pulse={isPulsing} data-tone={counts.problems > 0 || results?.some((hit) => hit.pieceId != null && (hit.status === 'blocked' || hit.status === 'missed')) === true ? 'bad' : 'warn'} aria-hidden />
+				{/* Every Problem is red, a note's or any other, so the mark is the bar's red one */}
+				<span key={isPulsing ? pulsedAt : 'still'} className="mm-hit-summary-dot" data-pulse={isPulsing} aria-hidden>
+					<StatusGlyph tone="bad" size={12} />
+				</span>
 				<span className="min-w-0 truncate">{summary.label}</span>
 			</button>
 			<MenuButton className="mm-hit-summary mm-hit-summary-chevron" title="Show every problem" items={problemMenu(cx)} label={<ChevronDown size={12} strokeWidth={2} />} />

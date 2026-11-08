@@ -502,7 +502,9 @@ describe('MCP tools', () => {
 			expect(state.packThemes).toEqual([{ id: 'theme-pack', name: 'Golden', pack: 'Christmas' }]);
 			expect((await execute(cx, { type: 'applyTheme', theme: 'theme-pack' })).isError).toBe(false);
 			expect(cx.project?.film.theme).toMatchObject({ base: 'brass', pack: { packName: 'Christmas', themeId: 'theme-pack', themeName: 'Golden' } });
-			expect(cx.project?.film.wall.color).toBe('#ffefc8');
+			// The Pack theme's wall is its own look, under any change the project makes on the Wall
+			expect(cx.project?.film.theme.wall?.color).toBe('#ffefc8');
+			expect(cx.project?.film.wall.color).toBeUndefined();
 			addedPacks.set([]);
 		});
 	});

@@ -34,12 +34,12 @@ export const StartMarker: React.FC<TStartMarkerProps> = (props) => {
 	return (
 		<>
 			<button
-				aria-label={`Start of ${marble.name} at ${formatTime(time)}`}
+				aria-label={`Release of ${marble.name} at ${formatTime(time)}`}
 				className="mm-start-marker"
 				data-selected={isSelected}
 				data-dragging={drag != null}
 				style={{ left: time * zoom, top, ['--row-color' as string]: marble.labelColor }}
-				title={`${marble.name} starts at ${formatTime(time)} · drag to move`}
+				title={`${marble.name} is released at ${formatTime(time)} · drag to move`}
 				onPointerDown={(event) => {
 					if (event.button !== 0) return;
 					event.stopPropagation();

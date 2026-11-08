@@ -3,8 +3,9 @@ import { buildSceneDescription } from './scene-builder';
 import { createProject, type TPackOrigin, type TPackTheme, type TPiece, type TProject } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { draftPieceColors, draftWall } from './draft-look';
-import { baseThemeOf, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor, themeOrigin } from './project-themes';
-import { sceneLayers } from './scene-layers';
+import { appliedColors, baseThemeOf, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor, themeOrigin } from './project-themes';
+import { keyLightLayer, sceneLayers, wallLayer } from './scene-layers';
+import { handChangeCount, resetHandChangesCommands } from '@/modules/film';
 import { apply } from '@/modules/project/test-helpers';
 
 const ORIGIN: TPackOrigin = { packId: 'christmas', packName: 'Christmas', version: '1.0' };
@@ -39,12 +40,19 @@ describe('resolveTheme function', () => {
 });
 
 describe('theme commands', () => {
-	it("should write a Pack's look to the film's theme, Wall and Lights", () => {
+	// One rule for every theme (owner, 8 Nov): a Pack theme's look goes into the theme and the project's changes stay on top
+	it("should write a Pack's look to the film's theme and keep the project's Wall and Lights changes on top", () => {
 		const project = apply(withTheme('brass'), [{ type: 'updateFilm', film: { wall: { color: '#101010', labelColor: '#2f6f8f' }, lights: { key: { strength: 1 }, added: [] } } }]);
 		const worn = apply(project, packThemeCommands(project, GOLDEN, ORIGIN));
-		expect(worn.film.theme).toEqual({ base: 'neon', parts: GOLDEN.parts, glowColor: '#00ff88', pack: { ...ORIGIN, themeId: 'theme-golden', themeName: 'Golden' } });
-		expect(worn.film.wall).toEqual({ labelColor: '#2f6f8f', color: '#f7f5f0', backgroundColor: '#112233', kind: 'plain' });
-		expect(worn.film.lights).toEqual(GOLDEN.lights);
+		expect(worn.film.theme).toEqual({ base: 'neon', parts: GOLDEN.parts, glowColor: '#00ff88', wall: GOLDEN.wall, lights: GOLDEN.lights, pack: { ...ORIGIN, themeId: 'theme-golden', themeName: 'Golden' } });
+		expect(worn.film.wall).toEqual(project.film.wall);
+		expect(worn.film.lights).toEqual(project.film.lights);
+		expect(wallLayer(worn.film)).toMatchObject({ color: '#101010', backgroundColor: '#112233', kind: 'plain', theme: { color: '#f7f5f0' } });
+		expect(keyLightLayer(worn.film)).toMatchObject({ strength: 1, color: '#ff8800' });
+		expect(handChangeCount(worn)).toBe(2);
+		const reset = apply(worn, resetHandChangesCommands(worn));
+		expect(appliedColors(reset.film)).toMatchObject({ wallColor: '#f7f5f0', lightColor: '#ff8800' });
+		expect(keyLightLayer(reset.film).strength).toBe(7);
 	});
 
 	it("should take a Pack's look along when the film leaves its theme, and keep the Wall's label color", () => {

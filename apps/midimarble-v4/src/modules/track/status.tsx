@@ -1,22 +1,26 @@
 import React from 'react';
 import type { THitResult, TPieceStatus } from '@/modules/simulation';
+import { StatusGlyph, StatusGlyphShape } from './StatusMark';
+import type { TTimingStatus } from './timing-status';
 
-// Hit status colors always come with a glyph, so they stay readable without color
+// Hit status colors always come with a glyph, so they stay readable without color: the status mark's own, the same
+// in Layers, on the wall and in the bar (`StatusMark.tsx`)
 
 /** A hit's status, or a warning about the piece itself: a `problem`, such as another marble's hit, or a `tip` */
 export type TBadgeStatus = Exclude<THitResult['status'], 'open'> | 'problem' | 'tip';
 
-export const badgeStyles: Record<TBadgeStatus, { color: string; glyph: string; label: string; isTriangle?: boolean }> = {
-	onTime: { color: 'var(--good)', glyph: 'M -2.6 0.2 L -0.8 2 L 2.6 -1.8', label: 'On Time' },
-	drifting: { color: 'var(--warn)', glyph: 'M -2.8 0.8 C -1.6 -1.4 -0.4 -1.2 0 0 C 0.4 1.2 1.6 1.4 2.8 -0.8', label: 'Early or Late' },
-	missed: { color: 'var(--bad)', glyph: 'M -2.2 -2.2 L 2.2 2.2 M 2.2 -2.2 L -2.2 2.2', label: 'Missed' },
-	blocked: { color: 'var(--bad)', glyph: 'M 0 -2.8 L 0 0.8 M 0 2.6 L 0 2.7', label: 'Blocked' },
-	// Three dots, like a pause in the run
-	waiting: { color: 'var(--text-tertiary)', glyph: 'M -2.4 0 L -2.3 0 M 0 0 L 0.1 0 M 2.4 0 L 2.5 0', label: 'Waiting' },
-	// A Problem with the piece rather than its note, red with ! as a Blocked note is
-	problem: { color: 'var(--bad)', glyph: 'M 0 -2.8 L 0 0.8 M 0 2.6 L 0 2.7', label: 'Problem' },
-	// Xcode's warning: an amber triangle with !, set low where the triangle is widest
-	tip: { color: 'var(--warn)', glyph: 'M 0 -1.6 L 0 1.2 M 0 3.1 L 0 3.2', label: 'Tip', isTriangle: true }
+/**
+ * Each badge as the status mark draws it, two tiers like Xcode's errors and warnings: a Problem, red with !, breaks a note
+ * or the film, Early or Late too, since Fix mends it; a tip is the amber triangle and can be ignored
+ */
+export const badgeStyles: Record<TBadgeStatus, { color: string; tone: TTimingStatus['tone']; label: string }> = {
+	onTime: { color: 'var(--good)', tone: 'good', label: 'On Time' },
+	drifting: { color: 'var(--bad)', tone: 'bad', label: 'Early or Late' },
+	missed: { color: 'var(--bad)', tone: 'bad', label: 'Missed' },
+	blocked: { color: 'var(--bad)', tone: 'bad', label: 'Blocked' },
+	waiting: { color: 'var(--text-tertiary)', tone: 'neutral', label: 'Waiting' },
+	problem: { color: 'var(--bad)', tone: 'bad', label: 'Problem' },
+	tip: { color: 'var(--warn)', tone: 'warn', label: 'Tip' }
 };
 
 /** How bad a badge is, so a row that stands for several pieces shows its worst */
@@ -47,52 +51,23 @@ export function layerStatus(pieceStatus: TPieceStatus | undefined, hit: THitResu
 	return hit.status;
 }
 
-/**
- * Whether a badge is a lesser one, drawn as a tint so the worst stands out: amber and gray, and a Problem with the piece
- * rather than its note, red but quieter than a note that's Blocked or Missed
- */
-export function isQuietBadge(status: TBadgeStatus): boolean {
-	return badgeStyles[status].color !== 'var(--bad)' || status === 'problem';
-}
-
-/** A rounded triangle in the badge's 12 px box, for a warning */
-const TRIANGLE = 'M 0 -5.4 L 5.7 4.7 L -5.7 4.7 Z';
-
-/** Badge glyph centered on the origin, for use inside an SVG */
+/** Badge glyph centered on the origin, for use inside an SVG: the status mark's, ringed in the wall's color */
 export const StatusBadge: React.FC<{ status: TBadgeStatus; radius?: number }> = (props) => {
 	const { status, radius = 6 } = props;
-	const style = badgeStyles[status];
-	const scale = radius / 6;
 	return (
-		<>
-			{style.isTriangle === true ? <path d={TRIANGLE} transform={`scale(${scale})`} fill={style.color} stroke="var(--canvas)" strokeWidth={1.5 / scale} strokeLinejoin="round" /> : <circle r={radius} fill={style.color} stroke="var(--canvas)" strokeWidth={1.5} />}
-			<path d={style.glyph} transform={`scale(${scale})`} fill="none" stroke="white" strokeWidth={1.4 / scale} strokeLinecap="round" strokeLinejoin="round" />
-		</>
+		<g transform={`scale(${radius / 6})`}>
+			<StatusGlyphShape tone={badgeStyles[status].tone} isTip={status === 'tip'} outline="var(--canvas)" />
+		</g>
 	);
 };
 
-/**
- * A quiet red Problem is a red ring round a light tint, with its glyph in red: the ring gives it an edge on the dark
- * sidebar, where a tint alone sank into the gray, and it stays hollow beside a Blocked note's solid red
- */
-const QUIET_RING: Partial<Record<TBadgeStatus, boolean>> = { problem: true };
-
-/** Standalone status icon for lists and the inspector. `isQuiet` draws it as a tint with the glyph in its color, for a lesser badge beside a worse one */
-export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; isQuiet?: boolean; label?: string | undefined }> = (props) => {
-	const { status, size = 12, isQuiet = false } = props;
-	if (status == null) {
-		return (
-			<svg width={size} height={size} viewBox="-6 -6 12 12" aria-label="Open">
-				<circle r={4} fill="none" stroke="var(--text-tertiary)" strokeWidth={1.2} />
-			</svg>
-		);
-	}
-	const style = badgeStyles[status];
+/** Standalone status icon for lists and the inspector: the status mark, small; an open note's hollow ring without a status */
+export const StatusIcon: React.FC<{ status: TBadgeStatus | null; size?: number; label?: string | undefined }> = (props) => {
+	const { status, size = 12 } = props;
+	const label = status == null ? 'Open' : (props.label ?? badgeStyles[status].label);
 	return (
-		<svg width={size} height={size} viewBox="-6 -6 12 12" role="img" aria-label={props.label ?? style.label}>
-			<title>{props.label ?? style.label}</title>
-			{style.isTriangle === true ? <path d={TRIANGLE} fill={style.color} fillOpacity={isQuiet ? 0.25 : 1} stroke={style.color} strokeWidth={1} strokeLinejoin="round" /> : isQuiet && QUIET_RING[status] === true ? <circle r={5.35} fill={style.color} fillOpacity={0.16} stroke={style.color} strokeWidth={1.3} /> : <circle r={6} fill={style.color} fillOpacity={isQuiet ? 0.2 : 1} />}
-			<path d={style.glyph} fill="none" stroke={isQuiet ? style.color : 'white'} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" />
-		</svg>
+		<span className="inline-flex shrink-0" role="img" aria-label={label} title={label}>
+			<StatusGlyph tone={status == null ? 'neutral' : badgeStyles[status].tone} isTip={status === 'tip'} size={size} />
+		</span>
 	);
 };

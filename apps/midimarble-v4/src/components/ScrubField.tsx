@@ -200,7 +200,7 @@ interface TScrubFieldProps {
 	max?: number;
 	/** Shows the value without letting it change, such as the position of a piece that follows its hit */
 	disabled?: boolean;
-	/** Why it can't change, in its tooltip while disabled, such as "Follows its note" */
+	/** Why it can't change, in its tooltip while disabled, such as "Plays its note" */
 	disabledReason?: string;
 	/** `2` spans both columns of the inspector grid */
 	span?: 2;

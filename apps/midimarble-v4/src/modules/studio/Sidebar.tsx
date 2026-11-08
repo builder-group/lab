@@ -1,11 +1,11 @@
 import { useFeatureState } from 'feature-react/state';
-import { Anchor, AudioLines, Bookmark, Box, BrickWall, ChevronRight, Eye, EyeOff, Folder, Globe, Lightbulb, Lock, LockOpen, Music, Sparkles, Sun, TriangleAlert, Type, Video } from 'lucide-react';
+import { Anchor, AudioLines, Bookmark, Box, BrickWall, ChevronRight, Eye, EyeOff, Folder, Globe, Lightbulb, Lock, LockOpen, Music, Sparkles, Sun, Type, Video } from 'lucide-react';
 import React from 'react';
 import { HelpTip, openContextMenu, RenameField } from '@/components';
 import { attachState, decorTips, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { GroupIcon } from '@/modules/canvas';
-import { badgeStyles, isQuietBadge, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
+import { badgeStyles, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
 import { revealMadeInBlender } from '@/modules/film';
 import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf, toGroupKey } from '@/modules/project';
@@ -384,7 +384,7 @@ const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: Studi
 			meta={
 				view.time != null || view.help != null || view.subtitle != null || row.kind === 'group' || badge != null ? (
 					<>
-						{badge != null ? <StatusIcon status={badge.status} size={11} isQuiet={isQuietBadge(badge.status)} label={badge.label} /> : null}
+						{badge != null ? <StatusIcon status={badge.status} size={11} label={badge.label} /> : null}
 						{view.subtitle != null ? <span className="max-w-[112px] truncate">{view.subtitle}</span> : null}
 						{view.help != null ? (
 							// The ? explains the group without selecting it
@@ -486,9 +486,7 @@ const DecorRow = React.memo(function DecorRow(props: TRowProps & { cx: StudioCx;
 			}}
 			meta={
 				tip != null ? (
-					<span className="inline-flex" title={tip} aria-label={tip} role="img">
-						<TriangleAlert size={11} strokeWidth={1.8} className="text-[var(--warn)]" aria-hidden />
-					</span>
+					<StatusIcon status="tip" size={11} label={tip} />
 				) : undefined
 			}
 			actions={
@@ -548,11 +546,11 @@ const PieceRow = React.memo(function PieceRow(
 	const name = piece.name ?? type;
 	const link = tieOf(piece);
 	const isLinked = soundsHit(type, link);
-	// A piece that follows a moment names it, as the inspector header does: "Follows Marble 1 at 0:03.2"
+	// A piece that follows a moment names it, as the inspector header does: "Moves with Marble 1 at 0:03.2"
 	const project = cx.project;
 	const attach = link != null && !isLinked && project != null ? attachState(project, piece) : null;
 	const followLabel =
-		attach?.kind === 'anchored' ? `Follows ${project?.marbles.find((marble) => marble.id === attach.marbleId)?.name ?? 'a marble'} at ${formatTime(attach.time)}` : null;
+		attach?.kind === 'anchored' ? `Moves with ${project?.marbles.find((marble) => marble.id === attach.marbleId)?.name ?? 'a marble'} at ${formatTime(attach.time)}` : null;
 	const isProblem = status != null && status !== 'onTime';
 
 	return (
@@ -578,7 +576,7 @@ const PieceRow = React.memo(function PieceRow(
 			// A linked piece reads by its hit time; an anchored one says it only follows the marble
 			meta={
 				<>
-					{isProblem ? <StatusIcon status={status} size={11} isQuiet={isQuietBadge(status)} label={status === 'tip' || status === 'problem' ? issue : undefined} /> : null}
+					{isProblem ? <StatusIcon status={status} size={11} label={status === 'tip' || status === 'problem' ? issue : undefined} /> : null}
 					{followLabel != null ? (
 						<span className="inline-flex" title={followLabel} aria-label={followLabel} role="img">
 							<Anchor size={11} strokeWidth={1.8} aria-hidden />

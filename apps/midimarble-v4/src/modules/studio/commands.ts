@@ -517,10 +517,10 @@ export const commands: readonly TCommand[] = [
 	{
 		id: 'view.follow',
 		workspace: 'track',
-		title: 'Follow Marble in View',
+		title: 'Keep Marble in View',
 		section: 'View',
 		shortcut: followKey.key,
-		keywords: 'catch playhead autoscroll track scroll keep in view playback',
+		keywords: 'follow catch playhead autoscroll track scroll keep in view playback',
 		isEnabled: (cx) => trackCx(cx) != null && cx.$trackView.get() !== 'camera',
 		isChecked: (cx) => trackCx(cx)?.$follow.get() === true,
 		run: (cx) => trackCx(cx)?.toggleFollow()
@@ -616,7 +616,7 @@ export const commands: readonly TCommand[] = [
 			if (current != null) armPlayNote(cx, current);
 		}
 	},
-	{ id: 'piece.follow', title: 'Follow a Marble…', section: 'Track', keywords: 'anchor attach tie follows nearest marble', isEnabled: (cx) => hasPieces(cx) && canFollow(cx), run: (cx) => openFollowMenu(cx) },
+	{ id: 'piece.follow', title: 'Move with a Marble…', section: 'Track', keywords: 'anchor attach tie follow follows moves with nearest marble', isEnabled: (cx) => hasPieces(cx) && canFollow(cx), run: (cx) => openFollowMenu(cx) },
 	{ id: 'piece.detach', title: 'Detach', section: 'Track', keywords: 'unlink unanchor untie free none', isEnabled: (cx) => hasPieces(cx) && hasTiedSelection(cx), run: (cx) => detachSelection(cx) },
 
 	// MARK: - Film

@@ -1691,7 +1691,7 @@ export class TrackCx {
 			const made = this.followerFor(hover.marbleId, time);
 			if (made == null) return this.clearHoverPreview();
 			const marble = project.marbles.find((item) => item.id === hover.marbleId)?.name ?? 'Marble';
-			this.showHoverPreview(key, made.piece, made.pose, hover.kind === 'track' ? hover.position : point, hover.kind === 'dot' ? `Follows ${marble} at ${formatTime(time)}` : null);
+			this.showHoverPreview(key, made.piece, made.pose, hover.kind === 'track' ? hover.position : point, hover.kind === 'dot' ? `Moves with ${marble} at ${formatTime(time)}` : null);
 			return;
 		}
 		const placed = toolPieceType[tool];

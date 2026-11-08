@@ -15,7 +15,7 @@ export function hitsBeforeStart(marble: Pick<TMarble, 'hits'>, time: number): nu
 export function hitsBeforeStartWords(marble: Pick<TMarble, 'hits'>, time: number): string | null {
 	const count = hitsBeforeStart(marble, time);
 	if (count === 0) return null;
-	return `${hitsWords(count)} ${count === 1 ? 'comes' : 'come'} before this start`;
+	return `${hitsWords(count)} ${count === 1 ? 'comes' : 'come'} before this release`;
 }
 
 /**
@@ -24,9 +24,9 @@ export function hitsBeforeStartWords(marble: Pick<TMarble, 'hits'>, time: number
  */
 export function moveMarbleStart(cx: StudioCx, marble: TMarble, time: number): void {
 	const before = hitsBeforeStart(marble, marble.start.time);
-	if (time === marble.start.time || !cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { start: { ...marble.start, time } } }], { label: 'Move Start' })) return;
+	if (time === marble.start.time || !cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { start: { ...marble.start, time } } }], { label: 'Move Release' })) return;
 	const count = hitsBeforeStart(marble, time);
-	if (count > before) cx.notifyEdit(`${marble.name} now starts after ${hitsWords(count)}. ${count === 1 ? 'It stays on its row but can' : 'They stay on its row but can'}'t play until it starts earlier.`);
+	if (count > before) cx.notifyEdit(`${marble.name} is now released after ${hitsWords(count)}. ${count === 1 ? 'It stays on its row but can' : 'They stay on its row but can'}'t play until the release is earlier.`);
 }
 
 function hitsWords(count: number): string {

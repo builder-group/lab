@@ -6,7 +6,7 @@ import type { StudioCx } from '@/modules/studio';
 
 /**
  * Timing is shown, not heard: a hit's dot flashes in its status color as the marble lands it during playback,
- * green On Time, amber early or late, red Missed, Blocked or Rolls. Open hits have nothing to land on.
+ * green On Time, red for a Problem: early or late, Missed, Blocked or Rolls. Open hits have nothing to land on.
  */
 export interface THitFlash {
 	marbleId: string;
@@ -28,8 +28,9 @@ export function hitLandings(hits: readonly THitResult[]): THitFlash[] {
 			switch (hit.status) {
 				case 'onTime':
 					return [{ marbleId, hitId, dot, tone: 'good', time: hit.actualTime ?? hit.targetTime }];
+				// Early or late is a Problem, red as it is everywhere; amber is only ever a tip
 				case 'drifting':
-					return [{ marbleId, hitId, dot, tone: 'warn', time: hit.actualTime ?? hit.targetTime }];
+					return [{ marbleId, hitId, dot, tone: 'bad', time: hit.actualTime ?? hit.targetTime }];
 				case 'missed':
 				case 'blocked':
 					return [{ marbleId, hitId, dot, tone: 'bad', time: hit.targetTime }];

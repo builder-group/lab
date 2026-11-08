@@ -7,11 +7,11 @@ import type { TrackCx } from './TrackCx';
 import { nearestMoment } from '@/modules/scene';
 import { selectedPieceIds } from './step-loop';
 
-// Links of the selected pieces for the piece context menus and the command palette: Play a Note…, Follow a Marble…
+// Links of the selected pieces for the piece context menus and the command palette: Play a Note…, Move with a Marble…
 // and Detach
 
 /**
- * Follow a Marble for the selected pieces: each piece follows the moment of `marbleId`'s
+ * Move with a Marble for the selected pieces: each piece moves with the moment of `marbleId`'s
  * fall closest to it, or of the nearest marble's fall without one, keeping where it is. One undo step.
  */
 export function followSelection(cx: StudioCx, marbleId?: string): void {
@@ -100,7 +100,7 @@ export function canFollow(cx: StudioCx): boolean {
 	return project != null && marbles.length > 0 && selectedPieceIds(project, cx.$selection.get()).length > 0;
 }
 
-/** The marbles Follow a Marble… offers, with the one the only selected piece follows checked */
+/** The marbles Move with a Marble… offers, with the one the only selected piece follows checked */
 export function followItems(cx: StudioCx): TMenuItem[] {
 	const project = cx.project;
 	const result = cx.simulation.$result.get();
@@ -114,7 +114,7 @@ export function followItems(cx: StudioCx): TMenuItem[] {
 }
 
 /**
- * Follow a Marble… from the command palette, which cannot show a submenu: follows the only marble right away, and
+ * Move with a Marble… from the command palette, which cannot show a submenu: follows the only marble right away, and
  * with several marbles opens the list of them
  */
 export function openFollowMenu(cx: StudioCx): void {

@@ -42,7 +42,7 @@ export function timingStatus(
 			return { tone: 'good', label: 'On Time', detail: `${marble} hits ${what} on time${offset}` };
 		}
 		case 'drifting':
-			return { tone: 'warn', label: hit.error == null ? 'Off Time' : latenessLabel(hit.error), detail: `${hit.error == null ? 'Lands off the note' : landsDetail(hit.error)}${offTimeCause(names)}` };
+			return { tone: 'bad', label: hit.error == null ? 'Off Time' : latenessLabel(hit.error), detail: `${hit.error == null ? 'Lands off the note' : landsDetail(hit.error)}${offTimeCause(names)}` };
 		case 'missed':
 			if (hit.reason === 'resting') return { tone: 'bad', label: 'Rolls', detail: `${marble} rolls to a stop on ${target} instead of striking it` };
 			if (hit.error == null) return { tone: 'bad', label: 'Missed', detail: `${marble} passes ${target} without touching it` };
@@ -50,7 +50,7 @@ export function timingStatus(
 		case 'waiting':
 			return { tone: 'neutral', label: 'Waiting', detail: `${target === 'this piece' ? 'This platform' : target} waits where it was until the first note that needs attention is fixed` };
 		case 'open':
-			if (unreachable != null) return { tone: 'warn', label: unreachable.label, detail: unreachable.detail };
+			if (unreachable != null) return { tone: 'bad', label: unreachable.label, detail: unreachable.detail };
 			return { tone: 'neutral', label: 'Open', detail: 'No platform plays this note yet' };
 	}
 }

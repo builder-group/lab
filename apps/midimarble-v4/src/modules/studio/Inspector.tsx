@@ -3,7 +3,7 @@ import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } 
 import React from 'react';
 import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
+import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector, DecorPatternPanel, MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
@@ -154,11 +154,11 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.timing" title="Timing" accessory={<HelpTip text="Start: when the marble is released. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own." />}>
+				<Panel id="marble.timing" title="Timing" accessory={<HelpTip text="Release: when the marble is let go. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own." />}>
 					<ScrubField
 						id="marble-start"
-						label="Start"
-						name="Start Time"
+						label="Release"
+						name="Release Time"
 						span={2}
 						value={release.time}
 						unit=""
@@ -190,9 +190,9 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.release" title="Position" accessory={<HelpTip text="Start Position: where the marble is released on the wall." />}>
-					<ScrubField id="release-x" label="Start X" name="Start Position X" value={round1(release.position.x * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ x: value / 100 })} onCommit={(value) => commitRelease({ x: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
-					<ScrubField id="release-y" label="Start Y" name="Start Position Y" value={round1(release.position.y * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ y: value / 100 })} onCommit={(value) => commitRelease({ y: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
+				<Panel id="marble.release" title="Position" accessory={<HelpTip text="Position: where the marble is released on the wall." />}>
+					<ScrubField id="release-x" label="X" name="Release Position X" value={round1(release.position.x * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ x: value / 100 })} onCommit={(value) => commitRelease({ x: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
+					<ScrubField id="release-y" label="Y" name="Release Position Y" value={round1(release.position.y * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ y: value / 100 })} onCommit={(value) => commitRelease({ y: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
 				</Panel>
 			) : null}
 			{!isFilm && marble.hits.length > 0 ? <AutoBuildPanel cx={cx} marble={marble} /> : null}
@@ -364,7 +364,10 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 					{rows.map((row) => (
 						<LinkRow key={row.key} title={`Select Note ${row.number}`} onOpen={() => cx.$selection.set([toHitKey(row.marble.id, row.hit.id)])}>
 							<span className="inline-flex min-w-0 items-center gap-2">
-								{row.status != null && 'isTip' in row.status && row.status.isTip === true ? <StatusIcon status="tip" size={10} /> : <span className="mm-dot shrink-0" data-tone={row.status == null || row.status.tone === 'neutral' ? undefined : row.status.tone} />}
+								{/* The status mark, small, as the header and Layers show it */}
+								<span className="inline-flex shrink-0" aria-label={row.status?.label}>
+									<StatusGlyph tone={row.status?.tone ?? 'neutral'} isTip={row.status != null && 'isTip' in row.status && row.status.isTip === true} size={12} />
+								</span>
 								<span className="truncate">
 									Note {row.number}
 									<span className="mm-insp-secondary">
@@ -398,7 +401,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 	const timing =
 		piece == null
 			? unreachable != null
-				? { tone: 'warn' as const, label: unreachable.label, detail: unreachable.detail }
+				? { tone: 'bad' as const, label: unreachable.label, detail: unreachable.detail }
 				: // An open note says so, as the bar's hollow mark does
 					isBacking
 					? null
@@ -537,7 +540,7 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 						</span>
 					</FileField>
 				) : null}
-				<ScrubField id="song-start" label="Start" name="Start" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
+				<ScrubField id="song-start" label="Starts At" name="Starts At: when the song begins in the film" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
 				{tempo != null ? (
 					<>
 						<ReadoutField label="Tempo" name="Tempo">

@@ -1,4 +1,4 @@
-import { ChevronRight, CircleCheck, Info, LoaderCircle, TriangleAlert } from 'lucide-react';
+import { ChevronRight, CircleAlert, CircleCheck, LoaderCircle, TriangleAlert } from 'lucide-react';
 import React from 'react';
 import type { StudioCx } from '@/modules/studio';
 import { formatTime } from '@/modules/project';
@@ -65,7 +65,7 @@ const PreflightRow: React.FC<{ issue: TPreflightIssue; onReveal?: () => void }> 
 	);
 };
 
-/** Check, warning or spinner for the preflight summary */
+/** Check, Problem or spinner for the preflight summary */
 export const PreflightIcon: React.FC<{ preflight: TExportPreflight }> = (props) => {
 	const { preflight } = props;
 	if (preflight.state === 'pending') return <LoaderCircle size={14} strokeWidth={2} className="shrink-0 animate-spin text-[var(--text-secondary)]" aria-label="Checking" />;
@@ -73,9 +73,10 @@ export const PreflightIcon: React.FC<{ preflight: TExportPreflight }> = (props) 
 	return <CircleCheck size={14} strokeWidth={1.8} className="shrink-0 text-[var(--good)]" aria-label="Ready" />;
 };
 
+/** Two tiers, as the status mark draws them in Track: a Problem red with !, a tip Xcode's amber triangle */
 const SeverityIcon: React.FC<{ severity: TPreflightIssue['severity'] }> = (props) =>
 	props.severity === 'warning' ? (
-		<TriangleAlert size={14} strokeWidth={1.8} className="mt-px shrink-0 text-[var(--warn)]" aria-label="Warning" />
+		<CircleAlert size={14} strokeWidth={1.8} className="mt-px shrink-0 text-[var(--bad)]" aria-label="Problem" />
 	) : (
-		<Info size={14} strokeWidth={1.8} className="mt-px shrink-0 text-[var(--text-secondary)]" aria-label="Tip" />
+		<TriangleAlert size={14} strokeWidth={1.8} className="mt-px shrink-0 text-[var(--warn)]" aria-label="Tip" />
 	);

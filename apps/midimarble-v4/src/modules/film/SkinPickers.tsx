@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import type { TMenuEntry } from '@/components';
 import { addedPacks } from '@/modules/library';
-import { type TLibraryItem, isThemeColorByNote, noneWallColor, resolveElementLook, PLAIN_PIECE_COLOR, pieceLabelColor, skinnedOf, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
+import { type TLibraryItem, isThemeColorByNote, noneWallColor, resolveElementLook, PLAIN_PIECE_COLOR, pieceMarbleColor, skinnedOf, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
 import type { TProject, TWallSkin } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
@@ -128,10 +128,10 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 	return <TilePicker heading="Skin" label="Wall skins" current={currentOf(tiles, 'Mixed')} title="Choose the wall's skin" tiles={tiles} />;
 };
 
-/** What the skin None shows on the first of a selection: its label color, or plain wood */
+/** What the skin None shows on the first of a selection: its marble's color, or plain wood */
 function noneColor(project: TProject, piece: TSkinned | undefined): string {
 	if (piece == null) return PLAIN_PIECE_COLOR;
-	return 'type' in piece ? (pieceLabelColor(project, piece) ?? PLAIN_PIECE_COLOR) : piece.labelColor;
+	return 'type' in piece ? (pieceMarbleColor(project, piece) ?? PLAIN_PIECE_COLOR) : piece.labelColor;
 }
 
 /** The skin None in small: the plain shape in its color, since it has no rendered look of its own */

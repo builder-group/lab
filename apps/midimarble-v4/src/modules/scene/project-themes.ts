@@ -3,9 +3,10 @@ import { createId, type TFilm, type TFilmTheme, type TPackOrigin, type TPackThem
 import { STARTER_ORIGIN } from './pack-data';
 import { catalogSkin, skinElementOf, resolveSkinLook, SKIN_ELEMENTS, skinnedOf, type TSkinElement, type TSkinLook } from './skin-catalog';
 
-// The one theme a film wears: `film.theme` is a built-in base and what changes its skins, and the film's colors and
-// light are on `film.wall` and `film.lights`. Applying a Pack's theme writes its look there. The Blender worker and the
-// Draft Preview both read the base plus those colors (`themes.py` `resolve_theme`).
+// The one theme a film wears: `film.theme` is a built-in base, what changes its skins and a Pack theme's own Wall and
+// Lights. The project's changes are on `film.wall` and `film.lights`, on top of the theme, and every theme keeps them:
+// choosing another one changes only `film.theme`, and the Theme row's Reset clears them. The Blender worker and the
+// Draft Preview both read the base plus the colors that result (`themes.py` `resolve_theme`).
 
 /** The origin line of what came from a Pack: "Christmas Pack" */
 export function packOrigin(name: string): string {
@@ -115,12 +116,17 @@ export function noneWallColor(labelColor: string | undefined): string {
 	return labelColor ?? themeDefaultColor('pegboard', 'wallColor') ?? '#ffffff';
 }
 
-/** The colors the film sets on its base theme, for the scene description and the Draft Preview */
+/** The wall color the film sets on its base theme: the project's own, else a Pack theme's; absent for the base's */
+function filmWallColor(film: Pick<TFilm, 'theme' | 'wall'>): string | undefined {
+	return film.wall.kind === 'none' ? noneWallColor(film.wall.labelColor) : (film.wall.color ?? film.theme.wall?.color);
+}
+
+/** The colors the film sets on its base theme, the project's over a Pack theme's, for the scene description and the Draft Preview */
 export function appliedColors(film: Pick<TFilm, 'theme' | 'wall' | 'lights'>): TThemeColors {
-	const wallColor = film.wall.kind === 'none' ? noneWallColor(film.wall.labelColor) : film.wall.color;
-	const lightColor = film.lights.key?.color;
+	const wallColor = filmWallColor(film);
+	const lightColor = film.lights.key?.color ?? film.theme.lights?.key?.color;
 	const { glowColor } = film.theme;
-	const backgroundColor = film.wall.backgroundColor;
+	const backgroundColor = film.wall.backgroundColor ?? film.theme.wall?.backgroundColor;
 	return {
 		...(wallColor != null ? { wallColor } : {}),
 		...(lightColor != null ? { lightColor } : {}),
@@ -174,56 +180,51 @@ export function titleColorOnWall(wall: string): string {
 
 /** What a title reads in when its own color is unset, and the color a new one starts with: it stands apart from the wall the project shows */
 export function defaultTitleColor(film: Pick<TFilm, 'theme' | 'wall'>): string {
-	const wall = film.wall.kind === 'none' ? noneWallColor(film.wall.labelColor) : film.wall.color;
-	return titleColorOnWall(wall ?? themeDefaultColor(resolveTheme(film).base, 'wallColor') ?? '#ffffff');
+	return titleColorOnWall(filmWallColor(film) ?? themeDefaultColor(resolveTheme(film).base, 'wallColor') ?? '#ffffff');
 }
 
 /**
- * The film's look as one edit; titles and Text still in the old look's title color take the new one's. A marble's color
- * stays: it tells marbles apart, and a theme applies to all of them
+ * Wears a theme as one edit. The Wall and Lights changes stay on top of it, whichever theme it is; titles and Text still
+ * in the old look's title color take the new one's. A marble's color stays: it tells marbles apart
  */
-function lookCommands(project: TProject, look: Pick<TFilm, 'theme' | 'wall' | 'lights'>): TProjectCommand[] {
+function lookCommands(project: TProject, theme: TFilm['theme']): TProjectCommand[] {
 	const oldColor = defaultTitleColor(project.film);
-	const newColor = defaultTitleColor(look);
+	const newColor = defaultTitleColor({ theme, wall: project.film.wall });
 	const isOld = (color: string | undefined): boolean => oldColor !== newColor && color?.toLowerCase() === oldColor;
 	const titles = project.film.titles.some((title) => isOld(title.color)) ? { titles: project.film.titles.map((title) => (isOld(title.color) ? { ...title, color: newColor } : title)) } : {};
 	const decor = project.film.decor.some((item) => isOld(item.text?.color)) ? { decor: project.film.decor.map((item) => (item.text != null && isOld(item.text.color) ? { ...item, text: { ...item.text, color: newColor } } : item)) } : {};
-	return [{ type: 'updateFilm', film: { theme: look.theme, ...(look.wall !== project.film.wall ? { wall: look.wall } : {}), ...(look.lights !== project.film.lights ? { lights: look.lights } : {}), ...titles, ...decor } }];
+	return [{ type: 'updateFilm', film: { theme, ...titles, ...decor } }];
 }
 
-/** The Wall with only its label color, which is Track's and stays through a change of theme */
-function bareWall(film: Pick<TFilm, 'wall'>): TFilm['wall'] {
-	return film.wall.labelColor != null ? { labelColor: film.wall.labelColor } : {};
-}
-
-/**
- * Switches to a built-in theme. Wall and Lights values stay on top of it; only a Pack's theme takes its own along when
- * the film leaves it, added lights too, since they stand in the same place.
- */
+/** Switches to a built-in theme; a Pack theme's own look leaves with it */
 export function themeCommands(project: TProject, base: string): TProjectCommand[] {
-	const { film } = project;
-	if (JSON.stringify(film.theme) === JSON.stringify({ base })) return [];
-	return lookCommands(project, film.theme.pack != null ? { theme: { base }, wall: bareWall(film), lights: { added: [] } } : { theme: { base }, wall: film.wall, lights: film.lights });
+	if (JSON.stringify(project.film.theme) === JSON.stringify({ base })) return [];
+	return lookCommands(project, { base });
 }
 
-/** Wears a Pack's theme, as one edit: its look replaces the film's theme, Wall and Lights */
+/** Wears a Pack's theme: its base, parts and its own Wall and Lights, under the project's changes */
 export function packThemeCommands(project: TProject, theme: TPackTheme, origin: TPackOrigin): TProjectCommand[] {
 	const { base, parts, glowColor, wall, lights } = theme;
 	return lookCommands(project, {
-		theme: { base, ...(parts != null ? { parts } : {}), ...(glowColor != null ? { glowColor } : {}), pack: { ...origin, themeId: theme.id, themeName: theme.name } },
-		wall: { ...bareWall(project.film), ...wall },
-		lights: lights ?? { added: [] }
+		base,
+		...(parts != null ? { parts } : {}),
+		...(glowColor != null ? { glowColor } : {}),
+		...(wall != null && Object.keys(wall).length > 0 ? { wall } : {}),
+		...(lights != null && (lights.key != null || lights.added.length > 0) ? { lights } : {}),
+		pack: { ...origin, themeId: theme.id, themeName: theme.name }
 	});
 }
 
 /**
- * The current look as a theme for a Pack, under a new ID: the theme's base and parts, this project's Wall and Lights, and
- * as parts the look most pieces of each element type wear, built-in skins only.
+ * The current look as a theme for a Pack, under a new ID: the theme's base and parts, its Wall and Lights with this
+ * project's changes on them, and as parts the look most pieces of each element type wear, built-in skins only.
  */
 export function currentLookTheme(project: TProject, name: string): TPackTheme {
-	const { theme, wall, lights } = project.film;
+	const { theme, wall } = project.film;
 	const { wallColor, backgroundColor } = appliedColors(project.film);
-	const kind = wall.kind === 'none' ? 'pegboard' : wall.kind;
+	const kind = wall.kind === 'none' ? 'pegboard' : (wall.kind ?? theme.wall?.kind);
+	const key = theme.lights?.key != null || project.film.lights.key != null ? { ...theme.lights?.key, ...project.film.lights.key } : undefined;
+	const lights = { ...(key != null ? { key } : {}), added: [...(theme.lights?.added ?? []), ...project.film.lights.added] };
 	const parts = { ...theme.parts, ...currentThemeParts(project) };
 	const wallLook = { ...(wallColor != null ? { color: wallColor } : {}), ...(backgroundColor != null ? { backgroundColor } : {}), ...(kind != null ? { kind } : {}) };
 	return {

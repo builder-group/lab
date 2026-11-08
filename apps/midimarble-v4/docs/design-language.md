@@ -33,7 +33,7 @@ Names and strings follow [words.md](words.md), which takes precedence over wordi
 
 **Themes and Packs.** A theme only restyles what is there: it never adds or removes anything, and has nothing to edit. Hand changes live on the layers ("From Brass"). Everything comes from a Pack; the Starter Pack is always present. Packs… is the one place for Packs, and Export This Look… there the one way to keep a look. Skins are named for what they are, free of themes. Seasonal content is a Pack.
 
-**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading adds a layer. Skins and themes are chosen in floating pickers from the inspector, in the same panel. Nothing opens in place.
+**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading and atop the timeline's column adds a layer. Every + opens **one Add menu**, like Blender's ⇧A: one list (`studio/add-menu.ts`) filtered to the workspace and the place, kinds apart by separators, and the menu bar's Insert lists the same. Skins and themes are chosen in floating pickers from the inspector, in the same panel. Nothing opens in place.
 
 **Familiar, native, canvas first.** System font, menus, light and dark. Little text: explanations sit behind a ? or in a tooltip, never as prose in a panel, and only where a concept needs explaining. Every frequent action has a key and can also be done by dragging. Timing and stale previews are always visible, never behind a check button.
 
@@ -62,7 +62,7 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 - **Title bar:** no tab strip. The Track and Film switch (⌘1, ⌘2); the tab you're not in carries a neutral count of its problems, like Mail's, so the bar's accept stays the one color while building. The title is centered like a macOS document window; a saved project autosaves, so it shows no edited dot, and a failed save shows a red "Not Saved". On the right Blender, Agent and **Export Film…** in one secondary style like Final Cut's Share; Export Film… is the only export button and carries a progress ring while the sheet is closed.
 - **Sidebar,** translucent like Finder: **Layers**, drawn like Figma UI3's layer list. Its trailing column holds only information: problem badges (worst first), a linked piece's or shot's time; the eye and lock appear on hover in reserved space, so nothing moves. A note selected anywhere opens its marble and Pattern and scrolls to its piece. The foot shows the build's short commit.
 - **Tool rail:** Move and Hand, then Insert (+).
-- **Canvas:** nothing floats over it but feedback and the floating bar; Snap, Follow, Overlays, the zoom and the views sit in one corner group at the top right.
+- **Canvas:** nothing floats over it but feedback and the floating bar; Snap, Keep in View, Overlays, the zoom and the views sit in one corner group at the top right.
 - **Timeline** across the bottom, fitting its rows up to about a third of the window.
 - **Sheets** drop from the title bar as macOS sheets; Return runs the default button and Escape cancels.
 - **Start window,** like Logic's Project Chooser: a sidebar of actions and a gallery of recent projects and examples, each example a portrait still rendered in Blender (`public/examples/<id>.jpg`), as large as fits without scrolling.
@@ -72,13 +72,13 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it and the bar's status mark on the right, whose click opens the bar's popover below it with the status, its reason and the fixes; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠ or a short word such as Length) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
 
 - **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape with its fine values in sub-panels by domain (words.md, Piece settings), the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The mark shows timing or a Rail's problem, and its popover offers Fix; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
-- **Pattern:** a live Pattern's own settings under Pattern, like Blender's Adjust Last Operation and Array modifier, in Track (Width, Bounce, Limits) and for Decor (Layout, its items, then Count, Width, Height and Scale, or Density and Scatter Again); its items aren't edited one by one until Flatten.
-- **A live Pattern's Group:** Width and Bounce, scrubbing from their labels like a Blender modifier's, Tilt Limit in the Limits sub-panel, then Depth under Shape
+- **Pattern:** a live Pattern's own settings under Pattern, like Blender's Adjust Last Operation and Array modifier, in Track (Width, Hop Height, Limits) and for Decor (Layout, its items, then Count, Width, Height and Scale, or Density and Scatter Again); its items aren't edited one by one until Flatten.
+- **A live Pattern's Group:** Width and Hop Height, scrubbing from their labels like a Blender modifier's, Tilt Limit in the Limits sub-panel, then Depth under Shape
 - **Several notes:** "4 notes", the worst status as the mark, a row per note with its status and what stands on it, then Played By
 - **Rest:** "Rest · 2.0 s", then Filled By: what fills it, or Empty with the bar's own accept beside it
 - **Note:** Pitch (a note name with a semitone stepper that plays the change), Velocity and Time; Played By with Marble and Song, where Song None is the marble's own
-- **Marble:** Sound once it has notes that play; in Track Timing (Start, with Song in the Song Tie sub-panel) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
-- **Song:** the file (a click chooses another), Start, tempo and meter when known, then Backing with its Sound
+- **Marble:** Sound once it has notes that play; in Track Timing (Release, with Song in the Song Tie sub-panel) and Position (X, Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
+- **Song:** the file (a click chooses another), Starts At, tempo and meter when known, then Backing with its Sound
 - **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead with its fix
 - **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin, its one color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
 - **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
@@ -91,10 +91,10 @@ The canvas is open like Figma: every element is placed with its tool, moved by d
 - **Dragging a platform that plays** keeps Plays, like Final Cut's connected clips: the chip reads "Plays Note 3 · C4" with the timing it would get, and a dashed ghost stays where it was; past 25 cm it reads "Detaches Note 3 · C4".
 - **Drops attach** like Figma's snapping, with a chip saying what will happen: over a dot a platform links (accent ring on the dot), near a run any piece follows that moment, elsewhere it stays free. ⌥ drops free; the magnet in the corner, View › Snap and ⇧⇥ turn snapping off. Shift keeps a move on one axis and snaps rotation to 5°.
 - **Tools** (Keys): Platform places a free platform, or an auto-placed one on a dot; Rail draws like Figma's pen; Windmill places free, or follows where a run is clicked. Insert (+) is a popover of tiles showing each piece's real default geometry; a click arms the tool, a drag drops the piece with the move rules.
-- **Dots:** every note has the same dot, solid with a small outline ring: the marble's color while open, green on time, a little larger in amber or red when it needs attention. The next open dot and every dot that needs attention pulse; Reduce Motion stops it. Rest dots are diamonds with a dashed ring; dots outside the frame are red. Open dots win over pieces within 10 px; between a placed dot and a bar the nearer wins, a tie to the bar, so bars stay easy to grab. Zoomed out until a platform is under about 16 px, on-time dots step aside.
+- **Dots:** every note has the same dot, solid with a small outline ring: the marble's color while open, green on time, a little larger in red for a Problem. The next open dot and every dot that needs attention pulse; Reduce Motion stops it. Rest dots are diamonds with a dashed ring; dots outside the frame are red. Open dots win over pieces within 10 px; between a placed dot and a bar the nearer wins, a tie to the bar, so bars stay easy to grab. Zoomed out until a platform is under about 16 px, on-time dots step aside.
 - **Hints are ghosts:** dashed, see-through, in their marble's color like Figma's one-color drop preview, so a hint never reads as an error; a rail's hint is one dashed curve. Red only for one that doesn't fit, still dashed at every zoom, so it never reads as built. They hide while an element is dragged.
 - **Selection** hugs a piece just clear of its edge, like Figma; a selected note's piece is outlined and its dot takes an accent ring. Several pieces take hairline outlines, so a range never outshouts the bar's accept. A Missed or Blocked note marks the piece that sends the marble there with a dashed red outline, as Xcode marks the line causing an issue.
-- **Pieces** use flat toy colors (platform coral, rail blue, tunnel violet, windmill green), after [marblie](https://github.com/younghoonam/marblie), and keep a visible minimum size at any zoom, as marbles do. Pieces not yet reached keep full color; the run after the playhead is drawn quieter.
+- **Pieces** take their marble's color as a lighter tint, so the marble reads as it rolls over them, and plain wood when no marble plays them, after [marblie](https://github.com/younghoonam/marblie); a piece's own label color is only on its Layers icon. They keep a visible minimum size at any zoom, as marbles do. Pieces not yet reached keep full color; the run after the playhead is drawn quieter.
 - **The wall** is one surface in every view: calm birch with peg holes every 2.5 cm that grow with the zoom and fade out far away, dark birch in dark mode, a step lighter than the chrome like Blender's viewport.
 - **Navigation:** two-finger scroll pans, pinch zooms, Space-drag pans. Projects open in the film-frame view; coming back from Film keeps the view.
 - **Views:** **2D** and **3D** as words, like Apple Maps, and **Camera** as its icon. 3D is a free look around, like orbiting Blender's viewport. Camera is Blender's Camera view, dark beyond the frame; with the Camera layer selected a drag orbits. 3D and Camera show the plain Pegboard look, select and play, and nothing drags. Film is always through the camera, in the real look.
@@ -105,7 +105,7 @@ The canvas is open like Figma: every element is placed with its tool, moved by d
 Centered at the bottom of the wall above the transport, like Photoshop Elements' Contextual Task Bar fixed in one place: one row with a raised surface that hugs what it holds yet holds steady. Its left edge stays put, so ◀ never moves between notes; only its right end follows What, and its width doesn't animate.
 
 - **Where** at the left in tabular figures: ◀ 12 / 149 ▶, 8 notes, Rest · 1.0 s. **What** is a split button: its accent half the accept with the ⏎ keycap, its ▾ the dropdown. No Adjust group. On a live Pattern, **Flatten** is a word, like Blender's Apply.
-- **The status mark** at the right end is a filled circle in the status color, like a macOS status light, never a square that reads as Stop or Record: green on time, amber or red with "!", a hollow ring open, Xcode's amber triangle for a tip. A Problem or tip shows the same way in the mark, its Layers rows, the inspector header's mark and the timeline summary. A click opens a popover above the mark, like Blender's report popover, with the actions; the wall glides so it never covers the problem.
+- **The status mark** at the right end is a filled circle in the status color, like a macOS status light, never a square that reads as Stop or Record: green on time, red with "!" for a Problem, a hollow ring open, Xcode's amber triangle for a tip: two tiers like Xcode's errors and warnings, so amber only ever means a tip. One component draws it (`track/StatusMark.tsx`), the same in the bar, its Layers rows, the badges on the wall, the inspector header's mark and the timeline summary; the export sheet draws the same red circle and amber triangle. A click opens a popover above the mark, like Blender's report popover, with the actions; the wall glides so it never covers the problem.
 - **When an accept lands a new problem** anywhere, the mark pulses once in the problem red as the summary takes the new count: one quiet place, no notice of its own.
 - **The dropdown** is a menu above the bar with no check marks; each Pattern row is led by its shape and Platform by its piece icon. A row reads Checking… until answered; one that doesn't fit is greyed with its reason and skipped by ↑ ↓; one that can be taken but lands a Problem keeps its color with its reason in red. Reasons name the note ("Note 12"), never its time. Build Entire Track stays last after a separator.
 - **It hides** while playing, drawing, building and during any drag, until release.
@@ -135,7 +135,7 @@ Centered at the bottom of the wall above the transport, like Photoshop Elements'
 | A | Fix |
 | ⇧N | Build Entire Track |
 | ⇧M | Add Shot at the playhead |
-| F | Follow |
+| F | Keep in View |
 | C | Repeat Range |
 | ⌘0, ⇧1, ⇧2 | Zoom to 100 %, Zoom to Fit, Zoom to Selection |
 | ⇧Z | The timeline's Zoom to Fit |
@@ -161,10 +161,10 @@ One key has one meaning at a time: the editor that holds the selection takes it,
 - **Layers column:** the layers that change over time in the sidebar's order, with only a +. Headers stick to the left like GarageBand: a color chip, name and note count, and a chain mark with the song the notes move with. Mute and Solo stay quiet until the header is hovered.
 - **Song rows** sit on a clip with a quiet tint that drags to move the song; a line in the same tint runs under the notes tied to it on each marble's row. A recording shows its waveform; a MIDI song its notes.
 - **Piano roll,** only a song's, expanding like Logic's, at most 240 px and scrolling inside, so the canvas and marble rows stay in view like GarageBand's editor. Its notes show who plays them: the marble's color, Backing gray.
-- **Marble rows** are flat rows of notes drawn by status, the diamond being Blender's keyframe shape: a hollow diamond Open, a green diamond On Time, a smaller amber circle early or late, a larger red square Missed, Blocked or Rolls, drawn above the playhead so the worst reads first. Selected notes are accent yellow, except one that needs attention, which keeps its color with an accent ring. A red ring marks notes closer than 180 ms.
+- **Marble rows** are flat rows of notes drawn by status, the diamond being Blender's keyframe shape: a hollow diamond Open, a green diamond On Time, a smaller red circle early or late, a larger red square Missed, Blocked or Rolls, drawn above the playhead so the worst reads first. Selected notes are accent yellow, except one that needs attention, which keeps its color with an accent ring. A red ring marks notes closer than 180 ms.
 - **Pattern strip:** a slim strip above a marble's notes, nearly invisible while empty; a Group shows as a block there, away from the ruler where the playhead lives. A selected range is a light tint with an edge each side, like Logic's marquee, never a block that could read as a new Pattern.
 - **Ruler:** minutes and seconds, a red playhead head and a draggable end bracket, Logic's end marker. It runs on past the end, shaded like Blender's area past the end frame. The separator under it is Film's render bar, green over rendered frames.
-- **Camera row** first: shots as small amber tabs like Final Cut markers, each drawing its span. **Titles row** last, in Film: clips from In to Out like Final Cut's title clips, overlapping clips in two rows. Framing problems show as amber spans on the Camera row.
+- **Camera row** first: shots as small amber tabs like Final Cut markers, each drawing its span. **Titles row** last, in Film: clips from In to Out like Final Cut's title clips, overlapping clips in two rows. Framing problems show as red spans on the Camera row.
 - A selection made anywhere shows whole along the rows, with the playhead when both fit. Notes drag as in Logic; empty space draws a time marquee.
 
 ## Status colors
@@ -173,8 +173,8 @@ One key has one meaning at a time: the editor that holds the selection takes it,
 | --- | --- |
 | Open note | Marble color, hollow in the timeline |
 | On Time, within 5 ms | Green |
-| Early or Late, 5 to 20 ms | Amber |
-| Missed, Blocked or Rolls | Red |
+| Early or Late (5 to 20 ms), Missed, Blocked, Rolls, Can't Reach and every other Problem | Red |
+| A tip | Amber, as a triangle |
 | Preview out of date | Dimmed with a label |
 
 Colors always come with a shape or label so they read without color.
@@ -214,7 +214,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
   1. **The one primary action of a surface:** the bar's accept, a sheet's default button, a popover's first action (Fix)
   2. **The selection:** the active row, selected notes, clips, shots and blocks, a selected range, the focus ring, the armed Insert tile, a dot that links on a drop
 
-  What is merely on or checked is never yellow, like Figma UI3's toolbar and Blender's header: the active tool, Snap, Follow, the views, Solo and Repeat take a neutral fill (`--toggle-on`); checkboxes and slider fills a neutral gray (`--check-fill`). A menu's highlighted row is neutral, so it never stands beside the bar's accept as a second yellow. Hints on the wall are never yellow: they take their marble's color. Status colors are not the accent
+  What is merely on or checked is never yellow, like Figma UI3's toolbar and Blender's header: the active tool, Snap, Keep in View, the views, Solo and Repeat take a neutral fill (`--toggle-on`); checkboxes and slider fills a neutral gray (`--check-fill`). A menu's highlighted row is neutral, so it never stands beside the bar's accept as a second yellow. Hints on the wall are never yellow: they take their marble's color. Status colors are not the accent
 - The active row is filled with the accent and dark text, like a focused macOS source list; other selected rows are tinted, neutral gray in dark mode, because yellow over dark gray turns olive
 - Follows the system appearance. Every color is a token in `styles.css` with a dark value
 - Thin lucide icons at 1.6 to 1.8 stroke in one family; piece icons drawn to match
@@ -222,7 +222,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 
 ## Controls
 
-- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Follows, Played By) have a field's shape and a chevron; state rows a colored dot and a short label
+- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Moves With, Played By) have a field's shape and a chevron; state rows a colored dot and a short label
 - Title bar buttons (Blender, Agent, Export Film…) share the neutral control style, after Figma's secondary buttons. On Blender its logo carries the state: Blender's orange when ready and working, red on error, gray when not installed, never green. The state word is in the tooltip and menu, so the button keeps its width
 - Status pills are tinted in the status color with a dot and the label, the detail in a tooltip; a pill too long for the header takes its own line, as a name never breaks
 - Pop-up buttons are native selects; menus are translucent, take keyboard focus and flip to stay inside the window
