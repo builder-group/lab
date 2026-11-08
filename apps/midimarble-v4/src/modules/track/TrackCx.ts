@@ -1031,7 +1031,7 @@ export class TrackCx {
 		const result = this.result;
 		const alsoIds = pending.alsoIds ?? [];
 		if (pending.isReadable === true) {
-			this.reveal(pending.ids, { point: pending.point, isReadable: true, isWhole: pending.isWhole, also: pending.also, alsoIds, shape: pending.shape });
+			this.reveal(pending.ids, { point: pending.point, isReadable: true, isWhole: pending.isWhole, isPattern: pending.isPattern, also: pending.also, alsoIds, shape: pending.shape });
 			return;
 		}
 		const alsoPieces = boundsOfPieces(result.pieces.filter((piece) => alsoIds.includes(piece.pieceId)));
@@ -1059,7 +1059,7 @@ export class TrackCx {
 	 * at the zoom. `isReadable` sets the zoom as building does (`revealReadable`)
 	 */
 	private reveal(ids: string[], options: TRevealOptions = {}): void {
-		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, also = [], alsoIds = [], shape = [] } = options;
+		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, isPattern = false, also = [], alsoIds = [], shape = [] } = options;
 		const result = this.result;
 		if (result == null) return;
 		const points = this.pointsOf(ids);
@@ -1083,7 +1083,7 @@ export class TrackCx {
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
 		if (isReadable) {
-			this.revealReadable(view, core ?? bounds, ids, alsoIds, also, starts, point, isWhole);
+			this.revealReadable(view, core ?? bounds, ids, alsoIds, also, starts, point, isWhole, isPattern);
 			return;
 		}
 		const withAlso = [...also, ...starts].reduce((union, item) => unionBounds(union, boundsAround(item, margin)), bounds);
@@ -1108,7 +1108,7 @@ export class TrackCx {
 	 * next pieces built keep a margin above and below; their pieces, releases and `also` after those. A whole selection
 	 * too big to read whole stays on its start and offers Zoom to Selection
 	 */
-	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean): void {
+	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean, isPattern: boolean): void {
 		const result = this.result;
 		if (result == null) return;
 		const hitOf = (key: string): THitResult | null => {
@@ -1139,7 +1139,10 @@ export class TrackCx {
 		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX };
 		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
 		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
-		const frame = { core, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
+		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces
+		const first = own.find((hit) => hit.targetTime === from);
+		const shown = isPattern && first != null ? unionBounds(core, noteBounds(first, from, to)) : core;
+		const frame = { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, isPattern, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, this.$viewport.get(), frame, scales);
 		this.wholeFitFor = this.studio.$selection.get().join();
 		this.$wholeFit.set(next.whole);
@@ -2763,6 +2766,7 @@ interface TRevealOptions {
 	isZoomKept?: boolean | undefined;
 	isReadable?: boolean | undefined;
 	isWhole?: boolean | undefined;
+	isPattern?: boolean | undefined;
 	also?: readonly TVec2[] | undefined;
 	/** With `isReadable`: notes by their hit keys, pieces and marbles around what's asked about */
 	alsoIds?: readonly string[] | undefined;

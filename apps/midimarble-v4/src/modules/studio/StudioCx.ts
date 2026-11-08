@@ -1350,6 +1350,8 @@ export interface TReveal {
 	isReadable?: boolean;
 	/** With `isReadable`, fits what's asked about whole with a margin, below a readable zoom down to a floor, as Zoom to Selection does: several notes or a Pattern selected whole */
 	isWhole?: boolean;
+	/** With `isWhole`, a Pattern selected whole: it shows whole with the marble's hops between its notes, however small */
+	isPattern?: boolean;
 	/** Points that come into view with the rest only when all of it fits at the zoom, such as where a note past what's built would be */
 	also?: TVec2[];
 	/** Pieces, or notes by their hit keys, that come into view with the rest when they fit at the zoom, such as the Pattern of a note; with `isReadable`, notes nearest first */
