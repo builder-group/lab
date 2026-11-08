@@ -97,7 +97,7 @@ describe('PatternsCx class', () => {
 			// Prepare
 			const { cx, patterns } = fitStudio(project('a', 'marble-a'));
 			let endSettle: () => void = () => undefined;
-			cx.simulation.isSettling = true;
+			vi.spyOn(cx.simulation, 'isSettling', 'get').mockReturnValue(true);
 			vi.spyOn(cx.simulation, 'whenSettled').mockImplementation(() => new Promise((resolve) => (endSettle = resolve)));
 			const fitting = patterns.apply(target, 'zigzag');
 

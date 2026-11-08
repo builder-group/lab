@@ -138,7 +138,7 @@ export class AssistCx {
 		// A Pattern asked of another track or of a Group already there, as moving one asks, fits on that track
 		const pattern: TProposeDeps['pattern'] = (project, ask) =>
 			project !== this.studio.project || ask.groupId != null ? this.studio.patterns.fitOn(project, ask) : this.studio.patterns.dryRun({ marbleId: ask.marbleId, from: ask.from, to: ask.to }, ask.kind as TPatternKind, { ...(ask.width != null ? { width: ask.width } : {}), ...(ask.bounce != null ? { bounce: ask.bounce } : {}), ...(ask.maxTilt != null ? { maxTilt: ask.maxTilt } : {}) });
-		return { simulate: (project) => client.simulateAssist(project), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request) };
+		return { simulate: (project) => client.simulateAssist(project), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request, 'propose') };
 	}
 
 	/** No tilt plays this note, so placing leaves the track as it is, says why and offers what to do */
@@ -440,7 +440,7 @@ export class AssistCx {
 			simulate: async (next) => client.simulateAssist(next),
 			autoPlace: async (next, hit, piece) => (await client.autoPlace({ project: next, marbleId: hit.marbleId, hitId: hit.hitId, type: piece.type ?? 'platform', pieceId: piece.id }, options)).piece,
 			gapPiece: async (next, gap, type, pieceId) => (await client.gapPiece({ type, project: next, marbleId: gap.marbleId, fromHitId: gap.fromHitId, toHitId: gap.toHitId, pieceId }, options)).piece,
-			settle: async (before, after) => editCommands(await client.settle({ before, after }))
+			settle: async (before, after) => editCommands(await client.settle({ before, after }, 'fix'))
 		};
 	}
 

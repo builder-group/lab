@@ -199,12 +199,18 @@ export class SimulationCx {
 
 	/** The history whose present has settled: what the next edit is compared with */
 	private settled: TProjectHistory | null = null;
-	private settleRun = 0;
+	/** The settle the latest edit or drop waits for, until it lands or the history moves on without it */
+	private pending: { after: TProject } | null = null;
+	/** The newest checked edit, which an older one's answer never lands over */
+	private checks = 0;
 	/** The latest preview's settle, for the edit its release commits */
 	private previewSettle: { before: TProject; after: TProject; answer: Promise<TEditAnswer> } | null = null;
 	private isLanding = false;
+
 	/** True from an edit until the platforms taking up its change have landed; its own run waits until then */
-	isSettling = false;
+	get isSettling(): boolean {
+		return this.pending != null;
+	}
 
 	/**
 	 * After an edit, the next platform takes up the change and the later hops shift along, folded into the edit's undo step
@@ -216,33 +222,37 @@ export class SimulationCx {
 		if (this.isLanding) return;
 		const known = this.settled;
 		if (known == null || this.client == null || known.present.id !== history.present.id || history.isStep === true) {
-			this.settleRun++;
 			this.settled = history;
 			this.stopSettling();
 			return;
 		}
 		const before = known.present;
 		const after = history.present;
+		// Film alone changed since: the answer on its way is still the present's, and lands on it
+		if (this.pending != null && isSameRun(this.pending.after, after)) return;
+		// The run is back where it settled, or never left it: nothing waits to be taken up
 		if (isSameRun(before, after)) {
-			if (!this.isSettling) this.settled = history;
+			this.settled = history;
+			this.stopSettling();
 			return;
 		}
-		const run = ++this.settleRun;
-		this.isSettling = true;
+		// Every later change of the history keeps, replaces or drops this one, so while it is pending its answer is the present's
+		const pending = { after };
+		this.pending = pending;
 		// A drag's release commits what its last preview showed, whose answer is known or on its way
 		const previewed = this.previewSettle;
 		this.previewSettle = null;
 		const isPreviewed = previewed != null && previewed.before === before && isSameRun(previewed.after, after);
 		const client = this.client;
-		(isPreviewed ? previewed.answer.catch(() => client.settle({ before, after })) : client.settle({ before, after })).then(
+		(isPreviewed ? previewed.answer.catch(() => client.settle({ before, after }, 'edit')) : client.settle({ before, after }, 'edit')).then(
 			(answer) => {
-				if (run !== this.settleRun || this.studio.project?.revision !== after.revision) return;
+				if (this.pending !== pending) return;
 				this.landSettled(answer, true);
 				this.sayTakers(answer, after);
 				this.sayBreak(answer, after);
 			},
 			(error: unknown) => {
-				if (run !== this.settleRun || isSuperseded(error)) return;
+				if (this.pending !== pending) return;
 				this.landSettled({ pieces: [], marbles: [] }, true);
 				this.studio.notifyFailed("The rest of the run couldn't be kept. Undo the edit, or Fix what it broke.", error);
 			}
@@ -278,15 +288,15 @@ export class SimulationCx {
 		if (before == null || client == null) return this.studio.execute(commands, { label: options.label });
 		const [isApplied, , after] = applyProjectCommands(before, commands);
 		if (!isApplied) return false;
-		const run = ++this.settleRun;
+		const check = ++this.checks;
 		let answer: TEditAnswer;
 		try {
-			answer = await client.settle({ before, after });
+			answer = await client.settle({ before, after }, 'check');
 		} catch (error) {
-			if (run !== this.settleRun || isSuperseded(error)) return false;
+			if (check !== this.checks || isSuperseded(error)) return false;
 			return this.studio.execute(commands, { label: options.label });
 		}
-		if (run !== this.settleRun || this.studio.project !== before) return false;
+		if (check !== this.checks || this.studio.project !== before) return false;
 		const all = [...commands, ...editCommands(answer)];
 		// Only a note that plays now counts: an edit made to mend one already broken lands
 		const was = this.$result.get();
@@ -315,8 +325,8 @@ export class SimulationCx {
 	}
 
 	private stopSettling(): void {
-		if (!this.isSettling) return;
-		this.isSettling = false;
+		if (this.pending == null) return;
+		this.pending = null;
 		for (const resolve of this.settleWaiters.splice(0)) resolve();
 		this.schedule();
 	}
@@ -336,8 +346,8 @@ export class SimulationCx {
 	async moveDot(move: { marbleId: string; hitId: string; dot: TVec2 }): Promise<void> {
 		const project = this.studio.project;
 		if (project == null || this.client == null) return;
-		const run = ++this.settleRun;
-		this.isSettling = true;
+		const pending = { after: project };
+		this.pending = pending;
 		this.dropsLanding++;
 		// The drag's last preview must not take this drop's place in the worker's queue, which left a quick drop where it began
 		this.cancelFrame?.();
@@ -345,8 +355,8 @@ export class SimulationCx {
 		if (this.pauseTimer != null) clearTimeout(this.pauseTimer);
 		this.pauseTimer = null;
 		try {
-			const answer = await this.client.settle({ before: project, after: project, movedDot: move });
-			if (run !== this.settleRun || this.studio.project?.revision !== project.revision) return;
+			const answer = await this.client.settle({ before: project, after: project, movedDot: move }, 'edit');
+			if (this.pending !== pending) return;
 			const limit = moveLimit(project, move, answer);
 			// Nothing moved, so nothing lands: no undo step for a drop that didn't happen
 			this.landSettled(limit?.isStuck === true ? { pieces: [], marbles: [] } : answer, false);
@@ -355,11 +365,7 @@ export class SimulationCx {
 			if (limit?.isStuck !== true) this.sayTakers(answer, project);
 			this.sayBreak(answer, project);
 		} catch (error) {
-			if (run !== this.settleRun) return;
-			if (isSuperseded(error)) {
-				if (this.studio.project?.revision === project.revision) await this.moveDot(move);
-				return;
-			}
+			if (this.pending !== pending) return;
 			this.landSettled({ pieces: [], marbles: [] }, false);
 			this.studio.notifyFailed("The platform couldn't be moved, so it stays where it was. Drag it again.", error);
 		} finally {
@@ -425,7 +431,7 @@ export class SimulationCx {
 			return;
 		}
 		const move = this.previewMove;
-		const asked = client.settle({ before: present, after: preview, movedDot: move }, { isPreview: true });
+		const asked = client.settle({ before: present, after: preview, movedDot: move }, 'preview');
 		// A dragged dot lands through `moveDot`, which asks again from the project as it was
 		this.previewSettle = move == null ? { before: present, after: preview, answer: asked } : null;
 		asked.then(

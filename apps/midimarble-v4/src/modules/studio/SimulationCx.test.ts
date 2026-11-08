@@ -165,6 +165,38 @@ describe('SimulationCx class', () => {
 			expect(cx.$result.get()?.revision).toBe(studio.project?.revision);
 		});
 
+		it('should stop settling when a second edit takes the run back to where it settled', async () => {
+			// Prepare
+			const { cx, studio, execute, flush } = await setup();
+			const project = studio.project as TProject;
+
+			// Act
+			execute(turn(project, 'piece-1-5', 0.02));
+			execute(turn(project, 'piece-1-5', 0));
+			await flush();
+
+			// Assert
+			expect(cx.isSettling).toBe(false);
+			expect(cx.isCurrent).toBe(true);
+		});
+
+		it('should land its takers on a film edit made while it settles', async () => {
+			// Prepare
+			const { cx, studio, asked, execute, flush } = await setup();
+			const project = studio.project as TProject;
+
+			// Act
+			execute(turn(project, 'piece-1-5', 0.05));
+			execute([{ type: 'updateFilm', film: { camera: { ...project.film.camera, distance: 3 } } }]);
+			await flush();
+
+			// Assert
+			expect(asked).toHaveLength(1);
+			expect(cx.isSettling).toBe(false);
+			expect(cx.isCurrent).toBe(true);
+			expect(cx.$result.get()?.hits.every((hit) => hit.status === 'onTime')).toBe(true);
+		});
+
 		it('should show the run an undo goes back to before the worker answers, and still ask for it', async () => {
 			// Prepare
 			const { cx, studio, execute, flush } = await setup();
@@ -385,7 +417,7 @@ describe('SimulationCx class', () => {
 		});
 	});
 
-	describe('a paused preview while an edit waits for its settle', () => {
+	describe('the worker\'s line while an edit waits for its settle', () => {
 		afterEach(() => {
 			vi.unstubAllGlobals();
 		});
@@ -419,6 +451,29 @@ describe('SimulationCx class', () => {
 			// Assert
 			expect(cx.isCurrent).toBe(true);
 			expect(workers.simulated.at(-1)?.track.pieces).toEqual(present().track.pieces);
+		}, 15000);
+
+		it('should land the edit when a proposal asks the worker while it waits', async () => {
+			// Prepare
+			const workers = workerStub();
+			vi.stubGlobal('Worker', workers.Worker);
+			const { createSimulationClient } = await vi.importActual<typeof import('@/modules/building/index')>('@/modules/building');
+			const { cx, studio, execute } = await setup(createSimulationClient);
+			const open = workers.hold();
+			const present = (): TProject => studio.project as TProject;
+
+			// Act
+			execute(turn(present(), 'piece-1-5', 0.02));
+			// The first edit's settle is with the worker, so the second's waits in line
+			execute(turn(present(), 'piece-1-9', 0.02));
+			const proposed = cx.assists?.settle({ before: present(), after: present() }, 'propose');
+			open();
+			await proposed;
+			await vi.waitFor(() => expect(cx.isSettling).toBe(false), { timeout: 5000 });
+
+			// Assert
+			const history = (studio as unknown as { $history: { get: () => TProjectHistory } }).$history.get();
+			expect(history.past).toHaveLength(2);
 		}, 15000);
 	});
 
