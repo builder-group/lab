@@ -42,7 +42,7 @@ const EmptyMarbleHint: React.FC<{ cx: StudioCx; marble: TMarble; top: number }> 
 
 /**
  * A marble's track: its hits in one flat row, each drawn by its timing status: green On Time, amber Early or
- * Late, red Missed, Blocked or Stopped, hollow Open, hollow amber dashed Too Soon or Out of Reach. Shapes differ too, so color is never the only signal.
+ * Late, red Missed, Blocked or Rolls, hollow Open, hollow amber dashed Can't Reach. Shapes differ too, so color is never the only signal.
  */
 export const MarbleTrack: React.FC<TMarbleTrackProps> = (props) => {
 	const { cx, marble, zoom, width, selection, drag, statuses, mix, move, songTints, onAdd, onDragStart, timeAt } = props;

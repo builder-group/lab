@@ -245,7 +245,7 @@ interface TBuildState {
 	counts: TBuildCounts;
 	/** Why the current hit's options failed, for the log */
 	reasons: string[];
-	/** Other marbles' hits the current hit's options left Blocked or Stopped */
+	/** Other marbles' hits the current hit's options left Blocked or Rolls */
 	inTheWay: { marbleId: string; hitId: string }[];
 	/** Pieces there before the build, which backing up never takes away */
 	own: Set<string>;
@@ -753,7 +753,7 @@ async function backtrack(state: TBuildState, current: TProject, target: THitResu
 	return null;
 }
 
-/** When every option left another marble's piece Blocked or Stopped, that piece is turned so the marbles keep clear */
+/** When every option left another marble's piece Blocked or Rolls, that piece is turned so the marbles keep clear */
 async function unblock(state: TBuildState, current: TProject, target: THitResult, canTurnOwn = false): Promise<TProject | null> {
 	const seen = new Set<string>();
 	const others = state.inTheWay.filter((hit) => {

@@ -40,10 +40,10 @@ describe('timingStatus function', () => {
 		expect(timingStatus({ status: 'unreached' }, undefined)).toMatchObject({ tone: 'bad', label: 'Missed' });
 	});
 
-	it('should tell a stopped marble from a miss', () => {
+	it('should tell a marble that rolls to a stop from a miss', () => {
 		expect(timingStatus({ status: 'placed' }, hitResult({ status: 'missed', reason: 'resting' }), { marble: 'Marble 1', piece: 'Platform 2' })).toMatchObject({
-			label: 'Stopped',
-			detail: 'Marble 1 stops on Platform 2 instead of striking it'
+			label: 'Rolls',
+			detail: 'Marble 1 rolls to a stop on Platform 2 instead of striking it'
 		});
 		expect(timingStatus({ status: 'placed' }, hitResult({ status: 'missed', error: 0.04 }))).toMatchObject({ label: 'Missed', detail: 'Lands 40 ms after the note' });
 	});
@@ -58,10 +58,10 @@ describe('timingStatus function', () => {
 });
 
 describe('timingState function', () => {
-	it('should draw Stopped and Blocked as Missed, and an unreachable open note apart', () => {
+	it('should draw Rolls and Blocked as Missed, and an unreachable open note apart', () => {
 		expect(timingState(hitResult({ status: 'missed', reason: 'resting' }))).toBe('missed');
 		expect(timingState(hitResult({ status: 'blocked' }))).toBe('missed');
-		expect(timingState(hitResult({ status: 'open' }), { label: 'Too Soon', detail: '' })).toBe('unreachable');
+		expect(timingState(hitResult({ status: 'open' }), { label: "Can't Reach", detail: '' })).toBe('unreachable');
 		expect(timingState(hitResult({ status: 'waiting' }))).toBe('open');
 	});
 });

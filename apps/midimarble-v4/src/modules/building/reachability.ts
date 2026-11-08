@@ -24,7 +24,7 @@ const REST_WINDOW = 0.2;
 /**
  * Whether the marble can reach an open hit, and why not. A marble needs to fall at least its diameter and reach
  * the strike speed before a platform under it plays a note; before that, and before the release, the note is
- * Too Soon. An open hit without a dot after the release means the marble has fallen off the track, unless an
+ * too soon. An open hit without a dot after the release means the marble has fallen off the track, unless an
  * earlier note of the same marble is still Open: that note is the next step, and the ones after it wait for it.
  */
 export function hitReach(project: TProject, result: TSimulationResult | null, hit: THitResult): THitReach {
@@ -137,17 +137,17 @@ export function isUnreachable(reach: THitReach): boolean {
 	return reach.kind !== 'reachable';
 }
 
-/** The status pill and its tooltip for an unreachable hit, in the words of the Timing statuses table */
+/** An unreachable hit's status, Can't Reach, with why in its detail, in the words of the Timing statuses table */
 export function reachStatus(reach: THitReach, names: { marble: string; time: string }): { label: string; detail: string } | null {
 	switch (reach.kind) {
 		case 'tooSoon':
-			return { label: 'Too Soon', detail: `${names.marble} can't reach a platform by ${names.time}` };
+			return { label: "Can't Reach", detail: `${names.marble} can't reach a platform by ${names.time}: the note comes too soon after the marble's start` };
 		case 'outOfReach':
-			return { label: 'Out of Reach', detail: `${names.marble} has fallen off the track by ${names.time}` };
+			return { label: "Can't Reach", detail: `${names.marble} has fallen off the track by ${names.time}` };
 		case 'resting':
-			return { label: 'Out of Reach', detail: `${names.marble} lies still on a piece at ${names.time}` };
+			return { label: "Can't Reach", detail: `${names.marble} lies still on a piece at ${names.time}` };
 		case 'noMarble':
-			return { label: 'Out of Reach', detail: 'No marble plays these notes' };
+			return { label: "Can't Reach", detail: 'No marble plays these notes' };
 		case 'reachable':
 			return null;
 	}
@@ -187,7 +187,7 @@ export function canMakeBacking(project: TProject): boolean {
 }
 
 /**
- * Move Hit Later for a Too Soon tapped hit whose release cannot move earlier: the hit moves to the first time
+ * Move Hit Later for a tapped hit that comes too soon whose release cannot move earlier: the hit moves to the first time
  * the marble can strike a platform. Only in a project without a song, where hits are tapped rather than the
  * song's notes, and only while the hit stays before the marble's next one.
  */
@@ -210,7 +210,7 @@ export interface TReleaseFix {
 }
 
 /**
- * The release change that makes an unreachable first note reachable: a Too Soon note moves the release
+ * The release change that makes an unreachable first note reachable: a note that comes too soon moves the release
  * `RELEASE_LEAD` before it (never before the song starts), and a marble that fell out of the run before its
  * first note starts that long before the note instead. Null when no release time fixes it: a note too close to
  * the song's start, or a note after other notes of the marble, which the run before it decides.
@@ -231,7 +231,7 @@ export function releaseFixFor(project: TProject, hit: THitResult, reach: THitRea
 	return null;
 }
 
-/** The Too Soon or Out of Reach status of an open hit with its tooltip, or null when it can get a platform */
+/** The Can't Reach status of an open hit with why, or null when it can get a platform */
 export function unreachableStatus(project: TProject, result: TSimulationResult | null, hit: THitResult): { label: string; detail: string } | null {
 	if (hit.status !== 'open') return null;
 	const marble = project.marbles.find((marble) => marble.id === hit.marbleId)?.name ?? 'The marble';

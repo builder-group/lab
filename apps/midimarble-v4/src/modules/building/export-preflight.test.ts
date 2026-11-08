@@ -215,7 +215,7 @@ describe('checkRun function', () => {
 		expect(preflight.issues.map((issue) => [issue.title, issue.detail])).toEqual([
 			['Note 1 of Melody is Missed', 'Lands 50 ms after the note.'],
 			['Note 1 of Bass is Blocked', 'Bass already passes through this spot earlier in its run, so the platform is left out.'],
-			['Note 2 of Melody is Stopped', 'The marble stops on the platform instead of striking it.'],
+			['Melody rolls on pa2 at Note 2', 'The marble rolls to a stop on the platform instead of striking it.'],
 			['Note 3 of Melody is Early', 'Lands 12 ms before the note.']
 		]);
 		expect(preflight.summary).toBe('4 notes need attention');
@@ -419,7 +419,7 @@ describe('problemSummary function', () => {
 		expect(summary.problems.map((issue) => issue.kind)).toEqual(['scenery', 'hit']);
 	});
 
-	it('should keep a note after an Open note of the same marble Open rather than Out of Reach', () => {
+	it("should keep a note after an Open note of the same marble Open rather than Can't Reach", () => {
 		// Prepare: no platforms after Hit 1, so the marble falls out of the run before Hits 2 and 3
 		const project = createTwoMarbleProject();
 		const base = createResult();
@@ -432,7 +432,7 @@ describe('problemSummary function', () => {
 		const preflight = checkRun(project, result, NO_BLENDER_OBJECTS);
 
 		// Assert
-		expect(preflight.issues.filter((issue) => issue.severity === 'warning').map((issue) => issue.title)).toEqual(['Note 2 of Melody is Out of Reach']);
+		expect(preflight.issues.filter((issue) => issue.severity === 'warning').map((issue) => issue.title)).toEqual(["Melody can't reach Note 2"]);
 		expect(problemSummary(preflight).label).toBe('1 note needs attention');
 	});
 	describe('a recording that is missing', () => {

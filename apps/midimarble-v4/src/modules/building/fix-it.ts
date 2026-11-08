@@ -19,7 +19,7 @@ function needsFix(hit: THitResult): boolean {
 }
 
 /**
- * The broken hits Fix counts, in time order: Blocked, Missed or Stopped hits, and the early or late ones after the
+ * The broken hits Fix counts, in time order: Blocked, Missed or Rolls hits, and the early or late ones after the
  * first of them on the same marble, which the same edit usually pushed off
  */
 export function brokenHits(results: THitResult[]): THitResult[] {

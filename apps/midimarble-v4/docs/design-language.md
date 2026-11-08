@@ -160,7 +160,7 @@ One key has one meaning at a time: the editor that holds the selection takes it,
 - **Layers column:** the layers that change over time in the sidebar's order, with only a +. Headers stick to the left like GarageBand: a color chip, name and note count, and a chain mark with the song the notes move with. Mute and Solo stay quiet until the header is hovered.
 - **Song rows** sit on a clip with a quiet tint that drags to move the song; a line in the same tint runs under the notes tied to it on each marble's row. A recording shows its waveform; a MIDI song its notes.
 - **Piano roll,** only a song's, expanding like Logic's, at most 240 px and scrolling inside, so the canvas and marble rows stay in view like GarageBand's editor. Its notes show who plays them: the marble's color, Backing gray.
-- **Marble rows** are flat rows of notes drawn by status, the diamond being Blender's keyframe shape: a hollow diamond Open, a green diamond On Time, a smaller amber circle early or late, a larger red square Missed, Blocked or Stopped, drawn above the playhead so the worst reads first. Selected notes are accent yellow, except one that needs attention, which keeps its color with an accent ring. A red ring marks notes closer than 180 ms.
+- **Marble rows** are flat rows of notes drawn by status, the diamond being Blender's keyframe shape: a hollow diamond Open, a green diamond On Time, a smaller amber circle early or late, a larger red square Missed, Blocked or Rolls, drawn above the playhead so the worst reads first. Selected notes are accent yellow, except one that needs attention, which keeps its color with an accent ring. A red ring marks notes closer than 180 ms.
 - **Pattern strip:** a slim strip above a marble's notes, nearly invisible while empty; a Group shows as a block there, away from the ruler where the playhead lives. A selected range is a light tint with an edge each side, like Logic's marquee, never a block that could read as a new Pattern.
 - **Ruler:** minutes and seconds, a red playhead head and a draggable end bracket, Logic's end marker. It runs on past the end, shaded like Blender's area past the end frame. The separator under it is Film's render bar, green over rendered frames.
 - **Camera row** first: shots as small amber tabs like Final Cut markers, each drawing its span. **Titles row** last, in Film: clips from In to Out like Final Cut's title clips, overlapping clips in two rows. Framing problems show as amber spans on the Camera row.
@@ -173,7 +173,7 @@ One key has one meaning at a time: the editor that holds the selection takes it,
 | Open note | Marble color, hollow in the timeline |
 | On Time, within 5 ms | Green |
 | Early or Late, 5 to 20 ms | Amber |
-| Missed, Blocked or Stopped | Red |
+| Missed, Blocked or Rolls | Red |
 | Preview out of date | Dimmed with a label |
 
 Colors always come with a shape or label so they read without color.

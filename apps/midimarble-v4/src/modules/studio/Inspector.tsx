@@ -383,7 +383,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 	const index = marble.hits.indexOf(hit);
 	const piece = project.track.pieces.find((piece) => tieOf(piece)?.marbleId === marble.id && tieOf(piece)?.hitId === hit.id);
 	const hitResult = result?.hits.find((item) => item.marbleId === marble.id && item.hitId === hit.id);
-	// An open hit no platform can play yet says why (Too Soon, Out of Reach) and offers the fixes in the status mark's popover
+	// An open hit no platform can play yet says why (Can't Reach) and offers the fixes in the status mark's popover
 	const reach = !isBacking && piece == null && hitResult?.status === 'open' ? hitReach(project, result, hitResult) : null;
 	const unreachable = reach != null && hitResult != null && isUnreachable(reach) ? unreachableStatus(project, result, hitResult) : null;
 	const fixes = unreachable != null && reach != null && hitResult != null ? unreachableActions(cx, hitResult, releaseFixFor(project, hitResult, reach)) : [];

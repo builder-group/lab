@@ -71,7 +71,7 @@ A note belongs to exactly one place: a marble, which strikes it, or **Backing**,
 - **Rows** (design-language.md, Timeline): one per song on top, then a flat row per marble. A MIDI song expands into a piano roll, the one place notes show and edit by pitch; a recording stays a waveform with its notes as ticks. A marble's note lasts up to 0.6 s, a Backing note up to 4 s.
 - **Handing notes over.** 1 to 9 hand the selected notes to that marble and 0 makes them Backing, keeping their IDs, in one undo step. A platform goes with its note: to the other marble's run, or removed for Backing, and a notice says which. A following piece re-ties to the marble's nearest note, else it stands free.
 - **MIDI import** keeps every note. The sheet gives one marble to the melody (the melodic track whose notes sit highest) and makes the rest Backing; checking another instrument gives it a marble. A marble plays one note at a time at least 180 ms apart, so chords spread over marbles or keep their top note; drum tracks are left out. `add_song` takes the same defaults.
-- **Recordings** already hold the music; their notes only mark strikes. **Add 193 Suggested Notes** places notes on detected onsets. Tapping (T) records notes while the song plays and places one at the playhead while stopped; a tapped note never lands Too Soon.
+- **Recordings** already hold the music; their notes only mark strikes. **Add 193 Suggested Notes** places notes on detected onsets. Tapping (T) records notes while the song plays and places one at the playhead while stopped; a tapped note never comes too soon to reach.
 - **Adding songs.** Import Song… (⌘I), Song… under + or a dropped file. The first song releases its marble at 0 and a MIDI file's first note at 0:00.50; the next lands at the playhead. **Delete Song** removes the file and its Backing in one undo step, asking first only when Backing notes would be lost; marbles keep their notes.
 - **Tied notes.** A note tied to a song moves with it; untied it is the marble's own. Imported, tapped and suggested notes are tied. The marble's **Song** field ties or detaches all its notes; detaching moves nothing.
 - **Moving a song** (its clip or **Start**) moves it, its Backing and its tied notes on a 25 ms grid in one undo step. A marble that plays only this song starts that much later, so its run moves whole; one with notes of its own keeps its start, and Problems show where it no longer fits. A recording may start before 0; what falls before 0 is cut like a trimmed clip.
@@ -118,7 +118,7 @@ Each type is one definition with a physics shape, a few physical parameters and 
 
 **Bowl.** The marble drops in and stays, like the catcher in the reference short. An ordinary piece, added by hand, by an agent or by Build Entire Track, deleted the same way; no setting swaps it in. A marble has at most one. **Add Bowl** keeps the first spot below the last note where a what-if shows the marble landing and staying, no note breaking and nothing touching another marble or its pieces. **Place Bowl Again** sits under a bad pill.
 
-**Release.** Each marble has its own release position and time, independent of its first note; an import releases it 0.5 s before its first note, so the film doesn't open on a long empty fall. The time is a ring on the marble's row and **Start** in its inspector. Moving it, pieces that play or follow a note slide with them and stay on time; free pieces stay. A start past the first note is kept as asked: those notes read Too Soon or Missed, with Undo and Fix.
+**Release.** Each marble has its own release position and time, independent of its first note; an import releases it 0.5 s before its first note, so the film doesn't open on a long empty fall. The time is a ring on the marble's row and **Start** in its inspector. Moving it, pieces that play or follow a note slide with them and stay on time; free pieces stay. A start past the first note is kept as asked: those notes read Can't Reach or Missed, with Undo and Fix.
 
 **Start rail.** Build Entire Track starts each bare marble on a short Rail, at least 10° and 6 cm, so it rolls into its first note instead of falling. It is ordinary and can be deleted.
 
@@ -183,7 +183,7 @@ An edit that breaks the run offers its fix where the person is looking, like Xco
 - **Rebuild From Here** keeps everything up to a note on every marble, never turning a kept piece or moving a release, and builds the rest with Build Entire Track's logic, keeping skins, in one undo step. A person turns one platform and the track follows. `build.track {from: hitId}` is the same.
 - **Rests** follow one order: a single Curved Rail where one holds the marble, then a straight Rail (Build Entire Track only), then the Switchback layout, then a Platform at the next note. `build.track {gapPiece}` asks one first; **Chain** is opt-in. How long a silence must be to count as a rest is in architecture.md, Builder.
 - **Pieces another marble hits** show "Bass hits Rail 6 of Melody" in the list, a badge on the row and a **Hit by Bass** status mark with Fix in its popover.
-- **Open notes that can't get a platform** read **Too Soon** or **Out of Reach** (words.md, Timing statuses), with Move Start Earlier or Later and Make Backing where they help.
+- **Open notes that can't get a platform** read **Can't Reach** (words.md, Timing statuses), the popover saying why, with Move Start Earlier or Later and Make Backing where they help.
 
 ### Editing earlier pieces
 
@@ -205,7 +205,7 @@ One camera frames every marble, so they stay together:
 - **Bands side by side.** Each marble gets a band 0.26 m wide, about three bar lengths, side by side in release order; the import places new marbles that far apart. Each marble's assists keep it in its band. One marble's band is 1.5 film frames wide (0.49 m at the default camera).
 - **Shared descent pace.** A target height that falls at a constant rate, from the default bounce at the median interval between notes, fast enough that a zigzag's bounce clears the bar it passes under (architecture.md, Frame bands and descent pace). The assists keep every marble's dots within 0.25 m of it, and the film camera follows it.
 
-A note sounds only when the marble strikes its piece. A first contact slower than 0.3 m/s along the normal (scaled with Gravity), such as resting or rolling onto a piece, is Stopped.
+A note sounds only when the marble strikes its piece. A first contact slower than 0.3 m/s along the normal (scaled with Gravity), such as resting or rolling onto a piece, Rolls.
 
 ### Long falls
 

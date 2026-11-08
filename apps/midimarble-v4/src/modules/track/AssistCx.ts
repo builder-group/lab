@@ -400,7 +400,7 @@ export class AssistCx {
 	private lastFixRevision: number | null = null;
 
 	/**
-	 * After an edit, compares the new run with the one before it. When later hits became Blocked, Missed or Stopped, the
+	 * After an edit, compares the new run with the one before it. When later hits became Blocked, Missed or Rolls, the
 	 * bar's mark and the timeline summary's dot pulse once, as an accept that lands a problem does: the edit's what-if said
 	 * it before, so no notice follows. Fix lives on the problem itself, in the inspector's pill and the bar's popover.
 	 * Undo, redo and Fix itself say nothing.
