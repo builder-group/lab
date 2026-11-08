@@ -58,11 +58,12 @@ export const SubPanel: React.FC<{ id: string; title: string; children: React.Rea
 
 	return (
 		<div className="mm-insp-subpanel" data-span="2">
+			{/* The section's disclosure: the chevron after the title, shown while closed or hovered, so both read as one gesture */}
 			<button className="mm-insp-subpanel-title" aria-expanded={isOpen} onClick={() => $panelState.set((current) => ({ ...current, [id]: !isOpen }))} type="button">
+				<span>{title}</span>
 				<span className="mm-insp-chevron" data-open={isOpen}>
 					<ChevronRight size={11} strokeWidth={2.2} />
 				</span>
-				<span>{title}</span>
 			</button>
 			{isOpen ? <div className="mm-insp-grid">{children}</div> : null}
 		</div>

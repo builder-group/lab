@@ -223,7 +223,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 
 ## Controls
 
-- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Moves With, Played By) have a field's shape and a chevron; state rows a colored dot and a short label
+- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Moves With, Played By) have a field's shape and a chevron; state rows a colored dot and a short label. Sections and sub-panels disclose alike, as Figma's sections do: the chevron after the title, shown while closed or hovered
 - Title bar buttons (Blender, Agent, Export Film…) share the neutral control style, after Figma's secondary buttons. On Blender its logo carries the state: Blender's orange when ready and working, red on error, gray when not installed, never green. The state word is in the tooltip and menu, so the button keeps its width
 - Status pills are tinted in the status color with a dot and the label, the detail in a tooltip; a pill too long for the header takes its own line, as a name never breaks
 - Pop-up buttons are native selects; menus are translucent, take keyboard focus and flip to stay inside the window
