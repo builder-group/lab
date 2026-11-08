@@ -1293,7 +1293,8 @@ function publish(build: TBuildRun, next: TProject, hit: THitResult | null, mustS
 	return canCommit(commands, hit);
 }
 
-function reportBuildProgress(build: TBuildRun, result: TSimulationResult, target: THitResult): void {
+/** Reports how far the build is; the notes on time */
+function reportBuildProgress(build: TBuildRun, result: TSimulationResult, target: THitResult): number {
 	const { total, firstTime, lastTime, restarts, watch } = build;
 	const at = target.targetTime;
 	const done = result.hits.filter((hit) => hit.pieceId != null && hit.status === 'onTime').length;
@@ -1305,6 +1306,7 @@ function reportBuildProgress(build: TBuildRun, result: TSimulationResult, target
 	const span = lastTime - firstTime;
 	build.furthest = Math.max(build.furthest, span > 0 ? Math.min(1, Math.max(0, (at - firstTime) / span)) : 1);
 	build.deps.onProgress?.({ done, total, at, fraction: build.furthest, restarts });
+	return done;
 }
 
 function addCounts(counts: TBuildCounts, from: TBuildCounts): void {
@@ -1394,6 +1396,9 @@ interface TAttemptProgress {
 	nextFrameCheck: number;
 	tried: Set<string>;
 	backUps: number;
+	/** The most notes on time the attempt has had, and the back-ups from a stuck note since it last had more */
+	most: number;
+	stuckBackUps: number;
 }
 
 /**
@@ -1448,7 +1453,7 @@ async function turned(state: TBuildState, project: TProject, target: THitResult,
  */
 async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProject, canForce: boolean): Promise<TAttempt> {
 	const { deps, total, firstTime } = build;
-	const progress: TAttemptProgress = { current: start, history: [{ project: start, time: -Infinity }], nextFrameCheck: firstTime + FRAME_CHECK_EVERY, tried: new Set(), backUps: 0 };
+	const progress: TAttemptProgress = { current: start, history: [{ project: start, time: -Infinity }], nextFrameCheck: firstTime + FRAME_CHECK_EVERY, tried: new Set(), backUps: 0, most: 0, stuckBackUps: 0 };
 	const turnedMarbles = new Set<string>();
 	const stopped = (): TAttempt => {
 		build.isStopped = true;
@@ -1481,7 +1486,12 @@ async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProjec
 		// The search budget is gone: this attempt ends here, and the one that got furthest goes on past it
 		if (!canForce && isSpent(state)) return { project: current, reached: target.targetTime };
 		state.counts.next++;
-		reportBuildProgress(build, result, target);
+		const done = reportBuildProgress(build, result, target);
+		// A note more than ever: the next stuck note backs up from close by again
+		if (done > progress.most) {
+			progress.most = done;
+			progress.stuckBackUps = 0;
+		}
 		const next = await solveHit(state, current, target);
 		if (isCanceled(state)) return stopped();
 		if (next == null && !canForce) {
@@ -1491,7 +1501,12 @@ async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProjec
 			if (!build.isRebuild) {
 				const { searches } = build;
 				searches.limit = Math.min(build.budget, Math.max(searches.limit, searches.used + BACK_UP_SEARCHES));
-				if (await wentBack({ marbleId: target.marbleId, from: target.targetTime - progress.backUps * STUCK_REACH })) continue;
+				// Each back-up from the same stuck stretch reaches further back; a stretch further on starts close by again,
+				// or late in a long song every back-up would build many notes again
+				if (await wentBack({ marbleId: target.marbleId, from: target.targetTime - progress.stuckBackUps * STUCK_REACH })) {
+					progress.stuckBackUps++;
+					continue;
+				}
 			}
 			if (!isTooLateToStartOver(build, target.targetTime)) return { project: current, reached: target.targetTime };
 			deps.onLog?.(`  ${target.hitId}: too far into the song to start over, so it is left for Fix and the build goes on`);

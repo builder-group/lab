@@ -8,6 +8,7 @@
 // With a save folder each built project is written there, for a film of it (`export-blender-fixture.ts`). Settings, such as
 // '{"tolerance":0.05}', go to every build in place of `BUILD_DEFAULTS`' (`TBuildSettings`).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { assignNotesCommands, buildTrack, type TBuildProgress, type TBuildSettings, checkRun, lineDistance, localBuildDeps, NO_BLENDER_OBJECTS, problemSummary } from '../src/modules/building';
 import { filmCamera } from '../src/modules/camera';
 import { applyProjectCommands, BACKING_ID, tieOf, type TProject, type TProjectCommand } from '../src/modules/project';
@@ -111,13 +112,14 @@ for (const song of songsText.split(',')) {
 			const outcome = await buildTrack(project, { ...localBuildDeps(sim), onProgress }, { settings });
 			const line = { song, marbles, gravity, ...standing(outcome.project, outcome.result), seconds: Number(((performance.now() - started) / 1000).toFixed(1)), longestWait: Number((wait.longest / 1000).toFixed(1)), ...(outcome.stall != null ? { stall: `${outcome.stall.hitId} at ${outcome.stall.time.toFixed(2)} s: ${outcome.stall.why}` } : {}), attempts: outcome.attempts, rests: rests(outcome.project), patterns: patterns(outcome.project), lineCm: fromLine(outcome.project, outcome.result), repeats: repeatShape(outcome.project, outcome.result), counts: Object.fromEntries(Object.entries(outcome.counts).filter(([, count]) => count > 0)) };
 			sim.dispose();
-			if (saveDir !== '') {
-				mkdirSync(saveDir, { recursive: true });
-				writeFileSync(`${saveDir}/${song}-${marbles}-${gravity}.marble.json`, serializeProject(outcome.project));
-			}
 			rows.push(line);
 			console.log(JSON.stringify(line));
 			if (out !== '') writeFileSync(out, JSON.stringify(rows, null, '\t'));
+			if (saveDir !== '') {
+				mkdirSync(saveDir, { recursive: true });
+				// A song given by its path, such as `../.local/perf/long`, saves under its own name
+				writeFileSync(`${saveDir}/${basename(song)}-${marbles}-${gravity}.marble.json`, serializeProject(outcome.project));
+			}
 		}
 	}
 }
