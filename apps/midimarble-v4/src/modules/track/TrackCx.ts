@@ -521,8 +521,7 @@ export class TrackCx {
 				const viewport = this.$viewport.get();
 				if (this.studio.$playing.get() || this.buildCatch?.isOn === false || project == null || this.project !== project || this.result == null || viewport.width <= 1) return;
 				// The start at a zoom that reads, ready for Play: a whole song framed at once is too small to read (2 % for Jingle Bells)
-				const padding = this.clearPadding();
-				const view = this.startView(project, Math.max(0, padding.bottom - canvasPadding.bottom));
+				const view = this.startView(project, this.reportPadding());
 				if (view != null) this.navigateTo(view);
 			});
 		});
@@ -551,18 +550,13 @@ export class TrackCx {
 		return (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
 	}
 
-	/** The canvas padding, widened to clear the notices and the corner group as they stand: a long report takes lines */
-	private clearPadding(): TPadding {
+	/** The canvas padding, its bottom raised to clear the notices as they stand: a long report takes lines */
+	private reportPadding(): TPadding {
 		const container = this.container;
 		const box = container?.getBoundingClientRect();
 		if (container == null || box == null) return canvasPadding;
 		const notices = [...(container.parentElement?.querySelectorAll('.mm-notice') ?? [])].map((notice) => notice.getBoundingClientRect().top);
-		const corner = container.querySelector('.mm-canvas-corner')?.getBoundingClientRect();
-		return {
-			...canvasPadding,
-			top: Math.max(canvasPadding.top, corner != null ? corner.bottom - box.top + CLEAR_MARGIN : 0),
-			bottom: Math.max(canvasPadding.bottom, notices.length > 0 ? box.bottom - Math.min(...notices) + CLEAR_MARGIN : 0)
-		};
+		return { ...canvasPadding, bottom: Math.max(canvasPadding.bottom, notices.length > 0 ? box.bottom - Math.min(...notices) + CLEAR_MARGIN : 0) };
 	}
 
 	// MARK: - Following a build
@@ -656,27 +650,27 @@ export class TrackCx {
 
 	/**
 	 * The start of the built track at a zoom that reads, as much of it as fits: what opening a project and the end of a build
-	 * show, ready for Play from 0:00. ⇧1 shows it all however small. `bottomClear` keeps that many pixels at the bottom free,
-	 * such as for a build's report. Undefined when nothing is built, null when the view stays
+	 * show, ready for Play from 0:00. ⇧1 shows it all however small. `padding` keeps the corner group and the bar clear, and
+	 * a build's report at the end of one. Undefined when nothing is built, null when the view stays
 	 */
-	private startView(project: TProject, bottomClear = 0): TView | null | undefined {
+	private startView(project: TProject, padding = canvasPadding): TView | null | undefined {
 		const result = this.result;
-		const full = this.$viewport.get();
-		const viewport = { ...full, height: Math.max(full.height / 2, full.height - bottomClear) };
+		const viewport = this.$viewport.get();
 		if (result == null || result.pieces.length === 0 || viewport.width <= 1) return undefined;
-		const parts = [...eachPieceBounds(result.pieces), ...project.marbles.map((marble) => boundsAround(marble.start.position, 0.03))];
+		const releases = project.marbles.map((marble) => boundsAround(marble.start.position, 0.03));
+		const parts = [...eachPieceBounds(result.pieces), ...releases];
 		const [first, ...rest] = parts;
 		if (first == null) return undefined;
 		const core = rest.reduce(unionBounds, first);
 		const { readable } = READABLE_SCALES;
-		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts, isFromTop: true }, READABLE_SCALES);
-		const fitted = next.view == null ? null : next.view.scale > readable ? { center: centerAt(core, readable), scale: readable } : next.view;
-		// Framed in the wall above `bottomClear`, which shares its top with the whole wall: the whole wall's middle is lower
-		if (fitted == null) return null;
-		const start = { ...fitted, center: { x: fitted.center.x, y: fitted.center.y - (full.height - viewport.height) / 2 / fitted.scale } };
+		// A report takes no more than half the wall
+		const clear = { ...padding, bottom: Math.min(padding.bottom, canvasPadding.bottom + viewport.height / 2) };
+		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts, isFromTop: true }, READABLE_SCALES, clear);
+		if (next.view == null) return null;
+		const start = next.view.scale > readable ? { center: centerAt(core, readable, clear), scale: readable } : next.view;
 		// The releases stay where they open, and no piece shows cut at the edges
-		const releases = project.marbles.map((marble) => boundsAround(marble.start.position, 0.03)).reduce<TBounds | null>((union, item) => (union == null ? item : unionBounds(union, item)), null);
-		return uncutView(start, full, eachPieceBounds(result.pieces), releases);
+		const [release, ...others] = releases;
+		return uncutView(start, viewport, eachPieceBounds(result.pieces), release != null ? others.reduce(unionBounds, release) : null);
 	}
 
 	/** The wall still shows the opening of `openOnPieces`, untouched */

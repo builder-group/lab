@@ -66,14 +66,14 @@ export function unionBounds(a: TBounds, b: TBounds): TBounds {
 }
 
 /** Whether `bounds` fits inside the padded canvas at this zoom */
-export function fitsAt(bounds: TBounds, scale: number, viewport: TViewport): boolean {
-	const { top, right, bottom, left } = canvasPadding;
+export function fitsAt(bounds: TBounds, scale: number, viewport: TViewport, padding = canvasPadding): boolean {
+	const { top, right, bottom, left } = padding;
 	return (bounds.maxX - bounds.minX) * scale <= viewport.width - left - right && (bounds.maxY - bounds.minY) * scale <= viewport.height - top - bottom;
 }
 
 /** Whether `bounds` lies inside the padded canvas, clear of the corner group and the bar */
-export function isInFrame(view: TView, viewport: TViewport, bounds: TBounds): boolean {
-	const { top, right, bottom, left } = canvasPadding;
+export function isInFrame(view: TView, viewport: TViewport, bounds: TBounds, padding = canvasPadding): boolean {
+	const { top, right, bottom, left } = padding;
 	const topLeft = worldToScreen(view, viewport, { x: bounds.minX, y: bounds.maxY });
 	const bottomRight = worldToScreen(view, viewport, { x: bounds.maxX, y: bounds.minY });
 	return topLeft.x >= left && topLeft.y >= top && bottomRight.x <= viewport.width - right && bottomRight.y <= viewport.height - bottom;
@@ -95,8 +95,8 @@ export function leanToward(core: TBounds, bounds: TBounds, scale: number, viewpo
 }
 
 /** The view center that puts `bounds` in the middle of the padded canvas at this zoom */
-export function centerAt(bounds: TBounds, scale: number): TVec2 {
-	const { top, right, bottom, left } = canvasPadding;
+export function centerAt(bounds: TBounds, scale: number, padding = canvasPadding): TVec2 {
+	const { top, right, bottom, left } = padding;
 	return { x: (bounds.minX + bounds.maxX) / 2 - (left - right) / 2 / scale, y: (bounds.minY + bounds.maxY) / 2 - (bottom - top) / 2 / scale };
 }
 
@@ -108,50 +108,51 @@ export function centerAt(bounds: TBounds, scale: number): TVec2 {
  * `least`, centered; past that it stays there on the stretch of it that shows the most parts whole, centered when that
  * stretch runs to its end, else its top just under the corner group with what follows below, and Zoom to Selection
  * (⇧2) shows all of it; a track opening from its top starts just under the corner group. A Pattern is no exception: a framed
- * selection keeps a default platform at `least` or more
+ * selection keeps a default platform at `least` or more. `padding` is what stays clear: the corner group and the bar, and
+ * more at the bottom while a report stands above the bar
  */
-export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales): TBuildingView {
+export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales, padding = canvasPadding): TBuildingView {
 	const { core, behind, ahead, extra, isWhole } = frame;
 	const { readable, least } = scales;
-	const fitScale = (bounds: TBounds): number => fitBounds(bounds, viewport, canvasPadding).scale;
+	const fitScale = (bounds: TBounds): number => fitBounds(bounds, viewport, padding).scale;
+	const fits = (bounds: TBounds, at: number): boolean => fitsAt(bounds, at, viewport, padding);
 	const union = (items: readonly (TBounds | undefined)[]): TBounds => items.reduce<TBounds>((all, item) => (item == null ? all : unionBounds(all, item)), core);
 	const all = union([...behind, ...ahead, ...extra]);
-	const stay = (scale: number, bounds: TBounds): boolean => Math.abs(scale - view.scale) < scale * 0.02 && isInFrame(view, viewport, bounds);
+	const stay = (scale: number, bounds: TBounds): boolean => Math.abs(scale - view.scale) < scale * 0.02 && isInFrame(view, viewport, bounds, padding);
 	// A whole selection that fits comes to the middle, as Figma's ⇧2 centers it, unless it's there already
 	const centered = (scale: number, bounds: TBounds): TBuildingView => {
-		const center = centerAt(bounds, scale);
+		const center = centerAt(bounds, scale, padding);
 		const isThere = Math.abs(scale - view.scale) < scale * 0.02 && Math.hypot(center.x - view.center.x, center.y - view.center.y) * scale < 12;
 		return { view: isThere ? null : { scale, center } };
 	};
 	// A view that still reads keeps its zoom; one too small comes in to readable, and closer only to fit all of it
 	let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitScale(all)));
-	if (isWhole && fitsAt(core, scale, viewport)) return centered(scale, core);
-	if (!fitsAt(core, scale, viewport)) {
+	if (isWhole && fits(core, scale)) return centered(scale, core);
+	if (!fits(core, scale)) {
 		const fit = fitScale(core);
 		if (fit >= least) {
 			// Selected whole, it shows whole with a margin, like Figma's ⇧2
-			if (isWhole) return centered(fitBounds(core, viewport, canvasPadding).scale, core);
+			if (isWhole) return centered(fit, core);
 			scale = Math.min(scale, fit);
 		} else {
 			// Too big to read whole: at the least that reads, its top just under the corner group, as the run goes down from there
-			const { top, right, bottom, left } = canvasPadding;
+			const { top, right, bottom, left } = padding;
 			const height = (viewport.height - top - bottom) / least;
 			const width = (viewport.width - left - right) / least;
 			const opening = frame.parts?.length ? openingOf(frame.parts, width, height, top / least, frame.isFromTop === true) : null;
 			const start = opening?.start ?? { minX: Math.max(core.minX, (core.minX + core.maxX) / 2 - width / 2), maxX: Math.min(core.maxX, (core.minX + core.maxX) / 2 + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
 			// Every part shows whole, only the margins round its dots didn't fit: it's whole, centered, with nothing more to show
 			if (opening?.isAll === true) return centered(least, start);
-			// A track opens from its top, under the corner group; a selection's stretch sits in the middle like ⇧2's, not in the top half
 			// A stretch that runs to the selection's end has nothing of it below, so it sits in the middle like ⇧2's; one with
 			// more below keeps its top under the corner group so the rest follows below
 			if (frame.isFromTop !== true && opening?.isToEnd === true) return centered(least, start);
 			if (stay(least, start)) return { view: null };
-			return { view: { scale: least, center: { x: centerAt(start, least).x, y: start.maxY - (viewport.height / 2 - top) / least } } };
+			return { view: { scale: least, center: { x: centerAt(start, least, padding).x, y: start.maxY - (viewport.height / 2 - top) / least } } };
 		}
 	}
 	// The nearest piece on each side is worth zooming out for, down to the least that reads
 	const nearest = union([behind[0], ahead[0]]);
-	if (!fitsAt(nearest, scale, viewport)) scale = Math.max(least, Math.min(scale, fitScale(nearest)));
+	if (!fits(nearest, scale)) scale = Math.max(least, Math.min(scale, fitScale(nearest)));
 	if (Math.abs(scale - view.scale) < scale * 0.02) scale = view.scale;
 	// Then each side nearest first, ahead before behind, until one doesn't fit; what's beyond on that side stays off
 	const sides = [[...ahead], [...behind]];
@@ -161,19 +162,20 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 		const item = side.shift();
 		if (item == null) continue;
 		const next = step % 2 === 0 ? { ...placing, ahead: placing.ahead == null ? item : unionBounds(placing.ahead, item) } : { ...placing, held: unionBounds(placing.held, item) };
-		if (placeAt(next, scale, viewport) != null) placing = next;
+		if (placeAt(next, scale, viewport, padding) != null) placing = next;
 		else side.length = 0;
 	}
 	for (const item of extra) {
 		const next = { ...placing, held: unionBounds(placing.held, item) };
-		if (placeAt(next, scale, viewport) != null) placing = next;
+		if (placeAt(next, scale, viewport, padding) != null) placing = next;
 	}
-	const range = placeAt(placing, scale, viewport);
+	const range = placeAt(placing, scale, viewport, padding);
 	const bounds = placing.ahead != null ? unionBounds(placing.held, placing.ahead) : placing.held;
-	const center = { x: centerAt(bounds, scale).x, y: range != null ? (range.low + range.high) / 2 : centerAt(bounds, scale).y };
+	const middle = centerAt(bounds, scale, padding);
+	const center = { x: middle.x, y: range != null ? (range.low + range.high) / 2 : middle.y };
 	const isSameScale = Math.abs(scale - view.scale) < scale * 0.02;
 	// Steady: a view at this zoom whose height is in range and whose width shows it all stays where it is
-	const isWide = isInFrame(view, viewport, { ...bounds, minY: view.center.y, maxY: view.center.y });
+	const isWide = isInFrame(view, viewport, { ...bounds, minY: view.center.y, maxY: view.center.y }, padding);
 	if (isSameScale && range != null && view.center.y >= range.low && view.center.y <= range.high && isWide) return { view: null };
 	return { view: { scale: isSameScale ? view.scale : scale, center } };
 }
@@ -310,8 +312,8 @@ const NEXT_PIECES_BOTTOM = 56;
  * The view centers, as a range of world heights, that put `held` inside the padded canvas and the next pieces above the
  * bar, which they may come nearer than the selection does; null when no height does, or it's too wide
  */
-function placeAt(placing: TPlacing, scale: number, viewport: TViewport): { low: number; high: number } | null {
-	const { top, bottom, left, right } = canvasPadding;
+function placeAt(placing: TPlacing, scale: number, viewport: TViewport, padding: TPadding): { low: number; high: number } | null {
+	const { top, bottom, left, right } = padding;
 	const all = placing.ahead != null ? unionBounds(placing.held, placing.ahead) : placing.held;
 	if ((all.maxX - all.minX) * scale > viewport.width - left - right) return null;
 	const half = viewport.height / 2;

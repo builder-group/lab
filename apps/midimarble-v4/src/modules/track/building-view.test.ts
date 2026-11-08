@@ -108,6 +108,19 @@ describe('buildingView', () => {
 		expect(screenY(opened, 0.02)).toBeCloseTo(canvasPadding.top, 0);
 	});
 
+	it('opens a track above a report standing over the bar, still from its top under the corner group', () => {
+		const parts = [box(0, 0), ...[0, 1, 2, 3, 4, 5, 6].map((index) => box(index % 2 === 0 ? 0 : -0.11, -0.1 - index * 0.07))];
+		const core = { minX: -0.15, maxX: 0.04, minY: -0.6, maxY: 0.02 };
+		const padding = { ...canvasPadding, bottom: canvasPadding.bottom + 120 };
+		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts, isFromTop: true }), scales, padding).view as TView;
+		expect(opened.scale).toBeCloseTo(scales.least);
+		expect(screenY(opened, 0.02)).toBeCloseTo(canvasPadding.top, 0);
+		// What opens whole stays above the report: the first parts down to the last that fits over it
+		const shown = parts.filter((part) => screenY(opened, part.minY) <= viewport.height - padding.bottom + 0.5);
+		expect(shown.length).toBeGreaterThan(1);
+		expect(shown.length).toBeLessThan(parts.length);
+	});
+
 	it('shows a whole selection centered when every part of it shows whole, though the margins round its dots did not fit', () => {
 		const parts = [0, 1, 2].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
 		// The selection's own bounds carry a wider margin than its parts, as the wall's reveal gives its dots
