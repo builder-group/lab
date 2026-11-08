@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createHistory, createMarble, createProject, type TProject } from '@/modules/project';
+import type { TView } from '@/modules/scene';
 import type { TSimulationResult } from '@/modules/simulation';
 import { StudioCx } from '@/modules/studio';
 import { createFreePiece, displayPiece } from '@/modules/building';
@@ -161,6 +162,25 @@ describe('the flat canvas behind 3D and Camera', () => {
 
 		// Assert
 		expect(trackCx.$camera.get().view).toEqual(held);
+		unmount();
+	});
+});
+
+describe('a glide in 2D', () => {
+	it('should draw the wall in the frame that moves the view, so the dots over it stay on their pieces', () => {
+		// Prepare
+		const { trackCx, unmount } = mounted();
+		for (let frame = 0; frame < 2000 && frames.length > 0; frame += 1) runFrames();
+		const start = trackCx.$camera.get().view;
+		draws.count = 0;
+
+		// Act
+		(trackCx as unknown as { navigateTo: (view: TView) => void }).navigateTo({ scale: start.scale, center: { x: start.center.x + 0.5, y: start.center.y - 0.5 } });
+		runFrames();
+
+		// Assert
+		expect(trackCx.$camera.get().view).not.toEqual(start);
+		expect(draws.count).toBe(1);
 		unmount();
 	});
 });

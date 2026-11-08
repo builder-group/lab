@@ -813,6 +813,9 @@ export class TrackCx {
 		const current = this.$camera.get();
 		if (view.scale !== current.view.scale || view.center.x !== current.view.center.x || view.center.y !== current.view.center.y) {
 			this.$camera.set({ ...current, view });
+			// The wall draws in this frame, as the dots and badges over it do: a draw asked for from inside a frame waits for the
+			// next one, which left the pieces a frame behind their dots, some 30 px in a fast glide
+			if (this.isFlatShown()) this.renderer.render();
 		}
 		if (this.motion != null) this.motion.view = this.$camera.get().view;
 		// While Follow is on and the song plays, every frame may move the marble
