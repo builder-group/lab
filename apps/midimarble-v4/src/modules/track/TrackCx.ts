@@ -1163,7 +1163,7 @@ export class TrackCx {
 		// Where it settles, no earlier or later piece shows cut at the top or bottom edge, a hint's ghost included, and
 		// what it framed whole, the selection's parts and the ghost, stays clear of the corner group and the bar
 		const target = next.view ?? view;
-		const ghost = shape.flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		const ghost = [...shape, ...(this.studio.patterns.$move.get()?.shape ?? [])].flatMap((piece) => boundsOfPieces([piece]) ?? []);
 		const framed = [shown, ...(parts ?? []), ...ghost, ...(focus != null ? [focus] : [])].filter((item) => isInFrame(target, viewport, item));
 		const kept = framed.length > 0 ? framed.reduce(unionBounds) : (focus ?? shown);
 		const settled = uncutView(target, viewport, [...this.pieceBounds(result), ...ghost], kept);
