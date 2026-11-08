@@ -103,14 +103,20 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	const union = (items: readonly (TBounds | undefined)[]): TBounds => items.reduce<TBounds>((all, item) => (item == null ? all : unionBounds(all, item)), core);
 	const all = union([...behind, ...ahead, ...extra]);
 	const stay = (scale: number, bounds: TBounds): boolean => Math.abs(scale - view.scale) < scale * 0.02 && isInFrame(view, viewport, bounds);
-	const go = (scale: number, bounds: TBounds): TBuildingView => ({ view: stay(scale, bounds) ? null : { scale, center: centerAt(bounds, scale) } });
+	// A whole selection that fits comes to the middle, as Figma's ⇧2 centers it, unless it's there already
+	const centered = (scale: number, bounds: TBounds): TBuildingView => {
+		const center = centerAt(bounds, scale);
+		const isThere = Math.abs(scale - view.scale) < scale * 0.02 && Math.hypot(center.x - view.center.x, center.y - view.center.y) * scale < 12;
+		return { view: isThere ? null : { scale, center } };
+	};
 	// A view that still reads keeps its zoom; one too small comes in to readable, and closer only to fit all of it
 	let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitScale(all)));
+	if (isWhole && fitsAt(core, scale, viewport)) return centered(scale, core);
 	if (!fitsAt(core, scale, viewport)) {
 		const fit = fitScale(core);
 		if (fit >= least) {
 			// Selected whole, it shows whole with a margin, like Figma's ⇧2
-			if (isWhole) return { view: stay(fit, core) ? null : fitBounds(core, viewport, canvasPadding) };
+			if (isWhole) return centered(fitBounds(core, viewport, canvasPadding).scale, core);
 			scale = Math.min(scale, fit);
 		} else {
 			// Too big to read whole: at the least that reads, its top just under the corner group, as the run goes down from there
@@ -120,7 +126,7 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 			const opening = frame.parts?.length ? openingOf(frame.parts, width, height, top / least, frame.isFromTop === true) : null;
 			const start = opening?.start ?? { minX: Math.max(core.minX, (core.minX + core.maxX) / 2 - width / 2), maxX: Math.min(core.maxX, (core.minX + core.maxX) / 2 + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
 			// Every part shows whole, only the margins round its dots didn't fit: it's whole, centered, with nothing more to show
-			if (opening?.isAll === true) return go(least, start);
+			if (opening?.isAll === true) return centered(least, start);
 			if (stay(least, start)) return { view: null };
 			return { view: { scale: least, center: { x: centerAt(start, least).x, y: start.maxY - (viewport.height / 2 - top) / least } } };
 		}
@@ -152,6 +158,42 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	const isWide = isInFrame(view, viewport, { ...bounds, minY: view.center.y, maxY: view.center.y });
 	if (isSameScale && range != null && view.center.y >= range.low && view.center.y <= range.high && isWide) return { view: null };
 	return { view: { scale: isSameScale ? view.scale : scale, center } };
+}
+
+/** CSS pixels a piece near the bottom edge keeps from it when it shows */
+const BOTTOM_EDGE_MARGIN = 8;
+/** World meters an edge may miss a piece by and still count as clear of it */
+const EPSILON = 1e-6;
+
+/**
+ * `view` moved up or down by the least that leaves no piece cut where the view settles, as Figma's ⇧2 and Blender's
+ * Frame Selected never leave one half on screen: each piece is whole, below the top margin under the corner group and
+ * above the bottom edge, or out of view. `kept`, what was framed, stays inside the padded canvas when it was; a piece
+ * too tall to show whole doesn't count. With no such move, the one that cuts the fewest, and the view as it is on a tie
+ */
+export function uncutView(view: TView, viewport: TViewport, pieces: readonly TBounds[], kept: TBounds | null): TView {
+	const { scale, center } = view;
+	const half = viewport.height / 2 / scale;
+	const halfWidth = viewport.width / 2 / scale;
+	const top = canvasPadding.top / scale;
+	const bottom = BOTTOM_EDGE_MARGIN / scale;
+	const room = 2 * half - top - bottom;
+	const across = pieces.filter((item) => item.maxX > center.x - halfWidth && item.minX < center.x + halfWidth && item.maxY - item.minY <= room);
+	const cutAt = (y: number): number => across.filter((item) => item.maxY > y - half + EPSILON && item.minY < y + half - EPSILON && (item.maxY > y + half - top + EPSILON || item.minY < y - half + bottom - EPSILON)).length;
+	if (cutAt(center.y) === 0) return view;
+	const isKept = kept != null && isInFrame(view, viewport, kept);
+	const keeps = (y: number): boolean => !isKept || isInFrame({ scale, center: { x: center.x, y } }, viewport, kept);
+	// Where each piece just leaves or just comes whole at either edge, nearest first, no further than a third of the view
+	const ys = across.flatMap((item) => [item.minY - half, item.maxY + top - half, item.maxY + half, item.minY - bottom + half]).filter((y) => Math.abs(y - center.y) <= (2 * half) / 3);
+	ys.sort((a, b) => Math.abs(a - center.y) - Math.abs(b - center.y));
+	let best = { y: center.y, cut: cutAt(center.y) };
+	for (const y of ys) {
+		if (!keeps(y)) continue;
+		const cut = cutAt(y);
+		if (cut < best.cut) best = { y, cut };
+		if (cut === 0) break;
+	}
+	return best.y === center.y ? view : { scale, center: { x: center.x, y: best.y } };
 }
 
 /** The share of the padded canvas's height the pieces just built may take, so the next ones have room below them */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { worldToScreen, type TBounds, type TView } from '@/modules/scene';
-import { buildingView, canvasPadding, catchUpView, type TBuildingFrame } from './building-view';
+import { buildingView, canvasPadding, catchUpView, type TBuildingFrame, uncutView } from './building-view';
 
 // The wall at a 1024 px window: 448 × 442 px, with platforms 3 cm long
 const viewport = { width: 448, height: 442 };
@@ -148,5 +148,56 @@ describe('catchUpView', () => {
 	it('comes to a readable zoom from one too small to read', () => {
 		const next = catchUpView({ ...view, scale: scales.least / 3 }, viewport, [box(0, -2)], scales);
 		expect(next?.scale).toBe(scales.readable);
+	});
+});
+
+describe('buildingView of a whole selection that fits', () => {
+	it('centers it, as Figma ⇧2 does, though it was in view in the top half', () => {
+		const core = { minX: -0.05, maxX: 0.05, minY: -0.15, maxY: 0 };
+		// In frame at this zoom, but high: its top just under the corner group, the lower half of the wall empty
+		const high: TView = { scale: scales.readable, center: { x: 0, y: -0.15 } };
+		const next = buildingView(high, viewport, frameOf({ core, isWhole: true }), scales).view as TView;
+		const middle = (screenY(next, core.maxY) + screenY(next, core.minY)) / 2;
+		expect(Math.abs(middle - (canvasPadding.top + (viewport.height - canvasPadding.bottom)) / 2)).toBeLessThan(2);
+		expect(buildingView(next, viewport, frameOf({ core, isWhole: true }), scales).view).toBeNull();
+	});
+});
+
+describe('uncutView', () => {
+	const half = viewport.height / 2 / scales.readable;
+	const top = canvasPadding.top / scales.readable;
+	// Each piece on screen is whole under the top margin and above the bottom edge, or off
+	const isUncut = (at: TView, pieces: readonly TBounds[]): boolean =>
+		pieces.every((item) => {
+			const upper = screenY(at, item.maxY);
+			const lower = screenY(at, item.minY);
+			return lower <= 0 || upper >= viewport.height || (upper >= canvasPadding.top - 1e-6 && lower <= viewport.height - 8 + 1e-6);
+		});
+
+	it('leaves a view alone where no piece is cut', () => {
+		const pieces = [box(0, 0), box(0, -0.1)];
+		expect(uncutView(view, viewport, pieces, box(0, 0))).toBe(view);
+	});
+
+	it('moves an earlier piece cut by the top edge off above or whole under the corner group, keeping what was framed', () => {
+		const kept = box(0, 0);
+		// Straddling the top edge
+		const earlier = box(0.05, half - 0.005, 0.015);
+		const next = uncutView(view, viewport, [earlier, kept], kept);
+		expect(isUncut(next, [earlier, kept])).toBe(true);
+		expect(screenY(next, kept.maxY)).toBeGreaterThanOrEqual(canvasPadding.top);
+		expect(Math.abs(next.center.y - view.center.y)).toBeLessThan(half);
+	});
+
+	it('moves a piece in the band under the corner group, and one cut by the bottom edge', () => {
+		const kept = box(0, 0);
+		const underCorner = box(0, half - top / 2, 0.01);
+		const atBottom = box(0, -half + 0.002, 0.01);
+		for (const pieces of [[underCorner, kept], [atBottom, kept]]) expect(isUncut(uncutView(view, viewport, pieces, kept), pieces)).toBe(true);
+	});
+
+	it('keeps a long rail too tall to show whole out of the count', () => {
+		const rail = { minX: -0.01, maxX: 0.01, minY: -2, maxY: 2 };
+		expect(uncutView(view, viewport, [rail, box(0, 0)], box(0, 0))).toBe(view);
 	});
 });

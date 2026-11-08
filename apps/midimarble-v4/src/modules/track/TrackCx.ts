@@ -14,7 +14,7 @@ import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, t
 import { insertTool, type TInsertItem } from './library';
 import { pieceAngle, pieceAngleCommands, selectedPieceIds, withPieceAngles } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
-import { boundsAround, buildingView, canvasPadding, catchUpView, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
+import { boundsAround, buildingView, canvasPadding, catchUpView, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds, uncutView } from './building-view';
 
 export type { TTrackTool } from './keys';
 
@@ -602,7 +602,12 @@ export class TrackCx {
 		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
 		const readable = this.readableScale();
 		const next = catchUpView(view, viewport, recent, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX }, others);
-		if (next != null) this.navigateTo(next);
+		if (next != null) this.navigateTo(uncutView(next, viewport, [...recent, ...others], recent[recent.length - 1] ?? null));
+	}
+
+	/** Every piece of the run on the wall, for a settled view that leaves none cut at its edges (`uncutView`) */
+	private pieceBounds(result: TSimulationResult): TBounds[] {
+		return result.pieces.flatMap((piece) => boundsOfPieces([piece]) ?? []);
 	}
 
 	/** ⌘0: the wall at physical size around the marble at the playhead, like Figma's Zoom to 100%. Follow stays as it is */
@@ -684,7 +689,11 @@ export class TrackCx {
 		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts, isFromTop: true }, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
 		const fitted = next.view == null ? null : next.view.scale > readable ? { center: centerAt(core, readable), scale: readable } : next.view;
 		// Framed in the wall above `bottomClear`, which shares its top with the whole wall: the whole wall's middle is lower
-		return fitted == null ? null : { ...fitted, center: { x: fitted.center.x, y: fitted.center.y - (full.height - viewport.height) / 2 / fitted.scale } };
+		if (fitted == null) return null;
+		const start = { ...fitted, center: { x: fitted.center.x, y: fitted.center.y - (full.height - viewport.height) / 2 / fitted.scale } };
+		// The releases stay where they open, and no piece shows cut at the edges
+		const releases = project.marbles.map((marble) => boundsAround(marble.start.position, 0.03)).reduce<TBounds | null>((union, item) => (union == null ? item : unionBounds(union, item)), null);
+		return uncutView(start, full, this.pieceBounds(result), releases);
 	}
 
 	/** The wall still shows the opening of `openOnPieces`, untouched */
@@ -1151,7 +1160,9 @@ export class TrackCx {
 		const focus = isPattern && this.patternFocus?.selection === selection && !fitsAt(shown, scales.least, viewport) ? this.focusBounds(this.patternFocus.pieceIds, own, noteBounds) : null;
 		const frame = focus != null ? { core: focus, behind: [], ahead: [], extra: parts ?? [], isWhole: false } : { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, viewport, frame, scales);
-		if (next.view != null) this.navigateTo(next.view);
+		// Where it settles, no earlier or later piece shows cut at the top or bottom edge
+		const settled = uncutView(next.view ?? view, viewport, this.pieceBounds(result), focus ?? shown);
+		if (settled !== view) this.navigateTo(settled);
 	}
 
 	/** A live Pattern selected whole through some of its pieces, which its framing opens on */
