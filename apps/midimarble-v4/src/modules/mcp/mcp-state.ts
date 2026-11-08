@@ -39,7 +39,7 @@ export function hitReport(preflight: TExportPreflight): THitReport {
 }
 
 /** The project in short. Hit keys in `openHits` work for `select` and `placePiece`. */
-export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; packThemes?: { id: string; name: string; pack: string }[]; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }): Record<string, unknown> {
+export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; packThemes?: { id: string; name: string; pack: string }[]; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }): Record<string, unknown> {
 	const film = project.film;
 	const theme = resolveTheme(film);
 	const wall = wallLayer(film);
@@ -60,6 +60,7 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		...(view.building != null ? { building: view.building } : {}),
 		...(view.lastBuild != null ? { lastBuild: view.lastBuild } : {}),
 		agentFolder: view.agentFolder,
+		...(view.agentFolderNote != null ? { agentFolderNote: view.agentFolderNote } : {}),
 		references: view.references,
 		workspace: view.workspace,
 		playhead: round(view.playhead),

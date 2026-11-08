@@ -103,7 +103,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				problems: cx.simulation.$problems.get(),
 				playhead: cx.$playhead.get(),
 				isPlaying: cx.$playing.get(),
-				agentFolder: await agentFolder(cx),
+				...(await agentFolder(cx)),
 				packThemes: addedPacks.get().flatMap((pack) => pack.themes.map((theme) => ({ id: theme.id, name: theme.name, pack: pack.name }))),
 				references: { images: references.images.length, text: references.text }
 			})
@@ -127,16 +127,23 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				...(PANEL_COMMANDS[command.id] != null ? { needs: PANEL_COMMANDS[command.id] } : {})
 			}));
 		const libraryItems = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'skin' ? [{ id: item.id, label: item.manifest.label, fits: item.manifest.pieceType ?? 'any piece' }] : []));
+		// The agents' own commands say whether they can run, and why not, like the palette's
+		const project = cx.project;
+		const withoutProject = project == null ? NO_PROJECT : null;
+		const withoutNotes = project?.marbles.some((marble) => marble.hits.length > 0) === true ? null : 'There are no notes yet. Run file.importMidi with args.path.';
+		const withoutPack = addedPacks.get().some((pack) => pack.id !== STARTER_PACK_ID) ? null : 'No Pack is added but the Starter Pack, which stays.';
+		const withoutPackage = cx.$path.get() == null ? 'The project has no package yet. Run file.save with args.path.' : null;
+		const agentCommand = (id: string, title: string, why: string | null): { id: string; title: string; canRun: boolean; why?: string } => ({ id, title, canRun: why == null, ...(why != null ? { why } : {}) });
 		return text(cx, {
 			commands: [
 				...[
-					{ id: PROJECT_EXECUTE, title: 'Project commands with parameters: see the building-a-track guide' },
-					{ id: BUILD_PROPOSE, title: 'What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind' },
-					{ id: BUILD_ACCEPT, title: 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId' },
-					{ id: EDIT_SELECT, title: 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key' },
-					{ id: REMOVE_PACK, title: 'Remove an added Pack: args.name. Projects keep what they use from it' },
-					{ id: PLAY_RANGE, title: 'Play for the person watching from args.from to args.to, in seconds; answers at once' },
-					{ id: SET_REFERENCES, title: "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references" }
+					agentCommand(PROJECT_EXECUTE, 'Project commands with parameters: see the building-a-track guide', withoutProject),
+					agentCommand(BUILD_PROPOSE, 'What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind', withoutProject ?? withoutNotes),
+					agentCommand(BUILD_ACCEPT, 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId', withoutProject ?? withoutNotes),
+					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
+					agentCommand(REMOVE_PACK, 'Remove an added Pack: args.name. Projects keep what they use from it', withoutPack),
+					agentCommand(PLAY_RANGE, 'Play for the person watching from args.from to args.to, in seconds; answers at once', withoutProject),
+					agentCommand(SET_REFERENCES, "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references", withoutProject ?? withoutPackage)
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
 				...listed
 			],
@@ -789,14 +796,15 @@ export async function settled(cx: StudioCx): Promise<void> {
 	}
 }
 
-/** Creates the package's agent folder on first agent use */
-async function agentFolder(cx: StudioCx): Promise<string | null> {
+/** Creates the package's agent folder on first agent use, or says why there is none */
+async function agentFolder(cx: StudioCx): Promise<{ agentFolder: string | null; agentFolderNote?: string }> {
 	const path = cx.$path.get();
 	const project = cx.project;
-	if (path == null || project == null) return null;
-	if (!isTauri()) return `${path}/agent`;
+	if (project == null) return { agentFolder: null };
+	if (path == null) return { agentFolder: null, agentFolderNote: 'This project has no package yet, so no agent folder. Run file.save with args.path to make one.' };
+	if (!isTauri()) return { agentFolder: `${path}/agent` };
 	const result = await specta.commands.agentFolderEnsure(path, project.title);
-	return result.status === 'ok' ? result.data : null;
+	return result.status === 'ok' ? { agentFolder: result.data } : { agentFolder: null, agentFolderNote: `The agent folder couldn't be made: ${result.error}` };
 }
 
 function parseObject(json: string): Record<string, unknown> {

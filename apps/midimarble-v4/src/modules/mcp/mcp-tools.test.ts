@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { createState } from 'feature-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
@@ -825,6 +826,25 @@ describe('MCP tools', () => {
 		expect(commands.find((command) => command.id === 'agent.setReferences')?.title).toContain('args.paths');
 		expect(commands.find((command) => command.id === 'file.importMidi')).toMatchObject({ canRun: true, needs: expect.stringContaining('args.path') });
 		expect(commands.find((command) => command.id === 'file.export')?.needs).toContain('args.quality');
+		expect(commands.find((command) => command.id === 'project.execute')?.canRun).toBe(true);
+		expect(commands.find((command) => command.id === 'film.removePack')).toMatchObject({ canRun: false, why: expect.stringContaining('Starter Pack') });
+		expect(commands.filter((command) => command.canRun == null)).toEqual([]);
+	});
+
+	it("should have every marble field the guides name in get_state's marbles", async () => {
+		const { cx } = studio();
+		const folder = new URL('../../../src-tauri/src/modules/mcp/guides/', import.meta.url);
+		const named = readdirSync(folder).flatMap((name) => [...readFileSync(new URL(name, folder), 'utf8').matchAll(/get_state\.marbles\[\]\.(\w+)/g)].flatMap((match) => (match[1] != null ? [match[1]] : [])));
+		const { marbles } = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { marbles: Record<string, unknown>[] };
+		expect(named).toContain('labelColor');
+		expect(named.filter((field) => !(field in (marbles[0] ?? {})))).toEqual([]);
+	});
+
+	it('should say why a project has no agent folder', async () => {
+		const { cx } = studio();
+		cx.$path.set(null);
+		const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { agentFolder: string | null; agentFolderNote?: string };
+		expect(state).toMatchObject({ agentFolder: null, agentFolderNote: expect.stringContaining('file.save') });
 	});
 
 	it('should stop play.range at its end', async () => {
