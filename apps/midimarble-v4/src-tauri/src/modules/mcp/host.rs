@@ -17,6 +17,7 @@ use tauri::AppHandle;
 use tauri_specta::Event;
 
 /// A Blender still takes a while; an app showing a dialog never answers
+/// How long a call may take; the front end drops a call still waiting after it (`TOOL_TIMEOUT_MS` in `McpCx.ts`)
 const TOOL_TIMEOUT: Duration = Duration::from_secs(300);
 const MAX_IMAGE_BYTES: u64 = 25 * 1024 * 1024;
 const MAX_LOGGED_ARGUMENTS: usize = 4000;
@@ -230,7 +231,7 @@ fn ask_front_end(app: &AppHandle, shared: &Shared, request: &WireRequest) -> Fro
         pending.remove(&request_id);
     }
     return answer.unwrap_or_else(|_| {
-        text_reply("MidiMarble didn't answer in time. It may be waiting for the person, such as on a dialog.")
+        text_reply("MidiMarble didn't answer within 5 minutes. It may be waiting for the person, such as on a dialog, or still be working: a call already running can still finish, so call get_state to see what changed before trying again. A call that hadn't started yet won't run.")
     });
 }
 

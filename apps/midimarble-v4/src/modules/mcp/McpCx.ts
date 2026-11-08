@@ -7,6 +7,9 @@ import { presenceLabel, touchedKeys } from './agent-presence';
 import { AgentPresenceCx } from './AgentPresenceCx';
 import { runTool, type TToolReply } from './mcp-tools';
 
+/** How long the host waits for a call's answer (`TOOL_TIMEOUT` in `src-tauri/src/modules/mcp/host.rs`) */
+export const TOOL_TIMEOUT_MS = 300_000;
+
 const STOPPED_WORDS = 'The person pressed Stop. What was done stays in the project. Tell them where things stand and wait for them before going on.';
 
 /**
@@ -201,7 +204,11 @@ export class McpCx {
 
 	private enqueue(request: specta.McpRequestEvent): void {
 		const arrival = { epoch: this.presence.stopEpoch, isStopHeld: this.presence.isStopHeld };
+		const arrivedAt = Date.now();
 		const respond = async (): Promise<void> => {
+			// The host stopped waiting and told the agent; a call that only now gets its turn would land after the agent
+			// may have tried again, so it never runs
+			if (Date.now() - arrivedAt > TOOL_TIMEOUT_MS) return;
 			const reply = await this.answer(request, arrival);
 			const sent = await specta.commands.mcpRespond(request.requestId, JSON.stringify(reply));
 			if (sent.status === 'error' && import.meta.env.DEV) console.warn('[mcp]', sent.error);
