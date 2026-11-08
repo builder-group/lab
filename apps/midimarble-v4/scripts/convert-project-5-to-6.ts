@@ -296,10 +296,30 @@ export function withDecorPatterns(project: TAny, notes: string[] = []): TAny {
 	return { ...project, film: { ...project.film, decor: plain, decorGroups: groups } };
 }
 
+/**
+ * What an early @6 file still holds that the model dropped: a piece's stored `ride`, a platform's `place.leaves`, and a
+ * marble skin's `color`, which becomes the marble's one color, its `labelColor`
+ */
+export function withoutDroppedFields(project: TAny, notes: string[] = []): TAny {
+	const pieces = (project.track?.pieces ?? []).map(({ ride, ...piece }: TAny) => {
+		if (ride != null) notes.push(`Piece ${piece.id} had a stored ride; the run plays it from physics`);
+		if (piece.place?.leaves == null) return piece;
+		const { leaves: _leaves, ...place } = piece.place;
+		return { ...piece, place };
+	});
+	const marbles = (project.marbles ?? []).map((marble: TAny) => {
+		if (marble.skin == null || !('color' in marble.skin)) return marble;
+		const { color, ...skin } = marble.skin;
+		if (typeof color === 'string') notes.push(`${marble.name}'s skin color becomes its color`);
+		return { ...marble, ...(typeof color === 'string' ? { labelColor: color } : {}), skin };
+	});
+	return { ...project, marbles, track: { ...project.track, pieces } };
+}
+
 export default function convert(raw: unknown): unknown {
 	const project = raw as TAny;
 	const at6 = project.$schema !== 'marble-project@6' ? withoutPatternProblems(convertProject(project)) : withoutPatternProblems(project.film?.themes != null ? trimProject(project, []) : project);
-	return withDecorPatterns(withWallTextAsDecor(at6));
+	return withDecorPatterns(withWallTextAsDecor(withoutDroppedFields(at6)));
 }
 
 // `tsx scripts/convert-project-5-to-6.ts <project.json>…` converts each file in place, keeping the old one beside it as
