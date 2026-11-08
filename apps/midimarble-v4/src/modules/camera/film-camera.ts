@@ -36,8 +36,8 @@ export function filmCameraAt(film: TFilmCamera, angles: TCameraAngles): TFilmCam
 
 /** The film's camera for the current project and run, computed once per edit, and turned while `orbit` is set */
 export class FilmCameraCache {
-	private camera: { key: string; value: TFilmCamera } | null = null;
-	private orbited: { key: string; value: TFilmCamera } | null = null;
+	private camera: { project: TProject; result: TSimulationResult; value: TFilmCamera } | null = null;
+	private orbited: { base: TFilmCamera; turn: number; tilt: number; value: TFilmCamera } | null = null;
 
 	/** What the last `at` was computed from, before any orbit */
 	get base(): TFilmCamera | null {
@@ -45,12 +45,12 @@ export class FilmCameraCache {
 	}
 
 	at(project: TProject, result: TSimulationResult, orbit: TCameraAngles | null): TFilmCamera {
-		// The result changes with every edit; the description also carries skins, colors and theme options
-		const key = `${result.revision}:${project.revision}`;
-		if (this.camera?.key !== key) this.camera = { key, value: filmCamera(project, result) };
-		if (orbit == null) return this.camera.value;
-		const orbitKey = `${key}:${orbit.turn}:${orbit.tilt}`;
-		if (this.orbited?.key !== orbitKey) this.orbited = { key: orbitKey, value: filmCameraAt(this.camera.value, orbit) };
+		// Keyed by the run and project themselves: every preview of a drag shares one revision, and the description also
+		// carries skins, colors and theme options
+		if (this.camera?.project !== project || this.camera.result !== result) this.camera = { project, result, value: filmCamera(project, result) };
+		const base = this.camera.value;
+		if (orbit == null) return base;
+		if (this.orbited?.base !== base || this.orbited.turn !== orbit.turn || this.orbited.tilt !== orbit.tilt) this.orbited = { base, turn: orbit.turn, tilt: orbit.tilt, value: filmCameraAt(base, orbit) };
 		return this.orbited.value;
 	}
 }
