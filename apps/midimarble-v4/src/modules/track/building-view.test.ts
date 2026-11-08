@@ -12,6 +12,20 @@ const box = (x: number, y: number, half = 0.02): TBounds => ({ minX: x - half, m
 const frameOf = (patch: Partial<TBuildingFrame>): TBuildingFrame => ({ core: box(0, 0), behind: [], ahead: [], extra: [], isWhole: false, ...patch });
 const screenY = (at: TView, y: number): number => worldToScreen(at, viewport, { x: 0, y }).y;
 
+/**
+ * The parts that show whole in the padded canvas sit in its middle, as Figma's ⇧2 centers what it frames: as much room
+ * above the first as below the last. The opening used to put the first just under the corner group with the rest of the
+ * wall empty below; round 27's reviews found that half-empty view worse than Figma's
+ */
+function expectCentered(at: TView, parts: readonly TBounds[]): void {
+	const bottom = viewport.height - canvasPadding.bottom;
+	const shown = parts.filter((part) => screenY(at, part.maxY) >= canvasPadding.top - 0.5 && screenY(at, part.minY) <= bottom + 0.5);
+	expect(shown.length).toBeGreaterThan(0);
+	const above = Math.min(...shown.map((part) => screenY(at, part.maxY))) - canvasPadding.top;
+	const below = bottom - Math.max(...shown.map((part) => screenY(at, part.minY)));
+	expect(Math.abs(above - below)).toBeLessThan(1);
+}
+
 describe('buildingView', () => {
 	it('fits a whole selection whole while a platform is still 25 px or more', () => {
 		const core = { minX: -0.1, maxX: 0.1, minY: -0.33, maxY: 0 };
@@ -38,18 +52,18 @@ describe('buildingView', () => {
 		expect(screenY(next.view as TView, core.maxY)).toBeCloseTo(canvasPadding.top, 0);
 	});
 
-	it('opens a whole selection too big to read whole on its first parts under the corner group, the next ones below', () => {
+	it('opens a whole selection too big to read whole on its first parts, centered like ⇧2, the next ones below', () => {
 		const parts = [0, 1, 2, 3, 4, 5].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
 		const core = parts.reduce((all, part) => ({ minX: Math.min(all.minX, part.minX), maxX: Math.max(all.maxX, part.maxX), minY: Math.min(all.minY, part.minY), maxY: Math.max(all.maxY, part.maxY) }));
 		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales).view as TView;
 		expect(opened.scale).toBeCloseTo(scales.least);
 		const bottom = viewport.height - canvasPadding.bottom;
-		expect(screenY(opened, parts[0]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
+		expectCentered(opened, parts);
 		// The first four show whole above the bar
 		for (const part of parts.slice(0, 4)) expect(screenY(opened, part.minY)).toBeLessThanOrEqual(bottom + 0.5);
 	});
 
-	it('opens a Pattern whose first piece falls far to the rest on the rest, read together, rather than on that piece and the fall', () => {
+	it('opens a Pattern whose first piece falls far to the rest on the rest, read together and centered, rather than on that piece and the fall', () => {
 		// One piece, a fall of 0.57 m, then five pieces 0.07 m apart: the Zigzag of round 26's stills
 		const parts = [box(-0.11, -0.19), ...[0, 1, 2, 3, 4].map((index) => box(index % 2 === 0 ? 0 : -0.11, -0.76 - index * 0.07))];
 		const core = { minX: -0.15, maxX: 0.04, minY: -1.1, maxY: -0.15 };
@@ -59,7 +73,7 @@ describe('buildingView', () => {
 			expect(screenY(opened, part.maxY)).toBeGreaterThanOrEqual(canvasPadding.top - 0.5);
 			expect(screenY(opened, part.minY)).toBeLessThanOrEqual(viewport.height - canvasPadding.bottom + 0.5);
 		}
-		expect(screenY(opened, parts[1]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
+		expectCentered(opened, parts.slice(1));
 	});
 
 	it('opens no stretch with an earlier piece of it cut under the corner group', () => {
@@ -73,7 +87,7 @@ describe('buildingView', () => {
 			// Each part is under the top margin or wholly off above the wall
 			expect(top >= canvasPadding.top - 0.5 || bottom <= 0.5).toBe(true);
 		}
-		expect(screenY(opened, parts[1]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
+		expectCentered(opened, parts.slice(1));
 	});
 
 	it('opens a track on its top from its release, however the pieces lie below', () => {

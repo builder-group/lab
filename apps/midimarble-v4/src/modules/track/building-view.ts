@@ -92,8 +92,8 @@ export function centerAt(bounds: TBounds, scale: number): TVec2 {
  * the nearest of what's ahead and behind, then more of each side nearest first, as far as a readable zoom allows, and
  * centered on what's framed so the track keeps a margin above and the next pieces one above the bar. It zooms in when
  * the wall is too small to read, out only as far as `least`, and otherwise pans. A whole selection fits whole down to
- * `least`; past that it stays there on the stretch of it that shows the most parts whole, its top just under the corner
- * group and what follows below, and Zoom to Selection (⇧2) shows all of it. A Pattern is no exception: a framed
+ * `least`, centered; past that it stays there on the stretch of it that shows the most parts whole, centered too, and
+ * Zoom to Selection (⇧2) shows all of it; a track opening from its top starts just under the corner group. A Pattern is no exception: a framed
  * selection keeps a default platform at `least` or more
  */
 export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales): TBuildingView {
@@ -127,6 +127,8 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 			const start = opening?.start ?? { minX: Math.max(core.minX, (core.minX + core.maxX) / 2 - width / 2), maxX: Math.min(core.maxX, (core.minX + core.maxX) / 2 + width / 2), minY: Math.max(core.minY, core.maxY - height), maxY: core.maxY };
 			// Every part shows whole, only the margins round its dots didn't fit: it's whole, centered, with nothing more to show
 			if (opening?.isAll === true) return centered(least, start);
+			// A track opens from its top, under the corner group; a selection's stretch sits in the middle like ⇧2's, not in the top half
+			if (frame.isFromTop !== true) return centered(least, start);
 			if (stay(least, start)) return { view: null };
 			return { view: { scale: least, center: { x: centerAt(start, least).x, y: start.maxY - (viewport.height / 2 - top) / least } } };
 		}
