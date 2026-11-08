@@ -125,7 +125,7 @@ export const InspectorStatus: React.FC<TInspectorStatusProps> = (props) => {
 	const { status, subject } = props;
 	// Open for one subject only, so selecting something else closes it
 	const [openFor, setOpenFor] = React.useState<string | null>(null);
-	const [anchor, setAnchor] = React.useState<{ right: number; top: number } | null>(null);
+	const [anchor, setAnchor] = React.useState<{ center: number; top: number } | null>(null);
 	const markRef = React.useRef<HTMLButtonElement>(null);
 	const popoverRef = React.useRef<HTMLDivElement>(null);
 	const isOpen = openFor === subject && status.hasDetails;
@@ -137,7 +137,7 @@ export const InspectorStatus: React.FC<TInspectorStatusProps> = (props) => {
 			close();
 			return;
 		}
-		setAnchor({ right: rect.right, top: rect.bottom });
+		setAnchor({ center: rect.left + rect.width / 2, top: rect.bottom });
 		setOpenFor(subject);
 	}
 
@@ -167,19 +167,25 @@ export const InspectorStatus: React.FC<TInspectorStatusProps> = (props) => {
 		};
 	}, [isOpen, close]);
 
+	// Its arrow on the mark's middle, 18 px in from its right edge as on the bar, unless that brings it nearer the window's
+	// edge than a macOS popover comes: then it stays clear and the arrow moves over to the mark
+	const right = anchor != null ? Math.max(POPOVER_EDGE, window.innerWidth - anchor.center - 18) : 0;
+	const arrowRight = anchor != null ? window.innerWidth - anchor.center - right - 5 : 13;
 	return (
 		<>
 			<StatusMark status={status} isOpen={isOpen} onToggle={toggle} markRef={markRef} />
 			{isOpen && anchor != null
 				? createPortal(
-						// Its right edge 5 px past the mark's, so the arrow, 18 px in, points at the mark's middle as on the bar
-						<StatusDetails ref={popoverRef} status={status} side="below" onAction={close} style={{ position: 'fixed', top: anchor.top + 10, left: 'auto', bottom: 'auto', right: Math.max(8, window.innerWidth - anchor.right - 5) }} />,
+						<StatusDetails ref={popoverRef} status={status} side="below" onAction={close} style={{ position: 'fixed', top: anchor.top + 10, left: 'auto', bottom: 'auto', right, '--arrow-right': `${arrowRight}px` } as React.CSSProperties} />,
 						document.body
 					)
 				: null}
 		</>
 	);
 };
+
+/** Pixels a popover keeps from the window's edge */
+const POPOVER_EDGE = 12;
 
 interface TInspectorStatusProps {
 	status: TMarkStatus;

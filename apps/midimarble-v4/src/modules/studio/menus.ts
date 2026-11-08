@@ -1,4 +1,5 @@
-import { tidyMenu, type TMenuEntry } from '@/components';
+import React from 'react';
+import { StatusGlyph, tidyMenu, type TMenuEntry } from '@/components';
 import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
 import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
 import { problemSummary, type TPreflightIssue } from '@/modules/building';
@@ -21,9 +22,12 @@ export function problemMenu(cx: StudioCx, tips: readonly TPreflightIssue[] = [])
 	const fitToSong = getCommand('film.fitToSong');
 	const issueItem = (issue: TPreflightIssue): TMenuEntry => {
 		const time = issue.time ?? issue.span?.from ?? issue.target?.time;
+		const isTip = issue.severity === 'info';
 		return {
 			label: issue.title,
 			title: issue.detail,
+			icon: React.createElement(StatusGlyph, { tone: isTip ? 'warn' : 'bad', isTip, size: 12 }),
+			wraps: true,
 			disabled: issue.target == null,
 			...(time != null ? { shortcut: formatTime(time) } : {}),
 			onSelect: () => {

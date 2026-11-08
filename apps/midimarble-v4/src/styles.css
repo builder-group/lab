@@ -1162,7 +1162,7 @@ button.mm-hit-summary:hover,
 	align-items: center;
 	gap: 6px;
 	width: 100%;
-	height: 22px;
+	min-height: 22px;
 	padding: 0 10px 0 4px;
 	border-radius: 4px;
 	text-align: left;
@@ -1941,15 +1941,16 @@ button.mm-hit-summary:hover,
 	transform: translateY(-50%);
 }
 
-/* A narrow window has no room beside the tabs before the centered title: it hangs below them, over the top of Layers */
+/* A narrow window has room beside the tabs, before the centered title, for its first line only: what the count is and
+   the key. Hanging below instead covered Layers' Scene row */
 @media (max-width: 1279px) {
 	.mm-tooltip-beside {
-		top: calc(100% + 6px);
-		/* Its right edge at the tab's, so it stays over the sidebar and clear of the tool rail */
-		left: auto;
-		right: 0;
-		max-width: 236px;
-		transform: none;
+		max-width: 180px;
+		white-space: nowrap;
+	}
+
+	.mm-tooltip-beside > :not(:first-child) {
+		display: none;
 	}
 }
 
@@ -3274,7 +3275,7 @@ button.mm-bar-mark:hover,
 
 .mm-bar-details-arrow {
 	position: absolute;
-	right: 13px;
+	right: var(--arrow-right, 13px);
 	bottom: -5px;
 	width: 10px;
 	height: 10px;
