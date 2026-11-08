@@ -4,7 +4,7 @@ import React from 'react';
 import { HelpTip, InspectorHeader, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, StatusPill, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { unreachableActions, GroupInspector, PatternRangeInspector, FixButton, PieceInspector, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
-import { canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus } from '@/modules/building';
+import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, WallTextInspector, MarbleSkin, ThemeRow, DecorInspector, MadeInBlenderInspector, ScatterPanel, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR } from '@/modules/music';
@@ -188,7 +188,29 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 					<ScrubField id="release-y" label="Start Y" name="Start Position Y" value={round1(release.position.y * 100)} unit="cm" step={0.1} precision={1} onPreview={(value) => previewRelease({ y: value / 100 })} onCommit={(value) => commitRelease({ y: value / 100 })} onCancel={() => cx.simulation.endPreview()} />
 				</Panel>
 			) : null}
+			{!isFilm && marble.hits.length > 0 ? <AutoBuildPanel cx={cx} marble={marble} /> : null}
 		</>
+	);
+};
+
+/** How Build Entire Track places this marble's pieces, for someone who wants to steer it; the defaults measure best */
+const AutoBuildPanel: React.FC<{ cx: StudioCx; marble: TMarble }> = (props) => {
+	const { cx, marble } = props;
+	const settings = { ...BUILD_DEFAULTS, ...marble.autoBuild };
+	function commit(patch: Partial<TBuildSettings>): void {
+		cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { autoBuild: { ...marble.autoBuild, ...patch } } }], { label: 'Auto Build' });
+	}
+	return (
+		<Panel
+			id="marble.autoBuild"
+			title="Auto Build"
+			defaultCollapsed
+			accessory={<HelpTip text="How Build Entire Track places this marble's pieces. Tolerance: how close a Zigzag or Staircase keeps the marble to its line to be placed. Look Ahead: notes built on trial past a Pattern, so one that leaves no way on isn't placed. Variety: 0 places a Zigzag before a Staircase; another number picks between them by that seed." />}
+		>
+			<ScrubField id="auto-build-tolerance" label="Tolerance" name="Line Tolerance" value={round1(settings.tolerance * 100)} unit="cm" step={0.1} precision={1} min={1} max={30} onCommit={(value) => commit({ tolerance: value / 100 })} />
+			<ScrubField id="auto-build-ahead" label="Look Ahead" name="Look Ahead" value={settings.lookAhead} unit={settings.lookAhead === 1 ? 'note' : 'notes'} step={0.05} precision={0} min={0} max={8} onCommit={(value) => commit({ lookAhead: Math.round(value) })} />
+			<ScrubField id="auto-build-variety" label="Variety" name="Variety Seed" value={settings.variety} unit="" step={0.05} precision={0} min={0} format={(value) => (value === 0 ? 'Off' : String(value))} parse={(text) => (/^off$/i.test(text.trim()) ? 0 : Number.isFinite(Number(text)) ? Math.max(0, Math.round(Number(text))) : null)} onCommit={(value) => commit({ variety: Math.round(value) })} />
+		</Panel>
 	);
 };
 
