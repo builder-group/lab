@@ -9,6 +9,18 @@ import { catalogSkin } from './skin-catalog';
  * platform given a skin of its own that differs keeps it, and a skin with no partner dresses both columns. Columns follow
  * the Pattern's notes in time order, the first note's column first, so a refit keeps them.
  */
+/**
+ * Whether a platform's skin is a flattened Zigzag's column look: Flatten keeps the partner skin a second column wore as the
+ * piece's own (`flattenCommands`), like Blender's Apply. It comes from the Pattern, so the theme row doesn't count it as a
+ * change and its Reset leaves it. A platform in a Group whose skin is only the theme's partner skin
+ */
+export function isColumnLook(project: Pick<TProject, 'track' | 'film'>, piece: Pick<TPiece, 'id' | 'type' | 'skin'>): boolean {
+	const skin = piece.skin;
+	if (piece.type !== 'platform' || skin?.assetId == null || Object.entries(skin).some(([name, value]) => name !== 'assetId' && value != null)) return false;
+	const partner = catalogSkin(resolveElementLook(project.film, 'platform', undefined).skin)?.partner;
+	return partner != null && skin.assetId === partner && project.track.groups.some((group) => !isPatternGroup(group) && group.pieceIds.includes(piece.id));
+}
+
 export function columnSkins(project: Pick<TProject, 'track' | 'film'>): Map<string, TSkin> {
 	const skins = new Map<string, TSkin>();
 	const pieces = new Map(project.track.pieces.map((piece) => [piece.id, piece]));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSceneDescription, skinAssetPath, themeCommands, defaultTitleColor, draftPieceColors } from '@/modules/scene';
+import { buildSceneDescription, catalogSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, draftPieceColors } from '@/modules/scene';
 import type { TLibraryItem } from '@/modules/scene';
 import { toDecorKey, type TProject } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
@@ -219,6 +219,20 @@ describe('hand changes', () => {
 		]);
 		expect(handChangeCount(changed)).toBe(4);
 		expect(handChangeCount(apply(changed, resetHandChangesCommands(changed)))).toBe(0);
+	});
+
+	it("should leave a flattened Zigzag's column look out of the count and the Reset, as the Pattern gave it", () => {
+		const base = createStaircaseProject();
+		const project = apply(base, themeCommands(base, 'brass'));
+		const partner = catalogSkin(resolveElementLook(project.film, 'platform', undefined).skin)?.partner;
+		const [first, second] = project.track.pieces.filter((piece) => piece.type === 'platform');
+		expect(partner).not.toBeNull();
+		const flattened = apply(project, [
+			{ type: 'addGroup', group: { id: 'zigzag', name: 'Zigzag', pieceIds: [first?.id as string, second?.id as string] } },
+			{ type: 'updatePiece', pieceId: second?.id as string, patch: { skin: { assetId: partner as string } } }
+		]);
+		expect(handChangeCount(flattened)).toBe(0);
+		expect(resetHandChangesCommands(flattened)).toHaveLength(resetHandChangesCommands(project).length);
 	});
 });
 
