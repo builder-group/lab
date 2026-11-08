@@ -318,9 +318,10 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 | `pnpm test:rust` | `cargo test` in `src-tauri`; the real-Blender round trip is `--lib background_worker_round_trip -- --ignored` | When Rust changes; the round trip when the Blender session or mailbox changes |
 | `pnpm bindings:check` | Fails if `src/environment/specta/bindings.gen.ts` is stale | When a Tauri command or DTO changes |
 | `pnpm camera:check` | Bakes the follow camera for `zigzag`, `reference-20` and `jingle-bells` in headless Blender and compares it with `follow-camera.ts`, into `.local/camera/`; `follow-camera.e2e` skips its comparison until these exist | When the follow camera changes, in either language |
-| `pnpm blender:check` | `blender/tests/check_apply_scene.py`, the worker's scene operations | When the worker changes |
+| `pnpm blender:check` | `blender/tests/check_apply_scene.py`, the worker's scene operations, and `check_discard.py`, that a film ending without a film leaves no frames behind | When the worker changes |
 | `pnpm blender:design`, `blender:film`, `blender:preview` | Skins, Decor and marble looks; a film render; preview frames and Flat Light's colors | When skins, the film render or the preview job change |
 | `tsx scripts/build-table.ts <out.json> [songs] [gravities] [marbles]` | Builds Jingle Bells, `reference-20` and Ode to Joy at several Gravities with one and two marbles: notes on time, Problems, time, camera | Before merging a builder change: run on both commits and compare |
+| `zsh scripts/release-gate.sh <out dir>` | The release gate: every check above but the `blender:design`, `film` and `preview` renders, one at a time under a limit, then the build table against `scripts/build-table-baseline.json` (`compare-build-table.ts` fails a row with fewer notes on time or more Problems). About 25 minutes; `summary.txt` in the out dir | Before every merge to the release branch. A deliberate builder improvement updates the baseline in the same commit, saying why |
 
 `scripts/one-marble-measure.ts` and `pattern-measure.ts` measure placing and Patterns; `golden-dump.ts` and `golden-compare.ts` compare what a project does across a schema change. Films are tested with Draft and stills, and a Final film only at milestones.
 
