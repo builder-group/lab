@@ -758,9 +758,10 @@ function groupFraming(
 		}
 	}
 	const need = held(held(zoomNeed, fps, GROUP_SPIKE / 2, 'median'), fps, 1.0, 'max');
-	// The zoom follows what the group needs, slowly
+	// The zoom follows what the group needs, slowly. Its ends are held: extending them would carry a one-frame step at
+	// the start over seconds of padding, to a negative distance that pulls the zoom in for the film's first seconds
 	const groupDistance = need.map((value) => Math.max(value, base));
-	const distance = criticallyDamped(groupDistance, fps, DISTANCE_TAU);
+	const distance = criticallyDamped(groupDistance, fps, DISTANCE_TAU, true);
 	// The slow zoom would flatten a need that lasts only for the opening, so the opening stands where it needs most
 	if (opening != null) {
 		let furthest = 0;
@@ -1050,8 +1051,11 @@ function followTarget(
 	return { targetX, targetY, heading: criticallyDamped(heading, fps, HEADING_TAU) };
 }
 
-/** Zero-phase smoothing: a critically damped second-order filter run forward then backward */
-function criticallyDamped(values: Float64Array, fps: number, tau: number): Float64Array {
+/**
+ * Zero-phase smoothing: a critically damped second-order filter run forward then backward. `isHeldAtEnds` pads with
+ * the end values instead of extending them, for what has no motion to carry on, such as the zoom
+ */
+function criticallyDamped(values: Float64Array, fps: number, tau: number, isHeldAtEnds = false): Float64Array {
 	const count = values.length;
 	if (tau <= 0 || count < 3) return values.slice();
 	const omega = 1.0 / tau;
@@ -1075,8 +1079,8 @@ function criticallyDamped(values: Float64Array, fps: number, tau: number): Float
 	};
 	// Pad both ends with linear extrapolation so the filter does not drag the ends toward a standing start
 	const pad = Math.min(count - 1, Math.max(2, Math.trunc(3 * tau * fps)));
-	const startVelocity = (values[1] ?? 0) - (values[0] ?? 0);
-	const endVelocity = (values[count - 1] ?? 0) - (values[count - 2] ?? 0);
+	const startVelocity = isHeldAtEnds ? 0 : (values[1] ?? 0) - (values[0] ?? 0);
+	const endVelocity = isHeldAtEnds ? 0 : (values[count - 1] ?? 0) - (values[count - 2] ?? 0);
 	const padded = new Float64Array(count + 2 * pad);
 	for (let index = 0; index < pad; index++)
 		padded[index] = (values[0] ?? 0) - startVelocity * (pad - index);
