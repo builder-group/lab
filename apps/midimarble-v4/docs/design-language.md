@@ -65,7 +65,7 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 - **Canvas:** nothing floats over it but feedback and the floating bar; Snap, Keep in View, Overlays, the zoom and the views sit in one corner group at the top right.
 - **Timeline** across the bottom, fitting its rows up to about a third of the window.
 - **Sheets** drop from the title bar as macOS sheets; Return runs the default button and Escape cancels.
-- **Start window,** like Logic's Project Chooser: a sidebar of actions and a gallery of recent projects and examples, each example a portrait still rendered in Blender (`public/examples/<id>.jpg`), as large as fits without scrolling.
+- **Start window,** like Logic's Project Chooser: a sidebar of actions and a gallery of recent projects and examples, each example a portrait still rendered in Blender (`public/examples/<id>.jpg`), as large as fits without scrolling in rows that are full, so no row is left half empty.
 
 ## Inspector
 
@@ -227,5 +227,5 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 - Title bar buttons (Blender, Agent, Export Film…) share the neutral control style, after Figma's secondary buttons. On Blender its logo carries the state: Blender's orange when ready and working, red on error, gray when not installed, never green. The state word is in the tooltip and menu, so the button keeps its width
 - Status pills are tinted in the status color with a dot and the label, the detail in a tooltip; a pill too long for the header takes its own line, as a name never breaks
 - Pop-up buttons are native selects; menus are translucent, take keyboard focus and flip to stay inside the window
-- Tooltips on window chrome are native `title` tooltips naming the command and shortcut; the tool rail uses Figma-style tooltips with a keycap
+- Tooltips on window chrome are native `title` tooltips naming the command and shortcut; the tool rail uses Figma-style tooltips with a keycap. The canvas's corner group hangs each tooltip under its own button, and a workspace tab's count explains itself under the tab, below the title bar
 - Empty states name the next action: a short Title Case title, one sentence and a button where one fits
