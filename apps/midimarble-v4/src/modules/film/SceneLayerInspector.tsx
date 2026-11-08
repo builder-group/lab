@@ -1,6 +1,6 @@
 import { BrickWall, Lightbulb, RotateCcw, Sun } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, SliderField } from '@/components';
+import { HelpTip, InspectorHeader, Panel, SliderField, SubPanel } from '@/components';
 import type { TLight, TProject, TProjectCommand } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { parseHexColor } from '@/modules/project';
@@ -49,7 +49,7 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 	return (
 		<>
 			<InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} />} title="Wall" subtitle={isOwn ? `Changed from ${themeName}` : origin} />
-			<Panel id="film.wall" title="Appearance">
+			<Panel id="film.wall" title="Appearance" accessory={<HelpTip text="The wall always fills the frame. The Background under Surroundings is the room around it: it never shows, but it tints the fill light and reflections." />}>
 				<WallPicker cx={cx} project={project} />
 				{wall.own.kind === 'none' ? (
 					labelWell
@@ -66,17 +66,20 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 						commandsFor={(color) => wallCommands(requireProject(cx), { color })}
 					/>
 				)}
-				<ColorWell
-					cx={cx}
-					id="wall-background"
-					label="Background"
-					name="Background color"
-					own={wall.own.backgroundColor ?? null}
-					shown={wall.backgroundColor}
-					origin={origin}
-					resetTitle={`Use ${themeName}'s background color again`}
-					commandsFor={(backgroundColor) => wallCommands(requireProject(cx), { backgroundColor })}
-				/>
+				{/* Blender's world color: never seen behind the wall, but it tints the fill light and reflections */}
+				<SubPanel id="film.wall.surroundings" title="Surroundings">
+					<ColorWell
+						cx={cx}
+						id="wall-background"
+						label="Background"
+						name="Background color"
+						own={wall.own.backgroundColor ?? null}
+						shown={wall.backgroundColor}
+						origin={origin}
+						resetTitle={`Use ${themeName}'s background color again`}
+						commandsFor={(backgroundColor) => wallCommands(requireProject(cx), { backgroundColor })}
+					/>
+				</SubPanel>
 			</Panel>
 		</>
 	);

@@ -79,7 +79,7 @@ The inspector follows Figma UI3's properties panel: a header with an icon tile, 
 - **Marble:** Sound once it has notes that play; in Track Timing (Song, Start) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
 - **Song:** the file (a click chooses another), Start, tempo and meter when known, then Backing with its Sound
 - **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead with its fix, Reset Camera
-- **Wall:** Color in Track; Skin, Wall color and Background in Film. **Light:** Color, Strength, Side and Height
+- **Wall:** Color in Track; Skin, Wall color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
 - **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
 
 ## Canvas
