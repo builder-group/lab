@@ -238,7 +238,7 @@ Song.marble/
 ├── scene.blend
 ├── audio/         # imported sources
 ├── assets/        # project library items
-├── agent/         # AGENTS.md, references/, notes/, scratch/ (left out of Save As), runs/
+├── agent/         # AGENTS.md, references/, notes/, scratch/ and runs/ (both left out of Save As)
 ├── renders/       # previews and exports
 ├── .cache/        # motion, waveforms, silhouettes; regenerable, left out of packages
 └── .bridge/       # runtime mailbox
@@ -250,7 +250,7 @@ The package is a registered macOS document package and every stored path is pack
 
 ## Menu bar
 
-The host builds the macOS menu bar (`src-tauri/src/app/menu.rs`). Once mounted, the front end (`studio/native-menu.ts`) sends the menus laid out from the command registry (`studio/menu-bar.ts`) with `menu_set_bar` and later state changes with `menu_update_items`, diffed and batched. A chosen item emits `menu-command-event` with its id and the front end runs it through the registry. Cut, Copy, Paste, the app and Window menus are AppKit's own. WebKit hands ⌘ keys to the page first; the studio's handler runs the command and prevents the default, so the menu never runs it twice. Save As… copies a package with `copy_project`.
+The host builds the macOS menu bar (`src-tauri/src/app/menu.rs`). Once mounted, the front end (`studio/native-menu.ts`) sends the menus laid out from the command registry (`studio/menu-bar.ts`) with `menu_set_bar` and later state changes with `menu_update_items`, diffed and batched. A chosen item emits `menu-command-event` with its id and the front end runs it through the registry. Cut, Copy, Paste, the app and Window menus are AppKit's own. WebKit hands ⌘ keys to the page first; the studio's handler runs the command and prevents the default, so the menu never runs it twice. Save As… copies a package with `copy_project`, leaving out Blender's mailbox, caches, agents' scratch and runs, render jobs in progress and unfinished films (`NOT_SAVED_AS` in `package/store.rs`); finished films come along.
 
 ## Code layout
 

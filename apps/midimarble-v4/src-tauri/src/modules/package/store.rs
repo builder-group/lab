@@ -126,16 +126,21 @@ pub fn move_package(from: &Path, to: &Path) -> Result<PathBuf, PackageError> {
     if fs::rename(from, &target).is_ok() {
         return Ok(target);
     }
-    if let Err(error) = copy_dir(from, &target) {
+    if let Err(error) = copy_dir(from, &target, &[]) {
         let _ = fs::remove_dir_all(&target);
         return Err(error);
     }
-    fs::remove_dir_all(from).map_err(|source| io("remove", from, source))?;
+    // The whole package is at its new place now, so the move succeeded. Removing the original is tidying: if it stops
+    // partway, what's left is a spare copy, and the app opens the complete one instead of a half-deleted original.
+    let _ = fs::remove_dir_all(from);
     return Ok(target);
 }
 
-/// Copies a package to a new path for Save As…, leaving out the runtime mailbox of Blender's worker and the agents'
-/// scratch space
+/// What Save As leaves out: Blender's runtime mailbox, agents' scratch and logs, caches that rebuild, and render jobs
+/// in progress with their frames. Finished films stay.
+const NOT_SAVED_AS: &[&str] = &[".bridge", ".cache", "agent/scratch", "agent/runs", "renders/.jobs"];
+
+/// Copies a package to a new path for Save As…, leaving out what `NOT_SAVED_AS` names and unfinished film files
 pub fn copy_package(from: &Path, to: &Path) -> Result<PathBuf, PackageError> {
     if !from.join(PROJECT_FILE).is_file() {
         return Err(PackageError::NotAPackage(display(from)));
@@ -144,19 +149,27 @@ pub fn copy_package(from: &Path, to: &Path) -> Result<PathBuf, PackageError> {
     if target.exists() {
         return Err(PackageError::AlreadyExists(display(&target)));
     }
-    if let Err(error) = copy_dir(from, &target) {
+    if let Err(error) = copy_dir(from, &target, NOT_SAVED_AS) {
         let _ = fs::remove_dir_all(&target);
         return Err(error);
     }
-    let _ = fs::remove_dir_all(target.join(".bridge"));
-    let _ = fs::remove_dir_all(target.join("agent/scratch"));
     return Ok(target);
 }
 
-fn copy_dir(from: &Path, to: &Path) -> Result<(), PackageError> {
+/// Copies a folder, skipping the paths in `skip` (relative to `from`, `/`-separated) and unfinished `*.partial.*` files
+fn copy_dir(from: &Path, to: &Path, skip: &[&str]) -> Result<(), PackageError> {
+    copy_dir_below(from, to, skip, "")
+}
+
+fn copy_dir_below(from: &Path, to: &Path, skip: &[&str], relative: &str) -> Result<(), PackageError> {
     fs::create_dir_all(to).map_err(|source| io("create", to, source))?;
     for entry in fs::read_dir(from).map_err(|source| io("read", from, source))? {
         let entry = entry.map_err(|source| io("read", from, source))?;
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let path_here = if relative.is_empty() { name.clone() } else { format!("{}/{}", relative, name) };
+        if skip.contains(&path_here.as_str()) || (!skip.is_empty() && name.contains(".partial.")) {
+            continue;
+        }
         let source_path = entry.path();
         let target_path = to.join(entry.file_name());
         let is_dir = entry
@@ -164,7 +177,7 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), PackageError> {
             .map_err(|source| io("read", &source_path, source))?
             .is_dir();
         if is_dir {
-            copy_dir(&source_path, &target_path)?;
+            copy_dir_below(&source_path, &target_path, skip, &path_here)?;
         } else {
             fs::copy(&source_path, &target_path)
                 .map_err(|source| io("copy", &source_path, source))?;
@@ -308,7 +321,18 @@ mod tests {
         fs::write(package.join("agent/scratch/try.py"), "x").unwrap();
         fs::create_dir_all(package.join("agent/notes")).unwrap();
         fs::write(package.join("agent/notes/look.md"), "warm").unwrap();
+        fs::create_dir_all(package.join("renders/.jobs/1")).unwrap();
+        fs::write(package.join("renders/.jobs/1/frame-0001.png"), b"png").unwrap();
+        fs::write(package.join("renders/Film.mp4"), b"film").unwrap();
+        fs::write(package.join("renders/Film.partial.mp4"), b"half").unwrap();
+        fs::create_dir_all(package.join(".cache")).unwrap();
+        fs::write(package.join(".cache/waveform.bin"), b"cache").unwrap();
         let copy = copy_package(&package, &root.join("Copy")).unwrap();
+        // Finished films come along; caches, render jobs and unfinished films don't
+        assert!(copy.join("renders/Film.mp4").is_file());
+        assert!(!copy.join("renders/.jobs").exists());
+        assert!(!copy.join("renders/Film.partial.mp4").exists());
+        assert!(!copy.join(".cache").exists());
         assert_eq!(copy, root.join("Copy.marble"));
         assert!(package.join(PROJECT_FILE).is_file());
         assert_eq!(fs::read(copy.join("audio/song.mid")).unwrap(), b"MThd");
@@ -327,7 +351,7 @@ mod tests {
         let root = temporary_root("copy");
         let package = create_package(&root.join("A"), "{}").unwrap();
         fs::write(package.join("assets/item.txt"), b"x").unwrap();
-        copy_dir(&package, &root.join("Copy.marble")).unwrap();
+        copy_dir(&package, &root.join("Copy.marble"), &[]).unwrap();
         assert_eq!(
             fs::read(root.join("Copy.marble/assets/item.txt")).unwrap(),
             b"x"
