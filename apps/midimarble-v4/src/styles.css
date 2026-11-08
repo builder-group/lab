@@ -27,7 +27,7 @@
 	--pressed: rgb(0 0 0 / 0.09);
 	--selection: color-mix(in srgb, var(--accent) 26%, transparent);
 	/* Pieces inside a selected layer group, like Figma's lighter child highlight */
-	--layer-group-tint: color-mix(in srgb, var(--accent) 11%, transparent);
+	--layer-group-tint: color-mix(in srgb, var(--accent) 6%, transparent);
 	--control: rgb(255 255 255 / 0.9);
 	--control-border: rgb(0 0 0 / 0.12);
 	--shadow-popover: 0 0 0 0.5px rgb(0 0 0 / 0.15), 0 10px 30px rgb(0 0 0 / 0.18);
@@ -93,7 +93,7 @@
 		--accent-strong: #ffd60a;
 		/* Yellow over dark gray turns olive, so secondary selection stays neutral in dark mode */
 		--selection: rgb(255 255 255 / 0.13);
-		--layer-group-tint: rgb(255 255 255 / 0.08);
+		--layer-group-tint: rgb(255 255 255 / 0.05);
 		--playhead: #ff453a;
 		--window: #1c1c1e;
 		--band: #232325;
@@ -1453,6 +1453,20 @@ button.mm-hit-summary:hover,
 /* Red is loud already: a light fill keeps one that doesn't fit see-through, never a built piece */
 .mm-ghost-piece[data-ok='false'] {
 	fill-opacity: 0.12;
+}
+
+/* What causes a problem: a dashed red outline round the piece */
+.mm-cause-outline {
+	stroke: var(--bad);
+	stroke-width: 1.5px;
+}
+
+@media (prefers-color-scheme: dark) {
+	/* On the dark wall beside a light piece, a brighter red and a wider dash read as strongly as in light */
+	.mm-cause-outline {
+		stroke: color-mix(in srgb, var(--bad) 80%, white);
+		stroke-width: 2px;
+	}
 }
 
 /* A rail's hint in its marble's color, as the way into and out of it is: its dashes, not a paler shade, keep it a suggestion */

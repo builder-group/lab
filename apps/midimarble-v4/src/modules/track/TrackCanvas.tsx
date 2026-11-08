@@ -274,7 +274,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 						/>
 					);
 				})}
-				{cause != null ? <polygon points={toPoints(pieceKind(cause) === 'box' ? inflate(trackCx.screenOutline(cause), 3) : trackCx.screenOutline(cause))} fill="none" stroke="var(--bad)" strokeWidth={1.5} strokeDasharray="3 2" strokeLinejoin="round" data-cause={cause.pieceId} /> : null}
+				{cause != null ? <polygon points={toPoints(pieceKind(cause) === 'box' ? inflate(trackCx.screenOutline(cause), 3) : trackCx.screenOutline(cause))} className="mm-cause-outline" fill="none" strokeDasharray="3 2" strokeLinejoin="round" data-cause={cause.pieceId} /> : null}
 				<AgentTouched trackCx={trackCx} pieces={pieces} />
 				<g transform={transform}>
 					{drag == null ? <PieceBadges projection={projection} result={result} /> : null}
@@ -912,7 +912,7 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 					>
 						<Magnet size={14} strokeWidth={1.7} />
 						<span className="mm-tooltip">
-							Snap to notes and marbles · hold ⌥ to skip <kbd>{snapKey.key}</kbd>
+							Snap: to notes and marbles, hold ⌥ to skip <kbd>{snapKey.key}</kbd>
 						</span>
 					</button>
 				) : null}
@@ -926,7 +926,7 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 				>
 					<LocateFixed size={14} strokeWidth={1.7} />
 					<span className="mm-tooltip">
-						Keep the marble at the playhead in view · panning turns it off <kbd>{followKey.key}</kbd>
+						Keep in View: the marble at the playhead, panning turns it off <kbd>{followKey.key}</kbd>
 					</span>
 				</button>
 				{trackView === '2d' ? <OverlaysMenu trackCx={trackCx} /> : null}
@@ -944,12 +944,14 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
  */
 const OverlaysMenu: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const cx = props.trackCx.studio;
-	useFeatureState(cx.$overlays);
+	const overlays = useFeatureState(cx.$overlays);
 	const item = (id: TCommandId, label: string): TMenuItem => ({ ...cx.commands.item(id), label });
 	return (
 		<MenuButton
 			className="mm-tool-button !h-7 !w-7"
 			title="Overlays"
+			// Pressed while any overlay is on, as Blender's Overlays button is, so all off reads at a glance
+			isOn={overlays.guideLines || overlays.runs || overlays.hitboxes}
 			tooltip={
 				<>
 					Overlays <kbd>{overlaysKey.key}</kbd>

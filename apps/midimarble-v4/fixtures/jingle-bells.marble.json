@@ -27,7 +27,7 @@
 		{
 			"id": "marble-1",
 			"name": "Melody",
-			"labelColor": "#c8102e",
+			"labelColor": "#2f62c4",
 			"sound": 9,
 			"radius": 0.012,
 			"start": {
@@ -451,7 +451,7 @@
 		{
 			"id": "marble-2",
 			"name": "Bass",
-			"labelColor": "#0c8a3a",
+			"labelColor": "#8a3f9e",
 			"sound": 8,
 			"radius": 0.012,
 			"start": {

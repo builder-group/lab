@@ -3,7 +3,7 @@ import { MenuList, type TMenuEntry } from '@/components/Menu';
 
 /** Button with a pull-down menu styled like a macOS menu */
 export const MenuButton: React.FC<TMenuButtonProps> = (props) => {
-	const { label, title, tooltip, items, className, align = 'left', onOpen } = props;
+	const { label, title, tooltip, items, className, align = 'left', isOn = false, onOpen } = props;
 	const [anchor, setAnchor] = React.useState<{ x: number; y: number; alignRight: number; flipY: number } | null>(null);
 	const buttonRef = React.useRef<HTMLButtonElement>(null);
 	const close = React.useCallback(() => setAnchor(null), []);
@@ -23,7 +23,7 @@ export const MenuButton: React.FC<TMenuButtonProps> = (props) => {
 			<button
 				ref={buttonRef}
 				className={className ?? 'mm-icon-button'}
-				data-active={anchor != null}
+				data-active={anchor != null || isOn}
 				aria-haspopup="menu"
 				aria-expanded={anchor != null}
 				aria-label={title}
@@ -59,5 +59,7 @@ interface TMenuButtonProps {
 	items: TMenuEntry[];
 	className?: string;
 	align?: 'left' | 'right';
+	/** Shown pressed while closed too, as a toggle whose menu holds what's on, like Blender's Overlays */
+	isOn?: boolean;
 	onOpen?: () => void;
 }
