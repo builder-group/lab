@@ -291,12 +291,16 @@ input.mm-insp-name {
 	align-items: center;
 	gap: 4px;
 	height: 24px;
+	padding: 0 4px;
+	border-radius: 5px;
 	font-size: var(--text-small);
 	color: var(--text-secondary);
 	text-align: left;
 }
 
+/* A light fill under the whole row on hover, as a Layers row takes, so the row reads as one thing to click */
 .mm-insp-subpanel-title:hover {
+	background: var(--hover);
 	color: var(--text);
 }
 
