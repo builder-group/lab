@@ -1,9 +1,9 @@
 import { useFeatureState } from 'feature-react/state';
 import { ChevronDown, ChevronFirst, ChevronLast, LoaderCircle, Minus, Ellipsis, Pause, Play, Plus, Repeat, SkipBack } from 'lucide-react';
 import React from 'react';
-import { MenuButton, openContextMenu } from '@/components';
-import { problemSummary, type TPreflightIssue } from '@/modules/building';
-import { isTip, pieceWarnings, StatusGlyph, warningCounts } from '@/modules/track';
+import { MenuButton, openContextMenu, type TMenuEntry } from '@/components';
+import { problemSummary, tipsInTimeOrder } from '@/modules/building';
+import { StatusGlyph } from '@/modules/track';
 import type { THitResult } from '@/modules/simulation';
 import { commandItem, getCommand, type TCommandId } from '../commands';
 import { problemMenu } from '../menus';
@@ -61,7 +61,7 @@ interface TTransportProps {
  * sheet, Layers and the Camera track, with the status mark they show: red for Problems, the amber triangle for tips. It
  * counts what's built, not the notes still to build: "11 built · all on time · 1 tip", "9 of 11 on time · 3 problems".
  * With problems a click goes to the first in time order and opens the bar's popover there, and the chevron or a
- * right-click lists them all. Until the run for the current edit arrives it reads "Checking…", and while Fix runs only
+ * right-click lists them all, then the tips; with tips alone the chevron lists those. Until the run for the current edit arrives it reads "Checking…", and while Fix runs only
  * its progress line shows, in the notice.
  */
 const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (props) => {
@@ -72,15 +72,15 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 	const workspace = useFeatureState(cx.$workspace);
 	const problems = useFeatureState(cx.simulation.$problems);
 	const checked = React.useMemo(() => problemSummary(problems, workspace), [problems, workspace]);
-	// The pieces' Problems and tips, from the one source the bar, Layers and the inspector read: a tip is counted here too
-	const warnings = React.useMemo(() => (workspace === 'track' ? pieceWarnings(problems.state === 'checked' ? problems : null) : new Map<string, TPreflightIssue[]>()), [problems, workspace]);
-	const counts = warningCounts(warnings);
-	const tipTitles = [...new Set([...warnings.values()].flat().filter(isTip).map((issue) => issue.title))];
+	// The tips from the same list as the problems and the export sheet, so the counts agree, a long fall's tip included
+	const tips = React.useMemo(() => tipsInTimeOrder(problems, workspace), [problems, workspace]);
+	const tipTitles = [...new Set(tips.map((issue) => issue.title))];
 	// Its dot pulses with the bar's mark when an accept lands a new problem, so the two read as one
 	const pulsedAt = useFeatureState(cx.bar.$pulsedAt);
 	const isPulsing = pulsedAt > 0;
-	const summary = { ...checked, label: summaryWords(checked, results?.filter((hit) => hit.pieceId != null).length ?? 0, counts.tips) };
+	const summary = { ...checked, label: summaryWords(checked, results?.filter((hit) => hit.pieceId != null).length ?? 0, tips.length) };
 	const title = [summary.label, ...tipTitles].join('\n');
+	const menu = (): TMenuEntry[] => problemMenu(cx, tips);
 	if (!summary.total && !summary.problems.length && summary.state === 'checked') return null;
 
 	if (fixing != null || building != null || summary.state === 'pending') {
@@ -92,9 +92,9 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 		);
 	}
 	if (!summary.problems.length) {
-		return (
-			<span className="mm-hit-summary" data-tone={summary.tone} role="status" title={title} data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, problemMenu(cx))}>
-				{counts.tips > 0 ? (
+		const status = (
+			<span className="mm-hit-summary" data-tone={summary.tone} role="status" title={title} data-quick-help={tips.length > 0 ? undefined : 'hitSummary'} onContextMenu={(event) => openContextMenu(event, menu())}>
+				{tips.length > 0 ? (
 					<span className="mm-hit-summary-dot" aria-hidden>
 						<StatusGlyph tone="warn" isTip size={12} />
 					</span>
@@ -102,9 +102,18 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 				<span className="min-w-0 truncate">{summary.label}</span>
 			</span>
 		);
+		// Tips alone list behind the same chevron as problems, so "6 tips" always leads to them
+		return tips.length > 0 ? (
+			<span className="mm-hit-summary-group" data-quick-help="hitSummary">
+				{status}
+				<MenuButton className="mm-hit-summary mm-hit-summary-chevron" title="Show every tip" items={menu()} label={<ChevronDown size={12} strokeWidth={2} />} />
+			</span>
+		) : (
+			status
+		);
 	}
 	return (
-		<span className="mm-hit-summary-group" data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, problemMenu(cx))}>
+		<span className="mm-hit-summary-group" data-quick-help="hitSummary" onContextMenu={(event) => openContextMenu(event, menu())}>
 			<button className="mm-hit-summary" data-tone="warn" onClick={() => cx.showFirstProblem()} title={['Show the first problem', ...tipTitles].join('\n')} type="button">
 				{/* Every Problem is red, a note's or any other, so the mark is the bar's red one */}
 				<span key={isPulsing ? pulsedAt : 'still'} className="mm-hit-summary-dot" data-pulse={isPulsing} aria-hidden>
@@ -112,7 +121,7 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 				</span>
 				<span className="min-w-0 truncate">{summary.label}</span>
 			</button>
-			<MenuButton className="mm-hit-summary mm-hit-summary-chevron" title="Show every problem" items={problemMenu(cx)} label={<ChevronDown size={12} strokeWidth={2} />} />
+			<MenuButton className="mm-hit-summary mm-hit-summary-chevron" title="Show every problem" items={menu()} label={<ChevronDown size={12} strokeWidth={2} />} />
 		</span>
 	);
 };

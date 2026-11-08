@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { backingOf, type TMarble, type TPiece, type TProject, tieOf } from '@/modules/project';
 import type { THitResult, TResolvedPiece, TSimulationResult } from '@/modules/simulation';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
-import { NO_BLENDER_OBJECTS, pendingPreflight, pieceProblems, checkRun, problemSummary, struckPieces, workspaceProblems, type TExportPreflight, type TPreflightIssue } from './export-preflight';
+import { NO_BLENDER_OBJECTS, pendingPreflight, pieceProblems, checkRun, problemSummary, struckPieces, tipsInTimeOrder, workspaceProblems, type TExportPreflight, type TPreflightIssue } from './export-preflight';
 import { loadFixture } from '@/modules/project/test-helpers';
 
 function withSongFixture(name: string): TProject {
@@ -109,6 +109,15 @@ describe('problem workspaces', () => {
 		expect(problemSummary(preflight, 'track').label).toBe('1 of 2 notes on time · 1 problem');
 		expect(problemSummary(preflight, 'film').label).toBe('1 of 2 notes on time · 2 problems');
 		expect(problemSummary(preflight).problems).toHaveLength(3);
+	});
+
+	it('should list the tips of a workspace in time order, without open notes', () => {
+		const tip = (kind: TPreflightIssue['kind'], id: string, time: number): TPreflightIssue => ({ id, kind, severity: 'info', title: id, time, target: null });
+		const tips: TExportPreflight = { ...preflight, issues: [tip('strike', 'rail', 4), tip('fall', 'fall', 2), tip('open', 'open', 1), tip('decor', 'overlap', 3), issue('hit', 'a')] };
+		// A long fall is a tip like a piece's, so the summary's count agrees with the export sheet's
+		expect(tipsInTimeOrder(tips, 'track').map((issue) => issue.id)).toEqual(['fall', 'rail']);
+		expect(tipsInTimeOrder(tips, 'film').map((issue) => issue.id)).toEqual(['overlap']);
+		expect(tipsInTimeOrder(pendingPreflight(null))).toEqual([]);
 	});
 });
 
