@@ -248,8 +248,7 @@ export class AssistCx {
 		const firstProgress: TBuildProgress = { done: 0, total, at: 0, fraction: 0, restarts: 0 };
 		this.$building.set(firstProgress);
 		const progressId = this.studio.notify(progressText(firstProgress), 'info', { progress: 0, actions: [stop] });
-		// A zoom at which the pieces read, as they land; the view then follows the newest
-		if (from == null) this.studio.$trackCx.get()?.fitFrame();
+		// The wall follows the newest pieces as they land, at a zoom that reads (`TrackCx.catchUpBuild`)
 		let outcome: TBuildOutcome | null = null;
 		const land = this.buildStep('Build Entire Track');
 		try {
@@ -259,10 +258,7 @@ export class AssistCx {
 					// Another edit since the last step stops the build rather than folding into it
 					if (this.studio.project !== expected || !land(commands)) return false;
 					expected = this.studio.project ?? expected;
-					if (hit != null && !this.studio.$playing.get()) {
-						this.studio.$playhead.set(hit.targetTime);
-						this.studio.$reveal.set({ ids: [toHitKey(hit.marbleId, hit.hitId)], isZoomKept: from != null });
-					}
+					if (hit != null && !this.studio.$playing.get()) this.studio.$playhead.set(hit.targetTime);
 					return true;
 				},
 				onProgress: (progress) => {
@@ -302,8 +298,8 @@ export class AssistCx {
 		// Fix lives on each problem, in the inspector's pill and the bar's popover, and in the Track menu for the whole run
 		if (changed) this.studio.notifyEdit(report.message, [], { details: report.details });
 		else this.studio.notify(report.message);
-		// A build, a person's or an agent's, ends from the top at a zoom that reads with Follow on, so Space shows what was
-		// built. A person's rebuild keeps the zoom, back at the hit it started from; an agent's leaves the view alone
+		// A build, a person's or an agent's, ends from the top with the whole built track in view, like Blender's View All.
+		// A person's rebuild keeps the zoom, back at the hit it started from; an agent's leaves the view alone
 		if (!this.studio.$playing.get()) {
 			if (from == null) {
 				this.studio.$playhead.set(0);
@@ -319,7 +315,7 @@ export class AssistCx {
 
 	/**
 	 * Build Up to Here: builds every marble's notes up to this time as one Undo step and leaves the rest open, with
-	 * progress and Stop in the notice like Build Track, ending where it started.
+	 * progress and Stop in the notice like Build Track, ending on the whole built track.
 	 */
 	async buildUpTo(time: number): Promise<void> {
 		const project = this.studio.project;
@@ -348,6 +344,7 @@ export class AssistCx {
 				}
 			}, { until: time });
 			this.studio.dismissNotice(noticeId);
+			if (!this.studio.$playing.get() && !this.studio.isInAgentStep) this.studio.$trackCx.get()?.showBuilt();
 		} catch (error) {
 			this.studio.notifyFailed('Building stopped. What it built stays.', error);
 		} finally {

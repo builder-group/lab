@@ -3,7 +3,7 @@ import type React from 'react';
 import * as THREE from 'three';
 import { isEditingTarget } from '@/lib';
 import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
-import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TView, type TViewport, trackPieceColors, stageBand } from '@/modules/scene';
+import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TPadding, type TView, type TViewport, trackPieceColors, stageBand } from '@/modules/scene';
 import { gravityOf, isMusicalPiece, isPathPieceType, layoutOf, platformDefinition, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, patternOfPiece, dotClickAction, ANCHOR_LEAD, asAnchored, asFree, canLink, clearRotorPosition, createFreePiece, displayPiece, KEEP_PLAYS_REACH, piecePose, playsDrop, railPath, rotateResolved, withPiece, withSnap, type TPlaysDrop, type TPose, type TSnap, rebaseNodes, withNodeHandle, withNodePoint, marblesWithoutBowl, newlyBroken, asMarbleBowl, followerAt, pieceForHit } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
@@ -14,7 +14,7 @@ import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, t
 import { insertTool, type TInsertItem } from './library';
 import { pieceAngle, pieceAngleCommands, selectedPieceIds, withPieceAngles } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
-import { boundsAround, buildingView, canvasPadding, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
+import { boundsAround, buildingView, canvasPadding, catchUpView, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds } from './building-view';
 
 export type { TTrackTool } from './keys';
 
@@ -25,6 +25,10 @@ export type { TTrackTool } from './keys';
 const PROBLEM_SCALE = 0.24 * ZOOM_100_SCALE;
 // Pixels kept clear around the next step: the build bar's height and the notice under it
 const NEXT_STEP_INSET = 90;
+// Pixels between a framed track and a notice or the corner group
+const CLEAR_MARGIN = 16;
+// The pieces a build just placed that its following keeps in view with the newest
+const CATCH_RECENT = 4;
 
 /**
  * Owns the Track canvas: camera, tools, pointer and keyboard interaction and the WebGL renderer. The
@@ -167,7 +171,9 @@ export class TrackCx {
 				this.fitFirstHits();
 				this.runPendingFit();
 				this.runPendingReveal();
+				this.catchUpBuild();
 			}),
+			this.studio.assist.$building.listen(({ value }) => this.onBuilding(value != null)),
 			this.studio.$fitFirstHits.listen(() => this.fitFirstHits()),
 			this.studio.$playing.listen(() => this.fitFirstHits()),
 			this.$override.listen(() => this.syncPieces()),
@@ -494,7 +500,6 @@ export class TrackCx {
 		this.$camera.set((camera) => ({ ...camera, view: fitBounds(fitTargets(project, this.result), viewport, canvasPadding) }));
 	}
 
-	/** Build Track ended: the film-frame zoom with Follow on, once the run of its last edit has been simulated, unless the song has started */
 	/** Brings these pieces into view once the run of the edit that changed them arrives, so a new shape doesn't run off the wall */
 	revealOnceSimulated(ids: string[], isZoomKept = false): void {
 		this.pendingReveal = ids;
@@ -514,7 +519,12 @@ export class TrackCx {
 		this.reveal(ids, { isZoomKept: this.isPendingZoomKept });
 	}
 
+	/**
+	 * A build ended: the whole built track, clear of the notice and the corner group, like Blender's View All, once the
+	 * run of its last edit has been simulated. Not when the person moved the view during the build or the song has started
+	 */
 	showBuilt(): void {
+		if (this.buildCatch?.isOn === false) return;
 		this.isFitPending = true;
 		this.runPendingFit();
 	}
@@ -524,9 +534,65 @@ export class TrackCx {
 		const result = this.result;
 		if (!this.isFitPending || project == null || result == null || result.revision !== project.revision) return;
 		this.isFitPending = false;
-		if (this.studio.$playing.get()) return;
-		this.fitFrame();
-		this.$follow.set(true);
+		// After the build's report has drawn, so the view clears it as it stands
+		window.requestAnimationFrame(() => {
+			const viewport = this.$viewport.get();
+			const latest = this.result;
+			if (this.studio.$playing.get() || this.buildCatch?.isOn === false || this.project !== project || latest == null || viewport.width <= 1) return;
+			this.navigateTo(fitBounds(fitTargets(project, latest), viewport, this.clearPadding()));
+		});
+	}
+
+	/** The canvas padding, widened to clear the notices and the corner group as they stand: a long report takes lines */
+	private clearPadding(): TPadding {
+		const container = this.container;
+		const box = container?.getBoundingClientRect();
+		if (container == null || box == null) return canvasPadding;
+		const notices = [...(container.parentElement?.querySelectorAll('.mm-notice') ?? [])].map((notice) => notice.getBoundingClientRect().top);
+		const corner = container.querySelector('.mm-canvas-corner')?.getBoundingClientRect();
+		return {
+			...canvasPadding,
+			top: Math.max(canvasPadding.top, corner != null ? corner.bottom - box.top + CLEAR_MARGIN : 0),
+			bottom: Math.max(canvasPadding.bottom, notices.length > 0 ? box.bottom - Math.min(...notices) + CLEAR_MARGIN : 0)
+		};
+	}
+
+	// MARK: - Following a build
+
+	/**
+	 * While a build runs, the pieces it had when it started, and whether the view follows its newest pieces, like Logic's
+	 * Catch Playhead while recording. A person's own pan or zoom turns it off until the next build
+	 */
+	private buildCatch: { before: Set<string>; isOn: boolean } | null = null;
+
+	private wasBuilding = false;
+
+	/** `$building` changes with every step: a build starts only where none ran */
+	private onBuilding(isBuilding: boolean): void {
+		if (isBuilding && !this.wasBuilding) this.buildCatch = { before: new Set(this.project?.track.pieces.map((piece) => piece.id) ?? []), isOn: true };
+		this.wasBuilding = isBuilding;
+	}
+
+	/** Whether the view is following a build in progress */
+	private isCatchingBuild(): boolean {
+		return this.buildCatch?.isOn === true && this.studio.assist.$building.get() != null;
+	}
+
+	/** Each run of a build's step: once its newest piece leaves the frame, the view glides on to it (`catchUpView`) */
+	private catchUpBuild(): void {
+		const project = this.project;
+		const result = this.result;
+		const viewport = this.$viewport.get();
+		if (!this.isCatchingBuild() || project == null || result == null || result.revision !== project.revision || viewport.width <= 1) return;
+		if (this.studio.$playing.get() || this.$drag.get() != null) return;
+		const before = this.buildCatch?.before ?? new Set<string>();
+		const shown = new Map(result.pieces.map((piece) => [piece.pieceId, piece]));
+		const built = project.track.pieces.filter((piece) => !before.has(piece.id)).flatMap((piece) => shown.get(piece.id) ?? []);
+		const recent = built.slice(-CATCH_RECENT).flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
+		const readable = this.readableScale();
+		const next = catchUpView(view, viewport, recent, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
+		if (next != null) this.navigateTo(next);
 	}
 
 	/** ⌘0: the wall at physical size around the marble at the playhead, like Figma's Zoom to 100%. Follow stays as it is */
@@ -608,7 +674,8 @@ export class TrackCx {
 	/** The user moves the view by hand: Follow turns off and a glide in progress stops where it is */
 	/** Follow works in 2D and 3D, which share the view; Camera keeps it for coming back */
 	private isFollowing(): boolean {
-		return this.$follow.get() && this.studio.$trackView.get() !== 'camera';
+		// A build's own following leads while it runs
+		return this.$follow.get() && this.studio.$trackView.get() !== 'camera' && !this.isCatchingBuild();
 	}
 
 	/** Pans from Track's 3D view, which has no flat drag of its own */
@@ -620,6 +687,7 @@ export class TrackCx {
 
 	private takeView(): void {
 		if (this.$follow.get()) this.$follow.set(false);
+		if (this.buildCatch != null) this.buildCatch.isOn = false;
 		if (this.$wholeFit.get() != null) this.$wholeFit.set(null);
 		this.isNavigating = false;
 		this.stopMotion();

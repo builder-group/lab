@@ -160,7 +160,7 @@ Agents ask the same through `build.propose` and `build.accept`. Assists run in t
 
 ### Build Entire Track
 
-In the bar's dropdown, ⌘K, the Track menu and ⇧N; `build.track` for an agent. It builds at the film-frame zoom and ends there with the playhead at 0:00 and Keep in View on, so Space shows the result.
+In the bar's dropdown, ⌘K, the Track menu and ⇧N; `build.track` for an agent. While it builds, the wall follows the newest pieces with the last few built above them, like Logic's Catch Playhead while recording: it glides on only when the newest leaves the frame, at a zoom where a platform is 25 to 28 px. When it ends, the playhead is at 0:00 and the wall frames the whole built track clear of the notice and the corner group, like Blender's View All. A person's own pan or zoom during the build stops the following and the final framing until the next build. Build Up to Here follows and ends the same way. Reduce Motion jumps instead of gliding.
 
 It works like a patient person. Marbles are built together in time order, so each keeps clear of the others. Each step takes the first option that keeps every placed note on time, every marble on its own pieces and the next dot in its band near the shared pace: a rail for a rest; where a stretch starts (the first note, after a rest or a Pattern) a Zigzag over up to 8 notes, then a Staircase, each only when it keeps the marble near its line and the next notes buildable; then plain placements and a wider search. When none does it turns earlier platforms or backs up; only when that keeps failing does it start over with the releases moved a few millimeters. A marble's **Auto Build** settings steer it.
 
