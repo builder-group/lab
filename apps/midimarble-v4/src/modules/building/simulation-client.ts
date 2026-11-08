@@ -19,10 +19,11 @@ export interface TSimulationClient {
 	 */
 	simulateAssist: (project: TProject) => Promise<TSimulationResult>;
 	/**
-	 * What an edit does to the run (`answerEdit`); a newer request replaces a waiting one. A preview's waits in its own line
-	 * behind an edit's, so a drag never takes the place of an edit that hasn't landed. In the trajectory worker, whose hops it reuses.
+	 * What an edit does to the run (`answerEdit`), in the trajectory worker, whose hops it reuses. Each asker has its own
+	 * line, where a newer request replaces a waiting one, so a proposal, a checked edit or Fix never takes the place of an
+	 * edit that hasn't landed. A preview's line waits behind the others, so a drag never holds one up.
 	 */
-	settle: (request: TEditRequest, options?: { isPreview?: boolean }) => Promise<TEditAnswer>;
+	settle: (request: TEditRequest, line: TSettleLine) => Promise<TEditAnswer>;
 	/** Brings the marble back to pieces waiting for it, null when no way plays every hit */
 	reconnect: (project: TProject) => Promise<Pick<TEditAnswer, 'pieces' | 'marbles'> | null>;
 	/**
@@ -38,11 +39,14 @@ export interface TSimulationClient {
 	dispose: () => void;
 }
 
+/** Who asks a settle: an edit or a dropped dot, a drag's preview, `propose`, a checked edit, Fix */
+export type TSettleLine = 'edit' | 'preview' | 'propose' | 'check' | 'fix';
+
 // Placing at a clicked dot and Fix's runs are waited on, a long-gap piece was asked for, Continue is background work
 const assistPriority: Record<string, number> = { settle: 0, reconnect: 0, autoPlace: 0, simulate: 0, gapPiece: 1, continue: 2 };
 
 export function createSimulationClient(): TSimulationClient {
-	const simulation = connect((channel) => (channel === 'previewSettle' ? 1 : 0));
+	const simulation = connect((channel) => (channel === 'settle:preview' ? 1 : 0));
 	const assists = connect((channel) => assistPriority[channel] ?? 3);
 	const poolSize = assistPoolSize(typeof navigator !== 'undefined' ? navigator.hardwareConcurrency : undefined);
 	let pool: TAssistPool | null = null;
@@ -60,8 +64,8 @@ export function createSimulationClient(): TSimulationClient {
 				return assists.queue.enqueue<TAutoPlaceAnswer>('autoPlace', { kind: 'autoPlace', ...request });
 			return startPool().autoPlace(request, options);
 		},
-		settle(request, options) {
-			return simulation.queue.enqueue<TEditAnswer>(options?.isPreview === true ? 'previewSettle' : 'settle', { kind: 'settle', ...request });
+		settle(request, line) {
+			return simulation.queue.enqueue<TEditAnswer>(`settle:${line}`, { kind: 'settle', ...request });
 		},
 		reconnect(project) {
 			return assists.queue.enqueue<Pick<TEditAnswer, 'pieces' | 'marbles'> | null>('reconnect', { kind: 'reconnect', project });

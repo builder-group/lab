@@ -138,7 +138,7 @@ export class AssistCx {
 		// A Pattern asked of another track or of a Group already there, as moving one asks, fits on that track
 		const pattern: TProposeDeps['pattern'] = (project, ask) =>
 			project !== this.studio.project || ask.groupId != null ? this.studio.patterns.fitOn(project, ask) : this.studio.patterns.dryRun({ marbleId: ask.marbleId, from: ask.from, to: ask.to }, ask.kind as TPatternKind, { ...(ask.width != null ? { width: ask.width } : {}), ...(ask.bounce != null ? { bounce: ask.bounce } : {}), ...(ask.maxTilt != null ? { maxTilt: ask.maxTilt } : {}) });
-		return { simulate: (project) => client.simulateAssist(project), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request) };
+		return { simulate: (project) => client.simulateAssist(project), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request, 'propose') };
 	}
 
 	/** No tilt plays this note, so placing leaves the track as it is, says why and offers what to do */
@@ -251,13 +251,13 @@ export class AssistCx {
 		// A zoom at which the pieces read, as they land; the view then follows the newest
 		if (from == null) this.studio.$trackCx.get()?.fitFrame();
 		let outcome: TBuildOutcome | null = null;
+		const land = this.buildStep('Build Entire Track');
 		try {
 			outcome = await buildTrack(project, {
 				...deps,
-				commit: (commands, isFirst, hit) => {
+				commit: (commands, hit) => {
 					// Another edit since the last step stops the build rather than folding into it
-					if (this.studio.project !== expected) return false;
-					if (!this.studio.simulation.landWorkedOut(commands, { amend: !isFirst, label: 'Build Entire Track' })) return false;
+					if (this.studio.project !== expected || !land(commands)) return false;
 					expected = this.studio.project ?? expected;
 					if (hit != null && !this.studio.$playing.get()) {
 						this.studio.$playhead.set(hit.targetTime);
@@ -333,12 +333,12 @@ export class AssistCx {
 		const progress: TBuildProgress = { done: 0, total, at: 0, fraction: 0, restarts: 0 };
 		this.$building.set(progress);
 		const noticeId = this.studio.notify(`Building up to here · 0 of ${total} notes`, 'info', { progress: 0, actions: [{ label: 'Stop', title: 'Keep the pieces built so far', run: () => (run.isCanceled = true) }] });
+		const land = this.buildStep('Build Up to Here');
 		try {
 			await buildTrack(project, {
 				...deps,
-				commit: (commands, isFirst) => {
-					if (this.studio.project !== expected) return false;
-					if (!this.studio.simulation.landWorkedOut(commands, { amend: !isFirst, label: 'Build Up to Here' })) return false;
+				commit: (commands) => {
+					if (this.studio.project !== expected || !land(commands)) return false;
 					expected = this.studio.project ?? expected;
 					return true;
 				},
@@ -354,6 +354,19 @@ export class AssistCx {
 			this.buildRun = null;
 			this.$building.set(null);
 		}
+	}
+
+	/**
+	 * Lands a build's steps as one Undo step of their own: each joins the first only while it is still the latest, so the
+	 * build never takes in an edit made meanwhile
+	 */
+	private buildStep(label: string): (commands: TProjectCommand[]) => boolean {
+		let group: number | null = null;
+		return (commands) => {
+			if (!this.studio.simulation.landWorkedOut(commands, { ...(group != null ? { group } : {}), label })) return false;
+			group ??= this.studio.editGroup;
+			return true;
+		};
 	}
 
 	/** The project once what's settling has landed, with its own run */
@@ -440,7 +453,7 @@ export class AssistCx {
 			simulate: async (next) => client.simulateAssist(next),
 			autoPlace: async (next, hit, piece) => (await client.autoPlace({ project: next, marbleId: hit.marbleId, hitId: hit.hitId, type: piece.type ?? 'platform', pieceId: piece.id }, options)).piece,
 			gapPiece: async (next, gap, type, pieceId) => (await client.gapPiece({ type, project: next, marbleId: gap.marbleId, fromHitId: gap.fromHitId, toHitId: gap.toHitId, pieceId }, options)).piece,
-			settle: async (before, after) => editCommands(await client.settle({ before, after }))
+			settle: async (before, after) => editCommands(await client.settle({ before, after }, 'fix'))
 		};
 	}
 

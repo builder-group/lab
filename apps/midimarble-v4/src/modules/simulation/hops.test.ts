@@ -1,6 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { TProject } from '@/modules/project';
+import { createMarble, type TProject } from '@/modules/project';
 import { loadFixture } from '@/modules/project/test-helpers';
+import { createStaircaseProject } from './fixture-projects';
+import { createLinkedPiece } from './placement';
 import { createSimulator, handOversOf, type TSimulator } from './simulate';
 import type { TSimulationResult } from './types';
 
@@ -45,6 +47,29 @@ describe('hops', () => {
 		expectSameRun(chain.simulate(withHandOvers(chain, project)), fresh, name);
 	});
 
+	it('should run a marble into the platform another marble placed during its hop, as one long world does', () => {
+		// Prepare: B's platform enters under A while A's first hop, to its only note, is long
+		const project = createStaircaseProject();
+		project.length = 1.6;
+		project.track.pieces = [];
+		project.marbles = [
+			{ ...createMarble(0, { x: 0, y: 0.5 }, 'marble-a'), radius: 0.008, start: { position: { x: 0, y: 0.5 }, time: 0 }, hits: [{ id: 'a-1', time: 1 }] },
+			{ ...createMarble(1, { x: 0, y: 0.3 }, 'marble-b'), radius: 0.008, start: { position: { x: 0, y: 0.3 }, time: 0 }, hits: [{ id: 'b-1', time: 0.15 }] }
+		];
+		project.track.pieces.push(createLinkedPiece('platform', 'marble-b', 'b-1', 0.5, { pieces: project.track.pieces, id: 'platform-b' }));
+		project.track.pieces.push(createLinkedPiece('platform', 'marble-a', 'a-1', 0, { pieces: project.track.pieces, id: 'platform-a' }));
+
+		// Act
+		const run = chain.simulate(project);
+
+		// Assert
+		expectSameRun(run, oneWorld.simulate(project), 'two marbles');
+		expect(run.hits.find((hit) => hit.hitId === 'b-1')?.status).toBe('onTime');
+		expect(run.contacts.some((contact) => contact.marbleId === 'marble-a' && contact.otherId === 'platform-b')).toBe(true);
+		// Asked again, the hop run before and after the platform came are both kept
+		expect(chain.simulate(project).stats.steps).toBe(0);
+	});
+
 	it('should run nothing again when nothing changed', () => {
 		const project = loadFixture('zigzag');
 		chain.simulate(project);
@@ -85,6 +110,26 @@ describe('hops', () => {
 
 		expect(run.stats.steps).toBe(0);
 		expectSameRun(run, chain.simulate(project), 'zigzag');
+	});
+
+	it('should run a free windmill\'s new Bounce rather than replay the kept hops', async () => {
+		// Prepare
+		const fixture = withoutHandOvers(loadFixture('windmill'));
+		const placed = chain.simulate(fixture).pieces.find((piece) => piece.pieceId === 'windmill-1');
+		if (placed == null) throw new Error('No windmill');
+		const withBounce = (bounce: number): TProject => ({
+			...fixture,
+			track: { ...fixture.track, pieces: fixture.track.pieces.map((piece) => (piece.id === 'windmill-1' ? { ...piece, params: { ...piece.params, bounce }, angle: placed.angle, place: { kind: 'free', position: placed.position } } : piece)) }
+		});
+		const kept = chain.simulate(withBounce(0.5));
+		const fresh = (await createSimulator()).simulate(withBounce(0.9));
+		expect(fresh.contacts).not.toEqual(kept.contacts);
+
+		// Act
+		const run = chain.simulate(withBounce(0.9));
+
+		// Assert
+		expectSameRun(run, fresh, 'windmill');
 	});
 
 	it('should take a windmill where the hand-over has it', () => {

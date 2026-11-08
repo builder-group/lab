@@ -196,8 +196,8 @@ export interface TBuildTrackDeps {
 	continueRun: (request: { project: TProject; marbleId: string }) => Promise<TContinueAnswer | null> | TContinueAnswer | null;
 	/** A Pattern over a stretch, asked of the whole song as `propose` asks one; without it the build places no Pattern on notes */
 	pattern?: (project: TProject, ask: TPatternAsk) => Promise<TProposedPattern> | TProposedPattern;
-	/** Shows a step: the first starts the undo step, later ones join it. False stops the build. */
-	commit?: (commands: TProjectCommand[], isFirst: boolean, hit: THitResult | null) => boolean;
+	/** Shows a step, all of them one undo step. False stops the build. */
+	commit?: (commands: TProjectCommand[], hit: THitResult | null) => boolean;
 	onProgress?: (progress: TBuildProgress) => void;
 	onLog?: (line: string) => void;
 	isCanceled?: () => boolean;
@@ -1164,7 +1164,6 @@ interface TBuildRun {
 	furthest: number;
 	shown: TProject;
 	shownAt: number;
-	isFirstCommit: boolean;
 	isStopped: boolean;
 }
 
@@ -1198,7 +1197,6 @@ function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDep
 		furthest: 0,
 		shown: whole,
 		shownAt: -Infinity,
-		isFirstCommit: true,
 		isStopped: false
 	};
 }
@@ -1212,9 +1210,7 @@ function publish(build: TBuildRun, next: TProject, hit: THitResult | null, mustS
 	if (!commands.length) return true;
 	build.shown = next;
 	build.shownAt = performance.now();
-	const isOk = canCommit(commands, build.isFirstCommit, hit);
-	build.isFirstCommit = false;
-	return isOk;
+	return canCommit(commands, hit);
 }
 
 function reportBuildProgress(build: TBuildRun, result: TSimulationResult, at: number): void {

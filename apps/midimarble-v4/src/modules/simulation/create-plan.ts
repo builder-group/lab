@@ -52,7 +52,7 @@ export interface TStaticPiece {
 	params: Record<string, number>;
 	layout: TPieceLayout;
 	resolved: TResolvedPiece;
-	/** Signature of the piece, empty for windmills: a kept hop near it compares this */
+	/** Signature of what the piece does to a marble: a kept hop near it compares this */
 	key: string;
 }
 
@@ -151,7 +151,9 @@ export function createPlan(project: TRunInput): TPlan {
 		);
 		const resolved = resolvedFromLayout(piece.id, piece.type, params, layout, null, 'free', piece.layout);
 		resolved.position = freeAt;
-		staticPieces.push({ pieceId: piece.id, definition, params, layout, resolved, key: '' });
+		// The params carry a Bounce, and a windmill's shapes are its rotor's
+		const key = signature(JSON.stringify([piece.id, piece.type, params, layout.shapes, layout.rotor]));
+		staticPieces.push({ pieceId: piece.id, definition, params, layout, resolved, key });
 	}
 	// Equal times go by marble, then hit: IDs are random, so ordering by them gives one song different tracks
 	events.sort((a, b) => a.time - b.time || a.hitOrder - b.hitOrder);
@@ -161,13 +163,7 @@ export function createPlan(project: TRunInput): TPlan {
 	const endStep = Math.floor(project.length * PHYSICS_HZ + STEP_EPSILON);
 
 	let staticLowY = Infinity;
-	for (const piece of staticPieces) {
-		staticLowY = Math.min(staticLowY, lowPointOf(piece.layout));
-		if (piece.layout.rotor == null)
-			piece.key = signature(
-				JSON.stringify([piece.pieceId, piece.definition.type, piece.params, piece.layout.shapes])
-			);
-	}
+	for (const piece of staticPieces) staticLowY = Math.min(staticLowY, lowPointOf(piece.layout));
 
 	return {
 		gravity,
