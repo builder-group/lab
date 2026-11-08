@@ -66,15 +66,18 @@ export class SourcesCx {
 
 	async confirmMidiImport(): Promise<void> {
 		const pending = this.$midiImport.get();
-		const project = this.studio.project;
+		const opened = this.studio.project;
 		const packagePath = this.studio.$path.get();
-		if (pending == null || project == null || packagePath == null) return;
+		if (pending == null || opened == null || packagePath == null) return;
 		const preview = previewMidiImport(pending);
 		const [isImportedOk, importedErr, relativePath] = await host.importSource(packagePath, pending.file);
 		if (!isImportedOk) {
 			this.studio.notifyFailed(`${pending.file.name} couldn't be copied into the project. Check there's room on the disk, then import it again.`, importedErr);
 			return;
 		}
+		// The copy took a while: the song goes to the project as it is now, and only if it's still the one copied into
+		const project = this.stillOpen(opened.id, packagePath, pending.file.name);
+		if (project == null) return;
 		const replaced = project.songs.filter((item) => item.id === pending.replaces);
 		const source: TSong = {
 			id: createId('song'),
@@ -116,15 +119,17 @@ export class SourcesCx {
 
 	/** Adds a recording as a new song. Replacing one keeps its ID and start, so the hits tied to it stay tied. */
 	async importAudio(file: THostPickedFile, replaces?: string): Promise<void> {
-		const project = this.studio.project;
+		const before = this.studio.project;
 		const packagePath = this.studio.$path.get();
-		if (project == null || packagePath == null) return;
+		if (before == null || packagePath == null) return;
 		const [isImportedOk, importedErr, relativePath] = await host.importSource(packagePath, file);
 		if (!isImportedOk) {
 			this.studio.notifyFailed(`${file.name} couldn't be copied into the project. Check there's room on the disk, then import it again.`, importedErr);
 			return;
 		}
-		const replaced = project.songs.find((item) => item.id === replaces);
+		const copied = this.stillOpen(before.id, packagePath, file.name);
+		if (copied == null) return;
+		const replaced = copied.songs.find((item) => item.id === replaces);
 		const opened: TSong = {
 			id: replaced?.id ?? createId('song'),
 			kind: 'audio',
@@ -135,6 +140,9 @@ export class SourcesCx {
 		};
 		const analysis = await this.analyze(opened);
 		if (analysis == null) return;
+		// Listening took a while too: the length it sets is the project's as it is now
+		const project = this.stillOpen(before.id, packagePath, file.name);
+		if (project == null) return;
 		const source = replaced != null ? opened : { ...opened, start: this.nextStart(analysis.onsets[0]) };
 		this.studio.execute([
 			{ type: 'addSong', song: source },
@@ -142,6 +150,14 @@ export class SourcesCx {
 		]);
 		const lands = shownSongs(project).length > 0 && replaced == null && this.studio.$playhead.get() > 0 ? ` It starts at the playhead, ${formatTime(source.start)}.` : '';
 		this.studio.notify(`${analysis.onsets.length} possible notes found. Add them from a marble's row menu or tap along.${lands}`);
+	}
+
+	/** The open project while it's still the one at `packagePath` a file was copied into; null, and said, once it isn't */
+	private stillOpen(projectId: string, packagePath: string, fileName: string): TProject | null {
+		const project = this.studio.project;
+		if (project != null && project.id === projectId && this.studio.$path.get() === packagePath) return project;
+		this.studio.notify(`${fileName} wasn't added, as another project opened or this one moved meanwhile. Import it again.`, 'error');
+		return null;
 	}
 
 	// MARK: - Song
