@@ -1,13 +1,13 @@
 # Progress
 
-Where the build stands today. Update this page in place; it stays about a page. Git keeps the history.
+Where the build stands today. Update this page in place; it stays about a page. Git keeps the history. How to run the app and each check is in [architecture.md](architecture.md), Running and checking; how a person makes a short, in [ux.md](ux.md), Making a short.
 
 ## Current state
 
 The app is trimmed and waiting for the owner's test against a to-do list.
 
-- **Track:** Marbles, Song, hits and Backing; Platform, one Rail with Layouts (Drawn, Curve, C, Chain, Switchback), Tunnel, Windmill, Bowl. Next, Build Entire Track, Rebuild From Here and one Fix. A run is hops, each from a stored hand-over; edits stay local (`building/edit-rule.ts`). Problems are physics only.
-- **Patterns:** Zigzag, Staircase and Curved Rail, checked before they're applied with a hint on the wall and a verdict per note, Groups and Flatten.
+- **Track:** Marbles, Song, notes and Backing; Platform, one Rail with Layouts (Drawn, Curve, C, Chain, Switchback), Tunnel, Windmill, Bowl. Next, Build Entire Track, Rebuild From Here and one Fix. A run is hops, each from a stored hand-over; edits stay local (`building/edit-rule.ts`). Problems are physics only.
+- **Patterns:** Zigzag and Staircase over notes, Curved Rail and Switchback on a rest, checked before they're applied with a hint on the wall and a verdict per note, Groups and Flatten.
 - **Film:** themes, skins, Lights as layers, Wall, Camera with shots, titles, Decor with Scatter, Packs, Draft Preview and background Blender frames. Problems here are clear output mistakes only: a marble out of frame, a screen title wider than the frame.
 - **Export:** Draft and Final, each at −14 LUFS with its true peak at −1 dB. The film's first frame is 0 on the timeline, and the sheet shows it. The melody plays 10 dB over the other parts by default.
 - **Agents:** MCP only, with Connect in the Agent menu. No chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
@@ -21,13 +21,17 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 
 Each line names the commit it ran on. Later commits may have changed what it checked.
 
-- `typecheck`, `lint`, `test` and `mcp-patterns.e2e` at `d9526f86`. `camera:check` and `blender:check` at `c053f1dd`.
-- `test:e2e`: 40 of 40 in 221 s at `9aaa4500`, after the 3×9 fixture rebuild, one Fix and the opening frame. Jingle Bells built 115 of 115 on time with a clean preflight, at Gravity 0.5, the default then.
+- Every check in architecture.md, Running and checking, one at a time, at `f7e7d133` (`test:rust` and `bindings:check` at `280625d1`, which changes only docs and an MCP guide), on 8 Nov 2026 with Blender 5.4.0 Alpha. All pass:
+  - `typecheck`, `lint`, and `test`: 1252 tests in 148 files, 61 s
+  - `test:e2e`, each of the 12 files alone: 48 tests in 381 s, `build-track` the longest at 260 s. It builds the imported Jingle Bells at the default Gravity 0.25 to 115 of 115 notes on time with a clean preflight, a Bowl for each marble, nothing touching and every platform struck once. `follow-camera` skips its 3 comparisons with Blender until `camera:check` has written its dumps; run again after it, 13 of 13 pass.
+  - `test:rust`: 68 tests, 2 ignored; the ignored Blender round trip (`background_worker_round_trip`, `-- --ignored`) passes on its own. `bindings:check`: the bindings match.
+  - `camera:check`: `zigzag`, `reference-20` and `jingle-bells` match Blender's bake to 0 mm and at most 0.016°. `blender:check`: 146 assertions.
+  - `scripts/build-table.ts`, one song per run: every row plays every note with 0 Problems. Jingle Bells 51 of 51 with one marble and 115 of 115 with two at Gravity 0.25, 0.3, 0.35 and 0.5, two marbles taking 40 to 379 s, the longest at 0.25, and the camera 0.62 to 0.81 m away; `reference-20` 48 of 48 and Ode to Joy 47 of 47 with one marble, each under 4 s. Jingle Bells took 807 s in all.
 - Fix on Jingle Bells at `b1d40421`: 4 Melody notes handed to Backing recover every note in about 5 s; with 6, Fix cuts 44 broken notes to 33 in about 17 s and says what is left. Over 2 to 7 notes it recovers two counts fully and comes out worse on two, which it says.
 - Titles at `9aaa4500`: a white wall title and a white screen title in Eevee stills on the Christmas wall. The wall title reads, with less contrast than the screen title.
 - `blender:design` with the chosen look at `9aaa4500`.
 - The film's look against the reference, on Brass's defaults, at `5b4cecbe`: gold, wall, marble and scroll energy near its numbers (`references.md`, Look).
-- Patterns on the reference's note times at `d8d9316f`: 58 of 58 on time at Gravity 0.5 with no Width asked, no double hits, rolls or touching pieces, on a fresh run. On 638 real ranges of the fixtures at `f26c7f7a`, how often they fit, and that none left a track worse (`references.md`).
+- Patterns on the reference's note times at `d8d9316f`: 58 of 58 on time at Gravity 0.5 with no Width asked, nothing struck twice, no rolls or touching pieces, on a fresh run. On 638 real ranges of the fixtures at `f26c7f7a`, how often they fit, and that none left a track worse (`references.md`).
 
 ## Not verified
 
@@ -41,7 +45,7 @@ Each line names the commit it ran on. Later commits may have changed what it che
 ## Known problems
 
 - Build Entire Track on Jingle Bells goes through on its first release position at Gravity 0.25, where other settings needed the second. That is one song's luck, not a fix.
-- At the default Gravity 0.25 Patterns refuse more on a built track (Zigzag 112 of 144, against 132 at 0.35) and on fast uneven rhythm (17 of the reference's 58 hits, all at 0.35). `references.md` has the table.
+- At the default Gravity 0.25 Patterns refuse more on a built track (Zigzag 112 of 144, against 132 at 0.35) and on fast uneven rhythm (17 of the reference's 58 notes, all at 0.35). `references.md` has the table.
 - At 3 s and 30 s of Jingle Bells the bass touches the frame's edge for a frame or two, half hidden at 3 s. A 9 % wider duet frame would clear it.
 - Fix on a two-marble song recovers less at 0.25: over 2 to 8 notes on Jingle Bells it recovers 2 of 7 fully and leaves more broken hits on 3, against 3 of 6 fully and none worse at 0.5. A result with more broken hits doesn't land. One-marble songs recover every time.
 - `long-gap` has one marble passing through a skin, a real Problem in that fixture
@@ -53,11 +57,11 @@ Each line names the commit it ran on. Later commits may have changed what it che
 - Build Entire Track on Jingle Bells' melody alone at Gravity 0.3 gets 41 of 51 with 5 Problems, where placing plain pieces with no going back gets 51 of 51 with 2. See `references.md`.
 - Build Entire Track after a Pattern in the middle of a bare song names the notes before it in its attention list instead of moving the marble's release back; a Pattern on them does move it.
 - Patterns: Bounce sets a drop aim, so bars still vary. Median tilt is high at Gravity 0.5 (about 29°, about 16° at Gravity 1). Width 16 cm leaves many problems. A run with 7 later Groups takes 24 s with nothing moving on the wall.
-- Dense and flat Zigzags don't come together: at the default Gravity bars tilt about 26° at the reference's density, against its about 10°; flatter bars need more Gravity and fall further per note (`references.md`, Dense and flat). The recreation of the reference on its own hits scores about 7.5 of 10 with the camera from above, Deep Glass, column pairs and outlined captions (`.local/recreation-4/report.md`); frames still hold fewer pieces than the reference's, a spacing limit.
+- Dense and flat Zigzags don't come together: at the default Gravity bars tilt about 26° at the reference's density, against its about 10°; flatter bars need more Gravity and fall further per note (`references.md`, Dense and flat). The recreation of the reference on its own hits scores about 7.5 of 10 with the camera from above, Deep Glass, column pairs and outlined captions; frames still hold fewer pieces than the reference's, a spacing limit.
 - A drag's chip can run past a narrow wall's edge, seen cut off at "Goes 1.5 cm: the marble" at 1280 px. Dragging a platform on a fresh Pattern's flattened pieces named its Undo step Change Marble, not the move
 - No Problem for a missing asset: only Blender knows, and only while open
 - The 204 s, 776 piece perf song was built on capsules and doesn't run clean on one surface; it needs building again before its note count means anything. Hop edits there take about 0.3 s at the median in Node, and a release can take seconds
-- Jingle Bells' fixture comes from today's Build Entire Track: every note on time and no Problems, but Melody bounces back onto six of its rails, a tip Build doesn't avoid yet. Build Entire Track's results and Patterns land without going through the edit rule's chain; wiring them on is next
+- Jingle Bells' fixture comes from today's Build Entire Track: every note on time and no Problems, but Melody bounces back onto six of its rails, a tip Build doesn't avoid yet. Build Entire Track's results and Patterns land without going through the edit rule's chain (`landWorkedOut`, architecture.md, Edits); no step in Next steps changes that
 - Flat Light reads paler than Fast on the Christmas look. Draft Preview draws no lights, shadows or metal.
 - Skin: Cat's-Eye reads weakly when the platform behind has its hue
 
@@ -72,7 +76,7 @@ Playground projects and Jingle Bells are the test ground throughout.
 
 ## Decided, not built
 
-- **Keys:** a gentle run with one key per hit that lights as the marble rolls onto it, the hit being the crossing. After the films unless the reference needs them.
+- **Keys:** a gentle run with one key per note that lights as the marble rolls onto it, the note being the crossing. After the films unless the reference needs them.
 - **Fixed assemblies** (a funnel, a showpiece) as a Track Piece from a Pack, Blender or an agent, and later Save as Piece from a Group. Its own speed-matching needs a test.
 - **More Patterns:** C and Chain.
 - **Garland** for Jingle Bells, as a Blender object
@@ -105,7 +109,3 @@ Every idea from the owner, research and reviews, with where it stands.
 - **The recordings path**, a track built from a recording rather than a MIDI file: waits for the first milestone, which is measured on MIDI imports.
 - **Film sections and scene presets**: wait for the film look work under way.
 - **Viral features** (hook titles, a song-choice aid, format templates, loops): wait for the first milestone's 30 s short.
-
-## Notes on local files
-
-Audits and measurement scripts are in the ignored `.local/`: `cleanup-decisions.md` is the owner's decisions, `track-study.md` the reference measurements.
