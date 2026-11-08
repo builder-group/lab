@@ -43,6 +43,8 @@ export class FilmCx {
 	private idPixels: TIdPixels | null = null;
 	private previewTimer: ReturnType<typeof setTimeout> | undefined;
 	private generation = 0;
+	/** Counts the projects closed, so a preview asked for one never renders or lands on the next */
+	private opened = 0;
 	private startedFor: string | null = null;
 	private queue: Promise<unknown> = Promise.resolve();
 	/** Applies that changed the Blender scene without changing the description (discarded Blender changes, a reset camera) */
@@ -97,9 +99,7 @@ export class FilmCx {
 			this.syncedKey = null;
 			this.$error.set(null);
 			this.$status.set('idle');
-			if (packagePath == null) return;
-			await blender.save(packagePath);
-			await blender.stop(packagePath);
+			if (packagePath != null) await this.saveAndStop(packagePath);
 		});
 		await this.activate();
 	}
@@ -114,7 +114,10 @@ export class FilmCx {
 		clearTimeout(this.previewTimer);
 		const status = this.$status.get();
 		if (status === 'unavailable' || status === 'missing') return;
-		this.previewTimer = setTimeout(() => void this.enqueue(() => this.renderPreview()), delay);
+		this.previewTimer = setTimeout(() => {
+			const opened = this.opened;
+			void this.enqueue(() => (opened === this.opened ? this.renderPreview() : Promise.resolve()));
+		}, delay);
 	}
 
 	/** A camera drag ended: Blender renders the new angle, and the Draft Preview holds until that still is there */
@@ -210,21 +213,38 @@ export class FilmCx {
 		if (JSON.stringify(objects) !== JSON.stringify(this.$blenderObjects.get())) this.$blenderObjects.set(objects);
 	}
 
-	/** Saves and stops the worker of the package that was open */
+	/**
+	 * Saves and stops the worker of the package that was open. Its preview and objects go at once; the worker stops behind
+	 * what Blender is doing for it, so nothing in flight starts it again or lands on the next project
+	 */
 	async close(): Promise<void> {
 		clearTimeout(this.previewTimer);
 		this.live.close();
-		const packagePath = this.startedFor;
-		this.startedFor = null;
+		this.opened++;
+		this.forgetScene();
+		await this.enqueue(async () => {
+			const packagePath = this.startedFor;
+			this.startedFor = null;
+			this.forgetScene();
+			if (packagePath != null) await this.saveAndStop(packagePath);
+		});
+	}
+
+	private forgetScene(): void {
 		this.syncedKey = null;
 		this.idPixels = null;
 		this.$preview.set(null);
 		this.$links.set({});
 		this.$blenderObjects.set([]);
 		this.$status.set('idle');
-		if (packagePath == null) return;
-		await blender.save(packagePath);
-		await blender.stop(packagePath);
+	}
+
+	/** A save that fails says so, as what was changed in Blender since its last save goes with the worker */
+	private async saveAndStop(packagePath: string): Promise<void> {
+		const [isSavedOk, savedErr] = await blender.save(packagePath);
+		if (!isSavedOk) this.studio.notifyFailed("Blender couldn't save the film's scene, so what was changed in Blender since its last save is lost.", savedErr);
+		const [isStoppedOk, stoppedErr] = await blender.stop(packagePath);
+		if (!isStoppedOk && import.meta.env.DEV) console.warn('[film] stop', stoppedErr);
 	}
 
 	// MARK: - Internals
@@ -285,12 +305,14 @@ export class FilmCx {
 	private leaveCameraToBlender(): void {
 		const camera = this.studio.project?.film.camera;
 		if (camera == null || !camera.auto) return;
-		this.studio.execute([{ type: 'updateFilm', film: { camera: { ...camera, auto: false } } }]);
+		// Part of the step that was there, as nobody asked for it here: an Undo of its own would turn Follow back on and drop the edit
+		this.studio.execute([{ type: 'updateFilm', film: { camera: { ...camera, auto: false } } }], { amend: true });
 		this.studio.notify('The camera was changed in Blender, so Follow Marbles is off and the edit stays. Turning it on follows the marbles again and discards the edit.');
 	}
 
 	private async renderPreview(): Promise<void> {
 		const generation = ++this.generation;
+		const opened = this.opened;
 		if (!(await this.sync())) {
 			this.clearOrbit();
 			return;
@@ -300,6 +322,7 @@ export class FilmCx {
 		const time = this.studio.$playhead.get();
 		this.$status.set('rendering');
 		const [isFrameOk, frameErr, frame] = await blender.previewFrame(packagePath, { time, width: 540 });
+		if (opened !== this.opened) return;
 		if (!isFrameOk) {
 			this.fail(frameErr.message);
 			return;
