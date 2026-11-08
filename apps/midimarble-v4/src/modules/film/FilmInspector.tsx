@@ -134,7 +134,8 @@ const FramingProblem: React.FC<{ cx: StudioCx }> = (props) => {
 	const playhead = useFeatureState(cx.$playhead);
 	const issue = framingProblemAt(problems, playhead);
 	if (issue == null) return null;
-	return <StateRow tone="warn" label={issue.title} detail={issue.detail} />;
+	// A marble out of frame is a Problem, red as on the Camera row and in the summary; amber is only for tips
+	return <StateRow tone="bad" label={issue.title} detail={issue.detail} />;
 };
 
 // MARK: - Shot
