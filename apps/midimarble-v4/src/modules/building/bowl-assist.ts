@@ -111,7 +111,7 @@ export async function findBowl(
 			};
 			const next = withPiece(trial, piece);
 			const run = await deps.simulate(next);
-			const caught = bowlCatch(run, piece.id);
+			const caught = bowlCatch(run, piece);
 			if (caught.status !== 'caught') {
 				reason ||=
 					caught.status === 'blocked'
@@ -234,7 +234,7 @@ export async function bowlFix(project: TProject, result: TSimulationResult, piec
 	const name = piece?.name ?? 'Bowl';
 	if (piece == null || marbleId == null) return { commands: null, message: `${name} follows no marble. Drop it on a marble's fall after its last note.` };
 	const marble = project.marbles.find((marble) => marble.id === marbleId)?.name ?? 'The marble';
-	const caught = bowlCatch(result, pieceId);
+	const caught = bowlCatch(result, piece);
 	if (caught.status === 'caught' && !isTouchedByOthers(result, pieceId, marbleId)) return { commands: null, message: `${name} already catches ${marble}` };
 	const placed = await findBowl(project, marbleId, deps, { piece });
 	if ('error' in placed) return { commands: null, message: `${placed.error.replace(/\.$/, '')}, so nothing changed` };

@@ -197,7 +197,7 @@ export function heldBowls(project: TProject, result: TSimulationResult): { x: nu
 		const marbleId = tieOf(piece)?.marbleId;
 		if (piece.type !== BOWL_TYPE || marbleId == null || !marbles.has(marbleId)) return [];
 		const resolvedPiece = result.pieces.find((item) => item.pieceId === piece.id);
-		const caught = bowlCatch(result, piece.id);
+		const caught = bowlCatch(result, piece);
 		if (resolvedPiece == null || caught.status !== 'caught' || (caught.enterTime ?? -Infinity) < hold) return [];
 		return [{ x: Math.round(resolvedPiece.position.x * 1e5) / 1e5, y: Math.round(resolvedPiece.position.y * 1e5) / 1e5 }];
 	});

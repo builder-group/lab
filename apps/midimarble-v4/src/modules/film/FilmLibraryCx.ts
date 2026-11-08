@@ -28,7 +28,8 @@ export class FilmLibraryCx {
 	readonly $insertOpen = createState(false);
 
 	private loadedFor: string | null = null;
-	/** Items accepted so far per decor set from the agent */
+	/** Counts the listings started, so only the newest lands */
+	private refreshes = 0;
 
 	constructor(private readonly studio: StudioCx) {}
 
@@ -41,10 +42,13 @@ export class FilmLibraryCx {
 		const packagePath = this.studio.$path.get();
 		if (!force && this.loadedFor === packagePath && this.$status.get() === 'ready') return;
 		this.$status.set('loading');
+		const turn = ++this.refreshes;
 		const [isProjectOk, projectErr, projectItems] = packagePath == null ? [true, null, []] as const : await library.list(packagePath);
 		const [isPacksOk, , packs] = await library.listPacks();
-		if (isPacksOk) addedPacks.set(withStarterPack(packs));
 		const [isBundledOk, , bundled] = await library.listBundledPacks();
+		// A listing that a newer one started after, such as the next project's, never lands
+		if (turn !== this.refreshes) return;
+		if (isPacksOk) addedPacks.set(withStarterPack(packs));
 		if (isBundledOk) this.$bundledPacks.set(bundled);
 		if (!isProjectOk) {
 			const message = projectErr.message;

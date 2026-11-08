@@ -654,11 +654,12 @@ export class AssistCx {
 		}
 		this.studio.updateNotice(progressId, { progress: undefined, actions: [] });
 		if (this.studio.project !== project) return;
-		const { fixed } = verdict;
+		// Stop wins over whatever was found meanwhile, the marble's way back too
+		const fixed = run.isCanceled ? null : verdict.fixed;
 		if (fixed == null) {
 			const from = firstHeld != null ? { marbleId: firstHeld.marbleId, hitId: firstHeld.hitId } : null;
 			const rebuild = from != null ? [{ label: 'Rebuild From Here', title: 'Keep the track before this note and build the rest again', run: () => void this.buildTrack(from) }] : [];
-			const words = verdict.worse ?? (run.isCanceled ? 'The pieces go on waiting where they were.' : 'No tilt brings the marble back to the pieces waiting for it. Undo the edit, or rebuild from the break.');
+			const words = run.isCanceled ? 'The pieces go on waiting where they were.' : (verdict.worse ?? 'No tilt brings the marble back to the pieces waiting for it. Undo the edit, or rebuild from the break.');
 			this.studio.notifyEdit(words, rebuild, { isUndoFirst: true });
 			return;
 		}
@@ -669,7 +670,7 @@ export class AssistCx {
 			if (was == null || (JSON.stringify(was.start) === JSON.stringify(marble.start) && was.waitsFrom === marble.waitsFrom && was.handOvers === marble.handOvers)) return [];
 			return [{ type: 'updateMarble', marbleId: marble.id, patch: { start: marble.start, waitsFrom: marble.waitsFrom ?? null, handOvers: marble.handOvers ?? null } }];
 		});
-		this.studio.simulation.landWorkedOut([...changed.map((piece): TProjectCommand => ({ type: 'addPiece', piece })), ...released], { amend: false });
+		if (!this.studio.simulation.landWorkedOut([...changed.map((piece): TProjectCommand => ({ type: 'addPiece', piece })), ...released], { amend: false })) return;
 		this.studio.notifyEdit(`${tiltChange(project, changed)}The marble is back on its run · ${verdict.label}`);
 	}
 

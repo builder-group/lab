@@ -33,28 +33,21 @@ export function bowlOfMarble(project: TProject, marbleId: string): TPiece | unde
 }
 
 /**
- * Whether the marble of the Bowl's marble lands in it and stays: after its first contact the marble keeps within
- * `CATCH_MARGIN` of the wire until the run ends
+ * Whether the Bowl's own marble lands in it and stays: after its first contact the marble keeps within
+ * `CATCH_MARGIN` of the wire until the run ends. Its own marble is the one it follows, whatever grazes it first; a free
+ * Bowl's is the first marble to meet it
  */
-export function bowlCatch(result: TSimulationResult, pieceId: string): TBowlCatch {
-	const piece = result.pieces.find((item) => item.pieceId === pieceId);
+export function bowlCatch(result: TSimulationResult, bowl: TPiece): TBowlCatch {
+	const piece = result.pieces.find((item) => item.pieceId === bowl.id);
 	const none: TBowlCatch = { status: 'missed', enterTime: null, enterPoint: null };
 	if (piece == null) return none;
 	if (piece.status === 'blocked') return { ...none, status: 'blocked' };
-	const contact = result.contacts.find((item) => item.otherId === pieceId && item.kind === 'piece' && trackOf(result, item.marbleId) != null && isOwnMarble(result, piece, item.marbleId));
-	if (contact == null) return none;
-	const track = trackOf(result, contact.marbleId) as TMarbleTrack;
+	const contacts = result.contacts.filter((item) => item.otherId === bowl.id && item.kind === 'piece');
+	const own = tieOf(bowl)?.marbleId ?? contacts[0]?.marbleId;
+	const contact = contacts.find((item) => item.marbleId === own);
+	const track = contact != null ? result.marbles.find((item) => item.marbleId === contact.marbleId) : undefined;
+	if (contact == null || track == null) return none;
 	return catchAlong(piece, track, contact.time, contact.position);
-}
-
-function trackOf(result: TSimulationResult, marbleId: string): TMarbleTrack | undefined {
-	return result.marbles.find((track) => track.marbleId === marbleId);
-}
-
-/** The marble that meets an anchored Bowl first is its own: the Bowl enters the run at that marble */
-function isOwnMarble(result: TSimulationResult, piece: TResolvedPiece, marbleId: string): boolean {
-	const first = result.contacts.find((item) => item.otherId === piece.pieceId && item.kind === 'piece');
-	return first?.marbleId === marbleId;
 }
 
 function catchAlong(piece: TResolvedPiece, track: TMarbleTrack, enterTime: number, enterPoint: TVec2): TBowlCatch {

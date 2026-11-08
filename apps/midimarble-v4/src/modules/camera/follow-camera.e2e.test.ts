@@ -233,7 +233,7 @@ describe('follow camera on whole songs', () => {
 		const bowls = jingle.track.pieces.filter((piece) => piece.type === 'bowl');
 		expect(bowls).toHaveLength(2);
 		for (const bowl of bowls) {
-			const caught = bowlCatch(result, bowl.id);
+			const caught = bowlCatch(result, bowl);
 			expect(caught.status).toBe('caught');
 			const marble = required(result.marbles.find((item) => item.marbleId === tieOf(bowl)?.marbleId));
 			// The marble enters its Bowl in frame, with a margin of 5 % of it

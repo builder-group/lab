@@ -30,7 +30,7 @@ export function bowlExit(project: TProject, run: TSimulationResult): number | nu
 		const bowl = bowlOfMarble(project, marbleId);
 		const marble = run.marbles.find((item) => item.marbleId === marbleId);
 		if (bowl?.type !== BOWL_TYPE || marble == null) return null;
-		const caught = bowlCatch(run, bowl.id);
+		const caught = bowlCatch(run, bowl);
 		if (caught.status !== 'caught' || caught.enterTime == null) return null;
 		exit = Math.max(exit, leavesFrame(track, marble, caught.enterTime) - last);
 	}

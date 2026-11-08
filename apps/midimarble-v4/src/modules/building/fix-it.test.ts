@@ -11,6 +11,7 @@ import { NO_BLENDER_OBJECTS, checkRun, problemSummary } from './export-preflight
 import { newlyBroken } from './bowl-assist';
 import { addedProblems, brokenHits, fixHelps, fixMessage, fixPiece, fixTrack, fixWorseWords, hasFixes, moveClear, problemPieces, releaseFix, sceneryFix, withCommands, type TFixCount, type TFixDeps } from './fix-it';
 import { autoPlace } from './auto-place';
+import { SupersededError } from './request-queue';
 
 function hitsNeedingAttention(result: TSimulationResult): THitResult[] {
 	return result.hits.filter((hit) => hit.status === 'drifting' || hit.status === 'missed' || hit.status === 'blocked');
@@ -483,6 +484,18 @@ describe('Fix on a small project', () => {
 		// Assert
 		expect(problemPieces(track, passed)).toContain(piece.pieceId);
 		expect(fix.message).not.toMatch(/nothing to fix/);
+	});
+
+	it('should pass on being asked again, and say a refusal in its own words', async () => {
+		// Prepare: the last note reads late, so Fix places its platform again
+		const run = simulate(track);
+		const late = { ...run, hits: run.hits.map((item) => (item.pieceId === 'piece-7' ? { ...item, status: 'drifting' as const } : item)) };
+		const refusing = (error: Error): TFixDeps => ({ ...deps(), autoPlace: () => Promise.reject(error) });
+
+		// Act & Assert
+		await expect(fixPiece(track, late, 'piece-7', refusing(new SupersededError()))).rejects.toBeInstanceOf(SupersededError);
+		await expect(fixPiece(track, late, 'piece-7', refusing(new TypeError('a bug')))).rejects.toBeInstanceOf(TypeError);
+		expect((await fixPiece(track, late, 'piece-7', refusing(new Error('No tilt works for this note: too steep.')))).message).toBe('No tilt works for this note: too steep.');
 	});
 
 	it('should say why when a piece with a problem is tied to nothing', async () => {

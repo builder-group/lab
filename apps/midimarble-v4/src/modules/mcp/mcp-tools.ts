@@ -160,6 +160,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (id === EXPORT_FILM) return runExport(cx, commandArgs);
 		const busy = WHILE_BUSY.has(id) ? null : await waitUntilFree(cx);
 		if (busy != null) return fail(cx, busy);
+		// An agent stops its own build; one a person started is theirs, as Stop on the pill leaves it
+		if (id === 'build.stop' && cx.assist.isBuilding && !cx.isInAgentStep) return fail(cx, "The person's own Build Entire Track is running, and it's theirs to stop. get_state shows how far it is.");
 		if (id === PROJECT_EXECUTE) return runProjectCommands(cx, commandArgs);
 		if (id === BUILD_PROPOSE) return runPropose(cx, commandArgs);
 		if (id === BUILD_ACCEPT) return runAccept(cx, commandArgs);
@@ -747,15 +749,31 @@ function applySelection(cx: StudioCx, args: Record<string, unknown>): void {
 	if (Array.isArray(select) && select.every((key) => typeof key === 'string')) cx.$selection.set(select as string[]);
 }
 
-/** Plays from `from` and stops at `to`, unless the person stops it first */
+/** The range playing for an agent, per studio, ended by the next one */
+const playingRanges = new WeakMap<StudioCx, () => void>();
+
+/**
+ * Plays from `from` and stops at `to`, unless the person stops it first. A pause or the next range ends it, so the
+ * person's own Play later isn't stopped at its end
+ */
 function playRange(cx: StudioCx, from: number, to: number): void {
+	playingRanges.get(cx)?.();
 	cx.seek(from);
 	cx.$playing.set(true);
-	const stop = cx.$playhead.listen(({ value }) => {
-		if (value < to && cx.$playing.get()) return;
-		stop();
-		if (cx.$playing.get()) cx.$playing.set(false);
+	const end = (): void => {
+		stopAtEnd();
+		stopOnPause();
+		if (playingRanges.get(cx) === end) playingRanges.delete(cx);
+	};
+	const stopAtEnd = cx.$playhead.listen(({ value }) => {
+		if (value < to) return;
+		end();
+		cx.$playing.set(false);
 	});
+	const stopOnPause = cx.$playing.listen(({ value }) => {
+		if (!value) end();
+	});
+	playingRanges.set(cx, end);
 }
 
 /** What keeps an edit from starting: a null once the person is done, or why not after a brief wait */

@@ -30,7 +30,7 @@ function checked(problems: number): TExportPreflight {
 	return { state: 'checked', issues: Array.from({ length: problems }, () => issue), summary: '', warnings: problems, notes: 0, hitCount: 0, onTimeCount: 0 };
 }
 
-function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => number; release: () => void; hold: () => void; holdPatterns: () => void; releasePatterns: () => void; undo: () => void; $problems: ReturnType<typeof createState<TExportPreflight>> } {
+function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => number; fail: () => void; release: () => void; hold: () => void; holdPatterns: () => void; releasePatterns: () => void; undo: () => void; $problems: ReturnType<typeof createState<TExportPreflight>> } {
 	const $history = createState<TProjectHistory | null>(createHistory(project));
 	const $problems = createState<TExportPreflight>(checked(0));
 	const $result = createState<TSimulationResult | null>(simulator.simulate(project));
@@ -38,6 +38,7 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 	let landed = 0;
 	let waiting: (() => void)[] = [];
 	let isHeld = false;
+	let isFailing = false;
 	let patternsWaiting: (() => void)[] = [];
 	let arePatternsHeld = false;
 	const deps = localProposeDeps(simulator);
@@ -58,6 +59,10 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 			isBuilding: false,
 			proposeDeps: () => ({
 				...deps,
+				simulate: async (next: TProject) => {
+					if (isFailing) throw new Error('The assists worker stopped.');
+					return deps.simulate(next);
+				},
 				autoPlace: async (request: Parameters<typeof deps.autoPlace>[0]) => {
 					if (isHeld) await new Promise<void>((resolve) => waiting.push(resolve));
 					return deps.autoPlace(request);
@@ -95,6 +100,7 @@ function studio(project: TProject): { cx: StudioCx; bar: BarCx; lands: () => num
 		bar,
 		$problems,
 		lands: () => landed,
+		fail: () => (isFailing = true),
 		hold: () => (isHeld = true),
 		release: () => {
 			isHeld = false;
@@ -179,6 +185,16 @@ describe('BarCx', () => {
 		await flush();
 		expect(lands()).toBe(2);
 		expect(cx.project?.track.pieces).toHaveLength(2);
+	});
+
+	it('says a failed answer instead of asking forever, and drops a press made meanwhile', async () => {
+		const { bar, lands, fail } = studio(notes());
+		fail();
+		bar.enter();
+		await flush();
+		expect(bar.answerOfChoice?.proposal).toMatchObject({ status: 'refused', words: 'The assists worker stopped.' });
+		expect(bar.$state.get().queued).toBe(0);
+		expect(lands()).toBe(0);
 	});
 
 	it('drops an answer for a note it has moved on from', async () => {

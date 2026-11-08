@@ -44,7 +44,7 @@ describe('Add Bowl', () => {
 		expect(projectSongEnd(next)).toBeCloseTo(6.2 + BOWL_TAIL, 6);
 		const run = simulator.simulate({ ...next, length: projectSongEnd(next) ?? next.length });
 		expect(run.hits.filter((hit) => hit.status === 'onTime')).toHaveLength(16);
-		expect(bowlCatch(run, placed.piece.id).status).toBe('caught');
+		expect(bowlCatch(run, placed.piece).status).toBe('caught');
 	}, 20_000);
 
 	it('keeps every hit with their Bowls, which catch both marbles', () => {
@@ -54,7 +54,7 @@ describe('Add Bowl', () => {
 		for (const marble of project.marbles) {
 			const bowl = bowlOfMarble(project, marble.id);
 			expect(bowl, marble.name).toBeDefined();
-			expect(bowlCatch(result, bowl?.id ?? '').status).toBe('caught');
+			if (bowl != null) expect(bowlCatch(result, bowl).status).toBe('caught');
 		}
 		expect(checkRun(project, result, NO_BLENDER_OBJECTS).issues.filter((issue) => issue.id.startsWith('bowl:'))).toEqual([]);
 	});
@@ -82,7 +82,7 @@ describe('Add Bowl', () => {
 		expect(placed.piece.id).toBe(bowl.id);
 		expect(placed.piece.place.kind === 'follows' ? placed.piece.place.offset : undefined).toBeUndefined();
 		const fixed = { ...missing, track: { ...missing.track, pieces: missing.track.pieces.map((piece) => (piece.id === bowl.id ? placed.piece : piece)) } };
-		expect(bowlCatch(simulator.simulate(fixed), bowl.id).status).toBe('caught');
+		expect(bowlCatch(simulator.simulate(fixed), bowl).status).toBe('caught');
 	});
 
 	it('keeps one Bowl per marble: a new one for a marble moves its own', () => {

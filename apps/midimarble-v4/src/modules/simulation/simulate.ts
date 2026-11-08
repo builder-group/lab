@@ -336,6 +336,8 @@ export interface TWalk {
 	end: number;
 	/** Marbles that met and ran in one world so far, up to `MAX_MEETINGS` */
 	meetings: number;
+	/** Meetings past `MAX_MEETINGS`, which no shared world solved: said as marble contacts, so marbles never pass through each other unsaid */
+	unsolved: TContact[];
 	/** Seconds at which the walk went on from a checkpoint, the earliest of its marbles; 0 from the release */
 	resumedFrom: number;
 }
@@ -389,11 +391,11 @@ function walkHops(project: TRunInput, store: THopStore, options: { horizon?: num
 				walk.reusedUntil = hop.from / PHYSICS_HZ;
 				if (options.horizon != null) limit = Math.min(limit, hop.from + Math.ceil(options.horizon * PHYSICS_HZ));
 			}
-			const meeting = walk.meetings < MAX_MEETINGS ? findMeeting(walk, walker, hop) : null;
-			if (meeting != null) {
+			const meeting = findMeeting(walk, walker, hop);
+			if (meeting != null && walk.meetings < MAX_MEETINGS) {
 				walk.meetings++;
 				shareWorld(walk, store, walker, hop, meeting);
-			}
+			} else if (meeting != null) sayUnsolved(walk, walker, hop, meeting);
 			const latest = walker.hops.at(-1);
 			if (walk.meetings < MAX_MEETINGS && latest != null && takeBackMissed(walk, latest.record)) walk.meetings++;
 		}
@@ -407,6 +409,18 @@ function walkHops(project: TRunInput, store: THopStore, options: { horizon?: num
 }
 
 const MAX_MEETINGS = 64;
+
+/** A meeting past `MAX_MEETINGS` runs in no shared world, so the marbles may pass through: it reads as their touching there */
+function sayUnsolved(walk: TWalk, walker: TMarbleWalk, hop: TWalkHop, meeting: TMeeting): void {
+	const track = hop.record.marbles[hop.track];
+	const sample = track?.samples[meeting.step - track.from - 1];
+	const marbleId = walk.plan.marbles[walker.index]?.marbleId;
+	const otherId = walk.plan.marbles[meeting.other.index]?.marbleId;
+	if (sample == null || marbleId == null || otherId == null) return;
+	const time = meeting.step / PHYSICS_HZ;
+	const position = { x: sample.position.x + hop.origin.x, y: sample.position.y + hop.origin.y };
+	walk.unsolved.push({ time, marbleId, otherId, kind: 'marble', position }, { time, marbleId: otherId, otherId: marbleId, kind: 'marble', position });
+}
 
 function isOffChain(walk: TWalk, walker: TMarbleWalk): boolean {
 	if (walker.state == null) return false;
@@ -428,6 +442,7 @@ function startWalk(project: TRunInput, plan: TPlan): TWalk {
 		steps: 0,
 		end: plan.endStep,
 		meetings: 0,
+		unsolved: [],
 		resumedFrom: 0
 	};
 	plan.marbles.forEach((marble, index) => {
@@ -506,6 +521,7 @@ interface TCheckpoint {
 	placements: Map<string, TPlacement>;
 	lowestPieceY: number;
 	meetings: number;
+	unsolved: TContact[];
 }
 
 /** Whether a walk that has read up to `readUntil` of an event's marble has read the event: a hop reads its events before its end, the last hop also those at the end */
@@ -555,7 +571,8 @@ function keepCheckpoint(store: THopStore, project: TRunInput, walk: TWalk, reads
 		grid: walk.grid.clone(),
 		placements: new Map(walk.placements),
 		lowestPieceY: walk.lowestPieceY,
-		meetings: walk.meetings
+		meetings: walk.meetings,
+		unsolved: walk.unsolved.slice()
 	});
 	if (store.checkpoints.length > KEPT_CHECKPOINTS) store.checkpoints.shift();
 	return true;
@@ -588,6 +605,7 @@ function resumeWalk(project: TRunInput, plan: TPlan, store: THopStore): TWalk | 
 		steps: 0,
 		end: plan.endStep,
 		meetings: best.meetings,
+		unsolved: best.unsolved.slice(),
 		resumedFrom: Math.max(0, Math.min(...best.marbles.map((marble) => marble.step))) / PHYSICS_HZ
 	};
 	plan.marbles.forEach((marble, index) => {
@@ -1257,6 +1275,8 @@ function runShared(walk: TWalk, store: THopStore, walkers: TMarbleWalk[], from: 
 		const entered = walker.boundaries[walker.nextBoundary] ?? walker.step;
 		return { walker, from: entered, start: hopStart(walk, walker, entered) };
 	});
+	// As a single hop does: a marble that starts from its stored hand-over finds the windmills as they were there
+	for (const entry of entries) if (entry.start.isStored) takeStoredRotors(walk, entry.walker.stored.get(entry.from), entry.from);
 	const origin = (entries.find((entry) => !isZero(entry.start.origin)) ?? entries[0])?.start.origin ?? zeroOrigin();
 	const marbles = entries.map((entry) => ({
 		walker: entry.walker,
@@ -1275,7 +1295,8 @@ function runShared(walk: TWalk, store: THopStore, walkers: TMarbleWalk[], from: 
 		record = runStretch(walk, { key, from, to, origin, marbles, events, fallY });
 		record.reachKey = reachKeyOf(walk, record, origin, to, from);
 		walk.steps += record.steps;
-		keepHop(store, record);
+		// A run that fell past the fall limit is kept no more than a single hop's is
+		if (record.bounds.minY + origin.y >= fallY) keepHop(store, record);
 	}
 	applyPlacements(walk, record, origin, walkers);
 	applyRotors(walk, record);
@@ -1283,7 +1304,8 @@ function runShared(walk: TWalk, store: THopStore, walkers: TMarbleWalk[], from: 
 		const { walker } = entry;
 		const part = record.marbles[track];
 		if (part == null) return;
-		addHop(walker, { record, track, origin, from: entry.from, to, start: entry.start, seam: null, isStored: false, isKept: false });
+		const started = entries[track]?.start;
+		addHop(walker, { record, track, origin, from: entry.from, to, start: entry.start, seam: started?.seam ?? null, isStored: started?.isStored ?? false, isKept: kept != null });
 		walker.status = part.status;
 		walker.state = part.end;
 		walker.origin = origin;
@@ -1350,13 +1372,23 @@ interface TLiveMarble {
 }
 
 function runStretch(walk: TWalk, stretch: TStretch): THopRecord {
-	const { plan } = walk;
-	const { origin, from, to } = stretch;
-	const world = new RAPIER.World({ x: 0, y: plan.gravity, z: 0 });
+	const world = new RAPIER.World({ x: 0, y: walk.plan.gravity, z: 0 });
 	world.timestep = DT;
 	world.profilerEnabled = false;
 	world.integrationParameters.numSolverIterations = SOLVER_ITERATIONS;
 	const queue = new RAPIER.EventQueue(true);
+	// Rapier's World lives outside the JS heap, so it's freed even when the run throws
+	try {
+		return stepStretch(walk, stretch, world, queue);
+	} finally {
+		queue.free();
+		world.free();
+	}
+}
+
+function stepStretch(walk: TWalk, stretch: TStretch, world: RAPIER.World, queue: RAPIER.EventQueue): THopRecord {
+	const { plan } = walk;
+	const { origin, from, to } = stretch;
 	const colliders = new Map<number, TColliderInfo>();
 	const record: THopRecord = { key: stretch.key, from, to, marbles: [], contacts: [], rotors: [], reachKey: '', bounds: { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }, fellAt: null, steps: 0, wall: null, layouts: null, nearness: new Map() };
 	const live: TLiveMarble[] = stretch.marbles.map((entry, track) => {
@@ -1448,8 +1480,6 @@ function runStretch(walk: TWalk, stretch: TStretch): THopRecord {
 		const rotation = rotor.body.rotation();
 		record.rotors.push({ pieceId: rotor.run.pieceId, from: rotor.from, angles: rotor.angles, spins: rotor.spins, end: { qz: rotation.z, qw: rotation.w, spin: rotor.body.angvel().z } });
 	}
-	queue.free();
-	world.free();
 	if (!Number.isFinite(record.bounds.minX)) record.bounds = { minX: 0, minY: 0, maxX: 0, maxY: 0 };
 	return record;
 }
@@ -2090,6 +2120,7 @@ function wallContacts(walk: TWalk): TContact[] {
 			}
 		}
 	}
+	contacts.push(...walk.unsolved);
 	return contacts;
 }
 

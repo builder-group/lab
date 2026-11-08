@@ -32,6 +32,8 @@ export class McpCx {
 
 	private queue: Promise<void> = Promise.resolve();
 	private runningTools: string[] = [];
+	/** When the export an agent started began, so Stop reaches it after its call answered */
+	private agentExport: number | null = null;
 
 	constructor(private readonly studio: StudioCx) {}
 
@@ -159,7 +161,13 @@ export class McpCx {
 			this.studio.assist.stopBuild();
 			this.studio.patterns.stop();
 		}
-		if (this.runningTools.includes(EXPORT_CALL)) this.studio.filmExport.cancel();
+		if (this.runningTools.includes(EXPORT_CALL) || this.isAgentExportRunning()) this.studio.filmExport.cancel();
+	}
+
+	/** Whether the film exporting is one an agent started, which goes on after its call answered */
+	private isAgentExportRunning(): boolean {
+		const { filmExport } = this.studio;
+		return filmExport.isRunning && this.agentExport != null && filmExport.$job.get().startedAt === this.agentExport;
 	}
 
 	/**
@@ -240,6 +248,8 @@ export class McpCx {
 			return this.presence.stopEpoch === epoch ? reply : { ...reply, content: [...reply.content, { type: 'text', text: STOPPED_WORDS }] };
 		} finally {
 			this.runningTools.splice(this.runningTools.indexOf(call), 1);
+			// The export answers within seconds and keeps running; Stop still reaches it
+			if (call === EXPORT_CALL && this.studio.filmExport.isRunning) this.agentExport = this.studio.filmExport.$job.get().startedAt;
 			end();
 		}
 	}
@@ -254,7 +264,14 @@ function callName(tool: string, args: unknown): string {
 	return typeof id === 'string' ? `${tool}:${id}` : tool;
 }
 
+/** Reading the state, and an agent stopping its build, answer while a long call runs; anything else waits its turn */
 function answersAtOnce(request: specta.McpRequestEvent): boolean {
 	if (request.tool === 'get_state') return true;
-	return request.tool === 'run_command' && /"id"\s*:\s*"build\.stop"/.test(request.argumentsJson);
+	if (request.tool !== 'run_command') return false;
+	try {
+		const args: unknown = JSON.parse(request.argumentsJson);
+		return args != null && typeof args === 'object' && (args as { id?: unknown }).id === 'build.stop';
+	} catch {
+		return false;
+	}
 }

@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
+import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, refusedProposal, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
@@ -441,7 +441,6 @@ export class BarCx {
 	/** The pointer or the arrows on a row: its ghost shows, and it's asked next */
 	hoverRow(index: number): void {
 		const state = this.$state.get();
-		if (state.menu == null) return;
 		if (state.menu == null || state.menu.index === index) return;
 		this.$state.set({ ...state, menu: { ...state.menu, index } });
 		const row = state.menu.rows[index];
@@ -678,9 +677,10 @@ export class BarCx {
 				return session.stopped.delete(kind) ? null : proposal;
 			} catch (error) {
 				if (session !== this.session || session.stopped.delete(kind)) return null;
+				// Anything else is said as the answer, so the bar stops asking and presses made meanwhile are dropped
 				if (!isSuperseded(error) && !(error instanceof PatternCanceledError)) {
 					console.warn(error);
-					return null;
+					return refusedProposal(project, result, ask, error instanceof Error ? error.message : String(error));
 				}
 				// Asked again once: what took its place was someone else's, and the note is still waiting for its answer
 				if (isRetry) return null;
@@ -689,7 +689,6 @@ export class BarCx {
 	}
 }
 
-/** Whether a dropdown row's answer says it doesn't fit here, so the row is greyed out with its reason */
 /** How long the mark and the summary's dot pulse after an accept landed a new problem, in milliseconds */
 const PULSE_MS = 900;
 
@@ -705,6 +704,7 @@ function isWholePattern(target: TBarTarget): boolean {
 	return target.kind === 'notes' && target.group != null;
 }
 
+/** Whether a dropdown row's answer says it doesn't fit here, so the row is greyed out with its reason */
 export function isRowRefused(answer: TBarAnswer | undefined): boolean {
 	return answer?.proposal?.status === 'refused';
 }

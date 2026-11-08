@@ -93,12 +93,11 @@ export class FilmExportCx {
 		const startedAt = Date.now();
 		this.$job.set({ ...IDLE_JOB, phase: 'preparing', step: 'Preparing the film…', startedAt, outsidePackage: output.outsidePackage });
 
-		if (!(await this.studio.film.prepareRender())) {
+		const isPrepared = await this.studio.film.prepareRender();
+		// Canceled while preparing: Cancel already said so, and the job may be another export's by now
+		if (abort.signal.aborted) return;
+		if (!isPrepared) {
 			this.fail(this.studio.film.$error.get() ?? "Blender couldn't prepare the film. Export again; if it fails twice, quit and reopen MidiMarble.");
-			return;
-		}
-		if (abort.signal.aborted) {
-			this.$job.set({ ...this.$job.get(), phase: 'canceled' });
 			return;
 		}
 		this.$job.set({ ...this.$job.get(), step: 'Adding the song…' });

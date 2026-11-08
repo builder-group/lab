@@ -79,10 +79,21 @@ export function usePlayback(cx: StudioCx): void {
 		void cx.audio.play(value);
 	});
 
+	// A soundtrack rendered again while playing that fails stops playback and says so, as Play's own does
+	const renderPlaying = React.useCallback(
+		(prepared: Promise<void>): void => {
+			prepared.catch((error: unknown) => {
+				cx.$playing.set(false);
+				cx.notifyFailed('Playback stopped. Press Play to try again.', error);
+			});
+		},
+		[cx]
+	);
+
 	// Edits while playing re-render the soundtrack; the engine keeps the current position
 	useListener(cx.$history, ({ value }) => {
 		if (!cx.$playing.get() || value == null) return;
-		void cx.audio.prepare(audibleProject(value.present, cx.$mix.get()), cx.resolveSourceUrl, value.present);
+		renderPlaying(cx.audio.prepare(audibleProject(value.present, cx.$mix.get()), cx.resolveSourceUrl, value.present));
 	});
 
 	// Warms the soundtrack once a project opens, while the window is idle, so the first Space starts at once
@@ -112,7 +123,7 @@ export function usePlayback(cx: StudioCx): void {
 	useListener(cx.$mix, ({ value }) => {
 		const project = cx.project;
 		if (!cx.$playing.get() || project == null) return;
-		void cx.audio.prepare(audibleProject(project, value), cx.resolveSourceUrl);
+		renderPlaying(cx.audio.prepare(audibleProject(project, value), cx.resolveSourceUrl));
 	});
 
 	React.useEffect(() => stopLoop, [stopLoop]);

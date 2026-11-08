@@ -109,6 +109,9 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			});
 		}
 		case 'upsertHits': {
+			// A note's id is one note's across the marbles and Backing, which selection and assignHits rely on
+			const taken = takenHitId(project, command.marbleId, command.hits);
+			if (taken != null) return Err(new Error(`Note ${taken} belongs to another marble or to Backing. assignHits moves a note.`));
 			if (command.marbleId === BACKING_ID) return Ok({ ...project, songs: withBacking(project.songs, command.hits) });
 			const marble = project.marbles.find((item) => item.id === command.marbleId);
 			if (marble == null) return Err(new Error(`Marble ${command.marbleId} does not exist`));
@@ -375,6 +378,14 @@ function withBacking(songs: TSong[], hits: readonly THit[]): TSong[] {
 		next = upsertById(next, { ...song, backing: withHits(song.backing, [hit]) });
 	}
 	return next;
+}
+
+/** The first of `hits` whose id another owner's note has: another marble's, or Backing's for a marble */
+function takenHitId(project: TProject, ownerId: string, hits: readonly THit[]): string | undefined {
+	const others = project.marbles.filter((marble) => marble.id !== ownerId).flatMap((marble) => marble.hits);
+	const backing = ownerId === BACKING_ID ? [] : project.songs.flatMap((song) => song.backing);
+	const elsewhere = new Set([...others, ...backing].map((hit) => hit.id));
+	return hits.find((hit) => elsewhere.has(hit.id))?.id;
 }
 
 function withHits(hits: THit[], added: readonly THit[]): THit[] {

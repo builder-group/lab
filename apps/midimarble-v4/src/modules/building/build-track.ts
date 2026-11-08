@@ -1,5 +1,5 @@
 import { applyProjectCommands, freePosition, isPatternGroup, type THit, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
-import { isPathPieceType, paceAt, createLinkedPiece, isMusicalPiece, PLACEMENT_LENGTH, type THitResult, type TSimulationResult, type TSimulator, BOWL_TYPE, bowlOfMarble } from '@/modules/simulation';
+import { isPathPieceType, paceAt, createLinkedPiece, isMusicalPiece, PLACEMENT_LENGTH, type TDescentPace, type THitResult, type TSimulationResult, type TSimulator, BOWL_TYPE, bowlOfMarble } from '@/modules/simulation';
 import { changedPieces } from './edit-rule';
 import { columnOffset } from './build-track-defaults';
 import { gapPieceReads } from './gap-pieces';
@@ -1004,8 +1004,13 @@ function keepsPace(project: TProject, result: TSimulationResult): boolean {
 	if (!isShared(project)) return true;
 	const pace = result.pace;
 	if (pace == null) return false;
-	const offsets = result.hits.map((hit) => Math.abs((hit.dot?.y ?? Infinity) - paceAt(pace, hit.targetTime)));
-	return offsets.filter((offset) => offset > pace.limit).length <= OFF_PACE_DOTS && Math.max(...offsets) < pace.limit + PACE_OVERSHOOT;
+	const offsets = paceOffsets(result, pace).map((item) => item.offset);
+	return offsets.filter((offset) => offset > pace.limit).length <= OFF_PACE_DOTS && Math.max(...offsets, 0) < pace.limit + PACE_OVERSHOOT;
+}
+
+/** How far each dot is from the shared pace. A hit with no dot, set aside or not reached, has no place to keep */
+function paceOffsets(result: TSimulationResult, pace: TDescentPace): { hit: THitResult; offset: number }[] {
+	return result.hits.flatMap((hit) => (hit.dot != null ? [{ hit, offset: Math.abs(hit.dot.y - paceAt(pace, hit.targetTime)) }] : []));
 }
 
 /**
@@ -1026,7 +1031,7 @@ function builtUntil(state: TBuildState, result: TSimulationResult): number {
 function paceTrouble(project: TProject, result: TSimulationResult): { marbleId: string; from: number } | null {
 	const pace = result.pace;
 	if (pace == null || keepsPace(project, result)) return null;
-	const off = result.hits.filter((hit) => Math.abs((hit.dot?.y ?? Infinity) - paceAt(pace, hit.targetTime)) > pace.limit).sort((a, b) => a.targetTime - b.targetTime)[0];
+	const off = paceOffsets(result, pace).filter((item) => item.offset > pace.limit).map((item) => item.hit).sort((a, b) => a.targetTime - b.targetTime)[0];
 	return off != null ? { marbleId: off.marbleId, from: off.targetTime } : null;
 }
 
@@ -1545,5 +1550,8 @@ async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProjec
 		progress.history.push({ project: progress.current, time: target.targetTime });
 		if (!publish(build, progress.current, target)) return stopped();
 	}
-	return { project: progress.current, reached: Infinity };
+	// Out of steps: it stopped at the next open note, which the furthest attempt goes on past
+	const left = progress.current;
+	const target = nextTarget(state, left, await run(state, left));
+	return { project: left, reached: target?.targetTime ?? Infinity };
 }
