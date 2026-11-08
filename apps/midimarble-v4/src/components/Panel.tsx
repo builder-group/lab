@@ -45,6 +45,29 @@ export const Panel: React.FC<TPanelProps> = (props) => {
 	);
 };
 
+/**
+ * The fine-tuning fields of a section, closed until opened, like Blender's sub-panels: a section shows what most shorts
+ * need, and everything else stays one click away. Its open state is remembered per id, as a Panel's is. Put it last in
+ * a Panel; it spans the grid's full width.
+ */
+export const Advanced: React.FC<{ id: string; title?: string; children: React.ReactNode }> = (props) => {
+	const { id, title = 'Advanced', children } = props;
+	const stored = useFeatureState($panelState)[id];
+	const isOpen = stored === true;
+
+	return (
+		<div className="mm-insp-advanced" data-span="2">
+			<button className="mm-insp-advanced-title" aria-expanded={isOpen} onClick={() => $panelState.set((current) => ({ ...current, [id]: !isOpen }))} type="button">
+				<span className="mm-insp-chevron" data-open={isOpen}>
+					<ChevronRight size={11} strokeWidth={2.2} />
+				</span>
+				<span>{title}</span>
+			</button>
+			{isOpen ? <div className="mm-insp-grid">{children}</div> : null}
+		</div>
+	);
+};
+
 interface TPanelProps {
 	/** Stable id for the remembered open state, such as `piece.physics` */
 	id: string;

@@ -282,6 +282,31 @@ input.mm-insp-name {
 	opacity: 1;
 }
 
+/* Advanced: a quiet disclosure row inside a section, chevron always shown so it reads as more to open */
+.mm-insp-advanced {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.mm-insp-advanced-title {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	height: 24px;
+	font-size: var(--text-small);
+	color: var(--text-secondary);
+	text-align: left;
+}
+
+.mm-insp-advanced-title:hover {
+	color: var(--text);
+}
+
+.mm-insp-advanced-title .mm-insp-chevron {
+	opacity: 1;
+}
+
 .mm-insp-accessory {
 	display: flex;
 	align-items: center;
