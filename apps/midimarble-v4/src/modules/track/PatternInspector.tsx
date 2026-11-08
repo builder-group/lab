@@ -128,10 +128,12 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 								step={0.1}
 								min={Math.round(widthRange.min * 100)}
 								max={Math.round(widthRange.max * 100)}
+								span={2}
 								onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { width: value / 100 })}
 							/>
-							{/* The share of its landing speed the marble keeps on each bar, as a percent like a Blender factor shown in % */}
-							<ScrubField id="pattern-bounce" label="Hop Height" name="Hop Height: how high the marble hops between bars, as the share of its landing speed it keeps" value={Math.round(group.pattern.bounce * 1000) / 10} unit="%" step={1} precision={0} min={30} max={70} onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { bounce: value / 100 })} />
+							{/* The share of its landing speed the marble keeps on each bar, as a percent like a Blender factor shown in %. Each
+							    field takes a row, so Hop Height and its unit read whole in a 1024 window */}
+							<ScrubField span={2} id="pattern-bounce" label="Hop Height" name="Hop Height: how high the marble hops between bars, as the share of its landing speed it keeps" value={Math.round(group.pattern.bounce * 1000) / 10} unit="%" step={1} precision={0} min={30} max={70} onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { bounce: value / 100 })} />
 							{/* The steepest a bar may tilt: 40° suits most Patterns, so it waits one click away for one it doesn't */}
 							<SubPanel id="pattern.limits" title="Limits">
 								<ScrubField id="pattern-tilt" label="Tilt Limit" name="Tilt Limit: the steepest a bar may tilt" value={group.pattern.maxTilt ?? MAX_TILT} unit="°" step={0.25} min={20} max={70} span={2} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />
