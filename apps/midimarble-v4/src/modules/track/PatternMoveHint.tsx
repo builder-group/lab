@@ -42,19 +42,35 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	// Along the row it sits above the strip, like Logic's help tag above a dragged region, so it never covers the notes it judges
 	const isAlongRow = useFeatureState(props.cx.$isStripDragging);
 	const [pointer, setPointer] = React.useState<{ x: number; y: number } | null>(null);
+	// Where the pointer last was, so a chip that appears after the pointer stopped, as along the row, shows at once
+	const lastPointerRef = React.useRef<{ x: number; y: number } | null>(null);
 	const ref = React.useRef<HTMLDivElement>(null);
-	const [isLeft, setIsLeft] = React.useState(false);
+	// Left of the pointer near the right edge, and the least left edge: right of the tool rail on the wall, so it never covers the tools
+	const [place, setPlace] = React.useState({ isLeft: false, leftmost: 0, width: 0 });
 	const isMoving = move != null;
+	React.useEffect(() => {
+		const onMove = (event: PointerEvent): void => {
+			lastPointerRef.current = { x: event.clientX, y: event.clientY };
+		};
+		window.addEventListener('pointermove', onMove, true);
+		window.addEventListener('pointerdown', onMove, true);
+		return () => {
+			window.removeEventListener('pointermove', onMove, true);
+			window.removeEventListener('pointerdown', onMove, true);
+		};
+	}, []);
 	React.useLayoutEffect(() => {
 		const chip = ref.current;
 		const wall = chip?.closest('main') ?? document.querySelector('main');
 		if (chip == null || wall == null || pointer == null) return;
 		// Along the row the timeline runs to the window's edge, so it stays right of the pointer, clear of the rows' Mute and Solo
 		const right = isAlongRow ? window.innerWidth : wall.getBoundingClientRect().right;
-		setIsLeft(pointer.x + 14 + chip.offsetWidth > right - 8);
+		const leftmost = isAlongRow ? 8 : (document.querySelector('.mm-tool-rail')?.getBoundingClientRect().right ?? wall.getBoundingClientRect().left) + 8;
+		setPlace({ isLeft: pointer.x + 14 + chip.offsetWidth > right - 8, leftmost, width: chip.offsetWidth });
 	}, [pointer, move, isAlongRow]);
 	React.useEffect(() => {
 		if (!isMoving) return undefined;
+		setPointer(lastPointerRef.current);
 		const onMove = (event: PointerEvent): void => setPointer({ x: event.clientX, y: event.clientY });
 		window.addEventListener('pointermove', onMove, true);
 		return () => {
@@ -66,9 +82,10 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	const verdict = moveVerdict(move.proposal);
 	const reason = moveReason(move.proposal);
 	const top = isAlongRow ? pointer.y - 16 : pointer.y + 16;
-	const transform = [isLeft ? 'translateX(-100%)' : '', isAlongRow ? 'translateY(-100%)' : ''].join(' ').trim();
+	const left = Math.max(place.leftmost, place.isLeft ? pointer.x - 14 - place.width : pointer.x + 14);
+	const transform = isAlongRow ? 'translateY(-100%)' : '';
 	return (
-		<div ref={ref} className="mm-snap-chip mm-move-chip" data-tone={verdict.tone} style={{ left: isLeft ? pointer.x - 14 : pointer.x + 14, top, ...(transform !== '' ? { transform } : {}) }} role="status">
+		<div ref={ref} className="mm-snap-chip mm-move-chip" data-tone={verdict.tone} style={{ left, top, ...(transform !== '' ? { transform } : {}) }} role="status">
 			{verdict.tone === 'good' ? <Music size={11} strokeWidth={2.2} /> : null}
 			<span className="font-medium">{verdict.words}</span>
 			{reason != null ? <span className="mm-move-chip-reason">{reason}</span> : null}

@@ -200,9 +200,7 @@ export class PatternsCx {
 		const project = this.studio.project;
 		const ask = ++this.moveAsk;
 		const isCurrent = (): boolean => ask === this.moveAsk;
-		const base = this.studio.assist.proposeDeps({ isCanceled: () => !isCurrent() });
-		const [first] = group.pattern.hitIds;
-		if (project == null || base == null || first == null) return null;
+		if (project == null || group.pattern.hitIds.length === 0) return null;
 		// Until this one answers, the chip by the pointer says it's checking, not what an earlier spot would do
 		const shown = this.$move.get();
 		this.$move.set({ groupId: group.id, shape: shown?.groupId === group.id ? shown.shape : [], proposal: null });
@@ -215,15 +213,25 @@ export class PatternsCx {
 			});
 			if (keys.length > 0) this.studio.$reveal.set({ ids: keys, isReadable: true });
 		}
+		const proposal = await this.proposeMove(group, move, isCurrent);
+		if (proposal == null || !isCurrent()) return null;
+		this.$move.set({ groupId: group.id, shape: proposal.shown, proposal });
+		// Dragged along its row, the wall comes to where it would stand; dragged on the wall, the pointer is already there
+		if (move.shift != null && proposal.shown.length > 0) this.studio.$reveal.set({ ids: [], shape: proposal.shown, isReadable: true });
+		return proposal;
+	}
+
+	/** What `propose` says of a moved Pattern, without showing it; null once `isCurrent` turns false or it can't be asked */
+	private async proposeMove(group: TPatternGroup, move: { dot?: TVec2; shift?: number }, isCurrent: () => boolean): Promise<TProposal | null> {
+		const project = this.studio.project;
+		const base = this.studio.assist.proposeDeps({ isCanceled: () => !isCurrent() });
+		const [first] = group.pattern.hitIds;
+		if (project == null || base == null || first == null) return null;
 		const deps: TProposeDeps = { ...base, pattern: (asked, change) => this.fitOn(asked, change) };
 		const result = this.studio.simulation.$result.get();
 		try {
 			const proposal = await propose(project, { marbleId: group.marbleId, hitIds: [first], kind: MOVE_PATTERN, settings: { groupId: group.id, ...move } }, deps, result?.revision === project.revision ? { result } : {});
-			if (!isCurrent()) return null;
-			this.$move.set({ groupId: group.id, shape: proposal.shown, proposal });
-			// Dragged along its row, the wall comes to where it would stand; dragged on the wall, the pointer is already there
-			if (move.shift != null && proposal.shown.length > 0) this.studio.$reveal.set({ ids: [], shape: proposal.shown, isReadable: true });
-			return proposal;
+			return isCurrent() ? proposal : null;
 		} catch (error) {
 			if (isCurrent() && !isSuperseded(error) && !(error instanceof PatternCanceledError)) console.warn(error);
 			return null;
@@ -236,12 +244,23 @@ export class PatternsCx {
 		return this.moveClient.preview(project, change, () => undefined);
 	}
 
-	/** The release: lands where it was moved, as one Undo step, if that fits; otherwise nothing changes, as the chip by the pointer said */
+	/**
+	 * The release: lands what the chip by the pointer said, as one Undo step, if it fits; otherwise nothing changes, as the
+	 * chip said. The chip and the ghosts go at the drop, as in Figma; a drop while it was still checking is asked quietly
+	 */
 	async endMove(group: TPatternGroup, move: { dot?: TVec2; shift?: number }): Promise<void> {
-		const proposal = await this.askMove(group, move);
+		const shown = this.$move.get();
+		const seen = shown?.groupId === group.id ? shown.proposal : null;
+		const ask = ++this.moveAsk;
 		this.$move.set(null);
+		const proposal = seen ?? (await this.proposeMove(group, move, () => ask === this.moveAsk));
 		const project = this.studio.project;
-		if (proposal == null || project == null || proposal.status !== 'fits') return;
+		if (proposal == null || project == null) return;
+		if (proposal.status !== 'fits') {
+			// The chip only said it was checking, so the drop says why nothing moved
+			if (seen == null) this.studio.notify(`${group.name} stays where it was: it doesn't play there.`, 'info');
+			return;
+		}
 		const [isAccepted, refusal, commands] = acceptProposal(project, proposal);
 		if (!isAccepted) {
 			this.studio.notify(refusal.message, 'error');

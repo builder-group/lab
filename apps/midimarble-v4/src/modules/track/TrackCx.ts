@@ -1468,6 +1468,7 @@ export class TrackCx {
 			case 'livePiece': {
 				const dot = drag.moved === true ? this.movedPatternDot(drag, point) : null;
 				if (dot != null) void this.studio.patterns.endMove(drag.group, { dot });
+				else this.studio.patterns.cancelMove();
 				return;
 			}
 		}
