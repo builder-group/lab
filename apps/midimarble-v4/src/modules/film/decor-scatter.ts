@@ -1,10 +1,11 @@
 import { projectToFrame, type TCameraTrack } from '@/modules/camera';
-import type { TDecor, TProject, TProjectCommand, TVec2 } from '@/modules/project';
+import type { TProject, TVec2 } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
-import { blenderObjectBox, decorBox, decorList, newDecor, setDecorList, type TBlenderObject, type TDecorSource, decorExtent, isFrameEffect, cachedObstacleField, isBoxClear, nearestRunPoint, type TWallBox } from '@/modules/scene';
+import { blenderObjectBox, decorBox, decorList, type TBlenderObject, type TDecorSource, decorExtent, isFrameEffect, cachedObstacleField, isBoxClear, nearestRunPoint, type TWallBox } from '@/modules/scene';
 
-// Scatter Decor: fills the free wall the film camera shows, in the frame's side bands, beside the run and clear of every
-// marble's swept path and of the pieces. Deterministic for a seed, so a re-scatter at the same settings lands in the same places.
+// Scatter, a Decor Pattern's layout: fills the free wall the film camera shows, in the frame's side bands, beside the run and
+// clear of every marble's swept path, of the pieces and of the other Decor. Deterministic for a seed, so a re-scatter at the
+// same settings lands in the same places.
 
 /** Clearance kept from a marble's swept path and from pieces, beyond the marble's radius */
 export const SCATTER_MARGIN = 0.012;
@@ -16,7 +17,7 @@ const SPACING_DENSE = 0.07;
 /** A candidate's shift from its grid point, as a share of the spacing: even, but not a pattern */
 const JITTER = 0.2;
 /** The most items one scatter places; a long film spreads them over its length */
-const MAX_ITEMS = 160;
+export const MAX_SCATTER_ITEMS = 160;
 /** Share of the frame an item keeps from its edge when it shows */
 const FRAME_INSET = 0.02;
 /** The share of the frame's width, left to right, that Scatter keeps clear for what the film is about: Decor dresses the sides */
@@ -35,6 +36,8 @@ export interface TScatterOptions {
 	density: number;
 	seed: number;
 	blenderObjects?: readonly TBlenderObject[];
+	/** The Pattern's own items, which this scatter replaces, so it doesn't keep clear of them */
+	ownIds?: readonly string[];
 }
 
 export interface TScatterPlacement {
@@ -52,7 +55,7 @@ export function scatterPlacements(project: TProject, result: TSimulationResult, 
 	const field = cachedObstacleField(result);
 	const random = mulberry32(options.seed);
 	const spacing = SPACING_SPARSE + (SPACING_DENSE - SPACING_SPARSE) * Math.min(1, Math.max(0, options.density));
-	const kept = keptBoxes(project, options.blenderObjects ?? []);
+	const kept = keptBoxes(project, options.blenderObjects ?? [], options.ownIds ?? []);
 
 	// A hexagonal grid over the runs' extent, each point shifted a little
 	const samples = result.marbles.flatMap((marble) => marble.samples.filter((sample) => sample.time <= result.duration).map((sample) => sample.position));
@@ -78,8 +81,8 @@ export function scatterPlacements(project: TProject, result: TSimulationResult, 
 	// Items in turn, in a shuffled order that holds for the whole film, so the set stays even
 	const deck = shuffled(items, random);
 	const placements: TScatterPlacement[] = [];
-	const stride = Math.max(1, candidates.length / (MAX_ITEMS * 3));
-	for (let position = 0; position < candidates.length && placements.length < MAX_ITEMS; position += stride) {
+	const stride = Math.max(1, candidates.length / (MAX_SCATTER_ITEMS * 3));
+	for (let position = 0; position < candidates.length && placements.length < MAX_SCATTER_ITEMS; position += stride) {
 		const candidate = candidates[Math.floor(position)];
 		const scale = SCALE_RANGE[0] + (SCALE_RANGE[1] - SCALE_RANGE[0]) * random();
 		const rotation = (random() - 0.5) * 2 * ROTATION_RANGE;
@@ -95,25 +98,9 @@ export function scatterPlacements(project: TProject, result: TSimulationResult, 
 	return placements;
 }
 
-/** Replaces what Scatter Decor placed before with a new scatter, as one edit */
-export function scatterDecorCommands(project: TProject, result: TSimulationResult, track: TCameraTrack, options: TScatterOptions): { commands: TProjectCommand[]; count: number; isAtMost: boolean } {
-	const kept = decorList(project.film).filter((item) => item.scattered !== true);
-	const names = kept.map((item) => item.name);
-	const placed = scatterPlacements(project, result, track, options).map((placement): TDecor => {
-		const decor = newDecor(placement.source, placement.position, names);
-		names.push(decor.name);
-		return { ...decor, scale: placement.scale, rotation: placement.rotation, scattered: true };
-	});
-	return { commands: setDecorList([...kept, ...placed]), count: placed.length, isAtMost: placed.length >= MAX_ITEMS };
-}
-
-/** Everything a scatter keeps its distance from besides runs and pieces: the user's decor, titles on the wall and Blender's objects */
-function keptBoxes(project: TProject, blenderObjects: readonly TBlenderObject[]): TWallBox[] {
-	const titles = project.film.titles.flatMap((text): TWallBox[] => {
-		if (text.style != null && text.style !== 'wall') return [];
-		return [{ x: text.position.x, y: text.position.y, halfX: (Math.max(1, text.text.length) * text.size * 0.62) / 2, halfY: text.size * 0.6, angle: text.angle }];
-	});
-	return [...decorList(project.film).filter((item) => item.scattered !== true && !isFrameEffect(item)).map(decorBox), ...titles, ...blenderObjects.map(blenderObjectBox)];
+/** Everything a scatter keeps its distance from besides runs and pieces: the other Decor, Text among it, and Blender's objects */
+function keptBoxes(project: TProject, blenderObjects: readonly TBlenderObject[], ownIds: readonly string[]): TWallBox[] {
+	return [...decorList(project.film).filter((item) => !ownIds.includes(item.id) && !isFrameEffect(item)).map(decorBox), ...blenderObjects.map(blenderObjectBox)];
 }
 
 function boxesTouch(a: TWallBox, b: TWallBox, margin: number): boolean {

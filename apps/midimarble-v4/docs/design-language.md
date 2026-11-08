@@ -72,6 +72,7 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it and the bar's status mark on the right, whose click opens the bar's popover below it with the status, its reason and the fixes; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠ or a short word such as Length) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
 
 - **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape with its fine values in sub-panels by domain (words.md, Piece settings), the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The mark shows timing or a Rail's problem, and its popover offers Fix; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
+- **Pattern:** a live Pattern's own settings under Pattern, like Blender's Adjust Last Operation and Array modifier, in Track (Width, Bounce, Limits) and for Decor (Layout, its items, then Count, Width, Height and Scale, or Density and Scatter Again); its items aren't edited one by one until Flatten.
 - **A live Pattern's Group:** Width and Bounce, scrubbing from their labels like a Blender modifier's, Tilt Limit in the Limits sub-panel, then Depth under Shape
 - **Several notes:** "4 notes", the worst status as the mark, a row per note with its status and what stands on it, then Played By
 - **Rest:** "Rest · 2.0 s", then Filled By: what fills it, or Empty with the bar's own accept beside it
@@ -126,7 +127,7 @@ Centered at the bottom of the wall above the transport, like Photoshop Elements'
 | P, W | Platform and Windmill tools |
 | B, U | Rail tool, or the same tool drawing a tunnel |
 | ⇧I | Insert |
-| T | Tap a note at the playhead in Track; Add Title in Film |
+| T | Tap a note at the playhead in Track; Add Text in Film |
 | Return, N | Accept what the bar shows and move on, or just move on; with nothing selected, open the bar where building goes on. A press before the answer waits for it ("×2" on the bar). Return finishes a rail. With nothing to accept Return goes to the start |
 | Tab | Open the bar's dropdown; ↑ ↓ and Return choose |
 | Escape | Close Insert, cancel a drag or rail, leave the tool, then clear the selection |
@@ -197,7 +198,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 
 - **Pickers** follow Figma's Assets panel and Final Cut's browser: tiles of rendered previews with a name and a quiet origin line, the current one ringed, In Use as a small badge
 - The Film inspector has no prose. Blender's link is one state row with a dot (Changed in Blender with a reset)
-- Placing a title uses a crosshair and a hint with an esc keycap, and returns to Move like Figma's Text tool (⇧-click keeps it)
+- Placing a Text uses a crosshair and a hint with an esc keycap, and returns to Move like Figma's Text tool (⇧-click keeps it)
 
 ## Help and hints
 

@@ -1,4 +1,4 @@
-import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf } from '@/modules/project';
+import { type TFilm, type TPiece, type TProject, type TThemeParts, tieOf, toDecorKey } from '@/modules/project';
 import { PLAIN_PIECE_COLOR } from './draft-look';
 import { pieceLabelColor } from './label-colors';
 import { columnSkins } from './column-skins';
@@ -10,7 +10,34 @@ import { shotHold } from './shot-timing';
 import { getPieceDefinition, pathDepth, bowlCatch, BOWL_TYPE } from '@/modules/simulation';
 import { lastPlayingMarbles } from '@/modules/music';
 import type { TMarbleSample, TMarbleTrack, TSimulationResult } from '@/modules/simulation';
-import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TSceneDescentPoint, type TSceneDescription, type TSceneMarble, type TScenePiece, type TSceneThemeOverrides } from './scene-description';
+import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TSceneDescentPoint, type TSceneDescription, type TSceneMarble, type TScenePiece, type TSceneThemeOverrides, type TSceneWallText } from './scene-description';
+
+/**
+ * Blender's text objects: each Text Decor on the wall, by its Decor key so a pick in Blender selects it, then the titles on
+ * the screen. A hidden Text leaves the film.
+ */
+export function sceneWallTexts(film: Pick<TFilm, 'decor' | 'titles' | 'theme' | 'wall'>): TSceneWallText[] {
+	const color = defaultTitleColor(film);
+	const onWall = film.decor.flatMap((item): TSceneWallText[] => {
+		if (item.text == null || item.hidden === true) return [];
+		const { body, font, size } = item.text;
+		return [
+			{
+				id: toDecorKey(item.id),
+				text: body,
+				font,
+				size: size * item.scale,
+				color: item.text.color ?? color,
+				position: { ...item.position },
+				angle: item.rotation,
+				...(item.in != null ? { in: item.in } : {}),
+				...(item.out != null ? { out: item.out } : {})
+			}
+		];
+	});
+	const onScreen = film.titles.map(({ name: _name, labelColor: _labelColor, ...title }): TSceneWallText => ({ ...title, color: title.color ?? color, position: { x: 0, y: 0 }, angle: 0 }));
+	return [...onWall, ...onScreen];
+}
 
 export const MOTION_FOLDER = '.cache/motion';
 export const SCENE_DESCRIPTION_PATH = '.cache/scene.json';
@@ -141,7 +168,7 @@ export function buildSceneDescription(
 				holdAfter: lastStruckTime(result),
 				holdBowl: heldBowls(project, result)
 			},
-			wallTexts: project.film.titles.map(({ name: _name, labelColor: _labelColor, position, angle, ...text }) => ({ ...text, color: text.color ?? defaultTitleColor(project.film), position: { ...position }, angle }))
+			wallTexts: sceneWallTexts(project.film)
 		},
 		motionFiles
 	};

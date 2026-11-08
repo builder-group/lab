@@ -80,9 +80,10 @@ export function measureOpeningFrame(project: TProject, result: TSimulationResult
 	}
 	const firstHit = result.hits.reduce<(typeof result.hits)[number] | null>((first, hit) => (hit.dot != null && (first == null || hit.targetTime < first.targetTime) ? hit : first), null);
 	if (firstHit?.dot != null && isUnderButtons(projectToFrame(track, frame, firstHit.dot.x, firstHit.dot.y, 0))) underButtons.push('The first piece');
-	for (const title of project.film.titles) {
-		if ((title.style != null && title.style !== 'wall') || time < (title.in ?? 0) || time >= (title.out ?? Infinity)) continue;
-		if (isUnderButtons(projectToFrame(track, frame, title.position.x, title.position.y, 0))) underButtons.push(title.name ?? `“${title.text.split('\n')[0]}”`);
+	// A Text on the wall can drift under the buttons as the camera moves; a title sits where its style puts it
+	for (const decor of project.film.decor) {
+		if (decor.text == null || decor.hidden === true || time < (decor.in ?? 0) || time >= (decor.out ?? Infinity)) continue;
+		if (isUnderButtons(projectToFrame(track, frame, decor.position.x, decor.position.y, 0))) underButtons.push(decor.name);
 	}
 
 	return { time, heroName: hero.name, heroShare, lookAlike: lookAlike?.name ?? null, piecesInFrame, beginsBare: struckSoon.size < OPENING_PIECES_IN_FRAME, underButtons };

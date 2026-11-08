@@ -272,7 +272,7 @@ describe('MCP tools', () => {
 
 	it('should select a marble and a title by their IDs', async () => {
 		const { cx, marbleId } = studio();
-		await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Hello' } });
+		await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Hello' } });
 		const titleId = cx.project?.film.titles[0]?.id;
 		const reply = await runTool(cx, 'run_command', { id: 'edit.select', args: { select: [marbleId, titleId] } });
 		expect(reply.isError).toBe(false);
@@ -551,9 +551,13 @@ describe('MCP tools', () => {
 			expect(textOf(await execute(cx, { type: 'removePieces', pieceIds: ['nobody'] }))).toContain('There is nothing called nobody');
 			expect((await execute(cx, { type: 'removeMarble', marbleId: 'nope' })).isError).toBe(true);
 			expect((await execute(cx, { type: 'removeSong', songId: 'nope' })).isError).toBe(true);
-			await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Hello' } });
+			await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Hello' } });
 			const titles = cx.project?.film.titles.map((title) => ({ ...title, font: 'Georgia' }));
 			expect(textOf(await execute(cx, { type: 'updateFilm', film: { titles } }))).toContain("isn't a font");
+			// A Text on the wall is held to the same fonts
+			await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Hello' } });
+			const decor = cx.project?.film.decor.map((item) => (item.text != null ? { ...item, text: { ...item.text, font: 'Georgia' } } : item));
+			expect(textOf(await execute(cx, { type: 'updateFilm', film: { decor } }))).toContain("isn't a font");
 		});
 	});
 
@@ -662,16 +666,41 @@ describe('MCP tools', () => {
 	});
 
 	describe('titles and shots', () => {
-		it('should add a title with its words, readable in get_state', async () => {
+		it('should add a title on the screen with its words, readable in get_state', async () => {
 			const { cx } = studio();
-			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Jingle Bells', style: 'songName', at: { x: 0.1, y: -0.2 }, color: '#112233' } }))) as { changed: boolean };
+			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Jingle Bells', style: 'songName', color: '#112233' } }))) as { changed: boolean };
 			expect(reply.changed).toBe(true);
 			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { layers: { titles: { text: string; style: string }[] } };
 			expect(state.layers.titles).toEqual([expect.objectContaining({ text: 'Jingle Bells', style: 'songName' })]);
-			const title = cx.project?.film.titles[0];
-			expect(title?.position).toEqual({ x: 0.1, y: -0.2 });
-			expect(title?.color).toBe('#112233');
-			expect((await runTool(cx, 'run_command', { id: 'film.addText', args: { style: 'nope' } })).isError).toBe(true);
+			expect(cx.project?.film.titles[0]?.color).toBe('#112233');
+			expect((await runTool(cx, 'run_command', { id: 'film.addTitle', args: { style: 'wall' } })).isError).toBe(true);
+		});
+
+		it('should make a Decor Pattern, change it and flatten it through project.execute', async () => {
+			const { cx } = studio();
+			const made = await execute(cx, { type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x: 0, y: 0.1 }, count: 3 });
+			expect(made.isError).toBe(false);
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { decor: { patterns: { groupId: string; items: number; pattern: { kind: string } }[] } };
+			const [pattern] = state.decor.patterns;
+			expect(pattern).toMatchObject({ items: 3, pattern: { kind: 'row' } });
+			expect((await execute(cx, { type: 'decorPattern', groupId: pattern?.groupId, layout: 'zigzag', count: 5 })).isError).toBe(false);
+			expect(cx.project?.film.decor).toHaveLength(5);
+			expect(cx.project?.film.decorGroups[0]?.pattern).toMatchObject({ kind: 'zigzag', count: 5, position: { x: 0, y: 0.1 } });
+			expect((await execute(cx, { type: 'flattenPattern', groupId: pattern?.groupId })).isError).toBe(false);
+			expect(cx.project?.film.decorGroups[0]?.pattern).toBeUndefined();
+			// A Row needs a place to start
+			expect(textOf(await execute(cx, { type: 'decorPattern', layout: 'row', sources: ['decor:star'] }))).toContain('needs at');
+		});
+
+		it('should add text on the wall as a Text Decor where it is asked, readable in get_state', async () => {
+			const { cx } = studio();
+			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Fin', at: { x: 0.1, y: -0.2 }, color: '#112233', out: 4 } }))) as { changed: boolean };
+			expect(reply.changed).toBe(true);
+			const text = cx.project?.film.decor[0];
+			expect(text).toMatchObject({ source: 'text', position: { x: 0.1, y: -0.2 }, out: 4, text: { body: 'Fin', color: '#112233' } });
+			expect(cx.project?.film.titles).toEqual([]);
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { decor: { texts: { key: string; text: string }[] } };
+			expect(state.decor.texts).toEqual([expect.objectContaining({ key: `decor:${text?.id ?? ''}`, text: 'Fin' })]);
 		});
 
 		it('should add a shot from its arguments, readable in get_state', async () => {

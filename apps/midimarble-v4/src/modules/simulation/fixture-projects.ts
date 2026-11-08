@@ -124,6 +124,7 @@ export function createBareRunProject(options: {
 			wall: {},
 			lights: { added: [] },
 			decor: [],
+			decorGroups: [],
 			madeInBlender: [],
 			titles: [],
 			quality: 'final',

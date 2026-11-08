@@ -13,7 +13,7 @@ import { normalizeSurfaceAngle, toDegrees, toRadians } from './angles';
 import { pieceParamPanels, showsLinkPanel, type TShapeSubPanel } from './piece-panels';
 import { pathRide, pathRun, pieceKind, pieceTime, turnPathRun, withPathRun, worldRunSlope } from '@/modules/scene';
 import { selectedPlainGroup } from './group-commands';
-import { GroupIcon } from './GroupIcon';
+import { GroupIcon } from '@/modules/canvas';
 import { plainGroupNotes } from './PatternInspector';
 import { pieceAngle } from './step-loop';
 import { timingStatus, type TTimingStatus } from './timing-status';

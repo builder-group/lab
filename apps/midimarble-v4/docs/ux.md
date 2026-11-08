@@ -229,7 +229,7 @@ The Theme row opens the Theme picker; selecting a marble, pieces or the Wall sho
 
 Marbles stay at least 3:1 in contrast from their wall and their pieces in every theme: the theme's default marble is pearl on a dark wall and the band's hue made deep on a light one, whichever contrasts more. Brass's marble is **Deep Glass**, the reference's deep blue hero in the marble's color.
 
-The Jingle Bells example wears **Christmas** on Brass's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and scattered Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
+The Jingle Bells example wears **Christmas** on Brass's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and a Scatter of Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
 
 ### Library and Packs
 
@@ -242,22 +242,23 @@ Skins and Decor are Blender assets: a `.blend` with packed textures and a manife
 
 ### Titles
 
-Clicking the wall places a native Blender text, selected with its text ready to type over, like Figma's text tool. A title without its own color reads navy on a light wall and white on a dark one, sized to read on a phone. **Style**:
+"On the wall or on the screen?" decides it. Words on the wall are a **Text**, a kind of Decor (Decor below). Words on the screen are a **title**, like a video editor's caption: **Add Title** (Insert's Titles, the + beside Layers and the timeline) makes a Caption from the playhead, selected with its text ready to type over. **Style**:
 
-- **Wall Title**, the default: on the wall where placed, lit like the pieces, shown the whole film unless it has In and Out
 - **Caption:** a section title near the top of the frame, for 3 s from the playhead
 - **Song Name:** upper third of the frame over the first 3 s, reading the song's name while the text is still "Title"
 - **End Card:** centered over the last 3 s
 
-Caption, Song Name and End Card are screen titles, like the reference's overlays: the export burns them onto the frames, bold white with a thin dark outline or on a soft dark **Plate**, so depth of field never blurs them. Without FFmpeg, 3D copies parented to the camera stand in. Their Size is a share of the frame height. Choosing a style sets its times while the title still has the previous style's own; times set by hand stay. In and Out sit in the title's Timing and as clips on the Titles row; Blender fades a title over 0.25 s at each end.
+Titles are like the reference's overlays: the export burns them onto the frames, bold white with a thin dark outline or on a soft dark **Plate**, so depth of field never blurs them. Without FFmpeg, 3D copies parented to the camera stand in. Their Size is a share of the frame height. Choosing a style sets its times while the title still has the previous style's own; times set by hand stay. In and Out sit in the title's Timing and as clips on the Titles row; Blender fades a title over 0.25 s at each end.
 
 ### Decor
 
-Decor dresses the film and never collides: the simulation doesn't read it, so it can't change a note. Film only: a **Decor** group in Layers, one layer per item, with Position, Scale, Rotation, In and Out and no skin. Insert's Decor section has Sphere, Ring, Cube and Particles from the Starter Pack, then what added Packs bring.
+Decor dresses the film and never collides: the simulation doesn't read it, so it can't change a note. Film only: a **Decor** group in Layers, one layer per item, with Position, Scale, Rotation, In and Out and no skin. Insert's Decor section has Sphere, Ring, Cube and Particles from the Starter Pack, then what added Packs bring, then Text.
 
+- **Text** (T, or Insert's Text tile) waits for a click on the wall, like Figma's text tool, and is selected with its text ready to type over. It is a native Blender text on the wall, lit like the pieces, shown the whole film unless it has In and Out. Its inspector has **Text** and **Size** (the letter height, in place of Scale) and **Color**, which without its own reads navy on a light wall and white on a dark one; Position, Rotation and Timing are Decor's.
 - **Particles** belong to the frame, not the wall, because the camera turns as it follows the run: they drift in front of everything and always fill it, with Density and Color, and Size and Speed in the Motion sub-panel. They fall the same in every render. Flat Light leaves them out.
 - **Path awareness.** Decor a marble's path crosses carries the tip "Overlaps Melody's path" with **Move Clear**, the shortest move clear of every run and piece. Tips count with the export sheet's tips, never with the note summary's problems.
-- **Scatter Decor…** asks what to scatter and places nothing until **Scatter**; after that each change re-scatters in place, replacing only what it placed. It fills the free wall the camera shows in the frame's side bands, keeping the middle clear where the run passes. A theme brings no Decor.
+- **Patterns** arrange Decor as one thing, as Track's Patterns arrange pieces, like Blender's Array modifier: a row in Layers with its shape's icon and its items under it, closed until opened. A click on one of its items, in Layers or the preview, selects the Pattern; its inspector has **Layout** (**Row**, **Zigzag** or **Scatter**), the items it repeats in turn as toggles, then a Row's and Zigzag's **Count**, **Width**, **Height** (Zigzag), **Scale** and its start's Position and Rotation, or a Scatter's **Density** and **Scatter Again**. Each change makes its items again in place, one Undo step. A Row or Zigzag drags whole on the preview. **Make Pattern** (the Decor's Pattern section, its menu, ⌘K) turns the selected Decor into a Row of them from the first one's spot. **Flatten** (⌥⌘B), like Blender's Apply, keeps its items in a plain Group with its name, which ⇧⌘G takes apart; ⌘G groups loose Decor by hand.
+- **Scatter** fills the free wall the camera shows in the frame's side bands, beside the run and clear of every path, piece and the other Decor, keeping the middle clear where the run passes; the same settings land in the same places. **Scatter Decor** makes a Scatter Pattern of the selected Decor, else of the items last scattered, else of the Starter Pack's, and selects it. A theme brings no Decor.
 - **Made in Blender.** An object added directly in Blender (lights and cameras aside) is Decor with the origin "Made in Blender". It takes Hide, In and Out as keyframes on its own visibility and gets the overlap tip, but the app never moves or deletes it.
 - Softness, Exposure and Bloom are a theme's values and Blender's, not panel rows.
 
@@ -286,7 +287,7 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 Export Film… (⌘E) opens a sheet with the quality (remembered per project, Draft until chosen), the file name and an estimated time. **The preflight** checks the current run, like Final Cut's share warnings with Xcode's issue list, behind a summary ("115 of 115 notes on time" or "3 issues · 1 tip"):
 
 - **Problems** are the note summary's, which are physics, plus in Film a marble out of frame for 1.5 s or more while it plays and a screen title wider than the frame
-- **Tips** are open notes, shorter stays out of frame, Decor over a path, a long fall, and the first frame's facts: the melody under 6 % of the frame width or out of it, fewer than 6 pieces in frame, or a marble, the first piece or a wall title in the bottom fifth, where YouTube's buttons sit
+- **Tips** are open notes, shorter stays out of frame, Decor over a path, a long fall, and the first frame's facts: the melody under 6 % of the frame width or out of it, fewer than 6 pieces in frame, or a marble, the first piece or a Text in the bottom fifth, where YouTube's buttons sit
 
 Beside the summary is the first frame, rendered by Blender. Clicking an issue switches to Track and selects it. Issues never block: the default button reads Export Anyway. The sheet can be hidden while it renders. A finished film plays in the sheet with Show in Finder. Films render into the package's `renders/` and are copied where the save panel chose.
 

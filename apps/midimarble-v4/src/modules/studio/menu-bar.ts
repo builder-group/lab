@@ -100,7 +100,8 @@ export const menuLayout: readonly TMenuSection[] = [
 			...PIECE_TYPES.map((type) => ({ command: pieceToolId(type), title: pieceDefinitions[type].label, showsKey: true })),
 			'separator',
 			{ command: 'decor.add', title: 'Decor…' },
-			{ command: 'film.addText', title: 'Title', showsKey: true },
+			{ command: 'film.addText', title: 'Text', showsKey: true },
+			{ command: 'film.addTitle', title: 'Title' },
 			{ command: 'light.add', title: 'Light' },
 			'separator',
 			{ command: 'camera.addShot', title: 'Shot', showsKey: true }

@@ -56,6 +56,7 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 			wall: {},
 			lights: { added: [] },
 			decor: [],
+			decorGroups: [],
 			madeInBlender: [],
 			titles: [],
 			quality: 'final',

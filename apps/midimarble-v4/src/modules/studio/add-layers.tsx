@@ -11,9 +11,10 @@ const ADD_ROWS: readonly { command: TCommandId; title: string; workspaces: reado
 	{ command: 'file.importMidi', title: 'Song…', workspaces: ['track', 'film'], places: ['layers', 'timeline'] },
 	{ command: 'marble.add', title: 'Marble', workspaces: ['track'], places: ['layers', 'timeline'] },
 	{ command: 'camera.addShot', title: 'Shot', workspaces: ['track', 'film'], places: ['layers', 'timeline'] },
-	{ command: 'film.addText', title: 'Title', workspaces: ['film'], places: ['layers', 'timeline'] },
+	{ command: 'film.addTitle', title: 'Title', workspaces: ['film'], places: ['layers', 'timeline'] },
 	{ command: 'light.add', title: 'Light', workspaces: ['film'], places: ['layers'] },
-	{ command: 'decor.add', title: 'Decor…', workspaces: ['film'], places: ['layers'] }
+	{ command: 'decor.add', title: 'Decor…', workspaces: ['film'], places: ['layers'] },
+	{ command: 'film.addText', title: 'Text', workspaces: ['film'], places: ['layers'] }
 ];
 
 export function addLayerRows(workspace: TWorkspace, place: TAddPlace): readonly (typeof ADD_ROWS)[number][] {

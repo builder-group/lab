@@ -1,12 +1,12 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { z } from 'zod';
 import { host, songFileKind, specta } from '@/environment';
-import { addWallTextCommands, frameHeightOnWall, previewPointToWall, titleStyles, withTitleStyle, type TTitleStyle } from '@/modules/film';
+import { addTextDecorCommands, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
 import type { TReadyPackTheme } from './project-commands';
-import { defaultTitleColor, packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
+import { packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
 import { framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { addedPacks, library } from '@/modules/library';
-import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY, toShotKey, type TSong } from '@/modules/project';
+import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
@@ -48,7 +48,8 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.export': 'args.quality, draft or final, and args.path, an absolute .mp4 path, if wanted; with no quality it says how the running export is going',
 	'film.exportPack': 'args.path, plus name and either theme or items',
 	'film.addPack': 'args.name, a Pack that comes with the app such as Christmas, or args.path to a .marblepack',
-	'film.addText': 'args.text, and style, at, color, in and out if wanted',
+	'film.addText': 'args.text, a Text Decor on the wall, and at, size, color, in and out if wanted',
+	'film.addTitle': 'args.text, a title on the screen, and style, color, plate, in and out if wanted',
 	'camera.addShot': 'args.time, distance and hold if wanted',
 	'marble.speed': 'args.value, Gravity from 0.05 to 2',
 	'film.theme': "project.execute with { type: 'applyTheme', theme }",
@@ -237,7 +238,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		if (!isAddedOk) return fail(cx, addedErr.message);
 		await cx.library.refresh();
 		cx.notify(`Agent: ${name} added to the project`);
-		return text(cx, { id: item.id, how: role === 'skin' ? `project.execute with { type: 'applySkin', assetId: '${item.id}', pieceType: '${pieceType ?? ''}' }` : `project.execute with { type: 'placeDecor', source: 'assets/${item.id}/asset.blend', at: { x, y } } or scatterDecor` });
+		return text(cx, { id: item.id, how: role === 'skin' ? `project.execute with { type: 'applySkin', assetId: '${item.id}', pieceType: '${pieceType ?? ''}' }` : `project.execute with { type: 'placeDecor', source: 'assets/${item.id}/asset.blend', at: { x, y } } or in a decorPattern's sources` });
 	}
 };
 
@@ -332,6 +333,9 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		if (cx.mcp.presence.stopEpoch === stopEpoch) await cx.assist.buildTrack(from);
 	},
 	'film.addText': async (cx, args) => {
+		addText(cx, args);
+	},
+	'film.addTitle': async (cx, args) => {
 		addTitle(cx, args);
 	},
 	'camera.addShot': async (cx, args) => {
@@ -396,29 +400,50 @@ const SShotArgs = z.strictObject({
 	hold: z.number().nonnegative().optional()
 });
 
+const SColorArg = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A color is like #1d1d1f');
+
 const STitleArgs = z.object({
 	text: z.string().regex(/\S/, 'A title needs words').optional(),
 	style: z.enum(titleStyles.map((item) => item.style) as [TTitleStyle, ...TTitleStyle[]]).optional(),
-	at: z.strictObject({ x: z.number(), y: z.number() }).optional(),
-	color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'A color is like #1d1d1f').optional(),
+	color: SColorArg.optional(),
+	plate: z.boolean().optional(),
 	in: z.number().nonnegative().optional(),
 	out: z.number().nonnegative().optional()
 });
 
-/** A title with its words, as Add Title then typing makes one; at the frame's middle at the playhead unless `at` says */
+/** A title on the screen with its words, as Add Title then typing makes one: a Caption from the playhead unless `style` says */
 function addTitle(cx: StudioCx, args: Record<string, unknown>): void {
-	const { text, style = 'wall', at, color, in: start, out } = STitleArgs.parse(args);
+	const { text, style = 'caption', color, plate, in: start, out } = STitleArgs.parse(args);
+	const project = cx.project;
+	if (project == null) throw new Error('No project is open.');
+	const title = newTitle(style, { playhead: cx.$playhead.get(), end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height, ...(text != null ? { text } : {}) });
+	const added = { ...title, ...(color != null ? { color } : {}), ...(plate === true ? { plate } : {}), ...(start != null ? { in: start } : {}), ...(out != null ? { out } : {}) };
+	cx.$workspace.set('film');
+	if (cx.execute([{ type: 'updateFilm', film: { titles: [...project.film.titles, added] } }])) cx.$selection.set([added.id]);
+}
+
+const STextArgs = z.object({
+	text: z.string().regex(/\S/, 'A Text needs words').optional(),
+	at: z.strictObject({ x: z.number(), y: z.number() }).optional(),
+	size: z.number().positive().max(0.5).optional(),
+	color: SColorArg.optional(),
+	in: z.number().nonnegative().optional(),
+	out: z.number().nonnegative().optional()
+});
+
+/** A Text Decor on the wall with its words, as Add Text and a click make one: at the frame's middle at the playhead unless `at` says */
+function addText(cx: StudioCx, args: Record<string, unknown>): void {
+	const { text, at, size, color, in: start, out } = STextArgs.parse(args);
 	const project = cx.project;
 	if (project == null) throw new Error('No project is open.');
 	const result = cx.simulation.$result.get();
 	const playhead = cx.$playhead.get();
-	const frameHeight = frameHeightOnWall(project, result, playhead);
 	const point = at ?? previewPointToWall(project, result, playhead, 0.5, 0.5);
-	const { title } = addWallTextCommands(project, point, { color: color ?? defaultTitleColor(project.film), frameHeight, ...(text != null ? { text } : {}) });
-	const styled = withTitleStyle(title, style, { frameHeight, playhead, end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height });
-	const added = { ...styled, name: styled.text, ...(start != null ? { in: start } : {}), ...(out != null ? { out } : {}) };
+	const { decor } = addTextDecorCommands(project, point, { frameHeight: frameHeightOnWall(project, result, playhead), ...(text != null ? { body: text } : {}) });
+	const letters = { ...decor.text, ...(size != null ? { size } : {}), ...(color != null ? { color } : {}) };
+	const added = { ...decor, text: letters, ...(start != null ? { in: start } : {}), ...(out != null ? { out } : {}) };
 	cx.$workspace.set('film');
-	if (cx.execute([{ type: 'updateFilm', film: { titles: [...project.film.titles, added] } }])) cx.$selection.set([added.id]);
+	if (cx.execute([{ type: 'updateFilm', film: { decor: [...project.film.decor, added] } }])) cx.$selection.set([toDecorKey(added.id)]);
 }
 
 /** Remove Pack by name, which the Packs… sheet does for a person */

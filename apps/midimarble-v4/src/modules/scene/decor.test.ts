@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { projectToFrame, type TCameraTrack, filmCamera } from '@/modules/camera';
-import { parseProject, serializeProject, type TDecor, type TProject, toDecorKey, toMadeInBlenderKey, tieOf } from '@/modules/project';
+import { parseProject, serializeProject, type TDecor, type TProject, type TProjectCommand, toDecorKey, toMadeInBlenderKey, tieOf } from '@/modules/project';
 import { buildSceneDescription } from './scene-builder';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
 import type { TSimulationResult } from '@/modules/simulation';
@@ -11,10 +11,17 @@ import { addDecorCommands, assetDecorSource, builtInSource, decorBox, decorOverl
 import { DECOR_ITEMS, isFrameEffect } from './decor-catalog';
 import { effectDefaults, flakeAt, snowFlakes } from './decor-effects';
 import { buildObstacleField, distanceToBox, nearestRunPoint, type TWallBox } from './decor-clearance';
-import { SCATTER_MARGIN, scatterDecorCommands, scatterPlacements } from '@/modules/film';
+import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, groupDecorCommands, SCATTER_MARGIN, scatterPlacements, ungroupDecorCommands, type TScatterOptions } from '@/modules/film';
 import { NO_BLENDER_OBJECTS, decorTips, checkRun } from '@/modules/building';
 import { pieceOutline } from './track-geometry';
 import { apply, loadFixture } from '@/modules/project/test-helpers';
+
+/** A Scatter Pattern's commands, made again over its own items when `groupId` names one */
+function scatterCommands(project: TProject, result: TSimulationResult, track: TCameraTrack, options: TScatterOptions, groupId = 'group-scatter'): { commands: TProjectCommand[]; count: number } {
+	const own = project.film.decorGroups.find((group) => group.id === groupId)?.decorIds ?? [];
+	const placements = scatterPlacements(project, result, track, { ...options, ownIds: own });
+	return applyDecorPatternCommands(project, { id: groupId }, { kind: 'scatter', sources: options.items.map((item) => item.source), density: options.density, seed: options.seed }, placements);
+}
 
 function loadBare(name: string): TProject {
 	const project = loadFixture(name);
@@ -113,15 +120,6 @@ describe('Decor', () => {
 			expect(copied.film.decor[1]?.position.x).toBeGreaterThan(0.1);
 			const deleted = apply(copied, deleteDecorCommands(copied, [id, ...decorIds]));
 			expect(deleted.film.decor).toEqual([]);
-		});
-
-		it('should make a hand-moved scattered item the user\'s', () => {
-			const { project: base, id } = added();
-			const scattered = apply(base, [{ type: 'updateFilm', film: { decor: base.film.decor.map((item) => ({ ...item, scattered: true })) } }]);
-			const moved = apply(scattered, updateDecorCommands(scattered, [id], { position: { x: 0.3, y: 0.3 } }));
-			expect(moved.film.decor[0]?.scattered).toBeUndefined();
-			const renamed = apply(scattered, updateDecorCommands(scattered, [id], { name: 'Mine' }));
-			expect(renamed.film.decor[0]?.scattered).toBe(true);
 		});
 
 		it('should clear Made in Blender entries that set nothing', () => {
@@ -224,7 +222,7 @@ describe('Decor', () => {
 				const box = decorBox({ source: placement.source.source, scale: placement.scale, position: placement.position, rotation: placement.rotation });
 				expect(clearanceToRuns(result, box)).toBeGreaterThanOrEqual(SCATTER_MARGIN);
 			}
-			expect(decorOverlaps(apply(project, scatterDecorCommands(project, result, track, options).commands), result, [])).toEqual([]);
+			expect(decorOverlaps(apply(project, scatterCommands(project, result, track, options).commands), result, [])).toEqual([]);
 		});
 
 		it('should keep the middle of the frame clear as the run passes', () => {
@@ -273,16 +271,72 @@ describe('Decor', () => {
 			expect(DECOR_ITEMS.filter((item) => !item.scatter).map((item) => item.label)).toEqual(['Particles']);
 		});
 
-		it('should replace only what it placed, in one edit, and keep clear of the user\'s decor', () => {
+		it('should replace only its own items, in one edit, and keep clear of the user\'s decor', () => {
+			// Scatter is a Decor Pattern: its items are its Group's, and a change makes them again in place
 			const { commands: mine, decorId } = addDecorCommands(project, builtInSource('decor:star'), { x: 0.5, y: -3 });
 			const base = apply(project, mine);
-			const first = scatterDecorCommands(base, result, track, options);
+			const first = scatterCommands(base, result, track, options);
 			expect(first.commands).toHaveLength(1);
 			const once = apply(base, first.commands);
-			const twice = apply(once, scatterDecorCommands(once, result, track, { ...options, seed: 9 }).commands);
-			expect(once.film.decor.filter((item) => item.scattered === true).length).toBe(first.count);
+			const group = once.film.decorGroups[0];
+			expect(group).toMatchObject({ name: 'Scatter', pattern: { kind: 'scatter', density: 0.5, seed: 7 } });
+			expect(group?.decorIds).toHaveLength(first.count);
+			const twice = apply(once, scatterCommands(once, result, track, { ...options, seed: 9 }).commands);
 			expect(twice.film.decor.some((item) => item.id === decorId)).toBe(true);
-			expect(twice.film.decor.filter((item) => item.scattered !== true)).toHaveLength(1);
+			expect(twice.film.decorGroups).toHaveLength(1);
+			expect(twice.film.decor.filter((item) => !twice.film.decorGroups[0]?.decorIds.includes(item.id))).toHaveLength(1);
+		});
+	});
+
+	describe('Decor Patterns', () => {
+		const star = builtInSource('decor:star');
+		const resolve = (source: string): ReturnType<typeof builtInSource> | null => (source.startsWith('decor:') ? builtInSource(source) : null);
+		const row = { kind: 'row' as const, sources: ['decor:star', 'decor:bauble-red'], position: { x: 0.1, y: 0.2 }, rotation: 0, count: 4, width: 0.05, scale: 1 };
+
+		it('should line a Row up from its start and step a Zigzag to the side and back, the items in turn', () => {
+			const placed = decorPatternPlacements(project, row, { result: null, track: null, resolve }) ?? [];
+			expect(placed.map((item) => item.position)).toEqual([0.1, 0.15, 0.2, 0.25].map((x) => ({ x, y: 0.2 })));
+			expect(placed.map((item) => item.source.source)).toEqual(['decor:star', 'decor:bauble-red', 'decor:star', 'decor:bauble-red']);
+			const zigzag = decorPatternPlacements(project, { ...row, kind: 'zigzag', height: 0.03, rotation: Math.PI / 2 }, { result: null, track: null, resolve }) ?? [];
+			// Running up the wall, the side is to the left
+			expect(zigzag[1]?.position.x).toBeCloseTo(0.07);
+			expect(zigzag[2]?.position).toEqual({ x: 0.1, y: 0.3 });
+			// A Scatter waits for a run and its camera
+			expect(decorPatternPlacements(project, { kind: 'scatter', sources: ['decor:star'], density: 0.5, seed: 1 }, { result: null, track: null, resolve })).toBeNull();
+		});
+
+		it('should make its items again in place, keeping their IDs, and Flatten them into a plain Group', () => {
+			const placed = decorPatternPlacements(project, row, { result: null, track: null, resolve }) ?? [];
+			const made = apply(project, applyDecorPatternCommands(project, { id: 'group-row' }, row, placed).commands);
+			const [group] = made.film.decorGroups;
+			expect(group).toMatchObject({ id: 'group-row', name: 'Row', pattern: row });
+			const longer = { ...row, count: 6 };
+			const again = apply(made, applyDecorPatternCommands(made, { id: 'group-row' }, longer, decorPatternPlacements(made, longer, { result: null, track: null, resolve }) ?? []).commands);
+			expect(again.film.decor).toHaveLength(6);
+			expect(again.film.decorGroups[0]?.decorIds.slice(0, 4)).toEqual(group?.decorIds);
+			// Flatten, like Figma's Detach Instance: the items stay, in a plain Group with the Pattern's name
+			const flat = apply(again, flattenDecorPatternCommands(again, 'group-row'));
+			expect(flat.film.decor).toEqual(again.film.decor);
+			expect(flat.film.decorGroups).toEqual([{ id: 'group-row', name: 'Row', decorIds: again.film.decorGroups[0]?.decorIds }]);
+			// ⇧⌘G takes the plain Group apart; a live Pattern stays
+			expect(apply(flat, ungroupDecorCommands(flat, ['group-row'])).film.decorGroups).toEqual([]);
+			expect(ungroupDecorCommands(again, ['group-row'])).toEqual([]);
+			expect(groupDecorCommands(again, [again.film.decor[0]?.id ?? ''])).toBeNull();
+			// Deleting its items takes the Pattern along
+			expect(apply(again, deleteDecorCommands(again, again.film.decor.map((item) => item.id))).film.decorGroups).toEqual([]);
+		});
+
+		it('should group loose Decor by hand, and select a grouped item\'s Group in Layers and the inspector', () => {
+			const one = apply(project, addDecorCommands(project, star, { x: 0, y: 0 }).commands);
+			const two = apply(one, addDecorCommands(one, star, { x: 0.1, y: 0 }).commands);
+			const grouped = groupDecorCommands(two, two.film.decor.map((item) => item.id), 'group-hand');
+			const withGroup = apply(two, grouped?.commands ?? []);
+			expect(withGroup.film.decorGroups).toEqual([{ id: 'group-hand', name: 'Group', decorIds: two.film.decor.map((item) => item.id) }]);
+			const rows = buildOutline(withGroup, { collapsed: [] });
+			expect(rows.filter((row) => row.kind === 'decorGroup').map((row) => row.id)).toEqual(['pattern:group-hand']);
+			expect(rows.filter((row) => row.kind === 'decor').every((row) => row.depth === 2)).toBe(true);
+			expect(inspectorTarget(withGroup, ['pattern:group-hand'])).toEqual({ kind: 'decorGroup', id: 'group-hand' });
+			expect(groupsOfSelection(withGroup, [toDecorKey(two.film.decor[0]?.id ?? '')])).toEqual([DECOR_KEY, 'group-hand']);
 		});
 	});
 
@@ -290,7 +344,7 @@ describe('Decor', () => {
 		it('should scatter library items by their asset path with their manifest size', () => {
 			const source = assetDecorSource('holly', 'Holly', { width: 0.04, height: 0.03 });
 			expect(source.footprint).toEqual({ x: 0.02, y: 0.015 });
-			const { commands, count } = scatterDecorCommands(project, result, track, { items: [source], density: 0.5, seed: 1 });
+			const { commands, count } = scatterCommands(project, result, track, { items: [source], density: 0.5, seed: 1 });
 			expect(count).toBeGreaterThan(0);
 			expect(new Set(apply(project, commands).film.decor.map((item) => item.source))).toEqual(new Set(['assets/holly/asset.blend']));
 		});

@@ -9,7 +9,7 @@ import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { formatTime, parseTime, type TTitle } from '@/modules/project';
 import { cameraCommands } from '@/modules/camera';
-import { builtInSkinCommands, commonPieceType, frameHeightOnWall, isScreenTitle, pieceCountLabel, titleStyles, withTitleStyle, type TTitleStyle } from './film-commands';
+import { builtInSkinCommands, commonPieceType, pieceCountLabel, titleStyles, withTitleStyle, type TTitleStyle } from './film-commands';
 import type { TFilmLink } from './FilmCx';
 import { SkinPicker } from './SkinPickers';
 import { SkinPropertyRows } from './SkinProperties';
@@ -202,54 +202,39 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 
 // MARK: - Title
 
-export const WallTextInspector: React.FC<{ cx: StudioCx; project: TProject; piece: TTitle }> = (props) => {
-	const { cx, project, piece: text } = props;
+/** A title on the screen: its text, Style and Size in the frame, color and Plate, and In and Out */
+export const TitleInspector: React.FC<{ cx: StudioCx; project: TProject; title: TTitle }> = (props) => {
+	const { cx, project, title } = props;
 	const filmEnd = project.length;
-	const editingTitle = useFeatureState(cx.film.$editingTitle);
 	const [timingKey, setTimingKey] = React.useState(0);
+	useTypeAtOnce(cx, title.id);
 
-	// A title just placed starts in its Text field with the text selected, like Figma's text tool
-	React.useEffect(() => {
-		if (editingTitle !== text.id) return;
-		cx.film.$editingTitle.set(null);
-		const field = document.getElementById('text-content');
-		if (field instanceof HTMLInputElement) {
-			field.focus();
-			field.select();
-		}
-	}, [cx, editingTitle, text.id]);
-
-	const span = titleSpan(text, filmEnd);
-	const style: TTitleStyle = text.style ?? 'wall';
-	const isScreen = isScreenTitle(style);
+	const span = titleSpan(title, filmEnd);
 
 	function write(value: TTitle): void {
 		cx.execute([{ type: 'updateFilm', film: { titles: project.film.titles.map((item) => (item.id === value.id ? value : item)) } }]);
 	}
 
 	function setText(patch: Partial<TTitle>): void {
-		const value = { ...text, ...patch };
+		const value = { ...title, ...patch };
 		// The name follows the text so lists and the outliner read the same
 		write({ ...value, name: value.text });
 	}
 
 	/** The title reads in the color that stands apart from the wall, whatever the wall becomes */
 	function clearColor(): void {
-		const { color: _color, ...value } = text;
+		const { color: _color, ...value } = title;
 		write(value);
 	}
 
 	function setStyle(next: TTitleStyle): void {
-		if (next === style) return;
-		const playhead = cx.$playhead.get();
-		const songName = songDisplayName(project);
-		const frameHeight = frameHeightOnWall(project, cx.simulation.$result.get(), playhead);
-		const value = withTitleStyle(text, next, { frameHeight, playhead, end: filmEnd, songName, aspect: project.format.width / project.format.height });
+		if (next === title.style) return;
+		const value = withTitleStyle(title, next, { playhead: cx.$playhead.get(), end: filmEnd, songName: songDisplayName(project), aspect: project.format.width / project.format.height });
 		write({ ...value, name: value.text });
 	}
 
 	function setTime(field: 'in' | 'out', typed: string): void {
-		const value = withTitleTime(text, field, typed, filmEnd);
+		const value = withTitleTime(title, field, typed, filmEnd);
 		if (value == null) {
 			// Not a time, or the title would end before it starts: the field shows the time it had
 			setTimingKey((key) => key + 1);
@@ -258,74 +243,68 @@ export const WallTextInspector: React.FC<{ cx: StudioCx; project: TProject; piec
 		write(value);
 	}
 
-	function setPosition(axis: 'x' | 'y', value: number): void {
-		write({ ...text, position: { ...text.position, [axis]: value } });
-	}
-
 	return (
 		<>
-			<InspectorHeader icon={<Type size={16} strokeWidth={1.7} />} title={text.text || 'Title'} subtitle={titleStyles.find((item) => item.style === style)?.label ?? 'Title'} />
-			{!isScreen ? (
-				<Panel id="film.wallText.position" title="Position">
-					<ScrubField id="text-x" label="X" name="X" value={text.position.x * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => setPosition('x', value / 100)} />
-					<ScrubField id="text-y" label="Y" name="Y" value={text.position.y * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => setPosition('y', value / 100)} />
-				</Panel>
-			) : null}
+			<InspectorHeader icon={<Type size={16} strokeWidth={1.7} />} title={title.text || 'Title'} subtitle={titleStyles.find((item) => item.style === title.style)?.label ?? 'Title'} />
 			<Panel
-				id="film.wallText"
+				id="film.title"
 				title="Text"
-				accessory={
-					<HelpTip text="Wall Title sits on the wall where you placed it. Caption, Song Name and End Card stay in the frame while the camera moves, and their size is a share of the frame height. Song Name opens the film, Caption shows for 3 s from the playhead and End Card covers the last 3 s." />
-				}
+				accessory={<HelpTip text="A title sits on the screen and stays put while the camera moves; its size is a share of the frame height. Song Name opens the film, Caption shows for 3 s from the playhead and End Card covers the last 3 s. For text on the wall, add a Text from Insert's Decor." />}
 			>
-				<TextField id="text-content" label="Text" name="Text" value={text.text} span={2} allowEmpty={false} onCommit={(value) => setText({ text: value })} />
-				<SelectField id="text-style" label="Style" value={style} options={titleStyles.map((item) => ({ value: item.style, label: item.label }))} onChange={(value) => setStyle(value as TTitleStyle)} />
-				{isScreen ? (
-					<ScrubField
-						id="text-size"
-						label="Size"
-						name="Letter height as a share of the frame height"
-						value={text.size * 100}
-						unit="%"
-						step={0.05}
-						precision={1}
-						min={1}
-						max={40}
-						onCommit={(value) => setText({ size: value / 100 })}
-					/>
-				) : (
-					<ScrubField id="text-size" label="Size" name="Letter height" value={text.size * 100} unit="cm" step={0.05} precision={1} min={0.2} max={50} onCommit={(value) => setText({ size: value / 100 })} />
-				)}
+				<TextField id="text-content" label="Text" name="Text" value={title.text} span={2} allowEmpty={false} onCommit={(value) => setText({ text: value })} />
+				<SelectField id="text-style" label="Style" value={title.style} options={titleStyles.map((item) => ({ value: item.style, label: item.label }))} onChange={(value) => setStyle(value as TTitleStyle)} />
+				<ScrubField id="text-size" label="Size" name="Letter height as a share of the frame height" value={title.size * 100} unit="%" step={0.05} precision={1} min={1} max={40} onCommit={(value) => setText({ size: value / 100 })} />
 			</Panel>
-			<Panel id="film.wallText.appearance" title="Appearance">
+			<Panel id="film.title.appearance" title="Appearance">
+				<TextColorField project={project} color={title.color} onChange={(color) => setText({ color })} onClear={clearColor} />
 				<span className="mm-ifield" data-span="2">
-					<label htmlFor="text-color" className="mm-ifield-label">
-						Color
+					<label htmlFor="text-plate" className="mm-ifield-label">
+						Plate
 					</label>
-					<input id="text-color" type="color" className="mm-color" aria-label="Title color" style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }} value={text.color ?? defaultTitleColor(project.film)} onChange={(event) => setText({ color: event.target.value })} />
-					{text.color != null ? <span className="mm-ifield-value text-[11px] text-[var(--text-secondary)] uppercase">{text.color}</span> : <span className="mm-ifield-value text-[11px] text-[var(--text-tertiary)]">{themeOriginLabel(project.film)}</span>}
-					{text.color != null && text.color.toLowerCase() !== defaultTitleColor(project.film) ? (
-						<button className="mm-icon-button" onClick={clearColor} title="Use the color that reads on the wall" aria-label="Reset Color" type="button">
-							<RotateCcw size={12} strokeWidth={1.9} />
-						</button>
-					) : null}
+					<input id="text-plate" type="checkbox" className="mm-checkbox" checked={title.plate === true} onChange={(event) => setText({ plate: event.target.checked ? true : undefined })} title="A soft dark plate and shadow behind the text" />
 				</span>
-				{isScreen ? (
-					<span className="mm-ifield" data-span="2">
-						<label htmlFor="text-plate" className="mm-ifield-label">
-							Plate
-						</label>
-						<input id="text-plate" type="checkbox" className="mm-checkbox" checked={text.plate === true} onChange={(event) => setText({ plate: event.target.checked ? true : undefined })} title="A soft dark plate and shadow behind the text" />
-					</span>
-				) : null}
 			</Panel>
-			<Panel id="film.wallText.timing" title="Timing">
+			<Panel id="film.title.timing" title="Timing">
 				<TextField key={`in-${timingKey}`} id="text-in" label="In" name="Time the title appears" value={formatTime(span.start)} onCommit={(value) => setTime('in', value)} />
 				<TextField key={`out-${timingKey}`} id="text-out" label="Out" name="Time the title disappears" value={formatTime(span.end)} onCommit={(value) => setTime('out', value)} />
 			</Panel>
 		</>
 	);
 };
+
+/** A title's or a Text's Color: its own, or the color that stands apart from the wall, which follows the wall */
+export const TextColorField: React.FC<{ project: TProject; color: string | undefined; onChange: (color: string) => void; onClear: () => void }> = (props) => {
+	const { project, color, onChange, onClear } = props;
+	const shown = defaultTitleColor(project.film);
+	return (
+		<span className="mm-ifield" data-span="2">
+			<label htmlFor="text-color" className="mm-ifield-label">
+				Color
+			</label>
+			<input id="text-color" type="color" className="mm-color" aria-label="Text color" style={{ boxShadow: 'inset 0 0 0 1px var(--control-border)', borderRadius: 4 }} value={color ?? shown} onChange={(event) => onChange(event.target.value)} />
+			{color != null ? <span className="mm-ifield-value text-[11px] text-[var(--text-secondary)] uppercase">{color}</span> : <span className="mm-ifield-value text-[11px] text-[var(--text-tertiary)]">{themeOriginLabel(project.film)}</span>}
+			{color != null && color.toLowerCase() !== shown ? (
+				<button className="mm-icon-button" onClick={onClear} title="Use the color that reads on the wall" aria-label="Reset Color" type="button">
+					<RotateCcw size={12} strokeWidth={1.9} />
+				</button>
+			) : null}
+		</span>
+	);
+};
+
+/** A title or Text just placed starts in its Text field with the text selected, like Figma's text tool */
+export function useTypeAtOnce(cx: StudioCx, key: string): void {
+	const editing = useFeatureState(cx.film.$editingTitle);
+	React.useEffect(() => {
+		if (editing !== key) return;
+		cx.film.$editingTitle.set(null);
+		const field = document.getElementById('text-content');
+		if (field instanceof HTMLInputElement) {
+			field.focus();
+			field.select();
+		}
+	}, [cx, editing, key]);
+}
 
 // MARK: - Piece skin
 

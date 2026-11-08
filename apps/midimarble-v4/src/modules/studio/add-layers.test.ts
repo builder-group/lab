@@ -8,6 +8,6 @@ describe('addLayerRows function', () => {
 		expect(titles('track', 'layers')).toEqual(['Song…', 'Marble', 'Shot']);
 		expect(titles('track', 'timeline')).toEqual(['Song…', 'Marble', 'Shot']);
 		expect(titles('film', 'timeline')).toEqual(['Song…', 'Shot', 'Title']);
-		expect(titles('film', 'layers')).toEqual(['Song…', 'Shot', 'Title', 'Light', 'Decor…']);
+		expect(titles('film', 'layers')).toEqual(['Song…', 'Shot', 'Title', 'Light', 'Decor…', 'Text']);
 	});
 });

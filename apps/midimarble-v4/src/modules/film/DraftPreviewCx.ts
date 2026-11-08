@@ -158,31 +158,34 @@ export class DraftPreviewCx {
 		if (project == null || this.pose == null) return [];
 		const time = this.studio.$playhead.get();
 		const hidden = this.studio.$hidden.get();
-		return project.film.titles.flatMap((text) => {
-			if (hidden.includes(text.id)) return [];
-			const color = text.color ?? defaultTitleColor(project.film);
-			if (text.style === 'caption' || text.style === 'songName' || text.style === 'endCard') {
-				// Screen titles are drawn onto the encoded film: a fixed place and size in the frame, plain unless they ask for a plate
-				const screen = previewScreenTitleLayout(text.style, text.size, this.size, project.format, project.film.quality);
-				return [{ titleId: text.id, text: text.text, color, center: screen.center, fontSize: screen.fontSize, angle: 0, opacity: titleOpacity(time, text), screen, hasPlate: text.plate === true }];
-			}
-			const center = this.toScreen(text.position, 0);
+		const shownColor = defaultTitleColor(project.film);
+		// Text Decor on the wall, turned with it, by its Decor key so a click selects it
+		const onWall = project.film.decor.flatMap((decor): TDraftTitle[] => {
+			if (decor.text == null || decor.hidden === true) return [];
+			const center = this.toScreen(decor.position, 0);
 			const step = 0.01;
-			const along = this.toScreen({ x: text.position.x + Math.cos(text.angle) * step, y: text.position.y + Math.sin(text.angle) * step }, 0);
+			const along = this.toScreen({ x: decor.position.x + Math.cos(decor.rotation) * step, y: decor.position.y + Math.sin(decor.rotation) * step }, 0);
 			const pixelsPerMeter = Math.hypot(along.x - center.x, along.y - center.y) / step;
 			if (!Number.isFinite(pixelsPerMeter) || !Number.isFinite(center.x)) return [];
 			return [
 				{
-					titleId: text.id,
-					text: text.text,
-					color,
+					titleId: toDecorKey(decor.id),
+					text: decor.text.body,
+					color: decor.text.color ?? shownColor,
 					center,
-					fontSize: text.size * pixelsPerMeter,
+					fontSize: decor.text.size * decor.scale * pixelsPerMeter,
 					angle: (Math.atan2(along.y - center.y, along.x - center.x) * 180) / Math.PI,
-					opacity: titleOpacity(time, text)
+					opacity: titleOpacity(time, decor)
 				}
 			];
 		});
+		// Titles are drawn onto the encoded film: a fixed place and size in the frame, plain unless they ask for a plate
+		const onScreen = project.film.titles.flatMap((title): TDraftTitle[] => {
+			if (hidden.includes(title.id)) return [];
+			const screen = previewScreenTitleLayout(title.style, title.size, this.size, project.format, project.film.quality);
+			return [{ titleId: title.id, text: title.text, color: title.color ?? shownColor, center: screen.center, fontSize: screen.fontSize, angle: 0, opacity: titleOpacity(time, title), screen, hasPlate: title.plate === true }];
+		});
+		return [...onWall, ...onScreen];
 	}
 
 	/**
@@ -195,7 +198,8 @@ export class DraftPreviewCx {
 		const time = this.studio.$playhead.get();
 		return decorList(project.film).flatMap((decor) => {
 			const opacity = decor.hidden === true ? 0 : titleOpacity(time, decor);
-			if (opacity <= 0 || isFrameEffect(decor)) return [];
+			// A Text draws with the titles, as letters
+			if (opacity <= 0 || isFrameEffect(decor) || decor.text != null) return [];
 			const extent = decorExtent(decor);
 			const matrix = this.wallMatrix(decor.position, decor.rotation, decor.scale, Math.hypot(extent.x, extent.y));
 			if (matrix == null) return [];

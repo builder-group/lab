@@ -7,9 +7,12 @@ const icon = (group: React.ComponentProps<typeof GroupIcon>['group']): string =>
 
 describe('GroupIcon', () => {
 	it("draws a live Pattern's shape and a plain Group's folder, so Flatten changes it", () => {
-		const zigzag = icon({ pattern: { kind: 'zigzag', hitIds: [], width: 0.1, bounce: 0.5 } });
+		const zigzag = icon({ pattern: { kind: 'zigzag' } });
 		expect(zigzag).toContain('mm-group-icon');
-		expect(zigzag).not.toBe(icon({ pattern: { kind: 'staircase', hitIds: [], width: 0.1, bounce: 0.5 } }));
+		expect(zigzag).not.toBe(icon({ pattern: { kind: 'staircase' } }));
 		expect(icon({})).toContain('lucide-folder');
+		// A Decor Pattern wears the same shape as Track's of its kind
+		expect(icon({ pattern: { kind: 'zigzag' } })).toBe(zigzag);
+		expect(icon({ pattern: { kind: 'scatter' } })).not.toBe(icon({ pattern: { kind: 'row' } }));
 	});
 });

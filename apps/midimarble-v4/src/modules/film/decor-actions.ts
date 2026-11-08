@@ -1,11 +1,11 @@
-import { createState } from 'feature-state';
 import { addedBuiltInDecor, addedPacks } from '@/modules/library';
-import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, listedDecorItems, usedDecorSources } from '@/modules/scene';
+import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, moveDecorClear, type TDecorSource, decorItem, isFrameEffect, listedDecorItems, selectedDecorIds, usedDecorSources } from '@/modules/scene';
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
-import type { TProject, TProjectCommand, TVec2 } from '@/modules/project';
+import type { TDecor, TDecorGroup, TDecorPattern, TProject, TProjectCommand, TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
-import { toDecorKey, toMadeInBlenderKey } from '@/modules/project';
-import { DEFAULT_SCATTER_DENSITY, scatterDecorCommands } from './decor-scatter';
+import { createId, parseDecorKey, toDecorKey, toGroupKey, toMadeInBlenderKey } from '@/modules/project';
+import { DEFAULT_SCATTER_DENSITY } from './decor-scatter';
+import { applyDecorPatternCommands, decorGroupOf, decorPatternPlacements, flattenDecorPatternCommands, groupDecorCommands, newLinePattern, type TDecorPatternContext, ungroupDecorCommands } from './decor-patterns';
 import { previewPointToWall } from './film-commands';
 import { imageToWall } from './image-to-wall';
 
@@ -59,26 +59,11 @@ export function revealMadeInBlender(cx: StudioCx, name: string): void {
 	void cx.film.openInBlender([name]);
 }
 
-// MARK: - Scatter Decor
-
-/** Scatter Decor's small panel over the viewer: its settings while it is open, null when closed */
-export interface TScatterPanel {
-	sources: string[];
-	density: number;
-	seed: number;
-	/** How many items the latest scatter placed */
-	count: number;
-	/** Scatter stopped at the most items it places */
-	isAtMost: boolean;
-	/** The undo step the panel's scatters fold into; null until the first scatter */
-	group: number | null;
-}
-
-export const $scatterPanel = createState<TScatterPanel | null>(null);
+// MARK: - Patterns
 
 const SCATTER_CHOICE_KEY = 'midimarble.scatterChoice';
 
-/** The items last scattered, which the panel starts with; a theme brings none, so it asks */
+/** The items last scattered, which a new Scatter starts with */
 export function readScatterChoice(): string[] {
 	try {
 		const value: unknown = JSON.parse(localStorage.getItem(SCATTER_CHOICE_KEY) ?? '[]');
@@ -92,53 +77,143 @@ function rememberScatterChoice(sources: readonly string[]): void {
 	try {
 		localStorage.setItem(SCATTER_CHOICE_KEY, JSON.stringify(sources));
 	} catch {
-		// Only a convenience: the panel asks again next time
+		// Only a convenience: a new Scatter starts from the Starter items instead
 	}
 }
 
-/**
- * Opens the panel. It asks what to scatter, starting from the last choice, and changes nothing until Scatter is pressed.
- */
-export function openScatterPanel(cx: StudioCx): void {
-	if (cx.project == null) return;
-	cx.$workspace.set('film');
-	const offered = new Set(scatterItems(cx).map((item) => item.id));
-	const panel: TScatterPanel = { sources: readScatterChoice().filter((source) => offered.has(source)), density: DEFAULT_SCATTER_DENSITY, seed: 1, count: 0, isAtMost: false, group: null };
-	$scatterPanel.set(panel);
-}
-
-/** What the panel offers: the listed items that scatter, then Decor from the Library that is in this project */
+/** What a Pattern's items can be: the listed items that scatter, then Decor from the Library that is in this project */
 export function scatterItems(cx: StudioCx): { id: string; label: string }[] {
 	const assets = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'decoration' ? [{ id: assetDecorSource(item.id, item.manifest.label, item.manifest.fittedParams).source, label: item.manifest.label }] : []));
 	return [...listedDecorItems(addedBuiltInDecor(), usedDecorSources(cx.project?.film)).filter((item) => item.scatter), ...assets];
 }
 
-/** Scatters with the panel's settings; everything the panel does until it closes is one undo step */
-export function runScatter(cx: StudioCx, panel: TScatterPanel): void {
-	const items = panel.sources.flatMap((source) => {
-		const resolved = resolveDecorSource(cx, source);
-		return resolved != null ? [resolved] : [];
-	});
-	const placed = scatter(cx, items, panel.density, panel.seed, panel.group);
-	if (placed == null) return;
-	const { count, isAtMost } = placed;
-	rememberScatterChoice(panel.sources);
-	$scatterPanel.set({ ...panel, count, isAtMost, group: panel.group ?? cx.editGroup });
-}
-
-/** Replaces what Scatter Decor placed; the number of items placed, null when the run or its camera isn't there */
-export function scatter(cx: StudioCx, items: readonly TDecorSource[], density: number, seed: number, group: number | null = null): { count: number; isAtMost: boolean } | null {
+/** The run, camera and items a Pattern places with */
+export function decorPatternContext(cx: StudioCx): TDecorPatternContext {
 	const project = cx.project;
 	const result = cx.simulation.$result.get();
 	const track = project != null && result != null ? filmCamera(project, result).track : null;
-	if (project == null || result == null || track == null) {
-		cx.notify('The track is still updating. Try Scatter Decor again in a moment');
-		return null;
+	return { result, track, blenderObjects: cx.film.$blenderObjects.get(), resolve: (source) => resolveDecorSource(cx, source) };
+}
+
+/**
+ * Makes a Pattern's items again with these settings, as one Undo step, and selects it; `group` folds a drag's or a
+ * slider's steps into one. False when a Scatter has no run or camera to fill yet.
+ */
+export function applyDecorPattern(cx: StudioCx, group: { id: string; name?: string }, pattern: TDecorPattern, options: { group?: number | null; project?: TProject } = {}): boolean {
+	const project = options.project ?? cx.project;
+	if (project == null) return false;
+	const own = project.film.decorGroups.find((item) => item.id === group.id)?.decorIds ?? [];
+	const placements = decorPatternPlacements(project, pattern, decorPatternContext(cx), own);
+	if (placements == null) {
+		cx.notify('The track is still updating. Try the Scatter again in a moment');
+		return false;
 	}
-	const { commands, count, isAtMost } = scatterDecorCommands(project, result, track, { items, density, seed, blenderObjects: cx.film.$blenderObjects.get() });
-	if (group != null && cx.editGroup === group) cx.execute(commands, { group });
-	else cx.execute(commands);
-	return { count, isAtMost };
+	const { commands, group: made } = applyDecorPatternCommands(project, group, pattern, placements);
+	const isApplied = options.group != null && cx.editGroup === options.group ? cx.execute(commands, { group: options.group }) : cx.execute(commands);
+	if (!isApplied) return false;
+	if (pattern.kind === 'scatter') rememberScatterChoice(pattern.sources);
+	cx.$workspace.set('film');
+	cx.$selection.set([toGroupKey(made.id)]);
+	return true;
+}
+
+/** The selected Decor items a Pattern can repeat: on the wall, not Text, not in a Pattern already */
+function selectedPatternItems(cx: StudioCx): TDecor[] {
+	const project = cx.project;
+	if (project == null) return [];
+	const ids = selectedDecorIds(cx.$selection.get());
+	return project.film.decor.filter((item) => ids.includes(item.id) && item.text == null && !isFrameEffect(item) && !project.film.decorGroups.some((group) => group.pattern != null && group.decorIds.includes(item.id)));
+}
+
+/**
+ * Scatter Decor: a new Scatter Pattern of the selected items, else of the items last scattered, else of the Starter Pack's,
+ * selected so its inspector shows its items, Density and Scatter Again
+ */
+export function scatterDecor(cx: StudioCx): void {
+	const offered = scatterItems(cx).map((item) => item.id);
+	const selected = [...new Set(selectedPatternItems(cx).map((item) => item.source))];
+	const remembered = readScatterChoice().filter((source) => offered.includes(source));
+	const sources = selected.length > 0 ? selected : remembered.length > 0 ? remembered : offered;
+	if (!sources.length) {
+		cx.library.$isPacksOpen.set(true);
+		return;
+	}
+	applyDecorPattern(cx, { id: createId('group') }, { kind: 'scatter', sources, density: DEFAULT_SCATTER_DENSITY, seed: 1 });
+}
+
+/** Make Pattern: the selected items become a Row of them from the first one's spot, its Layout one click from Zigzag or Scatter */
+export function makeDecorPattern(cx: StudioCx): void {
+	const project = cx.project;
+	const items = selectedPatternItems(cx);
+	const [first] = items;
+	if (project == null || first == null) return;
+	const sources = [...new Set(items.map((item) => item.source))].flatMap((source) => resolveDecorSource(cx, source) ?? []);
+	if (!sources.length) return;
+	const ids = items.map((item) => item.id);
+	// The selected items give way to the Pattern's own, in the same Undo step
+	const without: TProject = {
+		...project,
+		film: { ...project.film, decor: project.film.decor.filter((item) => !ids.includes(item.id)), decorGroups: project.film.decorGroups.flatMap((group) => (group.decorIds.every((id) => ids.includes(id)) ? [] : [{ ...group, decorIds: group.decorIds.filter((id) => !ids.includes(id)) }])) }
+	};
+	applyDecorPattern(cx, { id: createId('group') }, newLinePattern('row', sources, { position: first.position, scale: first.scale }), { project: without });
+}
+
+export function canMakeDecorPattern(cx: StudioCx): boolean {
+	return cx.$workspace.get() === 'film' && selectedPatternItems(cx).length > 0;
+}
+
+/** The Decor Pattern or Group the selection stands for */
+export function selectedDecorGroup(cx: StudioCx): TDecorGroup | null {
+	const selection = cx.$selection.get();
+	return cx.project?.film.decorGroups.find((group) => selection.includes(toGroupKey(group.id))) ?? null;
+}
+
+/** Flatten a Decor Pattern: its items stay as they are, in a plain Group with its name, selected */
+export function flattenDecorPattern(cx: StudioCx, group: TDecorGroup): void {
+	const project = cx.project;
+	if (project == null) return;
+	if (cx.execute(flattenDecorPatternCommands(project, group.id), { label: `Flatten ${group.name}` })) cx.$selection.set([toGroupKey(group.id)]);
+}
+
+/** ⌘G in Film: the selected Decor in a plain Group, selected; a Pattern's items stay its own */
+export function groupSelectedDecor(cx: StudioCx): boolean {
+	const project = cx.project;
+	const ids = selectedDecorIds(cx.$selection.get());
+	if (project == null || !ids.length) return false;
+	const grouped = groupDecorCommands(project, ids);
+	if (grouped == null) {
+		cx.notify('Part of a Pattern. Flatten it to group its items by hand');
+		return true;
+	}
+	if (cx.execute(grouped.commands, { label: 'Group' })) cx.$selection.set([toGroupKey(grouped.group.id)]);
+	return true;
+}
+
+/** ⇧⌘G in Film: a plain Group's items stay, selected; a Pattern says Flatten takes it apart */
+export function ungroupSelectedDecor(cx: StudioCx): boolean {
+	const project = cx.project;
+	const group = selectedDecorGroup(cx);
+	if (project == null || group == null) return false;
+	if (group.pattern != null) {
+		cx.notify(`${group.name} is a live Pattern. Flatten it first (⌥⌘B)`);
+		return true;
+	}
+	if (cx.execute(ungroupDecorCommands(project, [group.id]))) cx.$selection.set(group.decorIds.map(toDecorKey));
+	return true;
+}
+
+/** The selection with each Decor Group or Pattern standing for its items' keys, as the preview outlines and drags them */
+export function withDecorGroupItems(project: TProject | null, selection: readonly string[]): string[] {
+	if (project == null) return [...selection];
+	return [...selection, ...selectedDecorIds(selection, project.film).map(toDecorKey).filter((key) => !selection.includes(key))];
+}
+
+/** A click on a grouped item in the preview selects its Group, as in Track and Figma; Layers reaches a plain Group's item */
+export function filmPickKey(project: TProject, key: string): string {
+	const decorId = parseDecorKey(key);
+	if (decorId == null) return key;
+	const group = decorGroupOf(project, decorId);
+	return group != null ? toGroupKey(group.id) : key;
 }
 
 function resolveDecorSource(cx: StudioCx, source: string): TDecorSource | null {
@@ -151,9 +226,10 @@ function resolveDecorSource(cx: StudioCx, source: string): TDecorSource | null {
 // MARK: - Moving on the wall
 
 /**
- * Drags a selected decoration on the viewer: a press on it starts the move, each step lands through the film camera at
- * the playhead and the whole drag is one undo step. Returns whether the press started a drag, and the click that ends
- * it is the caller's to swallow.
+ * Drags a selected decoration on the viewer, or the selected Group it is in: a press on it starts the move, each step lands
+ * through the film camera at the playhead and the whole drag is one undo step. A Row or Zigzag moves whole and keeps its
+ * shape; a Scatter fills the wall where the run is, so it doesn't move. Returns whether the press started a drag, and the
+ * click that ends it is the caller's to swallow.
  */
 export function startDecorDrag(cx: StudioCx, event: React.PointerEvent<HTMLElement>, decorAt: (point: TVec2) => string | null, onEnd: (wasDragged: boolean) => void): boolean {
 	const project = cx.project;
@@ -169,10 +245,15 @@ export function startDecorDrag(cx: StudioCx, event: React.PointerEvent<HTMLEleme
 	const start = toWall(event.clientX, event.clientY);
 	if (start == null) return false;
 	const key = decorAt(start);
-	if (key == null || !cx.$selection.get().includes(key)) return false;
-	const decorId = key.slice('decor:'.length);
-	const origin = project.film.decor.find((item) => item.id === decorId)?.position;
-	if (origin == null) return false;
+	const decorId = key != null ? parseDecorKey(key) : null;
+	if (key == null || decorId == null) return false;
+	const holder = decorGroupOf(project, decorId);
+	const selection = cx.$selection.get();
+	const movesGroup = holder != null && selection.includes(toGroupKey(holder.id));
+	if (!movesGroup && !selection.includes(key)) return false;
+	if (movesGroup && holder.pattern?.kind === 'scatter') return false;
+	const moved = movesGroup ? holder.decorIds : [decorId];
+	const origins = new Map(project.film.decor.filter((item) => moved.includes(item.id)).map((item) => [item.id, item.position]));
 	const [startX, startY] = [event.clientX, event.clientY];
 	const pointerId = event.pointerId;
 	let group: number | null = null;
@@ -183,10 +264,11 @@ export function startDecorDrag(cx: StudioCx, event: React.PointerEvent<HTMLEleme
 		if (!wasDragged && Math.hypot(move.clientX - startX, move.clientY - startY) < 3) return;
 		const point = toWall(move.clientX, move.clientY);
 		const current = cx.project;
-		if (point == null || start == null || current == null || origin == null) return;
+		if (point == null || start == null || current == null) return;
 		wasDragged = true;
-		const position = { x: Math.round((origin.x + point.x - start.x) * 10000) / 10000, y: Math.round((origin.y + point.y - start.y) * 10000) / 10000 };
-		const commands = updateDecorPosition(current, decorId, position);
+		const delta = { x: point.x - start.x, y: point.y - start.y };
+		const pattern = movesGroup ? holder.pattern : undefined;
+		const commands = pattern != null && pattern.kind !== 'scatter' ? movedLineCommands(cx, current, holder?.id ?? '', pattern, delta) : movedDecorCommands(current, origins, delta);
 		if (group != null && cx.editGroup === group) cx.execute(commands, { group });
 		else if (cx.execute(commands)) group = cx.editGroup;
 	}
@@ -204,18 +286,20 @@ export function startDecorDrag(cx: StudioCx, event: React.PointerEvent<HTMLEleme
 	return true;
 }
 
-function updateDecorPosition(project: TProject, decorId: string, position: TVec2): TProjectCommand[] {
-	const list = project.film.decor;
-	return [
-		{
-			type: 'updateFilm',
-			film: {
-				decor: list.map((item) => {
-					if (item.id !== decorId) return item;
-					const { scattered: _scattered, ...own } = item;
-					return { ...own, position };
-				})
-			}
-		}
-	];
+function movedDecorCommands(project: TProject, origins: ReadonlyMap<string, TVec2>, delta: TVec2): TProjectCommand[] {
+	return [{ type: 'updateFilm', film: { decor: project.film.decor.map((item) => {
+		const origin = origins.get(item.id);
+		return origin != null ? { ...item, position: { x: round(origin.x + delta.x), y: round(origin.y + delta.y) } } : item;
+	}) } }];
+}
+
+/** A Row or Zigzag dragged: its start moves and its items follow, as the drag began */
+function movedLineCommands(cx: StudioCx, project: TProject, groupId: string, pattern: Extract<TDecorPattern, { kind: 'row' | 'zigzag' }>, delta: TVec2): TProjectCommand[] {
+	const moved = { ...pattern, position: { x: round(pattern.position.x + delta.x), y: round(pattern.position.y + delta.y) } };
+	const placements = decorPatternPlacements(project, moved, decorPatternContext(cx));
+	return placements != null ? applyDecorPatternCommands(project, { id: groupId }, moved, placements).commands : [];
+}
+
+function round(value: number): number {
+	return Math.round(value * 10000) / 10000;
 }

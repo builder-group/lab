@@ -1,7 +1,7 @@
 import { PATTERN_KINDS, PATTERNS, problemSummary, type TExportPreflight } from '@/modules/building';
 import { resolveElementLook, resolveTheme, keyLightLayer, wallLayer } from '@/modules/scene';
 import type { TPiece, TProject } from '@/modules/project';
-import { DEFAULT_GRAVITY, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
+import { DEFAULT_GRAVITY, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { hasSong } from '@/modules/music';
 
@@ -104,7 +104,8 @@ export function projectState(project: TProject, result: TSimulationResult | null
 			}),
 			...(pieces.length > MAX_PIECES ? { piecesLeftOut: pieces.length - MAX_PIECES } : {}),
 			lights: film.lights.added.length,
-			titles: film.titles.map((title) => ({ id: title.id, text: title.text, style: title.style ?? 'wall', ...(title.in != null ? { in: title.in } : {}), ...(title.out != null ? { out: title.out } : {}) }))
+			// On the screen; text on the wall is a Text Decor, under decor.texts
+			titles: film.titles.map((title) => ({ id: title.id, text: title.text, style: title.style, ...(title.in != null ? { in: title.in } : {}), ...(title.out != null ? { out: title.out } : {}) }))
 		},
 		camera: film.camera,
 		// What the film uses, and in `own` what this project changed on top of its theme
@@ -112,7 +113,14 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		lights: { key: { color: light.color, strength: light.strength, side: light.side, height: light.height, softness: light.softness, exposure: light.exposure, bloom: light.bloom }, own: film.lights ?? {} },
 		theme: { id: theme.id, name: theme.name, base: theme.base, ...(theme.glowColor != null ? { glowColor: theme.glowColor } : {}), ...(theme.pack != null ? { pack: theme.pack.packName } : {}), parts: Object.fromEntries(Object.entries(theme.parts).map(([element, part]) => [element, part.skin])) },
 		...(view.packThemes != null && view.packThemes.length > 0 ? { packThemes: view.packThemes } : {}),
-		decor: { count: film.decor.length, sources: countBy(film.decor.map((item) => item.source)) },
+		decor: {
+			count: film.decor.length,
+			sources: countBy(film.decor.map((item) => item.source)),
+			// Text on the wall: its key works in args.select, and updateFilm's decor changes it like any Decor
+			texts: film.decor.flatMap((item) => (item.text != null ? [{ key: toDecorKey(item.id), text: item.text.body, x: round(item.position.x), y: round(item.position.y), ...(item.in != null ? { in: item.in } : {}), ...(item.out != null ? { out: item.out } : {}) }] : [])),
+			// Patterns and plain Groups by groupId, which decorPattern and flattenPattern take
+			patterns: film.decorGroups.map((group) => ({ groupId: group.id, name: group.name, items: group.decorIds.length, ...(group.pattern != null ? { pattern: group.pattern } : {}) }))
+		},
 		quality: film.quality
 	};
 }

@@ -74,7 +74,7 @@ To choose the piece yourself, place it on the hit before the gap with `project.e
 - `{ type: 'placePiece', pieceType: 'rail', position: { x, y }, path: [{ x, y }, ...] }`: a piece tied to nothing; `paths` adds further paths to the same Rail. Types: `platform`, `rail`, `tunnel`, `windmill`, `bowl`.
 - `{ type: 'applySkin', assetId, pieceType }` or `{ type: 'applySkin', assetId, ids }`
 - `{ type: 'flattenPattern', groupId }`: a live Pattern's pieces stay as they are, to edit one by one, and the Pattern is gone
-- `{ type: 'placeDecor', source, at: { x, y } }` and `{ type: 'scatterDecor', sources, density?, seed? }`
+- `{ type: 'placeDecor', source, at: { x, y } }` and `{ type: 'decorPattern', groupId?, layout?, sources?, at?, count?, width?, height?, density?, seed? }`, a Decor Pattern made or changed (film-look)
 
 The project's own commands work too. `add` replaces what has the same ID. `update` changes the fields in `patch` and leaves the rest, and `null` deletes a field. A skin and a marble's `start` take only what changes, and `null` there deletes that field: `skin: { color: null }` goes back to the theme's color, `start: { velocity: null }` to a plain drop. A command that names a marble, hit, piece, song, file or piece type that isn't there is refused, and the message names it.
 

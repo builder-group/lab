@@ -8,7 +8,7 @@ import { useRunPreflight } from '@/modules/canvas';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { acceptWords, isBadProposal, restWords } from './bar';
-import { GroupIcon } from './GroupIcon';
+import { GroupIcon } from '@/modules/canvas';
 import { InspectorStatus, markStatus } from './StatusMark';
 import { pieceWarnings, warningsOf, warningStatus } from './warnings';
 import { pieceStatus, rideWords } from './PieceInspector';

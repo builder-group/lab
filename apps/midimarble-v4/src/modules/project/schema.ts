@@ -125,6 +125,10 @@ const SThemeParts = z.strictObject(
 	Object.fromEntries(Object.keys(catalog.elements).map((element) => [element, SThemePart.optional()])) as Record<keyof typeof catalog.elements, ReturnType<typeof SThemePart.optional>>
 );
 
+/**
+ * A title: text on the screen, over the film, like a video editor's caption. Text on the wall is a Text Decor (`SDecor`'s
+ * `text`). Its `style` places it in the frame, and `size` is the letter height as a fraction of the frame height.
+ */
 const STitle = z.strictObject({
 	id: SId,
 	name: z.string().optional(),
@@ -141,13 +145,19 @@ const STitle = z.strictObject({
 	// Film time in seconds when the title appears and disappears; absent means the start and the end of the film
 	in: z.number().nonnegative().optional(),
 	out: z.number().nonnegative().optional(),
-	// `wall` (absent) sits on the wall; `caption`, `songName` and `endCard` sit in the frame, where `size` is the
-	// letter height as a fraction of the frame height
-	style: z.enum(['wall', 'caption', 'songName', 'endCard']).optional(),
-	// A screen title's soft dark plate and shadow behind plain text; absent is plain text
-	plate: z.boolean().optional(),
-	position: SVec2,
-	angle: z.number()
+	// `caption` near the top of the frame, `songName` in its upper third, `endCard` centered
+	style: z.enum(['caption', 'songName', 'endCard']),
+	// A soft dark plate and shadow behind plain text; absent is plain text
+	plate: z.boolean().optional()
+});
+
+/** A Text Decor's letters: what it says, its font, its letter height in meters at scale 1 and its color */
+const SDecorText = z.strictObject({
+	body: z.string(),
+	font: z.string(),
+	size: z.number().positive(),
+	// Absent reads in the color that stands apart from the wall (`defaultTitleColor`)
+	color: z.string().optional()
 });
 
 /**
@@ -312,9 +322,13 @@ export const SPackTheme = z.strictObject({
 	lights: SLights.optional()
 });
 
+/** Where a Text Decor's `source` points: it has no file, its `text` is what it shows */
+export const TEXT_DECOR_SOURCE = 'text';
+
 /**
  * A decoration of the film, one layer in the Decor group. Decor has no hitbox: the simulation never reads this list, so
- * it can't change a hit. `source` is a built-in item (`decor:bauble-red`) or a package asset (`assets/<id>/asset.blend`).
+ * it can't change a hit. `source` is a built-in item (`decor:bauble-red`), a package asset (`assets/<id>/asset.blend`)
+ * or `text`, a Text on the wall with its letters in `text`.
  */
 const SDecor = z.strictObject({
 	id: SId,
@@ -330,14 +344,46 @@ const SDecor = z.strictObject({
 	rotation: z.number(),
 	// A Snowfall's settings: how many flakes (0..1), their size and fall speed as shares of the usual, and their color
 	snowfall: z.strictObject({ density: z.number().min(0).max(1), size: z.number().positive(), speed: z.number().nonnegative(), color: SHexColor }).optional(),
+	// A Text's letters, lit like the pieces; its letter height on the wall is `text.size` times `scale`
+	text: SDecorText.optional(),
 	// Half width and half height of an asset at scale 1, from its manifest; built-in items know their own
 	footprint: z.strictObject({ x: z.number().positive(), y: z.number().positive() }).optional(),
 	// Film time in seconds it shows, like a title; absent means the start and the end of the film
 	in: z.number().nonnegative().optional(),
 	out: z.number().nonnegative().optional(),
-	hidden: z.boolean().optional(),
-	// Placed by Scatter Decor, which replaces only these when it runs again
-	scattered: z.boolean().optional()
+	hidden: z.boolean().optional()
+});
+
+/** The items a Decor Pattern repeats, in turn: built-in items or package assets, as a Decor's `source` */
+const SDecorSources = z.array(z.string().min(1)).min(1);
+
+/** Where a Row or Zigzag starts, which way it runs in radians, how many items, their centers apart in meters, and their scale */
+const decorLineShape = {
+	sources: SDecorSources,
+	position: SVec2,
+	rotation: z.number(),
+	count: z.number().int().min(2).max(60),
+	width: z.number().positive(),
+	scale: z.number().positive()
+};
+
+/**
+ * What a Decor Pattern arranges, like a Blender modifier on its items: `scatter` fills the free wall the camera shows beside
+ * the run (Density 0 to 1, deterministic for a seed); `row` lines items up; `zigzag` lines them up stepping `height` meters
+ * to the side and back. Its items are ordinary Decor, made again whenever a setting changes; Flatten keeps them as they are.
+ */
+const SDecorPattern = z.discriminatedUnion('kind', [
+	z.strictObject({ kind: z.literal('scatter'), sources: SDecorSources, density: z.number().min(0).max(1), seed: z.number().int().min(0) }),
+	z.strictObject({ kind: z.literal('row'), ...decorLineShape }),
+	z.strictObject({ kind: z.literal('zigzag'), ...decorLineShape, height: z.number().positive() })
+]);
+
+/** Decor kept together, a row in Layers: with a Pattern, what it made; without one, a plain Group, by hand or left by a Flatten */
+const SDecorGroup = z.strictObject({
+	id: SId,
+	name: z.string(),
+	decorIds: z.array(SId),
+	pattern: SDecorPattern.optional()
 });
 
 /** What the project sets on an object added directly in Blender, by its Blender name. The app never moves or deletes it. */
@@ -360,10 +406,11 @@ export const SFilm = z.strictObject({
 	}),
 	// The Key Light's values on top of the base theme, and the added lights
 	lights: SLights,
-	// The Decor layers
+	// The Decor layers, and the Groups and Patterns that hold some of them
 	decor: z.array(SDecor),
+	decorGroups: z.array(SDecorGroup),
 	madeInBlender: z.array(SMadeInBlender),
-	// The titles, in Layers order
+	// The titles on the screen, in Layers order
 	titles: z.array(STitle),
 	quality: z.enum(['draft', 'final']),
 	camera: z.strictObject({
@@ -461,6 +508,14 @@ export type TWallSkin = TWallKind | 'none';
 export type TLight = z.infer<typeof SLight>;
 export type TDecor = z.infer<typeof SDecor>;
 export type TSnowfall = NonNullable<TDecor['snowfall']>;
+export type TDecorText = z.infer<typeof SDecorText>;
+export type TDecorPattern = z.infer<typeof SDecorPattern>;
+export type TDecorGroup = z.infer<typeof SDecorGroup>;
+export type TDecorPatternGroup = TDecorGroup & { pattern: TDecorPattern };
+
+export function isDecorPatternGroup(group: TDecorGroup): group is TDecorPatternGroup {
+	return group.pattern != null;
+}
 export type TMadeInBlender = z.infer<typeof SMadeInBlender>;
 export type TKeyLightPose = z.infer<typeof SKeyLightPose>;
 export type TShot = z.infer<typeof SShot>;
