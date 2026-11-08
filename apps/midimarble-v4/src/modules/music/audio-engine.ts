@@ -51,9 +51,24 @@ export function createAudioEngine(): TAudioEngine {
 		scrubber.end();
 	}
 
+	// The render on its way, so Play pressed during the warm-up waits for it instead of rendering the same song again
+	let rendering: { signature: string; done: Promise<void> } | null = null;
+
 	async function prepare(project: TProject, resolveSourceUrl: TResolveSourceUrl, mixedAs?: TProject): Promise<void> {
 		const nextSignature = createAudioSignature(project, resolveSourceUrl, mixedAs);
 		if (nextSignature === signature && timeline != null && lacking === 0) return;
+		if (rendering?.signature === nextSignature) return rendering.done;
+		const done = render(project, resolveSourceUrl, nextSignature, mixedAs);
+		rendering = { signature: nextSignature, done };
+		try {
+			await done;
+		} finally {
+			// Another soundtrack's render may have started and ended meanwhile
+			if (rendering?.done === done) rendering = null;
+		}
+	}
+
+	async function render(project: TProject, resolveSourceUrl: TResolveSourceUrl, nextSignature: string, mixedAs?: TProject): Promise<void> {
 		const nextLacking = (await missingRecordings(project, resolveSourceUrl)).length;
 		if (nextSignature === signature && timeline != null && nextLacking === lacking) return;
 		const audio = await renderProjectAudio(project, resolveSourceUrl, {
@@ -112,7 +127,7 @@ export function createAudioEngine(): TAudioEngine {
 			let buffer = auditionCache.get(key);
 			if (buffer == null) {
 				const bank = await loadInstrumentBank();
-				const audio = renderMarbles(
+				const audio = await renderMarbles(
 					[{ ...marble, hits: [{ id: 'audition', time: 0, pitch }] }],
 					{ sampleRate: SAMPLE_RATE, duration: 1, bank }
 				);
@@ -179,7 +194,7 @@ export async function renderProjectAudio(
 	const backing = backingVoices(project);
 	if (!audioSources.length && !backing.length && marbles.every((marble) => !marble.hits.length)) return silentAudio(project.length, sampleRate);
 	const hasNotes = backing.length > 0 || marbles.some((marble) => marble.hits.length > 0);
-	const audio = hasNotes ? renderMix(marbles, backing, melodyMarbleId(options.mixedAs ?? project), { sampleRate, duration: project.length, bank: options.bank ?? (await loadInstrumentBank()) }) : silentAudio(project.length, sampleRate);
+	const audio = hasNotes ? await renderMix(marbles, backing, melodyMarbleId(options.mixedAs ?? project), { sampleRate, duration: project.length, bank: options.bank ?? (await loadInstrumentBank()) }) : silentAudio(project.length, sampleRate);
 	const decodedSources = await Promise.all(
 		audioSources.map(async (source) => ({
 			source,

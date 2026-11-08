@@ -13,8 +13,14 @@ export const MAX_BACKING_NOTE_LENGTH = 4;
 /** General MIDI program of Backing when the project names none: Acoustic Grand Piano */
 export const DEFAULT_BACKING_INSTRUMENT = 0;
 
-/** Renders marbles as short strikes, one channel each, and each song's Backing on its own channel with the notes' own lengths */
-export function renderMarbles(marbles: TMarble[], options: TRenderMarblesOptions): TStereoAudio {
+// Longest stretch of synthesis between yields, so a render of a whole song never holds up a frame or a press
+const SLICE_MS = 8;
+
+/**
+ * Renders marbles as short strikes, one channel each, and each song's Backing on its own channel with the notes' own
+ * lengths. It yields to the event loop every `SLICE_MS`: a minute of song is about half a second of synthesis.
+ */
+export async function renderMarbles(marbles: TMarble[], options: TRenderMarblesOptions): Promise<TStereoAudio> {
 	const { sampleRate, duration, bank, backing = [] } = options;
 	const length = Math.max(1, Math.ceil(duration * sampleRate));
 	const left = new Float32Array(length);
@@ -43,7 +49,12 @@ export function renderMarbles(marbles: TMarble[], options: TRenderMarblesOptions
 
 	let cursor = 0;
 	let eventIndex = 0;
+	let sliceStart = performance.now();
 	while (cursor < length) {
+		if (performance.now() - sliceStart > SLICE_MS) {
+			await nextTask();
+			sliceStart = performance.now();
+		}
 		while (eventIndex < events.length) {
 			const event = events[eventIndex];
 			if (event == null || event.sample > cursor) break;
@@ -168,6 +179,18 @@ export interface TMarbleEvent {
 	channel: number;
 	pitch: number;
 	velocity: number;
+}
+
+/** A new task after whatever waits, such as input and a frame; unlike a timer it isn't slowed in a covered window */
+function nextTask(): Promise<void> {
+	return new Promise((resolve) => {
+		const channel = new MessageChannel();
+		channel.port1.onmessage = () => {
+			channel.port1.close();
+			resolve();
+		};
+		channel.port2.postMessage(null);
+	});
 }
 
 // Skips channel 10, which General MIDI reserves for drums
