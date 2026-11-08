@@ -265,7 +265,7 @@ export class SimulationCx {
 	}
 
 	/** Lands an edit that already worked out how the run goes on, so nothing folds into it: a settle would decide again */
-	landWorkedOut(commands: TProjectCommand[], options: { amend?: boolean; label?: string }): boolean {
+	landWorkedOut(commands: TProjectCommand[], options: { amend?: boolean; group?: number; label?: string }): boolean {
 		this.isLanding = true;
 		let isDone = false;
 		try {

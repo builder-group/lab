@@ -114,22 +114,18 @@ describe('buildTrack function', () => {
 		expect(outcome.result.hits.filter((hit) => hit.status === 'onTime').length + outcome.attention.length).toBe(12);
 	}, MINUTES);
 
-	it('sends its steps to commit, the first starting the undo step, so they replay to the same project', async () => {
+	it('sends its steps to commit, so they replay to the same project', async () => {
 		const project = fromHitTimes([Array.from({ length: 8 }, (_, index) => 1 + index * 0.5)]);
 		let shown = project;
-		const firsts: boolean[] = [];
 		const outcome = await buildTrack(project, {
 			...localBuildDeps(simulator),
-			commit: (commands: TProjectCommand[], isFirst) => {
-				firsts.push(isFirst);
+			commit: (commands: TProjectCommand[]) => {
 				const [isOk, error, applied] = applyProjectCommands(shown, commands);
 				if (!isOk) throw error;
 				shown = applied;
 				return true;
 			}
 		});
-		expect(firsts.filter(Boolean)).toHaveLength(1);
-		expect(firsts[0]).toBe(true);
 		expect(piecesOf(shown)).toEqual(piecesOf(outcome.project));
 		// Its Patterns land with their pieces
 		expect(outcome.project.track.groups.some((group) => group.pattern != null)).toBe(true);
@@ -170,11 +166,9 @@ describe('Rebuild From Here', () => {
 			return link != null && (marble.hits.find((item) => item.id === link.hitId)?.time ?? Infinity) <= hit.time;
 		});
 		let shown = built.project;
-		const firsts: boolean[] = [];
 		const outcome = await buildTrack(built.project, {
 			...localBuildDeps(simulator),
-			commit: (commands: TProjectCommand[], isFirst) => {
-				firsts.push(isFirst);
+			commit: (commands: TProjectCommand[]) => {
 				const [isOk, error, applied] = applyProjectCommands(shown, commands);
 				if (!isOk) throw error;
 				shown = applied;
@@ -189,7 +183,6 @@ describe('Rebuild From Here', () => {
 			expect(kept?.angle).toBe(piece.angle);
 		}
 		expect(outcome.attention).toEqual([]);
-		expect(firsts.filter(Boolean)).toHaveLength(1);
 		expect(piecesOf(shown)).toEqual(piecesOf(outcome.project));
 		// A second go gives the same track
 		const again = await buildTrack(built.project, localBuildDeps(simulator), { from: { marbleId: marble.id, hitId: hit.id } });

@@ -251,13 +251,13 @@ export class AssistCx {
 		// A zoom at which the pieces read, as they land; the view then follows the newest
 		if (from == null) this.studio.$trackCx.get()?.fitFrame();
 		let outcome: TBuildOutcome | null = null;
+		const land = this.buildStep('Build Entire Track');
 		try {
 			outcome = await buildTrack(project, {
 				...deps,
-				commit: (commands, isFirst, hit) => {
+				commit: (commands, hit) => {
 					// Another edit since the last step stops the build rather than folding into it
-					if (this.studio.project !== expected) return false;
-					if (!this.studio.simulation.landWorkedOut(commands, { amend: !isFirst, label: 'Build Entire Track' })) return false;
+					if (this.studio.project !== expected || !land(commands)) return false;
 					expected = this.studio.project ?? expected;
 					if (hit != null && !this.studio.$playing.get()) {
 						this.studio.$playhead.set(hit.targetTime);
@@ -333,12 +333,12 @@ export class AssistCx {
 		const progress: TBuildProgress = { done: 0, total, at: 0, fraction: 0, restarts: 0 };
 		this.$building.set(progress);
 		const noticeId = this.studio.notify(`Building up to here · 0 of ${total} notes`, 'info', { progress: 0, actions: [{ label: 'Stop', title: 'Keep the pieces built so far', run: () => (run.isCanceled = true) }] });
+		const land = this.buildStep('Build Up to Here');
 		try {
 			await buildTrack(project, {
 				...deps,
-				commit: (commands, isFirst) => {
-					if (this.studio.project !== expected) return false;
-					if (!this.studio.simulation.landWorkedOut(commands, { amend: !isFirst, label: 'Build Up to Here' })) return false;
+				commit: (commands) => {
+					if (this.studio.project !== expected || !land(commands)) return false;
 					expected = this.studio.project ?? expected;
 					return true;
 				},
@@ -354,6 +354,19 @@ export class AssistCx {
 			this.buildRun = null;
 			this.$building.set(null);
 		}
+	}
+
+	/**
+	 * Lands a build's steps as one Undo step of their own: each joins the first only while it is still the latest, so the
+	 * build never takes in an edit made meanwhile
+	 */
+	private buildStep(label: string): (commands: TProjectCommand[]) => boolean {
+		let group: number | null = null;
+		return (commands) => {
+			if (!this.studio.simulation.landWorkedOut(commands, { ...(group != null ? { group } : {}), label })) return false;
+			group ??= this.studio.editGroup;
+			return true;
+		};
 	}
 
 	/** The project once what's settling has landed, with its own run */

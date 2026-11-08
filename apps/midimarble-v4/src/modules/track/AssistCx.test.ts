@@ -5,16 +5,20 @@ import { type TAutoPlaceAnswer } from '@/modules/building';
 import { StudioCx } from '@/modules/studio';
 import { AssistCx } from './AssistCx';
 
-const stubs = vi.hoisted(() => ({ gate: Promise.resolve() as Promise<void>, builtHits: [] as unknown[] }));
+const stubs = vi.hoisted(() => ({ gate: Promise.resolve() as Promise<void>, builtHits: [] as unknown[], steps: null as TProjectCommand[][] | null, between: (): void => undefined }));
 
 const BUILT: TProjectCommand[] = [{ type: 'updateProject', patch: { title: 'Built' } }];
 
 // The builds and fixes here only wait, then land one edit: what's checked is whether it may land
 vi.mock('@/modules/building', async (original) => ({
 	...(await original<typeof import('@/modules/building/index')>()),
-	buildTrack: async (project: TProject, deps: { commit: (commands: TProjectCommand[], isFirst: boolean, hit: unknown) => boolean }) => {
+	buildTrack: async (project: TProject, deps: { commit: (commands: TProjectCommand[], hit: unknown) => boolean }) => {
 		await stubs.gate;
-		const isCommitted = deps.commit(BUILT, true, { marbleId: 'marble', hitId: 'hit1', targetTime: 1 });
+		let isCommitted = true;
+		for (const [index, commands] of (stubs.steps ?? [BUILT]).entries()) {
+			if (index > 0) stubs.between();
+			isCommitted &&= deps.commit(commands, { marbleId: 'marble', hitId: 'hit1', targetTime: 1 });
+		}
 		return { project, result: { hits: stubs.builtHits, pieces: [], contacts: [], marbles: [] }, added: 1, turned: [], releaseShift: 0, bowls: [], attention: [], isStopped: !isCommitted };
 	},
 	hasFixes: () => true,
@@ -55,6 +59,8 @@ describe('AssistCx class', () => {
 	afterEach(() => {
 		stubs.gate = Promise.resolve();
 		stubs.builtHits = [];
+		stubs.steps = null;
+		stubs.between = () => undefined;
 	});
 
 	describe('buildTrack method', () => {
@@ -111,6 +117,36 @@ describe('AssistCx class', () => {
 
 			// Assert
 			expect(landed).toHaveBeenCalledWith(BUILT, expect.objectContaining({ label: 'Build Entire Track' }));
+		});
+
+		it('should land its steps as one Undo step of its own', async () => {
+			// Prepare
+			const { cx, assist } = studio();
+			stubs.steps = [BUILT, [{ type: 'updateProject', patch: { title: 'Built more' } }]];
+			const before = cx.$history.get()?.past.length ?? 0;
+
+			// Act
+			await assist.buildTrack();
+
+			// Assert
+			expect(cx.project?.title).toBe('Built more');
+			expect(cx.$history.get()?.past).toHaveLength(before + 1);
+			expect(cx.undoLabel).toBe('Build Entire Track');
+		});
+
+		it('should never take in an edit made between its steps', async () => {
+			// Prepare
+			const { cx, assist } = studio();
+			stubs.steps = [BUILT, [{ type: 'updateProject', patch: { title: 'Built more' } }]];
+			stubs.between = () => void cx.execute([{ type: 'updateProject', patch: { length: 42 } }]);
+
+			// Act
+			await assist.buildTrack();
+			cx.undo();
+
+			// Assert
+			expect(cx.project?.title).toBe('Built');
+			expect(cx.project?.length).not.toBe(42);
 		});
 
 		it('should land in its own project', async () => {
