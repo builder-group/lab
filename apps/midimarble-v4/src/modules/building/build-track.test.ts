@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { expandCommands } from '@/modules/mcp/project-commands';
 import { createImportCommands } from '@/modules/music';
 import { applyProjectCommands, createProject, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
@@ -147,6 +147,35 @@ describe('buildTrack function', () => {
 		expect(outcome.project.track.pieces.length).toBeGreaterThan(0);
 		expect(outcome.attention.length).toBeGreaterThan(0);
 	});
+
+	it('stops when no new note comes for 30 s, keeps what it built and names the note and why', async () => {
+		const project = fromHitTimes([[0.92, 1.37, 1.91, 2.28, 2.95, 3.31]]);
+		const { pattern: _pattern, ...local } = localBuildDeps(simulator);
+		// Each search after the second takes 31 s on this clock and finds nothing
+		const now = performance.now.bind(performance);
+		let lost = 0;
+		let asked = 0;
+		const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + lost);
+		try {
+			const outcome = await buildTrack(project, {
+				...local,
+				autoPlace: (request) => {
+					asked++;
+					if (asked <= 2) return local.autoPlace(request);
+					lost += 31_000;
+					throw new Error('no angle passes');
+				}
+			});
+			const stall = outcome.stall;
+			expect(outcome.isStopped).toBe(true);
+			expect(stall).not.toBeNull();
+			expect(outcome.project.track.pieces.some((piece) => tieOf(piece)?.hitId === project.marbles[0]?.hits[0]?.id)).toBe(true);
+			expect(outcome.attention[0]?.hitId).toBe(stall?.hitId);
+			expect(stall?.why).toBe('No angle passes');
+		} finally {
+			clock.mockRestore();
+		}
+	}, MINUTES);
 });
 
 describe('Rebuild From Here', () => {

@@ -8,7 +8,7 @@
 // With a save folder each built project is written there, for a film of it (`export-blender-fixture.ts`). Settings, such as
 // '{"tolerance":0.05}', go to every build in place of `BUILD_DEFAULTS`' (`TBuildSettings`).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { assignNotesCommands, buildTrack, type TBuildSettings, checkRun, lineDistance, localBuildDeps, NO_BLENDER_OBJECTS, problemSummary } from '../src/modules/building';
+import { assignNotesCommands, buildTrack, type TBuildProgress, type TBuildSettings, checkRun, lineDistance, localBuildDeps, NO_BLENDER_OBJECTS, problemSummary } from '../src/modules/building';
 import { filmCamera } from '../src/modules/camera';
 import { applyProjectCommands, BACKING_ID, tieOf, type TProject, type TProjectCommand } from '../src/modules/project';
 import { parseProject, serializeProject } from '../src/modules/project/project-file';
@@ -95,8 +95,21 @@ for (const song of songsText.split(',')) {
 			if (project == null) continue;
 			const sim = await createSimulator();
 			const started = performance.now();
-			const outcome = await buildTrack(project, localBuildDeps(sim), { settings });
-			const line = { song, marbles, gravity, ...standing(outcome.project, outcome.result), seconds: Number(((performance.now() - started) / 1000).toFixed(1)), attempts: outcome.attempts, rests: rests(outcome.project), patterns: patterns(outcome.project), lineCm: fromLine(outcome.project, outcome.result), repeats: repeatShape(outcome.project, outcome.result), counts: Object.fromEntries(Object.entries(outcome.counts).filter(([, count]) => count > 0)) };
+			// A progress line on stderr every 10 s, and the longest wait for a new note
+			const wait = { done: -1, since: started, longest: 0, shownAt: started };
+			const onProgress = (progress: TBuildProgress): void => {
+				const now = performance.now();
+				if (progress.done > wait.done) {
+					wait.longest = Math.max(wait.longest, now - wait.since);
+					wait.since = now;
+				}
+				wait.done = progress.done;
+				if (now - wait.shownAt < 10000) return;
+				wait.shownAt = now;
+				console.error(`${song} ${marbles} ${gravity}: ${progress.done} of ${progress.total} notes, at ${progress.at.toFixed(1)} s, ${progress.restarts} restarts, ${((now - started) / 1000).toFixed(0)} s`);
+			};
+			const outcome = await buildTrack(project, { ...localBuildDeps(sim), onProgress }, { settings });
+			const line = { song, marbles, gravity, ...standing(outcome.project, outcome.result), seconds: Number(((performance.now() - started) / 1000).toFixed(1)), longestWait: Number((wait.longest / 1000).toFixed(1)), ...(outcome.stall != null ? { stall: `${outcome.stall.hitId} at ${outcome.stall.time.toFixed(2)} s: ${outcome.stall.why}` } : {}), attempts: outcome.attempts, rests: rests(outcome.project), patterns: patterns(outcome.project), lineCm: fromLine(outcome.project, outcome.result), repeats: repeatShape(outcome.project, outcome.result), counts: Object.fromEntries(Object.entries(outcome.counts).filter(([, count]) => count > 0)) };
 			sim.dispose();
 			if (saveDir !== '') {
 				mkdirSync(saveDir, { recursive: true });

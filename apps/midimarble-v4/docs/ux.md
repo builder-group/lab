@@ -162,12 +162,13 @@ Agents ask the same through `build.propose` and `build.accept`. Assists run in t
 
 In the bar's dropdown, ⌘K, the Track menu and ⇧N; `build.track` for an agent. It builds at the film-frame zoom and ends there with the playhead at 0:00 and Follow on, so Space shows the result.
 
-It works like a patient person. Marbles are built together in time order, so each keeps clear of the others. Each step takes the first option that keeps every placed note on time, every marble on its own pieces and the next dot in its band near the shared pace: a rail for a rest; where a stretch starts (the first note, after a rest or a Pattern) a Zigzag over up to 8 notes, then a Staircase, each only when it keeps the marble near its line and the next notes buildable; then plain placements and a wider search. When none does it turns earlier platforms or backs up; only when that keeps failing does it start over with the releases moved a few millimeters. A marble's **Auto Build** settings steer it.
+It works like a patient person. Marbles are built together in time order, so each keeps clear of the others. Each step takes the first option that keeps every placed note on time, every marble on its own pieces and the next dot in its band near the shared pace: a rail for a rest; where a stretch starts (the first note, after a rest or a Pattern) a Zigzag over up to 8 notes, then a Staircase, each only when it keeps the marble near its line and the next notes buildable; then plain placements and a wider search. When none does it turns earlier platforms or backs up; only when that keeps failing does it start over with the releases moved a few millimeters, and only in a song's first 40 s; further in it leaves that note for Fix and goes on. A marble's **Auto Build** settings steer it.
 
 - **It shows the work:** pieces appear as found, and the notice reads "Building track · 42 of 115 notes · about 40 s left" with Stop.
 - **One undo step,** finished or stopped. Stop or any other edit ends it; what it built stays.
 - **Your pieces stay.** A placed piece is turned only when nothing else solves a note, and the notice says so. Pieces are never removed.
 - **It finishes.** A note nothing solves gets the flattest tilt that plays it, or stays open, and the notice names those notes with Fix.
+- **It never hangs.** A build that places no new note for 30 s stops there, keeps what it built and says which note held it and why: "Stopped building at Note 37 of Melody (0:48): no new note for 30 s."
 - **The same project gets the same track.**
 
 ### Recovery
