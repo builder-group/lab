@@ -183,7 +183,8 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					label="Hold"
 					name="Hold"
 					value={shotHold(shot) ?? 0}
-					unit="s"
+					// The value carries its unit, "2.0 s" or "To Next Shot", so the field shows none of its own
+					unit=""
 					step={0.05}
 					precision={1}
 					min={0}
