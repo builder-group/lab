@@ -13,45 +13,82 @@ const frameOf = (patch: Partial<TBuildingFrame>): TBuildingFrame => ({ core: box
 const screenY = (at: TView, y: number): number => worldToScreen(at, viewport, { x: 0, y }).y;
 
 describe('buildingView', () => {
-	it('fits a whole selection whole while a platform is still 25 px or more, with no Zoom to Selection', () => {
+	it('fits a whole selection whole while a platform is still 25 px or more', () => {
 		const core = { minX: -0.1, maxX: 0.1, minY: -0.33, maxY: 0 };
 		const next = buildingView(view, viewport, frameOf({ core, isWhole: true }), scales);
 		expect(next.view?.scale).toBeGreaterThanOrEqual(scales.least);
-		expect(next.whole).toBeNull();
 	});
 
-	it('stays at 25 px on the start of a whole selection too big for it, and offers the view that fits it whole', () => {
+	it('never frames a selection below the readable size, however big it is', () => {
+		for (const height of [0.4, 1, 3, 12]) {
+			const parts = Array.from({ length: 8 }, (_, index) => box(index % 2 === 0 ? -0.1 : 0.1, (-index * height) / 7));
+			const core = { minX: -1, maxX: 1, minY: -height - 0.02, maxY: 0.02 };
+			for (const frame of [frameOf({ core, isWhole: true }), frameOf({ core, isWhole: true, parts }), frameOf({ core: box(0, 0), behind: parts, ahead: parts })]) {
+				const scale = buildingView({ ...view, scale: scales.least / 4 }, viewport, frame, scales).view?.scale ?? 0;
+				// 25 px for a 3 cm platform
+				expect(scale * 0.03).toBeGreaterThanOrEqual(25 - 1e-6);
+			}
+		}
+	});
+
+	it('stays at 25 px on the start of a whole selection too big for it, its top just under the corner group', () => {
 		const core = { minX: -0.2, maxX: 0.2, minY: -0.6, maxY: 0 };
 		const next = buildingView(view, viewport, frameOf({ core, isWhole: true }), scales);
 		expect(next.view?.scale).toBeCloseTo(scales.least);
-		// The selection's top, where it starts, just under the top margin
 		expect(screenY(next.view as TView, core.maxY)).toBeCloseTo(canvasPadding.top, 0);
-		expect(next.whole?.scale).toBeLessThan(scales.least);
 	});
 
-	it('ends the opening of a whole selection too big to read whole at its last whole piece above the bar', () => {
+	it('opens a whole selection too big to read whole on its first parts under the corner group, the next ones below', () => {
 		const parts = [0, 1, 2, 3, 4, 5].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
 		const core = parts.reduce((all, part) => ({ minX: Math.min(all.minX, part.minX), maxX: Math.max(all.maxX, part.maxX), minY: Math.min(all.minY, part.minY), maxY: Math.max(all.maxY, part.maxY) }));
-		const next = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales);
-		const opened = next.view as TView;
+		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales).view as TView;
 		expect(opened.scale).toBeCloseTo(scales.least);
 		const bottom = viewport.height - canvasPadding.bottom;
-		// The first four show whole above the bar; the fifth starts below it, never cut under it
-		for (const part of parts.slice(0, 4)) {
-			expect(screenY(opened, part.maxY)).toBeGreaterThanOrEqual(canvasPadding.top - 0.5);
-			expect(screenY(opened, part.minY)).toBeLessThanOrEqual(bottom + 0.5);
-		}
-		expect(screenY(opened, parts[4]?.maxY ?? 0)).toBeGreaterThan(bottom);
-		expect(next.whole?.scale).toBeLessThan(scales.least);
+		expect(screenY(opened, parts[0]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
+		// The first four show whole above the bar
+		for (const part of parts.slice(0, 4)) expect(screenY(opened, part.minY)).toBeLessThanOrEqual(bottom + 0.5);
 	});
 
-	it('offers nothing more when every part of a whole selection shows whole, though the margins round its dots did not fit', () => {
+	it('opens a Pattern whose first piece falls far to the rest on the rest, read together, rather than on that piece and the fall', () => {
+		// One piece, a fall of 0.57 m, then five pieces 0.07 m apart: the Zigzag of round 26's stills
+		const parts = [box(-0.11, -0.19), ...[0, 1, 2, 3, 4].map((index) => box(index % 2 === 0 ? 0 : -0.11, -0.76 - index * 0.07))];
+		const core = { minX: -0.15, maxX: 0.04, minY: -1.1, maxY: -0.15 };
+		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales).view as TView;
+		expect(opened.scale).toBeCloseTo(scales.least);
+		for (const part of parts.slice(1)) {
+			expect(screenY(opened, part.maxY)).toBeGreaterThanOrEqual(canvasPadding.top - 0.5);
+			expect(screenY(opened, part.minY)).toBeLessThanOrEqual(viewport.height - canvasPadding.bottom + 0.5);
+		}
+		expect(screenY(opened, parts[1]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
+	});
+
+	it('opens no stretch with an earlier piece of it cut under the corner group', () => {
+		// After the fall, more pieces than fit: the run from the second would leave the first half under the corner group
+		const parts = [box(-0.11, -0.19), ...[0, 1, 2, 3, 4, 5, 6].map((index) => box(index % 2 === 0 ? 0 : -0.11, -0.76 - index * 0.07))];
+		const core = { minX: -0.15, maxX: 0.04, minY: -1.25, maxY: -0.15 };
+		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales).view as TView;
+		for (const part of parts) {
+			const top = screenY(opened, part.maxY);
+			const bottom = screenY(opened, part.minY);
+			// Each part is under the top margin or wholly off above the wall
+			expect(top >= canvasPadding.top - 0.5 || bottom <= 0.5).toBe(true);
+		}
+		expect(screenY(opened, parts[1]?.maxY ?? 0)).toBeCloseTo(canvasPadding.top, 0);
+	});
+
+	it('opens a track on its top from its release, however the pieces lie below', () => {
+		const parts = [box(0, 0), ...[0, 1, 2, 3, 4].map((index) => box(index % 2 === 0 ? 0 : -0.11, -0.6 - index * 0.07))];
+		const core = { minX: -0.15, maxX: 0.04, minY: -0.92, maxY: 0.02 };
+		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts, isFromTop: true }), scales).view as TView;
+		expect(screenY(opened, 0.02)).toBeCloseTo(canvasPadding.top, 0);
+	});
+
+	it('shows a whole selection centered when every part of it shows whole, though the margins round its dots did not fit', () => {
 		const parts = [0, 1, 2].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
 		// The selection's own bounds carry a wider margin than its parts, as the wall's reveal gives its dots
 		const core = { minX: -0.2, maxX: 0.2, minY: -0.45, maxY: 0.05 };
 		const next = buildingView(view, viewport, frameOf({ core, isWhole: true, parts }), scales);
 		expect(next.view?.scale).toBeCloseTo(scales.least);
-		expect(next.whole).toBeNull();
 	});
 
 	it('keeps the next pieces above the bar and the nearest note behind in view, giving up what is farther behind', () => {

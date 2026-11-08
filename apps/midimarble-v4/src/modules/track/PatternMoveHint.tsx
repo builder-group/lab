@@ -1,6 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Music } from 'lucide-react';
 import React from 'react';
+import type { TResolvedPiece } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { moveReason, moveVerdict } from './bar';
 import { GhostPiece } from './GhostLayer';
@@ -40,6 +41,7 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	const move = useFeatureState(props.cx.patterns.$move);
 	// Along the row it sits above the strip, like Logic's help tag above a dragged region, so it never covers the notes it judges
 	const isAlongRow = useFeatureState(props.cx.$isStripDragging);
+	const trackCx = useFeatureState(props.cx.$trackCx);
 	const [pointer, setPointer] = React.useState<{ x: number; y: number } | null>(null);
 	// Where the pointer last was, so a chip that appears after the pointer stopped, as along the row, shows at once
 	const lastPointerRef = React.useRef<{ x: number; y: number } | null>(null);
@@ -80,6 +82,7 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	if (move == null || pointer == null) return null;
 	const verdict = moveVerdict(move.proposal);
 	const reason = moveReason(move.proposal);
+	const off = isAlongRow || trackCx == null ? null : offWall(trackCx, move.shape, move.misfits);
 	const top = isAlongRow ? pointer.y - 16 : pointer.y + 16;
 	const left = Math.max(place.leftmost, place.isLeft ? pointer.x - 14 - place.width : pointer.x + 14);
 	const transform = isAlongRow ? 'translateY(-100%)' : '';
@@ -88,6 +91,25 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 			{verdict.tone === 'good' ? <Music size={11} strokeWidth={2.2} /> : null}
 			<span className="font-medium">{verdict.words}</span>
 			{reason != null ? <span className="mm-move-chip-reason">{reason}</span> : null}
+			{off != null ? (
+				<span className="mm-move-chip-reason" data-tone={off.isMisfit ? 'bad' : undefined}>
+					{off.words}
+				</span>
+			) : null}
 		</div>
 	);
 };
+
+/**
+ * Where the ghost's pieces off the wall are, as the chip says it under its verdict: "1 more above", "2 more below", in red
+ * when one of them won't play. Figma shows a whole dragged selection; at a readable zoom a tall Pattern can't, so the chip
+ * points to the rest
+ */
+function offWall(trackCx: TrackCx, shape: readonly TResolvedPiece[], misfits: ReadonlySet<string>): { words: string; isMisfit: boolean } | null {
+	const { height } = trackCx.$viewport.get();
+	const above = shape.filter((piece) => trackCx.toScreen(piece.position).y < 0);
+	const below = shape.filter((piece) => trackCx.toScreen(piece.position).y > height);
+	if (above.length === 0 && below.length === 0) return null;
+	const words = [above.length > 0 ? `${above.length} more above` : null, below.length > 0 ? `${below.length} more below` : null].filter((item) => item != null).join(', ');
+	return { words, isMisfit: [...above, ...below].some((piece) => misfits.has(piece.pieceId)) };
+}

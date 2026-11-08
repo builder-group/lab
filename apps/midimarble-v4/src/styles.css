@@ -2707,11 +2707,6 @@ button.mm-layer-disclosure:hover {
 	color: var(--text);
 }
 
-/* Zoom to Selection is words, not a percentage */
-.mm-zoom-word {
-	min-width: 0;
-}
-
 .mm-zoom-button:hover,
 .mm-zoom-button[data-active='true'] {
 	background: var(--hover);
@@ -3005,6 +3000,10 @@ button.mm-lcd-length:hover {
 
 .mm-move-chip-reason {
 	color: var(--text-secondary);
+}
+
+.mm-move-chip-reason[data-tone='bad'] {
+	color: var(--bad);
 }
 
 .mm-snap-chip kbd {

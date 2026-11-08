@@ -933,7 +933,6 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 			</div>
 			<span className="mm-corner-divider" aria-hidden />
 			<ZoomMenu trackCx={trackCx} />
-			<WholeSelectionButton trackCx={trackCx} />
 			<span className="mm-corner-divider" aria-hidden />
 		</>
 	);
@@ -963,24 +962,7 @@ const OverlaysMenu: React.FC<{ trackCx: TrackCx }> = (props) => {
 	);
 };
 
-/**
- * Beside the zoom while a whole selection is too big to read whole and the wall shows its start: one click shows all of it,
- * as Zoom to Selection does
- */
-const WholeSelectionButton: React.FC<{ trackCx: TrackCx }> = (props) => {
-	const { trackCx } = props;
-	const whole = useFeatureState(trackCx.$wholeFit);
-	if (whole == null) return null;
-	return (
-		<button className="mm-zoom-button mm-zoom-word" onClick={() => trackCx.fitWhole()} type="button">
-			Zoom to Selection
-			<span className="mm-tooltip">
-				Show the whole selection, however small <kbd>⇧2</kbd>
-			</span>
-		</button>
-	);
-};
-
+/** Figma's zoom menu: the zoom steps, then Zoom to Fit (⇧1) and Zoom to Selection (⇧2) */
 const ZoomMenu: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const { trackCx } = props;
 	const cx = trackCx.studio;
