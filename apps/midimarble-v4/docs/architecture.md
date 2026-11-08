@@ -32,7 +32,7 @@ Film    { theme, themes, wall, lights, decor, madeInBlender, titles, quality, ca
 
 **Nothing in `film` can change how a marble runs.** `createPlan` and `simulate` take `TRunInput`, which leaves `film` out, so the compiler proves it; lint refuses a read of `film` in `simulation`, and a test with randomized `film` values checks the result stays identical. The builder reads the camera by decision: its bands (`frameBand`, `stageBand`) are a share of the film frame.
 
-**No migrations.** The app hasn't shipped, so `parseProject` refuses any version but `marble-project@6` in plain words; `scripts/convert-project-5-to-6.ts` converts local projects once.
+**No migrations.** The app hasn't shipped, so `parseProject` refuses any version but `marble-project@6` in plain words; `scripts/convert-project-5-to-6.ts` converts local projects once: a @5 one, and a @6 one from before Text Decor, whose wall titles become Text (`tsx scripts/convert-project-5-to-6.ts <project.json>…`, keeping the old file as `.before-convert`).
 
 **Edits are commands** on an immutable document with undo and redo: `project/commands.ts` is one Zod union with an example beside each command, for agents too. `add` replaces what has the same ID, `update` patches fields and deletes one with `null`, `remove` also takes what can't stand without it. Commands copy on write, so an unchanged section keeps its identity. Each batch increments `revision`, so asynchronous work can detect intervening edits.
 
@@ -54,7 +54,7 @@ Film    { theme, themes, wall, lights, decor, madeInBlender, titles, quality, ca
 
 - `project/film-layers.ts` is the table of the lists under `film` that show as layers, for what treats them alike (Undo names, agent presence, Rename, selection keys)
 - **Theme:** `film.theme` is stored one way; its colors, wall skin and Key Light live only on `film.wall` and `film.lights`, which survive a switch between built-in themes and are replaced by a Pack's theme. `scene/project-themes.ts` resolves it and owns the switches, each one `updateFilm`, so one Undo restores what a switch replaced. The defaults in `BASE_SCENES` mirror `THEMES` in `themes.py`.
-- **Decor:** `film.decor` items name a built-in id from `blender/mm_worker/decor_catalog.json` (read by app and worker) or a package asset. What Blender reports of objects made there is session state, never saved. Scatter (`scene/decor-scatter.ts`) is pure and deterministic for a seed.
+- **Decor:** `film.decor` items name a built-in id from `blender/mm_worker/decor_catalog.json` (read by app and worker), a package asset, or `text`: a Text, whose `text` holds its letters (`body`, `font`, `size`, `color`). The scene description sends a Text to Blender in `wallTexts`, by its Decor key, so `walltext.py` draws it as it draws text, and titles, which are only on the screen, follow it there. What Blender reports of objects made there is session state, never saved. Scatter (`scene/decor-scatter.ts`) is pure and deterministic for a seed.
 
 **Groups and Patterns:** `track.groups` with a `pattern` is a live Pattern, without one a plain Group (`track/group-commands.ts`). A Group is a list beside ordinary pieces, read only by the strip, Layers and the inspector. A Pattern stores the hits it plays (`hitIds`); its verdict is never stored.
 
@@ -199,7 +199,7 @@ The Rust host starts one Blender process per open project with the bundled worke
 - `assets.py`: library skins, appended (not linked) so everything the scene renders stays inside `scene.blend`, fitted by the manifest's `fittedParams`.
 - **Reactions:** drivers press, wobble or glow from `mm_hit` (a platform's `hitTimes`, scenery's `contactTimes`) as simple expressions, so they run without Python auto-execution, and never touch holders.
 - **Contact frames:** the worker inserts an exact contact sample per hit and warps time locally so each hit lands on a frame, shifting at most half a frame; `mm_hit` uses the same times.
-- `walltext.py`, `decor.py`, `decor_effects.py`, `camera.py`: titles, Decor, Particles hung from the baked camera, and the follow camera
+- `walltext.py`, `decor.py`, `decor_effects.py`, `camera.py`: Text and titles, Decor, Particles hung from the baked camera, and the follow camera
 - Bloom uses `scene.compositing_node_group`, new in Blender 5.0, which is why the app needs Blender 5.0 or later.
 
 **The worker needs an empty start scene:** a scene that already has a World keeps it, so the theme's fill light doesn't apply.

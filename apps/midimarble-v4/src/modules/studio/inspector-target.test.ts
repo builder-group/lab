@@ -11,7 +11,7 @@ function fullProject(): TProject {
 	const platform: TPiece = { id: 'platform-1', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId: marble?.id ?? '', hitId: 'hit-1', contactAt: 0.5 } };
 	const free: TPiece = { id: 'rail-1', type: 'rail', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } } };
 	project.track.pieces.push(platform, free);
-	project.film.titles = ['title-1', 'title-2'].map((id) => ({ id, name: id, text: id, font: 'sans', size: 0.1, position: { x: 0, y: 0 }, angle: 0 }));
+	project.film.titles = ['title-1', 'title-2'].map((id) => ({ id, name: id, text: id, font: 'sans', size: 0.1, style: 'caption' as const }));
 	project.film.camera.shots = [{ id: 'shot-1', time: 2} as TProject['film']['camera']['shots'][number]];
 	return project;
 }

@@ -5,7 +5,7 @@ import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, Scru
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
-import { CameraInspector, FormatField, PieceSkin, ShotInspector, WallTextInspector, MarbleSkin, ThemeRow, DecorInspector, MadeInBlenderInspector, ScatterPanel, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
+import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeRow, DecorInspector, MadeInBlenderInspector, ScatterPanel, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
 import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR } from '@/modules/music';
 import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, marbleSong, shownSongs, tiedToSong, tieLabel, tieOf } from '@/modules/project';
@@ -55,7 +55,7 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 			return <PatternRangeInspector cx={cx} project={project} target={target} />;
 		case 'title': {
 			const title = project.film.titles.find((item) => item.id === target.id);
-			return title == null ? null : <WallTextInspector cx={cx} project={project} piece={title} />;
+			return title == null ? null : <TitleInspector cx={cx} project={project} title={title} />;
 		}
 		case 'titles':
 			return <InspectorHeader icon={<Type size={16} strokeWidth={1.7} />} title={`${target.ids.length} titles`} subtitle="Multiple selection" />;

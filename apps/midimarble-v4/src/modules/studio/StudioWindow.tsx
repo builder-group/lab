@@ -41,7 +41,7 @@ export const StudioWindow: React.FC<{ cx: StudioCx }> = (props) => {
 							if (!shiftKey) cx.$selection.set(id == null ? [] : [id]);
 							else if (id != null) cx.$selection.set(selection.includes(id) ? selection.filter((item) => item !== id) : [...selection, id]);
 						}}
-						onPlace={(u, v) => cx.placeWallText(u, v)}
+						onPlace={(u, v) => cx.placeText(u, v)}
 						onDropAsset={(id, asset) => {
 							const item = cx.library.$projectItems.get().find((candidate) => candidate.id === asset.id && candidate.scope === asset.scope);
 							if (item == null) return;

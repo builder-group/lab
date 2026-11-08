@@ -152,7 +152,7 @@ export function filmObjectMenu(cx: StudioCx, id: string): TMenuEntry[] | null {
 /** Right-click on empty space in Film's preview: what works here, as Track's canvas lists its assists */
 export function filmMenu(cx: StudioCx): TMenuEntry[] {
 	const working = (id: TCommandId): TMenuEntry | null => (isCommandEnabled(cx, getCommand(id)) ? commandItem(cx, id) : null);
-	return tidyMenu([working('edit.paste'), 'separator', working('decor.add'), working('film.addText'), working('light.add'), working('camera.addShot'), 'separator', working('decor.scatter'), working('film.editInBlender'), 'separator', working('file.export')]);
+	return tidyMenu([working('edit.paste'), 'separator', working('decor.add'), working('film.addText'), working('film.addTitle'), working('light.add'), working('camera.addShot'), 'separator', working('decor.scatter'), working('film.editInBlender'), 'separator', working('file.export')]);
 }
 
 /** Right-click on a hit in the timeline */

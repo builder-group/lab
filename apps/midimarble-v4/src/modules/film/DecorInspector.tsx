@@ -1,13 +1,14 @@
 import { useFeatureState } from 'feature-react/state';
-import { Box, ExternalLink, Sparkles } from 'lucide-react';
+import { Box, ExternalLink, Sparkles, Type } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, Panel, ReadoutField, ScrubField, SliderField, StatusPill, SubPanel, TextField } from '@/components';
-import type { TDecor, TProject, TProjectCommand, TSnowfall } from '@/modules/project';
+import type { TDecor, TDecorText, TProject, TProjectCommand, TSnowfall } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { formatTime, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, SNOWFALL_DEFAULTS, snowfallOf, titleSpan, withTitleTime } from '@/modules/scene';
 import { moveDecorClearAction, openScatterPanel, revealMadeInBlender } from './decor-actions';
 import { ColorWell } from './SceneLayerInspector';
+import { TextColorField, useTypeAtOnce } from './FilmInspector';
 import { decorTips } from '@/modules/building';
 
 // Inspectors of the Decor group: Position, Scale, Rotation and In and Out
@@ -37,14 +38,16 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 		update({ in: value.in, out: value.out });
 	}
 
+	const text = decor.text;
 	return (
 		<>
 			<InspectorHeader
-				icon={<Sparkles size={16} strokeWidth={1.7} />}
+				icon={text != null ? <Type size={16} strokeWidth={1.7} /> : <Sparkles size={16} strokeWidth={1.7} />}
 				title={decor.name}
-				subtitle={item?.label ?? 'Decor'}
+				subtitle={text != null ? 'Text' : (item?.label ?? 'Decor')}
 				onRename={(name) => update({ name })}
 			/>
+			{text != null ? <TextPanel cx={cx} project={project} decor={decor} text={text} /> : null}
 			{item?.effect === 'snowfall' ? <SnowfallPanel cx={cx} decor={decor} /> : null}
 			{tip != null ? (
 				<DecorTip tip={tip} detail="A marble passes over it while it shows. Decor has no hitbox, so every note stays the same.">
@@ -57,7 +60,8 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 			<Panel id="film.decor.place" title="Position">
 				<ScrubField id="decor-x" label="X" name="X" value={decor.position.x * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => update({ position: { ...decor.position, x: value / 100 } })} />
 				<ScrubField id="decor-y" label="Y" name="Y" value={decor.position.y * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => update({ position: { ...decor.position, y: value / 100 } })} />
-				<ScrubField id="decor-scale" label="Scale" name="Scale" value={decor.scale * 100} unit="%" step={1} min={10} max={1000} onCommit={(value) => update({ scale: value / 100 })} />
+				{/* A Text's size is its letter height, under Text */}
+				{text == null ? <ScrubField id="decor-scale" label="Scale" name="Scale" value={decor.scale * 100} unit="%" step={1} min={10} max={1000} onCommit={(value) => update({ scale: value / 100 })} /> : null}
 				<SubPanel id="film.decor.rotation" title="Rotation">
 					<ScrubField id="decor-rotation" label="Rotation" name="Rotation" value={(decor.rotation * 180) / Math.PI} unit="°" step={1} onCommit={(value) => update({ rotation: (value * Math.PI) / 180 })} />
 				</SubPanel>
@@ -67,7 +71,30 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 				<TextField key={`in-${timingKey}`} id="decor-in" label="In" name="Time it appears" value={formatTime(span.start)} onCommit={(value) => setTime('in', value)} />
 				<TextField key={`out-${timingKey}`} id="decor-out" label="Out" name="Time it disappears" value={formatTime(span.end)} onCommit={(value) => setTime('out', value)} />
 			</Panel>
-			{item?.effect == null ? <ScatterPanel cx={cx} /> : null}
+			{item?.effect == null && text == null ? <ScatterPanel cx={cx} /> : null}
+		</>
+	);
+};
+
+/** A Text's letters: what it says and its letter height, then its color. Its font is Blender's bold one, or an agent's choice */
+const TextPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor; text: TDecorText }> = (props) => {
+	const { cx, project, decor, text } = props;
+	useTypeAtOnce(cx, toDecorKey(decor.id));
+	const write = (patch: Partial<TDecorText>, extra: Partial<TDecor> = {}): void => {
+		const next = { ...text, ...patch };
+		if (next.color == null) delete next.color;
+		cx.execute(updateDecorCommands(requireProject(cx), [decor.id], { ...extra, text: next }));
+	};
+	return (
+		<>
+			<Panel id="film.decor.text" title="Text">
+				{/* The name follows the text so Layers reads the same, as a title's does */}
+				<TextField id="text-content" label="Text" name="Text" value={text.body} span={2} allowEmpty={false} onCommit={(body) => write({ body }, { name: body })} />
+				<ScrubField id="text-size" label="Size" name="Letter height" value={text.size * decor.scale * 100} unit="cm" step={0.05} precision={1} min={0.2} max={50} onCommit={(value) => write({ size: value / 100 }, { scale: 1 })} />
+			</Panel>
+			<Panel id="film.decor.text.appearance" title="Appearance">
+				<TextColorField project={project} color={text.color} onChange={(color) => write({ color })} onClear={() => write({ color: undefined })} />
+			</Panel>
 		</>
 	);
 };

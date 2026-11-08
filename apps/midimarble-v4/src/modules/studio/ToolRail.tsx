@@ -94,7 +94,7 @@ const FilmTools: React.FC<{ cx: StudioCx }> = (props) => {
 
 	return (
 		<>
-			<RailButton label="Move" detail="Select track pieces and titles in the preview" shortcut="V" isActive={placing == null} onClick={() => cx.film.$placing.set(null)}>
+			<RailButton label="Move" detail="Select track pieces, Decor and titles in the preview" shortcut="V" isActive={placing == null} onClick={() => cx.film.$placing.set(null)}>
 				<MousePointer2 size={17} strokeWidth={1.6} />
 			</RailButton>
 			<div className="mm-tool-rail-divider" />
@@ -104,7 +104,7 @@ const FilmTools: React.FC<{ cx: StudioCx }> = (props) => {
 			{isInsertOpen ? <FilmInsert
 					cx={cx}
 					anchor={insertButtonRef}
-					onAddTitle={() => getCommand('film.addText').run(cx)}
+					onAddText={() => getCommand('film.addText').run(cx)}
 				/> : null}
 		</>
 	);

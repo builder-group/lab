@@ -599,16 +599,25 @@ export const commands: readonly TCommand[] = [
 	{ id: 'film.renderPreview', title: 'Refresh Preview', section: 'Film', keywords: 'render update eevee playhead', isEnabled: hasBlender, run: (cx) => cx.film.requestPreview(0) },
 	{
 		id: 'film.addText',
-		title: 'Add Title',
+		title: 'Add Text',
 		section: 'Film',
 		shortcut: 'T',
-		keywords: 'wall text label credit type decal',
+		keywords: 'wall text label credit type decal letters sign decor',
 		isEnabled: inFilm,
 		isChecked: (cx) => cx.film.$placing.get() === 'text',
 		run: (cx) => {
-			// The next click on the Blender preview or the Draft Preview places the title
+			// The next click on the Blender preview or the Draft Preview places the Text, a Decor on the wall
 			cx.film.$placing.set(cx.film.$placing.get() === 'text' ? null : 'text');
 		}
+	},
+	{
+		id: 'film.addTitle',
+		title: 'Add Title',
+		section: 'Film',
+		keywords: 'caption screen overlay subtitle song name end card credits heading',
+		isEnabled: hasProject,
+		// A Caption from the playhead, on the screen like a video editor's title; its Style makes it a Song Name or End Card
+		run: (cx) => cx.addScreenTitle('caption')
 	},
 	{
 		id: 'film.resetToTrack',
@@ -807,6 +816,7 @@ export type TCommandId =
 	| 'film.restartBlender'
 	| 'film.renderPreview'
 	| 'film.addText'
+	| 'film.addTitle'
 	| 'film.resetToTrack'
 	| 'camera.addShot'
 	| 'light.add'

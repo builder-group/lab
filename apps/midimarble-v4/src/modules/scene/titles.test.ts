@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildSceneDescription } from './scene-builder';
 import { applyProjectCommands, createProject, type TProject } from '@/modules/project';
-import { addWallTextCommands } from '@/modules/film';
+import { newTitle } from '@/modules/film';
 import { defaultTitleColor, themeCommands, titleColorOnWall } from './project-themes';
 import { songDisplayName, titleClips, titleSpan, withTitleTime } from './titles';
 
@@ -31,8 +31,9 @@ describe('title timing', () => {
 	it('should list titles as clips by start and pass the times to the scene description', () => {
 		// Prepare
 		let project: TProject = createProject({ title: 'Titles' });
-		const { commands, titleId } = addWallTextCommands(project, { x: 0, y: 0.2 }, { color: '#1f3a5f', frameHeight: 0.5, text: 'Fin' });
-		const [isAddedOk, addedErr, added] = applyProjectCommands(project, commands);
+		const title = newTitle('caption', { playhead: 0, end: project.length, songName: null, aspect: 9 / 16, text: 'Fin' });
+		const titleId = title.id;
+		const [isAddedOk, addedErr, added] = applyProjectCommands(project, [{ type: 'updateFilm', film: { titles: [title] } }]);
 		if (!isAddedOk) throw addedErr;
 		const [isTimedOk, timedErr, timed] = applyProjectCommands(added, [
 			{ type: 'updateFilm', film: { titles: added.film.titles.map((title) => (title.id === titleId ? { ...title, in: 1, out: 3 } : title)) } }
@@ -89,7 +90,7 @@ describe('title color', () => {
 		const project = createProject({ id: 'p', title: 'T' });
 		project.film.theme = { base: 'pegboard' };
 		const { color: _color, ...unset } = TEXT;
-		project.film.titles.push({ id: 'text-1', name: 'Fin', ...unset, position: { x: 0, y: 0 }, angle: 0 });
+		project.film.titles.push({ id: 'text-1', name: 'Fin', ...unset, style: 'caption' });
 		const build = buildSceneDescription(project, { revision: project.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never, { fps: 30 });
 		expect(build.description.wallTexts?.[0]?.color).toBe(WHITE);
 		expect(themeCommands(project, 'neon')).toHaveLength(1);

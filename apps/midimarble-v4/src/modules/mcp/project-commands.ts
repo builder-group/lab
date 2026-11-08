@@ -185,9 +185,10 @@ const KNOWN_FONT = /\.(ttf|otf|ttc)$/i;
 const BUILT_IN_FONT = 'Bfont Regular';
 const MARBLE_RADIUS = { min: 0.004, max: 0.04 };
 
-function titleProblem(text: TTitle): string | null {
+/** A title's or a Text's font that Blender can't draw */
+function fontProblem(text: Pick<TTitle, 'font'>): string | null {
 	if (text.font === BUILT_IN_FONT || KNOWN_FONT.test(text.font)) return null;
-	return `${text.font} isn't a font a title can use, and it would show in the built-in one. Use '${BUILT_IN_FONT}' or a .ttf or .otf file in the project, such as assets/fonts/name.ttf.`;
+	return `${text.font} isn't a font a title or Text can use, and it would show in the built-in one. Use '${BUILT_IN_FONT}' or a .ttf or .otf file in the project, such as assets/fonts/name.ttf.`;
 }
 
 function pieceProblem(items: readonly TLibraryItem[], piece: TPiece): string | null {
@@ -337,8 +338,8 @@ function filmProblem(project: TProject, items: readonly TLibraryItem[], film: Pa
 			if (problem != null) return problem;
 		}
 	}
-	for (const title of film.titles ?? []) {
-		const problem = titleProblem(title);
+	for (const text of [...(film.titles ?? []), ...(film.decor ?? []).flatMap((item) => item.text ?? [])]) {
+		const problem = fontProblem(text);
 		if (problem != null) return problem;
 	}
 	const focus = film.camera?.focusMarbleId;

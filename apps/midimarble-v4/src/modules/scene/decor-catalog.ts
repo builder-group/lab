@@ -51,8 +51,20 @@ export function isFrameEffect(decor: Pick<TDecor, 'source'>): boolean {
 /** Half extents of an asset whose manifest gives none */
 const ASSET_FOOTPRINT = { x: 0.02, y: 0.02 };
 
-/** Half width and half height of a decoration at its scale */
-export function decorExtent(decor: Pick<TDecor, 'source' | 'scale' | 'footprint'>): { x: number; y: number } {
+/** Whether a decoration is a Text: letters on the wall, from its `text` */
+export function isTextDecor(decor: Pick<TDecor, 'text'>): decor is Pick<TDecor, 'text'> & { text: NonNullable<TDecor['text']> } {
+	return decor.text != null;
+}
+
+/** A letter's width over its letter height, about, in the bold rounded font Blender draws a Text in */
+const TEXT_LETTER_WIDTH = 0.62;
+
+/** Half width and half height of a decoration at its scale; a Text's from its letters */
+export function decorExtent(decor: Pick<TDecor, 'source' | 'scale' | 'footprint'> & { text?: TDecor['text'] }): { x: number; y: number } {
+	if (decor.text != null) {
+		const height = decor.text.size * decor.scale;
+		return { x: (Math.max(1, decor.text.body.length) * height * TEXT_LETTER_WIDTH) / 2, y: height * 0.6 };
+	}
 	const item = decorItem(decor.source);
 	if (item == null) {
 		const footprint = decor.footprint ?? ASSET_FOOTPRINT;

@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { applyProjectCommands, createProject, type TPiece, type TTitle } from '@/modules/project';
+import { applyProjectCommands, createProject, type TDecor, type TPiece, type TTitle } from '@/modules/project';
 import { pasteFilmCommands } from './clipboard';
-import { DUPLICATE_OFFSET, freePieces } from './duplicate';
+import { freePieces } from './duplicate';
 
 describe('Copy and Paste', () => {
-	it('should paste a title as a new layer beside it, and the next paste beside that', () => {
-		const title = { id: 'title', name: 'Hello', text: 'Hello', size: 0.1, color: '#ffffff', font: 'sans', position: { x: 1, y: 1 }, angle: 0 } as TTitle;
-		const once = pasteFilmCommands(createProject(), { titles: [title], decor: [] });
-		expect(once.titles[0]?.id).not.toBe('title');
-		expect(once.titles[0]?.position.x).toBeCloseTo(1 + DUPLICATE_OFFSET.x);
-		const twice = pasteFilmCommands(createProject(), { titles: once.titles, decor: [] });
-		expect(twice.titles[0]?.position.x).toBeCloseTo(1 + 2 * DUPLICATE_OFFSET.x);
+	it('should paste a title as a new layer, and a Text beside where it was', () => {
+		// A title sits where its style puts it in the frame, so only a Text on the wall moves aside
+		const title: TTitle = { id: 'title', name: 'Hello', text: 'Hello', size: 0.1, color: '#ffffff', font: 'sans', style: 'caption' };
+		const text: TDecor = { id: 'text', name: 'Hi', source: 'text', position: { x: 1, y: 1 }, scale: 1, rotation: 0, text: { body: 'Hi', font: 'sans', size: 0.03 } };
+		const once = pasteFilmCommands(createProject(), { titles: [title], decor: [text] });
+		expect(once.titles[0]).toEqual({ ...title, id: expect.not.stringMatching(/^title$/) });
+		expect(once.decor[0]?.position.x).toBeGreaterThan(1);
+		expect(once.decor[0]?.text?.body).toBe('Hi');
 	});
 
 	it('should keep a free piece as it is', () => {

@@ -1,6 +1,6 @@
 import { createId, type TDecor, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
-import { decorExtent, decorItem, isFrameEffect } from './decor-catalog';
+import { decorExtent, decorItem, isFrameEffect, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
 import { cachedObstacleField, distanceToBox, isBoxClear, pathOverlaps, type TWallBox } from './decor-clearance';
 import { titleSpan } from './titles';
@@ -143,7 +143,7 @@ export function pasteDecorCommands(project: TProject, items: readonly TDecor[]):
 
 // MARK: - Overlaps
 
-export function decorBox(decor: Pick<TDecor, 'source' | 'scale' | 'footprint' | 'position' | 'rotation'>): TWallBox {
+export function decorBox(decor: Pick<TDecor, 'source' | 'scale' | 'footprint' | 'position' | 'rotation' | 'text'>): TWallBox {
 	const extent = decorExtent(decor);
 	return { x: decor.position.x, y: decor.position.y, halfX: extent.x, halfY: extent.y, angle: decor.rotation };
 }
@@ -230,15 +230,21 @@ export function moveDecorClear(project: TProject, result: TSimulationResult, dec
 
 // MARK: - Scene description
 
-/** What the Blender worker builds: every decoration, hidden ones marked so they keep any edit made in Blender */
+/**
+ * What the Blender worker builds: every decoration, hidden ones marked so they keep any edit made in Blender. A Text goes
+ * to `wallTextsOfDecor` instead, since Blender draws it as a text object.
+ */
 export function sceneDecor(film: Pick<TFilm, 'decor' | 'madeInBlender'>): { decor?: TSceneDecorItem[]; madeInBlender?: TMadeInBlender[] } {
-	const decor = decorList(film).map((item): TSceneDecorItem => {
-		const { source, scattered: _scattered, footprint: _footprint, id, ...rest } = item;
-		return {
-			...rest,
-			id: toDecorKey(id),
-			...(source.startsWith('decor:') ? { item: source.slice('decor:'.length) } : { assetPath: source })
-		};
+	const decor = decorList(film).flatMap((item): TSceneDecorItem[] => {
+		if (isTextDecor(item)) return [];
+		const { source, scattered: _scattered, footprint: _footprint, text: _text, id, ...rest } = item;
+		return [
+			{
+				...rest,
+				id: toDecorKey(id),
+				...(source.startsWith('decor:') ? { item: source.slice('decor:'.length) } : { assetPath: source })
+			}
+		];
 	});
 	return {
 		...(decor.length > 0 ? { decor } : {}),

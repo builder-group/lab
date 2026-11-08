@@ -242,19 +242,19 @@ Skins and Decor are Blender assets: a `.blend` with packed textures and a manife
 
 ### Titles
 
-Clicking the wall places a native Blender text, selected with its text ready to type over, like Figma's text tool. A title without its own color reads navy on a light wall and white on a dark one, sized to read on a phone. **Style**:
+"On the wall or on the screen?" decides it. Words on the wall are a **Text**, a kind of Decor (Decor below). Words on the screen are a **title**, like a video editor's caption: **Add Title** (Insert's Titles, the + beside Layers and the timeline) makes a Caption from the playhead, selected with its text ready to type over. **Style**:
 
-- **Wall Title**, the default: on the wall where placed, lit like the pieces, shown the whole film unless it has In and Out
 - **Caption:** a section title near the top of the frame, for 3 s from the playhead
 - **Song Name:** upper third of the frame over the first 3 s, reading the song's name while the text is still "Title"
 - **End Card:** centered over the last 3 s
 
-Caption, Song Name and End Card are screen titles, like the reference's overlays: the export burns them onto the frames, bold white with a thin dark outline or on a soft dark **Plate**, so depth of field never blurs them. Without FFmpeg, 3D copies parented to the camera stand in. Their Size is a share of the frame height. Choosing a style sets its times while the title still has the previous style's own; times set by hand stay. In and Out sit in the title's Timing and as clips on the Titles row; Blender fades a title over 0.25 s at each end.
+Titles are like the reference's overlays: the export burns them onto the frames, bold white with a thin dark outline or on a soft dark **Plate**, so depth of field never blurs them. Without FFmpeg, 3D copies parented to the camera stand in. Their Size is a share of the frame height. Choosing a style sets its times while the title still has the previous style's own; times set by hand stay. In and Out sit in the title's Timing and as clips on the Titles row; Blender fades a title over 0.25 s at each end.
 
 ### Decor
 
-Decor dresses the film and never collides: the simulation doesn't read it, so it can't change a note. Film only: a **Decor** group in Layers, one layer per item, with Position, Scale, Rotation, In and Out and no skin. Insert's Decor section has Sphere, Ring, Cube and Particles from the Starter Pack, then what added Packs bring.
+Decor dresses the film and never collides: the simulation doesn't read it, so it can't change a note. Film only: a **Decor** group in Layers, one layer per item, with Position, Scale, Rotation, In and Out and no skin. Insert's Decor section has Sphere, Ring, Cube and Particles from the Starter Pack, then what added Packs bring, then Text.
 
+- **Text** (T, or Insert's Text tile) waits for a click on the wall, like Figma's text tool, and is selected with its text ready to type over. It is a native Blender text on the wall, lit like the pieces, shown the whole film unless it has In and Out. Its inspector has **Text** and **Size** (the letter height, in place of Scale) and **Color**, which without its own reads navy on a light wall and white on a dark one; Position, Rotation and Timing are Decor's.
 - **Particles** belong to the frame, not the wall, because the camera turns as it follows the run: they drift in front of everything and always fill it, with Density and Color, and Size and Speed in the Motion sub-panel. They fall the same in every render. Flat Light leaves them out.
 - **Path awareness.** Decor a marble's path crosses carries the tip "Overlaps Melody's path" with **Move Clear**, the shortest move clear of every run and piece. Tips count with the export sheet's tips, never with the note summary's problems.
 - **Scatter Decor…** asks what to scatter and places nothing until **Scatter**; after that each change re-scatters in place, replacing only what it placed. It fills the free wall the camera shows in the frame's side bands, keeping the middle clear where the run passes. A theme brings no Decor.
@@ -286,7 +286,7 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 Export Film… (⌘E) opens a sheet with the quality (remembered per project, Draft until chosen), the file name and an estimated time. **The preflight** checks the current run, like Final Cut's share warnings with Xcode's issue list, behind a summary ("115 of 115 notes on time" or "3 issues · 1 tip"):
 
 - **Problems** are the note summary's, which are physics, plus in Film a marble out of frame for 1.5 s or more while it plays and a screen title wider than the frame
-- **Tips** are open notes, shorter stays out of frame, Decor over a path, a long fall, and the first frame's facts: the melody under 6 % of the frame width or out of it, fewer than 6 pieces in frame, or a marble, the first piece or a wall title in the bottom fifth, where YouTube's buttons sit
+- **Tips** are open notes, shorter stays out of frame, Decor over a path, a long fall, and the first frame's facts: the melody under 6 % of the frame width or out of it, fewer than 6 pieces in frame, or a marble, the first piece or a Text in the bottom fifth, where YouTube's buttons sit
 
 Beside the summary is the first frame, rendered by Blender. Clicking an issue switches to Track and selects it. Issues never block: the default button reads Export Anyway. The sheet can be hidden while it renders. A finished film plays in the sheet with Show in Finder. Films render into the package's `renders/` and are copied where the save panel chose.
 

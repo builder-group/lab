@@ -179,15 +179,16 @@ export function defaultTitleColor(film: Pick<TFilm, 'theme' | 'wall'>): string {
 }
 
 /**
- * The film's look as one edit; titles still in the old look's title color take the new one's. A marble's color stays:
- * it tells marbles apart, and a theme applies to all of them
+ * The film's look as one edit; titles and Text still in the old look's title color take the new one's. A marble's color
+ * stays: it tells marbles apart, and a theme applies to all of them
  */
 function lookCommands(project: TProject, look: Pick<TFilm, 'theme' | 'wall' | 'lights'>): TProjectCommand[] {
 	const oldColor = defaultTitleColor(project.film);
 	const newColor = defaultTitleColor(look);
-	const isRecolored = oldColor !== newColor && project.film.titles.some((title) => title.color?.toLowerCase() === oldColor);
-	const titles = isRecolored ? { titles: project.film.titles.map((title) => (title.color?.toLowerCase() === oldColor ? { ...title, color: newColor } : title)) } : {};
-	return [{ type: 'updateFilm', film: { theme: look.theme, ...(look.wall !== project.film.wall ? { wall: look.wall } : {}), ...(look.lights !== project.film.lights ? { lights: look.lights } : {}), ...titles } }];
+	const isOld = (color: string | undefined): boolean => oldColor !== newColor && color?.toLowerCase() === oldColor;
+	const titles = project.film.titles.some((title) => isOld(title.color)) ? { titles: project.film.titles.map((title) => (isOld(title.color) ? { ...title, color: newColor } : title)) } : {};
+	const decor = project.film.decor.some((item) => isOld(item.text?.color)) ? { decor: project.film.decor.map((item) => (item.text != null && isOld(item.text.color) ? { ...item, text: { ...item.text, color: newColor } } : item)) } : {};
+	return [{ type: 'updateFilm', film: { theme: look.theme, ...(look.wall !== project.film.wall ? { wall: look.wall } : {}), ...(look.lights !== project.film.lights ? { lights: look.lights } : {}), ...titles, ...decor } }];
 }
 
 /** The Wall with only its label color, which is Track's and stays through a change of theme */

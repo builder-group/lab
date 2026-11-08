@@ -1,8 +1,10 @@
-// One-off: turns a marble-project@5 document into @6. Every ID stays but a start Rail's, which says its marble's ID, and pieces
-// and marbles keep their relative order. Used for
+// One-off: turns a marble-project@5 document into @6, and an earlier @6 one into today's (wall titles as Text Decor). Every ID
+// stays but a start Rail's, which says its marble's ID, and pieces and marbles keep their relative order. Used for
 // the fixtures and the owner's local projects; the app itself refuses other versions.
 // As a module its default export takes the @5 JSON and returns the @6 JSON; `.local/golden/README.md` says how the golden dump
 // uses it. Differences from @5 that can't be kept go to `notes`.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { getPieceDefinition } from '../src/modules/simulation/pieces';
 
 type TAny = any; // eslint-disable-line @typescript-eslint/no-explicit-any -- @5 has no type any more, and it's only read here
@@ -251,8 +253,51 @@ function withoutPatternProblems(project: TAny): TAny {
 	return { ...project, track: { ...project.track, groups } };
 }
 
+/**
+ * Text on the wall became Text Decor and titles only sit on the screen: a Wall Title (no style, or `wall`) moves to the end of
+ * `film.decor` with its ID, place, angle, timing and letters; a screen title loses the place it never used
+ */
+export function withWallTextAsDecor(project: TAny, notes: string[] = []): TAny {
+	const titles: TAny[] = project.film?.titles ?? [];
+	const isWall = (title: TAny): boolean => title.style == null || title.style === 'wall';
+	if (!titles.some((title) => isWall(title) || 'position' in title || 'angle' in title)) return project;
+	const texts = titles.filter(isWall).map((title) => {
+		notes.push(`The wall title “${title.text}” becomes a Text Decor`);
+		return {
+			id: title.id,
+			name: title.name ?? title.text,
+			...(title.labelColor != null ? { labelColor: title.labelColor } : {}),
+			source: 'text',
+			position: title.position ?? { x: 0, y: 0 },
+			scale: 1,
+			rotation: title.angle ?? 0,
+			text: { body: title.text, font: title.font, size: title.size, ...(title.color != null ? { color: title.color } : {}) },
+			...(title.in != null ? { in: title.in } : {}),
+			...(title.out != null ? { out: title.out } : {})
+		};
+	});
+	const onScreen = titles.filter((title) => !isWall(title)).map(({ position: _position, angle: _angle, ...title }: TAny) => title);
+	return { ...project, film: { ...project.film, titles: onScreen, decor: [...(project.film.decor ?? []), ...texts] } };
+}
+
 export default function convert(raw: unknown): unknown {
 	const project = raw as TAny;
-	if (project.$schema !== 'marble-project@6') return withoutPatternProblems(convertProject(project));
-	return withoutPatternProblems(project.film?.themes != null ? trimProject(project, []) : project);
+	if (project.$schema !== 'marble-project@6') return withWallTextAsDecor(withoutPatternProblems(convertProject(project)));
+	return withWallTextAsDecor(withoutPatternProblems(project.film?.themes != null ? trimProject(project, []) : project));
+}
+
+// `tsx scripts/convert-project-5-to-6.ts <project.json>…` converts each file in place, keeping the old one beside it as
+// `<file>.before-convert`; a file already as it should be stays untouched
+if (process.argv[1] != null && import.meta.url === pathToFileURL(process.argv[1]).href) {
+	for (const path of process.argv.slice(2)) {
+		const before = readFileSync(path, 'utf8');
+		const after = `${JSON.stringify(convert(JSON.parse(before)), null, '\t')}\n`;
+		if (JSON.stringify(JSON.parse(before)) === JSON.stringify(JSON.parse(after))) {
+			console.log(`${path}: nothing to convert`);
+			continue;
+		}
+		writeFileSync(`${path}.before-convert`, before);
+		writeFileSync(path, after);
+		console.log(`${path}: converted`);
+	}
 }

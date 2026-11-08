@@ -780,11 +780,10 @@ function measureFraming(project: TProject, result: TSimulationResult, track: TCa
 /** A letter's width over its height in the film's built-in font, about; a title wider than the frame by this is cut off whatever the font */
 const LETTER_WIDTH = 0.55;
 
-/** A screen title wider than the frame on any of its lines. A wall title is cut off only by where the camera looks, which a person sees */
+/** A title wider than the frame on any of its lines. A Text on the wall is cut off only by where the camera looks, which a person sees */
 function titleIssues(project: TProject): TPreflightIssue[] {
 	const aspect = project.format.width / project.format.height;
 	return project.film.titles.flatMap((title) => {
-		if (title.style == null || title.style === 'wall') return [];
 		const longest = Math.max(...title.text.split('\n').map((line) => line.length));
 		if (longest * LETTER_WIDTH * title.size <= aspect) return [];
 		return [

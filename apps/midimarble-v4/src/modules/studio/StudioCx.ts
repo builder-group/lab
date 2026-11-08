@@ -3,7 +3,7 @@ import type { TResult } from 'tuple-result';
 import { isTauri } from '@tauri-apps/api/core';
 import { host, notSongFileMessage, songFileKind, specta, type THostPickedFile, type THostRecentProject } from '@/environment';
 import { audibleProject, createAudioEngine, DEFAULT_PROJECT_END, EMPTY_MIX, endsOnBowl, isAutoEnd, projectSongEnd, type TAudioEngine, type TMix } from '@/modules/music';
-import { amendHistory, applyProjectCommands, createHistory, createId, createMarble, createProject, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, parseHitKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
+import { amendHistory, applyProjectCommands, createHistory, createId, createMarble, createProject, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, toDecorKey, parseHitKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
 import type { TClipboard } from './clipboard';
 import { editLabel } from './edit-label';
 import { hasUnsavedChanges, saveChangesQuestion, savePanelTitle } from './document';
@@ -25,8 +25,8 @@ import type { TView } from '@/modules/scene';
 import { McpCx } from '@/modules/mcp/McpCx';
 import { commandItem, commands, commandWorkspace, isCommandEnabled, type TCommand, type TCommandId } from './commands';
 import { filmMenu, filmObjectMenu, hitMenu, marbleMenu, pieceMenu } from './menus';
-import { addWallTextCommands, FilmCx, FilmLibraryCx, FilmExportCx, frameHeightOnWall, previewPointToWall, withTitleStyle, type TTitleStyle } from '@/modules/film';
-import { defaultTitleColor, songDisplayName } from '@/modules/scene';
+import { addTextDecorCommands, FilmCx, FilmLibraryCx, FilmExportCx, frameHeightOnWall, newTitle, previewPointToWall, type TTitleStyle } from '@/modules/film';
+import { songDisplayName } from '@/modules/scene';
 
 export interface TAgentStepNotice {
 	message: string;
@@ -296,21 +296,22 @@ export class StudioCx {
 	}
 
 	/**
-	 * Places wall text where the preview was clicked, in 0..1 image coordinates, and selects it so the
-	 * inspector can edit it
+	 * Places a Text Decor where the preview was clicked, in 0..1 image coordinates, and selects it so the inspector can
+	 * edit it
 	 */
-	placeWallText(u = 0.5, v = 0.5): void {
+	placeText(u = 0.5, v = 0.5): void {
 		const project = this.project;
 		if (project == null) return;
 		this.film.$placing.set(null);
 		const result = this.simulation.$result.get();
 		const time = this.$playhead.get();
 		const point = previewPointToWall(project, result, time, u, v);
-		const { commands, titleId } = addWallTextCommands(project, point, { color: defaultTitleColor(project.film), frameHeight: frameHeightOnWall(project, result, time) });
+		const { commands, decorId } = addTextDecorCommands(project, point, { frameHeight: frameHeightOnWall(project, result, time) });
 		if (!this.execute(commands)) return;
-		this.$selection.set([titleId]);
+		const key = toDecorKey(decorId);
+		this.$selection.set([key]);
 		// Typing starts at once, like Figma's text tool: the inspector focuses the Text field with its contents selected
-		this.film.$editingTitle.set(titleId);
+		this.film.$editingTitle.set(key);
 	}
 
 	/** A new Caption, Song Name or End Card at its default timing, selected, with its text ready to type */
@@ -318,14 +319,11 @@ export class StudioCx {
 		const project = this.project;
 		if (project == null) return;
 		this.film.$placing.set(null);
-		const result = this.simulation.$result.get();
 		const playhead = this.$playhead.get();
-		const frameHeight = frameHeightOnWall(project, result, playhead);
-		const { title } = addWallTextCommands(project, previewPointToWall(project, result, playhead, 0.5, 0.5), { color: defaultTitleColor(project.film), frameHeight });
-		const text = withTitleStyle(title, style, { frameHeight, playhead, end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height });
-		if (!this.execute([{ type: 'updateFilm', film: { titles: [...project.film.titles, { ...text, name: text.text }] } }])) return;
+		const title = newTitle(style, { playhead, end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height });
+		if (!this.execute([{ type: 'updateFilm', film: { titles: [...project.film.titles, title] } }])) return;
 		// Keep the new title in view: a Song Name opens the film and an End Card closes it, wherever the playhead is
-		if (playhead < (text.in ?? 0) || playhead >= (text.out ?? project.length)) this.$playhead.set(text.in ?? 0);
+		if (playhead < (title.in ?? 0) || playhead >= (title.out ?? project.length)) this.$playhead.set(title.in ?? 0);
 		this.$workspace.set('film');
 		this.$selection.set([title.id]);
 		this.film.$editingTitle.set(title.id);

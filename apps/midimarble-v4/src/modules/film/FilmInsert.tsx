@@ -87,7 +87,7 @@ export function insertDropHandlers<E extends Element>(options: {
 }
 
 export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
-	const { cx, anchor, onAddTitle } = props;
+	const { cx, anchor, onAddText } = props;
 	const status = useFeatureState(cx.library.$status);
 	const error = useFeatureState(cx.library.$error);
 	const projectItems = useFeatureState(cx.library.$projectItems);
@@ -157,9 +157,9 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 				{items.map((item) => (
 					<LibraryTile key={libraryItemKey(item)} cx={cx} item={item} onAdd={add} drag={drag} />
 				))}
+				<InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<Type size={22} strokeWidth={1.4} />} onAdd={() => add(onAddText)} />
 			</InsertSection>
 			<InsertSection title="Titles">
-				<InsertTile label="Wall Title" title="Click the preview where it goes (T)" preview={<Type size={22} strokeWidth={1.4} />} onAdd={() => add(onAddTitle)} />
 				{TITLE_TILES.map((title) => (
 					<InsertTile key={title.style} label={title.label} title={title.description} preview={<span className="mm-title-preview" data-style={title.style} />} onAdd={() => add(() => cx.addScreenTitle(title.style))} {...drag(TITLE_DRAG_TYPE, title.style)} />
 				))}
@@ -177,7 +177,8 @@ interface TFilmInsertProps {
 	cx: StudioCx;
 	/** The rail's Insert button, which the popover opens beside */
 	anchor: React.RefObject<HTMLButtonElement | null>;
-	onAddTitle: () => void;
+	/** Arms a Text, the Decor of letters on the wall, for the next click on the preview */
+	onAddText: () => void;
 }
 
 const TITLE_TILES: readonly { style: TTitleStyle; label: string; description: string }[] = [

@@ -111,7 +111,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Colors on layers | color wells: **Wall**, **Background**, **Color**, **Glow Color**; an unset well shows the theme's color and reads **From Neon** in gray; every well is named for screen readers | override, tint, emission | |
 | A layer's color | **Label Color**, from the layer's icon or dot (tooltip **Color**); **Clear Label Color**. A marble has this one color | Marble Color, Custom | Blender's color tags, Logic's track colors |
 | What dresses the film and never collides | **Decor**: one layer per item with Position, Scale, Rotation (in its **Rotation** sub-panel), In and Out, no Item choice (swap is delete and insert) | decoration (in the UI), prop, ornament, sticker | |
-| Decor in Insert | **Sphere**, **Ring**, **Cube** and **Particles** from the **Starter Pack**, then what added Packs bring | Ornaments, Lights, Text | the app stays general |
+| Words on the wall | **Text**, a kind of Decor (T): **Text** and **Size** (the letter height in cm, in place of Scale), **Color**, and like any Decor Position, Rotation, In and Out | Wall Title, wall text, label, sign | "on the wall or on the screen?" decides Text or title |
+| Decor in Insert | **Sphere**, **Ring**, **Cube** and **Particles** from the **Starter Pack**, then what added Packs bring, then **Text** | Ornaments, Lights | the app stays general |
 | Decor of the frame | **Particles** (Density, Color, with Size and Speed in the **Motion** sub-panel); snow is one color of it | Snowfall, overlay, effect | |
 | Filling the free wall | **Scatter Decor…**: **Density**, **Scatter**, then **Scatter Again** | Auto Decorate, Populate | Illustrator's word |
 | Decor over a run | the tip **Overlaps Melody's path** ("Overlaps Melody's and Bass's paths"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
@@ -122,8 +123,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | An item the project uses | **In Use** badge | applied, local | |
 | What you place on the wall | **Insert** (+, ⇧I), and the menu bar's **Insert** | Add menu, assets, Library tab | Paper's insert, Figma's Assets |
 | Adding a layer | the **+** beside each **Layers** heading (`add-layers.tsx`) | Add Track | Logic's + above its tracks |
-| Text on the wall | **Title** | wall text, label | |
-| How a title sits | **Style**: **Wall Title**, **Caption**, **Song Name**, **End Card**; screen titles have a **Plate** and a Size in % of the frame | overlay, HUD, lower third | |
+| Words on the screen | **Title**, like a video editor's: **Add Title** makes a Caption from the playhead | overlay, HUD, lower third, Screen Title | Final Cut's and CapCut's titles |
+| How a title sits | **Style**: **Caption**, **Song Name**, **End Card**; with a **Plate** and a Size in % of the frame | Wall Title | words on the wall are a Text |
 | When a title shows | **In** and **Out**, as m:ss.cc | start/end, keyframes, duration | Final Cut's In and Out |
 | A camera change at a time | **Shot**, with a **Framing** (Wide, Normal, Push In, Close-Up, or **Custom** when its **Distance** is its own) and a **Hold** in seconds (**To Next Shot** at 0) | marker, keyframe, length, Preset, Zoom | film language |
 | The camera's angles and following | **Follow Marbles**, **Distance**, **Turn**, **Tilt** (never Pitch, which is a note), **Sway** (0 % keeps the wall upright) | Pitch, Lead, Automatic, Manual, wobble | |
