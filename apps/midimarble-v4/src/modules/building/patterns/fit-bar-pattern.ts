@@ -16,7 +16,7 @@ import { bandAlongGuide, frameBand } from '../frame-band';
 /** Notes closer than this count as the next hop; a longer gap is left for a rail, where a marble must not free fall (`building-a-track`) */
 const LONG_GAP = 0.7;
 /** A rest this long or longer inside a Zigzag or Staircase is held by a Curved Rail fitted with the bars around it: the reference bridges such gaps with one curved wire (references.md) */
-const REST_RAIL = 0.55;
+export const REST_RAIL = 0.55;
 /** How far below the arrival a line's direction is read, in meters */
 const LINE_LOOK = 0.1;
 

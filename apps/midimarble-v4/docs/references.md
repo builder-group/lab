@@ -140,6 +140,13 @@ Neither longer bars nor where they're struck helps: 9 cm bars struck on their in
 
 At Gravity 0.25 no Width plays the reference's 0.21 to 0.25 s notes within 40°; at 0.3 the defaults play the first 32. Aiming the takeoff at the roll rule's rise lets Width 7 cm play all 58 at 0.3, but then a rest's Curved Rail inside a Zigzag stops fitting, so it isn't used. Dense and flat stay a choice of Gravity: 0.35 for the reference's fast notes.
 
+**Width by hop speed.** Without a Width asked, a Zigzag starts from the widest, up to 10 cm, whose fastest hop the tan(tilt) estimate puts within the Tilt Limit plus 5° (`widthForHops`), since a fit's bars run about 5° flatter than the estimate: 10 cm plays 0.235 s hops at Gravity 0.3 within 40° though it estimates 46°. On 0.21 s hops at 0.3 that is 8 cm; on 0.235 s and slower it stays 10 cm. A narrower Width only as a fallback after 10 cm changes nothing, as the check spends its runs on the first. On the reference's 58 hits at Gravity 0.3, Build Entire Track, before and after:
+
+| | Notes, Problems | Pieces in frame, mean | Frames with 6 or fewer | Section 2 | Same-column step per section | Tilt, median, per section |
+| --- | --- | --- | --- | --- | --- | --- |
+| Width 10 cm | 58/58, 0 | 9.2 | 17 % | Zigzag over 3, then Platforms; columns 1.84 L apart | 1.14, 1.84, 0.98 L | 36, 16, 34° |
+| By hop speed | 58/58, 0 | 9.4 | 20 % | Zigzags over 8 and 5 at 8 cm, Platforms on the last 4; columns 1.04 L apart | 1.14, 1.55, 0.98 L | 36, 31, 34° |
+
 **Framing.** The marble spans about 7.5 % of the frame width in the reference, 7.3 % on Reference 20 at 0.48 m and 5.1 % on Jingle Bells at 0.65 m. Jingle Bells' opening box spans 0.78 m along the wall; it needs about 0.81 m of distance for a 10 % margin, past the 0.79 m at which a marble still spans 4.5 %, so it opens with 9 %.
 
 **Film endings.** The tail after the last note is 0.4 s (`SONG_TAIL`), the longest that keeps the last marble in the final frame on the song fixtures; with Bowls catching it, 0.6 to 1.5 s.
