@@ -31,7 +31,7 @@ A first-time user who knows Figma or GarageBand should finish each without help.
 | --- | --- | --- |
 | Pointer to visual response while dragging, panning, zooming or scrubbing | 16 ms, never above 50 ms | 3 to 9 ms of main-thread work per frame at p90, 60 fps |
 | Trajectory update during a drag | 100 ms, the last result kept on screen | held on screen; the release's run is current 85 ms after a turn at the median, 120 at p90 |
-| Any click or key to visible feedback | 100 ms | 10 to 30 ms for a select, tilt, Undo, Redo, Play, the bar's step and accept; 60 to 80 ms for Track to Film |
+| Any click or key to visible feedback | 100 ms | 10 to 30 ms for a select, tilt, Undo, Redo, Play, the bar's step and accept; 50 to 85 ms between Track and Film |
 | A hint's answer | 300 ms | a Platform 25 to 270 ms; a Curved Rail 300 to 650 ms and a Switchback 6.5 s miss it |
 | Playback | 60 fps on a 60 s project | 60 fps, 3 ms per frame |
 | Example open to first frame | 1 s | 0.34 s to a settled run |
