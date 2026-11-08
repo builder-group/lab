@@ -179,11 +179,16 @@ export const InspectorStatus: React.FC<TInspectorStatusProps> = (props) => {
 			event.stopPropagation();
 			close();
 		}
+		// It floats where the mark was, so scrolling the inspector or resizing the window closes it rather than leave it behind
 		window.addEventListener('pointerdown', onPointerDown, true);
 		window.addEventListener('keydown', onKeyDown, true);
+		window.addEventListener('scroll', close, true);
+		window.addEventListener('resize', close);
 		return () => {
 			window.removeEventListener('pointerdown', onPointerDown, true);
 			window.removeEventListener('keydown', onKeyDown, true);
+			window.removeEventListener('scroll', close, true);
+			window.removeEventListener('resize', close);
 		};
 	}, [isOpen, close]);
 
