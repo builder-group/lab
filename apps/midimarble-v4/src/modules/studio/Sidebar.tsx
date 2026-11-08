@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { Anchor, AudioLines, Bookmark, Box, BrickWall, ChevronRight, Eye, EyeOff, Folder, Globe, Lightbulb, Lock, LockOpen, Music, Sparkles, Sun, Type, Video } from 'lucide-react';
 import React from 'react';
 import { HelpTip, openContextMenu, RenameField } from '@/components';
-import { attachState, decorTips, type TPreflightIssue, patternOfPiece } from '@/modules/building';
+import { attachState, decorTips, layerName, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { GroupIcon } from '@/modules/canvas';
 import { badgeStyles, cameraBadge, isTip, layerStatus, pieceWarnings, rowWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
@@ -12,7 +12,6 @@ import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieO
 import { soundsHit, type THitResult, type TResolvedPiece } from '@/modules/simulation';
 import { commandItem } from './commands';
 import { inspectorTarget } from './inspector-target';
-import { layerName } from './issue-names';
 import { LabelColorInput } from './LabelColorInput';
 import { decorGroupMenu, decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu, titleMenu } from './menus';
 import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, type TOutlineRow } from './outline';

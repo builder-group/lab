@@ -1,8 +1,8 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { backingOf, type TMarble, type TPiece, type TProject, tieOf } from '@/modules/project';
+import { backingOf, createProject, type TMarble, type TPiece, type TProject, tieOf } from '@/modules/project';
 import type { THitResult, TResolvedPiece, TSimulationResult } from '@/modules/simulation';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
-import { NO_BLENDER_OBJECTS, pendingPreflight, pieceProblems, checkRun, problemSummary, struckPieces, tipsInTimeOrder, workspaceProblems, type TExportPreflight, type TPreflightIssue } from './export-preflight';
+import { layerName, NO_BLENDER_OBJECTS, pendingPreflight, pieceProblems, checkRun, problemSummary, struckPieces, tipsInTimeOrder, workspaceProblems, type TExportPreflight, type TPreflightIssue } from './export-preflight';
 import { loadFixture } from '@/modules/project/test-helpers';
 
 function withSongFixture(name: string): TProject {
@@ -493,5 +493,17 @@ describe('problemSummary function', () => {
 			expect(checkRun(project, result, NO_BLENDER_OBJECTS, missing)).toBe(first);
 			expect(checkRun(project, result, NO_BLENDER_OBJECTS, [])).not.toBe(first);
 		});
+	});
+});
+
+describe('layerName', () => {
+	it("names a one-piece Pattern's piece by its Pattern, as Layers, the timeline and every problem do", () => {
+		const project = createProject();
+		const rail = { id: 'r1', type: 'rail', name: 'Rail 1', params: {} } as unknown as TPiece;
+		const rail12 = { id: 'r12', type: 'rail', name: 'Rail 12', params: {} } as unknown as TPiece;
+		const group = { id: 'g1', name: 'Curved Rail', pieceIds: ['r1'], pattern: { kind: 'longRail', hitIds: [] } } as unknown as TProject['track']['groups'][number];
+		const named = { ...project, track: { ...project.track, pieces: [rail, rail12], groups: [group] } };
+		expect(layerName(named, 'r1')).toBe('Curved Rail');
+		expect(layerName(named, 'r12')).toBe('Rail 12');
 	});
 });

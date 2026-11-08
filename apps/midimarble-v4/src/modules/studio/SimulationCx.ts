@@ -3,7 +3,6 @@ import { checkRun, createProblemsClient, isSameProblemInput, pendingPreflight, s
 import { applyProjectCommands, type TProject, type TProjectCommand, type TProjectHistory, type TVec2, tieOf } from '@/modules/project';
 import { isSameRunInput, type TRunInput, type TSimulationResult } from '@/modules/simulation';
 import type { TBlenderObject } from '@/modules/scene';
-import { withLayerNames } from './issue-names';
 import { onNextFrame } from './next-frame';
 import type { StudioCx } from './StudioCx';
 
@@ -44,7 +43,7 @@ export class SimulationCx {
 			if (project == null || building != null) return pendingPreflight(project);
 			if (isPreviewing && this.heldProblems != null) return this.heldProblems;
 			const checked = result != null && result.revision === project.revision ? this.checkRun(project, result, blenderObjects, missingRecordings, runIssues) : null;
-			this.heldProblems = checked != null ? withLayerNames(project, checked) : null;
+			this.heldProblems = checked;
 			return this.heldProblems ?? pendingPreflight(project);
 		});
 	}

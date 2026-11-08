@@ -875,11 +875,23 @@ interface TNames {
 	piece: (id: string) => string;
 }
 
+/**
+ * A piece's name as Layers and the timeline show it, which every problem uses too, as Xcode's issues name what the
+ * navigator shows: a live Pattern of one piece, a Curved Rail or a Switchback, by its Pattern's name, which is its row and
+ * its block; any other piece by its own
+ */
+export function layerName(project: TProject, pieceId: string): string | undefined {
+	const group = project.track.groups.find((item) => item.pattern != null && item.pieceIds.length === 1 && item.pieceIds[0] === pieceId);
+	if (group != null) return group.name;
+	const piece = project.track.pieces.find((item) => item.id === pieceId);
+	return piece == null ? undefined : (piece.name ?? getPieceDefinition(piece.type)?.label ?? piece.type);
+}
+
 function createNames(project: TProject): TNames {
 	const marbles = new Map(project.marbles.map((marble) => [marble.id, marble.name]));
 	const pieces = new Map<string, string>([
 		...marbles,
-		...project.track.pieces.map((piece): [string, string] => [piece.id, piece.name ?? getPieceDefinition(piece.type)?.label ?? piece.type]),
+		...project.track.pieces.map((piece): [string, string] => [piece.id, layerName(project, piece.id) ?? piece.type]),
 		...project.film.titles.map((title): [string, string] => [title.id, title.name ?? title.id])
 	]);
 	return { marble: (id) => marbles.get(id) ?? 'Marble', piece: (id) => pieces.get(id) ?? id };
