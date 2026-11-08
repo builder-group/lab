@@ -1,5 +1,5 @@
 import type { TCameraTrack } from '@/modules/camera';
-import { createId, isDecorPatternGroup, type TDecor, type TDecorGroup, type TDecorPattern, type TDecorPatternGroup, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
+import { roundStored, createId, isDecorPatternGroup, type TDecor, type TDecorGroup, type TDecorPattern, type TDecorPatternGroup, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { decorExtent, isFrameEffect, newDecor, type TBlenderObject, type TDecorSource } from '@/modules/scene';
 import { DEFAULT_SCATTER_DENSITY, MAX_SCATTER_ITEMS, scatterPlacements, type TScatterPlacement } from './decor-scatter';
@@ -56,7 +56,7 @@ export function decorPatternPlacements(project: TProject, pattern: TDecorPattern
 		const step = pattern.kind === 'zigzag' && index % 2 === 1 ? pattern.height : 0;
 		return {
 			source: sources[index % sources.length] as TDecorSource,
-			position: { x: round(pattern.position.x + along.x * pattern.width * index + side.x * step), y: round(pattern.position.y + along.y * pattern.width * index + side.y * step) },
+			position: { x: roundStored(pattern.position.x + along.x * pattern.width * index + side.x * step), y: roundStored(pattern.position.y + along.y * pattern.width * index + side.y * step) },
 			scale: pattern.scale,
 			rotation: pattern.rotation
 		};
@@ -69,20 +69,20 @@ export function withDecorLayout(pattern: TDecorPattern, kind: TDecorLayout, star
 	const { sources } = pattern;
 	if (kind === 'scatter') return { kind, sources, density: DEFAULT_SCATTER_DENSITY, seed: 1 };
 	const line = pattern.kind === 'scatter' ? { sources, position: start.position, rotation: 0, count: LINE_COUNT, width: start.width, scale: start.scale } : { sources, position: pattern.position, rotation: pattern.rotation, count: pattern.count, width: pattern.width, scale: pattern.scale };
-	return kind === 'row' ? { kind, ...line } : { kind, ...line, height: round(line.width * ZIGZAG_HEIGHT) };
+	return kind === 'row' ? { kind, ...line } : { kind, ...line, height: roundStored(line.width * ZIGZAG_HEIGHT) };
 }
 
 /** A new Row of `sources` from `start`, its items an item's width and a gap apart */
 export function newLinePattern(kind: 'row' | 'zigzag', sources: readonly TDecorSource[], start: { position: TVec2; scale: number }): TDecorPattern {
 	const width = lineWidth(sources, start.scale);
-	const line = { sources: sources.map((item) => item.source), position: { x: round(start.position.x), y: round(start.position.y) }, rotation: 0, count: LINE_COUNT, width, scale: start.scale };
-	return kind === 'row' ? { kind, ...line } : { kind, ...line, height: round(width * ZIGZAG_HEIGHT) };
+	const line = { sources: sources.map((item) => item.source), position: { x: roundStored(start.position.x), y: roundStored(start.position.y) }, rotation: 0, count: LINE_COUNT, width, scale: start.scale };
+	return kind === 'row' ? { kind, ...line } : { kind, ...line, height: roundStored(width * ZIGZAG_HEIGHT) };
 }
 
 /** The widest of the items, and a gap, apart */
 export function lineWidth(sources: readonly TDecorSource[], scale: number): number {
 	const widest = Math.max(0.01, ...sources.map((item) => decorExtent({ source: item.source, scale, ...(item.footprint != null ? { footprint: item.footprint } : {}) }).x * 2));
-	return round(widest * (1 + LINE_GAP));
+	return roundStored(widest * (1 + LINE_GAP));
 }
 
 /**
@@ -151,8 +151,4 @@ function nextDecorGroupName(groups: readonly TDecorGroup[], label: string): stri
 /** Whether a name is one `nextDecorGroupName` gives for this label: "Zigzag" or "Zigzag 2" */
 function isDefaultName(name: string, label: string): boolean {
 	return name === label || new RegExp(`^${label} \\d+$`).test(name);
-}
-
-function round(value: number): number {
-	return Math.round(value * 10000) / 10000;
 }

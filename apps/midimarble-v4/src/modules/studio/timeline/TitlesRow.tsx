@@ -2,11 +2,11 @@ import { Type } from 'lucide-react';
 import React from 'react';
 import { titleClips } from '@/modules/scene';
 import type { TProject, TTitle } from '@/modules/project';
-import { formatTime } from '@/modules/project';
+import { roundStored, formatTime } from '@/modules/project';
 import { TITLES_KEY } from '../outline';
 import type { StudioCx } from '../StudioCx';
 import { TimeGutter } from './Ruler';
-import { CAMERA_ROW_HEIGHT, HEADER_WIDTH, round } from './timeline-layout';
+import { CAMERA_ROW_HEIGHT, HEADER_WIDTH } from './timeline-layout';
 
 type TClipDrag = { titleId: string; edge: 'move' | 'in' | 'out'; originX: number; grab: number; start: number; end: number; moved: boolean };
 
@@ -30,8 +30,8 @@ export const TitlesRow: React.FC<TTitlesRowProps> = (props) => {
 		if (title == null) return;
 		const { in: _in, out: _out, ...rest } = title;
 		const value: TTitle = { ...rest };
-		if (next.start > 0) value.in = round(next.start);
-		if (next.end < project.length) value.out = round(next.end);
+		if (next.start > 0) value.in = roundStored(next.start);
+		if (next.end < project.length) value.out = roundStored(next.end);
 		cx.execute([{ type: 'updateFilm', film: { titles: project.film.titles.map((item) => (item.id === title.id ? value : item)) } }]);
 	}
 

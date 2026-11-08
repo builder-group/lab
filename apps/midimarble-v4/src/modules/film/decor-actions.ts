@@ -3,7 +3,7 @@ import { type TLibraryItem, addDecorCommands, assetDecorSource, builtInSource, m
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import type { TDecor, TDecorGroup, TDecorPattern, TProject, TProjectCommand, TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
-import { createId, parseDecorKey, toDecorKey, toGroupKey, toMadeInBlenderKey } from '@/modules/project';
+import { roundStored, createId, parseDecorKey, toDecorKey, toGroupKey, toMadeInBlenderKey } from '@/modules/project';
 import { DEFAULT_SCATTER_DENSITY } from './decor-scatter';
 import { applyDecorPatternCommands, decorGroupOf, decorPatternPlacements, flattenDecorPatternCommands, groupDecorCommands, newLinePattern, type TDecorPatternContext, ungroupDecorCommands } from './decor-patterns';
 import { previewPointToWall } from './film-commands';
@@ -289,17 +289,13 @@ export function startDecorDrag(cx: StudioCx, event: React.PointerEvent<HTMLEleme
 function movedDecorCommands(project: TProject, origins: ReadonlyMap<string, TVec2>, delta: TVec2): TProjectCommand[] {
 	return [{ type: 'updateFilm', film: { decor: project.film.decor.map((item) => {
 		const origin = origins.get(item.id);
-		return origin != null ? { ...item, position: { x: round(origin.x + delta.x), y: round(origin.y + delta.y) } } : item;
+		return origin != null ? { ...item, position: { x: roundStored(origin.x + delta.x), y: roundStored(origin.y + delta.y) } } : item;
 	}) } }];
 }
 
 /** A Row or Zigzag dragged: its start moves and its items follow, as the drag began */
 function movedLineCommands(cx: StudioCx, project: TProject, groupId: string, pattern: Extract<TDecorPattern, { kind: 'row' | 'zigzag' }>, delta: TVec2): TProjectCommand[] {
-	const moved = { ...pattern, position: { x: round(pattern.position.x + delta.x), y: round(pattern.position.y + delta.y) } };
+	const moved = { ...pattern, position: { x: roundStored(pattern.position.x + delta.x), y: roundStored(pattern.position.y + delta.y) } };
 	const placements = decorPatternPlacements(project, moved, decorPatternContext(cx));
 	return placements != null ? applyDecorPatternCommands(project, { id: groupId }, moved, placements).commands : [];
-}
-
-function round(value: number): number {
-	return Math.round(value * 10000) / 10000;
 }

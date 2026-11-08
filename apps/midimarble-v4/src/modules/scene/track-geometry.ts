@@ -1,7 +1,7 @@
 import type { TProject, TVec2 } from '@/modules/project';
 import { layoutOf, PHYSICS_HZ, projectOnPath, smoothPath, type THitResult, type TMarbleTrack, type TPieceLayoutKind, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { toHitKey } from '@/modules/project';
-import { fitBounds, isBoundsVisible, type TBounds, type TPadding, type TView, type TViewport } from './view';
+import { boundsOf, fitBounds, isBoundsVisible, type TBounds, type TPadding, type TView, type TViewport } from './view';
 import { stageBand } from './stage-band';
 
 // Pure derivations from a project and its simulation result that the canvas draws and picks against
@@ -235,7 +235,7 @@ export function fitTargets(project: TProject, result: TSimulationResult | null):
 		}
 	}
 	const band = stageBand(project);
-	const bounds = boundsOfPoints(points);
+	const bounds = boundsOf(points);
 	let minY = bounds?.minY ?? -0.2;
 	const maxY = bounds?.maxY ?? 0.2;
 	// A run with only a release still shows a frame-shaped area below it
@@ -261,7 +261,7 @@ export function firstHitsView(project: TProject, result: TSimulationResult, view
 		const known = next.get(hit.marbleId);
 		if (known == null || hit.targetTime < known.targetTime) next.set(hit.marbleId, hit);
 	}
-	const dots = boundsOfPoints([...next.values()].flatMap((hit) => (hit.dot != null ? [hit.dot] : [])));
+	const dots = boundsOf([...next.values()].flatMap((hit) => (hit.dot != null ? [hit.dot] : [])));
 	if (dots == null || isBoundsVisible(view, viewport, dots, FIRST_HITS_MARGIN)) return null;
 	const band = stageBand(project);
 	const around = (bounds: TBounds): TBounds => ({
@@ -271,7 +271,7 @@ export function firstHitsView(project: TProject, result: TSimulationResult, view
 		maxY: bounds.maxY + FIRST_HITS_ABOVE
 	});
 	const releases = project.marbles.map((marble) => marble.start.position);
-	const all = boundsOfPoints([...releases, { x: dots.minX, y: dots.minY }, { x: dots.maxX, y: dots.maxY }]) ?? dots;
+	const all = boundsOf([...releases, { x: dots.minX, y: dots.minY }, { x: dots.maxX, y: dots.maxY }]) ?? dots;
 	const withReleases = fitBounds(around(all), viewport, padding);
 	return withReleases.scale >= minScale ? withReleases : fitBounds(around(dots), viewport, padding);
 }
@@ -300,30 +300,8 @@ export function nearestMoment(samples: { time: number; position: TVec2 }[], poin
 	return best;
 }
 
-function boundsOfPoints(points: TVec2[]): TBounds | null {
-	if (!points.length) return null;
-	let minX = Number.POSITIVE_INFINITY;
-	let minY = Number.POSITIVE_INFINITY;
-	let maxX = Number.NEGATIVE_INFINITY;
-	let maxY = Number.NEGATIVE_INFINITY;
-	for (const point of points) {
-		minX = Math.min(minX, point.x);
-		minY = Math.min(minY, point.y);
-		maxX = Math.max(maxX, point.x);
-		maxY = Math.max(maxY, point.y);
-	}
-	return { minX, minY, maxX, maxY };
-}
-
 export function boundsOfPieces(pieces: TResolvedPiece[]): TBounds | null {
-	const corners = pieces.flatMap(pieceOutline);
-	if (!corners.length) return null;
-	return {
-		minX: Math.min(...corners.map((point) => point.x)),
-		minY: Math.min(...corners.map((point) => point.y)),
-		maxX: Math.max(...corners.map((point) => point.x)),
-		maxY: Math.max(...corners.map((point) => point.y))
-	};
+	return boundsOf(pieces.flatMap(pieceOutline));
 }
 
 // MARK: - Rails and tunnels

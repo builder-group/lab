@@ -1,5 +1,5 @@
 import type { TVec2 } from '@/modules/project';
-import { shapeBounds, shapeDistance, type TBounds2, type TPieceShape } from './shapes';
+import { shapeDistance, shapesBounds, type TBounds2, type TPieceShape } from './shapes';
 import type { TMarbleSample, TResolvedPiece } from './types';
 
 // Distances between resolved pieces and from the marble path to pieces, for checks that want a margin
@@ -30,7 +30,7 @@ export function resolvedPieceShapes(piece: TResolvedPiece): TPieceShape[] {
  * their bounds instead when that alone is at least `limit`.
  */
 export function shapesGap(a: TPieceShape[], b: TPieceShape[], limit = Infinity): number {
-	const boundsGap = gapBetween(boundsOf(a), boundsOf(b));
+	const boundsGap = gapBetween(shapesBounds(a), shapesBounds(b));
 	if (boundsGap >= limit) return boundsGap;
 	let gap = Infinity;
 	for (const [from, to] of [
@@ -59,7 +59,7 @@ export function pathGap(
 	to: number
 ): number {
 	if (!shapes.length) return Infinity;
-	const bounds = boundsOf(shapes);
+	const bounds = shapesBounds(shapes);
 	let gap = Infinity;
 	for (const sample of samples) {
 		if (sample.time < from || sample.time > to) continue;
@@ -69,18 +69,6 @@ export function pathGap(
 		for (const shape of shapes) gap = Math.min(gap, shapeDistance(shape, x, y) - radius);
 	}
 	return gap;
-}
-
-export function boundsOf(shapes: TPieceShape[]): TBounds2 {
-	const bounds: TBounds2 = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-	for (const shape of shapes) {
-		const b = shapeBounds(shape);
-		bounds.minX = Math.min(bounds.minX, b.minX);
-		bounds.minY = Math.min(bounds.minY, b.minY);
-		bounds.maxX = Math.max(bounds.maxX, b.maxX);
-		bounds.maxY = Math.max(bounds.maxY, b.maxY);
-	}
-	return bounds;
 }
 
 function gapBetween(a: TBounds2, b: TBounds2): number {

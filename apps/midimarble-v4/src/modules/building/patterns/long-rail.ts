@@ -1,9 +1,9 @@
-import { type THit, type TPiece, type TProject, tieOf } from '@/modules/project';
+import { formatClock, type THit, type TPiece, type TProject, tieOf } from '@/modules/project';
 import { isPathPieceType, soundsHit, type TSimulator } from '@/modules/simulation';
 import type { TPatternDefinition, TPatternFit, TPatternInput, TPatternWorld, THitVerdict } from './contract';
 import { fitLongRail, HOLD_LIMIT } from './fit-rail';
 import { exitAt, verdictsFor } from './verdicts';
-import { formatSeconds, wordsForHitTime } from './words';
+import { formatSeconds } from './words';
 import { startRailOf } from '@/modules/scene';
 
 /** The rail there now, when it already holds the marble through this silence and the note after it plays on time */
@@ -41,8 +41,8 @@ function fitRailPattern(input: TPatternInput, world: TPatternWorld): TPatternFit
 	});
 	if (fit == null) return { ...nothing({ hitId, fits: false, words: `No rail holds the marble for ${formatSeconds(gap)} here${why != null ? `: ${why}` : ''}.` }), sims: tries };
 	const said: THitVerdict[] = [];
-	if (Math.abs(fit.holdErr) > HOLD_LIMIT) said.push({ hitId, fits: false, words: `The rail lets go ${formatSeconds(Math.abs(fit.holdErr))} ${fit.holdErr > 0 ? 'late' : 'early'} for the note at ${wordsForHitTime(to.time)}.` });
-	if (fit.isTouching) said.push({ hitId, fits: false, words: `The rail touches a piece beside it at ${wordsForHitTime(startTime)}.` });
+	if (Math.abs(fit.holdErr) > HOLD_LIMIT) said.push({ hitId, fits: false, words: `The rail lets go ${formatSeconds(Math.abs(fit.holdErr))} ${fit.holdErr > 0 ? 'late' : 'early'} for the note at ${formatClock(to.time)}.` });
+	if (fit.isTouching) said.push({ hitId, fits: false, words: `The rail touches a piece beside it at ${formatClock(startTime)}.` });
 	return {
 		pieces: [fit.piece],
 		exit: exitAt(sim.simulate({ ...fit.project, length: to.time + 0.02 }), marbleId, to.time),

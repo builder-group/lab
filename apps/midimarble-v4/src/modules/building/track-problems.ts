@@ -1,5 +1,5 @@
 import { type TProject, type TVec2, tieOf } from '@/modules/project';
-import { boundsOf, resolvedPieceShapes, shapesGap, layoutOf, isPathPieceType, soundsHit, shapeDistance, type TBounds2, type TPieceShape, HIT_TOLERANCE, IMPACT_SPEED, type TContact, type THitResult, type TMarbleSample, type TMarbleTrack, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { shapesBounds, resolvedPieceShapes, shapesGap, layoutOf, isPathPieceType, soundsHit, shapeDistance, type TBounds2, type TPieceShape, HIT_TOLERANCE, IMPACT_SPEED, type TContact, type THitResult, type TMarbleSample, type TMarbleTrack, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { sampleIndexFrom } from './trials';
 
 // What's physically wrong with a run beyond its timing: pieces touching in the wall plane, a platform struck outside its
@@ -78,7 +78,7 @@ export function touchingPairs(project: TProject, result: TSimulationResult): TTo
 		.filter((piece) => tieOf(pieces.get(piece.pieceId)) != null && piece.type !== 'bowl')
 		.map((piece) => ({ piece, shapes: visualShapes(piece, radius), time: piece.hitTime ?? piece.entryTime ?? 0 }));
 	const pairs: TTouchingPair[] = [];
-	for (const [i, j] of pairsWithin(items.map((item) => boundsOf(item.shapes)), gap)) {
+	for (const [i, j] of pairsWithin(items.map((item) => shapesBounds(item.shapes)), gap)) {
 		const [first, second] = [items[i], items[j]];
 		if (first == null || second == null) continue;
 		const between = shapesGap(first.shapes, second.shapes, gap);

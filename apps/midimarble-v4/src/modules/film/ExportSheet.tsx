@@ -7,7 +7,8 @@ import { host } from '@/environment';
 import type { TRenderPreset } from '@/modules/scene';
 import { FILM_LOUDNESS, FILM_PEAK, formatLoudness, mutedSoundtrackNote } from '@/modules/music';
 import type { StudioCx } from '@/modules/studio';
-import { estimateExport, filmSize, formatClock, formatEstimate, getRenderPreset, remainingExportSeconds, renderPresetOption, renderPresets, type TExportEstimate } from '@/modules/scene';
+import { formatClock } from '@/modules/project';
+import { estimateExport, filmSize, formatEstimate, getRenderPreset, remainingExportSeconds, renderPresetOption, renderPresets, type TExportEstimate } from '@/modules/scene';
 import { ExportPreflight } from './ExportPreflight';
 import type { TExportJob } from './FilmExportCx';
 

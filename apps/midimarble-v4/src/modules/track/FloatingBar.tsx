@@ -6,7 +6,7 @@ import { toHitKey, type TPatternGroup, type TProject, type TVec2 } from '@/modul
 import type { TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
-import { pieceOutline } from '@/modules/scene';
+import { distanceToSegment, pieceOutline } from '@/modules/scene';
 import { acceptWords, barTargetOf, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
@@ -387,15 +387,7 @@ export function restWay(result: TSimulationResult, marbleId: string, gap: { from
 
 function distanceToPolyline(point: TVec2, path: readonly TVec2[]): number {
 	let best = Infinity;
-	for (let index = 1; index < path.length; index++) {
-		const a = path[index - 1] as TVec2;
-		const b = path[index] as TVec2;
-		const dx = b.x - a.x;
-		const dy = b.y - a.y;
-		const length = dx * dx + dy * dy;
-		const t = length > 0 ? Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length)) : 0;
-		best = Math.min(best, Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t)));
-	}
+	for (let index = 1; index < path.length; index++) best = Math.min(best, distanceToSegment(point, path[index - 1] as TVec2, path[index] as TVec2));
 	return best;
 }
 

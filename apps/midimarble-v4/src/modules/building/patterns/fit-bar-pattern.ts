@@ -1,4 +1,4 @@
-import { tieOf, type THit, type TPiece, type TProject } from '@/modules/project';
+import { formatClock, tieOf, type THit, type TPiece, type TProject } from '@/modules/project';
 import { isPathPieceType, soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
 import { longGapThreshold } from '../long-gap';
 import { extraStrikes, LONG_FALL, rollingHits, touchingPairs } from '../track-problems';
@@ -7,7 +7,7 @@ import { arrivalAt } from './arrival';
 import { fitLongRail } from './fit-rail';
 import { BAR_LENGTH, COLUMN_PROBLEM, fitBars, isOffColumn, MAX_TILT, type TBar, type TBarIssue, type TBarShape, type TBarsFit } from './fit-bars';
 import { exitAt, verdictsFor } from './verdicts';
-import { formatSeconds, wordsForHitTime } from './words';
+import { formatSeconds } from './words';
 import { bandAlongGuide, frameBand } from '../frame-band';
 
 // What Zigzag and Staircase share: a shape of bars over the notes, the shapes nearby tried for a clean one, and a verdict
@@ -254,7 +254,7 @@ function longFalls(result: TSimulationResult, ids: readonly string[], hits: read
 		const here = result.hits.find((hit) => hit.hitId === hitId)?.dot;
 		const after = result.hits.find((hit) => hit.hitId === ids[index + 1])?.dot;
 		if (here == null || after == null || here.y - after.y < LONG_FALL) return;
-		problems.push({ hitId, fits: false, words: `The marble falls ${(here.y - after.y).toFixed(2)} m after the note at ${wordsForHitTime(hits.find((hit) => hit.id === hitId)?.time ?? 0)}. A Curved Rail fills that gap.` });
+		problems.push({ hitId, fits: false, words: `The marble falls ${(here.y - after.y).toFixed(2)} m after the note at ${formatClock(hits.find((hit) => hit.id === hitId)?.time ?? 0)}. A Curved Rail fills that gap.` });
 	});
 	return problems;
 }

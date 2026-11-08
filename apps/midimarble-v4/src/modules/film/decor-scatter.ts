@@ -1,5 +1,6 @@
 import { projectToFrame, type TCameraTrack } from '@/modules/camera';
 import type { TProject, TVec2 } from '@/modules/project';
+import { roundStored } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { blenderObjectBox, decorBox, decorList, type TBlenderObject, type TDecorSource, decorExtent, isFrameEffect, cachedObstacleField, isBoxClear, nearestRunPoint, type TWallBox } from '@/modules/scene';
 
@@ -93,7 +94,7 @@ export function scatterPlacements(project: TProject, result: TSimulationResult, 
 		if (!isBoxClear(field, box, SCATTER_MARGIN)) continue;
 		if (kept.some((other) => boxesTouch(box, other, SCATTER_MARGIN))) continue;
 		if (isInCenterBand(track, box, candidate.time) || !isShownByCamera(track, box, candidate.time)) continue;
-		placements.push({ source, position: { x: round(candidate.x), y: round(candidate.y) }, scale: round(scale), rotation: round(rotation) });
+		placements.push({ source, position: { x: roundStored(candidate.x), y: roundStored(candidate.y) }, scale: roundStored(scale), rotation: roundStored(rotation) });
 	}
 	return placements;
 }
@@ -158,8 +159,4 @@ function mulberry32(seed: number): () => number {
 		mixed ^= mixed + Math.imul(mixed ^ (mixed >>> 7), mixed | 61);
 		return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
 	};
-}
-
-function round(value: number): number {
-	return Math.round(value * 10000) / 10000;
 }

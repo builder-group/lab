@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { estimateExport, filmFileName, filmFrameCount, filmSize, formatClock, formatEstimate, getRenderPreset, remainingExportSeconds, renderPresetOption } from '@/modules/scene';
+import { formatClock } from '@/modules/project';
+import { estimateExport, filmFileName, filmFrameCount, filmSize, formatEstimate, getRenderPreset, remainingExportSeconds, renderPresetOption } from '@/modules/scene';
 import { resolveFilmOutput } from './FilmExportCx';
 
 const portrait = { width: 9, height: 16 };

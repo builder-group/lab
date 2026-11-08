@@ -1,4 +1,4 @@
-import { createId, type TDecor, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
+import { roundStored, createId, type TDecor, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { decorExtent, decorItem, isFrameEffect, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
@@ -84,7 +84,7 @@ export function newDecor(source: TDecorSource, point: TVec2, taken: readonly str
 		id: createId('decor'),
 		name: nextDecorName(source.label, taken),
 		source: source.source,
-		position: { x: round(point.x), y: round(point.y) },
+		position: { x: roundStored(point.x), y: roundStored(point.y) },
 		scale: 1,
 		rotation: 0,
 		...(source.footprint != null ? { footprint: source.footprint } : {}),
@@ -140,7 +140,7 @@ export function pasteDecorCommands(project: TProject, items: readonly TDecor[]):
 		.map((item) => {
 			const name = nextDecorName(item.name.replace(/ \d+$/, ''), names);
 			names.push(name);
-			return { ...item, id: createId('decor'), name, position: { x: round(item.position.x + DUPLICATE_OFFSET.x), y: round(item.position.y + DUPLICATE_OFFSET.y) } };
+			return { ...item, id: createId('decor'), name, position: { x: roundStored(item.position.x + DUPLICATE_OFFSET.x), y: roundStored(item.position.y + DUPLICATE_OFFSET.y) } };
 		});
 	return { commands: copies.length > 0 ? setDecorList([...list, ...copies]) : [], decorIds: copies.map((copy) => copy.id) };
 }
@@ -224,8 +224,8 @@ export function moveDecorClear(project: TProject, result: TSimulationResult, dec
 	for (let distance = CLEAR_STEP; distance <= CLEAR_MAX + 1e-9; distance += CLEAR_STEP) {
 		for (let direction = 0; direction < CLEAR_DIRECTIONS; direction++) {
 			const angle = (direction / CLEAR_DIRECTIONS) * Math.PI * 2;
-			const x = round(decor.position.x + Math.cos(angle) * distance);
-			const y = round(decor.position.y + Math.sin(angle) * distance);
+			const x = roundStored(decor.position.x + Math.cos(angle) * distance);
+			const y = roundStored(decor.position.y + Math.sin(angle) * distance);
 			if (isBoxClear(field, { ...box, x, y }, MOVE_CLEAR_MARGIN)) return { commands: updateDecorCommands(project, [decorId], { position: { x, y } }), distance };
 		}
 	}
@@ -270,8 +270,4 @@ export interface TSceneDecorItem {
 	in?: number;
 	out?: number;
 	hidden?: boolean;
-}
-
-function round(value: number): number {
-	return Math.round(value * 10000) / 10000;
 }

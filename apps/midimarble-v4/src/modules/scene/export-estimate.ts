@@ -128,15 +128,6 @@ export function formatEstimate(seconds: number): string {
 	return rest === 0 ? `About ${hours} h` : `About ${hours} h ${rest} min`;
 }
 
-/** Clock duration for progress: `0:42`, `12:05`, `1:02:09` */
-export function formatClock(seconds: number): string {
-	const total = Math.max(0, Math.round(seconds));
-	const hours = Math.floor(total / 3600);
-	const minutes = Math.floor((total % 3600) / 60);
-	const secs = String(total % 60).padStart(2, '0');
-	return hours > 0 ? `${hours}:${String(minutes).padStart(2, '0')}:${secs}` : `${minutes}:${secs}`;
-}
-
 /** File name without folders, made safe and ending in `.mp4` */
 export function filmFileName(name: string): string {
 	const base = (name.split('/').pop() ?? '').replace(/\.mp4$/i, '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim();

@@ -161,7 +161,3 @@ export function formatRulerTime(seconds: number, step: number): string {
 	const text = rest.toFixed(decimals);
 	return `${minutes}:${text.padStart(decimals > 0 ? decimals + 3 : 2, '0')}`;
 }
-
-export function round(value: number): number {
-	return Math.round(value * 10000) / 10000;
-}
