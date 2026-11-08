@@ -42,6 +42,7 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.replaceSong': 'removeSong, then the add_song tool',
 	'file.export': 'the export_film tool',
 	'film.exportPack': 'args.path, plus name and either theme or items',
+	'film.addPack': 'args.name, a Pack that comes with the app such as Christmas, or args.path to a .marblepack',
 	'film.addText': 'args.text, and style, at, color, in and out if wanted',
 	'camera.addShot': 'args.time, distance and hold if wanted',
 	'marble.speed': 'args.value, Gravity from 0.05 to 2',
@@ -347,10 +348,8 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		const named = name != null ? cx.library.$bundledPacks.get().find((pack) => pack.name.toLowerCase() === name.toLowerCase()) : null;
 		if (name != null && named == null) throw new Error(`There is no Pack called ${name} in the app`);
 		const from = named?.path ?? path;
-		if (from == null) {
-			cx.library.$isPacksOpen.set(true);
-			return;
-		}
+		// Without either it would only open Packs…, which film.packs already does for the person
+		if (from == null) throw new Error(`Add Pack needs ${PANEL_COMMANDS['film.addPack'] ?? 'args.name or args.path'}.`);
 		const [isAddedOk, addedErr, pack] = await cx.library.addPack(from);
 		if (!isAddedOk) throw addedErr;
 		if (pack != null && pack.themes.length > 0) cx.notify(`Its themes are ${pack.themes.map((theme) => `${theme.name} (${theme.id})`).join(', ')}. Apply one with { type: 'applyTheme', theme: id }.`);

@@ -213,6 +213,14 @@ describe('MCP tools', () => {
 		expect(textOf(selected)).toContain('Nothing can be selected as a');
 	});
 
+	it('should say what Add Pack needs rather than open Packs…, which film.packs does', async () => {
+		const { cx } = studio();
+		const reply = await runTool(cx, 'run_command', { id: 'film.addPack' });
+		expect(reply.isError).toBe(true);
+		expect(textOf(reply)).toContain('args.name');
+		expect(cx.library.$isPacksOpen.get()).toBe(false);
+	});
+
 	it('should answer build.rebuildFrom only when its build is done, and say what it needs without a target', async () => {
 		const { cx, marbleId, hitId } = studio();
 		let bowlBuild: () => void = () => undefined;
