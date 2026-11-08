@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
+import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, refusedProposal, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
@@ -678,9 +678,10 @@ export class BarCx {
 				return session.stopped.delete(kind) ? null : proposal;
 			} catch (error) {
 				if (session !== this.session || session.stopped.delete(kind)) return null;
+				// Anything else is said as the answer, so the bar stops asking and presses made meanwhile are dropped
 				if (!isSuperseded(error) && !(error instanceof PatternCanceledError)) {
 					console.warn(error);
-					return null;
+					return refusedProposal(project, result, ask, error instanceof Error ? error.message : String(error));
 				}
 				// Asked again once: what took its place was someone else's, and the note is still waiting for its answer
 				if (isRetry) return null;
