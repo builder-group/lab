@@ -250,9 +250,13 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 	const name = path.split('/').pop() ?? path;
 	if (songFileKind(name) == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
 	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
+	// The import stops without a word at either of these, so the reply says it
+	if (cx.$path.get() == null) return fail(cx, `${name} wasn't imported: the project has no package to copy it into. Run file.save with args.path first.`);
+	if (host.pickedFileUrl({ name, path }) == null) return fail(cx, `${name} wasn't imported: MidiMarble can't read ${path}. Outside the desktop app it reads only a file the person picked.`);
+	const revision = cx.project?.revision;
 	// A file in a protected folder can wait on a macOS dialog, and nothing else says so
 	const stalled = setTimeout(() => cx.notify(`Still reading ${name}. macOS may be asking for permission; check for a dialog.`), PERMISSION_WAIT_MS);
-	return editStep(cx, 'Import Song', async () => {
+	const reply = await editStep(cx, 'Import Song', async () => {
 		try {
 			await cx.importSongFile({ name, path });
 		} finally {
@@ -261,6 +265,8 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 		// The import sheet's choices stay at what it opens with, as a person's do: one marble for the melody, the rest Backing
 		if (cx.sources.$midiImport.get() != null) await cx.sources.confirmMidiImport();
 	});
+	if (reply.isError || cx.project?.revision !== revision) return reply;
+	return fail(cx, `${name} wasn't imported and the project is as it was: it brought in no song. Check that ${path} is a MIDI file with notes or a recording.`);
 }
 
 /** `agent.setReferences`: the images and words for the film's look, copied into `agent/references` */

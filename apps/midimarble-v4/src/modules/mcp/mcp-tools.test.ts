@@ -777,6 +777,18 @@ describe('MCP tools', () => {
 		expect((await runTool(cx, 'add_song', { path: '/x/song.mid' })).isError).toBe(true);
 	});
 
+	it('should say why an import brought in nothing', async () => {
+		const { cx } = studio();
+		const unread = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/song.mid' } });
+		expect(unread.isError).toBe(true);
+		expect(textOf(unread)).toContain("can't read /x/song.mid");
+		cx.$path.set(null);
+		const unpacked = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/song.mid' } });
+		expect(unpacked.isError).toBe(true);
+		expect(textOf(unpacked)).toContain('no package');
+		expect(cx.project?.revision).toBe(0);
+	});
+
 	it('should list the agents\' own commands with what they take', async () => {
 		const { cx } = studio();
 		const { commands } = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { commands: { id: string; title: string; canRun?: boolean; needs?: string }[] };
