@@ -1,4 +1,4 @@
-import type { TMarbleTrack, TSimulationResult } from '@/modules/simulation';
+import type { THitResult, TMarbleTrack, TSimulationResult } from '@/modules/simulation';
 import { quaternionToMatrix } from './compare-track';
 import { verticalFov, type TCameraTrack } from './follow-camera';
 
@@ -52,6 +52,19 @@ export function framingStretches(result: TSimulationResult, track: TCameraTrack)
 		}
 	}
 	return stretches.sort((a, b) => a.from - b.from || a.marbleId.localeCompare(b.marbleId));
+}
+
+/**
+ * The part of a stretch out of frame that a person hears: up to PLAYING_MARGIN past the marble's last note with a piece,
+ * holding only such notes. Null when what's left is no longer than OUT_LONGEST or holds none of them, such as the marble
+ * falling past the end of a track still being built note by note
+ */
+export function builtStretch(stretch: TFramingStretch, hits: readonly THitResult[]): TFramingStretch | null {
+	const last = Math.max(...hits.filter((hit) => hit.marbleId === stretch.marbleId && hit.status !== 'open').map((hit) => hit.targetTime));
+	if (!Number.isFinite(last)) return null;
+	const to = Math.min(stretch.to, last + PLAYING_MARGIN);
+	const notes = stretch.notes.filter((time) => time <= last + 1e-9);
+	return to - stretch.from > OUT_LONGEST && notes.length > 0 ? { ...stretch, to, notes } : null;
 }
 
 export interface TFramingStretch {

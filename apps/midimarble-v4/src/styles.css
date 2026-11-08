@@ -77,7 +77,8 @@
 		/* Dark birch, lighter than the chrome like Blender's viewport, its holes darker as real holes are */
 		/* A step lighter than the chrome, like Blender's viewport, so the wall and the popovers on it read apart */
 		--track-wall: #36332f;
-		--track-wall-hole: rgb(0 0 0 / 0.55);
+		/* Near black, so the holes still read at low zoom, where the wall's mip levels fade them */
+		--track-wall-hole: rgb(0 0 0 / 0.85);
 		/* The run still to come goes gray toward this, as fading toward a dark wall would only darken it */
 		--track-run-ahead: #77746f;
 		--hitbox-line: #ececec;
@@ -1374,24 +1375,21 @@ button.mm-hit-summary:hover,
 	letter-spacing: 0.01em;
 }
 
-/* The canvas's one corner group. Its tooltips hang from the group's right edge, so a long one never runs under the tool rail */
+/* The canvas's one corner group: each tooltip hangs under its own button, as Figma's toolbar tooltips do */
 .mm-canvas-corner .mm-tool-button,
 .mm-canvas-corner .mm-zoom-button {
-	position: static;
+	position: relative;
 }
 
-/* Beside the group on its left, level with it, so a tooltip never lies over the marble's start or the track below it */
 .mm-canvas-corner .mm-tooltip {
-	top: 50%;
+	top: calc(100% + 8px);
 	bottom: auto;
-	left: auto;
-	right: calc(100% + 8px);
+	z-index: 40;
 	width: max-content;
 	max-width: 200px;
-	/* A long one wraps rather than running past the wall's left edge at 1024 */
+	/* A long one wraps rather than running past the wall's edge at 1024 */
 	white-space: normal;
 	text-align: left;
-	transform: translateY(-50%);
 }
 
 .mm-corner-divider {
@@ -1965,30 +1963,17 @@ button.mm-hit-summary:hover,
 	line-height: 1;
 }
 
-/* What the count stands for, beside the tabs in the title bar, level with them, so it lies over no control below */
-.mm-tooltip-beside {
-	top: 50%;
+/* What the count stands for, under its tab and below the title bar, as a macOS tooltip hangs below what it names */
+.mm-tooltip-under-tab {
+	top: calc(100% + 8px);
 	bottom: auto;
-	left: calc(100% + 8px);
+	left: 0;
 	z-index: 50;
 	width: max-content;
 	max-width: 320px;
 	white-space: normal;
 	text-align: left;
-	transform: translateY(-50%);
-}
-
-/* A narrow window has room beside the tabs, before the centered title, for its first line only: what the count is and
-   the key. Hanging below instead covered Layers' Scene row */
-@media (max-width: 1279px) {
-	.mm-tooltip-beside {
-		max-width: 180px;
-		white-space: nowrap;
-	}
-
-	.mm-tooltip-beside > :not(:first-child) {
-		display: none;
-	}
+	transform: none;
 }
 
 .mm-titlebar-workspace button:hover .mm-tooltip {

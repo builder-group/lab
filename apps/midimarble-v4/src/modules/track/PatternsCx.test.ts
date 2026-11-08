@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PatternCanceledError } from '@/modules/building';
+import { PatternCanceledError, type TProposal } from '@/modules/building';
 import { type TPatternAnswer } from '@/modules/building/patterns/pattern.worker';
-import { createHistory, createMarble, createProject, pushHistory, type TProject } from '@/modules/project';
+import { createHistory, createMarble, createProject, pushHistory, type TPatternGroup, type TProject } from '@/modules/project';
 import { StudioCx } from '@/modules/studio';
 import { PatternsCx } from './PatternsCx';
 
@@ -126,6 +126,61 @@ describe('PatternsCx class', () => {
 			expect(cancel).not.toHaveBeenCalled();
 			expect(answer).not.toBeNull();
 			expect(cx.project?.track.groups.map((group) => group.id)).toEqual(['group-a']);
+		});
+	});
+
+	describe('endMove method', () => {
+		const group = { id: 'group-a', name: 'Zigzag', marbleId: 'marble-a', pieceIds: [], pattern: { kind: 'zigzag', hitIds: ['hit1', 'hit2'] } } as unknown as TPatternGroup;
+		const refused = { status: 'refused', shown: [], notes: [], reasons: [] } as unknown as TProposal;
+
+		/** `proposeMove` answers only when the test says, as the move's worker does */
+		function withAsks(patterns: PatternsCx): { answer: (proposal: TProposal) => void } {
+			const waiting: ((proposal: TProposal) => void)[] = [];
+			vi.spyOn(patterns as unknown as { proposeMove: () => Promise<TProposal | null> }, 'proposeMove').mockImplementation(
+				(...args: unknown[]) =>
+					new Promise((resolve) => {
+						const isCurrent = args[2] as () => boolean;
+						waiting.push((proposal) => resolve(isCurrent() ? proposal : null));
+					})
+			);
+			return { answer: (proposal) => waiting.shift()?.(proposal) };
+		}
+
+		it('should clear the chip and the ghosts at the drop, before any answer', async () => {
+			// Prepare
+			const { cx, patterns } = fitStudio(project('a', 'marble-a'));
+			const { answer } = withAsks(patterns);
+			patterns.$move.set({ groupId: group.id, shape: [], misfits: new Set<string>(), proposal: refused });
+
+			// Act
+			const ending = patterns.endMove(group, { dot: { x: 0, y: 0 } });
+			const atDrop = patterns.$move.get();
+			answer(refused);
+			await ending;
+
+			// Assert
+			expect(atDrop).toBeNull();
+			expect(patterns.$move.get()).toBeNull();
+			expect(cx.$notice.get()).toBeNull();
+		});
+
+		it('should not clear a newer drag when a drop made while checking answers late', async () => {
+			// Prepare
+			const { patterns } = fitStudio(project('a', 'marble-a'));
+			const { answer } = withAsks(patterns);
+			patterns.$move.set({ groupId: group.id, shape: [], misfits: new Set<string>(), proposal: null });
+			const ending = patterns.endMove(group, { dot: { x: 0, y: 0 } });
+
+			// Act
+			const asking = patterns.askMove(group, { shift: 1 });
+			answer(refused);
+			await ending;
+
+			// Assert
+			expect(patterns.$move.get()).toMatchObject({ groupId: group.id, proposal: null });
+			answer(refused);
+			await asking;
+			expect(patterns.$move.get()?.proposal).toBe(refused);
 		});
 	});
 });

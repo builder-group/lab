@@ -287,7 +287,7 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 
 Export Film… (⌘E) opens a sheet with the quality (remembered per project, Draft until chosen), the file name and an estimated time. **The preflight** checks the current run, like Final Cut's share warnings with Xcode's issue list, behind a summary ("115 of 115 notes on time" or "3 issues · 1 tip"):
 
-- **Problems** are physics, a marble out of frame for 1.5 s or more while it plays and a screen title wider than the frame
+- **Problems** are physics, a marble out of frame for 1.5 s or more while it plays and a screen title wider than the frame. A marble plays up to 0.3 s past its last built note, so while a track is built note by note its fall past the end isn't out of frame
 - **Tips** are shorter stays out of frame, Decor over a path, a long fall, and the first frame's facts: the melody under 6 % of the frame width or out of it, fewer than 6 pieces in frame, or a marble, the first piece or a Text in the bottom fifth, where YouTube's buttons sit
 
 One count everywhere, like Xcode's issue navigator whichever file is open: the note summary in Track, the one in Film and the sheet count the same Problems and tips and lead with the same mark, red for a Problem, else the amber triangle for tips, else the green check. Open notes are listed in the sheet but not counted, as the summaries count what's built. Choosing a problem from either summary goes to its workspace.

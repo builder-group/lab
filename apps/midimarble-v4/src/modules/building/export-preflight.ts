@@ -1,4 +1,4 @@
-import { cachedFollowCameraTrack, framingStretches, isInFrame, measureOpeningFrame, openingFrameNotes, type TCameraTrack, type TFramingStretch } from '@/modules/camera';
+import { cachedFollowCameraTrack, framingStretches, isInFrame, builtStretch, measureOpeningFrame, openingFrameNotes, type TCameraTrack, type TFramingStretch } from '@/modules/camera';
 import { hitReach, isUnreachable, reachStatus } from './reachability';
 import { hasSong, marbleSounds } from '@/modules/music';
 import { type TProject, type TVec2, formatTime, CAMERA_KEY, toHitKey, toSongKey, tieOf } from '@/modules/project';
@@ -267,6 +267,8 @@ export interface TPreflightIssue {
 	/** The marble the issue is about: for hit, framing, pace and Blocked scenery issues, and for a marble hitting another marble's piece, the marble the piece belongs to */
 	marbleId?: string;
 	title: string;
+	/** The title without its time, for a list that shows the time in a column of its own: "Melody out of frame for 40 notes" */
+	listTitle?: string;
 	detail?: string;
 	/** Run time the issue happens at, if it has one */
 	time?: number;
@@ -726,14 +728,16 @@ const LONG_OUT = 1.5;
 
 /**
  * Marbles the automatic camera leaves out of frame while they play, from the same camera track the Draft Preview
- * draws and the film bakes: "Bass leaves the frame at 0:12.00 (6 hits)". A manual camera lives in Blender, which the
+ * draws and the film bakes: "Bass out of frame from 0:12.00 for 6 notes". A manual camera lives in Blender, which the
  * app cannot see, so it has none.
  */
 function framingIssues(project: TProject, result: TSimulationResult, names: TNames): TPreflightIssue[] {
 	const framing = checkFraming(project, result);
 	if (framing == null) return [];
 	const counts = new Map<string, number>();
-	return framing.stretches.map((stretch, index) => {
+	return framing.stretches.flatMap((found, index) => {
+		const stretch = builtStretch(found, result.hits);
+		if (stretch == null) return [];
 		const marble = names.marble(stretch.marbleId);
 		const number = (counts.get(stretch.marbleId) ?? 0) + 1;
 		counts.set(stretch.marbleId, number);
@@ -747,7 +751,8 @@ function framingIssues(project: TProject, result: TSimulationResult, names: TNam
 			// A short miss is a tip: the film still reads
 			severity: stretch.to - stretch.from >= LONG_OUT ? ('warning' as const) : ('info' as const),
 			marbleId: stretch.marbleId,
-			title: `${marble} leaves the frame at ${formatTime(stretch.from)} (${hits})`,
+			title: `${marble} out of frame from ${formatTime(stretch.from)} for ${hits}`,
+			listTitle: `${marble} out of frame for ${hits}`,
 			detail: `Out of frame for ${seconds} s while it plays, until ${formatTime(stretch.to)}.${others}`,
 			time: stretch.from,
 			span: { from: stretch.from, to: stretch.to },

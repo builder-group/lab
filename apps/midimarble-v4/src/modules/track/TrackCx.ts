@@ -224,9 +224,11 @@ export class TrackCx {
 				// A live Pattern's piece selected from anywhere, such as Go to, selects its Group, as a click on it does
 				const whole = this.withLivePatterns(value);
 				if (whole !== value) {
+					this.patternFocus = { selection: whole.join(), pieceIds: value };
 					this.studio.$selection.set(whole);
 					return;
 				}
+				if (this.patternFocus != null && value.join() !== this.patternFocus.selection) this.patternFocus = null;
 				this.syncPieces();
 				this.followSelection(value);
 			}),
@@ -813,6 +815,9 @@ export class TrackCx {
 		const current = this.$camera.get();
 		if (view.scale !== current.view.scale || view.center.x !== current.view.center.x || view.center.y !== current.view.center.y) {
 			this.$camera.set({ ...current, view });
+			// The wall draws in this frame, as the dots and badges over it do: a draw asked for from inside a frame waits for the
+			// next one, which left the pieces a frame behind their dots, some 30 px in a fast glide
+			if (this.isFlatShown()) this.renderer.render();
 		}
 		if (this.motion != null) this.motion.view = this.$camera.get().view;
 		// While Follow is on and the song plays, every frame may move the marble
@@ -1139,14 +1144,29 @@ export class TrackCx {
 		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX };
 		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
 		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
-		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces
+		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces.
+		// One too big to read whole opens on its start like any whole selection, with Zoom to Selection for the rest
 		const first = own.find((hit) => hit.targetTime === from);
 		const shown = isPattern && first != null ? unionBounds(core, noteBounds(first, from, to)) : core;
-		const frame = { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, isPattern, ...(parts != null ? { parts } : {}) };
-		const next = buildingView(view, this.$viewport.get(), frame, scales);
-		this.wholeFitFor = this.studio.$selection.get().join();
-		this.$wholeFit.set(next.whole);
+		const viewport = this.$viewport.get();
+		const selection = this.studio.$selection.get().join();
+		// A Pattern chosen by one of its pieces, on the wall, by Go to or from a problem, that is too big to read whole opens
+		// on that piece rather than on the Pattern's start, so what was chosen is on screen; Zoom to Selection shows the rest
+		const focus = isPattern && this.patternFocus?.selection === selection && !fitsAt(shown, scales.least, viewport) ? this.focusBounds(this.patternFocus.pieceIds, own, noteBounds) : null;
+		const frame = focus != null ? { core: focus, behind: [], ahead: [], extra: parts ?? [], isWhole: false } : { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
+		const next = buildingView(view, viewport, frame, scales);
+		this.wholeFitFor = selection;
+		this.$wholeFit.set(focus != null ? fitBounds(shown, viewport, canvasPadding) : next.whole);
 		if (next.view != null) this.navigateTo(next.view);
+	}
+
+	/** A live Pattern selected whole through some of its pieces, which its framing opens on */
+	private patternFocus: { selection: string; pieceIds: string[] } | null = null;
+
+	/** The chosen pieces with their notes' dots, or null when none of them is in the run */
+	private focusBounds(pieceIds: readonly string[], own: readonly THitResult[], noteBounds: (hit: THitResult) => TBounds): TBounds | null {
+		const pieces = boundsOfPieces((this.result?.pieces ?? []).filter((piece) => pieceIds.includes(piece.pieceId)));
+		return own.filter((hit) => hit.pieceId != null && pieceIds.includes(hit.pieceId)).reduce<TBounds | null>((union, hit) => (union == null ? noteBounds(hit) : unionBounds(union, noteBounds(hit))), pieces);
 	}
 
 	/** The selection Zoom to Selection was offered for */
@@ -1467,6 +1487,7 @@ export class TrackCx {
 			case 'livePiece': {
 				const dot = drag.moved === true ? this.movedPatternDot(drag, point) : null;
 				if (dot != null) void this.studio.patterns.endMove(drag.group, { dot });
+				else this.studio.patterns.cancelMove();
 				return;
 			}
 		}

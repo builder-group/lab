@@ -159,17 +159,19 @@ const TILE_EXTRA = 26;
 const MAIN_BOTTOM = 24;
 
 /**
- * How many columns the examples take: the fewest, so the largest tiles, with which every tile still shows in `height`,
- * as Logic's Project Chooser fills its window; with too little room, as many as fit across at the smallest tile
+ * How many columns the examples take: the fewest, so the largest tiles, with which every tile still shows in `height`
+ * and the last row is full, as Logic's Project Chooser fills its window with no half-empty row; then the fewest with
+ * which every tile shows; with too little room, as many as fit across at the smallest tile
  */
 export function galleryColumns(count: number, width: number, height: number): number {
-	for (let columns = 1; columns <= count; columns++) {
+	const fits = (columns: number): boolean => {
 		const tile = Math.min(GALLERY_TILE.max, (width - GALLERY_GAP.x * (columns - 1)) / columns);
-		if (tile < GALLERY_TILE.min) break;
+		if (tile < GALLERY_TILE.min) return false;
 		const rows = Math.ceil(count / columns);
-		if (rows * ((tile - TILE_PAD) * (16 / 9) + TILE_EXTRA) + (rows - 1) * GALLERY_GAP.y <= height) return columns;
-	}
-	return Math.max(1, Math.min(count, Math.floor((width + GALLERY_GAP.x) / (GALLERY_TILE.min + GALLERY_GAP.x))));
+		return rows * ((tile - TILE_PAD) * (16 / 9) + TILE_EXTRA) + (rows - 1) * GALLERY_GAP.y <= height;
+	};
+	const columns = Array.from({ length: count }, (_, index) => index + 1);
+	return columns.find((item) => count % item === 0 && fits(item)) ?? columns.find(fits) ?? Math.max(1, Math.min(count, Math.floor((width + GALLERY_GAP.x) / (GALLERY_TILE.min + GALLERY_GAP.x))));
 }
 
 /** The gallery's columns for the room the window leaves it below Recent, kept as the window resizes */

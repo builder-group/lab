@@ -259,6 +259,7 @@ describe('moveReason', () => {
 		expect(moveReason(proposal('refused', { notes: [{ hitId: 'h3', number: 3, time: 2, state: 'off', words: '' }] }))).toBe("Note 3 doesn't play");
 		expect(moveReason(proposal('refused', { words: 'Zigzag doesn\'t fit here. The 0.25 s hop needs more than 40° of tilt at Width 10 cm. Nothing moved.' }))).toBe('Steeper than its Tilt Limit');
 		expect(moveReason(proposal('refused', { words: "Zigzag doesn't fit at Note 11 of Melody. The 0.25 s hop needs more than 40° of tilt at Width 10 cm. Nothing moved." }))).toBe('Steeper than its Tilt Limit at Note 11');
+		expect(moveReason(proposal('refused', { words: "Zigzag doesn't fit at Note 6 of Melody. The 0.5 s hop lands 3.2 cm off its column at Width 10 cm. Nothing moved." }))).toBe('Lands beside its platform at Note 6: try another Width');
 		expect(moveReason(proposal('refused', { words: 'Something new.' }))).toBeNull();
 		expect(moveReason(proposal('refused', { words: "Zigzag doesn't fit at Note 11 of Melody. Melody strikes Platform 11 three times. Nothing moved." }))).toBe('Melody strikes Platform 11 three times');
 		expect(moveReason(proposal('refused', { words: "Zigzag doesn't fit here. The marble lands 3.2 cm off. Nothing moved." }))).toBeNull();

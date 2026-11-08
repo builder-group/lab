@@ -43,7 +43,7 @@ export const CameraRow: React.FC<TCameraRowProps> = (props) => {
 					<Video size={12} strokeWidth={1.75} />
 				</span>
 				<span className="min-w-0 flex-1 truncate font-medium">Camera</span>
-				{cx.$workspace.get() === 'film' ? <CameraMark cx={cx} /> : null}
+				<CameraMark cx={cx} />
 				<span className="shrink-0 text-[11px] text-[var(--text-secondary)] tabular-nums">{shots.length === 1 ? '1 shot' : `${shots.length} shots`}</span>
 			</div>
 			<TimeGutter />
@@ -58,8 +58,8 @@ export const CameraRow: React.FC<TCameraRowProps> = (props) => {
 				}}
 			>
 				<CameraShotSpans project={project} zoom={zoom} selection={selection} dragged={drag?.moved ? drag : null} />
-				{/* Framing problems are Film's */}
-				{cx.$workspace.get() === 'film' ? <CameraIssues cx={cx} zoom={zoom} /> : null}
+				{/* Framing problems show in both workspaces, as the summary counts them in both; a click goes to Film */}
+				<CameraIssues cx={cx} zoom={zoom} />
 				{shots.map((shot) => {
 					const key = toShotKey(shot.id);
 					const isSelected = selection.includes(key);

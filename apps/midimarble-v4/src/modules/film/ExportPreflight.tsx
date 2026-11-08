@@ -51,7 +51,7 @@ const PreflightRow: React.FC<{ issue: TPreflightIssue; onReveal?: () => void }> 
 		<>
 			<SeverityIcon severity={issue.severity} />
 			<span className="flex min-w-0 flex-1 flex-col">
-				<span className="truncate">{issue.title}</span>
+				<span className="truncate">{issue.time != null ? (issue.listTitle ?? issue.title) : issue.title}</span>
 				{issue.detail != null && issue.detail.length > 0 ? <span className="mm-preflight-detail">{issue.detail}</span> : null}
 			</span>
 			{issue.time != null ? <span className="mm-row-secondary shrink-0">{formatTime(issue.time)}</span> : null}

@@ -126,7 +126,7 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 
 /**
  * The framing problem at the playhead, which a jump from the hit summary, the export sheet or the Camera track lands
- * on: "Bass leaves the frame at 0:12.00 (6 hits)"
+ * on: "Bass out of frame from 0:12.00 for 6 notes"
  */
 const FramingProblem: React.FC<{ cx: StudioCx }> = (props) => {
 	const { cx } = props;
