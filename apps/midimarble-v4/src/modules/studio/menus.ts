@@ -1,9 +1,9 @@
 import { tidyMenu, type TMenuEntry } from '@/components';
 import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
-import { createId, type TPiece, type TMarble, type TSong, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
+import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
 import { problemSummary } from '@/modules/building';
 import { selectedDecorIds, updateDecorCommands } from '@/modules/scene';
-import { moveDecorClearAction } from '@/modules/film';
+import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
 import { commandItem, deleteMarble, getCommand, isCommandEnabled, type TCommandId } from './commands';
 import { suggestedHitChoices } from './suggested-hits';
 import type { StudioCx } from './StudioCx';
@@ -128,14 +128,28 @@ export function decorLabelCommands(cx: StudioCx, ids: readonly string[], color: 
 
 /** Right-click on the selected decorations, in Layers or Film's preview */
 export function decorMenu(cx: StudioCx, overlaps: boolean): TMenuEntry[] {
-	const ids = selectedDecorIds(cx.$selection.get());
+	const ids = selectedDecorIds(cx.$selection.get(), cx.project?.film);
 	return tidyMenu([
 		...(overlaps && ids.length === 1 ? [{ label: 'Move Clear', onSelect: () => moveDecorClearAction(cx, ids[0] as string) }, 'separator' as const] : []),
 		commandItem(cx, 'edit.copy'),
 		commandItem(cx, 'edit.duplicate'),
 		clearLabelItem(cx, cx.project?.film.decor.some((item) => ids.includes(item.id) && item.labelColor != null) === true, () => decorLabelCommands(cx, ids, null)),
 		'separator',
+		commandItem(cx, 'edit.group'),
+		commandItem(cx, 'decor.pattern'),
 		commandItem(cx, 'decor.scatter'),
+		'separator',
+		commandItem(cx, 'edit.delete')
+	]);
+}
+
+/** Right-click on a Decor Pattern or Group: Flatten named for what it flattens, as Track's, or Ungroup */
+export function decorGroupMenu(cx: StudioCx, group: TDecorGroup): TMenuEntry[] {
+	return tidyMenu([
+		group.pattern != null ? { ...commandItem(cx, 'edit.flatten'), label: `Flatten ${group.name}`, title: FLATTEN_HELP, onSelect: () => flattenDecorPattern(cx, group) } : commandItem(cx, 'edit.ungroup'),
+		'separator',
+		commandItem(cx, 'edit.copy'),
+		commandItem(cx, 'edit.duplicate'),
 		'separator',
 		commandItem(cx, 'edit.delete')
 	]);
@@ -143,6 +157,8 @@ export function decorMenu(cx: StudioCx, overlaps: boolean): TMenuEntry[] {
 
 /** The menu of what a right-click found in Film's preview, which it has selected; null for empty space */
 export function filmObjectMenu(cx: StudioCx, id: string): TMenuEntry[] | null {
+	const group = cx.project?.film.decorGroups.find((item) => parseGroupKey(id) === item.id);
+	if (group != null) return decorGroupMenu(cx, group);
 	if (parseDecorKey(id) != null) return decorMenu(cx, false);
 	const title = cx.project?.film.titles.find((item) => item.id === id);
 	if (title != null) return titleMenu(cx, title);

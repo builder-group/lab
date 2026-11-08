@@ -2333,6 +2333,7 @@
 			"sway": 1,
 			"tilt": 0.54,
 			"shots": []
-		}
+		},
+		"decorGroups": []
 	}
 }

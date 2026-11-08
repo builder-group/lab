@@ -9,7 +9,7 @@ import { pieceOutline } from '@/modules/scene';
 import { acceptWords, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
-import { GroupIcon, KindIcon } from './GroupIcon';
+import { GroupIcon, KindIcon } from '@/modules/canvas';
 import { pastBuiltMark } from './past-built';
 import { FLATTEN_HELP, FLATTEN_KEY } from './PatternsCx';
 import { pieceStatus } from './PieceInspector';

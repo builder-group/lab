@@ -1,4 +1,4 @@
-import { createId, type TDecor, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
+import { createId, type TDecor, type TFilm, type TMadeInBlender, type TProject, type TProjectCommand, type TSnowfall, type TVec2, parseDecorKey, parseGroupKey, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { decorExtent, decorItem, isFrameEffect, isTextDecor } from './decor-catalog';
 import { effectDefaults } from './decor-effects';
@@ -42,8 +42,10 @@ export function findDecor(film: Pick<TFilm, 'decor'>, id: string): TDecor | unde
 	return film.decor.find((item) => item.id === id);
 }
 
-export function selectedDecorIds(selection: readonly string[]): string[] {
-	return selection.flatMap((key) => parseDecorKey(key) ?? []);
+/** The Decor a selection holds: its items, and with `film` the items of a Group or Pattern selected whole */
+export function selectedDecorIds(selection: readonly string[], film?: Pick<TFilm, 'decorGroups'>): string[] {
+	const ids = selection.flatMap((key) => parseDecorKey(key) ?? film?.decorGroups.find((group) => parseGroupKey(key) === group.id)?.decorIds ?? []);
+	return [...new Set(ids)];
 }
 
 export function setDecorList(decor: TDecor[]): TProjectCommand[] {
@@ -96,16 +98,13 @@ export function addDecorCommands(project: TProject, source: TDecorSource, point:
 	return { commands: setDecorList([...list, decor]), decorId: decor.id };
 }
 
-export function updateDecorCommands(project: TProject, ids: readonly string[], patch: Partial<Omit<TDecor, 'id' | 'hidden' | 'scattered'>> & { hidden?: boolean }): TProjectCommand[] {
+export function updateDecorCommands(project: TProject, ids: readonly string[], patch: Partial<Omit<TDecor, 'id' | 'hidden'>> & { hidden?: boolean }): TProjectCommand[] {
 	const list = decorList(project.film);
 	if (!list.some((item) => ids.includes(item.id))) return [];
 	return setDecorList(
 		list.map((item) => {
 			if (!ids.includes(item.id)) return item;
-			// A hand edit makes it the user's: Scatter Decor leaves it where it is from now on
-			const { scattered: _scattered, ...own } = item;
-			const moved = 'position' in patch || 'scale' in patch || 'rotation' in patch;
-			const next: TDecor = { ...(moved ? own : item), ...patch };
+			const next: TDecor = { ...item, ...patch };
 			if (next.hidden !== true) delete next.hidden;
 			if (next.labelColor == null) delete next.labelColor;
 			return next;
@@ -113,16 +112,22 @@ export function updateDecorCommands(project: TProject, ids: readonly string[], p
 	);
 }
 
+/** Deletes decorations, and from their Groups and Patterns too; a Group left empty goes */
 export function deleteDecorCommands(project: TProject, ids: readonly string[]): TProjectCommand[] {
 	const list = decorList(project.film);
 	const kept = list.filter((item) => !ids.includes(item.id));
-	return kept.length === list.length ? [] : setDecorList(kept);
+	if (kept.length === list.length) return [];
+	const groups = project.film.decorGroups.flatMap((group) => {
+		const decorIds = group.decorIds.filter((id) => !ids.includes(id));
+		return decorIds.length === 0 ? [] : [decorIds.length === group.decorIds.length ? group : { ...group, decorIds }];
+	});
+	return [{ type: 'updateFilm', film: { decor: kept, ...(groups.length !== project.film.decorGroups.length || groups.some((group, index) => group !== project.film.decorGroups[index]) ? { decorGroups: groups } : {}) } }];
 }
 
 /** How far a copy lands from its original, right and down on the wall in meters */
 const DUPLICATE_OFFSET = { x: 0.03, y: -0.03 };
 
-/** Duplicate: copies a little right of and below the originals, as one edit. A copy is the user's, not Scatter Decor's. */
+/** Duplicate: copies a little right of and below the originals, as one edit. A copy stands on its own, in no Group or Pattern */
 export function duplicateDecorCommands(project: TProject, ids: readonly string[]): { commands: TProjectCommand[]; decorIds: string[] } {
 	return pasteDecorCommands(project, decorList(project.film).filter((item) => ids.includes(item.id)));
 }
@@ -133,10 +138,9 @@ export function pasteDecorCommands(project: TProject, items: readonly TDecor[]):
 	const names = list.map((item) => item.name);
 	const copies = items
 		.map((item) => {
-			const { scattered: _scattered, ...own } = item;
 			const name = nextDecorName(item.name.replace(/ \d+$/, ''), names);
 			names.push(name);
-			return { ...own, id: createId('decor'), name, position: { x: round(item.position.x + DUPLICATE_OFFSET.x), y: round(item.position.y + DUPLICATE_OFFSET.y) } };
+			return { ...item, id: createId('decor'), name, position: { x: round(item.position.x + DUPLICATE_OFFSET.x), y: round(item.position.y + DUPLICATE_OFFSET.y) } };
 		});
 	return { commands: copies.length > 0 ? setDecorList([...list, ...copies]) : [], decorIds: copies.map((copy) => copy.id) };
 }
@@ -237,7 +241,7 @@ export function moveDecorClear(project: TProject, result: TSimulationResult, dec
 export function sceneDecor(film: Pick<TFilm, 'decor' | 'madeInBlender'>): { decor?: TSceneDecorItem[]; madeInBlender?: TMadeInBlender[] } {
 	const decor = decorList(film).flatMap((item): TSceneDecorItem[] => {
 		if (isTextDecor(item)) return [];
-		const { source, scattered: _scattered, footprint: _footprint, text: _text, id, ...rest } = item;
+		const { source, footprint: _footprint, text: _text, id, ...rest } = item;
 		return [
 			{
 				...rest,

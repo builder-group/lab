@@ -351,9 +351,39 @@ const SDecor = z.strictObject({
 	// Film time in seconds it shows, like a title; absent means the start and the end of the film
 	in: z.number().nonnegative().optional(),
 	out: z.number().nonnegative().optional(),
-	hidden: z.boolean().optional(),
-	// Placed by Scatter Decor, which replaces only these when it runs again
-	scattered: z.boolean().optional()
+	hidden: z.boolean().optional()
+});
+
+/** The items a Decor Pattern repeats, in turn: built-in items or package assets, as a Decor's `source` */
+const SDecorSources = z.array(z.string().min(1)).min(1);
+
+/** Where a Row or Zigzag starts, which way it runs in radians, how many items, their centers apart in meters, and their scale */
+const decorLineShape = {
+	sources: SDecorSources,
+	position: SVec2,
+	rotation: z.number(),
+	count: z.number().int().min(2).max(60),
+	width: z.number().positive(),
+	scale: z.number().positive()
+};
+
+/**
+ * What a Decor Pattern arranges, like a Blender modifier on its items: `scatter` fills the free wall the camera shows beside
+ * the run (Density 0 to 1, deterministic for a seed); `row` lines items up; `zigzag` lines them up stepping `height` meters
+ * to the side and back. Its items are ordinary Decor, made again whenever a setting changes; Flatten keeps them as they are.
+ */
+const SDecorPattern = z.discriminatedUnion('kind', [
+	z.strictObject({ kind: z.literal('scatter'), sources: SDecorSources, density: z.number().min(0).max(1), seed: z.number().int().min(0) }),
+	z.strictObject({ kind: z.literal('row'), ...decorLineShape }),
+	z.strictObject({ kind: z.literal('zigzag'), ...decorLineShape, height: z.number().positive() })
+]);
+
+/** Decor kept together, a row in Layers: with a Pattern, what it made; without one, a plain Group, by hand or left by a Flatten */
+const SDecorGroup = z.strictObject({
+	id: SId,
+	name: z.string(),
+	decorIds: z.array(SId),
+	pattern: SDecorPattern.optional()
 });
 
 /** What the project sets on an object added directly in Blender, by its Blender name. The app never moves or deletes it. */
@@ -376,8 +406,9 @@ export const SFilm = z.strictObject({
 	}),
 	// The Key Light's values on top of the base theme, and the added lights
 	lights: SLights,
-	// The Decor layers
+	// The Decor layers, and the Groups and Patterns that hold some of them
 	decor: z.array(SDecor),
+	decorGroups: z.array(SDecorGroup),
 	madeInBlender: z.array(SMadeInBlender),
 	// The titles on the screen, in Layers order
 	titles: z.array(STitle),
@@ -478,6 +509,13 @@ export type TLight = z.infer<typeof SLight>;
 export type TDecor = z.infer<typeof SDecor>;
 export type TSnowfall = NonNullable<TDecor['snowfall']>;
 export type TDecorText = z.infer<typeof SDecorText>;
+export type TDecorPattern = z.infer<typeof SDecorPattern>;
+export type TDecorGroup = z.infer<typeof SDecorGroup>;
+export type TDecorPatternGroup = TDecorGroup & { pattern: TDecorPattern };
+
+export function isDecorPatternGroup(group: TDecorGroup): group is TDecorPatternGroup {
+	return group.pattern != null;
+}
 export type TMadeInBlender = z.infer<typeof SMadeInBlender>;
 export type TKeyLightPose = z.infer<typeof SKeyLightPose>;
 export type TShot = z.infer<typeof SShot>;

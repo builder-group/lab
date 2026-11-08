@@ -10,7 +10,6 @@ import type { FilmCx } from './FilmCx';
 import { decorAtWall } from '@/modules/scene';
 import { placeDecor, startDecorDrag } from './decor-actions';
 import { insertDropHandlers } from './FilmInsert';
-import { ScatterPanel } from './ScatterPanel';
 import { DraftPreview } from './DraftPreview';
 import { lookupFrame } from './live-preview';
 import { LivePreviewFrame } from './LivePreviewFrame';
@@ -176,12 +175,10 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 			{placing != null ? (
 				<div className="mm-floating absolute top-3 left-1/2 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5 text-[12px]">
 					{placing === 'text' ? <Type size={13} strokeWidth={1.8} /> : null}
-					<span>Click the wall to place {placing === 'text' ? 'a title' : placing.label} · ⇧-click to place more</span>
+					<span>Click the wall to place {placing === 'text' ? 'a Text' : placing.label} · ⇧-click to place more</span>
 					<kbd className="mm-keycap">esc</kbd>
 				</div>
 			) : null}
-
-			<ScatterPanel cx={studio} />
 
 			{status === 'error' && error != null ? (
 				<div

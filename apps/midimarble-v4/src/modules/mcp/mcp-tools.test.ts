@@ -676,6 +676,22 @@ describe('MCP tools', () => {
 			expect((await runTool(cx, 'run_command', { id: 'film.addTitle', args: { style: 'wall' } })).isError).toBe(true);
 		});
 
+		it('should make a Decor Pattern, change it and flatten it through project.execute', async () => {
+			const { cx } = studio();
+			const made = await execute(cx, { type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x: 0, y: 0.1 }, count: 3 });
+			expect(made.isError).toBe(false);
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { decor: { patterns: { groupId: string; items: number; pattern: { kind: string } }[] } };
+			const [pattern] = state.decor.patterns;
+			expect(pattern).toMatchObject({ items: 3, pattern: { kind: 'row' } });
+			expect((await execute(cx, { type: 'decorPattern', groupId: pattern?.groupId, layout: 'zigzag', count: 5 })).isError).toBe(false);
+			expect(cx.project?.film.decor).toHaveLength(5);
+			expect(cx.project?.film.decorGroups[0]?.pattern).toMatchObject({ kind: 'zigzag', count: 5, position: { x: 0, y: 0.1 } });
+			expect((await execute(cx, { type: 'flattenPattern', groupId: pattern?.groupId })).isError).toBe(false);
+			expect(cx.project?.film.decorGroups[0]?.pattern).toBeUndefined();
+			// A Row needs a place to start
+			expect(textOf(await execute(cx, { type: 'decorPattern', layout: 'row', sources: ['decor:star'] }))).toContain('needs at');
+		});
+
 		it('should add text on the wall as a Text Decor where it is asked, readable in get_state', async () => {
 			const { cx } = studio();
 			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addText', args: { text: 'Fin', at: { x: 0.1, y: -0.2 }, color: '#112233', out: 4 } }))) as { changed: boolean };

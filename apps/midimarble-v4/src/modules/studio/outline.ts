@@ -1,6 +1,6 @@
 import { decorList, type TBlenderObject, startRailOf } from '@/modules/scene';
-import type { TDecor, TPiece, TGroup, TMarble, TLight, TProject, TShot, TSong, TTitle } from '@/modules/project';
-import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, shownSongs, toSongKey, toDecorKey, toLightKey, toGroupKey, parseGroupKey, toMadeInBlenderKey, toShotKey, WALL_KEY, tieOf, parseHitKey } from '@/modules/project';
+import type { TDecor, TDecorGroup, TPiece, TGroup, TMarble, TLight, TProject, TShot, TSong, TTitle } from '@/modules/project';
+import { CAMERA_KEY, KEY_LIGHT_KEY, SCENE_KEY, shownSongs, toSongKey, toDecorKey, toLightKey, toGroupKey, parseGroupKey, toMadeInBlenderKey, toShotKey, WALL_KEY, tieOf, parseDecorKey, parseHitKey } from '@/modules/project';
 import { hitOwners } from '@/modules/building';
 import { songRowLabel } from './song-layer';
 import type { TWorkspace } from './StudioCx';
@@ -80,7 +80,21 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
 		const isOpen = !collapsed.includes(DECOR_KEY);
 		rows.push({ kind: 'group', id: DECOR_KEY, depth: 0, parentId: null, label: DECOR_GROUP_LABEL, groupKey: DECOR_KEY, childIds, isOpen });
 		if (isOpen) {
-			for (const item of decor) rows.push({ kind: 'decor', id: toDecorKey(item.id), depth: 1, parentId: DECOR_KEY, decor: item });
+			// A Group or Pattern comes where its newest item would, its items under it, as a marble's Groups do
+			const shown = new Set<string>();
+			for (const item of decor) {
+				const group = project.film.decorGroups.find((candidate) => candidate.decorIds.includes(item.id));
+				if (group == null) {
+					rows.push({ kind: 'decor', id: toDecorKey(item.id), depth: 1, parentId: DECOR_KEY, decor: item });
+					continue;
+				}
+				if (shown.has(group.id)) continue;
+				shown.add(group.id);
+				const key = toGroupKey(group.id);
+				const isGroupOpen = !collapsed.includes(group.id);
+				rows.push({ kind: 'decorGroup', id: key, depth: 1, parentId: DECOR_KEY, group, groupKey: group.id, hasChildren: group.decorIds.length > 0, isOpen: isGroupOpen });
+				if (isGroupOpen) for (const child of decor.filter((candidate) => group.decorIds.includes(candidate.id))) rows.push({ kind: 'decor', id: toDecorKey(child.id), depth: 2, parentId: key, decor: child });
+			}
 			for (const object of blenderObjects) rows.push({ kind: 'madeInBlender', id: toMadeInBlenderKey(object.name), depth: 1, parentId: DECOR_KEY, name: object.name });
 		}
 	}
@@ -93,7 +107,7 @@ export function buildOutline(project: TProject, options: TOutlineOptions = {}): 
  * without scrolling; none in Track, where the pieces are the work
  */
 export function defaultCollapsed(project: TProject, workspace: 'track' | 'film'): string[] {
-	const groups = project.track.groups.map((group) => group.id);
+	const groups = [...project.track.groups, ...project.film.decorGroups].map((group) => group.id);
 	// Marbles start closed in both tabs, so a built track doesn't read as a wall of folders, and every marble is in view
 	const marbles = project.marbles.map((marble) => marble.id);
 	return workspace === 'film' ? [...marbles, DECOR_KEY, ...groups] : [...marbles, ...groups];
@@ -115,9 +129,15 @@ export function pieceOfNoteKey(project: TProject, key: string): string | null {
 export function groupsOfSelection(project: TProject, selection: readonly string[]): string[] {
 	return selection.flatMap((selected) => {
 		const key = pieceOfNoteKey(project, selected) ?? selected;
-		if (key.startsWith('decor:') || key.startsWith('blender:')) return [DECOR_KEY];
+		const decorId = parseDecorKey(key);
+		if (decorId != null) {
+			const group = project.film.decorGroups.find((item) => item.decorIds.includes(decorId));
+			return group != null ? [DECOR_KEY, group.id] : [DECOR_KEY];
+		}
+		if (key.startsWith('blender:')) return [DECOR_KEY];
 		// A Group selected whole, such as from its block in the strip, opens the marble it belongs to
 		const selectedGroupId = parseGroupKey(key);
+		if (selectedGroupId != null && project.film.decorGroups.some((item) => item.id === selectedGroupId)) return [DECOR_KEY];
 		if (selectedGroupId != null) {
 			const selected = project.track.groups.find((item) => item.id === selectedGroupId);
 			return selected == null ? [] : [selected.marbleId ?? FREE_PIECES_KEY];
@@ -187,11 +207,13 @@ export type TOutlineRow =
 	| (TOutlineRowBase & { kind: 'shot'; shot: TShot })
 	| (TOutlineRowBase & { kind: 'title'; title: TTitle })
 	| (TOutlineRowBase & { kind: 'decor'; decor: TDecor })
+	// A Decor Pattern or plain Group: selects as itself, with its items under it
+	| (TOutlineRowBase & { kind: 'decorGroup'; group: TDecorGroup; groupKey: string; hasChildren: boolean; isOpen: boolean })
 	| (TOutlineRowBase & { kind: 'madeInBlender'; name: string });
 
 /** Whether a row belongs to the Film workspace only: the Lights, the titles and Decor */
 export function isFilmRow(row: TOutlineRow): boolean {
-	return row.kind === 'light' || row.kind === 'title' || row.kind === 'decor' || row.kind === 'madeInBlender' || (row.kind === 'group' && (row.id === TITLES_KEY || row.id === LIGHTS_KEY || row.id === DECOR_KEY));
+	return row.kind === 'light' || row.kind === 'title' || row.kind === 'decor' || row.kind === 'decorGroup' || row.kind === 'madeInBlender' || (row.kind === 'group' && (row.id === TITLES_KEY || row.id === LIGHTS_KEY || row.id === DECOR_KEY));
 }
 
 /** Whether a click on the row selects the row itself; group rows select their children instead */

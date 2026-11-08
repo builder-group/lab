@@ -9,7 +9,7 @@ import type { TrackCx } from '@/modules/track';
 import { BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
 import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands } from '@/modules/scene';
-import { openScatterPanel } from '@/modules/film';
+import { canMakeDecorPattern, flattenDecorPattern, groupSelectedDecor, makeDecorPattern, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
 import { connectTitle } from '@/modules/mcp/agent-connect';
 import { shownRepeatRange } from './repeat-range';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from './suggested-hits';
@@ -143,7 +143,7 @@ function refusedWords(what: string, breaks: number): string {
 async function duplicateSelection(cx: StudioCx): Promise<void> {
 	const project = cx.project;
 	if (project == null || isDuplicating) return;
-	const decorIds = inFilm(cx) ? selectedDecorIds(cx.$selection.get()) : [];
+	const decorIds = inFilm(cx) ? selectedDecorIds(cx.$selection.get(), cx.project?.film) : [];
 	if (decorIds.length > 0) {
 		const copies = duplicateDecorCommands(project, decorIds);
 		if (cx.execute(copies.commands, { label: 'Duplicate' })) cx.$selection.set(copies.decorIds.map(toDecorKey));
@@ -180,7 +180,7 @@ async function duplicateSelection(cx: StudioCx): Promise<void> {
 }
 
 function canCopy(cx: StudioCx): boolean {
-	return hasPieces(cx) || (inFilm(cx) && (selectedDecorIds(cx.$selection.get()).length > 0 || selectedTitleIds(cx).length > 0));
+	return hasPieces(cx) || (inFilm(cx) && (selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0));
 }
 
 /** ⌘C: Track's pieces as free pieces where they are now, Film's titles and Decor. The selection stays */
@@ -188,7 +188,7 @@ function copySelection(cx: StudioCx): void {
 	const project = cx.project;
 	if (project == null) return;
 	if (trackCx(cx) == null) {
-		const decorIds = selectedDecorIds(cx.$selection.get());
+		const decorIds = selectedDecorIds(cx.$selection.get(), cx.project?.film);
 		const titleIds = selectedTitleIds(cx);
 		cx.$clipboard.set({ pieces: cx.$clipboard.get()?.pieces ?? [], decor: project.film.decor.filter((item) => decorIds.includes(item.id)), titles: project.film.titles.filter((title) => titleIds.includes(title.id)) });
 		return;
@@ -363,7 +363,7 @@ export const commands: readonly TCommand[] = [
 		section: 'Edit',
 		shortcut: '⌫',
 		keywords: 'remove',
-		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get()).length > 0 || selectedTitleIds(cx).length > 0)) || isSongSelected(cx),
+		isEnabled: (cx) => hasPieces(cx) || hasHits(cx) || selectedShotIds(cx).length > 0 || (inFilm(cx) && (selectedLightIds(cx).length > 0 || selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 || selectedTitleIds(cx).length > 0)) || isSongSelected(cx),
 		run: (cx) => {
 			// A Song layer alone deletes its file and Backing; the marbles keep their hits
 			const songId = cx.$selection.get().length === 1 ? parseSongKey(cx.$selection.get()[0] ?? '') : null;
@@ -377,21 +377,47 @@ export const commands: readonly TCommand[] = [
 	},
 	{ id: 'edit.copy', title: 'Copy', section: 'Edit', shortcut: '⌘C', keywords: 'clipboard', isEnabled: canCopy, run: (cx) => copySelection(cx) },
 	{ id: 'edit.paste', title: 'Paste', section: 'Edit', shortcut: '⌘V', keywords: 'clipboard', isEnabled: canPaste, run: (cx) => void pasteClipboard(cx) },
-	{ id: 'edit.duplicate', title: 'Duplicate', section: 'Edit', shortcut: '⌘D', keywords: 'copy clone', isEnabled: (cx) => hasPieces(cx) || (inFilm(cx) && selectedDecorIds(cx.$selection.get()).length > 0), run: (cx) => void duplicateSelection(cx) },
-	{ id: 'edit.group', title: 'Group Selection', section: 'Edit', shortcut: '⌘G', keywords: 'folder collect', isEnabled: canGroup, run: (cx) => groupSelected(cx) },
-	{ id: 'edit.ungroup', title: 'Ungroup', section: 'Edit', shortcut: '⇧⌘G', keywords: 'folder separate', isEnabled: canUngroup, run: (cx) => ungroupSelected(cx) },
+	{ id: 'edit.duplicate', title: 'Duplicate', section: 'Edit', shortcut: '⌘D', keywords: 'copy clone', isEnabled: (cx) => hasPieces(cx) || (inFilm(cx) && selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0), run: (cx) => void duplicateSelection(cx) },
+	// In Film the same keys group Decor, as Track's group pieces
+	{
+		id: 'edit.group',
+		title: 'Group Selection',
+		section: 'Edit',
+		shortcut: '⌘G',
+		keywords: 'folder collect',
+		isEnabled: (cx) => (inFilm(cx) ? selectedDecorIds(cx.$selection.get(), cx.project?.film).length > 0 : canGroup(cx)),
+		run: (cx) => {
+			if (!inFilm(cx) || !groupSelectedDecor(cx)) groupSelected(cx);
+		}
+	},
+	{
+		id: 'edit.ungroup',
+		title: 'Ungroup',
+		section: 'Edit',
+		shortcut: '⇧⌘G',
+		keywords: 'folder separate',
+		isEnabled: (cx) => (inFilm(cx) ? selectedDecorGroup(cx) != null : canUngroup(cx)),
+		run: (cx) => {
+			if (!inFilm(cx) || !ungroupSelectedDecor(cx)) ungroupSelected(cx);
+		}
+	},
 	{
 		id: 'edit.flatten',
-		workspace: 'track',
+		workspace: null,
 		title: 'Flatten',
 		section: 'Edit',
-		// Figma's Detach Instance: the pieces stay as they are, the Pattern goes
+		// Figma's Detach Instance: the pieces or Decor stay as they are, the Pattern goes
 		shortcut: FLATTEN_KEY,
-		keywords: 'pattern apply plain pieces keep edit one by one modifier detach',
-		isEnabled: (cx) => trackCx(cx) != null && selectedPattern(cx) != null,
+		keywords: 'pattern apply plain pieces decor keep edit one by one modifier detach',
+		isEnabled: (cx) => (inFilm(cx) ? selectedDecorGroup(cx)?.pattern != null : trackCx(cx) != null && selectedPattern(cx) != null),
 		run: (cx) => {
+			const decor = inFilm(cx) ? selectedDecorGroup(cx) : null;
+			if (decor?.pattern != null) {
+				flattenDecorPattern(cx, decor);
+				return;
+			}
 			const group = selectedPattern(cx);
-			if (group != null) cx.patterns.flatten(group);
+			if (group != null && trackCx(cx) != null) cx.patterns.flatten(group);
 		}
 	},
 	{
@@ -644,11 +670,21 @@ export const commands: readonly TCommand[] = [
 	},
 	{
 		id: 'decor.scatter',
-		title: 'Scatter Decor…',
+		title: 'Scatter Decor',
 		section: 'Film',
-		keywords: 'decoration bauble fill wall ornaments',
+		keywords: 'decoration bauble fill wall ornaments pattern',
 		isEnabled: hasProject,
-		run: (cx) => openScatterPanel(cx)
+		// A Scatter Pattern, selected: its inspector holds its items, Density and Scatter Again
+		run: (cx) => scatterDecor(cx)
+	},
+	{
+		id: 'decor.pattern',
+		title: 'Make Pattern',
+		section: 'Film',
+		keywords: 'decor row zigzag line array repeat arrange scatter',
+		isEnabled: canMakeDecorPattern,
+		// A Row of the selected Decor, like Blender's Array modifier; its Layout makes it a Zigzag or a Scatter
+		run: (cx) => makeDecorPattern(cx)
 	},
 	{
 		id: 'decor.add',
@@ -821,6 +857,7 @@ export type TCommandId =
 	| 'camera.addShot'
 	| 'light.add'
 	| 'decor.scatter'
+	| 'decor.pattern'
 	| 'decor.add'
 	| 'film.cancelExport'
 	| 'edit.undo'
@@ -983,7 +1020,7 @@ function isOnlyOnTimePiece(cx: StudioCx): boolean {
 export function deleteSelectedHits(cx: StudioCx): boolean {
 	const project = cx.project;
 	if (project == null) return false;
-	const decorIds = selectedDecorIds(cx.$selection.get());
+	const decorIds = selectedDecorIds(cx.$selection.get(), cx.project?.film);
 	if (inFilm(cx) && decorIds.length > 0) {
 		const applied = cx.execute(deleteDecorCommands(project, decorIds));
 		if (applied) cx.$selection.set([]);

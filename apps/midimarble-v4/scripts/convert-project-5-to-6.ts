@@ -1,4 +1,5 @@
-// One-off: turns a marble-project@5 document into @6, and an earlier @6 one into today's (wall titles as Text Decor). Every ID
+// One-off: turns a marble-project@5 document into @6, and an earlier @6 one into today's (wall titles as Text Decor, Scatter as
+// a Decor Pattern). Every ID
 // stays but a start Rail's, which says its marble's ID, and pieces and marbles keep their relative order. Used for
 // the fixtures and the owner's local projects; the app itself refuses other versions.
 // As a module its default export takes the @5 JSON and returns the @6 JSON; `.local/golden/README.md` says how the golden dump
@@ -280,10 +281,25 @@ export function withWallTextAsDecor(project: TAny, notes: string[] = []): TAny {
 	return { ...project, film: { ...project.film, titles: onScreen, decor: [...(project.film.decor ?? []), ...texts] } };
 }
 
+/**
+ * Decor Groups came, and Scatter became one kind of Decor Pattern: what Scatter Decor placed (`scattered`) becomes a Scatter
+ * Pattern of the same items at the usual Density, so it scatters again from its inspector
+ */
+export function withDecorPatterns(project: TAny, notes: string[] = []): TAny {
+	if (project.film?.decorGroups != null) return project;
+	const decor: TAny[] = project.film?.decor ?? [];
+	const scattered = decor.filter((item) => item.scattered === true);
+	const plain = decor.map(({ scattered: _scattered, ...item }: TAny) => item);
+	const sources = [...new Set(scattered.map((item) => item.source))];
+	if (scattered.length > 0) notes.push(`${scattered.length} scattered Decor items become a Scatter Pattern`);
+	const groups = scattered.length > 0 ? [{ id: 'group-scatter', name: 'Scatter', decorIds: scattered.map((item) => item.id), pattern: { kind: 'scatter', sources, density: 0.5, seed: 1 } }] : [];
+	return { ...project, film: { ...project.film, decor: plain, decorGroups: groups } };
+}
+
 export default function convert(raw: unknown): unknown {
 	const project = raw as TAny;
-	if (project.$schema !== 'marble-project@6') return withWallTextAsDecor(withoutPatternProblems(convertProject(project)));
-	return withWallTextAsDecor(withoutPatternProblems(project.film?.themes != null ? trimProject(project, []) : project));
+	const at6 = project.$schema !== 'marble-project@6' ? withoutPatternProblems(convertProject(project)) : withoutPatternProblems(project.film?.themes != null ? trimProject(project, []) : project);
+	return withDecorPatterns(withWallTextAsDecor(at6));
 }
 
 // `tsx scripts/convert-project-5-to-6.ts <project.json>…` converts each file in place, keeping the old one beside it as

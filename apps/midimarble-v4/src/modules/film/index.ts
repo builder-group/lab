@@ -1,4 +1,5 @@
 export * from './DecorInspector';
+export * from './DecorPatternInspector';
 export * from './ExportPackSheet';
 export * from './ExportSheet';
 export * from './FilmCx';
@@ -13,6 +14,7 @@ export * from './SkinProperties';
 export * from './ThemePanel';
 export * from './blender-state';
 export * from './decor-actions';
+export * from './decor-patterns';
 export * from './decor-scatter';
 export * from './film-commands';
 export * from './live-preview';

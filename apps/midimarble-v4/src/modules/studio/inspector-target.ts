@@ -31,7 +31,7 @@ function restHolding(project: TProject, range: { marbleId: string; from: number;
 	return group != null ? { kind: 'group', id: group.id } : { kind: 'pieces', ids: [pieceId] };
 }
 
-const FILM_ONLY_TARGETS: readonly TInspectorTarget['kind'][] = ['light', 'decor', 'decorItems', 'madeInBlender'];
+const FILM_ONLY_TARGETS: readonly TInspectorTarget['kind'][] = ['light', 'decor', 'decorItems', 'decorGroup', 'madeInBlender'];
 
 /**
  * What stays selected when Film opens. The piece or hit Track's work last left selected would hide the theme, so
@@ -67,6 +67,10 @@ function selectedTarget(project: TProject, selection: readonly string[]): TInspe
 		if (known.length === 1) return { kind: 'light', id: known[0] as string };
 	}
 
+	// A Decor Group or Pattern selected whole, as a click on one of its items does
+	const decorGroup = project.film.decorGroups.find((group) => selection.some((key) => parseGroupKey(key) === group.id));
+	if (decorGroup != null) return { kind: 'decorGroup', id: decorGroup.id };
+
 	const decorIds = selection.flatMap((key) => parseDecorKey(key) ?? []).filter((id) => project.film.decor.some((item) => item.id === id) === true);
 	if (decorIds.length === 1) return { kind: 'decor', id: decorIds[0] as string };
 	if (decorIds.length > 1) return { kind: 'decorItems', ids: decorIds };
@@ -93,6 +97,7 @@ export type TInspectorTarget =
 	| { kind: 'light'; id: string }
 	| { kind: 'decor'; id: string }
 	| { kind: 'decorItems'; ids: string[] }
+	| { kind: 'decorGroup'; id: string }
 	| { kind: 'madeInBlender'; name: string }
 	| { kind: 'wall' }
 	| { kind: 'song'; id: string }

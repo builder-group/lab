@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { TrackCanvas } from '@/modules/track';
-import { FilmView } from '@/modules/film';
+import { FilmView, filmPickKey } from '@/modules/film';
 import { mountNativeMenu } from './native-menu';
 import { Studio } from './Studio';
 import { StudioCx } from './StudioCx';
@@ -36,8 +36,10 @@ export const StudioWindow: React.FC<{ cx: StudioCx }> = (props) => {
 						cx={cx.film}
 						studio={cx}
 						frame={history.present.format}
-						onPick={(id, shiftKey) => {
+						onPick={(picked, shiftKey) => {
 							const selection = cx.$selection.get();
+							// A grouped Decor item selects its Group or Pattern, as Track's pieces do
+							const id = picked != null && cx.project != null ? filmPickKey(cx.project, picked) : picked;
 							if (!shiftKey) cx.$selection.set(id == null ? [] : [id]);
 							else if (id != null) cx.$selection.set(selection.includes(id) ? selection.filter((item) => item !== id) : [...selection, id]);
 						}}

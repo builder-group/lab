@@ -3,12 +3,13 @@ import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands
 import { deleteHitCommands } from '@/modules/track/hand-notes';
 import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, catalogSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
-import { DEFAULT_SCATTER_DENSITY, scatterDecorCommands } from '@/modules/film/decor-scatter';
+import { DEFAULT_SCATTER_DENSITY } from '@/modules/film/decor-scatter';
+import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, lineWidth } from '@/modules/film/decor-patterns';
 import { skinCommands } from '@/modules/film/film-commands';
 import { filmCamera } from '@/modules/camera';
 import type { TLibraryItem } from '@/modules/scene';
 import { z } from 'zod';
-import { applyProjectCommands, BACKING_ID, backingOf, longestFilmLength, patched, PROJECT_COMMAND_EXAMPLES, SProjectCommand, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
+import { applyProjectCommands, BACKING_ID, createId, type TDecorPattern, backingOf, longestFilmLength, patched, PROJECT_COMMAND_EXAMPLES, SProjectCommand, type THit, type TMarble, type TPackOrigin, type TPackTheme, type TPiece, type TProject, type TProjectCommand, type TSkin, type TTitle, tieOf, toHitKey } from '@/modules/project';
 import { getPieceDefinition, PIECE_TYPES, RAIL_LAYOUTS, railLayoutInfo, type TSimulationResult } from '@/modules/simulation';
 
 // `project.execute` takes the project's own commands plus a few that say what an agent means, so it needs not know a
@@ -38,14 +39,30 @@ const SPlacePiece = z.strictObject({
 const SApplySkin = z.strictObject({ type: z.literal('applySkin'), assetId: z.string(), pieceType: z.string().optional(), ids: z.array(z.string()).optional() });
 /** A decoration at a wall point: `source` is a built-in `decor:` id or `assets/<id>/asset.blend` */
 const SPlaceDecor = z.strictObject({ type: z.literal('placeDecor'), source: z.string(), at: SVec });
-/** Scatter Decor: fills the free wall the camera sees and replaces what it placed before */
-const SScatterDecor = z.strictObject({ type: z.literal('scatterDecor'), sources: z.array(z.string()).optional(), density: z.number().optional(), seed: z.number().optional() });
+/**
+ * A Decor Pattern, made or changed: `groupId` names one to change, else it's new. `layout` is `row`, `zigzag` or `scatter`;
+ * what isn't given keeps the Pattern's value, or a usual one
+ */
+const SDecorPatternCommand = z.strictObject({
+	type: z.literal('decorPattern'),
+	groupId: z.string().optional(),
+	layout: z.enum(['row', 'zigzag', 'scatter']).optional(),
+	sources: z.array(z.string()).min(1).optional(),
+	at: SVec.optional(),
+	rotation: z.number().optional(),
+	count: z.number().int().min(2).max(60).optional(),
+	width: z.number().positive().optional(),
+	height: z.number().positive().optional(),
+	scale: z.number().positive().optional(),
+	density: z.number().min(0).max(1).optional(),
+	seed: z.number().int().min(0).optional()
+});
 /** Wears a theme by its ID: a built-in one or an added Pack's, as the Theme picker does */
 const SApplyTheme = z.strictObject({ type: z.literal('applyTheme'), theme: z.string() });
-/** Flatten a live Pattern: its pieces stay as they are, to edit one by one, and the Pattern is gone */
+/** Flatten a live Pattern, Track's or Decor's: its pieces or items stay as they are, to edit one by one, and the Pattern is gone */
 const SFlattenPattern = z.strictObject({ type: z.literal('flattenPattern'), groupId: z.string() });
 
-const SAgentCommand = z.discriminatedUnion('type', [...SProjectCommand.options, SPlacePiece, SApplySkin, SApplyTheme, SPlaceDecor, SScatterDecor, SFlattenPattern]);
+const SAgentCommand = z.discriminatedUnion('type', [...SProjectCommand.options, SPlacePiece, SApplySkin, SApplyTheme, SPlaceDecor, SDecorPatternCommand, SFlattenPattern]);
 
 export type TAgentCommand = z.infer<typeof SAgentCommand>;
 
@@ -56,7 +73,7 @@ export const AGENT_COMMAND_EXAMPLES: Record<TAgentCommand['type'], string> = {
 	applySkin: "{ type: 'applySkin', assetId, pieceType }",
 	applyTheme: "{ type: 'applyTheme', theme: 'brass' }",
 	placeDecor: "{ type: 'placeDecor', source: 'decor:snowfall', at: { x, y } }",
-	scatterDecor: "{ type: 'scatterDecor', sources: [], density: 0.2 }",
+	decorPattern: "{ type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x, y }, count: 5 }",
 	flattenPattern: "{ type: 'flattenPattern', groupId: 'group-h1' }"
 };
 
@@ -85,7 +102,8 @@ const FILM_EXAMPLES: Record<string, string> = {
 	lights: "{ type: 'updateFilm', film: { lights: { key: { color: '#ffd08a', strength: 4, side: 0.4, height: 0.3, softness: 0.2, exposure: 0, bloom: 0.2, pool: 0.5 } } } }; lights has key and added, a film has one Key Light, and pool puts its light in a soft spot around the camera's view",
 	camera: "{ type: 'updateFilm', film: { camera: { distance: 0.48, tilt: 0.54, turn: 3.93, sway: 0, auto: true } } }; name only what changes. A shot looks like { id, time, distance: 1.1, hold: 2 }",
 	quality: "{ type: 'updateFilm', film: { quality: 'final' } }, with draft or final",
-	decor: 'Decor is easier with placeDecor and scatterDecor'
+	decor: 'Decor is easier with placeDecor and decorPattern; a Text is a Decor item with source text and text: { body, font, size, color }',
+	decorGroups: "Decor Patterns are easier with decorPattern; a Group is { id, name, decorIds }, and flattenPattern turns a Pattern into one"
 };
 
 function filmExample(issues: readonly { path: PropertyKey[] }[]): string {
@@ -281,7 +299,7 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 			return length != null && length > longest ? `A film's length is in seconds, up to ${longest}; ${length} is past that.` : null;
 		}
 		case 'flattenPattern':
-			return project.track.groups.some((group) => group.id === command.groupId) === true ? null : `There is no Group ${command.groupId}. get_state lists them.`;
+			return [...project.track.groups, ...project.film.decorGroups].some((group) => group.id === command.groupId) ? null : `There is no Group ${command.groupId}. get_state lists them, and Decor's in decor.patterns.`;
 		case 'updateSong':
 		case 'moveSong':
 		case 'removeSong':
@@ -385,7 +403,10 @@ function expandOne(project: TProject, result: TSimulationResult | null, items: r
 			return Ok({ commands: deleteHitCommands(project, result, command.hitIds.map((id) => toHitKey(command.marbleId, id))) });
 		case 'flattenPattern': {
 			const group = project.track.groups.find((item) => item.id === command.groupId);
-			return group != null ? Ok({ commands: flattenCommands(project, group) }) : Err(new Error(`There is no Group ${command.groupId}. get_state lists them.`));
+			if (group != null) return Ok({ commands: flattenCommands(project, group) });
+			const decor = project.film.decorGroups.find((item) => item.id === command.groupId);
+			if (decor?.pattern != null) return Ok({ commands: flattenDecorPatternCommands(project, decor.id) });
+			return Err(new Error(`There is no Pattern ${command.groupId}. get_state lists them, in layers and decor.patterns.`));
 		}
 		case 'placePiece': {
 			const [isPieceOk, pieceErr, piece] = placedPiece(project, result, command);
@@ -406,15 +427,8 @@ function expandOne(project: TProject, result: TSimulationResult | null, items: r
 			if (source == null) return Err(new Error(`${command.source} isn't a Decor item of this project`));
 			return Ok({ commands: addDecorCommands(project, source, command.at).commands });
 		}
-		case 'scatterDecor': {
-			if (result == null || result.revision !== project.revision) return Err(new Error('The run is still updating. Try Scatter Decor again in a moment.'));
-			const track = filmCamera(project, result).track;
-			if (track == null) return Err(new Error('The run has no camera path yet, so Decor has no wall to fill'));
-			const sources = (command.sources ?? readScatterChoice()).flatMap((source: string) => decorSource(items, source) ?? []);
-			if (sources.length === 0) return Err(new Error('Scatter Decor needs at least one Decor source'));
-			const { commands } = scatterDecorCommands(project, result, track, { items: sources, density: command.density ?? DEFAULT_SCATTER_DENSITY, seed: command.seed ?? 1, blenderObjects });
-			return Ok({ commands });
-		}
+		case 'decorPattern':
+			return decorPatternExpansion(project, result, items, blenderObjects, command);
 		default:
 			return Ok({ commands: [command] });
 	}
@@ -446,6 +460,35 @@ function placedPiece(project: TProject, result: TSimulationResult | null, comman
 	return Ok(piece);
 }
 
+/** A Decor Pattern made or changed by an agent, as its inspector would: the settings given, the rest kept or usual */
+function decorPatternExpansion(project: TProject, result: TSimulationResult | null, items: readonly TLibraryItem[], blenderObjects: readonly TBlenderObject[], command: Extract<TAgentCommand, { type: 'decorPattern' }>): TResult<{ commands: TProjectCommand[] }, Error> {
+	const existing = command.groupId != null ? project.film.decorGroups.find((group) => group.id === command.groupId) : undefined;
+	if (command.groupId != null && existing?.pattern == null) return Err(new Error(`There is no Decor Pattern ${command.groupId}. get_state.decor.patterns lists them.`));
+	const was = existing?.pattern;
+	const sourceIds = command.sources ?? was?.sources ?? readScatterChoice();
+	const sources = sourceIds.flatMap((source) => decorSource(items, source) ?? []);
+	if (sources.length === 0 || sources.length !== sourceIds.length) return Err(new Error(`A Decor Pattern needs Decor sources of this project, such as 'decor:star' or 'assets/<id>/asset.blend'; ${sourceIds.join(', ') || 'none'} ${sourceIds.length === 1 ? "isn't" : "aren't"} all there.`));
+	const sourcesField = sources.map((item) => item.source);
+	const layout = command.layout ?? was?.kind ?? 'scatter';
+	let pattern: TDecorPattern;
+	if (layout === 'scatter') {
+		pattern = { kind: 'scatter', sources: sourcesField, density: command.density ?? (was?.kind === 'scatter' ? was.density : DEFAULT_SCATTER_DENSITY), seed: command.seed ?? (was?.kind === 'scatter' ? was.seed : 1) };
+	} else {
+		const line = was != null && was.kind !== 'scatter' ? was : null;
+		const at = command.at ?? line?.position;
+		if (at == null) return Err(new Error(`A ${layout} needs at: { x, y }, where it starts on the wall.`));
+		const scale = command.scale ?? line?.scale ?? 1;
+		const width = command.width ?? line?.width ?? lineWidth(sources, scale);
+		const shared = { sources: sourcesField, position: { x: at.x, y: at.y }, rotation: command.rotation ?? line?.rotation ?? 0, count: command.count ?? line?.count ?? 5, width, scale };
+		pattern = layout === 'row' ? { kind: 'row', ...shared } : { kind: 'zigzag', ...shared, height: command.height ?? (line?.kind === 'zigzag' ? line.height : Math.round(width * 0.6 * 10000) / 10000) };
+	}
+	const track = pattern.kind === 'scatter' && result != null && result.revision === project.revision ? filmCamera(project, result).track : null;
+	if (pattern.kind === 'scatter' && track == null) return Err(new Error('The run is still updating, so a Scatter has no wall to fill yet. Try again in a moment.'));
+	const placements = decorPatternPlacements(project, pattern, { result, track, blenderObjects, resolve: (source) => decorSource(items, source) }, existing?.decorIds ?? []);
+	if (placements == null) return Err(new Error('The run is still updating. Try again in a moment.'));
+	return Ok({ commands: applyDecorPatternCommands(project, { id: existing?.id ?? createId('group') }, pattern, placements).commands });
+}
+
 function decorSource(items: readonly TLibraryItem[], source: string): ReturnType<typeof builtInSource> | null {
 	if (decorItem(source) != null) return builtInSource(source);
 	const id = /^assets\/(.+)\/asset\.blend$/.exec(source)?.[1] ?? source;
@@ -470,8 +513,8 @@ function summaryOf(input: readonly TAgentCommand[]): string | null {
 			return 'Change Theme';
 		case 'placeDecor':
 			return `Place Decor${count}`;
-		case 'scatterDecor':
-			return 'Scatter Decor';
+		case 'decorPattern':
+			return first.groupId != null ? 'Change Pattern' : 'Make Pattern';
 		default:
 			return null;
 	}

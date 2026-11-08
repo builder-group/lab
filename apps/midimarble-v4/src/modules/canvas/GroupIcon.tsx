@@ -1,12 +1,16 @@
 import { Folder } from 'lucide-react';
 import React from 'react';
-import type { TGroup } from '@/modules/project';
-import { isPatternKind, type TPatternKind } from '@/modules/building';
-import { PieceIcon } from '@/modules/canvas';
+import type { TPatternKind } from '@/modules/building';
+import { PieceIcon } from './piece-icons';
 
-/** Each Pattern's shape, drawn as lucide draws its glyphs, so a live Pattern reads as what it makes */
-const SHAPES: Record<TPatternKind | 'switchback', string> = {
+/**
+ * Each Pattern's shape, drawn as lucide draws its glyphs, so a live Pattern reads as what it makes. A Decor Pattern's Zigzag is
+ * Track's; its Row and Scatter are dots in a line and dots strewn about
+ */
+const SHAPES: Record<TPatternKind | 'switchback' | 'row' | 'scatter', string> = {
 	zigzag: 'M5 4 19 9 5 14 19 19',
+	row: 'M5 12h.01M12 12h.01M19 12h.01',
+	scatter: 'M6 6h.01M17 5h.01M12 12h.01M5 18h.01M18 17h.01',
 	staircase: 'M4 5h5v5h5v5h5v5',
 	// A rail that goes out and comes back, as a Curved Rail holds the marble through a rest
 	longRail: 'M17 4C5 5 5 19 17 20',
@@ -37,9 +41,9 @@ export const KindIcon: React.FC<{ kind: string; size?: number }> = (props) => {
  * A Group's icon wherever it shows, in Layers, the strip, the bar and the inspector: a live Pattern's shape, a plain
  * Group's folder, so Flatten visibly turns one into the other
  */
-export const GroupIcon: React.FC<{ group: Pick<TGroup, 'pattern'>; size?: number }> = (props) => {
+export const GroupIcon: React.FC<{ group: { pattern?: { kind: string } | undefined }; size?: number }> = (props) => {
 	const { group, size = 14 } = props;
 	const kind = group.pattern?.kind;
-	if (kind == null || !isPatternKind(kind)) return <Folder size={size} strokeWidth={1.75} aria-hidden />;
-	return <PatternShape kind={kind} size={size} />;
+	if (kind == null || !(kind in SHAPES)) return <Folder size={size} strokeWidth={1.75} aria-hidden />;
+	return <PatternShape kind={kind as keyof typeof SHAPES} size={size} />;
 };

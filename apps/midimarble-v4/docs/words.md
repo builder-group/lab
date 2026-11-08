@@ -83,8 +83,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | What the bar would do, on the wall | **Hint**: dashed; nothing changes until it's accepted | preview, suggestion, outline | |
 | A note past the built ones | **Build Up to Here**; on the wall "Note 31 · build up to here" | Skip To, Fill In | it builds what comes before it |
 | An action that makes pieces for a range | **Pattern**: **Zigzag** and **Staircase** over notes, **Curved Rail** and **Switchback** on a rest. Switchback is a Pattern there, never a piece type; it makes a Rail with the Switchback layout. A refusal reads **Zigzag doesn't fit at Note 25 of Melody.** and why. A Pattern whose earlier notes have no pieces is **out of order** | Section, Array, template | Blender's operators |
-| Pieces kept together | **Group**, with a row in Layers and a block in the strip. A live Pattern's shows its shape (a zigzag line, steps, a C); a plain Group shows a folder, so Flatten visibly changes the icon. **Group Selection** ⌘G, **Ungroup** ⇧⌘G | Collection, cluster | Figma |
-| Keeping a Pattern's pieces and removing the Pattern | **Flatten** ("Flatten Zigzag"); a locked piece says "Part of Zigzag." | Apply, Detach, Bake | |
+| Pieces or Decor kept together | **Group**, with a row in Layers and a block in the strip. A live Pattern's shows its shape (a zigzag line, steps, a C); a plain Group shows a folder, so Flatten visibly changes the icon. **Group Selection** ⌘G, **Ungroup** ⇧⌘G | Collection, cluster | Figma |
+| Keeping a Pattern's pieces or Decor and removing the Pattern | **Flatten** ("Flatten Zigzag", ⌥⌘B, in Track and Film); a locked piece says "Part of Zigzag." | Apply, Detach, Bake | |
 | A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Bounce** (how lively the hops are), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing | |
 
 ### Film
@@ -114,7 +114,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Words on the wall | **Text**, a kind of Decor (T): **Text** and **Size** (the letter height in cm, in place of Scale), **Color**, and like any Decor Position, Rotation, In and Out | Wall Title, wall text, label, sign | "on the wall or on the screen?" decides Text or title |
 | Decor in Insert | **Sphere**, **Ring**, **Cube** and **Particles** from the **Starter Pack**, then what added Packs bring, then **Text** | Ornaments, Lights | the app stays general |
 | Decor of the frame | **Particles** (Density, Color, with Size and Speed in the **Motion** sub-panel); snow is one color of it | Snowfall, overlay, effect | |
-| Filling the free wall | **Scatter Decor…**: **Density**, **Scatter**, then **Scatter Again** | Auto Decorate, Populate | Illustrator's word |
+| Decor arranged as one thing | **Pattern**, as Track's: a row in Layers with its shape's icon (Zigzag's is Track's), its items under it, its own inspector: **Layout** (**Row**, **Zigzag**, **Scatter**), the items it repeats in turn, then a Row's or Zigzag's **Count**, **Width** (item centers apart), **Height** (a Zigzag's step to the side), **Scale** and Position, or a Scatter's **Density** and **Scatter Again**. **Make Pattern** makes a Row of the selected Decor; **Flatten** keeps its items in a plain Group | Array, Repeat, Scatter as a tool | Blender's Array modifier, Track's Patterns |
+| Filling the free wall | **Scatter Decor**: a Scatter Pattern of the selected Decor, else the items last scattered, selected so its inspector shows them | Auto Decorate, Populate | Illustrator's word |
 | Decor over a run | the tip **Overlaps Melody's path** ("Overlaps Melody's and Bass's paths"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
 | An object added in Blender | its Blender name, origin **Made in Blender**; "Shows in the Blender preview" | External, Unmanaged | |
 | The Pack every project has | **Starter Pack**, shown as **Added**, origin line **Starter** | built-in, default, core | |

@@ -4,15 +4,16 @@ import React from 'react';
 import { HelpTip, openContextMenu, RenameField } from '@/components';
 import { attachState, decorTips, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { badgeStyles, GroupIcon, isQuietBadge, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
+import { GroupIcon } from '@/modules/canvas';
+import { badgeStyles, isQuietBadge, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
-import { $scatterPanel, revealMadeInBlender } from '@/modules/film';
-import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf } from '@/modules/project';
+import { revealMadeInBlender } from '@/modules/film';
+import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf, toGroupKey } from '@/modules/project';
 import { soundsHit, type THitResult, type TResolvedPiece } from '@/modules/simulation';
 import { commandItem } from './commands';
 import { inspectorTarget } from './inspector-target';
 import { LabelColorInput } from './LabelColorInput';
-import { decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu, titleMenu } from './menus';
+import { decorGroupMenu, decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu, titleMenu } from './menus';
 import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, type TOutlineRow } from './outline';
 import { AddLayerButton } from './add-layers';
 import type { StudioCx, TWorkspace } from './StudioCx';
@@ -85,12 +86,6 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	const [toggled, setToggled] = React.useState<Record<TWorkspace, string[]>>({ track: [], film: [] });
 	const collapsed = React.useMemo(() => collapsedGroups(project, workspace, toggled[workspace]), [project, workspace, toggled]);
 	const treeRef = React.useRef<HTMLDivElement>(null);
-	const hasScattered = useFeatureState($scatterPanel)?.group != null;
-
-	// What Scatter Decor places stays folded away, even in a Decor group that was open
-	React.useEffect(() => {
-		if (hasScattered) setToggled((current) => ({ ...current, film: current.film.filter((key) => key !== DECOR_KEY) }));
-	}, [hasScattered]);
 	const wasRenamingRef = React.useRef(false);
 
 	const pieceResults = React.useMemo(() => new Map((result?.pieces ?? []).map((piece) => [piece.pieceId, piece])), [result]);
@@ -186,6 +181,12 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 			cx.$trackCx.get()?.revealOnceSimulated(row.group.pieceIds);
 			return;
 		}
+		// A Decor Pattern's item selects its Pattern, as a live Pattern's piece does in Track; a plain Group's item is itself
+		const decorPattern = row.kind === 'decor' ? project.film.decorGroups.find((group) => group.pattern != null && group.decorIds.includes(row.decor.id)) : null;
+		if (decorPattern != null) {
+			cx.$selection.set([toGroupKey(decorPattern.id)]);
+			return;
+		}
 		// In Track a live Pattern's piece selects its Group; in Film it's a piece to dress
 		const live = row.kind === 'piece' && cx.$workspace.get() === 'track' ? patternOfPiece(project, row.id) : null;
 		if (live != null) {
@@ -235,6 +236,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 		else if (row.kind === 'light') openContextMenu(event, [commandItem(cx, 'light.add'), ...(row.light != null ? [commandItem(cx, 'edit.delete')] : [])]);
 		else if (row.kind === 'title') openContextMenu(event, titleMenu(cx, row.title));
 		else if (row.kind === 'decor') openContextMenu(event, decorMenu(cx, tips?.has(row.id) === true));
+		else if (row.kind === 'decorGroup') openContextMenu(event, decorGroupMenu(cx, row.group));
 		else if (row.kind === 'madeInBlender') openContextMenu(event, [{ label: 'Open in Blender', onSelect: () => revealMadeInBlender(cx, row.name) }, commandItem(cx, 'decor.scatter')]);
 		else if (row.kind === 'group' && row.id === DECOR_KEY) openContextMenu(event, [commandItem(cx, 'decor.scatter')]);
 		else if (row.kind === 'camera' || row.kind === 'shot') openContextMenu(event, [commandItem(cx, 'camera.addShot'), ...(row.kind === 'shot' ? [commandItem(cx, 'edit.delete')] : [])]);
@@ -345,7 +347,7 @@ function groupRowBadge(
 }
 
 function canRename(row: TOutlineRow): boolean {
-	return row.kind === 'marble' || row.kind === 'piece' || row.kind === 'title' || row.kind === 'decor' || (row.kind === 'light' && row.light != null) || (row.kind === 'patternGroup' && !isPatternGroup(row.group));
+	return row.kind === 'marble' || row.kind === 'piece' || row.kind === 'title' || row.kind === 'decor' || (row.kind === 'light' && row.light != null) || (row.kind === 'patternGroup' && !isPatternGroup(row.group)) || (row.kind === 'decorGroup' && row.group.pattern == null);
 }
 
 /** Every row except pieces: the song, marbles, groups, the wall, lights, the camera, shots and titles */
@@ -358,6 +360,7 @@ const OutlineRow = React.memo(function OutlineRow(props: TRowProps & { cx: Studi
 		if (value == null || value === view.label) return;
 		if (row.kind === 'marble') cx.execute([{ type: 'updateMarble', marbleId: row.marble.id, patch: { name: value } }]);
 		else if (row.kind === 'patternGroup') cx.execute([{ type: 'addGroup', group: { ...row.group, name: value } }]);
+		else if (row.kind === 'decorGroup' && cx.project != null) cx.execute([{ type: 'updateFilm', film: { decorGroups: cx.project.film.decorGroups.map((group) => (group.id === row.group.id ? { ...group, name: value } : group)) } }]);
 		else if (row.kind === 'title' && cx.project != null) cx.execute([{ type: 'updateFilm', film: { titles: cx.project.film.titles.map((title) => (title.id === row.title.id ? { ...title, name: value } : title)) } }]);
 		else if (row.kind === 'light' && row.light != null && cx.project != null) cx.execute(updateLightCommands(cx.project, row.light.id, { name: value }));
 	}
@@ -430,6 +433,8 @@ function outlineRowView(row: TOutlineRow): { icon: React.ReactNode; label: strin
 			return { icon: <Folder size={14} strokeWidth={1.75} />, label: row.label, help: row.help, isOpen: row.isOpen };
 		case 'patternGroup':
 			return { icon: <GroupIcon group={row.group} />, label: row.group.name, title: isPatternGroup(row.group) ? `${row.group.name}: a live Pattern; Flatten to edit its pieces one by one` : `${row.group.name}: a Group`, isOpen: row.hasChildren ? row.isOpen : undefined };
+		case 'decorGroup':
+			return { icon: <GroupIcon group={row.group} />, label: row.group.name, title: row.group.pattern != null ? `${row.group.name}: a live Pattern; Flatten to edit its items one by one` : `${row.group.name}: a Group`, isOpen: row.hasChildren ? row.isOpen : undefined };
 		case 'wall':
 			return { icon: <BrickWall size={14} strokeWidth={1.75} style={{ color: row.labelColor }} />, label: 'Wall' };
 		case 'light':
@@ -443,7 +448,7 @@ function outlineRowView(row: TOutlineRow): { icon: React.ReactNode; label: strin
 		case 'piece':
 			return { icon: null, label: row.piece.name ?? '' };
 		case 'decor':
-			return { icon: <Sparkles size={14} strokeWidth={1.75} style={{ color: row.decor.labelColor }} />, label: row.decor.name };
+			return { icon: row.decor.text != null ? <Type size={14} strokeWidth={1.75} style={{ color: row.decor.labelColor }} /> : <Sparkles size={14} strokeWidth={1.75} style={{ color: row.decor.labelColor }} />, label: row.decor.name };
 		case 'madeInBlender':
 			return { icon: <Box size={14} strokeWidth={1.75} />, label: row.name, title: 'Made in Blender' };
 	}

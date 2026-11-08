@@ -448,6 +448,7 @@
 			"tilt": 0.54,
 			"sway": 1,
 			"shots": []
-		}
+		},
+		"decorGroups": []
 	}
 }

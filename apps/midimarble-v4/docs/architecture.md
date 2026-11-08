@@ -27,7 +27,7 @@ Marble  { id, name, labelColor, sound, radius, start: { position, time, velocity
 Hit     { id, time, pitch?, velocity?, duration?, songId? }
 Piece   { id, name?, labelColor?, type, layout?, params, angle, place, path?, skin? }
 Group   { id, name, marbleId?, pieceIds, pattern?: { kind, hitIds, width, bounce, maxTilt? } }
-Film    { theme, themes, wall, lights, decor, madeInBlender, titles, quality, camera }
+Film    { theme, themes, wall, lights, decor, decorGroups, madeInBlender, titles, quality, camera }
 ```
 
 **Nothing in `film` can change how a marble runs.** `createPlan` and `simulate` take `TRunInput`, which leaves `film` out, so the compiler proves it; lint refuses a read of `film` in `simulation`, and a test with randomized `film` values checks the result stays identical. The builder reads the camera by decision: its bands (`frameBand`, `stageBand`) are a share of the film frame.
@@ -54,7 +54,7 @@ Film    { theme, themes, wall, lights, decor, madeInBlender, titles, quality, ca
 
 - `project/film-layers.ts` is the table of the lists under `film` that show as layers, for what treats them alike (Undo names, agent presence, Rename, selection keys)
 - **Theme:** `film.theme` is stored one way; its colors, wall skin and Key Light live only on `film.wall` and `film.lights`, which survive a switch between built-in themes and are replaced by a Pack's theme. `scene/project-themes.ts` resolves it and owns the switches, each one `updateFilm`, so one Undo restores what a switch replaced. The defaults in `BASE_SCENES` mirror `THEMES` in `themes.py`.
-- **Decor:** `film.decor` items name a built-in id from `blender/mm_worker/decor_catalog.json` (read by app and worker), a package asset, or `text`: a Text, whose `text` holds its letters (`body`, `font`, `size`, `color`). The scene description sends a Text to Blender in `wallTexts`, by its Decor key, so `walltext.py` draws it as it draws text, and titles, which are only on the screen, follow it there. What Blender reports of objects made there is session state, never saved. Scatter (`scene/decor-scatter.ts`) is pure and deterministic for a seed.
+- **Decor:** `film.decor` items name a built-in id from `blender/mm_worker/decor_catalog.json` (read by app and worker), a package asset, or `text`: a Text, whose `text` holds its letters (`body`, `font`, `size`, `color`). The scene description sends a Text to Blender in `wallTexts`, by its Decor key, so `walltext.py` draws it as it draws text, and titles, which are only on the screen, follow it there. What Blender reports of objects made there is session state, never saved. `film.decorGroups` keep Decor together like `track.groups`: a plain Group, or a Decor Pattern (`row`, `zigzag` or `scatter` with its settings) whose items `film/decor-patterns.ts` makes again on each change, reusing their IDs so Blender updates them in place; Flatten drops the `pattern`. Scatter (`film/decor-scatter.ts`) is pure and deterministic for a seed.
 
 **Groups and Patterns:** `track.groups` with a `pattern` is a live Pattern, without one a plain Group (`track/group-commands.ts`). A Group is a list beside ordinary pieces, read only by the strip, Layers and the inspector. A Pattern stores the hits it plays (`hitIds`); its verdict is never stored.
 

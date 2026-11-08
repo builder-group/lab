@@ -6,7 +6,8 @@ import type { TDecor, TDecorText, TProject, TProjectCommand, TSnowfall } from '@
 import type { StudioCx } from '@/modules/studio';
 import { formatTime, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, SNOWFALL_DEFAULTS, snowfallOf, titleSpan, withTitleTime } from '@/modules/scene';
-import { moveDecorClearAction, openScatterPanel, revealMadeInBlender } from './decor-actions';
+import { moveDecorClearAction, revealMadeInBlender } from './decor-actions';
+import { DecorPatternPanel } from './DecorPatternInspector';
 import { ColorWell } from './SceneLayerInspector';
 import { TextColorField, useTypeAtOnce } from './FilmInspector';
 import { decorTips } from '@/modules/building';
@@ -71,7 +72,7 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 				<TextField key={`in-${timingKey}`} id="decor-in" label="In" name="Time it appears" value={formatTime(span.start)} onCommit={(value) => setTime('in', value)} />
 				<TextField key={`out-${timingKey}`} id="decor-out" label="Out" name="Time it disappears" value={formatTime(span.end)} onCommit={(value) => setTime('out', value)} />
 			</Panel>
-			{item?.effect == null && text == null ? <ScatterPanel cx={cx} /> : null}
+			{item?.effect == null && text == null ? <DecorPatternPanel cx={cx} /> : null}
 		</>
 	);
 };
@@ -98,15 +99,6 @@ const TextPanel: React.FC<{ cx: StudioCx; project: TProject; decor: TDecor; text
 		</>
 	);
 };
-
-/** Scatter Decor… is an action on the Decor layer, here and in its menu and ⌘K */
-export const ScatterPanel: React.FC<{ cx: StudioCx }> = ({ cx }) => (
-	<Panel id="film.decor.scatter" title="Scatter">
-		<button className="mm-button" data-span="2" onClick={() => openScatterPanel(cx)} title="Asks what to scatter, then fills the free wall the camera shows" type="button">
-			Scatter Decor…
-		</button>
-	</Panel>
-);
 
 /** Snowfall's settings. It fills the frame, so it has no place on the wall. */
 const SnowfallPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
