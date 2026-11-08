@@ -142,20 +142,20 @@ export async function propose(project: TProject, ask: TProposeAsk, deps: TPropos
 	const marble = project.marbles.find((item) => item.id === marbleId);
 	const hitId = hitIds[0];
 	const hit = before.hits.find((item) => item.marbleId === marbleId && item.hitId === hitId);
-	if (marble == null || hitId == null || hit == null) return refused(project, before, ask, 'That note is gone.');
+	if (marble == null || hitId == null || hit == null) return refusedProposal(project, before, ask, 'That note is gone.');
 	if (kind === 'remove' || kind === 'flip') return proposeEdit(project, before, ask, kind, deps);
 	if (kind === 'fix') return proposeFix(project, before, ask, deps);
 	if (kind === MOVE_PATTERN) return proposeMovePattern(project, before, ask, deps);
 	const owners = hitOwners(project, marbleId);
 	const index = marble.hits.findIndex((item) => item.id === hitId);
 	const firstOpen = marble.hits.findIndex((item) => !owners.has(item.id));
-	if (options.isAnyDot !== true && firstOpen >= 0 && index > firstOpen) return { ...refused(project, before, ask, `Build up to here: Note ${firstOpen + 1} has no piece yet.`), status: 'buildUpTo' };
+	if (options.isAnyDot !== true && firstOpen >= 0 && index > firstOpen) return { ...refusedProposal(project, before, ask, `Build up to here: Note ${firstOpen + 1} has no piece yet.`), status: 'buildUpTo' };
 	if (isGapKind(kind)) return proposeGapPiece(project, before, ask, kind, marble.hits[index - 1]?.id, deps);
 	if (patternOfKind(kind) != null) return proposePattern(project, before, ask, deps);
 	if (options.isAnyDot !== true && openLongGaps(project, marbleId).some((gap) => gap.toHitId === hitId)) return proposeRest(project, before, ask, deps);
 	const reach = hitReach(project, before, hit);
-	if (isUnreachable(reach)) return refused(project, before, ask, reachMessage(reach, { hit: `Note ${index + 1}`, marble: marble.name }, null, false) ?? "The marble can't reach this note.");
-	if (hit.dot == null) return refused(project, before, ask, 'The marble does not reach this note.');
+	if (isUnreachable(reach)) return refusedProposal(project, before, ask, reachMessage(reach, { hit: `Note ${index + 1}`, marble: marble.name }, null, false) ?? "The marble can't reach this note.");
+	if (hit.dot == null) return refusedProposal(project, before, ask, 'The marble does not reach this note.');
 
 	let answer: TAutoPlaceAnswer;
 	try {
@@ -163,7 +163,7 @@ export async function propose(project: TProject, ask: TProposeAsk, deps: TPropos
 	} catch (error) {
 		// A newer request took this one's place in the queue, which says nothing about the note
 		if (isSuperseded(error)) throw error;
-		return refused(project, before, ask, error instanceof Error ? error.message : String(error));
+		return refusedProposal(project, before, ask, error instanceof Error ? error.message : String(error));
 	}
 	return landed(project, before, ask, [answer.piece], [{ type: 'addPiece', piece: answer.piece }], { checksNext: true }, deps);
 }
@@ -178,19 +178,19 @@ function isGapKind(kind: string): kind is TGapPieceType {
 /** A gap piece across the rest before the note. The note itself has no piece yet: wherever the marble arrives is its place */
 async function proposeGapPiece(project: TProject, before: TSimulationResult, ask: TProposeAsk, type: TGapPieceType, fromHitId: string | undefined, deps: TProposeDeps): Promise<TProposal> {
 	const toHitId = ask.hitIds[0];
-	if (fromHitId == null || toHitId == null) return refused(project, before, ask, 'A rest lies between two notes, and this note is the first.');
+	if (fromHitId == null || toHitId == null) return refusedProposal(project, before, ask, 'A rest lies between two notes, and this note is the first.');
 	// What already fills the rest makes way, in the same step
 	const bridge = findLongGaps(project, ask.marbleId).find((gap) => gap.toHitId === toHitId)?.bridgedBy;
 	const makesWay: TProjectCommand[] = bridge != null ? [{ type: 'removePieces', pieceIds: [bridge] }] : [];
 	const [isClear, clearError, clear] = applyProjectCommands(project, makesWay);
-	if (!isClear) return refused(project, before, ask, clearError.message);
+	if (!isClear) return refusedProposal(project, before, ask, clearError.message);
 	let answer: TGapAnswer;
 	try {
 		const pieceId = ask.settings?.pieceId;
 		answer = await deps.gapPiece({ type, project: clear, marbleId: ask.marbleId, fromHitId, toHitId, ...(pieceId != null ? { pieceId } : {}) });
 	} catch (error) {
 		if (isSuperseded(error)) throw error;
-		return refused(project, before, ask, error instanceof Error ? error.message : String(error));
+		return refusedProposal(project, before, ask, error instanceof Error ? error.message : String(error));
 	}
 	return { ...(await landed(project, before, ask, [answer.piece], [...makesWay, ...answer.commands], { checksNext: false }, deps)), gap: answer };
 }
@@ -201,13 +201,13 @@ async function proposeEdit(project: TProject, before: TSimulationResult, ask: TP
 	const playing = ask.hitIds.flatMap((hitId) => owners.get(hitId) ?? []);
 	if (kind === 'flip') {
 		const [piece] = playing;
-		if (piece == null) return refused(project, before, ask, 'This note has no platform to flip.');
+		if (piece == null) return refusedProposal(project, before, ask, 'This note has no platform to flip.');
 		const flipped = { ...piece, angle: -piece.angle };
 		return landed(project, before, ask, [flipped], [{ type: 'updatePiece', pieceId: piece.id, patch: { angle: flipped.angle } }], { checksNext: true }, deps);
 	}
 	const wanted = ask.settings?.pieceIds;
 	const pieces = wanted != null ? project.track.pieces.filter((piece) => wanted.includes(piece.id)) : playing;
-	if (!pieces.length) return refused(project, before, ask, 'There is no piece here to remove.');
+	if (!pieces.length) return refusedProposal(project, before, ask, 'There is no piece here to remove.');
 	const proposal = await landed(project, before, ask, pieces, [{ type: 'removePieces', pieceIds: pieces.map((piece) => piece.id) }], { checksNext: false }, deps);
 	// They aren't there afterward: the hint draws them where they stand
 	return { ...proposal, shown: before.pieces.filter((piece) => pieces.some((item) => item.id === piece.pieceId)) };
@@ -222,11 +222,11 @@ async function proposeFix(project: TProject, before: TSimulationResult, ask: TPr
 	const asked = ask.settings?.pieceIds ?? ask.hitIds.flatMap((hitId) => owners.get(hitId)?.id ?? []);
 	const isWrong = (pieceId: string): boolean => before.hits.some((hit) => hit.pieceId === pieceId && hit.status !== 'onTime' && hit.status !== 'open') || hasPieceProblem(project, before, pieceId);
 	const pieceId = asked.find(isWrong) ?? asked[0];
-	if (pieceId == null) return refused(project, before, ask, 'There is no piece here to fix.');
+	if (pieceId == null) return refusedProposal(project, before, ask, 'There is no piece here to fix.');
 	const fix = await fixPiece(project, before, pieceId, fixDepsOf(deps));
-	if (fix.commands == null) return refused(project, before, ask, fix.message);
+	if (fix.commands == null) return refusedProposal(project, before, ask, fix.message);
 	const [isApplied, applyError, after] = applyProjectCommands(project, fix.commands);
-	if (!isApplied) return refused(project, before, ask, applyError.message);
+	if (!isApplied) return refusedProposal(project, before, ask, applyError.message);
 	return landed(project, before, ask, changedPieces(project, after), fix.commands, { checksNext: false, isSettled: true }, deps);
 }
 
@@ -253,7 +253,7 @@ const DOT_MOVED = 1e-3;
 async function proposeMovePattern(project: TProject, before: TSimulationResult, ask: TProposeAsk, deps: TProposeDeps): Promise<TProposal> {
 	const { marbleId, settings } = ask;
 	// A move that doesn't fit leaves the Pattern where it stands, and says so
-	const notMoved = (words: string): TProposal => refused(project, before, ask, `${words.replace(/ Nothing changed\.$/, '')} Nothing moved.`);
+	const notMoved = (words: string): TProposal => refusedProposal(project, before, ask, `${words.replace(/ Nothing changed\.$/, '')} Nothing moved.`);
 	const group = project.track.groups.filter(isPatternGroup).find((item) => item.id === settings?.groupId);
 	const marble = project.marbles.find((item) => item.id === marbleId);
 	const span = group != null && marble != null ? patternSpan(marble, group) : null;
@@ -307,7 +307,7 @@ async function proposeRest(project: TProject, before: TSimulationResult, ask: TP
 	const instead: TProposal[] = [];
 	for (const kind of restOffers()) if (kind !== 'platform') instead.push(await propose(project, { ...ask, kind }, deps, { result: before }));
 	if (!instead.some((proposal) => proposal.status === 'fits')) instead.push(await propose(project, ask, deps, { result: before, isAnyDot: true }));
-	return { ...refused(project, before, ask, 'A rest comes before this note.'), instead };
+	return { ...refusedProposal(project, before, ask, 'A rest comes before this note.'), instead };
 }
 
 /** A Pattern over these notes, or over the rest before this note, asked of the whole song by its own check */
@@ -316,22 +316,23 @@ async function proposePattern(project: TProject, before: TSimulationResult, ask:
 	const hits = project.marbles.find((item) => item.id === marbleId)?.hits ?? [];
 	const firstIndex = hits.findIndex((hit) => hit.id === hitIds[0]);
 	const [first, last] = [hits[firstIndex], hits.find((hit) => hit.id === hitIds.at(-1))];
-	if (first == null || last == null) return refused(project, before, ask, 'That note is gone.');
+	if (first == null || last == null) return refusedProposal(project, before, ask, 'That note is gone.');
 	const isSilence = patternOfKind(kind)?.takes === 'silence';
 	const range = isSilence ? { from: (hits[firstIndex - 1]?.time ?? 0) + SILENCE_MARGIN, to: first.time - SILENCE_MARGIN } : { from: first.time, to: last.time };
 	const { width, bounce, maxTilt } = settings ?? {};
 	const answer = await deps.pattern(project, { marbleId, kind, ...range, ...(width != null ? { width } : {}), ...(bounce != null ? { bounce } : {}), ...(maxTilt != null ? { maxTilt } : {}) });
-	if (answer == null) return refused(project, before, ask, 'The Pattern was stopped.');
+	if (answer == null) return refusedProposal(project, before, ask, 'The Pattern was stopped.');
 	const said = new Map(answer.verdicts.flatMap((verdict) => (verdict.words != null ? [[verdict.hitId, verdict.words] as const] : [])));
 	const withWords = (proposal: TProposal): TProposal => ({ ...proposal, notes: proposal.notes.map((note) => ({ ...note, words: said.get(note.hitId) ?? note.words })), ...(answer.measures != null ? { measures: answer.measures } : {}) });
-	if (answer.refusal != null || !answer.commands.length) return { ...withWords(refused(project, before, ask, answer.refusal?.words ?? answer.ending?.words ?? "It doesn't fit here.")), shown: answer.pieces ?? [] };
+	if (answer.refusal != null || !answer.commands.length) return { ...withWords(refusedProposal(project, before, ask, answer.refusal?.words ?? answer.ending?.words ?? "It doesn't fit here.")), shown: answer.pieces ?? [] };
 	const [isApplied, applyError, after] = applyProjectCommands(project, answer.commands);
-	if (!isApplied) return refused(project, before, ask, applyError.message);
+	if (!isApplied) return refusedProposal(project, before, ask, applyError.message);
 	// Its check already had the later pieces take up the change
 	return withWords(await landed(project, before, ask, changedPieces(project, after), answer.commands, { checksNext: !isSilence, isSettled: true }, deps));
 }
 
-function refused(project: TProject, before: TSimulationResult, ask: TProposeAsk, words: string): TProposal {
+/** An answer with nothing to place, saying why */
+export function refusedProposal(project: TProject, before: TSimulationResult, ask: TProposeAsk, words: string): TProposal {
 	return { id: createId('proposal'), base: project, ask, status: 'refused', commands: [], pieces: [], shown: [], nextDot: null, flight: [], notes: notesOf(project, ask, before, []), changes: [], facts: null, reasons: [], words };
 }
 
@@ -341,15 +342,16 @@ function refused(project: TProject, before: TSimulationResult, ask: TProposeAsk,
  */
 async function landed(project: TProject, before: TSimulationResult, ask: TProposeAsk, pieces: TPiece[], commands: TProjectCommand[], { checksNext, isSettled = false, showsGroup }: { checksNext: boolean; isSettled?: boolean; showsGroup?: string }, deps: TProposeDeps): Promise<TProposal> {
 	const [isApplied, applyError, applied] = applyProjectCommands(project, commands);
-	if (!isApplied) return refused(project, before, ask, applyError.message);
+	if (!isApplied) return refusedProposal(project, before, ask, applyError.message);
 	const last = project.marbles.find((item) => item.id === ask.marbleId)?.hits.findIndex((item) => item.id === ask.hitIds.at(-1)) ?? -1;
 	const owners = hitOwners(project, ask.marbleId);
 	const hasLater = !isSettled && project.marbles.find((item) => item.id === ask.marbleId)?.hits.slice(last + 1).some((item) => owners.has(item.id)) === true;
 	// With later pieces already there, they take up the change or move with the marble, as any edit does
 	const settled = hasLater ? await deps.settle({ before: project, after: applied }) : null;
-	const allCommands = settled != null ? [...commands, ...editCommands(settled)] : commands;
-	const [isSettledOk, , settledProject] = applyProjectCommands(project, allCommands);
-	const after = isSettledOk ? settledProject : applied;
+	const settledCommands = settled != null ? [...commands, ...editCommands(settled)] : commands;
+	const [isSettledOk, , settledProject] = applyProjectCommands(project, settledCommands);
+	// What the verdict judges is what lands: a settle that doesn't apply is left out of both
+	const [allCommands, after] = isSettledOk ? [settledCommands, settledProject] : [commands, applied];
 	const result = await deps.simulate(after);
 	const known = noKnownFaults();
 	addKnownFaults(known, project, before);

@@ -92,6 +92,16 @@ describe('propose', () => {
 		expect(proposal.changes.map((change) => change.pieceId)).not.toContain(two.track.pieces[0]?.id);
 	});
 
+	it('carries only the commands its verdict judged, when the later pieces\' settle does not apply', async () => {
+		const project = fourNotes();
+		const one = landed(project, await asked(project, 'hit-0'));
+		const two = landed(one, await asked(one, 'hit-1'));
+		const settle: TProposeDeps['settle'] = async (request) => ({ ...(await deps.settle(request)), pieces: [], marbles: [{ marbleId: 'gone', handOvers: [], waitsFrom: null }] });
+		const proposal = await propose(two, { marbleId: 'marble', hitIds: ['hit-0'], kind: 'flip' }, { ...deps, settle });
+		expect(proposal.commands).toEqual([{ type: 'updatePiece', pieceId: two.track.pieces[0]?.id, patch: { angle: -(two.track.pieces[0]?.angle ?? 0) } }]);
+		expect(landed(two, proposal).track.pieces[0]?.angle).toBeCloseTo(-(two.track.pieces[0]?.angle ?? 0));
+	});
+
 	it('refuses to flip or remove what isn\'t there', async () => {
 		const project = fourNotes();
 		expect((await asked(project, 'hit-0', 'flip')).status).toBe('refused');
