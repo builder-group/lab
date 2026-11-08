@@ -49,7 +49,7 @@ A target passes when every hit lands within 20 ms of its note, the film renders 
 
 ## What good tracks do
 
-Measured from the reference short and an earlier Jingle Bells film, with both channels' shorts viewed by eye; method in `.local/track-study.md`. L is the bar length in the image, W the frame width, d the marble diameter. Targets are image-space, and starting ranges rather than limits. They inform Patterns and tests; none is a rule in the app.
+Measured from the reference short and an earlier Jingle Bells film, with both channels' shorts viewed by eye. L is the bar length in the image, W the frame width, d the marble diameter. Targets are image-space, and starting ranges rather than limits. They inform Patterns and tests; none is a rule in the app.
 
 1. Close, wide camera: bars' vanishing point about 1.0 W from the center, bar angle spread about 22°
 2. Bar 20 to 27 % W, marble 6 to 8 % W, marble about 0.33 of a bar
@@ -73,7 +73,7 @@ The main finding on the look. The reference fans its bars out, shows their tops 
 - **A leaning frame.** The reference's columns run from the upper left to the lower right, about 26° from upright, and its roll hardly changes over time. A constant 30° lean of the camera's up direction, about 25° in the image from above, reproduces it on a run straight down the wall; Sway 0 keeps the wall upright. The lean follows twice the Turn (`lean_roll`), so side views stand upright and the mirrored Turn, 135°, leans the other way. A steeper lean sends the run out of the frame's narrow sides: pieces framed on the recreation go 8.7, 9.2, 9.5 and 9.8 at a 45°, 35°, 30° and 25° lean.
 - **Bars as one body.** Platforms are 3 cm along the wall and 15 cm deep, one body from the wall out. Past 15 cm a Depth keeps the bar's size and stands it out on a post. A 9 cm slab on a 6 cm post read as a long thin shape from above. Hops, columns and the canvas's fit stay spaced by `PLACEMENT_LENGTH`, 9 cm, since spacing by 3 cm stopped repeated Next at 4 of 16 hits on a 0.25 s run.
 
-Measured on the reference's own 58 hits rebuilt as Zigzags at Gravity 0.35 (`.local/recreation-4/`), on Eevee stills at ten moments matched to the reference's, with the study's segmentation, and by counting pieces whose centers the baked camera frames every third of a second:
+Measured on the reference's own 58 hits rebuilt as Zigzags at Gravity 0.35, on Eevee stills at ten moments matched to the reference's, with the study's segmentation, and by counting pieces whose centers the baked camera frames every third of a second:
 
 | | Turn 90°, 9 cm bodies, clear marble | Today | Reference |
 | --- | --- | --- | --- |
@@ -149,7 +149,7 @@ Bounce doesn't lower tilt; Gravity does. Build Track on the same hits falls 35, 
 
 Neither lever helps: bars 9 cm long struck on their inner third tilt 13 to 16° but fall 6 to 11 cm and read as square slabs, the strike on the inner third of a 3 cm bar moves the tilt by a degree, and columns that drift sideways by 2 to 3.5 cm per note lose their straightness without a smaller drop. At 12°, Gravity 0.5, the two columns' bars read parallel in the film; at 26° they read as a V.
 
-**Same-column step on fast notes.** Two limits bound it. From below, the marble crossing into a column passes under the bar two notes up, so that bar must stand a bar's thickness, a marble's diameter and the flight's height above the landing: about 6.4 cm at Gravity 0.25 and 7.3 cm at 0.35 on 0.235 s hops, 0.7 to 0.8 L. From above, a bar may ask at most the fall that leaves the marble a real bounce (`mostDrop` in `fit-bars.ts`): about 3.3 cm per note at 0.25 and 4.6 cm at 0.35 on those hops. A Zigzag aims for 4.5 cm per note at Bounce 0.5, half a bar, and slower notes fall more where they must. Measured on the reference's 58 hits as Zigzags of 8 notes (`.local/recreation-5/`):
+**Same-column step on fast notes.** Two limits bound it. From below, the marble crossing into a column passes under the bar two notes up, so that bar must stand a bar's thickness, a marble's diameter and the flight's height above the landing: about 6.4 cm at Gravity 0.25 and 7.3 cm at 0.35 on 0.235 s hops, 0.7 to 0.8 L. From above, a bar may ask at most the fall that leaves the marble a real bounce (`mostDrop` in `fit-bars.ts`): about 3.3 cm per note at 0.25 and 4.6 cm at 0.35 on those hops. A Zigzag aims for 4.5 cm per note at Bounce 0.5, half a bar, and slower notes fall more where they must. Measured on the reference's 58 hits as Zigzags of 8 notes:
 
 | Zigzag, Gravity | Notes on time | Same-column step, median | On two fast hops | Median tilt |
 | --- | --- | --- | --- | --- |

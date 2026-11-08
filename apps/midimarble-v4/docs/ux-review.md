@@ -9,11 +9,11 @@ A first-time user who knows Figma or GarageBand should finish each without help.
 | Task | Target |
 | --- | --- |
 | Open an example and play it | 10 s |
-| Pause, scrub to a hit, step to the next hit | 10 s |
+| Pause, scrub to a note, step to the next note | 10 s |
 | Add a marble to an empty project | 15 s |
-| Place a platform on a hit dot and hear its note | 15 s |
+| Place a platform on a note's dot and hear its note | 15 s |
 | Draw a curved rail and adjust one handle | 30 s |
-| Continue a zigzag with the suggested pieces | 15 s |
+| Add a Zigzag over the next eight notes from the bar's dropdown | 15 s |
 | Change Gravity | 10 s |
 | Switch to Film, apply a theme, export a Draft film | 60 s |
 

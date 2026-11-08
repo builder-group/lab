@@ -1,6 +1,6 @@
 # Words
 
-How MidiMarble names things and talks to people. Every string in the app follows this page; when a new concept appears, it gets a row here first. Built from Apple's Human Interface Guidelines (Writing, Buttons), GarageBand, Logic Pro, Final Cut Pro, Figma, Blender and rhythm-game editors; the study notes are in `.local/ux-study.md`.
+How MidiMarble names things and talks to people. Every string in the app follows this page; when a new concept appears, it gets a row here first. Built from Apple's Human Interface Guidelines (Writing, Buttons), GarageBand, Logic Pro, Final Cut Pro, Figma, Blender and rhythm-game editors.
 
 ## The idea in one sentence
 
@@ -203,8 +203,8 @@ The Shape and Physics panels name what a piece looks like or does, not how it is
 | Windmill | **Spin** | spinning on its own; 0 turns only when the marble pushes it | Motor |
 | Rail (Switchback, Chain) | **Turns**, **Width**, **Drop** | how many turns, how wide and the height between them | Legs, Runs, Run Height |
 | Rail (Switchback) | **Turn Gap**, **Turn Curve** | the gap at each turn the marble drops through, and how round the turns are | Open, Bend |
-| Rail (Switchback) | **Guard** | the raised side that catches the marble | Lip |
-| Rail (Chain, C) | **Curve**, **Lip** | the radius of each curved turn and how far it comes round, in degrees | Sweep |
+| Rail (Switchback) | **Guard** | the raised side that catches the marble | Lip, which is a curved turn's |
+| Rail (Chain, C) | **Curve**, **Lip** | the radius of each curved turn and how far it comes round, in degrees | Arc, Sweep |
 | Rail | **Thickness**, **Spread** | how thick the rails are and how far apart | Wire, Spacing, Gap |
 | Tunnel | **Wall**, **Room**, **Mouth** | wall thickness, room around the marble, mouth width | bore |
 | Bowl | **Size**, **Thickness** | the curve that catches the marble, how thick the rails are; a Bowl always stands upright, so it has no Angle or rotate handle | radius |
@@ -238,7 +238,7 @@ The Shape and Physics panels name what a piece looks like or does, not how it is
 | Toggle | State noun | Snap, Follow, Audio Scrubbing, Mute, Solo (on a marble or a song), Repeat |
 | Tooltip | What it does + shortcut | "Add the platform for the next open note (N)" |
 | Empty state | What is missing, one line, plus the action | "No song yet" · Import Song… |
-| Error | What happened. What to do. | "Blender isn't installed. Install Blender 4.2 or later to preview and export films.", "Song.mid isn't a MIDI file MidiMarble can read. Choose another .mid file.", "This project can't be opened: film.theme should be an object. The file doesn't match this version of MidiMarble." |
+| Error | What happened. What to do. | "Blender isn't installed. Install Blender 5.0 or later to preview and export films.", "Song.mid isn't a MIDI file MidiMarble can read. Choose another .mid file.", "This project can't be opened: film.theme should be an object. The file doesn't match this version of MidiMarble." |
 | Progress | Shown once, in the notice. What is happening, how far, how long. "How far" counts against one total fixed when the task starts; "how long" appears only once the rate is steady and then counts down like Finder's copy, never rising or jumping | "Exporting film · frame 120 of 600 · about 3 min left", "Fixing hits · 12 of 37 fixed · about 10 s left", "Fitting Staircase · 40% · about 20 s left" |
 | Notice | At the bottom of the canvas, centered above the transport where the bar stands, in both workspaces, and above the bar while it shows; first-run hints wait while one shows, or a sheet, an alert or the palette. What happened, one line (two at most), then its actions; the default action first. Longer text goes behind **Details**, like Figma's notifications, and so does whatever doesn't fit the two lines. A notice with a fix or Details stays until it is used or closed, or the next edit; one with only Undo times out, unless its Details are open | "6 platforms removed: Backing needs no platform" · Fix · Undo; "Copper applied to 5 platforms; Rail 1 kept its skin" · Undo when a skin skips pieces of another type, or "Copper applied to 1 platform. It keeps Copper's color with Color by Note" when Color by Note is on |
 | Unreachable note | What happened. What to do, naming the fixes. | "Note 1 is too soon for Marble 1. Move its start earlier or make it Backing." |
