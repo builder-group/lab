@@ -173,6 +173,13 @@ export class TrackCx {
 				this.catchUpBuild();
 			}),
 			this.studio.assist.$building.listen(({ value }) => this.onBuilding(value != null)),
+			// A run that failed brings no result: the dragged piece goes back to what the wall shows, the last run
+			this.studio.simulation.$computing.listen(({ value }) => {
+				const shown = this.studio.simulation.$result.get()?.revision ?? -1;
+				if (value || this.settleRevision == null || shown >= this.settleRevision || this.studio.simulation.isSettling) return;
+				this.settleRevision = null;
+				this.$override.set(null);
+			}),
 			this.studio.$fitFirstHits.listen(() => this.fitFirstHits()),
 			this.studio.$playing.listen(() => this.fitFirstHits()),
 			this.$override.listen(() => this.syncPieces()),
