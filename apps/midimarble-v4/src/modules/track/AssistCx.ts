@@ -298,7 +298,7 @@ export class AssistCx {
 		// Fix lives on each problem, in the inspector's pill and the bar's popover, and in the Track menu for the whole run
 		if (changed) this.studio.notifyEdit(report.message, [], { details: report.details });
 		else this.studio.notify(report.message);
-		// A build, a person's or an agent's, ends from the top with the whole built track in view, like Blender's View All.
+		// A build, a person's or an agent's, ends at 0:00 on the start of the track at a zoom that reads, as a project opens.
 		// A person's rebuild keeps the zoom, back at the hit it started from; an agent's leaves the view alone
 		if (!this.studio.$playing.get()) {
 			if (from == null) {
@@ -315,7 +315,7 @@ export class AssistCx {
 
 	/**
 	 * Build Up to Here: builds every marble's notes up to this time as one Undo step and leaves the rest open, with
-	 * progress and Stop in the notice like Build Track, ending on the whole built track.
+	 * progress and Stop in the notice like Build Track, ending on the start of the track.
 	 */
 	async buildUpTo(time: number): Promise<void> {
 		const project = this.studio.project;

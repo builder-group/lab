@@ -529,7 +529,7 @@ export class TrackCx {
 	}
 
 	/**
-	 * A build ended: the whole built track, clear of the notice and the corner group, like Blender's View All, once the
+	 * A build ended: the start of the built track at a zoom that reads, clear of the report, as a project opens, once the
 	 * run of its last edit has been simulated. Not when the person moved the view during the build or the song has started
 	 */
 	showBuilt(): void {
@@ -548,7 +548,10 @@ export class TrackCx {
 			const viewport = this.$viewport.get();
 			const latest = this.result;
 			if (this.studio.$playing.get() || this.buildCatch?.isOn === false || this.project !== project || latest == null || viewport.width <= 1) return;
-			this.navigateTo(fitBounds(fitTargets(project, latest), viewport, this.clearPadding()));
+			// The start at a zoom that reads, ready for Play: a whole song framed at once is too small to read (2 % for Jingle Bells)
+			const padding = this.clearPadding();
+			const view = this.startView(project, Math.max(0, padding.bottom - canvasPadding.bottom));
+			if (view != null) this.navigateTo(view);
 		});
 	}
 
@@ -657,19 +660,32 @@ export class TrackCx {
 	 * opens cut off at the bottom edge. False when there is nothing built to show or the playhead is past the start
 	 */
 	private openOnPieces(project: TProject): boolean {
+		if (this.studio.$playhead.get() > 1e-3) return false;
+		const view = this.startView(project);
+		if (view === undefined) return false;
+		if (view != null) this.$camera.set((camera) => ({ ...camera, view }));
+		this.isOpeningView = true;
+		return true;
+	}
+
+	/**
+	 * The start of the built track at a zoom that reads, as much of it as fits: what opening a project and the end of a build
+	 * show, ready for Play from 0:00. ⇧1 shows it all however small. `bottomClear` keeps that many pixels at the bottom free,
+	 * such as for a build's report. Undefined when nothing is built, null when the view stays
+	 */
+	private startView(project: TProject, bottomClear = 0): TView | null | undefined {
 		const result = this.result;
-		const viewport = this.$viewport.get();
-		if (result == null || result.pieces.length === 0 || this.studio.$playhead.get() > 1e-3 || viewport.width <= 1) return false;
+		const full = this.$viewport.get();
+		const viewport = { ...full, height: Math.max(full.height / 2, full.height - bottomClear) };
+		if (result == null || result.pieces.length === 0 || viewport.width <= 1) return undefined;
 		const parts = [...result.pieces.flatMap((piece) => boundsOfPieces([piece]) ?? []), ...project.marbles.map((marble) => boundsAround(marble.start.position, 0.03))];
 		const [first, ...rest] = parts;
-		if (first == null) return false;
+		if (first == null) return undefined;
 		const core = rest.reduce(unionBounds, first);
 		const readable = this.readableScale();
 		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts }, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
 		const view = next.view;
-		if (view != null) this.$camera.set((camera) => ({ ...camera, view: view.scale > readable ? { center: centerAt(core, readable), scale: readable } : view }));
-		this.isOpeningView = true;
-		return true;
+		return view == null ? null : view.scale > readable ? { center: centerAt(core, readable), scale: readable } : view;
 	}
 
 	/** The wall still shows the opening of `openOnPieces`, untouched */
