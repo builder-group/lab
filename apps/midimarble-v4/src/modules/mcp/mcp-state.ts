@@ -1,7 +1,7 @@
-import { PATTERN_KINDS, PATTERNS, problemSummary, type TExportPreflight } from '@/modules/building';
+import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
 import { resolveElementLook, resolveTheme, keyLightLayer, wallLayer } from '@/modules/scene';
 import type { TPiece, TProject } from '@/modules/project';
-import { DEFAULT_GRAVITY, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
+import { DEFAULT_GRAVITY, isPatternGroup, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { hasSong } from '@/modules/music';
 
@@ -103,6 +103,20 @@ export function projectState(project: TProject, result: TSimulationResult | null
 				};
 			}),
 			...(pieces.length > MAX_PIECES ? { piecesLeftOut: pieces.length - MAX_PIECES } : {}),
+			// Track's Groups by groupId, which flattenPattern takes, and their pieceIds, which applySkin's ids take to dress a section
+			groups: project.track.groups.map((group) => {
+				const marble = project.marbles.find((item) => item.id === group.marbleId);
+				const span = isPatternGroup(group) && marble != null ? patternSpan(marble, group) : null;
+				return {
+					groupId: group.id,
+					name: group.name,
+					kind: group.pattern?.kind ?? 'group',
+					...(group.marbleId != null ? { marbleId: group.marbleId } : {}),
+					...(group.pattern != null ? { hitIds: group.pattern.hitIds } : {}),
+					...(span != null ? { from: round(span.from), to: round(span.to) } : {}),
+					pieceIds: group.pieceIds
+				};
+			}),
 			lights: film.lights.added.length,
 			// On the screen, every field, so `updateFilm`'s titles can write one back changed; text on the wall is a Text
 			// Decor, under decor.texts

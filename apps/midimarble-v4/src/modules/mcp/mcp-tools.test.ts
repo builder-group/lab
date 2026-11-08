@@ -797,6 +797,15 @@ describe('MCP tools', () => {
 		expect((await runTool(cx, 'add_song', { path: '/x/song.mid' })).isError).toBe(true);
 	});
 
+	it('should list track Patterns with their kind, marble, notes and pieces in get_state', async () => {
+		const { cx, marbleId, hitId } = studio();
+		const project = cx.project ?? createProject({ title: 'None' });
+		const bar: TPiece = { id: 'bar', name: 'Platform 1', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 } };
+		cx.$history.set(createHistory({ ...project, track: { pieces: [bar], groups: [{ id: 'g', name: 'Zigzag 1', marbleId, pieceIds: ['bar'], pattern: { kind: 'zigzag', hitIds: [hitId], width: 0.1, bounce: 0.5 } }] } }));
+		const { layers } = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { layers: { groups: unknown[] } };
+		expect(layers.groups).toEqual([{ groupId: 'g', name: 'Zigzag 1', kind: 'zigzag', marbleId, hitIds: [hitId], from: 1, to: 1, pieceIds: ['bar'] }]);
+	});
+
 	it('should say why an import brought in nothing', async () => {
 		const { cx } = studio();
 		const unread = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/song.mid' } });
