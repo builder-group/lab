@@ -104,8 +104,9 @@ export function projectState(project: TProject, result: TSimulationResult | null
 			}),
 			...(pieces.length > MAX_PIECES ? { piecesLeftOut: pieces.length - MAX_PIECES } : {}),
 			lights: film.lights.added.length,
-			// On the screen; text on the wall is a Text Decor, under decor.texts
-			titles: film.titles.map((title) => ({ id: title.id, text: title.text, style: title.style, ...(title.in != null ? { in: title.in } : {}), ...(title.out != null ? { out: title.out } : {}) }))
+			// On the screen, every field, so `updateFilm`'s titles can write one back changed; text on the wall is a Text
+			// Decor, under decor.texts
+			titles: film.titles
 		},
 		camera: film.camera,
 		// What the film uses, and in `own` what this project changed on top of its theme

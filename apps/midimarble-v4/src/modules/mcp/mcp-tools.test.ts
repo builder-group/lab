@@ -4,7 +4,7 @@ import { Ok } from 'tuple-result';
 import { host } from '@/environment';
 import { addedPacks, library } from '@/modules/library';
 import { type TLibraryItem, type TPack } from '@/modules/scene';
-import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject } from '@/modules/project';
+import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject, type TTitle } from '@/modules/project';
 import { apply, loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
@@ -677,6 +677,26 @@ describe('MCP tools', () => {
 			expect(state.layers.titles).toEqual([expect.objectContaining({ text: 'Jingle Bells', style: 'songName' })]);
 			expect(cx.project?.film.titles[0]?.color).toBe('#112233');
 			expect((await runTool(cx, 'run_command', { id: 'film.addTitle', args: { style: 'wall' } })).isError).toBe(true);
+		});
+
+		it('should note a title over another, and take the titles get_state lists back changed', async () => {
+			// Prepare
+			const { cx } = studio();
+			const length = cx.project?.length ?? 0;
+			await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Merry Christmas', style: 'endCard' } });
+
+			// Act
+			const over = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Jingle', in: 0, out: length } }))) as { notices?: string[] };
+			const { layers } = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { layers: { titles: TTitle[] } };
+			const titles = layers.titles.map((title) => (title.text === 'Jingle' ? { ...title, out: 1 } : title));
+			const written = await execute(cx, { type: 'updateFilm', film: { titles } });
+			const unwritten = await execute(cx, { type: 'updateFilm', film: { titles: [{ id: 'a', text: 'A', style: 'caption' }] } });
+
+			// Assert
+			expect(over.notices).toEqual([expect.stringContaining('"Jingle" is on the screen with "Merry Christmas"')]);
+			expect(written.isError).toBe(false);
+			expect(cx.project?.film.titles.find((title) => title.text === 'Jingle')?.out).toBe(1);
+			expect(textOf(unwritten)).toContain('as get_state.layers.titles lists it');
 		});
 
 		it('should make a Decor Pattern, change it and flatten it through project.execute', async () => {

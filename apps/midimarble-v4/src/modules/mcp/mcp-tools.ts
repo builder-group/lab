@@ -10,7 +10,7 @@ import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
-import { builtInSkinIds, expandCommands, type TAgentCommand } from './project-commands';
+import { builtInSkinIds, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
 
@@ -187,19 +187,24 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		const undoName = command.id === 'edit.undo' ? (cx.undoLabel ?? 'a step of your own') : command.id === 'edit.redo' ? (cx.redoLabel ?? 'a step of your own') : null;
 		const history = cx.$history.get();
 		const canStep = command.id === 'edit.undo' ? (history?.past.length ?? 0) > 0 : command.id === 'edit.redo' ? (history?.future.length ?? 0) > 0 : false;
+		// Filled while the step runs; editStep reads its notices once the work is done
+		const said: string[] = [];
 		return editStep(
 			cx,
 			command.title,
 			async () => {
 				applySelection(cx, commandArgs);
-				if (special != null) return await runWithArgs(command, special, cx, commandArgs);
+				if (special != null) {
+					said.push(...(await runWithArgs(command, special, cx, commandArgs)));
+					return;
+				}
 				if (command.id === 'build.track') {
 					if (from == null && !canRun(cx, command)) throw new Error(buildRefusal(cx));
 					return startBuild(cx, command, from ?? undefined, gapPreference(commandArgs));
 				}
 				return invoke(cx, command);
 			},
-			undoName != null ? (canStep ? { [command.id === 'edit.undo' ? 'undid' : 'redid']: undoName } : { notices: [`Nothing to ${command.id === 'edit.undo' ? 'undo' : 'redo'}.`] }) : {},
+			undoName != null ? (canStep ? { [command.id === 'edit.undo' ? 'undid' : 'redid']: undoName } : { notices: [`Nothing to ${command.id === 'edit.undo' ? 'undo' : 'redo'}.`] }) : { notices: said },
 			command.id === 'file.save' || command.id === 'file.saveAs' ? () => ({ saved: cx.$path.get(), title: cx.project?.title ?? null }) : undefined
 		);
 	},
@@ -315,9 +320,9 @@ async function runExport(cx: StudioCx, args: Record<string, unknown>): Promise<T
 }
 
 /** A command's own reading of its arguments, whose failure names what the command needs rather than the parser's report */
-async function runWithArgs(command: { id: TCommandId; title: string }, special: NonNullable<(typeof ARGUMENT_COMMANDS)[TCommandId]>, cx: StudioCx, args: Record<string, unknown>): Promise<void> {
+async function runWithArgs(command: { id: TCommandId; title: string }, special: NonNullable<(typeof ARGUMENT_COMMANDS)[TCommandId]>, cx: StudioCx, args: Record<string, unknown>): Promise<string[]> {
 	try {
-		await special(cx, args);
+		return (await special(cx, args)) ?? [];
 	} catch (error) {
 		if (!(error instanceof z.ZodError)) throw error;
 		const needs = PANEL_COMMANDS[command.id];
@@ -328,8 +333,11 @@ async function runWithArgs(command: { id: TCommandId; title: string }, special: 
 /** What Rust's `tools/list` offers and forwards here */
 export const TOOL_NAMES = Object.keys(TOOLS);
 
-/** Commands that take their panel's answers as arguments, or that answer only when their work is done */
-const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<string, unknown>) => Promise<void>>> = {
+/**
+ * Commands that take their panel's answers as arguments, or that answer only when their work is done. What one returns
+ * is said in the reply's notices
+ */
+const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<string, unknown>) => Promise<string[] | void>>> = {
 	// Like build.track, this answers when the build is done, so the reply reports the finished track
 	'build.rebuildFrom': async (cx) => {
 		const stopEpoch = cx.mcp.presence.stopEpoch;
@@ -341,9 +349,7 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 	'film.addText': async (cx, args) => {
 		addText(cx, args);
 	},
-	'film.addTitle': async (cx, args) => {
-		addTitle(cx, args);
-	},
+	'film.addTitle': async (cx, args) => addTitle(cx, args),
 	'camera.addShot': async (cx, args) => {
 		const { time, distance, hold } = SShotArgs.parse(args);
 		const project = cx.project;
@@ -417,15 +423,21 @@ const STitleArgs = z.object({
 	out: z.number().nonnegative().optional()
 });
 
-/** A title on the screen with its words, as Add Title then typing makes one: a Caption from the playhead unless `style` says */
-function addTitle(cx: StudioCx, args: Record<string, unknown>): void {
+/**
+ * A title on the screen with its words, as Add Title then typing makes one: a Caption from the playhead unless `style`
+ * says. Answers with the titles it shares the screen with
+ */
+function addTitle(cx: StudioCx, args: Record<string, unknown>): string[] {
 	const { text, style = 'caption', color, plate, in: start, out } = STitleArgs.parse(args);
 	const project = cx.project;
 	if (project == null) throw new Error('No project is open.');
 	const title = newTitle(style, { playhead: cx.$playhead.get(), end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height, ...(text != null ? { text } : {}) });
 	const added = { ...title, ...(color != null ? { color } : {}), ...(plate === true ? { plate } : {}), ...(start != null ? { in: start } : {}), ...(out != null ? { out } : {}) };
+	const titles = [...project.film.titles, added];
 	cx.$workspace.set('film');
-	if (cx.execute([{ type: 'updateFilm', film: { titles: [...project.film.titles, added] } }])) cx.$selection.set([added.id]);
+	if (!cx.execute([{ type: 'updateFilm', film: { titles } }])) return [];
+	cx.$selection.set([added.id]);
+	return titleOverlapNotes(project.film.titles, titles, project.length);
 }
 
 const STextArgs = z.object({

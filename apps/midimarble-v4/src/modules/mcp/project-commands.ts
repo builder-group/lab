@@ -102,6 +102,7 @@ const FILM_EXAMPLES: Record<string, string> = {
 	lights: "{ type: 'updateFilm', film: { lights: { key: { color: '#ffd08a', strength: 4, side: 0.4, height: 0.3, softness: 0.2, exposure: 0, bloom: 0.2, pool: 0.5 } } } }; lights has key and added, a film has one Key Light, and pool puts its light in a soft spot around the camera's view",
 	camera: "{ type: 'updateFilm', film: { camera: { distance: 0.48, tilt: 0.54, turn: 3.93, sway: 0, auto: true } } }; name only what changes. A shot looks like { id, time, distance: 1.1, hold: 2 }",
 	quality: "{ type: 'updateFilm', film: { quality: 'final' } }, with draft or final",
+	titles: "{ type: 'updateFilm', film: { titles: [...] } } with every title as get_state.layers.titles lists it, each { id, name?, text, font, size, style, color?, in?, out?, plate? }; run_command('film.addTitle', { text, style, in, out }) adds one",
 	decor: 'Decor is easier with placeDecor and decorPattern; a Text is a Decor item with source text and text: { body, font, size, color }',
 	decorGroups: "Decor Patterns are easier with decorPattern; a Group is { id, name, decorIds }, and flattenPattern turns a Pattern into one"
 };
@@ -382,11 +383,43 @@ export function expandCommands(project: TProject, result: TSimulationResult | nu
 		const [isAppliedOk, appliedErr, applied] = applyProjectCommands(running, expanded.commands);
 		if (!isAppliedOk) return Err(appliedErr);
 		if (changesRadius(running, command)) notices.push('A marble\'s radius changes the run, so notes can move. Read notes in this reply; 0.012 is the usual radius, and Undo takes it back.');
+		if (command.type === 'updateFilm' && command.film.titles != null) notices.push(...titleOverlapNotes(running.film.titles, applied.film.titles, applied.length));
 		running = applied;
 		commands.push(...expanded.commands);
 		if (expanded.piece != null) createdIds.push(expanded.piece.id);
 	}
 	return Ok({ commands, createdIds, summary: summaryOf(input), isChange: JSON.stringify({ ...running, revision: 0 }) !== JSON.stringify({ ...project, revision: 0 }), notices });
+}
+
+/**
+ * Titles a change puts on the screen at the same time as another, in words for the reply: a caption running into the
+ * End Card's last seconds, say. Pairs that already met before the change aren't said again
+ */
+export function titleOverlapNotes(before: readonly TTitle[], after: readonly TTitle[], length: number): string[] {
+	const together = (a: TTitle, b: TTitle): { from: number; to: number } | null => {
+		const from = Math.max(a.in ?? 0, b.in ?? 0);
+		const to = Math.min(a.out ?? length, b.out ?? length);
+		return to > from ? { from, to } : null;
+	};
+	const was = new Map(before.map((title) => [title.id, title]));
+	const notes: string[] = [];
+	const said = new Set<string>();
+	for (const title of after.filter((item) => JSON.stringify(was.get(item.id)) !== JSON.stringify(item))) {
+		for (const other of after) {
+			const pair = [title.id, other.id].sort().join(' ');
+			const span = other.id !== title.id && !said.has(pair) ? together(title, other) : null;
+			if (span == null) continue;
+			said.add(pair);
+			const [earlierTitle, earlierOther] = [was.get(title.id), was.get(other.id)];
+			if (earlierTitle != null && earlierOther != null && together(earlierTitle, earlierOther) != null) continue;
+			notes.push(`"${title.text}" is on the screen with "${other.text}" from ${seconds(span.from)} to ${seconds(span.to)} s. To show one at a time, change one's in or out in film.titles.`);
+		}
+	}
+	return notes;
+}
+
+function seconds(value: number): number {
+	return Math.round(value * 100) / 100;
 }
 
 /** Whether two projects run the same: what marbles, pieces, Gravity and length hold for the run, not names, colors or skins */
