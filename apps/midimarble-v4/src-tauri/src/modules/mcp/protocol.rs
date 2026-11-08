@@ -203,33 +203,18 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "list_commands",
-            "The studio's commands, the same list as the ⌘K palette, with whether each can run now.",
+            "The commands run_command takes: the ⌘K palette's, with whether each can run now and what one needs, and the agents' own such as project.execute, play.range and agent.setReferences.",
             json!({ "filter": { "type": "string", "description": "Words to match in id, title or keywords" } }),
             &[],
         ),
         tool(
             "run_command",
-            "Runs a studio command by id, or `project.execute` with `args.commands`. Each call is one named Undo step. Answers with the new hit summary and errors in plain words.",
+            "Runs a studio command by id, or `project.execute` with `args.commands`. Each edit is one named Undo step. Answers with the new hit summary and errors in plain words. Songs, playback, references and export are commands too: `file.importMidi` { path } adds a MIDI file or a recording as a Song, making a project when none is open; `play.range` { from, to } plays for the person; `agent.setReferences` { paths, text } stores the film's look references; `file.export` { quality: draft or final, path? } starts the film and answers with its progress, and with no quality says how it is going.",
             json!({
                 "id": { "type": "string" },
-                "args": { "type": "object", "description": "`select` (layer keys) for any command; `path` for commands that open a panel for a person; `commands` and `label` for project.execute; `value` for marble.speed; `wait: false`, `from` (a hit ID: Rebuild From Here) and `gapPiece` (`rail`, `switchback` or `chain`, tried first across a long gap) for build.track" }
+                "args": { "type": "object", "description": "`select` (layer keys) for any command; `path` for file.importMidi and for commands that open a panel for a person; `commands` and `label` for project.execute; `from` and `to` in seconds for play.range; `paths` and `text` for agent.setReferences; `quality` and `path` for file.export; `value` for marble.speed; `wait: false`, `from` (a hit ID: Rebuild From Here) and `gapPiece` (`rail`, `switchback` or `chain`, tried first across a long gap) for build.track. list_commands says what each command needs" }
             }),
             &["id"],
-        ),
-        tool(
-            "add_song",
-            "Adds a MIDI file or a recording as a Song of the project, at the playhead beside other songs, making a new project when none is open.",
-            json!({ "path": { "type": "string", "description": "Absolute path of the file" } }),
-            &["path"],
-        ),
-        tool(
-            "set_references",
-            "Stores the images and words that set this film's look in the project's agent/references, replacing earlier ones, for every agent that opens the project. See the film-look guide.",
-            json!({
-                "paths": { "type": "array", "items": { "type": "string" }, "description": "Absolute paths of images" },
-                "text": { "type": "string" }
-            }),
-            &["paths", "text"],
         ),
         tool(
             "preview_frame",
@@ -239,21 +224,6 @@ pub fn tool_definitions() -> Vec<Value> {
                 "quality": { "type": "string", "enum": ["draft", "blender"] }
             }),
             &["time"],
-        ),
-        tool(
-            "play_range",
-            "Plays a range in the window for the person watching and returns at once.",
-            json!({ "from": { "type": "number" }, "to": { "type": "number" } }),
-            &["from", "to"],
-        ),
-        tool(
-            "export_film",
-            "Starts a film export and answers with its progress or result. Call it without quality to check on a running export.",
-            json!({
-                "quality": { "type": "string", "enum": ["draft", "final"] },
-                "path": { "type": "string", "description": "Absolute .mp4 path; defaults to the project's renders folder" }
-            }),
-            &[],
         ),
         tool(
             "add_asset",
@@ -345,11 +315,7 @@ mod tests {
                 "get_state",
                 "list_commands",
                 "run_command",
-                "add_song",
-                "set_references",
                 "preview_frame",
-                "play_range",
-                "export_film",
                 "add_asset"
             ]
         );

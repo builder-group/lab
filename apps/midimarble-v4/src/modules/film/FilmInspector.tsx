@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Bookmark, RotateCcw, Type, Video } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, StateRow, TextField } from '@/components';
+import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, StateRow, SubPanel, TextField } from '@/components';
 import { shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTitleColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, songDisplayName, titleSpan, withTitleTime, type TSkinned } from '@/modules/scene';
 import { PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
 import type { TFilm, TProject, TShot } from '@/modules/project';
@@ -102,9 +102,12 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 				<>
 					{cx.$workspace.get() === 'film' ? <FramingProblem cx={cx} /> : null}
 					<ScrubField id="camera-distance" label="Distance" name="Distance" value={camera.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
-					<ScrubField id="camera-turn" label="Turn" name="How far around the marbles the camera stands; drag in the preview to orbit" value={radiansToDegrees(angles.turn)} unit="°" step={0.5} min={0} max={360} onCommit={(value) => set({ turn: degreesToRadians(value) })} />
-					<ScrubField id="camera-pitch" label="Tilt" name="Downward angle; drag in the preview to orbit" value={radiansToDegrees(angles.tilt)} unit="°" step={0.5} min={0} max={MAX_TILT_DEGREES} onCommit={(value) => set({ tilt: degreesToRadians(value) })} />
-					<ScrubField id="camera-sway" label="Sway" name="How much the view turns and rolls on its own; 0 holds the Turn and keeps the wall upright" value={Math.round(camera.sway * 100)} unit="%" step={1} min={0} max={100} onCommit={(value) => set({ sway: value / 100 })} />
+					{/* As in Blender, dragging the preview orbits; the numbers stay one click away */}
+					<SubPanel id="film.camera.orbit" title="Orbit">
+						<ScrubField id="camera-turn" label="Turn" name="How far around the marbles the camera stands; drag in the preview to orbit" value={radiansToDegrees(angles.turn)} unit="°" step={0.5} min={0} max={360} onCommit={(value) => set({ turn: degreesToRadians(value) })} />
+						<ScrubField id="camera-pitch" label="Tilt" name="Downward angle; drag in the preview to orbit" value={radiansToDegrees(angles.tilt)} unit="°" step={0.5} min={0} max={MAX_TILT_DEGREES} onCommit={(value) => set({ tilt: degreesToRadians(value) })} />
+						<ScrubField id="camera-sway" label="Sway" name="How much the view turns and rolls on its own; 0 holds the Turn and keeps the wall upright" value={Math.round(camera.sway * 100)} unit="%" step={1} min={0} max={100} onCommit={(value) => set({ sway: value / 100 })} />
+					</SubPanel>
 				</>
 			) : (
 				<>
@@ -163,9 +166,10 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					<HelpTip text="When the shot starts, the camera eases to its distance over 0.8 s. After its hold it eases back to the automatic camera; a hold of 0 keeps the shot until the next one. Drag the shot on the timeline to move it." />
 				}
 			>
+				{/* One framing choice; a distance of the shot's own reads Custom */}
 				<SelectField
-					id="shot-preset"
-					label="Preset"
+					id="shot-framing"
+					label="Framing"
 					value={preset?.id ?? CUSTOM_SHOT}
 					options={[...shotPresets.map((item) => ({ value: item.id, label: item.label })), ...(preset == null ? [{ value: CUSTOM_SHOT, label: 'Custom' }] : [])]}
 					onChange={(value) => {
@@ -174,7 +178,6 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					}}
 				/>
 				<ScrubField id="shot-time" label="Time" name="Time" value={shot.time} unit="" step={0.01} precision={2} min={0} max={project.length} format={formatTime} parse={parseTime} onCommit={(value) => set({ time: value })} />
-				<ScrubField id="shot-distance" label="Distance" name="Distance" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
 				<ScrubField
 					id="shot-hold"
 					label="Hold"
@@ -189,6 +192,9 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					parse={parseHold}
 					onCommit={(value) => set({ hold: value })}
 				/>
+				<SubPanel id="film.shot.distance" title="Distance">
+					<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
+				</SubPanel>
 			</Panel>
 		</>
 	);
@@ -366,13 +372,14 @@ export const PieceSkin: React.FC<{ cx: StudioCx; project: TProject; pieces: TSki
 				}
 			>
 				<SkinPicker cx={cx} project={project} element={skinElement(type)} pieceType={type} pieces={skinned} selected={pieces} />
-				<SkinPropertyRows cx={cx} project={project} pieces={pieces} />
-				{ownSkin != null ? (
-					<button className="mm-button" data-span="2" onClick={() => applyToAll(ownSkin)} type="button">
-						Apply to All {typeLabel}s
-					</button>
-				) : null}
-				<LinkState cx={cx} link={link} unlinked={unlinked} />
+				<SkinPropertyRows cx={cx} project={project} pieces={pieces}>
+					{ownSkin != null ? (
+						<button className="mm-button" data-span="2" onClick={() => applyToAll(ownSkin)} type="button">
+							Apply to All {typeLabel}s
+						</button>
+					) : null}
+					<LinkState cx={cx} link={link} unlinked={unlinked} />
+				</SkinPropertyRows>
 			</Panel>
 		</>
 	);
@@ -386,8 +393,8 @@ const LinkState: React.FC<{ cx: StudioCx; link: TFilmLink | 'mixed' | null; unli
 	return (
 		<StateRow
 			tone="warn"
-			label={link === 'mixed' ? 'Some detached' : `Detached${reason != null ? ` · ${reason}` : ''}`}
-			detail="Changed in Blender, so the app no longer moves it. The marble still bounces off the Track position."
+			label={link === 'mixed' ? 'Some changed in Blender' : `Changed in Blender${reason != null ? ` · ${reason}` : ''}`}
+			detail="Blender owns it now, so the app no longer moves it. The marble still bounces off the Track position."
 			action={
 				<button className="mm-icon-button" onClick={() => void cx.film.relink(unlinked)} title="Discard Blender Changes: the app moves it again" aria-label="Discard Blender Changes" type="button">
 					<RotateCcw size={12} strokeWidth={1.9} />
@@ -411,7 +418,7 @@ function reasonLabel(reason: string): string {
 		case 'keyframes':
 			return 'animation edited';
 		case 'marked':
-			return 'detached by hand';
+			return 'marked in Blender';
 		default:
 			return reason;
 	}

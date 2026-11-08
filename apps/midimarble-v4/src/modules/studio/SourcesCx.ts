@@ -297,7 +297,7 @@ function carriedOver(replaced: readonly TSong[]): Pick<TSong, 'backing' | 'backi
 }
 
 /**
- * What the import sheet opens with, and what an agent's `add_song` takes: one marble for the melody, the melodic track
+ * What the import sheet opens with, and what an agent's `file.importMidi` takes: one marble for the melody, the melodic track
  * whose notes sit highest, and every other note as Backing. Checking another instrument gives it a marble of its own
  */
 export function importDefaults(midi: TMidiFile): Pick<TMidiImport, 'trackIds' | 'options'> {

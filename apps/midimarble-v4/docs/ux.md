@@ -70,7 +70,7 @@ A note belongs to exactly one place: a marble, which strikes it, or **Backing**,
 
 - **Rows** (design-language.md, Timeline): one per song on top, then a flat row per marble. A MIDI song expands into a piano roll, the one place notes show and edit by pitch; a recording stays a waveform with its notes as ticks. A marble's note lasts up to 0.6 s, a Backing note up to 4 s.
 - **Handing notes over.** 1 to 9 hand the selected notes to that marble and 0 makes them Backing, keeping their IDs, in one undo step. A platform goes with its note: to the other marble's run, or removed for Backing, and a notice says which. A following piece re-ties to the marble's nearest note, else it stands free.
-- **MIDI import** keeps every note. The sheet gives one marble to the melody (the melodic track whose notes sit highest) and makes the rest Backing; checking another instrument gives it a marble. A marble plays one note at a time at least 180 ms apart, so chords spread over marbles or keep their top note; drum tracks are left out. `add_song` takes the same defaults.
+- **MIDI import** keeps every note. The sheet gives one marble to the melody (the melodic track whose notes sit highest) and makes the rest Backing; checking another instrument gives it a marble. A marble plays one note at a time at least 180 ms apart, so chords spread over marbles or keep their top note; drum tracks are left out. An agent's `file.importMidi` takes the same defaults.
 - **Recordings** already hold the music; their notes only mark strikes. **Add 193 Suggested Notes** places notes on detected onsets. Tapping (T) records notes while the song plays and places one at the playhead while stopped; a tapped note never lands Too Soon.
 - **Adding songs.** Import Song… (⌘I), Song… under + or a dropped file. The first song releases its marble at 0 and a MIDI file's first note at 0:00.50; the next lands at the playhead. **Delete Song** removes the file and its Backing in one undo step, asking first only when Backing notes would be lost; marbles keep their notes.
 - **Tied notes.** A note tied to a song moves with it; untied it is the marble's own. Imported, tapped and suggested notes are tied. The marble's **Song** field ties or detaches all its notes; detaching moves nothing.
@@ -255,7 +255,7 @@ Caption, Song Name and End Card are screen titles, like the reference's overlays
 
 Decor dresses the film and never collides: the simulation doesn't read it, so it can't change a note. Film only: a **Decor** group in Layers, one layer per item, with Position, Scale, Rotation, In and Out and no skin. Insert's Decor section has Sphere, Ring, Cube and Particles from the Starter Pack, then what added Packs bring.
 
-- **Particles** belong to the frame, not the wall, because the camera turns as it follows the run: they drift in front of everything and always fill it, with Density, Size, Speed and Color. They fall the same in every render. Flat Light leaves them out.
+- **Particles** belong to the frame, not the wall, because the camera turns as it follows the run: they drift in front of everything and always fill it, with Density and Color, and Size and Speed in the Motion sub-panel. They fall the same in every render. Flat Light leaves them out.
 - **Path awareness.** Decor a marble's path crosses carries the tip "Overlaps Melody's path" with **Move Clear**, the shortest move clear of every run and piece. Tips count with the export sheet's tips, never with the note summary's problems.
 - **Scatter Decor…** asks what to scatter and places nothing until **Scatter**; after that each change re-scatters in place, replacing only what it placed. It fills the free wall the camera shows in the frame's side bands, keeping the middle clear where the run passes. A theme brings no Decor.
 - **Made in Blender.** An object added directly in Blender (lights and cameras aside) is Decor with the origin "Made in Blender". It takes Hide, In and Out as keyframes on its own visibility and gets the overlap tip, but the app never moves or deletes it.
@@ -266,11 +266,11 @@ Decor dresses the film and never collides: the simulation doesn't read it, so it
 The default camera is a native Blender camera with baked keyframes:
 
 - It follows the smoothed run from above and to the left, so bars show their tops and fan out from a point just beside the frame (references.md). Its target leads the marble, it barely rolls, its zoom changes slowly and every marble that plays stays in frame; a finished marble counts until 0.6 s after its last note
-- **Shots** are markers with eased transitions. A shot's distance scales whatever the rig frames then; a Preset sets it (Wide 1.6×, Normal 1×, Push In 0.7×, Close-Up 0.45×). A Push In or Close-Up frames the leading marble alone. A shot holds for its Hold, 2 s when new, then eases back; Hold 0 keeps it to the next shot
+- **Shots** are markers with eased transitions. A shot's distance scales whatever the rig frames then; its **Framing** pop-up sets it (Wide 1.6×, Normal 1×, Push In 0.7×, Close-Up 0.45×), and its Distance sub-panel holds the exact value, which reads Custom when it is the shot's own. A Push In or Close-Up frames the leading marble alone. A shot holds for its Hold, 2 s when new, then eases back; Hold 0 keeps it to the next shot
 - **The ending:** after the last struck note the camera settles on the last stretch, so the film ends on the final pieces, or with Bowls on the catch
 - The wall is generated to cover everything the camera sees; a wall edited in Blender is left alone
 
-The Camera layer's inspector has **Follow Marbles** (on by default), Distance, **Turn** (225° unless set), Tilt and **Sway**. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag. Sway at 100 % leans the frame like the reference, so a run down the wall reads as a diagonal; 0 % keeps the wall upright. Editing the camera in Blender takes it over ("Edited in Blender"), and Reset Camera gives it back.
+The Camera layer's inspector has **Follow Marbles** (on by default) and Distance, with **Turn** (225° unless set), Tilt and **Sway** in its **Orbit** sub-panel. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag: the drag is the way to orbit, the numbers are for exact values. Sway at 100 % leans the frame like the reference, so a run down the wall reads as a diagonal; 0 % keeps the wall upright. Changing the camera in Blender takes it over: a notice says it was changed in Blender and Follow Marbles turns off; turning it on again discards the change.
 
 ### Preview and export
 
@@ -301,7 +301,7 @@ There is no chat in the window. The person chats in their own Claude Code, Codex
 - **While a call runs,** the notice says what it is doing ("Agent · Placing Platform 12") with **Stop**; reads don't show it. Stop ends a running Build Entire Track, Fix or export and turns away waiting calls; what's done stays. Meanwhile the person can look, scroll, play and press Stop, but an edit does nothing and shakes the notice once: one hand on the track at a time keeps the agent's step one Undo. If the person is mid-drag or an alert is open, the agent waits briefly or is told to try again.
 - **What an edit changed flashes:** an accent outline on the piece and its row in Layers, fading in about a second.
 - **"This" is the selection:** `get_state.selection` resolves it, including a note's platform and a piece's note.
-- **References** are images and words for the film's look in `agent/references`, stored with `set_references`, with no panel. Show Agent Folder opens the project's `agent/` folder.
+- **References** are images and words for the film's look in `agent/references`, stored with the agents' `agent.setReferences` command, with no panel. Show Agent Folder opens the project's `agent/` folder.
 
 ## Ownership
 
@@ -312,7 +312,7 @@ There is no chat in the window. The person chats in their own Claude Code, Codex
 | `mm_hit` values, timing, frame rate and audio | Decorations and compositing |
 | The generated camera rig until the user takes over | The camera after the user takes over |
 
-App-owned objects live in a managed collection with locked transforms, each **Linked** (the app drives it) or **Detached** (Blender owns it and the app stops changing it). Discard Blender Changes gives it back. Blender changes never sync back automatically, since physics changes timing, which only Track can show.
+App-owned objects live in a managed collection with locked transforms, each **Linked** (the app drives it) or **Changed in Blender** (Blender owns it and the app stops changing it). Discard Blender Changes gives it back. Blender changes never sync back automatically, since physics changes timing, which only Track can show.
 
 ## Project file
 

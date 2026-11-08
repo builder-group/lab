@@ -99,7 +99,7 @@ export const commands = {
 	libraryListBundledPacks: () => typedError<PackDto[], string>(__TAURI_INVOKE("library_list_bundled_packs")),
 	/**  Adds a bundled Pack or a Pack from a file: it stays on this Mac for every project. Nothing changes in the open project. */
 	libraryImportPack: (path: string) => typedError<PackDto, string>(__TAURI_INVOKE("library_import_pack", { path })),
-	/**  Export Pack…: writes the Pack folder and returns its path */
+	/**  Export This Look…: writes the Pack folder and returns its path */
 	libraryExportPack: (packagePath: string, destinationPath: string, manifestJson: string, themes: PackThemeDto[], assetIds: string[]) => typedError<string, string>(__TAURI_INVOKE("library_export_pack", { packagePath, destinationPath, manifestJson, themes, assetIds })),
 	libraryRemovePack: (packId: string) => typedError<null, string>(__TAURI_INVOKE("library_remove_pack", { packId })),
 };

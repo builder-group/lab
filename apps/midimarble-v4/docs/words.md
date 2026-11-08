@@ -94,25 +94,25 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | The two workspaces | **Track** ("Track: shapes and timing, in 2D, 3D or Camera") and **Film** ("Film: skins, camera and titles", and export) | Compose, Design, Build, Look | Track is the skeleton; Film is what the viewer sees |
 | The film's one set of skins and lights | **Theme** (Pegboard, Brass, Neon, and a Pack's); it only restyles what is there | style, material, look, custom theme | |
 | Changes on top of a theme | made on the layer itself: **From Brass** with its reset. The Theme row counts them, **Brass · 3 changes**, with Reset | Edit Theme, overrides | a theme has nothing to edit |
-| Keeping a look | **Export This Look…** in **Packs…** | Save as Theme, Duplicate Theme, Save Look | one action |
+| Keeping a look | **Export This Look…** in **Packs…**, and the same title on the agents' `film.exportPack` | Save as Theme, Duplicate Theme, Save Look, Export Pack | one action, one name |
 | A piece's or marble's appearance | **Skin**, named by what it is: **Gold**, **Copper**, **Silver**, **Pegboard**, **Neon**, **Chrome Rail**, **Wood Rail**, **Glow Rail**, **Frosted Tunnel**, **Gold Windmill**, **Chrome Bowl**; hidden ones like **Gift**, **Candy Rail** or **Device** show while a project uses them | asset, mesh, model, Brass Copper | free of themes |
 | A marble's skins | **Glass** (Variant **Swirl** or **Cat's-Eye**), **Metal**, **Magic**, **Deep Glass**; the theme's own is **Pearl** or **Deep** | | |
 | No skin of its own | **None**: the plain Pegboard shape in its Label Color | Plain, Default, No Skin | |
-| A skin's settings | **Color** (**Skin**, **Marble**, **By Note**), **On Hit** (**None**, **Press**, **Wobble**, **Glow**), **Glow Color**, **Variant**, and a skin's own such as Gift's **Ribbon Color**; at most about five | Reaction, Tint, Emission | the same names on every skin |
+| A skin's settings | **Color** (**Skin**, **Marble**, **By Note**), **On Hit** (**None**, **Press**, **Wobble**, **Glow**), **Variant**, **Glow Color** in the **Glow** sub-panel, and a skin's own such as Gift's **Ribbon Color**; at most about five | Reaction, Tint, Emission | the same names on every skin |
 | What a skin does on a hit, in prose | **Reaction** (the row reads On Hit) | animation, driver | |
 | Back to the theme | the picker's first tile, **Theme: Gold Plate** | Clear Skin, Reset to Theme | |
 | The inspector's sections, in this order | **Position**, **Shape**, **Appearance** (the **Skin** row and its properties), then the rest such as **Physics** and **Plays** | Look | Figma's sections |
 | Choosing a skin or theme | a floating **picker**, the same panel as Insert | tile grid in the inspector, drawer | Figma's pickers |
-| The layer of the wall | **Wall**: **Color** in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), **Wall** and **Background** colors in Film, each **From Brass** until changed | Backdrop, Environment, World | |
+| The layer of the wall | **Wall**: **Color** in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), **Wall** color and, in the **Surroundings** sub-panel, the **Background** (the room around the wall, never seen, tinting the fill light and reflections) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
 | The theme's main light | **Key Light**, in **Lights**, with Color, Strength, Side and Height; **Reset to Theme**; it can't be deleted | Sun, main light | film lighting's word |
 | A light added | **Light** ("Light 1"), **Add Light** | lamp, sun, fill | "Sun" is Blender's, in tooltips at most |
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |
 | Lights in the Draft Preview | the ? says "Shows in the Blender preview" | | the Draft Preview draws no light |
 | Colors on layers | color wells: **Wall**, **Background**, **Color**, **Glow Color**; an unset well shows the theme's color and reads **From Neon** in gray; every well is named for screen readers | override, tint, emission | |
 | A layer's color | **Label Color**, from the layer's icon or dot (tooltip **Color**); **Clear Label Color**. A marble has this one color | Marble Color, Custom | Blender's color tags, Logic's track colors |
-| What dresses the film and never collides | **Decor**: one layer per item with Position, Scale, Rotation, In and Out, no Item choice (swap is delete and insert) | decoration (in the UI), prop, ornament, sticker | |
+| What dresses the film and never collides | **Decor**: one layer per item with Position, Scale, Rotation (in its **Rotation** sub-panel), In and Out, no Item choice (swap is delete and insert) | decoration (in the UI), prop, ornament, sticker | |
 | Decor in Insert | **Sphere**, **Ring**, **Cube** and **Particles** from the **Starter Pack**, then what added Packs bring | Ornaments, Lights, Text | the app stays general |
-| Decor of the frame | **Particles** (Density, Size, Speed, Color); snow is one color of it | Snowfall, overlay, effect | |
+| Decor of the frame | **Particles** (Density, Color, with Size and Speed in the **Motion** sub-panel); snow is one color of it | Snowfall, overlay, effect | |
 | Filling the free wall | **Scatter Decor…**: **Density**, **Scatter**, then **Scatter Again** | Auto Decorate, Populate | Illustrator's word |
 | Decor over a run | the tip **Overlaps Melody's path** ("Overlaps Melody's and Bass's paths"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
 | An object added in Blender | its Blender name, origin **Made in Blender**; "Shows in the Blender preview" | External, Unmanaged | |
@@ -125,7 +125,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Text on the wall | **Title** | wall text, label | |
 | How a title sits | **Style**: **Wall Title**, **Caption**, **Song Name**, **End Card**; screen titles have a **Plate** and a Size in % of the frame | overlay, HUD, lower third | |
 | When a title shows | **In** and **Out**, as m:ss.cc | start/end, keyframes, duration | Final Cut's In and Out |
-| A camera change at a time | **Shot**, with a **Preset** (Wide, Normal, Push In, Close-Up) that sets its distance, and a **Hold** in seconds (**To Next Shot** at 0) | marker, keyframe, length | film language |
+| A camera change at a time | **Shot**, with a **Framing** (Wide, Normal, Push In, Close-Up, or **Custom** when its **Distance** is its own) and a **Hold** in seconds (**To Next Shot** at 0) | marker, keyframe, length, Preset, Zoom | film language |
 | The camera's angles and following | **Follow Marbles**, **Distance**, **Turn**, **Tilt** (never Pitch, which is a note), **Sway** (0 % keeps the wall upright) | Pitch, Lead, Automatic, Manual, wobble | |
 | The shape of the film | **Format**: 9:16 Portrait, 1:1 Square, 4:5 Portrait, 16:9 Landscape | Frame, Aspect, Resolution | Blender's Output › Format |
 | The output | **Film**; **Export Film…** | render, video, encode | "render" only in progress text |
@@ -136,7 +136,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | How long a film is | minutes and seconds ("0:35"), never frames except in render progress; **Fit to Song** | frames, Length row | Logic's end marker |
 | Where an exported film goes | **In the Project**, or the folder chosen with Choose… | Renders folder | Show in Finder finds it |
 | Blender | **Blender**: the title bar button; states **Ready**, **Starting**, **Rendering Preview**, **Not Installed**, **Error** in its tooltip; menu Open in Blender, Restart Blender, Show Blender Log, Install Blender… | worker, bridge, mailbox, Edit in Blender | |
-| Changed in Blender | **Detached** with **Discard Blender Changes**; a camera reads **Edited in Blender** with **Reset Camera** | unlinked, taken over, Regenerate Camera | says what the button throws away |
+| Changed in Blender | **Changed in Blender** ("Changed in Blender · moved") with **Discard Blender Changes**; the camera's notice says "changed in Blender" too, and turning **Follow Marbles** on gives it back. **Detach** stays Track's untie | unlinked, taken over, Detached, Edited in Blender, Regenerate Camera | one wording for pieces and the camera; says what the button throws away |
 
 ### Window and agents
 
@@ -154,7 +154,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Who is connected | **Claude Code connected**, **Claude Code and Codex connected**, **No agent connected** | client, session, online | |
 | An agent at work | **Agent · Placing Platform 12** with **Stop**; the button reads **Working**; after Stop **Agent · Stopping** | AI is thinking, running tool | like a collaborator's name in a shared file |
 | Ending an agent's work | **Stop**; what it did stays | Cancel, Abort | |
-| Images and words for a film's look | **References**, no UI; `set_references` | moodboard, inspiration | art directors' word |
+| Images and words for a film's look | **References**, no UI; `agent.setReferences` | moodboard, inspiration | art directors' word |
 
 ## Timing statuses
 

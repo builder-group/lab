@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Box, ExternalLink, Sparkles } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ReadoutField, ScrubField, SliderField, StatusPill, TextField } from '@/components';
+import { HelpTip, InspectorHeader, Panel, ReadoutField, ScrubField, SliderField, StatusPill, SubPanel, TextField } from '@/components';
 import type { TDecor, TProject, TProjectCommand, TSnowfall } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { formatTime, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
@@ -58,7 +58,9 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 				<ScrubField id="decor-x" label="X" name="X" value={decor.position.x * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => update({ position: { ...decor.position, x: value / 100 } })} />
 				<ScrubField id="decor-y" label="Y" name="Y" value={decor.position.y * 100} unit="cm" step={0.1} precision={1} onCommit={(value) => update({ position: { ...decor.position, y: value / 100 } })} />
 				<ScrubField id="decor-scale" label="Scale" name="Scale" value={decor.scale * 100} unit="%" step={1} min={10} max={1000} onCommit={(value) => update({ scale: value / 100 })} />
-				<ScrubField id="decor-rotation" label="Rotation" name="Rotation" value={(decor.rotation * 180) / Math.PI} unit="°" step={1} onCommit={(value) => update({ rotation: (value * Math.PI) / 180 })} />
+				<SubPanel id="film.decor.rotation" title="Rotation">
+					<ScrubField id="decor-rotation" label="Rotation" name="Rotation" value={(decor.rotation * 180) / Math.PI} unit="°" step={1} onCommit={(value) => update({ rotation: (value * Math.PI) / 180 })} />
+				</SubPanel>
 			</Panel>
 			) : null}
 			<Panel id="film.decor.timing" title="Timing">
@@ -88,9 +90,11 @@ const SnowfallPanel: React.FC<{ cx: StudioCx; decor: TDecor }> = (props) => {
 	return (
 		<Panel id="film.decor.snowfall" title="Particles">
 			<SliderField id="snowfall-density" label="Density" value={snow.density * 100} min={0} max={100} step={1} format={asPercent} unit="%" onCommit={(value) => void cx.execute(commands({ density: value / 100 }))} />
-			<SliderField id="snowfall-size" label="Size" value={snow.size * 100} min={25} max={300} step={5} format={asPercent} unit="%" onCommit={(value) => void cx.execute(commands({ size: value / 100 }))} />
-			<SliderField id="snowfall-speed" label="Speed" value={snow.speed * 100} min={0} max={300} step={5} format={asPercent} unit="%" onCommit={(value) => void cx.execute(commands({ speed: value / 100 }))} />
 			<ColorWell cx={cx} id="snowfall-color" label="Color" name="Particles color" own={snow.color} shown={snow.color} commandsFor={(color) => commands({ color: color ?? SNOWFALL_DEFAULTS.color })} />
+			<SubPanel id="film.decor.snowfall.motion" title="Motion">
+				<SliderField id="snowfall-size" label="Size" value={snow.size * 100} min={25} max={300} step={5} format={asPercent} unit="%" onCommit={(value) => void cx.execute(commands({ size: value / 100 }))} />
+				<SliderField id="snowfall-speed" label="Speed" value={snow.speed * 100} min={0} max={300} step={5} format={asPercent} unit="%" onCommit={(value) => void cx.execute(commands({ speed: value / 100 }))} />
+			</SubPanel>
 		</Panel>
 	);
 };

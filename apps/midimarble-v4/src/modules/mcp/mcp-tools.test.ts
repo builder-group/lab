@@ -206,11 +206,20 @@ describe('MCP tools', () => {
 		const undo = await runTool(cx, 'run_command', { id: 'edit.undo' });
 		expect(undo.isError).toBe(true);
 		expect(textOf(undo)).toContain("can't run right now");
-		const panel = await runTool(cx, 'run_command', { id: 'file.export' });
-		expect(textOf(panel)).toContain('export_film');
+		// A panel command points at the command that takes its answers, now that songs come in through file.importMidi
+		const panel = await runTool(cx, 'run_command', { id: 'file.replaceSong' });
+		expect(textOf(panel)).toContain('file.importMidi with args.path');
 		const selected = await runTool(cx, 'run_command', { id: 'edit.deselect', args: { select: ['a'] } });
 		expect(selected.isError).toBe(true);
 		expect(textOf(selected)).toContain('Nothing can be selected as a');
+	});
+
+	it('should say what Add Pack needs rather than open Packs…, which film.packs does', async () => {
+		const { cx } = studio();
+		const reply = await runTool(cx, 'run_command', { id: 'film.addPack' });
+		expect(reply.isError).toBe(true);
+		expect(textOf(reply)).toContain('args.name');
+		expect(cx.library.$isPacksOpen.get()).toBe(false);
 	});
 
 	it('should answer build.rebuildFrom only when its build is done, and say what it needs without a target', async () => {
@@ -689,7 +698,7 @@ describe('MCP tools', () => {
 
 		it('should refuse a quality that is not an export word', async () => {
 			const { cx } = studio();
-			expect((await runTool(cx, 'export_film', { quality: 'ultra' })).isError).toBe(true);
+			expect((await runTool(cx, 'run_command', { id: 'file.export', args: { quality: 'ultra' } })).isError).toBe(true);
 		});
 
 		it('should remove an added Pack by name, and say so when it is not added', async () => {
@@ -723,17 +732,31 @@ describe('MCP tools', () => {
 		expect(cx.project?.length).toBe(9);
 	});
 
-	it('should check play_range and export arguments', async () => {
+	// Songs, playback, references and export are run_command ids since the tools went from ten to six
+	it('should check play.range, file.importMidi and file.export arguments', async () => {
 		const { cx } = studio();
-		expect((await runTool(cx, 'play_range', { from: 2, to: 1 })).isError).toBe(true);
-		expect((await runTool(cx, 'add_song', { path: 'relative.mid' })).isError).toBe(true);
-		expect(textOf(await runTool(cx, 'add_song', { path: '/x/notes.txt' }))).toContain("isn't a song");
-		expect(JSON.parse(textOf(await runTool(cx, 'export_film', {})))).toMatchObject({ phase: 'idle' });
+		expect((await runTool(cx, 'run_command', { id: 'play.range', args: { from: 2, to: 1 } })).isError).toBe(true);
+		const noPath = await runTool(cx, 'run_command', { id: 'file.importMidi' });
+		expect(noPath.isError).toBe(true);
+		expect(textOf(noPath)).toContain('args.path');
+		expect((await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: 'relative.mid' } })).isError).toBe(true);
+		expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/notes.txt' } }))).toContain("isn't a song");
+		expect(JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'file.export' })))).toMatchObject({ phase: 'idle' });
+		expect((await runTool(cx, 'add_song', { path: '/x/song.mid' })).isError).toBe(true);
 	});
 
-	it('should stop play_range at its end', async () => {
+	it('should list the agents\' own commands with what they take', async () => {
 		const { cx } = studio();
-		await runTool(cx, 'play_range', { from: 1, to: 2 });
+		const { commands } = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { commands: { id: string; title: string; canRun?: boolean; needs?: string }[] };
+		expect(commands.find((command) => command.id === 'play.range')?.title).toContain('args.from');
+		expect(commands.find((command) => command.id === 'agent.setReferences')?.title).toContain('args.paths');
+		expect(commands.find((command) => command.id === 'file.importMidi')).toMatchObject({ canRun: true, needs: expect.stringContaining('args.path') });
+		expect(commands.find((command) => command.id === 'file.export')?.needs).toContain('args.quality');
+	});
+
+	it('should stop play.range at its end', async () => {
+		const { cx } = studio();
+		await runTool(cx, 'run_command', { id: 'play.range', args: { from: 1, to: 2 } });
 		expect(cx.$playing.get()).toBe(true);
 		expect(cx.$playhead.get()).toBe(1);
 		cx.$playhead.set(2.1);

@@ -78,8 +78,8 @@ The inspector follows Figma UI3's properties panel: a header with an icon tile, 
 - **Note:** Pitch (a note name with a semitone stepper that plays the change), Velocity and Time; Played By with Marble and Song, where Song None is the marble's own
 - **Marble:** Sound once it has notes that play; in Track Timing (Song, Start) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
 - **Song:** the file (a click chooses another), Start, tempo and meter when known, then Backing with its Sound
-- **Camera:** Follow Marbles with Distance, Turn, Tilt and Sway, the framing problem at the playhead with its fix, Reset Camera
-- **Wall:** Color in Track; Skin, Wall color and Background in Film. **Light:** Color, Strength, Side and Height
+- **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead with its fix, Reset Camera
+- **Wall:** Color in Track; Skin, Wall color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
 - **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
 
 ## Canvas
@@ -196,7 +196,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 ## Film workspace
 
 - **Pickers** follow Figma's Assets panel and Final Cut's browser: tiles of rendered previews with a name and a quiet origin line, the current one ringed, In Use as a small badge
-- The Film inspector has no prose. Blender's link is one state row with a dot (Detached with a reset)
+- The Film inspector has no prose. Blender's link is one state row with a dot (Changed in Blender with a reset)
 - Placing a title uses a crosshair and a hint with an esc keycap, and returns to Move like Figma's Text tool (⇧-click keeps it)
 
 ## Help and hints

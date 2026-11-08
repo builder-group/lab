@@ -85,29 +85,24 @@ export function presenceLabel(tool: string, args: unknown, titleOf: (id: string)
 	switch (tool) {
 		case 'run_command': {
 			const id = given['id'];
+			const commandArgs = (given['args'] ?? {}) as Record<string, unknown>;
+			// Without a quality an export only asks how a running one is doing
+			if (id === 'file.export') return commandArgs['quality'] != null ? 'Exporting Film' : null;
+			if (id === 'agent.setReferences') return 'Setting References';
 			// Looking changes nothing, so it's no work to report or stop
 			if (typeof id !== 'string' || id === 'build.stop' || id === 'edit.select' || /^(view|play|workspace)\./.test(id)) return null;
 			// Not registered commands, but a proposal is work Stop ends and accepting it changes the track
 			if (id === 'build.propose') return 'Looking for a Fit';
 			if (id === 'build.accept') return 'Placing';
 			if (id === 'project.execute') {
-				const label = (given['args'] as Record<string, unknown> | undefined)?.['label'];
+				const label = commandArgs['label'];
 				return typeof label === 'string' && label.trim() !== '' ? doingWords(label) : 'Editing';
 			}
 			const title = titleOf(id);
 			return title != null ? doingWords(title) : null;
 		}
-		case 'add_song':
-			return 'Adding Song';
-		case 'set_references':
-			return 'Setting References';
 		case 'preview_frame':
 			return typeof given['time'] === 'number' ? `Looking at ${formatTime(given['time'])}` : 'Looking at a frame';
-		case 'play_range':
-			return 'Playing';
-		case 'export_film':
-			// Without a quality it only asks how a running export is doing
-			return given['quality'] != null ? 'Exporting Film' : null;
 		case 'add_asset':
 			return typeof given['name'] === 'string' ? `Adding ${given['name']}` : 'Adding an Asset';
 		default:

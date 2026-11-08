@@ -95,7 +95,7 @@ pub fn library_import_pack(app: AppHandle, path: String) -> Result<PackDto, Stri
     return pack::import_pack(&PathBuf::from(path), &packs_root(&app)?);
 }
 
-/// Export Pack…: writes the Pack folder and returns its path
+/// Export This Look…: writes the Pack folder and returns its path
 #[tauri::command(async)]
 #[specta::specta]
 pub fn library_export_pack(
