@@ -3980,7 +3980,7 @@
 				"name": "Red Bauble 5",
 				"source": "decor:bauble-red",
 				"position": {
-					"x": 0.0523,
+					"x": 0.1023,
 					"y": -1.8927
 				},
 				"scale": 0.9968,
@@ -4002,7 +4002,7 @@
 				"name": "Gold Snowflake 5",
 				"source": "decor:snowflake-gold",
 				"position": {
-					"x": -0.3512,
+					"x": -0.4012,
 					"y": -2.142
 				},
 				"scale": 1.1068,
@@ -4079,7 +4079,7 @@
 				"name": "Gold Bauble 6",
 				"source": "decor:bauble-gold",
 				"position": {
-					"x": -0.3455,
+					"x": -0.3955,
 					"y": -3.0409
 				},
 				"scale": 0.9666,
