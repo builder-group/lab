@@ -5,7 +5,7 @@ import { HelpTip, openContextMenu, RenameField } from '@/components';
 import { attachState, decorTips, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { GroupIcon } from '@/modules/canvas';
-import { badgeStyles, cameraBadge, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
+import { badgeStyles, cameraBadge, isTip, layerStatus, pieceWarnings, rowWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
 import { revealMadeInBlender } from '@/modules/film';
 import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf, toGroupKey } from '@/modules/project';
@@ -92,8 +92,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	const blenderObjects = useFeatureState(cx.film.$blenderObjects);
 	// Badges wait while Build Track works: each step would check the whole run again, and the hit summary says Building…
 	const preflight = useRunPreflight(cx);
-	// A piece's Problems and tips, from the one source the bar, the inspector and the hit summary read
-	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
+	// A piece's Problems and tips, from the one source the bar, the inspector and the hit summary read, each on one row
+	const warnings = React.useMemo(() => rowWarnings(pieceWarnings(preflight)), [preflight]);
 	const tips = React.useMemo(() => (preflight != null ? decorTips(preflight) : null), [preflight]);
 	// The Camera row wears its framing problem in both workspaces, as both summaries count it
 	const camera = React.useMemo(() => cameraBadge(preflight), [preflight]);
@@ -300,8 +300,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 					if (row.kind === 'decor' || row.kind === 'madeInBlender') {
 						return <DecorRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} tip={tips?.get(row.id)?.label} />;
 					}
-					// A Pattern or Group, and a folded marble, badges the worst of its pieces, so a warning folded inside still shows
-					const folded = row.kind === 'marble' && !row.isOpen ? project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === row.marble.id).map((piece) => piece.id) : null;
+					// A Pattern or Group, and a marble open or folded, badges the worst of its pieces, as Xcode's navigator badges a folder
+					const folded = row.kind === 'marble' ? project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === row.marble.id).map((piece) => piece.id) : null;
 					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : folded != null ? groupRowBadge(project, folded, pieceResults, hitResults, warnings) : row.kind === 'camera' ? camera : null;
 					return <OutlineRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} isHidden={hidden.includes(row.id)} badge={badge} />;
 				})}
@@ -334,7 +334,7 @@ function pieceRowStatus(piece: TPiece, resolved: TResolvedPiece | undefined, hit
 	return worstBadge([own, warning == null ? null : isTip(warning) ? 'tip' : 'problem']);
 }
 
-/** The worst badge of a Pattern's or Group's pieces, or a folded marble's, with what it's about for its tooltip */
+/** The worst badge of a Pattern's or Group's pieces, or a marble's, with what it's about for its tooltip */
 function groupRowBadge(
 	project: TProject,
 	pieceIds: readonly string[],

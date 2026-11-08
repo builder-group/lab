@@ -16,7 +16,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 	const [showAllRecent, setShowAllRecent] = React.useState(false);
 	const mainRef = React.useRef<HTMLElement>(null);
 	const galleryRef = React.useRef<HTMLDivElement>(null);
-	const columns = useGalleryColumns(mainRef, galleryRef, exampleGroups.reduce((count, group) => count + group.examples.length, 0));
+	const layout = useGalleryLayout(mainRef, galleryRef, exampleGroups.reduce((count, group) => count + group.examples.length, 0));
 
 	// ⌘N and ⌘O work here as in the studio
 	React.useEffect(() => {
@@ -65,6 +65,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 						icon={<FileMusic size={18} strokeWidth={1.7} />}
 						title="Import Song…"
 						detail="Start from a MIDI file or a recording"
+						help="Or drop one on this window"
 						onClick={() => void cx.newProjectFromSong()}
 					/>
 					{extraActions}
@@ -116,8 +117,8 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 					</button>
 				) : null}
 				<div className="mm-section-title mt-4">Examples</div>
-				{/* One gallery of stills like GarageBand's project templates, songs first, as large as the window lets every one show */}
-				<div ref={galleryRef} className="grid shrink-0 gap-x-2 gap-y-3 pt-1" style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, maxWidth: columns * (GALLERY_TILE.max + GALLERY_GAP.x) }}>
+				{/* One gallery of stills like GarageBand's project templates, songs first, in full rows as large as the window lets them */}
+				<div ref={galleryRef} className="grid shrink-0 gap-x-2 gap-y-3 pt-1" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}>
 					{exampleGroups.flatMap((group) =>
 						group.examples.map((example) => (
 							<button
@@ -127,21 +128,20 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 								title={example.detail}
 								type="button"
 							>
-								<ExampleThumbnail id={example.id} icon={group.hasSong ? <Music size={22} strokeWidth={1.4} /> : <LayoutTemplate size={22} strokeWidth={1.4} />} />
+								<ExampleThumbnail id={example.id} height={layout.stillHeight} icon={group.hasSong ? <Music size={22} strokeWidth={1.4} /> : <LayoutTemplate size={22} strokeWidth={1.4} />} />
 								<span className="truncate px-0.5 text-[12px] font-medium leading-tight">{example.title}</span>
 							</button>
 						))
 					)}
 				</div>
-				{/* The rest of the height is where a song is dropped: quiet words, like an empty state, and a box only once a file is over the window */}
-				<div className="mm-start-drop-room mt-5" aria-hidden>
-					<div className="mm-start-drop" data-over={isDropping}>
-						<FileMusic size={26} strokeWidth={1.3} />
-						<span className="text-[13px] font-medium text-[var(--text-secondary)]">New from Song</span>
-						<span className="text-[12px]">Drop a MIDI file or a recording here to start a project from it</span>
-					</div>
-				</div>
 			</main>
+			{/* A song dropped anywhere on the window starts a project, as on a macOS document window: no words at rest, a box while a file is over it */}
+			{isDropping ? (
+				<div className="mm-start-drop" aria-hidden>
+					<FileMusic size={26} strokeWidth={1.3} />
+					<span className="text-[13px] font-medium">New from Song</span>
+				</div>
+			) : null}
 		</div>
 	);
 };
@@ -149,48 +149,65 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 // Enough recent projects to resume work while the examples stay in view
 const RECENT_LIMIT = 6;
 
-/** An example tile's width in CSS pixels: at least what reads, at most what its 160 px still stands without blurring much */
-const GALLERY_TILE = { min: 132, max: 200 };
+/** An example tile's least width in CSS pixels, what still reads */
+const GALLERY_TILE_MIN = 132;
 const GALLERY_GAP = { x: 8, y: 12 };
 /** A tile's padding round its still, and its name below it */
 const TILE_PAD = 8;
 const TILE_EXTRA = 26;
 /** The main area's bottom padding, which the gallery leaves */
 const MAIN_BOTTOM = 24;
+/** A still is the film's 9:16 at most and square at least, cropped from the middle as the window's shape asks */
+const STILL_ASPECT = { tallest: 16 / 9, squarest: 1 };
 
-/**
- * How many columns the examples take: the fewest, so the largest tiles, with which every tile still shows in `height`
- * and the last row is full, as Logic's Project Chooser fills its window with no half-empty row; then the fewest with
- * which every tile shows; with too little room, as many as fit across at the smallest tile
- */
-export function galleryColumns(count: number, width: number, height: number): number {
-	const fits = (columns: number): boolean => {
-		const tile = Math.min(GALLERY_TILE.max, (width - GALLERY_GAP.x * (columns - 1)) / columns);
-		if (tile < GALLERY_TILE.min) return false;
-		const rows = Math.ceil(count / columns);
-		return rows * ((tile - TILE_PAD) * (16 / 9) + TILE_EXTRA) + (rows - 1) * GALLERY_GAP.y <= height;
-	};
-	const columns = Array.from({ length: count }, (_, index) => index + 1);
-	return columns.find((item) => count % item === 0 && fits(item)) ?? columns.find(fits) ?? Math.max(1, Math.min(count, Math.floor((width + GALLERY_GAP.x) / (GALLERY_TILE.min + GALLERY_GAP.x))));
+export interface TGalleryLayout {
+	columns: number;
+	/** The still's height in CSS pixels, or null for the film's 9:16 at the tile's width */
+	stillHeight: number | null;
 }
 
-/** The gallery's columns for the room the window leaves it below Recent, kept as the window resizes */
-function useGalleryColumns(mainRef: React.RefObject<HTMLElement | null>, galleryRef: React.RefObject<HTMLElement | null>, count: number): number {
-	const [columns, setColumns] = React.useState(() => Math.min(count, 8));
+/**
+ * How the examples fill the room below Recent, as Logic's Project Chooser fills its window: full rows across the whole
+ * width, as large as the height lets every row show, a still cropped from 9:16 toward square to fill both; of the
+ * column counts that leave no half-empty row, the one with the largest tiles. With too little room, as many as fit across
+ * at the smallest tile at 9:16
+ */
+export function galleryLayout(count: number, width: number, height: number): TGalleryLayout {
+	let best: (TGalleryLayout & { area: number }) | null = null;
+	for (let columns = 1; columns <= count; columns++) {
+		if (count % columns !== 0) continue;
+		const tile = (width - GALLERY_GAP.x * (columns - 1)) / columns;
+		if (tile < GALLERY_TILE_MIN) continue;
+		const rows = count / columns;
+		const still = tile - TILE_PAD;
+		const room = (height - (rows - 1) * GALLERY_GAP.y) / rows - TILE_EXTRA;
+		const stillHeight = Math.min(still * STILL_ASPECT.tallest, room);
+		if (stillHeight < still * STILL_ASPECT.squarest) continue;
+		const area = still * stillHeight;
+		if (best == null || area > best.area) best = { columns, stillHeight: Math.floor(stillHeight), area };
+	}
+	if (best != null) return { columns: best.columns, stillHeight: best.stillHeight };
+	return { columns: Math.max(1, Math.min(count, Math.floor((width + GALLERY_GAP.x) / (GALLERY_TILE_MIN + GALLERY_GAP.x)))), stillHeight: null };
+}
+
+/** The gallery's layout for the room the window leaves it below Recent, kept as the window resizes */
+function useGalleryLayout(mainRef: React.RefObject<HTMLElement | null>, galleryRef: React.RefObject<HTMLElement | null>, count: number): TGalleryLayout {
+	const [layout, setLayout] = React.useState<TGalleryLayout>(() => ({ columns: Math.min(count, 4), stillHeight: null }));
 	React.useLayoutEffect(() => {
 		const main = mainRef.current;
 		const gallery = galleryRef.current;
 		if (main == null || gallery == null || typeof ResizeObserver === 'undefined') return undefined;
 		const measure = (): void => {
 			const height = main.clientHeight - (gallery.offsetTop - main.offsetTop) - MAIN_BOTTOM;
-			setColumns(galleryColumns(count, gallery.parentElement?.clientWidth ?? gallery.clientWidth, height));
+			const next = galleryLayout(count, gallery.parentElement?.clientWidth ?? gallery.clientWidth, height);
+			setLayout((last) => (last.columns === next.columns && last.stillHeight === next.stillHeight ? last : next));
 		};
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(main);
 		return () => observer.disconnect();
 	}, [mainRef, galleryRef, count]);
-	return columns;
+	return layout;
 }
 
 interface TStartScreenProps {
@@ -202,12 +219,13 @@ interface TStartScreenProps {
  * A still of the example's run rendered in Blender at the film's 9:16, like the template previews in Xcode and
  * GarageBand; the group icon stands in until it loads or when it is missing
  */
-const ExampleThumbnail: React.FC<{ id: string; icon: React.ReactNode }> = (props) => {
-	const { id, icon } = props;
+const ExampleThumbnail: React.FC<{ id: string; height: number | null; icon: React.ReactNode }> = (props) => {
+	const { id, height, icon } = props;
 	const [hasImage, setHasImage] = React.useState(true);
 	return (
 		<span
-			className="flex aspect-[9/16] w-full items-center justify-center overflow-hidden rounded-md bg-[var(--hover)] text-[var(--text-secondary)] shadow-[inset_0_0_0_0.5px_var(--separator)]"
+			className={`flex w-full items-center justify-center overflow-hidden rounded-md bg-[var(--hover)] text-[var(--text-secondary)] shadow-[inset_0_0_0_0.5px_var(--separator)] ${height == null ? 'aspect-[9/16]' : ''}`}
+			style={height != null ? { height } : undefined}
 			aria-hidden
 		>
 			{hasImage ? (
@@ -220,9 +238,9 @@ const ExampleThumbnail: React.FC<{ id: string; icon: React.ReactNode }> = (props
 };
 
 const StartAction: React.FC<TStartActionProps> = (props) => {
-	const { icon, title, detail, onClick } = props;
+	const { icon, title, detail, help, onClick } = props;
 	return (
-		<button className="mm-row !mx-0 !h-12 text-left" onClick={onClick} type="button">
+		<button className="mm-row !mx-0 !h-12 text-left" onClick={onClick} title={help} type="button">
 			<span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--hover)] text-[var(--text-secondary)]">
 				{icon}
 			</span>
@@ -238,6 +256,8 @@ interface TStartActionProps {
 	icon: React.ReactNode;
 	title: string;
 	detail: string;
+	/** The native tooltip, for what the detail has no room for */
+	help?: string;
 	onClick: () => void;
 }
 

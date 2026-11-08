@@ -27,7 +27,7 @@
 	--pressed: rgb(0 0 0 / 0.09);
 	--selection: color-mix(in srgb, var(--accent) 26%, transparent);
 	/* Pieces inside a selected layer group, like Figma's lighter child highlight */
-	--layer-group-tint: color-mix(in srgb, var(--accent) 11%, transparent);
+	--layer-group-tint: color-mix(in srgb, var(--accent) 6%, transparent);
 	--control: rgb(255 255 255 / 0.9);
 	--control-border: rgb(0 0 0 / 0.12);
 	--shadow-popover: 0 0 0 0.5px rgb(0 0 0 / 0.15), 0 10px 30px rgb(0 0 0 / 0.18);
@@ -93,7 +93,7 @@
 		--accent-strong: #ffd60a;
 		/* Yellow over dark gray turns olive, so secondary selection stays neutral in dark mode */
 		--selection: rgb(255 255 255 / 0.13);
-		--layer-group-tint: rgb(255 255 255 / 0.08);
+		--layer-group-tint: rgb(255 255 255 / 0.05);
 		--playhead: #ff453a;
 		--window: #1c1c1e;
 		--band: #232325;
@@ -1455,9 +1455,23 @@ button.mm-hit-summary:hover,
 	fill-opacity: 0.12;
 }
 
-/* A rail's hint, lighter than the rail it suggests */
+/* What causes a problem: a dashed red outline round the piece */
+.mm-cause-outline {
+	stroke: var(--bad);
+	stroke-width: 1.5px;
+}
+
+@media (prefers-color-scheme: dark) {
+	/* On the dark wall beside a light piece, a brighter red and a wider dash read as strongly as in light */
+	.mm-cause-outline {
+		stroke: color-mix(in srgb, var(--bad) 80%, white);
+		stroke-width: 2px;
+	}
+}
+
+/* A rail's hint in its marble's color, as the way into and out of it is: its dashes, not a paler shade, keep it a suggestion */
 .mm-ghost-line {
-	stroke: color-mix(in srgb, var(--ghost-stroke) 70%, white);
+	stroke: var(--ghost-stroke);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1473,9 +1487,9 @@ button.mm-hit-summary:hover,
 		stroke: var(--ghost-stroke);
 	}
 
-	/* A rail's hint, one dashed line, lightened the same way so it never reads as built track */
+	/* A rail's hint, one dashed line in the marble's color a touch lighter, as the hint's flight is, never a pale gray */
 	.mm-ghost-line {
-		stroke: color-mix(in srgb, var(--ghost-stroke) 45%, white);
+		stroke: color-mix(in srgb, var(--ghost-stroke) 85%, white);
 	}
 
 	/* The chosen segment, as Track and Film in the title bar, stands off the dark bar it sits on */
@@ -2707,11 +2721,6 @@ button.mm-layer-disclosure:hover {
 	color: var(--text);
 }
 
-/* Zoom to Selection is words, not a percentage */
-.mm-zoom-word {
-	min-width: 0;
-}
-
 .mm-zoom-button:hover,
 .mm-zoom-button[data-active='true'] {
 	background: var(--hover);
@@ -3005,6 +3014,10 @@ button.mm-lcd-length:hover {
 
 .mm-move-chip-reason {
 	color: var(--text-secondary);
+}
+
+.mm-move-chip-reason[data-tone='bad'] {
+	color: var(--bad);
 }
 
 .mm-snap-chip kbd {
@@ -3678,42 +3691,32 @@ button.mm-bar-mark:hover,
 
 }
 
-/* The start window's lower part: where a song is dropped, a hairline dashed area in what the gallery leaves, gone when
-   too little is left, so the window never scrolls for it */
-.mm-start-drop-room {
-	flex: 1 1 0;
-	min-height: 0;
-	container-type: size;
-}
-
+/* While a song is over the start window: one dashed box over all of it, where it will open */
 .mm-start-drop {
+	position: absolute;
+	inset: 8px;
+	z-index: 20;
 	display: flex;
-	height: 100%;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-	/* No box until a file is over the window: at rest it is the quiet words of an empty state, like Finder's */
-	border: 1px dashed transparent;
+	border: 1px dashed var(--text-secondary);
 	border-radius: 12px;
-	color: var(--text-tertiary);
-}
-
-@container (max-height: 110px) {
-	.mm-start-drop {
-		display: none;
-	}
-}
-
-.mm-start-drop[data-over='true'] {
-	border-color: var(--text-secondary);
-	background: var(--hover);
+	background: color-mix(in srgb, var(--content) 85%, transparent);
+	color: var(--text-secondary);
+	pointer-events: none;
 }
 
 /* The hint's flight in the marble's color; on a dark wall mixed toward white, where a dark marble color sank in */
 .mm-hint-flight {
 	stroke: var(--flight);
 	opacity: 0.7;
+}
+
+/* The way over a rest continues the rail's hint, so it matches it */
+.mm-hint-flight[data-way] {
+	opacity: 0.75;
 }
 
 /* The marble's own color in dark too, a touch lighter so the dashes read on the dark wall, never a pale gray */

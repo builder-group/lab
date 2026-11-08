@@ -51,8 +51,6 @@ export class TrackCx {
 	readonly $hover = createState<TPick | null>(null);
 	readonly $drag = createState<TTrackDrag | null>(null);
 	readonly $spaceHeld = createState(false);
-	/** The view that shows a whole selection too big to read whole, while the wall shows its start: the Zoom to Selection chip */
-	readonly $wholeFit = createState<TView | null>(null);
 	/** Rail being drawn with the path tool, in world coordinates */
 	readonly $pen = createState<TPen | null>(null);
 	/**
@@ -189,10 +187,6 @@ export class TrackCx {
 			}),
 			this.studio.$overlays.listen(() => this.syncTracks()),
 			this.studio.$playing.listen(() => this.wakeMotion()),
-			// Zoom to Selection is about the selection it was offered for
-			this.studio.$selection.listen(({ value }) => {
-				if (value.join() !== this.wholeFitFor) this.$wholeFit.set(null);
-			}),
 			this.studio.$trackView.listen(() => {
 				renderer.setPaused(!this.isFlatShown());
 				this.syncTracks();
@@ -504,7 +498,6 @@ export class TrackCx {
 
 	/** ⇧1: shows everything: the pieces, the releases and the run up to the last hit, however small that makes it */
 	fitAll(): void {
-		this.$wholeFit.set(null);
 		const project = this.project;
 		const viewport = this.$viewport.get();
 		if (project == null || viewport.width <= 1) return;
@@ -602,10 +595,13 @@ export class TrackCx {
 		const before = this.buildCatch?.before ?? new Set<string>();
 		const shown = new Map(result.pieces.map((piece) => [piece.pieceId, piece]));
 		const built = project.track.pieces.filter((piece) => !before.has(piece.id)).flatMap((piece) => shown.get(piece.id) ?? []);
-		const recent = built.slice(-CATCH_RECENT).flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		const last = built.slice(-CATCH_RECENT);
+		const recent = last.flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		// The rest of the track keeps clear of the top band too, such as a long rail built a while ago
+		const others = result.pieces.filter((piece) => !last.includes(piece)).flatMap((piece) => boundsOfPieces([piece]) ?? []);
 		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
 		const readable = this.readableScale();
-		const next = catchUpView(view, viewport, recent, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
+		const next = catchUpView(view, viewport, recent, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX }, others);
 		if (next != null) this.navigateTo(next);
 	}
 
@@ -685,9 +681,10 @@ export class TrackCx {
 		if (first == null) return undefined;
 		const core = rest.reduce(unionBounds, first);
 		const readable = this.readableScale();
-		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts }, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
-		const view = next.view;
-		return view == null ? null : view.scale > readable ? { center: centerAt(core, readable), scale: readable } : view;
+		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts, isFromTop: true }, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
+		const fitted = next.view == null ? null : next.view.scale > readable ? { center: centerAt(core, readable), scale: readable } : next.view;
+		// Framed in the wall above `bottomClear`, which shares its top with the whole wall: the whole wall's middle is lower
+		return fitted == null ? null : { ...fitted, center: { x: fitted.center.x, y: fitted.center.y - (full.height - viewport.height) / 2 / fitted.scale } };
 	}
 
 	/** The wall still shows the opening of `openOnPieces`, untouched */
@@ -744,7 +741,6 @@ export class TrackCx {
 		this.isOpeningView = false;
 		if (this.$follow.get()) this.$follow.set(false);
 		if (this.buildCatch != null) this.buildCatch.isOn = false;
-		if (this.$wholeFit.get() != null) this.$wholeFit.set(null);
 		this.isNavigating = false;
 		this.stopMotion();
 	}
@@ -824,8 +820,8 @@ export class TrackCx {
 		if (!settled || (at != null && this.studio.$playing.get())) this.wakeMotion(true);
 	};
 
+	/** ⇧2, in the zoom menu as Figma keeps it: the whole selection however small, as a selection too big to read whole opens on part of it */
 	fitSelection(): void {
-		this.$wholeFit.set(null);
 		const project = this.project;
 		const result = this.result;
 		if (project == null || result == null) return;
@@ -1111,7 +1107,7 @@ export class TrackCx {
 	 * Building's view (`buildingView`): `core` (the note, its piece and the hint) whole; the notes around it in `alsoIds`
 	 * by their hit keys, each with the marble's path between it and the core, so the arcs the track comes from and the
 	 * next pieces built keep a margin above and below; their pieces, releases and `also` after those. A whole selection
-	 * too big to read whole stays on its start and offers Zoom to Selection
+	 * too big to read whole opens on the stretch of it with the most parts; Zoom to Selection (⇧2) shows all of it
 	 */
 	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean, isPattern: boolean): void {
 		const result = this.result;
@@ -1145,7 +1141,7 @@ export class TrackCx {
 		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
 		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
 		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces.
-		// One too big to read whole opens on its start like any whole selection, with Zoom to Selection for the rest
+		// One too big to read whole opens like any whole selection, on the stretch of it with the most pieces
 		const first = own.find((hit) => hit.targetTime === from);
 		const shown = isPattern && first != null ? unionBounds(core, noteBounds(first, from, to)) : core;
 		const viewport = this.$viewport.get();
@@ -1155,8 +1151,6 @@ export class TrackCx {
 		const focus = isPattern && this.patternFocus?.selection === selection && !fitsAt(shown, scales.least, viewport) ? this.focusBounds(this.patternFocus.pieceIds, own, noteBounds) : null;
 		const frame = focus != null ? { core: focus, behind: [], ahead: [], extra: parts ?? [], isWhole: false } : { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, viewport, frame, scales);
-		this.wholeFitFor = selection;
-		this.$wholeFit.set(focus != null ? fitBounds(shown, viewport, canvasPadding) : next.whole);
 		if (next.view != null) this.navigateTo(next.view);
 	}
 
@@ -1167,17 +1161,6 @@ export class TrackCx {
 	private focusBounds(pieceIds: readonly string[], own: readonly THitResult[], noteBounds: (hit: THitResult) => TBounds): TBounds | null {
 		const pieces = boundsOfPieces((this.result?.pieces ?? []).filter((piece) => pieceIds.includes(piece.pieceId)));
 		return own.filter((hit) => hit.pieceId != null && pieceIds.includes(hit.pieceId)).reduce<TBounds | null>((union, hit) => (union == null ? noteBounds(hit) : unionBounds(union, noteBounds(hit))), pieces);
-	}
-
-	/** The selection Zoom to Selection was offered for */
-	private wholeFitFor = '';
-
-	/** Zoom to Selection: a whole selection too big to read whole, shown whole however small, as Figma's ⇧2 does */
-	fitWhole(): void {
-		const whole = this.$wholeFit.get();
-		if (whole == null) return;
-		this.$wholeFit.set(null);
-		this.navigateTo(whole);
 	}
 
 	private onWheel(event: WheelEvent, container: HTMLElement): void {
