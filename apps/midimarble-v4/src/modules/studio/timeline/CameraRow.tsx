@@ -2,6 +2,8 @@ import { Video } from 'lucide-react';
 import React from 'react';
 import { openContextMenu } from '@/components';
 import { addShotCommands, updateShotCommands } from '@/modules/scene';
+import { useRunPreflight } from '@/modules/canvas';
+import { cameraBadge, StatusIcon } from '@/modules/track';
 import type { TProject } from '@/modules/project';
 import { commandItem } from '../commands';
 import { formatTime, CAMERA_KEY, parseShotKey, toShotKey } from '@/modules/project';
@@ -41,6 +43,7 @@ export const CameraRow: React.FC<TCameraRowProps> = (props) => {
 					<Video size={12} strokeWidth={1.75} />
 				</span>
 				<span className="min-w-0 flex-1 truncate font-medium">Camera</span>
+				{cx.$workspace.get() === 'film' ? <CameraMark cx={cx} /> : null}
 				<span className="shrink-0 text-[11px] text-[var(--text-secondary)] tabular-nums">{shots.length === 1 ? '1 shot' : `${shots.length} shots`}</span>
 			</div>
 			<TimeGutter />
@@ -111,6 +114,12 @@ interface TCameraRowProps {
 	selection: string[];
 	timeAt: (clientX: number) => number;
 }
+
+/** The Camera's framing problem or tip, the mark its row in Layers shows, as Xcode badges a file in the issue navigator */
+const CameraMark: React.FC<{ cx: StudioCx }> = (props) => {
+	const badge = cameraBadge(useRunPreflight(props.cx));
+	return badge != null ? <StatusIcon status={badge.status} size={11} label={badge.label} /> : null;
+};
 
 /** Final Cut style marker: a small tab with a point at the marker's time */
 const ShotGlyph: React.FC<{ isSelected: boolean }> = (props) => {

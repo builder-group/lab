@@ -1,8 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
 import { Bookmark, RotateCcw, Type, Video } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, StateRow, SubPanel, TextField } from '@/components';
-import { shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTitleColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, songDisplayName, titleSpan, withTitleTime, type TSkinned } from '@/modules/scene';
+import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, StateRow, StatusGlyph, SubPanel, TextField } from '@/components';
+import { framingFixCommands, shotHold, shotPresetDistance, shotPresetOf, shotPresets, defaultTitleColor, SKIN_HELP, themeOriginLabel, skinElement, updateShotCommands, songDisplayName, titleSpan, withTitleTime, type TSkinned } from '@/modules/scene';
 import { PieceIcon, cameraAngles, MAX_TILT_DEGREES } from '@/modules/canvas';
 import type { TFilm, TProject, TShot } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
@@ -13,7 +13,7 @@ import { builtInSkinCommands, commonPieceType, pieceCountLabel, titleStyles, wit
 import type { TFilmLink } from './FilmCx';
 import { SkinPicker } from './SkinPickers';
 import { SkinPropertyRows } from './SkinProperties';
-import { framingProblemAt } from '@/modules/building';
+import { framingProblemAt, type TExportPreflight } from '@/modules/building';
 
 // Inspectors of the Film layers on the inspector grid: a piece's skin, a title, a shot and the
 // Camera. The studio's Inspector picks one for the selection.
@@ -133,10 +133,62 @@ const FramingProblem: React.FC<{ cx: StudioCx }> = (props) => {
 	const problems = useFeatureState(cx.simulation.$problems);
 	const playhead = useFeatureState(cx.$playhead);
 	const issue = framingProblemAt(problems, playhead);
-	if (issue == null) return null;
-	// A marble out of frame is a Problem, red as on the Camera row and in the summary; amber is only for tips
-	return <StateRow tone="bad" label={issue.title} detail={issue.detail} />;
+	const span = issue?.span;
+	if (issue == null || span == null) return null;
+
+	// Like an Xcode Fix-it: the suggested change, applied and one Undo away; one that doesn't clear it is taken back and says so
+	async function fix(): Promise<void> {
+		const project = cx.project;
+		if (project == null || span == null || issue == null) return;
+		const { commands, time } = framingFixCommands(project, span);
+		if (!cx.execute(commands)) return;
+		const fixed = cx.project;
+		const checked = await checkedProblems(cx);
+		if (cx.project !== fixed) return;
+		const still = checked != null && framingProblemAt(checked, (span.from + span.to) / 2)?.marbleId === issue.marbleId;
+		if (!still) {
+			cx.notifyEdit(`Added a Wide shot at ${formatTime(time)}`);
+			return;
+		}
+		cx.undo();
+		const name = project.marbles.find((marble) => marble.id === issue.marbleId)?.name ?? 'The marble';
+		cx.notify(`A Wide shot doesn't keep ${name} in frame there, so nothing changed. Its track at ${formatTime(span.from)} needs a look in Track.`);
+	}
+
+	// The mark Layers and the Camera track show: red for a Problem, amber for a short miss
+	return (
+		<div className="mm-insp-row" data-span="2" data-state>
+			<span className="inline-flex shrink-0" role="img" aria-label={issue.severity === 'info' ? 'Tip' : 'Problem'}>
+				<StatusGlyph tone={issue.severity === 'info' ? 'warn' : 'bad'} size={12} />
+			</span>
+			<span className="mm-insp-link-text">{issue.title}</span>
+			{issue.detail != null ? <HelpTip text={issue.detail} /> : null}
+			<button className="mm-notice-action" onClick={() => void fix()} title="Add a Wide shot over it, so the camera stands back while the marble is away" type="button">
+				Fix
+			</button>
+		</div>
+	);
 };
+
+/** The problems once they are checked for the project as it stands, or null when that takes over 15 s */
+function checkedProblems(cx: StudioCx): Promise<TExportPreflight | null> {
+	return new Promise((resolve) => {
+		const problems = cx.simulation.$problems;
+		let unlisten: (() => void) | null = null;
+		const done = (value: TExportPreflight | null): void => {
+			window.clearTimeout(timer);
+			unlisten?.();
+			resolve(value);
+		};
+		const timer = window.setTimeout(() => done(null), 15000);
+		const check = (): void => {
+			const value = problems.get();
+			if (value.state === 'checked') done(value);
+		};
+		unlisten = problems.listen(check);
+		check();
+	});
+}
 
 // MARK: - Shot
 

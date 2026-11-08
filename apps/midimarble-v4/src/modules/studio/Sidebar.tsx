@@ -5,7 +5,7 @@ import { HelpTip, openContextMenu, RenameField } from '@/components';
 import { attachState, decorTips, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { GroupIcon } from '@/modules/canvas';
-import { badgeStyles, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
+import { badgeStyles, cameraBadge, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
 import { revealMadeInBlender } from '@/modules/film';
 import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf, toGroupKey } from '@/modules/project';
@@ -95,6 +95,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	// A piece's Problems and tips, from the one source the bar, the inspector and the hit summary read
 	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	const tips = React.useMemo(() => (preflight != null ? decorTips(preflight) : null), [preflight]);
+	// Framing is judged in Film, as the summary and the Camera track there count it
+	const camera = React.useMemo(() => (workspace === 'film' ? cameraBadge(preflight) : null), [preflight, workspace]);
 	const hitResults = React.useMemo(() => new Map((result?.hits ?? []).flatMap((hit) => (hit.pieceId == null ? [] : [[hit.pieceId, hit] as const]))), [result]);
 	const rows = React.useMemo(() => buildOutline(project, { collapsed, workspace, blenderObjects }), [project, collapsed, workspace, blenderObjects]);
 	const isFilm = workspace === 'film';
@@ -297,7 +299,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 					}
 					// A Pattern or Group, and a folded marble, badges the worst of its pieces, so a warning folded inside still shows
 					const folded = row.kind === 'marble' && !row.isOpen ? project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === row.marble.id).map((piece) => piece.id) : null;
-					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : folded != null ? groupRowBadge(project, folded, pieceResults, hitResults, warnings) : null;
+					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : folded != null ? groupRowBadge(project, folded, pieceResults, hitResults, warnings) : row.kind === 'camera' ? camera : null;
 					return <OutlineRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} isHidden={hidden.includes(row.id)} badge={badge} />;
 				})}
 			</div>

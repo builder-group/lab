@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createProject, type TProject } from '@/modules/project';
-import { addShotCommands, removeShotsCommands, shotPresetDistance, shotPresetOf, sortShots, updateShotCommands } from './shots';
+import { addShotCommands, framingFixCommands, removeShotsCommands, shotPresetDistance, shotPresetOf, sortShots, updateShotCommands } from './shots';
 import { apply } from '@/modules/project/test-helpers';
 
 function addShot(project: TProject, time: number, id: string): TProject {
@@ -35,6 +35,16 @@ describe('shot markers', () => {
 		expect(shotPresetOf({ distance: shotPresetDistance(1.6, base) }, base)?.label).toBe('Wide');
 		expect(shotPresetOf({ distance: shotPresetDistance(0.45, base) }, base)?.label).toBe('Close-Up');
 		expect(shotPresetOf({ distance: 0.123 }, base)).toBeNull();
+	});
+
+	it('should fix a marble out of frame with a Wide shot from just before it leaves until it is back', () => {
+		const project = createProject({ title: 'Shots' });
+		const { commands, time } = framingFixCommands(project, { from: 7, to: 12 });
+		const [shot] = apply(project, commands).film.camera.shots;
+		expect(time).toBe(6.5);
+		expect(shot?.time).toBe(6.5);
+		expect(shot?.hold).toBe(5.5);
+		expect(shotPresetOf(shot ?? { distance: 0 }, project.film.camera.distance)?.label).toBe('Wide');
 	});
 
 	it('should remove only the given markers and skip unknown ones', () => {

@@ -35,6 +35,20 @@ export function addShotCommands(project: TProject, time: number, id = createId('
 	return { commands: shotsCommands(project, [...camera.shots, shot]), shotId: id };
 }
 
+/** Seconds a framing fix's Wide shot starts before the marble leaves, so the camera has eased back by then */
+const FRAMING_FIX_LEAD = 0.5;
+
+/**
+ * Fix for a marble out of frame: a Wide shot from just before it leaves until it's back, so the camera stands back
+ * meanwhile, like an Xcode Fix-it that applies the suggested change and stays undoable
+ */
+export function framingFixCommands(project: TProject, span: { from: number; to: number }): { commands: TProjectCommand[]; shotId: string; time: number } {
+	const wide = shotPresets.find((preset) => preset.id === 'wide')?.scale ?? 1.6;
+	const time = round(Math.max(0, span.from - FRAMING_FIX_LEAD));
+	const added = addShotCommands(project, time, undefined, { distance: shotPresetDistance(wide, project.film.camera.distance), hold: round(Math.max(0.1, span.to - time)) });
+	return { ...added, time };
+}
+
 /** Changes one marker */
 export function updateShotCommands(project: TProject, shotId: string, patch: Partial<Omit<TShot, 'id'>>): TProjectCommand[] {
 	const camera = project.film.camera;
