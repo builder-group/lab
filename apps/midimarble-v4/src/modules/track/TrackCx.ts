@@ -224,9 +224,11 @@ export class TrackCx {
 				// A live Pattern's piece selected from anywhere, such as Go to, selects its Group, as a click on it does
 				const whole = this.withLivePatterns(value);
 				if (whole !== value) {
+					this.patternFocus = { selection: whole.join(), pieceIds: value };
 					this.studio.$selection.set(whole);
 					return;
 				}
+				if (this.patternFocus != null && value.join() !== this.patternFocus.selection) this.patternFocus = null;
 				this.syncPieces();
 				this.followSelection(value);
 			}),
@@ -1146,11 +1148,25 @@ export class TrackCx {
 		// One too big to read whole opens on its start like any whole selection, with Zoom to Selection for the rest
 		const first = own.find((hit) => hit.targetTime === from);
 		const shown = isPattern && first != null ? unionBounds(core, noteBounds(first, from, to)) : core;
-		const frame = { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
-		const next = buildingView(view, this.$viewport.get(), frame, scales);
-		this.wholeFitFor = this.studio.$selection.get().join();
-		this.$wholeFit.set(next.whole);
+		const viewport = this.$viewport.get();
+		const selection = this.studio.$selection.get().join();
+		// A Pattern chosen by one of its pieces, on the wall, by Go to or from a problem, that is too big to read whole opens
+		// on that piece rather than on the Pattern's start, so what was chosen is on screen; Zoom to Selection shows the rest
+		const focus = isPattern && this.patternFocus?.selection === selection && !fitsAt(shown, scales.least, viewport) ? this.focusBounds(this.patternFocus.pieceIds, own, noteBounds) : null;
+		const frame = focus != null ? { core: focus, behind: [], ahead: [], extra: parts ?? [], isWhole: false } : { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
+		const next = buildingView(view, viewport, frame, scales);
+		this.wholeFitFor = selection;
+		this.$wholeFit.set(focus != null ? fitBounds(shown, viewport, canvasPadding) : next.whole);
 		if (next.view != null) this.navigateTo(next.view);
+	}
+
+	/** A live Pattern selected whole through some of its pieces, which its framing opens on */
+	private patternFocus: { selection: string; pieceIds: string[] } | null = null;
+
+	/** The chosen pieces with their notes' dots, or null when none of them is in the run */
+	private focusBounds(pieceIds: readonly string[], own: readonly THitResult[], noteBounds: (hit: THitResult) => TBounds): TBounds | null {
+		const pieces = boundsOfPieces((this.result?.pieces ?? []).filter((piece) => pieceIds.includes(piece.pieceId)));
+		return own.filter((hit) => hit.pieceId != null && pieceIds.includes(hit.pieceId)).reduce<TBounds | null>((union, hit) => (union == null ? noteBounds(hit) : unionBounds(union, noteBounds(hit))), pieces);
 	}
 
 	/** The selection Zoom to Selection was offered for */
