@@ -436,7 +436,7 @@ function addStaticPiece(walk: TWalk, piece: TStaticPiece): void {
 		rotor: piece.layout.rotor,
 		enterStep: -Infinity,
 		marbleIndex: -1,
-		signature: piece.key !== '' ? piece.key : `${piece.pieceId}|${JSON.stringify(piece.layout.rotor)}`,
+		signature: piece.key,
 		at: piece.layout.position,
 		frame: null
 	});

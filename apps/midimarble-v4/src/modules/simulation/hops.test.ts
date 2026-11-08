@@ -87,6 +87,26 @@ describe('hops', () => {
 		expectSameRun(run, chain.simulate(project), 'zigzag');
 	});
 
+	it('should run a free windmill\'s new Bounce rather than replay the kept hops', async () => {
+		// Prepare
+		const fixture = withoutHandOvers(loadFixture('windmill'));
+		const placed = chain.simulate(fixture).pieces.find((piece) => piece.pieceId === 'windmill-1');
+		if (placed == null) throw new Error('No windmill');
+		const withBounce = (bounce: number): TProject => ({
+			...fixture,
+			track: { ...fixture.track, pieces: fixture.track.pieces.map((piece) => (piece.id === 'windmill-1' ? { ...piece, params: { ...piece.params, bounce }, angle: placed.angle, place: { kind: 'free', position: placed.position } } : piece)) }
+		});
+		const kept = chain.simulate(withBounce(0.5));
+		const fresh = (await createSimulator()).simulate(withBounce(0.9));
+		expect(fresh.contacts).not.toEqual(kept.contacts);
+
+		// Act
+		const run = chain.simulate(withBounce(0.9));
+
+		// Assert
+		expectSameRun(run, fresh, 'windmill');
+	});
+
 	it('should take a windmill where the hand-over has it', () => {
 		const project = withHandOvers(chain, loadFixture('windmill'));
 		const handOvers = project.marbles[0]?.handOvers ?? [];
