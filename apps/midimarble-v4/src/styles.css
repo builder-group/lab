@@ -1059,6 +1059,22 @@ button.mm-hit-summary:hover,
 	color: var(--on-accent);
 }
 
+/* A press turned away while the agent works shakes its line once, as macOS shakes a refused password */
+.mm-agent-nudge[data-nudged='true'] {
+	animation: mm-agent-nudge 320ms ease-out;
+}
+
+@keyframes mm-agent-nudge {
+	20%,
+	60% {
+		transform: translateX(-4px);
+	}
+	40%,
+	80% {
+		transform: translateX(4px);
+	}
+}
+
 /* A Fix-it beside a status pill, such as Place Again in a Blocked platform's inspector header */
 .mm-fix-it {
 	display: inline-grid;

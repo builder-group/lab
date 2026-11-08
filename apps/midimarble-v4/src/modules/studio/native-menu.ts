@@ -56,7 +56,7 @@ export function mountNativeMenu(cx: StudioCx): () => void {
 			return;
 		}
 		if (item.kind === 'recent') {
-			void cx.openProject(item.path);
+			if (cx.mcp.isPersonCommandAllowed('file.openRecent')) void cx.openProject(item.path);
 			return;
 		}
 		const line = findCommandLine(id);
@@ -65,7 +65,7 @@ export function mountNativeMenu(cx: StudioCx): () => void {
 			return;
 		}
 		const command = getCommand(item.commandId);
-		if (isCommandEnabled(cx, command)) command.run(cx);
+		if (isCommandEnabled(cx, command) && cx.mcp.isPersonCommandAllowed(command.id)) command.run(cx);
 		// A check item toggles itself when chosen; the next update sets it from the command again
 		shown.delete(id);
 		schedule();

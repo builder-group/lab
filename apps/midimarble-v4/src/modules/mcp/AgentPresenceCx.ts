@@ -17,6 +17,8 @@ export class AgentPresenceCx {
 	readonly $current = createState<TAgentPresence | null>(null);
 	/** What an agent's latest edits changed; `stamp` restarts the mark when the same piece is touched again */
 	readonly $touched = createState<readonly TTouched[]>([]);
+	/** Counts the person's presses turned away while a call runs; the pill nudges at each, pointing at Stop */
+	readonly $nudges = createState(0);
 
 	private running: { id: number; label: string }[] = [];
 	private nextId = 0;
@@ -52,6 +54,15 @@ export class AgentPresenceCx {
 			this.isStopping = true;
 			this.publish();
 		} else this.$current.set(null);
+	}
+
+	/** A call is running, not just the pill lingering after one */
+	get isWorking(): boolean {
+		return this.running.length > 0;
+	}
+
+	nudge(): void {
+		this.$nudges.set(this.$nudges.get() + 1);
 	}
 
 	get stopEpoch(): number {

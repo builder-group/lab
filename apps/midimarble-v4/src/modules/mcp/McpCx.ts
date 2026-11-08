@@ -70,7 +70,9 @@ export class McpCx {
 		window.addEventListener('pointerdown', press, true);
 		window.addEventListener('pointerup', release, true);
 		window.addEventListener('pointercancel', release, true);
+		const stopWatchMode = this.watchModeWhileWorking();
 		return () => {
+			stopWatchMode();
 			isMounted = false;
 			stopEvent?.();
 			stopClients?.();
@@ -155,6 +157,36 @@ export class McpCx {
 			this.studio.patterns.stop();
 		}
 		if (this.runningTools.includes('export_film')) this.studio.filmExport.cancel();
+	}
+
+	/**
+	 * While an agent's call runs, the person watches: presses and keys that would select or edit are turned away and the
+	 * pill nudges toward Stop; scrolling to look around, Space to play and the pill itself still work. One hand on the
+	 * track at a time keeps the agent's step its own in Undo, and its selection what it acts on.
+	 */
+	private watchModeWhileWorking(): () => void {
+		const PRESSES = ['pointerdown', 'mousedown', 'click', 'dblclick', 'contextmenu', 'dragstart', 'drop'] as const;
+		const turnAway = (event: Event): void => {
+			if (!this.presence.isWorking) return;
+			if (event.target instanceof Element && event.target.closest('[data-agent-free]') != null) return;
+			if (event instanceof KeyboardEvent && event.key === ' ') return; // Space plays; the menu bar's commands ask isPersonCommandAllowed
+			event.preventDefault();
+			event.stopPropagation();
+			if (event.type === 'pointerdown' || event.type === 'keydown') this.presence.nudge();
+		};
+		const options = { capture: true };
+		for (const name of [...PRESSES, 'keydown'] as const) window.addEventListener(name, turnAway, options);
+		return () => {
+			for (const name of [...PRESSES, 'keydown'] as const) window.removeEventListener(name, turnAway, options);
+		};
+	}
+
+	/** Whether a person's command may run now: while an agent's call runs only looking, playing and Stop do */
+	isPersonCommandAllowed(id: string): boolean {
+		if (!this.presence.isWorking) return true;
+		const isAllowed = id === 'build.stop' || /^(view|play|workspace|help)\./.test(id);
+		if (!isAllowed) this.presence.nudge();
+		return isAllowed;
 	}
 
 	/** Marks what an agent's call changes, edit by edit, so a Build Track's pieces light up as they land */

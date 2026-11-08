@@ -15,6 +15,7 @@ export const Notice: React.FC<TNoticeProps> = (props) => {
 	const { cx } = props;
 	const notice = useFeatureState(cx.$notice);
 	const presence = useFeatureState(cx.mcp.presence.$current);
+	const nudges = useFeatureState(cx.mcp.presence.$nudges);
 	useFeatureState(cx.$history);
 	useFeatureState(cx.$selection);
 	const { isDetailsOpen } = useFeatureState(cx.bar.$state);
@@ -43,8 +44,9 @@ export const Notice: React.FC<TNoticeProps> = (props) => {
 	if (presence != null && notice?.tone !== 'error') {
 		const doing = presence.isStopping ? 'Stopping' : notice?.progress != null ? notice.message : presence.label;
 		return (
-			<div role="status" className="mm-notice pointer-events-auto w-max max-w-full overflow-hidden rounded-[10px] bg-[var(--content-raised)] text-[13px]" style={{ boxShadow: 'var(--shadow-popover)' }}>
-				<div className="flex items-center gap-3 py-1.5 pr-1.5 pl-4" style={{ minHeight: 36 }}>
+			<div role="status" data-agent-free className="mm-notice pointer-events-auto w-max max-w-full overflow-hidden rounded-[10px] bg-[var(--content-raised)] text-[13px]" style={{ boxShadow: 'var(--shadow-popover)' }}>
+				{/* Keyed by the count, so each turned-away press replays the nudge */}
+				<div key={nudges} className="mm-agent-nudge flex items-center gap-3 py-1.5 pr-1.5 pl-4" data-nudged={nudges > 0} style={{ minHeight: 36 }}>
 					<span className="min-w-0 truncate">Agent · {doing}</span>
 					<button className="mm-notice-action" disabled={presence.isStopping} onClick={() => cx.mcp.stop()} title="Stop what the agent is doing" type="button">
 						Stop

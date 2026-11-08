@@ -244,6 +244,19 @@ describe('Stop and edits through McpCx', () => {
 		await step;
 	});
 
+	it("should let the person only watch, play and Stop while an agent's call runs, nudging the pill at anything else", () => {
+		const cx = studio();
+		expect(cx.mcp.isPersonCommandAllowed('edit.delete')).toBe(true);
+		const end = cx.mcp.presence.begin('Placing');
+		expect(cx.mcp.isPersonCommandAllowed('edit.delete')).toBe(false);
+		expect(cx.mcp.isPersonCommandAllowed('edit.undo')).toBe(false);
+		expect(cx.mcp.presence.$nudges.get()).toBe(2);
+		for (const id of ['play.toggle', 'view.zoomIn', 'build.stop']) expect(cx.mcp.isPersonCommandAllowed(id)).toBe(true);
+		end();
+		// The pill lingers a moment after the last call, but the track is the person's again at once
+		expect(cx.mcp.isPersonCommandAllowed('edit.delete')).toBe(true);
+	});
+
 	it('should turn away a call that waited behind Stop, but not one that only reads', async () => {
 		const cx = studio();
 		const arrival = { epoch: cx.mcp.presence.stopEpoch, isStopHeld: false };
