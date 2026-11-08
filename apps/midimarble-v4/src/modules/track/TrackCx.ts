@@ -141,6 +141,9 @@ export class TrackCx {
 			renderer.setViewport(viewport, Math.min(window.devicePixelRatio || 1, 3));
 			this.$viewport.set(viewport);
 			this.frameIfNeeded();
+			// The timeline takes its height from the project's rows just after opening: the opening view fits the wall that's left
+			const project = this.project;
+			if (this.isOpeningView && project != null && this.revealedProjectId === project.id) this.openOnPieces(project);
 		});
 		observer.observe(container);
 		cleanups.push(() => observer.disconnect());
@@ -630,13 +633,41 @@ export class TrackCx {
 		const band = stageBand(project);
 		const focus = this.marbleFocus() ?? { x: band.centerX, y: 0 };
 		const halfWidth = band.halfWidth * 1.35;
-		this.fit({ minX: band.centerX - halfWidth, maxX: band.centerX + halfWidth, minY: focus.y - 0.02, maxY: focus.y + 0.02 });
+		const fit = fitBounds({ minX: band.centerX - halfWidth, maxX: band.centerX + halfWidth, minY: focus.y - 0.02, maxY: focus.y + 0.02 }, viewport, canvasPadding);
+		const scale = this.readableRange(fit.scale);
 		// The marble sits in the upper third so the path ahead stays visible, like the film camera
-		this.$camera.set((camera) => ({
-			...camera,
-			view: { ...camera.view, center: { x: band.centerX, y: focus.y - (viewport.height * 0.18) / camera.view.scale } }
-		}));
+		this.$camera.set((camera) => ({ ...camera, view: { scale, center: { x: band.centerX, y: focus.y - (viewport.height * 0.18) / scale } } }));
 	}
+
+	/** A zoom at which a default platform is 25 to 28 px, where the work reads at every window size: what opening and fitting use */
+	private readableRange(scale: number): number {
+		const readable = this.readableScale();
+		return Math.min(readable, Math.max((readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX, scale));
+	}
+
+	/**
+	 * A project opened with pieces shows its start like Figma's Zoom to Selection on the whole track: whole when it reads,
+	 * otherwise from the top at a zoom that reads, down to the last piece that shows whole above the timeline, so nothing
+	 * opens cut off at the bottom edge. False when there is nothing built to show or the playhead is past the start
+	 */
+	private openOnPieces(project: TProject): boolean {
+		const result = this.result;
+		const viewport = this.$viewport.get();
+		if (result == null || result.pieces.length === 0 || this.studio.$playhead.get() > 1e-3 || viewport.width <= 1) return false;
+		const parts = [...result.pieces.flatMap((piece) => boundsOfPieces([piece]) ?? []), ...project.marbles.map((marble) => boundsAround(marble.start.position, 0.03))];
+		const [first, ...rest] = parts;
+		if (first == null) return false;
+		const core = rest.reduce(unionBounds, first);
+		const readable = this.readableScale();
+		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts }, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
+		const view = next.view;
+		if (view != null) this.$camera.set((camera) => ({ ...camera, view: view.scale > readable ? { center: centerAt(core, readable), scale: readable } : view }));
+		this.isOpeningView = true;
+		return true;
+	}
+
+	/** The wall still shows the opening of `openOnPieces`, untouched */
+	private isOpeningView = false;
 
 	/** Position of the selected or first marble at the playhead, or its release before it starts */
 	private marbleFocus(): TVec2 | null {
@@ -686,6 +717,7 @@ export class TrackCx {
 	}
 
 	private takeView(): void {
+		this.isOpeningView = false;
 		if (this.$follow.get()) this.$follow.set(false);
 		if (this.buildCatch != null) this.buildCatch.isOn = false;
 		if (this.$wholeFit.get() != null) this.$wholeFit.set(null);
@@ -698,6 +730,7 @@ export class TrackCx {
 	 * a frame loop or with Reduce Motion it is set at once.
 	 */
 	private navigateTo(view: TView): void {
+		this.isOpeningView = false;
 		const camera = this.$camera.get();
 		if (typeof requestAnimationFrame === 'undefined' || prefersReducedMotion() || this.$viewport.get().width <= 1) {
 			this.stopMotion();
@@ -856,7 +889,7 @@ export class TrackCx {
 		}
 		if (this.result == null || this.revealedProjectId === project.id) return;
 		this.revealedProjectId = project.id;
-		this.revealFirstHits(project);
+		if (!this.openOnPieces(project)) this.revealFirstHits(project);
 		this.setOpening(false);
 		// A reveal sent while Track was not mounted, such as from the export preflight in Film
 		this.revealPending();
@@ -935,7 +968,8 @@ export class TrackCx {
 		const view = fitBounds(whole, viewport, canvasPadding);
 		const scale = this.readableScale();
 		if (view.scale >= scale) {
-			this.$camera.set((camera) => ({ ...camera, view }));
+			// No closer than a platform of 28 px, which still shows all of it
+			this.$camera.set((camera) => ({ ...camera, view: { ...view, scale: this.readableRange(view.scale) } }));
 			return;
 		}
 		// A release far above its first note would shrink the bars to nothing: the first part of the track instead, its first notes in the upper third
