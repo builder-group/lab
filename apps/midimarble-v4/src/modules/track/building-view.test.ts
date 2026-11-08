@@ -130,6 +130,21 @@ describe('catchUpView', () => {
 		expect(screenY(next, recent[1]?.maxY ?? 0)).toBeGreaterThanOrEqual(0);
 	});
 
+	it('keeps every earlier piece out of the band under the corner group, a long rail built before included', () => {
+		const recent = [box(0, -0.1), box(0.02, -0.16), box(-0.02, -0.22), box(0, -0.4)];
+		// A rail built a while ago, wide and just above what's framed
+		const rail: TBounds = { minX: -0.15, maxX: 0.15, minY: -0.07, maxY: -0.05 };
+		const next = catchUpView(view, viewport, recent, scales, [rail]) as TView;
+		for (const item of [...recent.slice(0, -1), rail]) {
+			const top = screenY(next, item.maxY);
+			const bottom = screenY(next, item.minY);
+			expect(top >= canvasPadding.top - 0.5 || bottom <= 0.5).toBe(true);
+		}
+		// The newest stays under the margin and above the bar
+		expect(screenY(next, recent[3]?.maxY ?? 0)).toBeGreaterThanOrEqual(canvasPadding.top - 0.5);
+		expect(screenY(next, recent[3]?.minY ?? 0)).toBeLessThanOrEqual(viewport.height - canvasPadding.bottom);
+	});
+
 	it('comes to a readable zoom from one too small to read', () => {
 		const next = catchUpView({ ...view, scale: scales.least / 3 }, viewport, [box(0, -2)], scales);
 		expect(next?.scale).toBe(scales.readable);

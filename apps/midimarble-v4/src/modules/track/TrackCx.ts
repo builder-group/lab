@@ -595,10 +595,13 @@ export class TrackCx {
 		const before = this.buildCatch?.before ?? new Set<string>();
 		const shown = new Map(result.pieces.map((piece) => [piece.pieceId, piece]));
 		const built = project.track.pieces.filter((piece) => !before.has(piece.id)).flatMap((piece) => shown.get(piece.id) ?? []);
-		const recent = built.slice(-CATCH_RECENT).flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		const last = built.slice(-CATCH_RECENT);
+		const recent = last.flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		// The rest of the track keeps clear of the top band too, such as a long rail built a while ago
+		const others = result.pieces.filter((piece) => !last.includes(piece)).flatMap((piece) => boundsOfPieces([piece]) ?? []);
 		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
 		const readable = this.readableScale();
-		const next = catchUpView(view, viewport, recent, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
+		const next = catchUpView(view, viewport, recent, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX }, others);
 		if (next != null) this.navigateTo(next);
 	}
 

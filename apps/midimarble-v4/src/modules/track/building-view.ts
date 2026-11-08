@@ -161,9 +161,10 @@ const CATCH_SHARE = 0.6;
  * Following a build, like Logic's Catch Playhead while recording: nothing moves while the newest piece is in frame, so
  * the wall glides only now and then. Once it leaves, the view pages on to the newest piece with as many of the ones
  * built just before it as fit in the upper part, so the next pieces land in the room below. `recent` is in build order,
- * newest last. A zoom that reads stays; one that doesn't comes to `readable`
+ * newest last; `others` are the track's other pieces, which stay clear of the top band too. A zoom that reads stays; one
+ * that doesn't comes to `readable`
  */
-export function catchUpView(view: TView, viewport: TViewport, recent: readonly TBounds[], scales: TBuildingScales): TView | null {
+export function catchUpView(view: TView, viewport: TViewport, recent: readonly TBounds[], scales: TBuildingScales, others: readonly TBounds[] = []): TView | null {
 	const newest = recent[recent.length - 1];
 	if (newest == null || isInFrame(view, viewport, newest)) return null;
 	const scale = view.scale >= scales.least && view.scale <= scales.readable * 1.5 ? view.scale : scales.readable;
@@ -182,28 +183,32 @@ export function catchUpView(view: TView, viewport: TViewport, recent: readonly T
 	}
 	// What was just built sits under the top margin; one piece too tall for that is centered instead
 	const y = fits(framed) ? framed.maxY - (viewport.height / 2 - top) / scale : centerAt(framed, scale).y;
-	return { scale, center: { x: centerAt(framed, scale).x, y: clearOfTop(y, framed, recent.slice(0, Math.max(0, index + 1)), viewport.height / 2 / scale, { top: CLEAR_TOP_PX / scale, bottom: NEXT_PIECES_BOTTOM / scale }) } };
+	const pieces = [...recent.slice(0, -1), ...others];
+	return { scale, center: { x: centerAt(framed, scale).x, y: clearOfTop(y, framed, newest, pieces, viewport.height / 2 / scale, { top: top / scale, bottom: NEXT_PIECES_BOTTOM / scale }) } };
 }
 
-/** CSS pixels what was just built keeps from the top edge when an earlier piece is moved off above it */
-const CLEAR_TOP_PX = 12;
-
 /**
- * A view height that leaves no earlier piece cut by the top edge: one that would be goes off above it while what's
- * framed keeps `margins.top` below that edge, or else shows whole while the newest stays `margins.bottom` above the
- * bottom edge; otherwise `y`. `half` and the margins are in world units
+ * A view height that leaves no piece but the newest in the band above the top margin, where it would be cut by the top
+ * edge or sit under the corner group: such pieces go off above the edge while all that's framed stays under the margin;
+ * or else show whole under it while the newest stays `margins.bottom` above the bottom edge; or else go off above while
+ * the newest alone stays under the margin; otherwise `y`. `half` and the margins are in world units
  */
-function clearOfTop(y: number, framed: TBounds, earlier: readonly TBounds[], half: number, margins: { top: number; bottom: number }): number {
-	const cutAt = (edge: number): TBounds[] => earlier.filter((item) => item.minY < edge && item.maxY > edge);
-	const first = cutAt(y + half);
-	if (first.length === 0) return y;
-	// Off above: the edge comes down to the lowest cut piece's bottom, and again for any piece that edge cuts
-	let edge = y + half;
-	for (let cut = first; cut.length > 0 && edge - margins.top >= framed.maxY; cut = cutAt(edge)) edge = Math.min(...cut.map((item) => item.minY));
-	if (edge - margins.top >= framed.maxY && cutAt(edge).length === 0) return edge - half;
-	// Whole: the edge goes up to the highest cut piece's top, while the newest stays above the bar
-	const top = Math.max(...first.map((item) => item.maxY)) + margins.top;
-	return cutAt(top).length === 0 && top - 2 * half + margins.bottom <= framed.minY ? top - half : y;
+function clearOfTop(y: number, framed: TBounds, newest: TBounds, pieces: readonly TBounds[], half: number, margins: { top: number; bottom: number }): number {
+	const inBand = (edge: number): TBounds[] => pieces.filter((item) => item.minY < edge - 1e-9 && item.maxY > edge - margins.top + 1e-9);
+	if (inBand(y + half).length === 0) return y;
+	// Off above: the edge comes down to the lowest piece's bottom in the band, and again for any the new band holds
+	const offAbove = (kept: TBounds): number | null => {
+		let edge = y + half;
+		for (let cut = inBand(edge); cut.length > 0 && edge - margins.top >= kept.maxY; cut = inBand(edge)) edge = Math.min(...cut.map((item) => item.minY));
+		return edge - margins.top >= kept.maxY && inBand(edge).length === 0 ? edge - half : null;
+	};
+	// Whole: the edge goes up past the highest piece in the band, and again, while the newest stays above the bar
+	const whole = (): number | null => {
+		let edge = y + half;
+		for (let cut = inBand(edge); cut.length > 0 && edge - 2 * half + margins.bottom <= newest.minY; cut = inBand(edge)) edge = Math.max(...cut.map((item) => item.maxY)) + margins.top;
+		return edge - 2 * half + margins.bottom <= newest.minY && inBand(edge).length === 0 ? edge - half : null;
+	};
+	return offAbove(framed) ?? whole() ?? offAbove(newest) ?? y;
 }
 
 /**
