@@ -131,6 +131,9 @@ describe('buildTrack function', () => {
 		expect(firsts.filter(Boolean)).toHaveLength(1);
 		expect(firsts[0]).toBe(true);
 		expect(piecesOf(shown)).toEqual(piecesOf(outcome.project));
+		// Its Patterns land with their pieces
+		expect(outcome.project.track.groups.some((group) => group.pattern != null)).toBe(true);
+		expect(shown.track.groups).toEqual(outcome.project.track.groups);
 	}, MINUTES);
 
 	it('stops between steps and keeps what it built', async () => {

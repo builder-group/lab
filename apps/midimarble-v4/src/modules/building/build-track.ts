@@ -968,7 +968,7 @@ function bowlTrouble(project: TProject): { marbleId: string; from: number } | nu
 	return marble != null ? { marbleId: marble.id, from: marble.hits.at(-1)?.time ?? 0 } : null;
 }
 
-/** The commands that turn `from` into `to`: marbles added or released elsewhere, pieces changed, added and removed, the length and the camera */
+/** The commands that turn `from` into `to`: marbles added or released elsewhere, pieces changed, added and removed, their Patterns, the length and the camera */
 function diffCommands(from: TProject, to: TProject): TProjectCommand[] {
 	const commands: TProjectCommand[] = [];
 	const kept = new Set(to.track.pieces.map((piece) => piece.id));
@@ -981,6 +981,11 @@ function diffCommands(from: TProject, to: TProject): TProjectCommand[] {
 		else if (before.start !== marble.start && JSON.stringify(before.start) !== JSON.stringify(marble.start)) commands.push({ type: 'updateMarble', marbleId: marble.id, patch: { start: marble.start } });
 	}
 	for (const piece of changedPieces(from, to)) commands.push({ type: 'addPiece', piece });
+	// Its Patterns, after their pieces
+	const groups = new Map(from.track.groups.map((group) => [group.id, group]));
+	const goneGroups = from.track.groups.filter((group) => !to.track.groups.some((item) => item.id === group.id)).map((group) => group.id);
+	if (goneGroups.length > 0) commands.push({ type: 'removeGroups', groupIds: goneGroups });
+	for (const group of to.track.groups) if (groups.get(group.id) !== group && JSON.stringify(groups.get(group.id)) !== JSON.stringify(group)) commands.push({ type: 'addGroup', group });
 	if (from.length !== to.length) commands.push({ type: 'updateProject', patch: { length: to.length } });
 	if (from.film !== to.film && JSON.stringify(from.film) !== JSON.stringify(to.film)) commands.push({ type: 'updateFilm', film: to.film });
 	return commands;
@@ -1042,7 +1047,15 @@ export function withoutPiecesAfter(project: TProject, from: { marbleId: string; 
 		if (isPathPieceType(piece.type)) return (nextOf.get(key) ?? Infinity) > time + 1e-9;
 		return isMusicalPiece(piece.type) && (timeOf.get(key) ?? Infinity) > time + 1e-9;
 	};
-	return { ...project, track: { ...project.track, pieces: project.track.pieces.filter((piece) => !isRebuilt(piece)) } };
+	const pieces = project.track.pieces.filter((piece) => !isRebuilt(piece));
+	const kept = new Set(pieces.map((piece) => piece.id));
+	// A Pattern that loses a piece no longer covers its notes: what stays of it stays as plain pieces
+	const groups = project.track.groups.flatMap((group) => {
+		const pieceIds = group.pieceIds.filter((id) => kept.has(id));
+		if (pieceIds.length === group.pieceIds.length) return [group];
+		return pieceIds.length > 0 && group.pattern == null ? [{ ...group, pieceIds }] : [];
+	});
+	return { ...project, track: { pieces, groups } };
 }
 
 /** `built` with each new platform in the skin of the piece that played its note in `was` */
