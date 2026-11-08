@@ -66,15 +66,26 @@ export function createAudioEngine(): TAudioEngine {
 			// Another soundtrack's render may have started and ended meanwhile
 			if (rendering?.done === done) rendering = null;
 		}
+		// A newer soundtrack took this one's place, so what's asked waits for the newest to land
+		let waited = done;
+		for (let newer = rendering; newer != null && newer.done !== waited; newer = rendering) {
+			waited = newer.done;
+			await waited;
+		}
 	}
 
+	// Each render's turn: one that a newer render started after never lands, so an older soundtrack can't win
+	let renders = 0;
+
 	async function render(project: TProject, resolveSourceUrl: TResolveSourceUrl, nextSignature: string, mixedAs?: TProject): Promise<void> {
+		const turn = ++renders;
 		const nextLacking = (await missingRecordings(project, resolveSourceUrl)).length;
-		if (nextSignature === signature && timeline != null && nextLacking === lacking) return;
+		if (turn !== renders || (nextSignature === signature && timeline != null && nextLacking === lacking)) return;
 		const audio = await renderProjectAudio(project, resolveSourceUrl, {
 			sampleRate: SAMPLE_RATE,
 			mixedAs
 		});
+		if (turn !== renders) return;
 		const buffer = context.createBuffer(2, audio.left.length, audio.sampleRate);
 		buffer.copyToChannel(audio.left as Float32Array<ArrayBuffer>, 0);
 		buffer.copyToChannel(audio.right as Float32Array<ArrayBuffer>, 1);
