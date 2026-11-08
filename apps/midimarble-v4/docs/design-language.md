@@ -215,7 +215,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
   2. **The selection:** the active row, selected notes, clips, shots and blocks, a selected range, the focus ring, the armed Insert tile, a dot that links on a drop
 
   What is merely on or checked is never yellow, like Figma UI3's toolbar and Blender's header: the active tool, Snap, Keep in View, the views, Solo and Repeat take a neutral fill (`--toggle-on`); checkboxes and slider fills a neutral gray (`--check-fill`). A menu's highlighted row is neutral, so it never stands beside the bar's accept as a second yellow. Hints on the wall are never yellow: they take their marble's color. Status colors are not the accent
-- The active row is filled with the accent and dark text, like a focused macOS source list; other selected rows are tinted, neutral gray in dark mode, because yellow over dark gray turns olive
+- The active row is filled with the accent and dark text, like a focused macOS source list; other selected rows are tinted, neutral gray in dark mode, because yellow over dark gray turns olive. A selected Group's rows inside it take the lighter tint, as Figma's children of a selected frame do, though its pieces are selected with it. A live Pattern's piece selected from anywhere selects its Group, so its row, the wall's outline and the inspector agree; its Problem is the inspector header's mark, with Fit Again and Flatten in the popover
 - Follows the system appearance. Every color is a token in `styles.css` with a dark value
 - Thin lucide icons at 1.6 to 1.8 stroke in one family; piece icons drawn to match
 - Motion is short and functional; Reduce Motion disables decorative animation

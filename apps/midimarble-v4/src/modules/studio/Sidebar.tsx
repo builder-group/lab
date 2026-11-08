@@ -103,6 +103,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	// Rows that Shift ranges and the arrow keys visit; Track's arrows stay out of the Film rows
 	const order = rows.filter((row) => isSelectableRow(row) && (isFilm || !isFilmRow(row))).map((row) => row.id);
 	const selectedSet = new Set(selection);
+	const groupRowIds = new Set(rows.flatMap((row) => (row.kind === 'patternGroup' || row.kind === 'decorGroup' ? [row.id] : [])));
 	const selectedMarbles = new Set(selection.flatMap((key) => (key.startsWith('hit:') ? [key.split(':')[1] ?? ''] : [])));
 	// A selected note's piece, even inside a Pattern, gets the lighter tint, as its note is what's selected
 	const notePieces = new Set(selection.flatMap((key) => pieceOfNoteKey(project, key) ?? []));
@@ -112,6 +113,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 		if (row.kind === 'scene') return isSceneSelected;
 		// A group such as Pieces only gathers rows; like Figma only the selected rows are tinted, not their group
 		if (row.kind === 'group') return false;
+		// A selected Group's rows take the lighter tint, as Figma's children of a selected frame do, though its pieces are selected with it
+		if (row.parentId != null && groupRowIds.has(row.parentId) && selectedSet.has(row.parentId)) return false;
 		return selectedSet.has(row.id);
 	}
 

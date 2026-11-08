@@ -2,7 +2,7 @@ import { createState } from 'feature-state';
 import type React from 'react';
 import * as THREE from 'three';
 import { isEditingTarget } from '@/lib';
-import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
+import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toGroupKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
 import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TPadding, type TView, type TViewport, trackPieceColors, stageBand } from '@/modules/scene';
 import { gravityOf, isMusicalPiece, isPathPieceType, layoutOf, platformDefinition, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, patternOfPiece, dotClickAction, ANCHOR_LEAD, asAnchored, asFree, canLink, clearRotorPosition, createFreePiece, displayPiece, KEEP_PLAYS_REACH, piecePose, playsDrop, railPath, rotateResolved, withPiece, withSnap, type TPlaysDrop, type TPose, type TSnap, rebaseNodes, withNodeHandle, withNodePoint, marblesWithoutBowl, newlyBroken, asMarbleBowl, followerAt, pieceForHit } from '@/modules/building';
@@ -221,6 +221,12 @@ export class TrackCx {
 				this.frameIfNeeded();
 			}),
 			this.studio.$selection.listen(({ value }) => {
+				// A live Pattern's piece selected from anywhere, such as Go to, selects its Group, as a click on it does
+				const whole = this.withLivePatterns(value);
+				if (whole !== value) {
+					this.studio.$selection.set(whole);
+					return;
+				}
 				this.syncPieces();
 				this.followSelection(value);
 			}),
@@ -1247,6 +1253,17 @@ export class TrackCx {
 			return;
 		}
 		this.$drag.set({ kind: 'click', target: null, start: point });
+	}
+
+	/**
+	 * The selection with the whole Group of each live Pattern a piece of it is in, like Figma's click on a group's child,
+	 * so Layers, the wall's outline and the inspector agree; the same array when nothing is missing
+	 */
+	private withLivePatterns(selection: string[]): string[] {
+		const project = this.project;
+		if (project == null) return selection;
+		const missing = [...new Set(selection.flatMap((id) => patternOfPiece(project, id) ?? []))].filter((group) => !selection.includes(toGroupKey(group.id)));
+		return missing.length > 0 ? [...new Set([...selection, ...missing.flatMap(groupSelection)])] : selection;
 	}
 
 	private lastPiecePress: { id: string; at: number } | null = null;
