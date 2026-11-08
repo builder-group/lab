@@ -37,7 +37,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | How loud a marble or Backing plays | **Level** under its Sound: **Auto** or a chosen level in dB; Auto reads **Auto · Melody** on top and **Auto · −10 dB** for the rest | Volume, Gain, Fader, Mix | Volume is the Mac's |
 | Notes no marble plays | **Backing**: heard in the film, no piece needed, per song | dropped, unassigned, left out | musicians know a backing track |
 | A note that moves with a song | **tied** to it: its **Song** in the note's inspector, a line under it on the marble's row. **None** is the marble's own | linked, synced, attached | "Moves with Song.mid" in its tooltip |
-| What a marble's notes move with | **Song** in the marble's inspector: a song, **None** or **Mixed**. **Detach from Song** is its None | Unlink, Link, group | Final Cut's connected clips: a mark where a link is, none where it isn't |
+| What a marble's notes move with | **Song** under the marble's Timing › **Song Tie**: a song, **None** or **Mixed**. **Detach from Song** is its None | Unlink, Link, group | Final Cut's connected clips: a mark where a link is, none where it isn't |
 | Notes from a recording's beats | **Add 193 Suggested Notes** | Add Beats, Auto Hits | says what lands on the row |
 | A long silence on a marble's row | **Rest**: "Rest · 2.0 s" | gap (in the UI), silence | musicians' word |
 | A note during a rail ride | **Still Riding**: "Melody is still on the Rail at note 14" | | no platform can play it there |
@@ -85,7 +85,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | An action that makes pieces for a range | **Pattern**: **Zigzag** and **Staircase** over notes, **Curved Rail** and **Switchback** on a rest. Switchback is a Pattern there, never a piece type; it makes a Rail with the Switchback layout. A refusal reads **Zigzag doesn't fit at Note 25 of Melody.** and why. A Pattern whose earlier notes have no pieces is **out of order** | Section, Array, template | Blender's operators |
 | Pieces kept together | **Group**, with a row in Layers and a block in the strip. A live Pattern's shows its shape (a zigzag line, steps, a C); a plain Group shows a folder, so Flatten visibly changes the icon. **Group Selection** ⌘G, **Ungroup** ⇧⌘G | Collection, cluster | Figma |
 | Keeping a Pattern's pieces and removing the Pattern | **Flatten** ("Flatten Zigzag"); a locked piece says "Part of Zigzag." | Apply, Detach, Bake | |
-| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Bounce** (how lively the hops are), **Tilt Limit** (40° unless asked); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing | |
+| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Bounce** (how lively the hops are), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing | |
 
 ### Film
 
@@ -144,7 +144,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | --- | --- | --- | --- |
 | A thing with its own row | **Layer** (Layers) | track, lane, channel | Blender's Outliner and dope sheet hold the same objects under one word |
 | Inspector with nothing selected | **Scene**: Theme and **Format** in Film; **Gravity** under **Physics** in Track | World, Settings, Document | |
-| Settings most people never need | **Advanced**, a disclosure at a section's end | expert, more, details | Final Cut, Logic |
+| Settings most people never need | a **sub-panel** at a section's end named by its domain, such as **Edges**, **Gauge**, **Limits** or **Song Tie**, closed until opened and remembered | Advanced, expert, more, details | Blender's sub-panels (Transform › Delta Transform) |
 | A person's edit, and the way back | **Undo Move Platform**, **Undo Tilt**; **Revert to Opened…** | Undo Edit, Restore, Reset | Logic's named steps |
 | An edit an agent made | **Agent: Place Platform** | AI, bot, MCP step | who did it and what |
 | The agent | **Agent**: the person's own app, by name in the Agent menu | AI, assistant, bot | |
@@ -221,6 +221,8 @@ Fields name what a piece looks like or does, not how it is built. A half-width f
 | Tunnel | **Wall**, **Room**, **Mouth** | wall thickness, room around the marble, mouth width | bore |
 | Bowl | **Size**, **Thickness** | the curve that catches the marble, the rails' thickness; it always stands upright, so no Angle | radius |
 
+What gives a piece its look stays on top of Shape; its fine values sit in sub-panels at the section's end, closed until opened: **Edges** (a Platform's or Bowl's Thickness), **Turn Shape** (Turn Gap, Guard and Turn Curve; Curve and Lip), **Gauge** (a Rail's Thickness and Spread), **Walls** (a Tunnel's Wall, Room and Mouth) and **Proportions** (a Windmill's Arm Width, Center Size and Depth).
+
 ## Layers
 
 **Layers**, in this order in both tabs and in the timeline where a row exists: Scene, Camera (with its shots), Wall, Song, Marbles (each with its pieces), Track Pieces, then in Film Lights, Titles, Decor. A group with nothing in it has no row. The marbles, and in Film Decor, are closed until opened or something in them is selected.
@@ -272,6 +274,6 @@ Fields name what a piece looks like or does, not how it is built. A half-width f
 
 - The selection decides what the inspector shows; nothing selected shows the Scene
 - ⌘K finds layers and settings by name and everyday word (wall: warm; Camera: closer, sway; Format: aspect, portrait; Song: solo; Particles: snow)
-- Technical controls sit under a section's Advanced disclosure, which remembers its state; technical names (Eevee, samples, focal length, restitution) appear only in tooltips or under Advanced
+- Technical controls sit in a section's sub-panels, named by their domain, which remember their state; technical names (Eevee, samples, focal length, restitution) appear only in tooltips or in a sub-panel
 - No Beginner or Expert mode; the same features in the same places, density grows on demand
 - Failing notes are always visible, whatever is collapsed

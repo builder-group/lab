@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Spline } from 'lucide-react';
 import React from 'react';
-import { InspectorHeader, LinkRow, Panel, ScrubField } from '@/components';
+import { InspectorHeader, LinkRow, Panel, ScrubField, SubPanel } from '@/components';
 import { isPatternGroup, type TGroup, type TMarble, type TPiece, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { findLongGaps, groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternOfPiece, patternSpan, type TPatternProblem } from '@/modules/building';
 import { useRunPreflight } from '@/modules/canvas';
@@ -126,7 +126,10 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 								onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { width: value / 100 })}
 							/>
 							<ScrubField id="pattern-bounce" label="Bounce" name="Bounce" value={group.pattern.bounce} unit="" step={0.005} precision={2} min={0.3} max={0.7} onCommit={(bounce) => void trackCx.studio.patterns.apply(target, kind, { bounce })} />
-							<ScrubField id="pattern-tilt" label="Tilt Limit" name="Tilt Limit" value={group.pattern.maxTilt ?? MAX_TILT} unit="°" step={0.25} min={20} max={70} span={2} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />
+							{/* The steepest a bar may tilt: 40° suits most Patterns, so it waits one click away for one it doesn't */}
+							<SubPanel id="pattern.limits" title="Limits">
+								<ScrubField id="pattern-tilt" label="Tilt Limit" name="Tilt Limit: the steepest a bar may tilt" value={group.pattern.maxTilt ?? MAX_TILT} unit="°" step={0.25} min={20} max={70} span={2} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />
+							</SubPanel>
 						</div>
 					) : null}
 					<TiltNote project={project} group={group} />

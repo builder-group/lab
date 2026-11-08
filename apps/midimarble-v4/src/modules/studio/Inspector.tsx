@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, TextField } from '@/components';
+import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
@@ -150,16 +150,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				</Panel>
 			) : null}
 			{!isFilm ? (
-				<Panel id="marble.timing" title="Timing" accessory={<HelpTip text="Notes tied to a song move with it; None keeps them where they are, on the marble's own. Start: when the marble is released." />}>
-					{marble.hits.length > 0 ? (
-						<SongField
-							cx={cx}
-							project={project}
-							id="marble-song"
-							value={songValue(marbleSong(marble))}
-							onChange={(songId) => cx.execute([{ type: 'upsertHits', marbleId: marble.id, hits: tiedToSong(marble.hits, songId) }], { label: tieLabel(songId) })}
-						/>
-					) : null}
+				<Panel id="marble.timing" title="Timing" accessory={<HelpTip text="Start: when the marble is released. Song Tie: notes tied to a song move with it; None keeps them where they are, on the marble's own." />}>
 					<ScrubField
 						id="marble-start"
 						label="Start"
@@ -180,6 +171,18 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 						}}
 						onCancel={() => cx.simulation.endPreview()}
 					/>
+					{/* What its notes move with, set once per song and rarely after; Detach from Song on its row is the same as None */}
+					{marble.hits.length > 0 && shownSongs(project).length > 0 ? (
+						<SubPanel id="marble.songTie" title="Song Tie">
+							<SongField
+								cx={cx}
+								project={project}
+								id="marble-song"
+								value={songValue(marbleSong(marble))}
+								onChange={(songId) => cx.execute([{ type: 'upsertHits', marbleId: marble.id, hits: tiedToSong(marble.hits, songId) }], { label: tieLabel(songId) })}
+							/>
+						</SubPanel>
+					) : null}
 				</Panel>
 			) : null}
 			{!isFilm ? (

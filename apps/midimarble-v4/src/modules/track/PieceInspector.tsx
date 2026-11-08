@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Anchor, FlipHorizontal2, Unplug } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, LinkRow, Panel, ScrubField, SelectField } from '@/components';
+import { HelpTip, InspectorHeader, LinkRow, Panel, ScrubField, SelectField, SubPanel } from '@/components';
 import { type TPiece, type TPlace, type TProject, type TProjectCommand, type TVec2, formatTime, freePosition, noteName, toHitKey, tieOf } from '@/modules/project';
 import { bowlCatch, getPieceDefinition, isMusicalPiece, isPathPieceType, PIECE_TYPES, RAIL_LAYOUTS, type TPathPieceType, railLayoutInfo, resolvePiecePath, soundsHit, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { unanchorPiece, unlinkPiece, attachState, withPathType, withRailLayout } from '@/modules/building';
@@ -10,7 +10,7 @@ import { pieceWarnings, warningStatus } from './warnings';
 import { useRunPreflight, PieceIcon } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
 import { normalizeSurfaceAngle, toDegrees, toRadians } from './angles';
-import { pieceParamPanels, showsLinkPanel } from './piece-panels';
+import { pieceParamPanels, showsLinkPanel, type TShapeSubPanel } from './piece-panels';
 import { pathRide, pathRun, pieceKind, pieceTime, turnPathRun, withPathRun, worldRunSlope } from '@/modules/scene';
 import { selectedPlainGroup } from './group-commands';
 import { GroupIcon } from './GroupIcon';
@@ -470,15 +470,15 @@ const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 
 // MARK: - Shape and Physics
 
-/** The piece type's parameters in two panels: its size, open like Position, and how it behaves, collapsed */
+/** The piece type's parameters in two panels: its size, open like Position, its fine values in named sub-panels, and how it behaves, collapsed */
 const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; railLayout: TRailLayout | undefined }> = (props) => {
 	const { type, railLayout, cx, project, pieces } = props;
 	const panels = pieceParamPanels(type, railLayout);
 	const isPath = pieces.every((piece) => isPathPieceType(piece.type));
 	return (
 		<>
-			{panels.shape.length > 0 || isPath ? (
-				<ParamsPanel {...props} id="piece.shape" title="Shape" help="The piece's size, which skins in Film follow. Depth is how far it stands out of the wall; a marble never feels it. The rest is the hitbox, what a marble touches." names={panels.shape} isOpen>
+			{panels.shape.length > 0 || panels.subPanels.length > 0 || isPath ? (
+				<ParamsPanel {...props} id="piece.shape" title="Shape" help="The piece's size, which skins in Film follow. Depth is how far it stands out of the wall; a marble never feels it. The rest is the hitbox, what a marble touches." names={panels.shape} subPanels={panels.subPanels} isOpen>
 					{isPath ? <PathTypeFields cx={cx} project={project} pieces={pieces} /> : null}
 				</ParamsPanel>
 			) : null}
@@ -487,15 +487,30 @@ const ParamsSections: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece
 	);
 };
 
-/** One panel of parameters, collapsed unless `isOpen`, with units people read: cm, mm, ms, rpm */
-const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; id: string; title: string; help?: string; names: string[]; isOpen?: boolean; children?: React.ReactNode }> = (props) => {
-	const { cx, project, pieces, type, id, title, help, names, isOpen = false, children } = props;
+/** One panel of parameters, collapsed unless `isOpen`, its fine values in named sub-panels after the rest */
+const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; id: string; title: string; help?: string; names: string[]; subPanels?: TShapeSubPanel[]; isOpen?: boolean; children?: React.ReactNode }> = (props) => {
+	const { cx, project, pieces, type, id, title, help, names, subPanels = [], isOpen = false, children } = props;
+	return (
+		<Panel id={id} title={title} accessory={help != null ? <HelpTip text={help} /> : undefined} defaultCollapsed={!isOpen} isDense>
+			{children}
+			<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={names} />
+			{subPanels.map((panel) => (
+				<SubPanel key={panel.id} id={panel.id} title={panel.title}>
+					<ParamFields cx={cx} project={project} pieces={pieces} type={type} names={panel.names} />
+				</SubPanel>
+			))}
+		</Panel>
+	);
+};
+
+/** A piece type's parameter fields, with units people read: cm, mm, ms, rpm */
+const ParamFields: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[]; type: string; names: string[] }> = (props) => {
+	const { cx, project, pieces, type, names } = props;
 	const definition = getPieceDefinition(type);
 	if (definition == null) return null;
 
 	return (
-		<Panel id={id} title={title} accessory={help != null ? <HelpTip text={help} /> : undefined} defaultCollapsed={!isOpen} isDense>
-			{children}
+		<>
 			{names.map((name) => {
 				const spec = definition.params[name];
 				if (spec == null) return null;
@@ -527,7 +542,7 @@ const ParamsPanel: React.FC<{ cx: StudioCx; project: TProject; pieces: TPiece[];
 					/>
 				);
 			})}
-		</Panel>
+		</>
 	);
 };
 

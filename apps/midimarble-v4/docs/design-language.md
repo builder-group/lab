@@ -71,12 +71,12 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 
 The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it and the bar's status mark on the right, whose click opens the bar's popover below it with the status, its reason and the fixes; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠, L, or a short word) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
 
-- **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape, the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The mark shows timing or a Rail's problem, and its popover offers Fix; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
-- **A live Pattern's Group:** Width, Bounce and Tilt Limit, scrubbing from their labels like a Blender modifier's, then Depth under Shape
+- **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape with its fine values in sub-panels by domain (words.md, Piece settings), the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The mark shows timing or a Rail's problem, and its popover offers Fix; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
+- **A live Pattern's Group:** Width and Bounce, scrubbing from their labels like a Blender modifier's, Tilt Limit in the Limits sub-panel, then Depth under Shape
 - **Several notes:** "4 notes", the worst status as the mark, a row per note with its status and what stands on it, then Played By
 - **Rest:** "Rest · 2.0 s", then Filled By: what fills it, or Empty with the bar's own accept beside it
 - **Note:** Pitch (a note name with a semitone stepper that plays the change), Velocity and Time; Played By with Marble and Song, where Song None is the marble's own
-- **Marble:** Sound once it has notes that play; in Track Timing (Song, Start) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
+- **Marble:** Sound once it has notes that play; in Track Timing (Start, with Song in the Song Tie sub-panel) and Position (Start X, Start Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
 - **Song:** the file (a click chooses another), Start, tempo and meter when known, then Backing with its Sound
 - **Camera:** Follow Marbles with Distance, Turn, Tilt and Sway, the framing problem at the playhead with its fix, Reset Camera
 - **Wall:** Color in Track; Skin, Wall color and Background in Film. **Light:** Color, Strength, Side and Height
