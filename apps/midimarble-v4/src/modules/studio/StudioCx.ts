@@ -270,7 +270,23 @@ export class StudioCx {
 	}
 
 	toggleOverlay(name: keyof TOverlays): void {
-		const overlays = { ...this.$overlays.get(), [name]: !this.$overlays.get()[name] };
+		this.hiddenOverlays = null;
+		this.setOverlays({ ...this.$overlays.get(), [name]: !this.$overlays.get()[name] });
+	}
+
+	/** The overlays ⌥⇧Z hid, which it brings back */
+	private hiddenOverlays: TOverlays | null = null;
+
+	/** Blender's Toggle Overlays (⌥⇧Z): hides every overlay that shows, and brings the same ones back */
+	toggleOverlays(): void {
+		const now = this.$overlays.get();
+		const isAnyOn = now.guideLines || now.runs || now.hitboxes;
+		const next = isAnyOn ? { guideLines: false, runs: false, hitboxes: false } : (this.hiddenOverlays ?? DEFAULT_OVERLAYS);
+		this.hiddenOverlays = isAnyOn ? now : null;
+		this.setOverlays(next);
+	}
+
+	private setOverlays(overlays: TOverlays): void {
 		this.$overlays.set(overlays);
 		try {
 			sessionStorage.setItem(OVERLAYS_KEY, JSON.stringify(overlays));
@@ -1350,6 +1366,8 @@ export interface TReveal {
 	isReadable?: boolean;
 	/** With `isReadable`, fits what's asked about whole with a margin, below a readable zoom down to a floor, as Zoom to Selection does: several notes or a Pattern selected whole */
 	isWhole?: boolean;
+	/** With `isWhole`, a Pattern selected whole: it shows whole with the marble's hops between its notes, however small */
+	isPattern?: boolean;
 	/** Points that come into view with the rest only when all of it fits at the zoom, such as where a note past what's built would be */
 	also?: TVec2[];
 	/** Pieces, or notes by their hit keys, that come into view with the rest when they fit at the zoom, such as the Pattern of a note; with `isReadable`, notes nearest first */

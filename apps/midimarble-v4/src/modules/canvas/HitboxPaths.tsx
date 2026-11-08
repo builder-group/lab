@@ -2,11 +2,14 @@ import React from 'react';
 import type { TVec2 } from '@/modules/project';
 import { toPoints } from './PieceShapes';
 
-/** Unity's collider green reads on every theme and wall; the dark halo keeps it visible on pale walls */
-const HITBOX_COLOR = '#35e06b';
-const HITBOX_HALO = 'rgb(0 0 0 / 0.45)';
+/**
+ * Neutral like Blender's wireframe overlay, dark in light and pale in dark, so a hitbox never reads as the green of a
+ * note on time; the opposite halo keeps it visible over any piece or frame
+ */
+const HITBOX_COLOR = 'var(--hitbox-line)';
+const HITBOX_HALO = 'var(--hitbox-halo)';
 
-/** Pieces' hitboxes as thin green outlines in screen space, in Film over the frame and in Track over the wall */
+/** Pieces' hitboxes as thin neutral outlines in screen space, in Film over the frame and in Track over the wall */
 export const HitboxPaths: React.FC<{ outlines: readonly { key: string; outlines: TVec2[][] }[] }> = (props) => (
 	<>
 		{props.outlines.map((item) => {

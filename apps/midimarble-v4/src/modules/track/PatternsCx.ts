@@ -399,6 +399,16 @@ export function groupSelection(group: TGroup): string[] {
 	return [toGroupKey(group.id), ...group.pieceIds];
 }
 
+/**
+ * The selection with the whole Group of each live Pattern a piece of it is in, like Figma's click on a group's child,
+ * so Layers, the wall's outline, the inspector and the bar agree; the same array when nothing is missing. The Group's
+ * key leads, as a click on the Group selects it, so the bar reads the Pattern whole whichever piece was chosen
+ */
+export function withLivePatterns(project: TProject, selection: string[]): string[] {
+	const missing = [...new Set(selection.flatMap((id) => patternOfPiece(project, id) ?? []))].filter((group) => !selection.includes(toGroupKey(group.id)));
+	return missing.length > 0 ? [...new Set([...missing.flatMap(groupSelection), ...selection])] : selection;
+}
+
 /** What Flatten does, in its tooltip wherever it's offered */
 export const FLATTEN_HELP = 'Keep these pieces as they are, as a plain Group, and remove the Pattern';
 

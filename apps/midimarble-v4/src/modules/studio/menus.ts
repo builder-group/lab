@@ -2,7 +2,7 @@ import React from 'react';
 import { StatusGlyph, tidyMenu, type TMenuEntry } from '@/components';
 import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
 import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
-import { problemSummary, type TPreflightIssue } from '@/modules/building';
+import { problemSummary, problemWorkspace, type TPreflightIssue } from '@/modules/building';
 import { selectedDecorIds, updateDecorCommands } from '@/modules/scene';
 import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
 import { commandItem, deleteMarble, getCommand, isCommandEnabled, type TCommandId } from './commands';
@@ -18,7 +18,8 @@ import type { StudioCx } from './StudioCx';
  */
 export function problemMenu(cx: StudioCx, tips: readonly TPreflightIssue[] = []): TMenuEntry[] {
 	const workspace = cx.$workspace.get();
-	const { problems } = problemSummary(cx.simulation.$problems.get(), workspace);
+	const { problems } = problemSummary(cx.simulation.$problems.get());
+	const isFixable = problems.some((issue) => problemWorkspace(issue) === 'track');
 	const fitToSong = getCommand('film.fitToSong');
 	const issueItem = (issue: TPreflightIssue): TMenuEntry => {
 		const time = issue.time ?? issue.span?.from ?? issue.target?.time;
@@ -41,7 +42,7 @@ export function problemMenu(cx: StudioCx, tips: readonly TPreflightIssue[] = [])
 		'separator',
 		...(tips.length > 0 ? [{ section: tips.length === 1 ? 'Tip' : 'Tips' }, ...tips.map(issueItem)] : []),
 		'separator',
-		problems.length > 0 && workspace === 'track' ? { label: 'Fix', disabled: cx.assist.isFixing, onSelect: () => void cx.assist.fix() } : null,
+		isFixable && workspace === 'track' ? { label: 'Fix', disabled: cx.assist.isFixing, onSelect: () => void cx.assist.fix() } : null,
 		isCommandEnabled(cx, fitToSong) ? commandItem(cx, 'film.fitToSong') : null
 	]);
 }

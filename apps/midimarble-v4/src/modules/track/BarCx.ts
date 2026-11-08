@@ -530,7 +530,7 @@ export class BarCx {
 		// With nothing built yet, where building starts is the marble's release
 		if (mark != null) this.studio.$reveal.set({ ids: [], point: mark.point, alsoIds: [mark.lastPieceId ?? target.marbleId], isReadable: true });
 		// A note or a rest with the notes built around it and its Pattern as far as a readable zoom allows; several notes or a whole Pattern zoom out to fit, down to a floor
-		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: [...targetPatternIds(target), ...targetContextKeys(session.project, target)], isReadable: true, isWhole: target.kind === 'notes' });
+		else this.studio.$reveal.set({ ids: targetRevealIds(target), alsoIds: [...targetPatternIds(target), ...targetContextKeys(session.project, target)], isReadable: true, isWhole: target.kind === 'notes', isPattern: isWholePattern(target) });
 	}
 
 	/** A new track with nothing built starts on its first note, so the bar is there at once */
@@ -598,7 +598,7 @@ export class BarCx {
 		if (proposal == null) return;
 		write({ proposal, answerMs: performance.now() - startedAt, ...(proposal.shown.length > 0 ? { shape: proposal.shown } : {}) });
 		// The hint whole and where it sends the marble stay above the bar with the note
-		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, alsoIds: targetContextKeys(session.project, target), isReadable: true, isWhole: target.kind === 'notes' });
+		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, alsoIds: targetContextKeys(session.project, target), isReadable: true, isWhole: target.kind === 'notes', isPattern: isWholePattern(target) });
 		if (session === this.session && proposal.status === 'refused' && this.fallThrough(target, kind)) return;
 		const state = this.$state.get();
 		if (session !== this.session || state.choice !== kind || state.queued === 0) return;
@@ -655,6 +655,11 @@ function problemCount(preflight: TExportPreflight): number | null {
 	if (preflight.state !== 'checked') return null;
 	const counts = workspaceProblems(preflight);
 	return counts.track + counts.film;
+}
+
+/** A Pattern selected whole, which the wall frames whole however small, as Figma's ⇧2 does */
+function isWholePattern(target: TBarTarget): boolean {
+	return target.kind === 'notes' && target.group != null;
 }
 
 export function isRowRefused(answer: TBarAnswer | undefined): boolean {

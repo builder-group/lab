@@ -105,6 +105,9 @@ describe('AssistCx class', () => {
 			expect(assist.$lastBuild.get()?.isStopped).toBe(true);
 			expect(assist.$lastBuild.get()?.message).toContain('0 of 1 note on time');
 			expect(assist.$lastBuild.get()?.attention).toMatchObject([{ hitId: 'hit1', status: 'missed' }]);
+			// The notice is the report's first sentence; the rest is behind Details
+			expect(cx.$notice.get()?.message).toBe('Stopped building: 0 of 1 note on time. The pieces so far stay.');
+			expect(cx.$notice.get()?.details).toContain('note 1');
 		});
 
 		it('should land what it builds as worked out, so no settle decides again', async () => {

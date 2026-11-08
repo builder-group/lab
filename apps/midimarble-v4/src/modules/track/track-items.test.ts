@@ -120,6 +120,11 @@ describe('arrows in Track', () => {
 		expect(trackKeyAction(key('Tab', true), context)).toEqual({ type: 'snap' });
 		expect(trackKeyAction(key('Tab'), { ...context, hasBar: true })).toEqual({ type: 'barMenu' });
 	});
+
+	it('should toggle every overlay with ⌥⇧Z, as Blender does, and leave ⇧Z alone', () => {
+		expect(trackKeyAction({ ...key('KeyZ', true), key: '¸', altKey: true }, context)).toEqual({ type: 'overlays' });
+		expect(trackKeyAction(key('KeyZ', true), context)).toBeNull();
+	});
 });
 
 describe('stepping through hits', () => {

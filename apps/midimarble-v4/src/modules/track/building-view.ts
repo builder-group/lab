@@ -33,6 +33,8 @@ export interface TBuildingFrame {
 	extra: readonly TBounds[];
 	/** Several notes or a Pattern selected whole: fits whole down to `least`, as ⇧2 does */
 	isWhole: boolean;
+	/** A Pattern selected whole: it always shows whole, however small, as Figma's ⇧2 does with a frame, since its pieces are one thing */
+	isPattern?: boolean;
 	/** The whole selection's pieces and notes, each whole: one too big to read whole opens on as many as fit */
 	parts?: readonly TBounds[];
 }
@@ -93,7 +95,7 @@ export function centerAt(bounds: TBounds, scale: number): TVec2 {
  * centered on what's framed so the track keeps a margin above and the next pieces one above the bar. It zooms in when
  * the wall is too small to read, out only as far as `least`, and otherwise pans. A whole selection fits whole down to
  * `least`; past that it stays there on the selection's start, ending at the last part that shows whole, and names the
- * view that would fit it whole
+ * view that would fit it whole. A Pattern selected whole always fits whole
  */
 export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales): TBuildingView {
 	const { core, behind, ahead, extra, isWhole } = frame;
@@ -107,7 +109,7 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitScale(all)));
 	if (!fitsAt(core, scale, viewport)) {
 		const fit = fitScale(core);
-		if (fit >= least) {
+		if (fit >= least || (isWhole && frame.isPattern === true)) {
 			// Selected whole, it shows whole with a margin, like Figma's ⇧2
 			if (isWhole) return { view: stay(fit, core) ? null : fitBounds(core, viewport, canvasPadding), whole: null };
 			scale = Math.min(scale, fit);
@@ -182,7 +184,8 @@ export function catchUpView(view: TView, viewport: TViewport, recent: readonly T
 	const width = (viewport.width - left - right) / scale;
 	const fits = (bounds: TBounds): boolean => bounds.maxX - bounds.minX <= width && bounds.maxY - bounds.minY <= height;
 	let framed = newest;
-	for (let index = recent.length - 2; index >= 0; index--) {
+	let index = recent.length - 2;
+	for (; index >= 0; index--) {
 		const item = recent[index];
 		if (item == null) continue;
 		const next = unionBounds(framed, item);
@@ -191,7 +194,28 @@ export function catchUpView(view: TView, viewport: TViewport, recent: readonly T
 	}
 	// What was just built sits under the top margin; one piece too tall for that is centered instead
 	const y = fits(framed) ? framed.maxY - (viewport.height / 2 - top) / scale : centerAt(framed, scale).y;
-	return { scale, center: { x: centerAt(framed, scale).x, y } };
+	return { scale, center: { x: centerAt(framed, scale).x, y: clearOfTop(y, framed, recent.slice(0, Math.max(0, index + 1)), viewport.height / 2 / scale, { top: CLEAR_TOP_PX / scale, bottom: NEXT_PIECES_BOTTOM / scale }) } };
+}
+
+/** CSS pixels what was just built keeps from the top edge when an earlier piece is moved off above it */
+const CLEAR_TOP_PX = 12;
+
+/**
+ * A view height that leaves no earlier piece cut by the top edge: one that would be goes off above it while what's
+ * framed keeps `margins.top` below that edge, or else shows whole while the newest stays `margins.bottom` above the
+ * bottom edge; otherwise `y`. `half` and the margins are in world units
+ */
+function clearOfTop(y: number, framed: TBounds, earlier: readonly TBounds[], half: number, margins: { top: number; bottom: number }): number {
+	const cutAt = (edge: number): TBounds[] => earlier.filter((item) => item.minY < edge && item.maxY > edge);
+	const first = cutAt(y + half);
+	if (first.length === 0) return y;
+	// Off above: the edge comes down to the lowest cut piece's bottom, and again for any piece that edge cuts
+	let edge = y + half;
+	for (let cut = first; cut.length > 0 && edge - margins.top >= framed.maxY; cut = cutAt(edge)) edge = Math.min(...cut.map((item) => item.minY));
+	if (edge - margins.top >= framed.maxY && cutAt(edge).length === 0) return edge - half;
+	// Whole: the edge goes up to the highest cut piece's top, while the newest stays above the bar
+	const top = Math.max(...first.map((item) => item.maxY)) + margins.top;
+	return cutAt(top).length === 0 && top - 2 * half + margins.bottom <= framed.minY ? top - half : y;
 }
 
 /**

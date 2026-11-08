@@ -34,7 +34,8 @@ export const PatternMoveHint: React.FC<{ trackCx: TrackCx }> = (props) => {
  * What a drop would do, by the pointer while a Pattern is dragged on the wall or along its row, as Figma shows a
  * measurement and Logic a drag's help tag: "Plays", or "Breaks 3 notes" in red with one short line on why, from
  * `propose`. A drop that doesn't play changes nothing, so the chip says it all and no notice follows. Near the wall's
- * right edge it sits left of the pointer, so it stays on the wall and never over the inspector; in the strip it sits above
+ * right edge it sits left of the pointer, so it stays on the wall and never over the inspector; in the strip it sits above,
+ * right of the pointer unless the window's edge is near, so it never covers the track headers
  */
 export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 	const move = useFeatureState(props.cx.patterns.$move);
@@ -48,8 +49,10 @@ export const PatternMoveChip: React.FC<{ cx: StudioCx }> = (props) => {
 		const chip = ref.current;
 		const wall = chip?.closest('main') ?? document.querySelector('main');
 		if (chip == null || wall == null || pointer == null) return;
-		setIsLeft(pointer.x + 14 + chip.offsetWidth > wall.getBoundingClientRect().right - 8);
-	}, [pointer, move]);
+		// Along the row the timeline runs to the window's edge, so it stays right of the pointer, clear of the rows' Mute and Solo
+		const right = isAlongRow ? window.innerWidth : wall.getBoundingClientRect().right;
+		setIsLeft(pointer.x + 14 + chip.offsetWidth > right - 8);
+	}, [pointer, move, isAlongRow]);
 	React.useEffect(() => {
 		if (!isMoving) return undefined;
 		const onMove = (event: PointerEvent): void => setPointer({ x: event.clientX, y: event.clientY });

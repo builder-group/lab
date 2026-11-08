@@ -2,13 +2,13 @@ import { createState } from 'feature-state';
 import type React from 'react';
 import * as THREE from 'three';
 import { isEditingTarget } from '@/lib';
-import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toGroupKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
+import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
 import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TPadding, type TView, type TViewport, trackPieceColors, stageBand } from '@/modules/scene';
 import { gravityOf, isMusicalPiece, isPathPieceType, layoutOf, platformDefinition, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, patternOfPiece, dotClickAction, ANCHOR_LEAD, asAnchored, asFree, canLink, clearRotorPosition, createFreePiece, displayPiece, KEEP_PLAYS_REACH, piecePose, playsDrop, railPath, rotateResolved, withPiece, withSnap, type TPlaysDrop, type TPose, type TSnap, rebaseNodes, withNodeHandle, withNodePoint, marblesWithoutBowl, newlyBroken, asMarbleBowl, followerAt, pieceForHit } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
-import { groupSelection, withWholeGroups } from './PatternsCx';
+import { groupSelection, withLivePatterns, withWholeGroups } from './PatternsCx';
 import { AHEAD_AMOUNT, TrackRenderer, MARBLE_Z, type TTrackCamera } from '@/modules/canvas';
 import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, type TPathType } from './keys';
 import { insertTool, type TInsertItem } from './library';
@@ -1031,7 +1031,7 @@ export class TrackCx {
 		const result = this.result;
 		const alsoIds = pending.alsoIds ?? [];
 		if (pending.isReadable === true) {
-			this.reveal(pending.ids, { point: pending.point, isReadable: true, isWhole: pending.isWhole, also: pending.also, alsoIds, shape: pending.shape });
+			this.reveal(pending.ids, { point: pending.point, isReadable: true, isWhole: pending.isWhole, isPattern: pending.isPattern, also: pending.also, alsoIds, shape: pending.shape });
 			return;
 		}
 		const alsoPieces = boundsOfPieces(result.pieces.filter((piece) => alsoIds.includes(piece.pieceId)));
@@ -1059,7 +1059,7 @@ export class TrackCx {
 	 * at the zoom. `isReadable` sets the zoom as building does (`revealReadable`)
 	 */
 	private reveal(ids: string[], options: TRevealOptions = {}): void {
-		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, also = [], alsoIds = [], shape = [] } = options;
+		const { point, isFramed = false, isZoomKept = false, isReadable = false, isWhole = false, isPattern = false, also = [], alsoIds = [], shape = [] } = options;
 		const result = this.result;
 		if (result == null) return;
 		const points = this.pointsOf(ids);
@@ -1083,7 +1083,7 @@ export class TrackCx {
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
 		if (isReadable) {
-			this.revealReadable(view, core ?? bounds, ids, alsoIds, also, starts, point, isWhole);
+			this.revealReadable(view, core ?? bounds, ids, alsoIds, also, starts, point, isWhole, isPattern);
 			return;
 		}
 		const withAlso = [...also, ...starts].reduce((union, item) => unionBounds(union, boundsAround(item, margin)), bounds);
@@ -1108,7 +1108,7 @@ export class TrackCx {
 	 * next pieces built keep a margin above and below; their pieces, releases and `also` after those. A whole selection
 	 * too big to read whole stays on its start and offers Zoom to Selection
 	 */
-	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean): void {
+	private revealReadable(view: TView, core: TBounds, ids: readonly string[], alsoIds: readonly string[], also: readonly TVec2[], starts: readonly TVec2[], point: TVec2 | undefined, isWhole: boolean, isPattern: boolean): void {
 		const result = this.result;
 		if (result == null) return;
 		const hitOf = (key: string): THitResult | null => {
@@ -1139,7 +1139,10 @@ export class TrackCx {
 		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX };
 		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
 		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
-		const frame = { core, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
+		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces
+		const first = own.find((hit) => hit.targetTime === from);
+		const shown = isPattern && first != null ? unionBounds(core, noteBounds(first, from, to)) : core;
+		const frame = { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, isPattern, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, this.$viewport.get(), frame, scales);
 		this.wholeFitFor = this.studio.$selection.get().join();
 		this.$wholeFit.set(next.whole);
@@ -1271,15 +1274,9 @@ export class TrackCx {
 		this.$drag.set({ kind: 'click', target: null, start: point });
 	}
 
-	/**
-	 * The selection with the whole Group of each live Pattern a piece of it is in, like Figma's click on a group's child,
-	 * so Layers, the wall's outline and the inspector agree; the same array when nothing is missing
-	 */
 	private withLivePatterns(selection: string[]): string[] {
 		const project = this.project;
-		if (project == null) return selection;
-		const missing = [...new Set(selection.flatMap((id) => patternOfPiece(project, id) ?? []))].filter((group) => !selection.includes(toGroupKey(group.id)));
-		return missing.length > 0 ? [...new Set([...selection, ...missing.flatMap(groupSelection)])] : selection;
+		return project == null ? selection : withLivePatterns(project, selection);
 	}
 
 	private lastPiecePress: { id: string; at: number } | null = null;
@@ -2426,6 +2423,9 @@ export class TrackCx {
 			case 'snap':
 				this.studio.$snapping.set(!this.studio.$snapping.get());
 				return true;
+			case 'overlays':
+				this.studio.toggleOverlays();
+				return true;
 			case 'view3d':
 				this.studio.$trackView.set(this.studio.$trackView.get() === '2d' ? '3d' : '2d');
 				return true;
@@ -2763,6 +2763,7 @@ interface TRevealOptions {
 	isZoomKept?: boolean | undefined;
 	isReadable?: boolean | undefined;
 	isWhole?: boolean | undefined;
+	isPattern?: boolean | undefined;
 	also?: readonly TVec2[] | undefined;
 	/** With `isReadable`: notes by their hit keys, pieces and marbles around what's asked about */
 	alsoIds?: readonly string[] | undefined;

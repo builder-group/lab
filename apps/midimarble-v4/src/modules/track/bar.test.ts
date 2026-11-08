@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
-import { createProject, toHitKey, toRangeKey, type TProject } from '@/modules/project';
+import { createProject, toGroupKey, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TSimulationResult } from '@/modules/simulation';
 import { acceptWords, askOf, barRows, causeWords, rowWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, moveReason, moveVerdict, oneLine, plainWords, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
+import { withLivePatterns } from './PatternsCx';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
 function track(times: number[], built = 0): TProject {
@@ -30,6 +31,14 @@ describe('barTargetOf', () => {
 		const past = targetOf(project, [hit('h3')]);
 		expect(past).toMatchObject({ stage: 'pastBuilt' });
 		expect(defaultChoice(past)).toBe('buildUpTo');
+	});
+
+	it("reads a live Pattern's piece, chosen anywhere, as the whole Pattern", () => {
+		const base = track(EVEN, 4);
+		const project: TProject = { ...base, track: { ...base.track, groups: [{ id: 'zz', name: 'Zigzag', marbleId: 'm', pieceIds: ['p2', 'p3', 'p4'], pattern: { kind: 'zigzag', hitIds: ['h2', 'h3', 'h4'], width: 0.14, bounce: 0.5 } }] } };
+		const selection = withLivePatterns(project, ['p3']);
+		expect(selection[0]).toBe(toGroupKey('zz'));
+		expect(targetOf(project, selection)).toMatchObject({ kind: 'notes', first: 2, last: 4, group: { id: 'zz' } });
 	});
 
 	it('takes a platform as the note it plays, and it is the end of what is built', () => {
