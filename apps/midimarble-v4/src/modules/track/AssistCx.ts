@@ -755,6 +755,8 @@ export interface TBuildReport {
 	bowls: string[];
 	/** Hits that are not on time, as `marble`, 1-based `hit`, `time` and `status` */
 	attention: { marble: string; marbleId: string; hitId: string; hit: number; time: number; status: string }[];
+	/** Set when it stopped because no new note came for 30 s: the note it was working on, 1-based, and why that note failed */
+	stall: { marble: string; marbleId: string; hitId: string; hit: number; time: number; why: string } | null;
 }
 
 function buildReport(project: TProject, outcome: TBuildOutcome, label: string, problems: number, ms: number, from?: { marbleId: string; hitId: string }): TBuildReport {
@@ -767,8 +769,10 @@ function buildReport(project: TProject, outcome: TBuildOutcome, label: string, p
 	const moved = outcome.releaseShift !== 0 ? `Moved the releases ${Math.abs(outcome.releaseShift * 100).toFixed(1)} cm.` : '';
 	const fromMarble = from != null ? project.marbles.find((marble) => marble.id === from.marbleId) : undefined;
 	const rebuilt = from != null ? `Rebuilt after Note ${(fromMarble?.hits.findIndex((hit) => hit.id === from.hitId) ?? 0) + 1} of ${fromMarble?.name ?? 'the marble'}` : null;
-	const first = outcome.isStopped ? `Stopped building: ${label}. The pieces so far stay.` : problems === 0 ? `${rebuilt ?? 'Built the track'}: ${label}, ${pieces}.` : `${rebuilt ?? 'Built what fits'}: ${label}, ${pieces}.`;
+	const stall = outcome.stall != null ? { marble: nameOf(outcome.stall.marbleId), marbleId: outcome.stall.marbleId, hitId: outcome.stall.hitId, hit: outcome.stall.index + 1, time: outcome.stall.time, why: outcome.stall.why } : null;
+	const stalled = stall != null ? `Stopped building at Note ${stall.hit} of ${stall.marble} (${formatTime(stall.time)}): no new note for 30 s.${stall.why !== '' ? ` ${stall.why}` : ''} ${label}. The pieces so far stay.` : null;
+	const first = stalled != null ? stalled : outcome.isStopped ? `Stopped building: ${label}. The pieces so far stay.` : problems === 0 ? `${rebuilt ?? 'Built the track'}: ${label}, ${pieces}.` : `${rebuilt ?? 'Built what fits'}: ${label}, ${pieces}.`;
 	const message = [first, turned, moved, outcome.isStopped ? '' : needs].filter(Boolean).join(' ');
 	const details = [...outcome.bowls, `Took ${Math.max(1, Math.round(ms / 1000))} s.`, ...attention.map((hit) => `${hit.marble} note ${hit.hit} at ${formatTime(hit.time)}: ${hit.status}.`)].join('\n');
-	return { message, details, isStopped: outcome.isStopped, seconds: Math.round(ms / 100) / 10, added: outcome.added, turned: outcome.turned, releaseShift: outcome.releaseShift, bowls: outcome.bowls, attention };
+	return { message, details, isStopped: outcome.isStopped, seconds: Math.round(ms / 100) / 10, added: outcome.added, turned: outcome.turned, releaseShift: outcome.releaseShift, bowls: outcome.bowls, attention, stall };
 }

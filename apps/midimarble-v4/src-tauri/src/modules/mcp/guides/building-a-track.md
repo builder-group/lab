@@ -12,7 +12,7 @@ Asking changes nothing: `dryRun: true` answers exactly what applying would. `fit
 
 On a song already built, a Pattern follows the way the track goes, so what comes after can stay where it stands; `movedAfter` counts the pieces that had to move with the marble. Inside the Pattern a silence of 0.55 s or more, shorter than a rest elsewhere, or a hop too long for a bounce, gets a Curved Rail, fitted with the bars after it: to bridge a section change with one curved wire, ask one Zigzag across it rather than a `longRail` and then a Zigzag, which can leave the marble where the Zigzag can't start. A rail already holding a silence stays and joins the Group. A marble with nothing before the range starts just above it, and the notes before it wait; a Pattern on them later moves the release back and fits what follows again. With pieces before the range and open notes between, the first hit is out of order, and the refusal says which hits to build first. Changing an earlier Pattern fits the later ones again. Tilt follows Gravity, not Bounce.
 
-A hit it can't solve is named in the reply (`lastBuild.attention`) and it builds the rest. `build.fix` (Fix) fixes broken hits; for an open hit, change the ones before it or place it by hit. Then adjust by hand.
+A hit it can't solve is named in the reply (`lastBuild.attention`) and it builds the rest. A build that places no new note for 30 s stops, keeps what it built and names the note and why (`lastBuild.stall`); Rebuild From Here (`args: { from: hitId }`) or Fix goes on from there. `build.fix` (Fix) fixes broken hits; for an open hit, change the ones before it or place it by hit. Then adjust by hand.
 
 Two arguments steer it, and neither is needed by default:
 

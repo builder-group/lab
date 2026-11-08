@@ -34,7 +34,8 @@ import type { TProposedPattern } from './propose';
 // stuck backs the attempt up half a second or more and turns the marble's platform there, with searches from the whole
 // build's budget, since stuck hits come near the end, where starting over costs the most. A song that still gets stuck,
 // or whose finished run leaves the pace or the camera's frame, is started again with the releases a few millimeters
-// over, as a person would. That goes on until `SEARCHES_PER_HIT` searches per hit are spent; the attempt that got
+// over, as a person would, while that stop comes in the song's first `RESTART_REACH` seconds; further in, the stuck note
+// is left for Fix and the attempt goes on, since starting over would build everything before it again. That goes on until `SEARCHES_PER_HIT` searches per hit are spent; the attempt that got
 // furthest then finishes past the hits nothing solves and names them, for Fix. The limit counts searches, not seconds,
 // so every choice follows from the project and the same project always gets the same track.
 
@@ -50,6 +51,14 @@ const SEARCHES_PER_HIT = 6;
 const FORCED_SEARCHES_PER_HIT = 2;
 /** What one attempt may search per hit, so a release that goes badly leaves room for the next: Jingle Bells takes about 2 when it goes well */
 const ATTEMPT_SEARCHES_PER_HIT = 3;
+/**
+ * How far into the song, from its first note, an attempt may stop and still start over, in seconds. Starting over builds
+ * every note before the stop again, and per note it costs more the longer the song: a 204 s song stuck at 64 s threw
+ * away 5 minutes. Past this the attempt goes on past the note nothing solves, left for Fix, and an attempt that got
+ * through stays the one. Jingle Bells, the longest song tuned on at 31.5 s from its first note to its last and 34 s
+ * long, fits within it, so short songs start over as before.
+ */
+const RESTART_REACH = 40;
 /** A rebuild keeps its releases, so its attempts differ in the turn of each marble's first new platform instead, in degrees */
 const REBUILD_TURNS = [0, 3, -3, 6, -6, 9, -9, 12, -12];
 const PREVIOUS_TURNS = [3, -3, 6, -6, 9, -9, 12, -12, 18, -18];
@@ -66,6 +75,12 @@ const FRAME_CHECK_EVERY = 1;
 const MAX_BACK_UPS = 16;
 /** What one back-up from a stuck hit may search on top of its attempt's share, from the whole build's: about the hits it builds again */
 const BACK_UP_SEARCHES = 24;
+/**
+ * What one note may search before the build backs up or leaves it for Fix. A note that gets solved takes up to about 15
+ * (Jingle Bells' hardest, after its back-ups); one that doesn't went through every way of trying, 51 on Jingle Bells and
+ * up to 74 on a 204 s song, where that was nearly 2 minutes and most of the build's time
+ */
+const NOTE_SEARCHES = 24;
 /** How many hits before the stuck one the build backs up to, and the turns it tries for the platform there */
 const REWIND_DEPTHS = [2, 3];
 const REWIND_TURNS = [3, -3, 6, -6, 9, -9];
@@ -79,6 +94,13 @@ const COLUMN_TOLERANCE = 0.6;
 const COPY_DROP_SHARE = 1.25;
 /** Steps show at most this often, in milliseconds: each one simulates and draws the whole window again */
 const SHOW_EVERY = 250;
+/**
+ * A build that places no new note for this long stops where it is, keeps what it built and says which note held it and
+ * why, in milliseconds. A new note is one more than the attempt has had at once, so building the same notes again
+ * doesn't count; a new attempt or a back-up is another way on and starts the wait again, so what stops is a stretch
+ * the build stays stuck in. The one rule that reads the clock: it only ever stops.
+ */
+const STALL_MS = 30_000;
 /** How many hits ahead a choice between pieces is tried, and what each hit it can't reach counts for against its look */
 const LOOK_AHEAD_HITS = 3;
 const DEAD_END_COST = 100;
@@ -167,6 +189,18 @@ export interface TBuildOutcome {
 	attempts: number;
 	/** Stopped with Stop or by another edit, with the pieces found so far kept */
 	isStopped: boolean;
+	/** Set when it stopped because no new note came for `STALL_MS`: the note it was working on and why that note failed */
+	stall: TBuildStall | null;
+}
+
+export interface TBuildStall {
+	marbleId: string;
+	hitId: string;
+	/** Position among the marble's hits, from 0 */
+	index: number;
+	time: number;
+	/** What the last option tried for it said, in plain words; empty when nothing was said */
+	why: string;
 }
 
 export interface TBuildAutoPlaceRequest {
@@ -217,6 +251,8 @@ export interface TBuildOptions {
 	until?: number;
 	/** What the marbles' own settings don't say */
 	settings?: Partial<TBuildSettings>;
+	/** How long without a new note it stops after, in milliseconds: `STALL_MS`, or Infinity for a measurement that must finish */
+	stallAfter?: number;
 }
 
 /** Deps that answer in this thread with the same requests the assist workers answer, for scripts and tests */
@@ -837,17 +873,25 @@ async function stepLeavingPace(state: TBuildState, current: TProject, target: TH
 	return next;
 }
 
-/** Everything the build tries for one hit before it counts as stuck */
+/** Everything the build tries for one hit before it counts as stuck, within `NOTE_SEARCHES` */
 async function solveHit(state: TBuildState, current: TProject, target: THitResult): Promise<TProject | null> {
 	state.reasons.length = 0;
 	state.inTheWay.length = 0;
-	const step = await buildStep(state, current, target, false);
-	if (step != null) return step;
-	// What the first step didn't fit as a Pattern goes on with Platforms
-	state.isPlain = true;
-	const solved = await solveHitPlainly(state, current, target);
-	state.isPlain = false;
-	return solved;
+	const { searches } = state;
+	const limit = searches.limit;
+	searches.limit = Math.min(limit, searches.used + NOTE_SEARCHES);
+	try {
+		const step = await buildStep(state, current, target, false);
+		if (step != null) return step;
+		// What the first step didn't fit as a Pattern goes on with Platforms
+		state.isPlain = true;
+		const solved = await solveHitPlainly(state, current, target);
+		state.isPlain = false;
+		return solved;
+	} finally {
+		state.isPlain = false;
+		searches.limit = limit;
+	}
 }
 
 /** What a person tries next, in turn: the platforms before and in the way turned, a lean by hand, a few hits built again */
@@ -1087,7 +1131,9 @@ export async function buildTrack(whole: TProject, deps: TBuildTrackDeps, options
 	// What Rebuild From Here keeps; the first commit takes the rest away, so it all stays one undo step
 	const project = from != null ? withoutPiecesAfter(asked, from) : asked;
 	const people = new Map(project.track.pieces.map((piece) => [piece.id, playedShape(piece)]));
-	const build = createBuildRun(asked, project, deps, gapPiece, from, { ...BUILD_DEFAULTS, ...options.settings });
+	const watch: TStallWatch = { most: 0, since: performance.now(), after: options.stallAfter ?? STALL_MS, target: null, reasons: null, stall: null };
+	const watched: TBuildTrackDeps = { ...deps, isCanceled: () => deps.isCanceled?.() === true || isStalled(watch, project) };
+	const build = createBuildRun(asked, project, watched, gapPiece, from, { ...BUILD_DEFAULTS, ...options.settings }, watch);
 	const best = await bestAttempt(build);
 	if (best == null) throw new Error('Build Entire Track started no attempt');
 	let current = await goOnPastStuck(build, best);
@@ -1123,8 +1169,40 @@ export async function buildTrack(whole: TProject, deps: TBuildTrackDeps, options
 		bowls,
 		counts: build.counts,
 		attempts: build.attempts,
-		isStopped: build.isStopped
+		isStopped: build.isStopped,
+		stall: watch.stall
 	};
+}
+
+/** What the stall rule watches: the most notes the attempt has had, since when, and the note being worked on */
+interface TStallWatch {
+	most: number;
+	since: number;
+	/** `STALL_MS`, or what the build was asked for */
+	after: number;
+	target: THitResult | null;
+	/** The reasons of the attempt's state, which its steps fill */
+	reasons: string[] | null;
+	stall: TBuildStall | null;
+}
+
+/** A new attempt waits from now and counts its notes from none */
+function startWait(watch: TStallWatch, reasons: string[]): void {
+	watch.most = 0;
+	watch.since = performance.now();
+	watch.reasons = reasons;
+}
+
+/** Whether no new note came for `STALL_MS`, naming the note being worked on the first time it says so */
+function isStalled(watch: TStallWatch, project: TProject): boolean {
+	if (watch.stall != null) return true;
+	const { target } = watch;
+	if (target == null || performance.now() - watch.since < watch.after) return false;
+	const index = project.marbles.find((marble) => marble.id === target.marbleId)?.hits.findIndex((hit) => hit.id === target.hitId) ?? -1;
+	// A search's reason names its kind first, "gapPiece: …", which a person needn't read
+	const why = ([...(watch.reasons ?? [])].reverse().find((reason) => reason !== '') ?? '').replace(/^[a-z][A-Za-z ]*: /, '');
+	watch.stall = { marbleId: target.marbleId, hitId: target.hitId, index: Math.max(0, index), time: target.targetTime, why: why !== '' ? `${why[0]?.toUpperCase() ?? ''}${why.slice(1)}` : '' };
+	return true;
 }
 
 /** The project with no notes past `time`, which a build then knows nothing of */
@@ -1165,12 +1243,13 @@ interface TBuildRun {
 	shown: TProject;
 	shownAt: number;
 	isStopped: boolean;
+	watch: TStallWatch;
 }
 
 /** An attempt and what it was made with */
 type TBestAttempt = TAttempt & { shift: number; state: TBuildState };
 
-function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDeps, gapPiece: TBuildRun['gapPiece'], from: TBuildOptions['from'], settings: TBuildSettings): TBuildRun {
+function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDeps, gapPiece: TBuildRun['gapPiece'], from: TBuildOptions['from'], settings: TBuildSettings, watch: TStallWatch): TBuildRun {
 	const total = project.marbles.reduce((sum, marble) => sum + marble.hits.length, 0);
 	const allTimes = project.marbles.flatMap((marble) => marble.hits.map((hit) => hit.time));
 	const fromTime = from != null ? (whole.marbles.find((marble) => marble.id === from.marbleId)?.hits.find((hit) => hit.id === from.hitId)?.time ?? -Infinity) : -Infinity;
@@ -1197,7 +1276,8 @@ function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDep
 		furthest: 0,
 		shown: whole,
 		shownAt: -Infinity,
-		isStopped: false
+		isStopped: false,
+		watch
 	};
 }
 
@@ -1213,12 +1293,20 @@ function publish(build: TBuildRun, next: TProject, hit: THitResult | null, mustS
 	return canCommit(commands, hit);
 }
 
-function reportBuildProgress(build: TBuildRun, result: TSimulationResult, at: number): void {
-	const { total, firstTime, lastTime, restarts } = build;
+/** Reports how far the build is; the notes on time */
+function reportBuildProgress(build: TBuildRun, result: TSimulationResult, target: THitResult): number {
+	const { total, firstTime, lastTime, restarts, watch } = build;
+	const at = target.targetTime;
 	const done = result.hits.filter((hit) => hit.pieceId != null && hit.status === 'onTime').length;
+	watch.target = target;
+	if (done > watch.most) {
+		watch.most = done;
+		watch.since = performance.now();
+	}
 	const span = lastTime - firstTime;
 	build.furthest = Math.max(build.furthest, span > 0 ? Math.min(1, Math.max(0, (at - firstTime) / span)) : 1);
 	build.deps.onProgress?.({ done, total, at, fraction: build.furthest, restarts });
+	return done;
 }
 
 function addCounts(counts: TBuildCounts, from: TBuildCounts): void {
@@ -1239,6 +1327,7 @@ async function bestAttempt(build: TBuildRun): Promise<TBestAttempt | null> {
 		searches.limit = Math.min(budget, searches.used + ATTEMPT_SEARCHES_PER_HIT * build.rest);
 		const start = withStartRails(withReleaseShift(project, shift, bareMarbles), bareMarbles);
 		const state = createState(deps, start, canTurnOwn, gapPiece, searches, build.settings);
+		startWait(build.watch, state.reasons);
 		await tolerate(state, start);
 		deps.onLog?.(build.isRebuild ? `first new platforms turned by ${variant}°` : `releases shifted by ${shift.toFixed(3)} m`);
 		if (build.attempts > 1) build.restarts++;
@@ -1255,9 +1344,14 @@ async function bestAttempt(build: TBuildRun): Promise<TBestAttempt | null> {
 		}
 		const reached = await reachedWhenChecked(state, attempted);
 		if (best == null || reached > best.reached) best = { ...attempted, reached, shift, state };
-		if (reached === Infinity) break;
+		if (reached === Infinity || isTooLateToStartOver(build, reached)) break;
 	}
 	return best;
+}
+
+/** Whether an attempt that stopped at `time` got too far into the song to start over (`RESTART_REACH`) */
+function isTooLateToStartOver(build: TBuildRun, time: number): boolean {
+	return time - build.firstTime > RESTART_REACH;
 }
 
 /** How far an attempt counts as having got: one through the song that leaves the pace, a Bowl or the frame stopped at the end */
@@ -1287,6 +1381,7 @@ async function goOnPastStuck(build: TBuildRun, best: TBestAttempt): Promise<TPro
 	state.counts = emptyCounts();
 	searches.limit = searches.used + FORCED_SEARCHES_PER_HIT * restHits;
 	build.firstTurn = 0;
+	startWait(build.watch, state.reasons);
 	const rest = await attemptBuild(build, state, best.project, true);
 	addCounts(counts, state.counts);
 	state.counts = before;
@@ -1301,6 +1396,9 @@ interface TAttemptProgress {
 	nextFrameCheck: number;
 	tried: Set<string>;
 	backUps: number;
+	/** The most notes on time the attempt has had, and the back-ups from a stuck note since it last had more */
+	most: number;
+	stuckBackUps: number;
 }
 
 /**
@@ -1328,6 +1426,8 @@ async function backUp(build: TBuildRun, state: TBuildState, progress: TAttemptPr
 		const turned = await accept(state, base, [{ type: 'addPiece', piece: rotated }], trouble.marbleId, false);
 		if (turned == null) continue;
 		build.deps.onLog?.(`  backing up from ${trouble.from.toFixed(2)} s on ${trouble.marbleId}: ${pivot.id} turns by ${delta}° and the build goes on from there`);
+		// Another way on, so the wait for a new note starts again
+		build.watch.since = performance.now();
 		history.length = Math.max(0, before) + 1;
 		history[history.length - 1] = { project: turned, time: history.at(-1)?.time ?? -Infinity };
 		progress.current = turned;
@@ -1353,7 +1453,7 @@ async function turned(state: TBuildState, project: TProject, target: THitResult,
  */
 async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProject, canForce: boolean): Promise<TAttempt> {
 	const { deps, total, firstTime } = build;
-	const progress: TAttemptProgress = { current: start, history: [{ project: start, time: -Infinity }], nextFrameCheck: firstTime + FRAME_CHECK_EVERY, tried: new Set(), backUps: 0 };
+	const progress: TAttemptProgress = { current: start, history: [{ project: start, time: -Infinity }], nextFrameCheck: firstTime + FRAME_CHECK_EVERY, tried: new Set(), backUps: 0, most: 0, stuckBackUps: 0 };
 	const turnedMarbles = new Set<string>();
 	const stopped = (): TAttempt => {
 		build.isStopped = true;
@@ -1386,7 +1486,12 @@ async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProjec
 		// The search budget is gone: this attempt ends here, and the one that got furthest goes on past it
 		if (!canForce && isSpent(state)) return { project: current, reached: target.targetTime };
 		state.counts.next++;
-		reportBuildProgress(build, result, target.targetTime);
+		const done = reportBuildProgress(build, result, target);
+		// A note more than ever: the next stuck note backs up from close by again
+		if (done > progress.most) {
+			progress.most = done;
+			progress.stuckBackUps = 0;
+		}
 		const next = await solveHit(state, current, target);
 		if (isCanceled(state)) return stopped();
 		if (next == null && !canForce) {
@@ -1396,9 +1501,15 @@ async function attemptBuild(build: TBuildRun, state: TBuildState, start: TProjec
 			if (!build.isRebuild) {
 				const { searches } = build;
 				searches.limit = Math.min(build.budget, Math.max(searches.limit, searches.used + BACK_UP_SEARCHES));
-				if (await wentBack({ marbleId: target.marbleId, from: target.targetTime - progress.backUps * STUCK_REACH })) continue;
+				// Each back-up from the same stuck stretch reaches further back; a stretch further on starts close by again,
+				// or late in a long song every back-up would build many notes again
+				if (await wentBack({ marbleId: target.marbleId, from: target.targetTime - progress.stuckBackUps * STUCK_REACH })) {
+					progress.stuckBackUps++;
+					continue;
+				}
 			}
-			return { project: current, reached: target.targetTime };
+			if (!isTooLateToStartOver(build, target.targetTime)) return { project: current, reached: target.targetTime };
+			deps.onLog?.(`  ${target.hitId}: too far into the song to start over, so it is left for Fix and the build goes on`);
 		}
 		const played = next != null && build.firstTurn !== 0 && !turnedMarbles.has(target.marbleId) ? await turned(state, next, target, build.firstTurn) : next;
 		if (next != null) turnedMarbles.add(target.marbleId);

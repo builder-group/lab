@@ -33,6 +33,8 @@ const COLLIDER_DEPTH = 0.045;
 const FALL_LIMIT = 20;
 // Earlier samples may touch a new piece by this much before it counts as blocked
 const BLOCK_TOLERANCE = 0.0005;
+// What the bounds a sample is measured within allow for rounding, in meters
+const BOUNDS_SLACK = 1e-9;
 // A hop checks every few steps, on the global step grid, what its marble could reach before the next check
 const REACH_INTERVAL = 6;
 const REACH_MARGIN = 0.05;
@@ -1520,10 +1522,19 @@ function isLayoutBlocked(walk: TWalk, layout: TPieceLayout, time: number, record
 		return d;
 	};
 	const touches = (samples: TMarbleSample[], total: number, at: TVec2, reach: number): boolean => {
+		// A sample further than `reach` outside the bounds is further than that from every shape: only the few near the piece
+		// are measured, as a kept hop's pieces are checked again on every run
+		const minX = bounds.minX - reach - BOUNDS_SLACK;
+		const maxX = bounds.maxX + reach + BOUNDS_SLACK;
+		const minY = bounds.minY - reach - BOUNDS_SLACK;
+		const maxY = bounds.maxY + reach + BOUNDS_SLACK;
 		for (let i = 0; i < total; i++) {
 			const sample = samples[i];
 			if (sample == null || sample.time > until) break;
-			if (distance(sample.position.x + at.x, sample.position.y + at.y, sample.time) < reach) return true;
+			const x = sample.position.x + at.x;
+			const y = sample.position.y + at.y;
+			if (x < minX || x > maxX || y < minY || y > maxY) continue;
+			if (distance(x, y, sample.time) < reach) return true;
 		}
 		return false;
 	};
