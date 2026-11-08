@@ -19,7 +19,7 @@ export function blenderState(status: TFilmStatus, version: string | null, error:
 		case 'unavailable':
 			return { tone: 'off', label: 'Blender', detail: 'Blender connects in the desktop app' };
 		case 'missing':
-			return { tone: 'idle', label: 'Not Installed', detail: "Blender isn't installed. Install Blender 4.2 or later to preview and export films." };
+			return { tone: 'idle', label: 'Not Installed', detail: "Blender isn't installed. Install Blender 5.0 or later to preview and export films." };
 		case 'starting':
 			return { tone: 'busy', label: 'Starting', detail: 'Starting Blender…' };
 		case 'syncing':
