@@ -84,7 +84,6 @@ export class TrackCx {
 	private motion: { state: TViewMotion; view: TView } | null = null;
 	/** Navigation such as a step to a hit is gliding to its goal, at the faster navigation rate */
 	private isNavigating = false;
-	private isFitPending = false;
 	private motionFrame = 0;
 	private motionTime = 0;
 	/** Project whose remembered Follow choice `$follow` holds */
@@ -170,8 +169,7 @@ export class TrackCx {
 				this.revealPlaced();
 				this.revealHistory(value);
 				this.fitFirstHits();
-				this.runPendingFit();
-				this.runPendingReveal();
+				this.runOnceSimulated();
 				this.catchUpBuild();
 			}),
 			this.studio.assist.$building.listen(({ value }) => this.onBuilding(value != null)),
@@ -506,21 +504,8 @@ export class TrackCx {
 
 	/** Brings these pieces into view once the run of the edit that changed them arrives, so a new shape doesn't run off the wall */
 	revealOnceSimulated(ids: string[], isZoomKept = false): void {
-		this.pendingReveal = ids;
-		this.isPendingZoomKept = isZoomKept;
-		this.runPendingReveal();
-	}
-
-	private pendingReveal: string[] | null = null;
-	private isPendingZoomKept = false;
-
-	private runPendingReveal(): void {
-		const ids = this.pendingReveal;
-		const project = this.project;
-		const result = this.result;
-		if (ids == null || project == null || result == null || result.revision !== project.revision) return;
-		this.pendingReveal = null;
-		this.reveal(ids, { isZoomKept: this.isPendingZoomKept });
+		this.onceSimulated.set('reveal', () => this.reveal(ids, { isZoomKept }));
+		this.runOnceSimulated();
 	}
 
 	/**
@@ -529,25 +514,41 @@ export class TrackCx {
 	 */
 	showBuilt(): void {
 		if (this.buildCatch?.isOn === false) return;
-		this.isFitPending = true;
-		this.runPendingFit();
+		this.onceSimulated.set('built', () => {
+			const project = this.project;
+			// After the build's report has drawn, so the view clears it as it stands
+			window.requestAnimationFrame(() => {
+				const viewport = this.$viewport.get();
+				if (this.studio.$playing.get() || this.buildCatch?.isOn === false || project == null || this.project !== project || this.result == null || viewport.width <= 1) return;
+				// The start at a zoom that reads, ready for Play: a whole song framed at once is too small to read (2 % for Jingle Bells)
+				const padding = this.clearPadding();
+				const view = this.startView(project, Math.max(0, padding.bottom - canvasPadding.bottom));
+				if (view != null) this.navigateTo(view);
+			});
+		});
+		this.runOnceSimulated();
 	}
 
-	private runPendingFit(): void {
+	/** What waits for the run of the latest edit, by kind: a newer request of a kind replaces the one waiting */
+	private readonly onceSimulated = new Map<'built' | 'reveal', () => void>();
+
+	private runOnceSimulated(): void {
+		if (!this.onceSimulated.size || this.currentRun() == null) return;
+		const due = [...this.onceSimulated.values()];
+		this.onceSimulated.clear();
+		for (const run of due) run();
+	}
+
+	/** The project and its run, when the run is of the project as it stands rather than of an edit before */
+	private currentRun(): { project: TProject; result: TSimulationResult } | null {
 		const project = this.project;
 		const result = this.result;
-		if (!this.isFitPending || project == null || result == null || result.revision !== project.revision) return;
-		this.isFitPending = false;
-		// After the build's report has drawn, so the view clears it as it stands
-		window.requestAnimationFrame(() => {
-			const viewport = this.$viewport.get();
-			const latest = this.result;
-			if (this.studio.$playing.get() || this.buildCatch?.isOn === false || this.project !== project || latest == null || viewport.width <= 1) return;
-			// The start at a zoom that reads, ready for Play: a whole song framed at once is too small to read (2 % for Jingle Bells)
-			const padding = this.clearPadding();
-			const view = this.startView(project, Math.max(0, padding.bottom - canvasPadding.bottom));
-			if (view != null) this.navigateTo(view);
-		});
+		return project != null && result != null && result.revision === project.revision ? { project, result } : null;
+	}
+
+	/** Where the view is going: a glide's goal while one is under way, else the view itself */
+	private viewGoal(): TView {
+		return (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
 	}
 
 	/** The canvas padding, widened to clear the notices and the corner group as they stand: a long report takes lines */
@@ -587,26 +588,20 @@ export class TrackCx {
 
 	/** Each run of a build's step: once its newest piece leaves the frame, the view glides on to it (`catchUpView`) */
 	private catchUpBuild(): void {
-		const project = this.project;
-		const result = this.result;
+		const run = this.currentRun();
 		const viewport = this.$viewport.get();
-		if (!this.isCatchingBuild() || project == null || result == null || result.revision !== project.revision || viewport.width <= 1) return;
+		if (!this.isCatchingBuild() || run == null || viewport.width <= 1) return;
 		if (this.studio.$playing.get() || this.$drag.get() != null) return;
+		const { project, result } = run;
 		const before = this.buildCatch?.before ?? new Set<string>();
 		const shown = new Map(result.pieces.map((piece) => [piece.pieceId, piece]));
 		const built = project.track.pieces.filter((piece) => !before.has(piece.id)).flatMap((piece) => shown.get(piece.id) ?? []);
 		const last = built.slice(-CATCH_RECENT);
-		const recent = last.flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		const recent = eachPieceBounds(last);
 		// The rest of the track keeps clear of the top band too, such as a long rail built a while ago
-		const others = result.pieces.filter((piece) => !last.includes(piece)).flatMap((piece) => boundsOfPieces([piece]) ?? []);
-		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
-		const next = catchUpView(view, viewport, recent, READABLE_SCALES, others);
+		const others = eachPieceBounds(result.pieces.filter((piece) => !last.includes(piece)));
+		const next = catchUpView(this.viewGoal(), viewport, recent, READABLE_SCALES, others);
 		if (next != null) this.navigateTo(uncutView(next, viewport, [...recent, ...others], recent[recent.length - 1] ?? null));
-	}
-
-	/** Every piece of the run on the wall, for a settled view that leaves none cut at its edges (`uncutView`) */
-	private pieceBounds(result: TSimulationResult): TBounds[] {
-		return result.pieces.flatMap((piece) => boundsOfPieces([piece]) ?? []);
 	}
 
 	/** ⌘0: the wall at physical size around the marble at the playhead, like Figma's Zoom to 100%. Follow stays as it is */
@@ -618,13 +613,12 @@ export class TrackCx {
 
 	/** After tapping or importing, the next open dots come into view with their hint and build bar, once the run shows them */
 	private fitFirstHits(): void {
-		const project = this.project;
-		const result = this.result;
+		const run = this.currentRun();
 		const viewport = this.$viewport.get();
-		if (!this.studio.$fitFirstHits.get() || project == null || result == null || result.revision !== project.revision || viewport.width <= 1) return;
+		if (!this.studio.$fitFirstHits.get() || run == null || viewport.width <= 1) return;
 		if (this.studio.$playing.get() || this.$drag.get() != null) return;
 		this.studio.$fitFirstHits.set(false);
-		const view = firstHitsView(project, result, this.$camera.get().view, viewport, canvasPadding, READABLE_SCALES.readable);
+		const view = firstHitsView(run.project, run.result, this.$camera.get().view, viewport, canvasPadding, READABLE_SCALES.readable);
 		if (view != null) this.navigateTo(view);
 	}
 
@@ -670,7 +664,7 @@ export class TrackCx {
 		const full = this.$viewport.get();
 		const viewport = { ...full, height: Math.max(full.height / 2, full.height - bottomClear) };
 		if (result == null || result.pieces.length === 0 || viewport.width <= 1) return undefined;
-		const parts = [...result.pieces.flatMap((piece) => boundsOfPieces([piece]) ?? []), ...project.marbles.map((marble) => boundsAround(marble.start.position, 0.03))];
+		const parts = [...eachPieceBounds(result.pieces), ...project.marbles.map((marble) => boundsAround(marble.start.position, 0.03))];
 		const [first, ...rest] = parts;
 		if (first == null) return undefined;
 		const core = rest.reduce(unionBounds, first);
@@ -682,7 +676,7 @@ export class TrackCx {
 		const start = { ...fitted, center: { x: fitted.center.x, y: fitted.center.y - (full.height - viewport.height) / 2 / fitted.scale } };
 		// The releases stay where they open, and no piece shows cut at the edges
 		const releases = project.marbles.map((marble) => boundsAround(marble.start.position, 0.03)).reduce<TBounds | null>((union, item) => (union == null ? item : unionBounds(union, item)), null);
-		return uncutView(start, full, this.pieceBounds(result), releases);
+		return uncutView(start, full, eachPieceBounds(result.pieces), releases);
 	}
 
 	/** The wall still shows the opening of `openOnPieces`, untouched */
@@ -858,7 +852,7 @@ export class TrackCx {
 		if (result == null || box == null) return;
 		const points = [...this.pointsOf(ids), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap(pieceOutline), ...also];
 		const viewport = this.$viewport.get();
-		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
+		const view = this.viewGoal();
 		const screen = points.map((point) => worldToScreen(view, viewport, point)).filter((point) => point.x >= 0 && point.x <= viewport.width && point.y >= 0 && point.y <= viewport.height);
 		const top = cover.top - box.top - POPOVER_CLEARANCE;
 		const under = screen.filter((point) => point.y > top && point.x >= cover.left - box.left - POPOVER_CLEARANCE && point.x <= cover.right - box.left + POPOVER_CLEARANCE);
@@ -997,11 +991,13 @@ export class TrackCx {
 		this.$camera.set((camera) => ({ ...camera, view: { scale, center: { x: band.centerX, y: bounds.minY - viewport.height / scale / 6 } } }));
 	}
 
-	/** Undo and redo pan to what they changed, like Figma, once the run for the restored revision arrives */
+	/**
+	 * Undo and redo keep the view, like Figma's, though what they brought back may be off screen. This moves nothing: once
+	 * the run for the restored revision arrives, it ends the studio's note of that revision, whose run no notice speaks about
+	 */
 	private revealHistory(result: TSimulationResult | null): void {
 		const pending = this.studio.$historyReveal.get();
 		if (pending == null || result == null || result.revision < pending.revision) return;
-		// Undo keeps the view: what it brought back may be off screen, like Figma's
 		this.studio.$historyReveal.set(null);
 	}
 
@@ -1077,7 +1073,7 @@ export class TrackCx {
 			return;
 		}
 		// Where a glide under way ends is what counts, or it would carry on past this
-		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? camera.view;
+		const view = this.viewGoal();
 		const { scale } = camera.view;
 		// A marble's start in view stays there when it can, so a pan along a new track never slides it under the corner group
 		const starts = (this.project?.marbles ?? []).map((marble) => marble.start.position).filter((start) => isBoundsVisible(view, viewport, boundsAround(start, 0)));
@@ -1136,7 +1132,7 @@ export class TrackCx {
 		const after = [...(pieces != null ? [pieces] : []), ...this.pointsOf(pieceIds).map((item) => boundsAround(item, 0.02)), ...also.map((item) => boundsAround(item, 0.02))];
 		const scales = READABLE_SCALES;
 		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
-		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
+		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...eachPieceBounds(result.pieces.filter((piece) => ids.includes(piece.pieceId)))] : undefined;
 		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces.
 		// One too big to read whole opens like any whole selection, on the stretch of it with the most pieces
 		const first = own.find((hit) => hit.targetTime === from);
@@ -1151,10 +1147,10 @@ export class TrackCx {
 		// Where it settles, no earlier or later piece shows cut at the top or bottom edge, a hint's ghost included, and
 		// what it framed whole, the selection's parts and the ghost, stays clear of the corner group and the bar
 		const target = next.view ?? view;
-		const ghost = [...shape, ...(this.studio.patterns.$move.get()?.shape ?? [])].flatMap((piece) => boundsOfPieces([piece]) ?? []);
+		const ghost = eachPieceBounds([...shape, ...(this.studio.patterns.$move.get()?.shape ?? [])]);
 		const framed = [shown, ...(parts ?? []), ...ghost, ...(focus != null ? [focus] : [])].filter((item) => isInFrame(target, viewport, item));
 		const kept = framed.length > 0 ? framed.reduce(unionBounds) : (focus ?? shown);
-		const settled = uncutView(target, viewport, [...this.pieceBounds(result), ...ghost], kept);
+		const settled = uncutView(target, viewport, [...eachPieceBounds(result.pieces), ...ghost], kept);
 		if (settled !== view) this.navigateTo(settled);
 	}
 
@@ -2803,6 +2799,11 @@ function openingPoints(project: TProject): TVec2[] {
 		points.push({ x: release.position.x, y: release.position.y + 0.5 * gravity * fall * fall });
 	}
 	return points;
+}
+
+/** Each piece's bounds on the wall, for views that frame pieces whole */
+function eachPieceBounds(pieces: readonly TResolvedPiece[]): TBounds[] {
+	return pieces.flatMap((piece) => boundsOfPieces([piece]) ?? []);
 }
 
 function withRelease(project: TProject, marbleId: string, position: TVec2): TProject {
