@@ -521,7 +521,8 @@ async function ask<T>(state: TBuildState, kind: string, question: () => Promise<
  * workers and judged by `accept`. A piece that ends far from the pace leaves the rest to the next kind, except the last,
  * which has to do. The first that fits wins when it's the Curved Rail, asked for by name, or tried while looking ahead;
  * otherwise the plain Rail and the Switchback layout that both fit are each built on for a few notes (`chooseAhead`), the
- * Switchback's hooks costing more. One log line says what each kind did. Null leaves the note to a Platform.
+ * Switchback's hooks costing more. When none keeps the pace limit, the one that ends closest within `OFF_PACE_REST` and
+ * passes `accept` fills it. One log line says what each kind did. Null leaves the note to a Platform.
  */
 async function fillRest(state: TBuildState, current: TProject, result: TSimulationResult, gap: TLongGap): Promise<TProject | null> {
 	const { deps, counts } = state;
