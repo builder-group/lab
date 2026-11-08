@@ -94,6 +94,11 @@ export function leanToward(core: TBounds, bounds: TBounds, scale: number, viewpo
 	return { minX: x, maxX: x, minY: y, maxY: y };
 }
 
+/** Whether `view` is within 2 % of `scale`: close enough to keep its own zoom rather than move for so little */
+export function isAtZoom(view: TView, scale: number): boolean {
+	return Math.abs(scale - view.scale) < scale * 0.02;
+}
+
 /** The view center that puts `bounds` in the middle of the padded canvas at this zoom */
 export function centerAt(bounds: TBounds, scale: number, padding = canvasPadding): TVec2 {
 	const { top, right, bottom, left } = padding;
@@ -118,11 +123,11 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	const fits = (bounds: TBounds, at: number): boolean => fitsAt(bounds, at, viewport, padding);
 	const union = (items: readonly (TBounds | undefined)[]): TBounds => items.reduce<TBounds>((all, item) => (item == null ? all : unionBounds(all, item)), core);
 	const all = union([...behind, ...ahead, ...extra]);
-	const stay = (scale: number, bounds: TBounds): boolean => Math.abs(scale - view.scale) < scale * 0.02 && isInFrame(view, viewport, bounds, padding);
+	const stay = (scale: number, bounds: TBounds): boolean => isAtZoom(view, scale) && isInFrame(view, viewport, bounds, padding);
 	// A whole selection that fits comes to the middle, as Figma's ⇧2 centers it, unless it's there already
 	const centered = (scale: number, bounds: TBounds): TBuildingView => {
 		const center = centerAt(bounds, scale, padding);
-		const isThere = Math.abs(scale - view.scale) < scale * 0.02 && Math.hypot(center.x - view.center.x, center.y - view.center.y) * scale < 12;
+		const isThere = isAtZoom(view, scale) && Math.hypot(center.x - view.center.x, center.y - view.center.y) * scale < 12;
 		return { view: isThere ? null : { scale, center } };
 	};
 	// A view that still reads keeps its zoom; one too small comes in to readable, and closer only to fit all of it
@@ -153,7 +158,7 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	// The nearest piece on each side is worth zooming out for, down to the least that reads
 	const nearest = union([behind[0], ahead[0]]);
 	if (!fits(nearest, scale)) scale = Math.max(least, Math.min(scale, fitScale(nearest)));
-	if (Math.abs(scale - view.scale) < scale * 0.02) scale = view.scale;
+	if (isAtZoom(view, scale)) scale = view.scale;
 	// Then each side nearest first, ahead before behind, until one doesn't fit; what's beyond on that side stays off
 	const sides = [[...ahead], [...behind]];
 	let placing: TPlacing = { held: core, ahead: null };
@@ -173,7 +178,7 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	const bounds = placing.ahead != null ? unionBounds(placing.held, placing.ahead) : placing.held;
 	const middle = centerAt(bounds, scale, padding);
 	const center = { x: middle.x, y: range != null ? (range.low + range.high) / 2 : middle.y };
-	const isSameScale = Math.abs(scale - view.scale) < scale * 0.02;
+	const isSameScale = isAtZoom(view, scale);
 	// Steady: a view at this zoom whose height is in range and whose width shows it all stays where it is
 	const isWide = isInFrame(view, viewport, { ...bounds, minY: view.center.y, maxY: view.center.y }, padding);
 	if (isSameScale && range != null && view.center.y >= range.low && view.center.y <= range.high && isWide) return { view: null };
@@ -224,7 +229,7 @@ const CATCH_SHARE = 0.6;
  * the wall glides only now and then. Once it leaves, the view pages on to the newest piece with as many of the ones
  * built just before it as fit in the upper part, so the next pieces land in the room below. `recent` is in build order,
  * newest last; `others` are the track's other pieces, which stay clear of the top band too. A zoom that reads stays; one
- * that doesn't comes to `readable`
+ * that doesn't comes to `readable`. Where it settles no piece shows cut at the edges (`uncutView`)
  */
 export function catchUpView(view: TView, viewport: TViewport, recent: readonly TBounds[], scales: TBuildingScales, others: readonly TBounds[] = []): TView | null {
 	const newest = recent[recent.length - 1];
@@ -235,18 +240,16 @@ export function catchUpView(view: TView, viewport: TViewport, recent: readonly T
 	const width = (viewport.width - left - right) / scale;
 	const fits = (bounds: TBounds): boolean => bounds.maxX - bounds.minX <= width && bounds.maxY - bounds.minY <= height;
 	let framed = newest;
-	let index = recent.length - 2;
-	for (; index >= 0; index--) {
-		const item = recent[index];
-		if (item == null) continue;
+	for (const item of recent.slice(0, -1).reverse()) {
 		const next = unionBounds(framed, item);
 		if (!fits(next)) break;
 		framed = next;
 	}
 	// What was just built sits under the top margin; one piece too tall for that is centered instead
 	const y = fits(framed) ? framed.maxY - (viewport.height / 2 - top) / scale : centerAt(framed, scale).y;
-	const pieces = [...recent.slice(0, -1), ...others];
-	return { scale, center: { x: centerAt(framed, scale).x, y: clearOfTop(y, framed, newest, pieces, viewport.height / 2 / scale, { top: top / scale, bottom: NEXT_PIECES_BOTTOM / scale }) } };
+	const earlier = [...recent.slice(0, -1), ...others];
+	const caught = { scale, center: { x: centerAt(framed, scale).x, y: clearOfTop(y, framed, newest, earlier, viewport.height / 2 / scale, { top: top / scale, bottom: NEXT_PIECES_BOTTOM / scale }) } };
+	return uncutView(caught, viewport, [...recent, ...others], newest);
 }
 
 /**

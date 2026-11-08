@@ -14,7 +14,7 @@ import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, t
 import { insertTool, type TInsertItem } from './library';
 import { pieceAngle, pieceAngleCommands, selectedPieceIds, withPieceAngles } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
-import { boundsAround, buildingView, canvasPadding, catchUpView, centerAt, fitsAt, isInFrame, leanToward, READABLE_SCALES, readableScale, unionBounds, uncutView } from './building-view';
+import { boundsAround, buildingView, canvasPadding, catchUpView, centerAt, fitsAt, isAtZoom, isInFrame, leanToward, READABLE_SCALES, readableScale, unionBounds, uncutView } from './building-view';
 
 export type { TTrackTool } from './keys';
 
@@ -595,7 +595,7 @@ export class TrackCx {
 		// The rest of the track keeps clear of the top band too, such as a long rail built a while ago
 		const others = eachPieceBounds(result.pieces.filter((piece) => !last.includes(piece)));
 		const next = catchUpView(this.viewGoal(), viewport, recent, READABLE_SCALES, others);
-		if (next != null) this.navigateTo(uncutView(next, viewport, [...recent, ...others], recent[recent.length - 1] ?? null));
+		if (next != null) this.navigateTo(next);
 	}
 
 	/** ⌘0: the wall at physical size around the marble at the playhead, like Figma's Zoom to 100%. Follow stays as it is */
@@ -830,9 +830,12 @@ export class TrackCx {
 			this.fitAll();
 			return;
 		}
+		const viewport = this.$viewport.get();
+		if (viewport.width <= 1) return;
 		// Single points get some room around them instead of filling the screen
 		const margin = 0.15;
-		this.fit({ minX: bounds.minX - margin, minY: bounds.minY - margin, maxX: bounds.maxX + margin, maxY: bounds.maxY + margin });
+		const view = fitBounds({ minX: bounds.minX - margin, minY: bounds.minY - margin, maxX: bounds.maxX + margin, maxY: bounds.maxY + margin }, viewport, canvasPadding);
+		this.$camera.set((camera) => ({ ...camera, view }));
 	}
 
 	/**
@@ -859,12 +862,6 @@ export class TrackCx {
 	/** CSS pixels per wall meter, for strokes drawn at wall size */
 	screenScale(): number {
 		return this.$camera.get().view.scale;
-	}
-
-	private fit(bounds: TBounds): void {
-		const viewport = this.$viewport.get();
-		if (viewport.width <= 1) return;
-		this.$camera.set((camera) => ({ ...camera, view: fitBounds(bounds, viewport, canvasPadding) }));
 	}
 
 	/**
@@ -1062,7 +1059,7 @@ export class TrackCx {
 		if (isFramed) {
 			// A problem has to read: it comes close enough to see what is wrong, with some of the run around it
 			const scale = fitsAt(bounds, PROBLEM_SCALE, viewport) ? PROBLEM_SCALE : fitBounds(bounds, viewport, canvasPadding).scale;
-			if (Math.abs(camera.view.scale - scale) < scale * 0.02 && isInFrame(camera.view, viewport, bounds)) return;
+			if (isAtZoom(camera.view, scale) && isInFrame(camera.view, viewport, bounds)) return;
 			this.navigateTo({ scale, center: centerAt(bounds, scale) });
 			return;
 		}
@@ -1906,7 +1903,8 @@ export class TrackCx {
 		const hitKey = parseHitKey(only ?? '');
 		const hit = hitKey != null ? this.result?.hits.find((item) => item.marbleId === hitKey.marbleId && item.hitId === hitKey.hitId) : undefined;
 		const piece = this.result?.pieces.find((item) => item.pieceId === only);
-		this.revealPoint(hit?.dot ?? piece?.contactPoint ?? piece?.position ?? null, 0, 0);
+		const point = hit?.dot ?? piece?.contactPoint ?? piece?.position;
+		if (point != null) this.panToShow(boundsAround(point, 0), 0);
 	}
 
 	/** A Group chosen in the timeline or Layers comes into view when none of its pieces is on screen */
@@ -2348,32 +2346,20 @@ export class TrackCx {
 		return true;
 	}
 
-	/**
-	 * Centers the view on `point` unless it and `margin` meters around it lie at least `inset` pixels inside
-	 * the canvas
-	 */
 	/** A piece just placed and the dot it sends the marble to, with room for the build bar below: the next step stays in sight */
 	private revealNextStep(point: TVec2): void {
 		const project = this.project;
 		const result = this.result;
 		const next = project != null && result != null ? findStepTarget(project, result, this.studio.$selection.get())?.dot : null;
-		if (next == null) {
-			this.revealPoint(point);
-			return;
-		}
-		const camera = this.$camera.get();
-		const bounds = { minX: Math.min(point.x, next.x), minY: Math.min(point.y, next.y), maxX: Math.max(point.x, next.x), maxY: Math.max(point.y, next.y) };
-		if (isBoundsVisible(camera.view, this.$viewport.get(), bounds, NEXT_STEP_INSET)) return;
-		this.navigateTo({ ...camera.view, center: { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 } });
+		if (next == null) this.panToShow(boundsAround(point, 0.03), 60);
+		else this.panToShow(unionBounds(boundsAround(point, 0), boundsAround(next, 0)), NEXT_STEP_INSET);
 	}
 
-	private revealPoint(point: TVec2 | null, inset = 60, margin = 0.03): void {
-		if (point == null) return;
+	/** At the same zoom, centers the view on `bounds` unless they lie at least `inset` pixels inside the canvas */
+	private panToShow(bounds: TBounds, inset: number): void {
 		const camera = this.$camera.get();
-		const viewport = this.$viewport.get();
-		const bounds = { minX: point.x - margin, minY: point.y - margin, maxX: point.x + margin, maxY: point.y + margin };
-		if (isBoundsVisible(camera.view, viewport, bounds, inset)) return;
-		this.navigateTo({ ...camera.view, center: { x: point.x, y: point.y } });
+		if (isBoundsVisible(camera.view, this.$viewport.get(), bounds, inset)) return;
+		this.navigateTo({ ...camera.view, center: { x: (bounds.minX + bounds.maxX) / 2, y: (bounds.minY + bounds.maxY) / 2 } });
 	}
 
 	// MARK: - Keyboard
