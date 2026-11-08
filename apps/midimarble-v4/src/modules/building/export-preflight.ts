@@ -52,8 +52,9 @@ export function checkRun(project: TProject, result: TSimulationResult, blenderOb
 	const hitCount = result.hits.length;
 	const onTimeCount = result.hits.filter((hit) => hit.status === 'onTime').length;
 	const checked: TExportPreflight = { state: 'checked', issues, summary: '', warnings, notes, hitCount, onTimeCount };
-	// The sheet says what the hit summary says, with the tips after it
-	const tips = notes > 0 ? `${notes} ${notes === 1 ? 'tip' : 'tips'}` : '';
+	// The sheet says what the hit summary says, with the tips after it counted as the timeline counts them
+	const tipCount = tipsInTimeOrder(checked).length;
+	const tips = tipCount > 0 ? `${tipCount} ${tipCount === 1 ? 'tip' : 'tips'}` : '';
 	const summary = problemSummary(checked);
 	const preflight = { ...checked, summary: [summary.label, summary.needsSong ? ADD_SONG_LABEL : '', tips].filter(Boolean).join(' · ') };
 	preflightMemo.set(result.marbles, { project, blenderObjects, missingRecordings, known, preflight });
@@ -136,8 +137,9 @@ export function workspaceProblems(preflight: TExportPreflight): Record<TProblemW
 /**
  * The hit summary of the timeline header, read from the preflight so it never disagrees with the export sheet,
  * Layers or the Camera track: "107 of 109 notes on time · 6 problems", or "Checking…" until the run for the current edit arrives. Problems are the warnings in time order, so the
- * summary's click and Show First Problem go to the earliest. With a workspace it counts only that workspace's
- * problems, so Track never speaks of the camera; the export sheet passes none and lists them all.
+ * summary's click and Show First Problem go to the earliest. Both workspaces' summaries and the export sheet pass no
+ * workspace, so they count the same, as Xcode's issue navigator lists every file's; a workspace narrows it to that
+ * workspace's problems, as the title bar's dot on the other workspace and Show First Problem's preference do.
  */
 export function problemSummary(preflight: TExportPreflight, workspace?: TProblemWorkspace): TProblemSummary {
 	const { hitCount: total, onTimeCount: onTime } = preflight;
@@ -157,8 +159,8 @@ export function problemSummary(preflight: TExportPreflight, workspace?: TProblem
 
 /**
  * The tips, which can be ignored, in time order, from the same list as the problems: the timeline summary counts and
- * lists them after its problems, a long fall's tip as much as a piece's. Open notes aren't among them, as the summary
- * counts what's built. With a workspace only that workspace's
+ * lists them after its problems, a long fall's tip as much as a piece's, and the export sheet counts the same. Open
+ * notes aren't among them, as the summary counts what's built. With a workspace only that workspace's
  */
 export function tipsInTimeOrder(preflight: TExportPreflight, workspace?: TProblemWorkspace): TPreflightIssue[] {
 	if (preflight.state === 'pending') return [];

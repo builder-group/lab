@@ -95,8 +95,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	// A piece's Problems and tips, from the one source the bar, the inspector and the hit summary read
 	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	const tips = React.useMemo(() => (preflight != null ? decorTips(preflight) : null), [preflight]);
-	// Framing is judged in Film, as the summary and the Camera track there count it
-	const camera = React.useMemo(() => (workspace === 'film' ? cameraBadge(preflight) : null), [preflight, workspace]);
+	// The Camera row wears its framing problem in both workspaces, as both summaries count it
+	const camera = React.useMemo(() => cameraBadge(preflight), [preflight]);
 	const hitResults = React.useMemo(() => new Map((result?.hits ?? []).flatMap((hit) => (hit.pieceId == null ? [] : [[hit.pieceId, hit] as const]))), [result]);
 	const rows = React.useMemo(() => buildOutline(project, { collapsed, workspace, blenderObjects }), [project, collapsed, workspace, blenderObjects]);
 	const isFilm = workspace === 'film';

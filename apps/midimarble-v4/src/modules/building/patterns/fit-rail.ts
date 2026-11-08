@@ -77,6 +77,8 @@ export function fitLongRail(sim: { simulate: (project: TProject) => TSimulationR
 	const gap = to - from;
 	const tail = 0.1;
 	const id = options.id ?? (fromHitId != null ? `long-rail-${fromHitId}` : startRailId(marbleId));
+	// Numbered like any rail, so a tip or a Problem names it as Layers does ("Rail 4"); one fitted again keeps its name
+	const name = base.track.pieces.find((piece) => piece.id === id)?.name ?? nextPieceName('rail', base.track.pieces);
 	const entryDrop = gap <= RAMP_LIMIT ? 0.002 : 0.006;
 	if (isSingle && gap > RAMP_LIMIT) return { fit: null, why: `it holds the marble ${RAMP_LIMIT.toFixed(2)} s at most` };
 	const kinds: ('ramp' | 'switchback')[] = isSingle ? ['ramp'] : gap <= RAMP_LIMIT ? ['ramp', 'switchback'] : ['switchback', 'ramp'];
@@ -108,7 +110,7 @@ export function fitLongRail(sim: { simulate: (project: TProject) => TSimulationR
 	};
 
 	const trial = (kind: 'ramp' | 'switchback', width: number, turns: number, slope: number, downhill: number, contactAt: number): TTrial => {
-		const piece = kind === 'ramp' ? rampPiece(id, tieOf(-downhill * slope, 0.5, true), delay, width, slope, downhill, curl) : switchbackPiece(id, tieOf(-downhill * slope, contactAt, false), delay, width, turns);
+		const piece = { ...(kind === 'ramp' ? rampPiece(id, tieOf(-downhill * slope, 0.5, true), delay, width, slope, downhill, curl) : switchbackPiece(id, tieOf(-downhill * slope, contactAt, false), delay, width, turns)), name };
 		const next = withPiece(base, piece);
 		const result = run(next, to + 0.02);
 		const ride = railRide(result, marbleId, id, to, marbleRadius(base, marbleId));
@@ -242,8 +244,7 @@ export function createCurveForGap(project: TProject, _result: TSimulationResult,
 	if (fit == null) return Err(new Error(`No single rail holds the marble here${why != null ? `: ${why}` : ''}`));
 	if (Math.abs(fit.holdErr) > HOLD_LIMIT) return Err(new Error(`The single rail lets go ${Math.abs(fit.holdErr).toFixed(2)} s ${fit.holdErr > 0 ? 'late' : 'early'}`));
 	if (fit.isTouching) return Err(new Error('The single rail touches a piece beside it'));
-	// On its own, outside a Pattern, it's numbered like any rail, so a Problem can name it
-	const piece = { ...fit.piece, name: nextPieceName(fit.piece.type, project.track.pieces) };
+	const piece = fit.piece;
 	const entryTime = from.time + (piece.params['entryDelay'] ?? 0);
 	const trial = options.simulate({ ...withPiece(project, piece), length: to.time + 0.02 });
 	return Ok({ piece, commands: [{ type: 'addPiece', piece }], entryTime, length: fit.width, slope: fit.slope, check: checkGapPiece(trial, project, marbleId, piece.id, entryTime, toHitId, to.time) });
@@ -272,7 +273,6 @@ function rampPiece(id: string, tie: TRailTie, delay: number, width: number, slop
 	}
 	return {
 		id,
-		name: 'Rail',
 		type: 'rail',
 		params: railParams('path', { entryDelay: delay }),
 		path: { points: [...behind.reverse(), { x: 0, y: 0 }, { x: (downhill * width) / Math.cos(slope), y: 0 }] },
@@ -283,7 +283,6 @@ function rampPiece(id: string, tie: TRailTie, delay: number, width: number, slop
 function switchbackPiece(id: string, tie: TRailTie, delay: number, width: number, turns: number): TPiece {
 	return {
 		id,
-		name: 'Rail',
 		type: 'rail',
 		layout: 'switchback',
 		params: railParams('switchback', { entryDelay: delay, turns, width }),

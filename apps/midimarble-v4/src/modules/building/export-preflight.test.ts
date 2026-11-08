@@ -240,7 +240,8 @@ describe('checkRun function', () => {
 
 		expect(preflight.warnings).toBe(0);
 		expect(preflight.issues).toEqual([expect.objectContaining({ severity: 'info', title: 'Open note, Melody at 0:03.00', target: { ids: ['hit:marble-a:a3'], time: 3 } })]);
-		expect(preflight.summary).toBe('3 of 4 notes on time · 1 tip');
+		// The open note is listed, but the tips are counted as the timeline's summary counts them, which leaves open notes out
+		expect(preflight.summary).toBe('3 of 4 notes on time');
 	});
 
 	it('should not report framing from dots alone: the run without marble motion has no camera', () => {

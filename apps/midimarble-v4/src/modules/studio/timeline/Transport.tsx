@@ -69,11 +69,11 @@ const HitSummary: React.FC<{ cx: StudioCx; results: THitResult[] | null }> = (pr
 	// Build Track and Fix say how far they are in the notice, the one place for progress; the count waits until they end
 	const fixing = useFeatureState(cx.assist.$fixing);
 	const building = useFeatureState(cx.assist.$building);
-	const workspace = useFeatureState(cx.$workspace);
 	const problems = useFeatureState(cx.simulation.$problems);
-	const checked = React.useMemo(() => problemSummary(problems, workspace), [problems, workspace]);
-	// The tips from the same list as the problems and the export sheet, so the counts agree, a long fall's tip included
-	const tips = React.useMemo(() => tipsInTimeOrder(problems, workspace), [problems, workspace]);
+	// Every workspace's problems and tips, as the export sheet counts them, so Track, Film and the sheet say one count,
+	// like Xcode's issue navigator whichever file is open; choosing one goes to its workspace
+	const checked = React.useMemo(() => problemSummary(problems), [problems]);
+	const tips = React.useMemo(() => tipsInTimeOrder(problems), [problems]);
 	const tipTitles = [...new Set(tips.map((issue) => issue.title))];
 	// Its dot pulses with the bar's mark when an accept lands a new problem, so the two read as one
 	const pulsedAt = useFeatureState(cx.bar.$pulsedAt);

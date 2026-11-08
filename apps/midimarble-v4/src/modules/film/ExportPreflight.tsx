@@ -2,7 +2,7 @@ import { ChevronRight, CircleAlert, CircleCheck, LoaderCircle, TriangleAlert } f
 import React from 'react';
 import type { StudioCx } from '@/modules/studio';
 import { formatTime } from '@/modules/project';
-import type { TExportPreflight, TPreflightIssue } from '@/modules/building';
+import { tipsInTimeOrder, type TExportPreflight, type TPreflightIssue } from '@/modules/building';
 
 /**
  * Preflight in the export sheet, like Final Cut's share warnings with Xcode's issue list: a summary line
@@ -65,11 +65,12 @@ const PreflightRow: React.FC<{ issue: TPreflightIssue; onReveal?: () => void }> 
 	);
 };
 
-/** Check, Problem or spinner for the preflight summary */
+/** Problem, tip, check or spinner for the preflight summary, the mark the timeline's summary leads with */
 export const PreflightIcon: React.FC<{ preflight: TExportPreflight }> = (props) => {
 	const { preflight } = props;
 	if (preflight.state === 'pending') return <LoaderCircle size={14} strokeWidth={2} className="shrink-0 animate-spin text-[var(--text-secondary)]" aria-label="Checking" />;
 	if (preflight.warnings > 0) return <SeverityIcon severity="warning" />;
+	if (tipsInTimeOrder(preflight).length > 0) return <SeverityIcon severity="info" />;
 	return <CircleCheck size={14} strokeWidth={1.8} className="shrink-0 text-[var(--good)]" aria-label="Ready" />;
 };
 
