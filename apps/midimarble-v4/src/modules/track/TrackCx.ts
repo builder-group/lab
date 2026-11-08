@@ -1139,10 +1139,11 @@ export class TrackCx {
 		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX };
 		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
 		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
-		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces
+		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces.
+		// One too big to read whole opens on its start like any whole selection, with Zoom to Selection for the rest
 		const first = own.find((hit) => hit.targetTime === from);
 		const shown = isPattern && first != null ? unionBounds(core, noteBounds(first, from, to)) : core;
-		const frame = { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, isPattern, ...(parts != null ? { parts } : {}) };
+		const frame = { core: shown, behind: [...behind, ...after], ahead, extra: starts.map((item) => boundsAround(item, 0.02)), isWhole, ...(parts != null ? { parts } : {}) };
 		const next = buildingView(view, this.$viewport.get(), frame, scales);
 		this.wholeFitFor = this.studio.$selection.get().join();
 		this.$wholeFit.set(next.whole);

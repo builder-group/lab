@@ -657,7 +657,7 @@ function problemCount(preflight: TExportPreflight): number | null {
 	return counts.track + counts.film;
 }
 
-/** A Pattern selected whole, which the wall frames whole however small, as Figma's ⇧2 does */
+/** A Pattern selected whole, which the wall frames with the hops between its notes */
 function isWholePattern(target: TBarTarget): boolean {
 	return target.kind === 'notes' && target.group != null;
 }

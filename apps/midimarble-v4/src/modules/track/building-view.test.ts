@@ -29,16 +29,6 @@ describe('buildingView', () => {
 		expect(next.whole?.scale).toBeLessThan(scales.least);
 	});
 
-	it('fits a Pattern selected whole however small, clear of the corner group and the bar, as Figma does with a frame', () => {
-		const core = { minX: -0.2, maxX: 0.2, minY: -0.6, maxY: 0 };
-		const next = buildingView(view, viewport, frameOf({ core, isWhole: true, isPattern: true }), scales);
-		const shown = next.view as TView;
-		expect(shown.scale).toBeLessThan(scales.least);
-		expect(screenY(shown, core.maxY)).toBeGreaterThanOrEqual(canvasPadding.top - 0.5);
-		expect(screenY(shown, core.minY)).toBeLessThanOrEqual(viewport.height - canvasPadding.bottom + 0.5);
-		expect(next.whole).toBeNull();
-	});
-
 	it('ends the opening of a whole selection too big to read whole at its last whole piece above the bar', () => {
 		const parts = [0, 1, 2, 3, 4, 5].map((index) => box(index % 2 === 0 ? -0.05 : 0.05, -index * 0.1));
 		const core = parts.reduce((all, part) => ({ minX: Math.min(all.minX, part.minX), maxX: Math.max(all.maxX, part.maxX), minY: Math.min(all.minY, part.minY), maxY: Math.max(all.maxY, part.maxY) }));

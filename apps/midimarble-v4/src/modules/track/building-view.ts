@@ -33,8 +33,6 @@ export interface TBuildingFrame {
 	extra: readonly TBounds[];
 	/** Several notes or a Pattern selected whole: fits whole down to `least`, as ⇧2 does */
 	isWhole: boolean;
-	/** A Pattern selected whole: it always shows whole, however small, as Figma's ⇧2 does with a frame, since its pieces are one thing */
-	isPattern?: boolean;
 	/** The whole selection's pieces and notes, each whole: one too big to read whole opens on as many as fit */
 	parts?: readonly TBounds[];
 }
@@ -95,7 +93,7 @@ export function centerAt(bounds: TBounds, scale: number): TVec2 {
  * centered on what's framed so the track keeps a margin above and the next pieces one above the bar. It zooms in when
  * the wall is too small to read, out only as far as `least`, and otherwise pans. A whole selection fits whole down to
  * `least`; past that it stays there on the selection's start, ending at the last part that shows whole, and names the
- * view that would fit it whole. A Pattern selected whole always fits whole
+ * view that would fit it whole. A Pattern is no exception: a framed selection keeps a default platform at `least` or more
  */
 export function buildingView(view: TView, viewport: TViewport, frame: TBuildingFrame, scales: TBuildingScales): TBuildingView {
 	const { core, behind, ahead, extra, isWhole } = frame;
@@ -109,7 +107,7 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	let scale = Math.min(view.scale >= least ? view.scale : readable, Math.max(readable, fitScale(all)));
 	if (!fitsAt(core, scale, viewport)) {
 		const fit = fitScale(core);
-		if (fit >= least || (isWhole && frame.isPattern === true)) {
+		if (fit >= least) {
 			// Selected whole, it shows whole with a margin, like Figma's ⇧2
 			if (isWhole) return { view: stay(fit, core) ? null : fitBounds(core, viewport, canvasPadding), whole: null };
 			scale = Math.min(scale, fit);
