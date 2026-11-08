@@ -73,6 +73,15 @@ describe('verdict', () => {
 		expect(verdictOf({ ...askFor(broken, again), known }).reasons).toEqual([]);
 	});
 
+	it('says a note that was playing and stops, even when something else was already known wrong with it', () => {
+		// A note outside the frame is a known fault, but it played; losing it is still a fact the step must say
+		const before = twoPlaced();
+		const known = noKnownFaults();
+		known.hits.add('marble/hit-1');
+		const verdict = verdictOf({ ...askFor(before, withPieceInTheWay(before)), known });
+		expect(verdict.reasons.find((reason) => reason.kind === 'late')).toMatchObject({ hitId: 'hit-1' });
+	});
+
 	it('stops at the first kind of fact when a search asks it to', () => {
 		const before = twoPlaced();
 		const kinds = new Set(verdictOf({ ...askFor(before, withPieceInTheWay(before)), stopsAtFirst: true }).reasons.map((reason) => reason.kind));

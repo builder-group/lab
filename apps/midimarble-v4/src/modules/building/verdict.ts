@@ -191,7 +191,10 @@ function reasonsOf(ask: TVerdictAsk): TVerdictReason[] {
 		}
 	}
 	const othersFrontier = (marble: string): number => Math.min(Infinity, ...project.marbles.filter((item) => item.id !== marble).map((item) => frontier.get(item.id) ?? Infinity));
-	const late = result.hits.filter((hit) => hit.status !== 'open' && hit.status !== 'onTime' && !known.hits.has(hitKey(hit.marbleId, hit.hitId)) && (hit.marbleId === marbleId || hit.targetTime < othersFrontier(hit.marbleId)));
+	// A known fault excuses a note that wasn't playing before; one that was and stops is always said, whatever else it has wrong
+	const was = playingNotes(ask.before.result);
+	const isExcused = (key: string): boolean => known.hits.has(key) && !was.has(key);
+	const late = result.hits.filter((hit) => hit.status !== 'open' && hit.status !== 'onTime' && !isExcused(hitKey(hit.marbleId, hit.hitId)) && (hit.marbleId === marbleId || hit.targetTime < othersFrontier(hit.marbleId)));
 	if (add(late.map((hit): TVerdictReason => ({ kind: 'late', marbleId: hit.marbleId, hitId: hit.hitId, why: hit.reason ?? hit.status })))) return reasons;
 	const blocked = result.pieces.filter((piece) => {
 		const marble = marbleOfPiece(project, piece.pieceId);
