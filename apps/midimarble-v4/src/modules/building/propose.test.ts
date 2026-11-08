@@ -246,6 +246,9 @@ describe('propose a Pattern', () => {
 			const proposal = await propose(zigzag, { marbleId: 'marble', hitIds: ['hit-1'], kind: MOVE_PATTERN, settings: { groupId: group.id, dot: { x: dot.x + shift, y: dot.y } } }, deps);
 			expect(JSON.stringify(zigzag)).toBe(before);
 			expect(proposal.status).toBe('fits');
+			// Its hint is the whole Pattern, the pieces that keep their tilt too, none of them red
+			expect(proposal.shown.map((piece) => piece.pieceId).sort()).toEqual([...group.pieceIds].sort());
+			expect(proposal.misfits).toEqual([]);
 			const moved = landed(zigzag, proposal);
 			const run = simulator.simulate(moved);
 			expect(run.hits.find((hit) => hit.hitId === 'hit-1')?.dot?.x).toBeCloseTo(dot.x + shift, 2);

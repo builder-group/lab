@@ -7,9 +7,9 @@ import { GhostPiece } from './GhostLayer';
 import type { TrackCx } from './TrackCx';
 
 /**
- * Where a live Pattern being moved would stand: its pieces with the pointer, then where `propose` says, in the marble's
- * color. Where it doesn't fit, the ghost turns red and the chip by the pointer says why, as the bar waits for the
- * release. Nothing is on the track yet
+ * Where a live Pattern being moved would stand: its pieces with the pointer, then every piece where `propose` says, in
+ * the marble's color. Where it doesn't fit, the pieces that don't play turn red and the chip by the pointer says why, as
+ * the bar waits for the release. Nothing is on the track yet
  */
 export const PatternMoveHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const { trackCx } = props;
@@ -20,11 +20,10 @@ export const PatternMoveHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const project = trackCx.studio.project;
 	const group = project?.track.groups.find((item) => item.id === move.groupId);
 	const color = project?.marbles.find((marble) => marble.id === group?.marbleId)?.labelColor ?? 'var(--text)';
-	const isOk = move.proposal == null || move.proposal.status === 'fits';
 	return (
 		<g className="mm-ghost-in" data-pattern-move={move.proposal?.status ?? 'asking'}>
 			{move.shape.map((piece) => (
-				<GhostPiece key={piece.pieceId} trackCx={trackCx} piece={piece} scale={camera.view.scale} isOk={isOk} color={color} />
+				<GhostPiece key={piece.pieceId} trackCx={trackCx} piece={piece} scale={camera.view.scale} isOk={!move.misfits.has(piece.pieceId)} color={color} />
 			))}
 		</g>
 	);
