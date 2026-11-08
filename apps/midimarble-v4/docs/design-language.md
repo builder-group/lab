@@ -33,7 +33,7 @@ Names and strings follow [words.md](words.md), which takes precedence over wordi
 
 **Themes and Packs.** A theme only restyles what is there: it never adds or removes anything, and has nothing to edit. Hand changes live on the layers ("From Brass"). Everything comes from a Pack; the Starter Pack is always present. Packs… is the one place for Packs, and Export This Look… there the one way to keep a look. Skins are named for what they are, free of themes. Seasonal content is a Pack.
 
-**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading adds a layer. Skins and themes are chosen in floating pickers from the inspector, in the same panel. Nothing opens in place.
+**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading and atop the timeline's column adds a layer. Every + opens **one Add menu**, like Blender's ⇧A: one list (`studio/add-menu.ts`) filtered to the workspace and the place, kinds apart by separators, and the menu bar's Insert lists the same. Skins and themes are chosen in floating pickers from the inspector, in the same panel. Nothing opens in place.
 
 **Familiar, native, canvas first.** System font, menus, light and dark. Little text: explanations sit behind a ? or in a tooltip, never as prose in a panel, and only where a concept needs explaining. Every frequent action has a key and can also be done by dragging. Timing and stale previews are always visible, never behind a check button.
 

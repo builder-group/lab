@@ -1,6 +1,6 @@
 import type { THostRecentProject, specta } from '@/environment';
-import { PIECE_TYPES, pieceDefinitions } from '@/modules/simulation';
-import { commandTitle, getCommand, isCommandEnabled, pieceToolId, type TCommandId } from './commands';
+import { addMenu } from './add-menu';
+import { commandTitle, getCommand, isCommandEnabled, type TCommandId } from './commands';
 import type { StudioCx, TStudioPanel } from './StudioCx';
 
 // The macOS menu bar, laid out from the command registry so its titles, keys and states match the palette and
@@ -94,18 +94,8 @@ export const menuLayout: readonly TMenuSection[] = [
 	},
 	{
 		title: 'Insert',
-		items: [
-			// The same as + in each workspace, by the same plain nouns
-			{ command: 'marble.add', title: 'Marble', showsKey: true },
-			...PIECE_TYPES.map((type) => ({ command: pieceToolId(type), title: pieceDefinitions[type].label, showsKey: true })),
-			'separator',
-			{ command: 'decor.add', title: 'Decor…' },
-			{ command: 'film.addText', title: 'Text', showsKey: true },
-			{ command: 'film.addTitle', title: 'Title' },
-			{ command: 'light.add', title: 'Light' },
-			'separator',
-			{ command: 'camera.addShot', title: 'Shot', showsKey: true }
-		]
+		// The one Add menu, the same list as + in each workspace, by the same plain nouns
+		items: addMenu('menuBar').map((item): TMenuLine => (item === 'separator' ? item : { command: item.command, title: item.title, ...(item.showsKey === true ? { showsKey: true } : {}) }))
 	},
 	{
 		title: 'View',

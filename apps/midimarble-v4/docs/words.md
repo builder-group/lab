@@ -124,7 +124,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | A file of more content | **Pack**, in one sheet, **Packs…**, with **Add**, **Remove**, **Import from File…** and **Export This Look…**. Notice: "Christmas Pack added: 1 theme, 4 skins, 8 decor items. Nothing in your project changed." Missing on this Mac: **Christmas Pack · Not Added** | bundle, asset pack, Import Pack…, Library, My Library | there is no global library |
 | An item the project uses | **In Use** badge | applied, local | |
 | What you place on the wall | **Insert** (+, ⇧I), and the menu bar's **Insert** | Add menu, assets, Library tab | Paper's insert, Figma's Assets |
-| Adding a layer | the **+** beside each **Layers** heading (`add-layers.tsx`) | Add Track | Logic's + above its tracks |
+| Adding a layer | the **+** beside each **Layers** heading and atop the timeline's column, one Add menu filtered to the workspace and place (`add-menu.ts`): Song…, Marble and the pieces, Decor…, Text, Title, Light, Shot; the menu bar's **Insert** lists the same | Add Track | Blender's ⇧A, Logic's + above its tracks |
 | Words on the screen | **Title**, like a video editor's: **Add Title** makes a Caption from the playhead | overlay, HUD, lower third, Screen Title | Final Cut's and CapCut's titles |
 | How a title sits | **Style**: **Caption**, **Song Name**, **End Card**; with a **Plate** and a Size in % of the frame | Wall Title | words on the wall are a Text |
 | When a title shows | **In** and **Out**, as m:ss.cc | start/end, keyframes, duration | Final Cut's In and Out |

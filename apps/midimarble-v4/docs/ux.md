@@ -94,7 +94,7 @@ The sidebar's Layers holds everything in the scene, like Blender's Outliner; set
 
 Both tabs list in one order (words.md, Layers): Scene, Camera, Wall, songs, each marble with the pieces it plays or follows in note order, **Track Pieces** (those no marble plays or follows, which marbles can still hit), then in Film Lights, Titles and Decor. Selecting a layer anywhere selects it everywhere, and an empty selection is the Scene: a click on empty space or Esc selects it. Each layer owns its settings in the inspector (design-language.md, Inspector).
 
-**Insert** (+ in the tool rail, ⇧I) holds what you place on the wall: the track in Track, Decor and titles in Film. The + beside each Layers heading adds a layer.
+**Insert** (+ in the tool rail, ⇧I) holds what you place on the wall: the track in Track, Decor and titles in Film. The + beside each Layers heading and the timeline's + open one Add menu, like Blender's ⇧A, with what that place holds: the timeline's lists only what has a row there (Song…, Marble, Title, Shot).
 
 ### Wall
 
