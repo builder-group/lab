@@ -9,6 +9,7 @@ import type { TBlenderObject } from '@/modules/scene';
 import { NO_BLENDER_OBJECTS, checkRun, type TPreflightIssue, type TProblemSummary } from './export-preflight';
 import { findLongGaps, type TLongGap } from './long-gap';
 import { crossesOtherMarbles, openFrontiers } from './other-marbles';
+import { isSuperseded } from './request-queue';
 
 // The one Fix, after an edit that broke the run or for a piece with a problem. The edit's notice, the hit summary's
 // menu, a piece's status pill and A all offer it. Undo goes back; Rebuild From Here deletes and builds again.
@@ -268,8 +269,8 @@ export async function fixPiece(
 		let placed: TPiece;
 		try {
 			placed = await deps.autoPlace(project, hit, piece);
-		} catch {
-			return { commands: null, message: 'No tilt lands the marble on time with the next note in the frame. Turn the platform by hand or move the note.' };
+		} catch (error) {
+			return { commands: null, message: refusalWords(error) };
 		}
 		const commands = replaceCommands(project, placed);
 		return commands.length ? { commands, message: `Placed ${name} again` } : { commands: null, message: `${name} has nothing to fix` };
@@ -285,7 +286,8 @@ export async function fixPiece(
 		let placed: TPiece;
 		try {
 			placed = await deps.autoPlace(project, target, platform);
-		} catch {
+		} catch (error) {
+			throwUnlessRefused(error);
 			continue;
 		}
 		const commands = replaceCommands(project, placed);
@@ -403,7 +405,8 @@ async function fixProblemPiece(
 		let placed: TPiece;
 		try {
 			placed = await deps.autoPlace(project, target, platform);
-		} catch {
+		} catch (error) {
+			throwUnlessRefused(error);
 			continue;
 		}
 		const fixed = await tryCommands(replaceCommands(project, placed), `Placed ${pieceName(project, platform.id)} again`);
@@ -490,6 +493,20 @@ function isStrayScenery(project: TProject, pieceId: string): boolean {
 	const link = tieOf(piece);
 	const type = piece?.type;
 	return link != null && type != null && !soundsHit(type, link);
+}
+
+/**
+ * A piece search that finds nothing is a refusal Fix goes on past. Being asked again, or a bug in the code, is not: it
+ * goes up to the caller, which says so, rather than reading as "no tilt works"
+ */
+function throwUnlessRefused(error: unknown): void {
+	if (isSuperseded(error) || error instanceof TypeError || error instanceof RangeError || error instanceof ReferenceError) throw error;
+}
+
+/** A refusal's own words, such as which tilts it tried */
+function refusalWords(error: unknown): string {
+	throwUnlessRefused(error);
+	return error instanceof Error ? error.message : String(error);
 }
 
 function pieceName(project: TProject, id: string): string {
@@ -680,7 +697,8 @@ async function placeAgain(fixing: TFixing, base: TProject, target: THitResult): 
 	if (piece == null || type == null || !isMusicalPiece(type)) return null;
 	try {
 		return await fixing.deps.autoPlace(base, target, piece);
-	} catch {
+	} catch (error) {
+		throwUnlessRefused(error);
 		return null;
 	}
 }
@@ -730,7 +748,8 @@ async function bridgeCommands(deps: Pick<TFixDeps, 'gapPiece'> & { isCanceled: (
 		let suggested: TPiece | null;
 		try {
 			suggested = await deps.gapPiece(without, gap, type, bridge.id);
-		} catch {
+		} catch (error) {
+			throwUnlessRefused(error);
 			suggested = null;
 		}
 		if (deps.isCanceled()) return null;
