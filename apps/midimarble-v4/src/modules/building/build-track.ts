@@ -539,7 +539,7 @@ function restPattern(current: TProject, type: TGapPieceType, gap: TLongGap, piec
 	return { id: `group-rail-${gap.fromHitId}`.slice(0, 64), name: nextGroupName(current.track.groups, kind), marbleId: gap.marbleId, pieceIds: [pieceId], pattern: { kind, hitIds: [gap.fromHitId, gap.toHitId], width, bounce } };
 }
 
-/** The open notes a Pattern may cover from this one: up to the note that launches into a rest, and at most a phrase */
+/** The open notes a Pattern may cover from this one: up to and with the note that launches into a rest, and at most a phrase */
 function stretchFrom(project: TProject, marbleId: string, hitId: string): THit[] {
 	const hits = project.marbles.find((marble) => marble.id === marbleId)?.hits ?? [];
 	const owners = hitOwners(project, marbleId);
