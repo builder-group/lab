@@ -98,7 +98,7 @@ Both tabs list in one order (words.md, Layers): Scene, Camera, Wall, songs, each
 
 ### Wall
 
-The track lives on a wall. Pieces move in the wall plane, rotate only around its normal and keep a fixed distance from it; marbles are locked to the plane, which keeps runs predictable. Its peg holes are a ruler at real scale and a sign that Track is a draft; nothing snaps to them. Rotation follows Figma and turns around the point the marble lands; brackets adjust to reach the wall.
+The track lives on a wall. Pieces move in the wall plane, rotate only around its normal and keep a fixed distance from it; marbles are locked to the plane, which keeps runs predictable. In Track it is always the plain Pegboard, whatever its color in Film; its peg holes are a ruler at real scale and a sign that Track is a draft; nothing snaps to them. Rotation follows Figma and turns around the point the marble lands; brackets adjust to reach the wall.
 
 ### Pieces
 

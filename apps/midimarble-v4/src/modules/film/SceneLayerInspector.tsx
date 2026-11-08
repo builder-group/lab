@@ -1,6 +1,6 @@
 import { BrickWall, Lightbulb, RotateCcw, Sun } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, Panel, SliderField } from '@/components';
+import { InspectorHeader, Panel, SliderField } from '@/components';
 import type { TLight, TProject, TProjectCommand } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { parseHexColor } from '@/modules/project';
@@ -11,8 +11,8 @@ import { noneWallColor, resolveTheme, keyLightCommands, keyLightLayer, MAX_LIGHT
 // keeps its reset, like a piece's skin.
 
 /**
- * The Wall layer. In Track its color, which the plain Pegboard wall takes there, like a piece's label color; in Film its
- * Skin, which keeps that color under None and otherwise brings its own Wall color, and the Background behind it.
+ * The Wall layer. Track draws the plain Pegboard and shows only what it is; in Film its Skin, which under None takes the
+ * Color here, the plain Pegboard's unless changed, and otherwise brings its own Wall color, and the Background behind it.
  */
 export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: boolean }> = (props) => {
 	const { cx, project, isFilm } = props;
@@ -26,7 +26,7 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 			cx={cx}
 			id="wall-label-color"
 			label="Color"
-			name="Wall color in Track"
+			name="Wall color"
 			own={wall.own.labelColor ?? null}
 			shown={noneWallColor(wall.own.labelColor)}
 			origin="Pegboard"
@@ -35,16 +35,8 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 		/>
 	);
 
-	if (!isFilm) {
-		return (
-			<>
-				<InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} style={{ color: wall.own.labelColor }} />} title="Wall" subtitle="Plain Pegboard" />
-				<Panel id="track.wall" title="Appearance" accessory={<HelpTip text="The wall's color in Track, and in Film while its Skin is None. Any other Skin overrides it." />}>
-					{labelWell}
-				</Panel>
-			</>
-		);
-	}
+	// Track draws the plain Pegboard: the wall has one color, Film's, so there is nothing of its look to set here
+	if (!isFilm) return <InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} />} title="Wall" subtitle="Plain Pegboard · its Skin and color are in Film" />;
 
 	return (
 		<>

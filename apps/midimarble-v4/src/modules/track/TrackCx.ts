@@ -107,30 +107,21 @@ export class TrackCx {
 		const cleanups: (() => void)[] = [];
 
 		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
+		// Track's wall is always the plain Pegboard in the window's light or dark: its one color is Film's, set with its Skin
 		const applyTheme = (): void => {
 			const style = getComputedStyle(container);
-			const wallColor = this.studio.project?.film.wall.labelColor;
-			const canvasColor = wallColor ?? style.getPropertyValue('--track-wall').trim();
-			renderer.setWallLook(trackWall(container, wallColor));
+			const canvasColor = style.getPropertyValue('--track-wall').trim();
+			renderer.setWallLook(trackWall(container, undefined));
 			renderer.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
 			const guide = new THREE.Color(canvasColor).lerp(new THREE.Color(scheme.matches ? '#ffffff' : '#000000'), 0.13);
 			// The run still to come fades toward the wall in light; on a dark wall that only darkens it, so it goes gray instead
-			const gray = wallColor == null ? style.getPropertyValue('--track-run-ahead').trim() : '';
+			const gray = style.getPropertyValue('--track-run-ahead').trim();
 			// Most of the way to gray on a dark wall, as a lighter share left the marble's blue reading lavender
 			renderer.setTheme({ canvas: canvasColor, ahead: gray || canvasColor, aheadAmount: gray ? DARK_AHEAD_AMOUNT : AHEAD_AMOUNT, guide: `#${guide.getHexString()}` });
 		};
 		applyTheme();
 		scheme.addEventListener('change', applyTheme);
 		cleanups.push(() => scheme.removeEventListener('change', applyTheme));
-		let paintedWall = this.studio.project?.film.wall.labelColor;
-		cleanups.push(
-			this.studio.$history.listen(({ value }) => {
-				const wallColor = value?.present.film.wall.labelColor;
-				if (wallColor === paintedWall) return;
-				paintedWall = wallColor;
-				applyTheme();
-			})
-		);
 
 		// Their listeners run only while the canvas is up, so Film does none of their work
 		cleanups.push(this.studio.assist.mount());
