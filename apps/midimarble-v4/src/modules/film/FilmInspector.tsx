@@ -393,8 +393,8 @@ const LinkState: React.FC<{ cx: StudioCx; link: TFilmLink | 'mixed' | null; unli
 	return (
 		<StateRow
 			tone="warn"
-			label={link === 'mixed' ? 'Some detached' : `Detached${reason != null ? ` · ${reason}` : ''}`}
-			detail="Changed in Blender, so the app no longer moves it. The marble still bounces off the Track position."
+			label={link === 'mixed' ? 'Some changed in Blender' : `Changed in Blender${reason != null ? ` · ${reason}` : ''}`}
+			detail="Blender owns it now, so the app no longer moves it. The marble still bounces off the Track position."
 			action={
 				<button className="mm-icon-button" onClick={() => void cx.film.relink(unlinked)} title="Discard Blender Changes: the app moves it again" aria-label="Discard Blender Changes" type="button">
 					<RotateCcw size={12} strokeWidth={1.9} />
@@ -418,7 +418,7 @@ function reasonLabel(reason: string): string {
 		case 'keyframes':
 			return 'animation edited';
 		case 'marked':
-			return 'detached by hand';
+			return 'marked in Blender';
 		default:
 			return reason;
 	}

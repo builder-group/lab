@@ -287,7 +287,7 @@ export class FilmCx {
 		const camera = this.studio.project?.film.camera;
 		if (camera == null || !camera.auto) return;
 		this.studio.execute([{ type: 'updateFilm', film: { camera: { ...camera, auto: false } } }]);
-		this.studio.notify('The camera was edited in Blender, so Follow Marbles is off and the edit stays. Turning it on follows the marbles again and discards the edit.');
+		this.studio.notify('The camera was changed in Blender, so Follow Marbles is off and the edit stays. Turning it on follows the marbles again and discards the edit.');
 	}
 
 	private async renderPreview(): Promise<void> {

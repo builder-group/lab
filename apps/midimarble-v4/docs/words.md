@@ -136,7 +136,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | How long a film is | minutes and seconds ("0:35"), never frames except in render progress; **Fit to Song** | frames, Length row | Logic's end marker |
 | Where an exported film goes | **In the Project**, or the folder chosen with Choose… | Renders folder | Show in Finder finds it |
 | Blender | **Blender**: the title bar button; states **Ready**, **Starting**, **Rendering Preview**, **Not Installed**, **Error** in its tooltip; menu Open in Blender, Restart Blender, Show Blender Log, Install Blender… | worker, bridge, mailbox, Edit in Blender | |
-| Changed in Blender | **Detached** with **Discard Blender Changes**; a camera reads **Edited in Blender** with **Reset Camera** | unlinked, taken over, Regenerate Camera | says what the button throws away |
+| Changed in Blender | **Changed in Blender** ("Changed in Blender · moved") with **Discard Blender Changes**; the camera's notice says "changed in Blender" too, and turning **Follow Marbles** on gives it back. **Detach** stays Track's untie | unlinked, taken over, Detached, Edited in Blender, Regenerate Camera | one wording for pieces and the camera; says what the button throws away |
 
 ### Window and agents
 

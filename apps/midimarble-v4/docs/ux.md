@@ -270,7 +270,7 @@ The default camera is a native Blender camera with baked keyframes:
 - **The ending:** after the last struck note the camera settles on the last stretch, so the film ends on the final pieces, or with Bowls on the catch
 - The wall is generated to cover everything the camera sees; a wall edited in Blender is left alone
 
-The Camera layer's inspector has **Follow Marbles** (on by default) and Distance, with **Turn** (225° unless set), Tilt and **Sway** in its **Orbit** sub-panel. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag: the drag is the way to orbit, the numbers are for exact values. Sway at 100 % leans the frame like the reference, so a run down the wall reads as a diagonal; 0 % keeps the wall upright. Editing the camera in Blender takes it over ("Edited in Blender"), and Reset Camera gives it back.
+The Camera layer's inspector has **Follow Marbles** (on by default) and Distance, with **Turn** (225° unless set), Tilt and **Sway** in its **Orbit** sub-panel. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag: the drag is the way to orbit, the numbers are for exact values. Sway at 100 % leans the frame like the reference, so a run down the wall reads as a diagonal; 0 % keeps the wall upright. Changing the camera in Blender takes it over: a notice says it was changed in Blender and Follow Marbles turns off; turning it on again discards the change.
 
 ### Preview and export
 
@@ -312,7 +312,7 @@ There is no chat in the window. The person chats in their own Claude Code, Codex
 | `mm_hit` values, timing, frame rate and audio | Decorations and compositing |
 | The generated camera rig until the user takes over | The camera after the user takes over |
 
-App-owned objects live in a managed collection with locked transforms, each **Linked** (the app drives it) or **Detached** (Blender owns it and the app stops changing it). Discard Blender Changes gives it back. Blender changes never sync back automatically, since physics changes timing, which only Track can show.
+App-owned objects live in a managed collection with locked transforms, each **Linked** (the app drives it) or **Changed in Blender** (Blender owns it and the app stops changing it). Discard Blender Changes gives it back. Blender changes never sync back automatically, since physics changes timing, which only Track can show.
 
 ## Project file
 

@@ -196,7 +196,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 ## Film workspace
 
 - **Pickers** follow Figma's Assets panel and Final Cut's browser: tiles of rendered previews with a name and a quiet origin line, the current one ringed, In Use as a small badge
-- The Film inspector has no prose. Blender's link is one state row with a dot (Detached with a reset)
+- The Film inspector has no prose. Blender's link is one state row with a dot (Changed in Blender with a reset)
 - Placing a title uses a crosshair and a hint with an esc keycap, and returns to Move like Figma's Text tool (⇧-click keeps it)
 
 ## Help and hints
