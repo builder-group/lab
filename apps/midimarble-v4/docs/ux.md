@@ -62,6 +62,7 @@ Track is the editor: full direct control and a deliberately small set of pieces,
 - **Zoom to Fit (⇧1) shows the run, not the film length:** the releases, the pieces and the dots up to each marble's last placed note and the next open dot.
 - **Views** (design-language.md, Canvas): 2D to edit, 3D to look around, Camera through the film's camera. Track draws pieces as their hitboxes. Film is where framing is judged, so framing problems open Film with the Camera selected.
 - **Keep in View** (F), like Logic's Catch Playhead, is off by default and remembered per project on this device, never in the file. While on, the view glides with the focused marble whenever the playhead moves, never changing the zoom. Panning or zooming by hand turns it off.
+- **Snap** (⇧⇥), on by default in 2D, pulls a dragged piece to notes and marbles; holding ⌥ while dragging skips it.
 - **Gravity** is a project setting in Track's Scene (0.05 to 2, default 0.25). Lower gravity gives smaller hops and denser columns with every note on time: about 10 bars in frame on `reference-20` against 6 at 0.5. Very fast rhythms need care at the default (references.md, Measured limits). Gravity is never changed for you, since it sets the film's pace.
 
 ### Songs and notes

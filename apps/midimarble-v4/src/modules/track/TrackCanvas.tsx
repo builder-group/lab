@@ -919,7 +919,7 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 					>
 						<Magnet size={14} strokeWidth={1.7} />
 						<span className="mm-tooltip">
-							Snap: to notes and marbles, hold ⌥ to skip <kbd>{snapKey.key}</kbd>
+							Snap <kbd>{snapKey.key}</kbd>
 						</span>
 					</button>
 				) : null}
@@ -933,7 +933,7 @@ const CornerControls: React.FC<{ trackCx: TrackCx }> = (props) => {
 				>
 					<LocateFixed size={14} strokeWidth={1.7} />
 					<span className="mm-tooltip">
-						Keep in View: the marble at the playhead, panning turns it off <kbd>{followKey.key}</kbd>
+						Keep in View <kbd>{followKey.key}</kbd>
 					</span>
 				</button>
 				{trackView === '2d' ? <OverlaysMenu trackCx={trackCx} /> : null}
