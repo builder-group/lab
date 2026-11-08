@@ -204,6 +204,11 @@ def finish_orphan(project_dir, job_id):
     canceled = (job_dir / 'cancel').is_file()
     error = {'code': 'CANCELED', 'message': 'The render was canceled'} if canceled else {
         'code': 'FAILED', 'message': 'The render process ended unexpectedly. See ' + str(job_dir / 'render.log')}
+    try:
+        job = json.loads((job_dir / 'job.json').read_text())
+    except (OSError, json.JSONDecodeError):
+        job = {}
+    discard_work(job, job_dir)
     finish(Path(project_dir) / '.bridge' / 'outbox', job_dir, job_id, error=error)
 
 
@@ -411,11 +416,25 @@ def run_job(job_path):
         result = render_job(job, job_dir, outbox)
         finish(outbox, job_dir, job_id, result=result)
     except Canceled:
+        discard_work(job, job_dir)
         finish(outbox, job_dir, job_id, error={'code': 'CANCELED', 'message': 'The render was canceled'})
     except Exception as error:  # noqa: BLE001 - every failure must reach the host as an answer
         import traceback
         traceback.print_exc()
+        discard_work(job, job_dir)
         finish(outbox, job_dir, job_id, error={'code': 'FAILED', 'message': type(error).__name__ + ': ' + str(error)})
+
+
+def discard_work(job, job_dir):
+    """A job that ended without a film leaves no frames, scene copy or half-written film behind, only its log and
+    result: a long film's frames run to gigabytes in the package. `keepFrames` keeps them for a look."""
+    if job.get('keepFrames'):
+        return
+    shutil.rmtree(Path(job_dir) / 'frames', ignore_errors=True)
+    (Path(job_dir) / 'scene.blend').unlink(missing_ok=True)
+    if job.get('output'):
+        output = Path(job['output'])
+        output.with_name(output.stem + '.partial.mp4').unlink(missing_ok=True)
 
 
 def render_job(job, job_dir, outbox):
