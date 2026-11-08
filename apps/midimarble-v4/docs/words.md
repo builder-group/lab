@@ -161,7 +161,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 
 ## Timing statuses
 
-One status per note, as the status mark in the bar and the inspector header, and on the marble's row. Color is never the only signal.
+One status per note, as the status mark in the bar, the inspector header, Layers and the timeline summary, and on the marble's row. Two tiers, like Xcode's errors and warnings: a **Problem**, red with !, breaks a note or the film (Early or Late, Missed, Blocked, Rolls, Can't Reach, Struck Twice, a marble out of frame); a **tip**, Xcode's amber triangle, can be ignored (a long free fall, Decor over a run). Amber means only a tip. Color is never the only signal.
 
 | Status | When | Tooltip |
 | --- | --- | --- |
@@ -176,7 +176,7 @@ One status per note, as the status mark in the bar and the inspector header, and
 
 A rail ridden as it should be isn't a status: its subtitle says "Before Note 4 · rides 0.6 s", with no mark in the inspector, and the bar's mark there is green. A rail that goes wrong shows its mark.
 
-Can't Reach is drawn hollow with an amber dashed outline and counts as needing attention; its problem reads "Melody can't reach Note 2". Its fixes: **Move Release Earlier** (a note too soon: the release moves 0.5 s before the note, never before the song starts), **Move Release Later** (a marble fallen off before its first note), **Move Note Later** (a tapped note whose release can't move earlier) and **Make Backing**. A fix that doesn't help isn't offered. Make Backing needs a song; without one **Delete Note** takes its place.
+Can't Reach is drawn hollow with a red dashed outline and is a Problem; its problem reads "Melody can't reach Note 2". Its fixes: **Move Release Earlier** (a note too soon: the release moves 0.5 s before the note, never before the song starts), **Move Release Later** (a marble fallen off before its first note), **Move Note Later** (a tapped note whose release can't move earlier) and **Make Backing**. A fix that doesn't help isn't offered. Make Backing needs a song; without one **Delete Note** takes its place.
 
 **The note summary** in the timeline header reads from the same problem list as the export sheet, Layers and the Camera row, like Xcode's count of errors and warnings, in two tiers: **Problems**, which break a note or the film, and **tips**, which can be ignored. "12 built · all on time", "107 of 111 on time · 6 problems" (every Problem once, a note's or any other; never "all on time" beside a problem), tips last ("12 built · all on time · 1 tip"), "Nothing built yet" before the first piece. The export sheet reads the same: "107 of 111 notes on time · 6 problems". It counts built notes, so open ones never read as failures. It reads **Checking…** until the run for the latest edit arrives and while Build Entire Track or Fix works, never a stale count. A click goes to the first note that needs attention, else the first other problem (**Show First Problem**), and opens the bar's popover there; its menu lists every problem in time order, then **Fix**, and **Fit to Song** where the length no longer fits.
 
@@ -187,7 +187,7 @@ Fix sits next to the problem.
 | Action | Where | Meaning |
 | --- | --- | --- |
 | **Undo** | every notice that reports an edit, like Mail's and Finder's toasts | takes back that edit while it is still the latest |
-| **Fix** | A, the bar's popover, the Track menu, ⌘K, the inspector's status mark's popover. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's dot | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 159 problems, where there are now 6, so nothing changed." A label never names the fix beforehand |
+| **Fix** | A, the bar's popover, the Track menu, ⌘K, the inspector's status mark's popover. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 159 problems, where there are now 6, so nothing changed." A label never names the fix beforehand |
 | **Struck Twice** (**Struck 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the status mark and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no note; when a change moves later notes its notice offers **Rebuild From Here** |
 | **Rebuild From Here** | the Track menu, a note's or piece's menu, ⌘K | keeps everything up to that note and builds the rest again, in one undo step |
 | **Stop** | Fix's progress notice | keeps the notes fixed so far |

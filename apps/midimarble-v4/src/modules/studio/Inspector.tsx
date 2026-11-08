@@ -3,7 +3,7 @@ import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } 
 import React from 'react';
 import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
+import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector, DecorPatternPanel, MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
@@ -364,7 +364,10 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 					{rows.map((row) => (
 						<LinkRow key={row.key} title={`Select Note ${row.number}`} onOpen={() => cx.$selection.set([toHitKey(row.marble.id, row.hit.id)])}>
 							<span className="inline-flex min-w-0 items-center gap-2">
-								{row.status != null && 'isTip' in row.status && row.status.isTip === true ? <StatusIcon status="tip" size={10} /> : <span className="mm-dot shrink-0" data-tone={row.status == null || row.status.tone === 'neutral' ? undefined : row.status.tone} />}
+								{/* The status mark, small, as the header and Layers show it */}
+								<span className="inline-flex shrink-0" aria-label={row.status?.label}>
+									<StatusGlyph tone={row.status?.tone ?? 'neutral'} isTip={row.status != null && 'isTip' in row.status && row.status.isTip === true} size={12} />
+								</span>
 								<span className="truncate">
 									Note {row.number}
 									<span className="mm-insp-secondary">
@@ -398,7 +401,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 	const timing =
 		piece == null
 			? unreachable != null
-				? { tone: 'warn' as const, label: unreachable.label, detail: unreachable.detail }
+				? { tone: 'bad' as const, label: unreachable.label, detail: unreachable.detail }
 				: // An open note says so, as the bar's hollow mark does
 					isBacking
 					? null

@@ -29,7 +29,8 @@ describe('timingStatus function', () => {
 	it('should name a drifting hit by how late or early it is', () => {
 		const late = timingStatus({ status: 'placed' }, hitResult({ status: 'drifting', error: 0.0123 }));
 		const early = timingStatus({ status: 'placed' }, hitResult({ status: 'drifting', error: -0.008 }));
-		expect(late.tone).toBe('warn');
+		// A Problem, red, as Xcode's errors are (owner, 8 Nov): Fix mends it, and amber is only ever a tip
+		expect(late.tone).toBe('bad');
 		expect(late.label).toBe('12 ms Late');
 		expect(late.detail).toBe('Lands 12 ms after the note');
 		expect(early.label).toBe('8 ms Early');

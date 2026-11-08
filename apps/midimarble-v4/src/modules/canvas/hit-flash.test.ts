@@ -7,12 +7,13 @@ function hit(hitId: string, status: THitResult['status'], targetTime: number, ac
 }
 
 describe('hitLandings function', () => {
+	// Early or late is a Problem, red like the rest (owner, 8 Nov): amber is only ever a tip
 	it('should give each landing its status color in time order and leave out open hits', () => {
 		const landings = hitLandings([hit('late', 'drifting', 2, 2.02), hit('on', 'onTime', 1, 1.001), hit('open', 'open', 0.5), hit('miss', 'missed', 3), hit('blocked', 'blocked', 4)]);
 
 		expect(landings.map((item) => [item.hitId, item.tone, item.time])).toEqual([
 			['on', 'good', 1.001],
-			['late', 'warn', 2.02],
+			['late', 'bad', 2.02],
 			['miss', 'bad', 3],
 			['blocked', 'bad', 4]
 		]);

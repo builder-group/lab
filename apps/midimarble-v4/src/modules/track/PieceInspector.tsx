@@ -266,7 +266,7 @@ function rideStatus(project: TProject, piece: TResolvedPiece, result: TSimulatio
 	if (ride.enter == null) return { tone: 'bad', label: 'Missed', detail: `${starts}\n${marbleName} passes the ${label} without touching it.` };
 	if (ride.leave == null) {
 		return next != null
-			? { tone: 'warn', label: 'Still Riding', detail: `${starts}\n${marbleName} is still on the ${label} at note ${nextIndex + 1}.` }
+			? { tone: 'bad', label: 'Still Riding', detail: `${starts}\n${marbleName} is still on the ${label} at note ${nextIndex + 1}.` }
 			: { tone: 'neutral', label: 'Rides to End', detail: `${starts}\n${marbleName} stays on the ${label} to the end.` };
 	}
 	const rides = ride.leave - ride.enter;
