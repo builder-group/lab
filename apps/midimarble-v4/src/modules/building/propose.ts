@@ -271,7 +271,7 @@ async function proposeMovePattern(project: TProject, before: TSimulationResult, 
 	const kept = project.track.pieces.filter((piece) => group.pieceIds.includes(piece.id) && left.has(tieOf(piece)?.hitId ?? ''));
 	let moved: TProjectCommand[] = left.size > 0 ? [{ type: 'addGroup', group: { ...group, pieceIds: group.pieceIds.filter((id) => !kept.some((piece) => piece.id === id)), pattern: { ...group.pattern, hitIds: group.pattern.hitIds.filter((id) => !left.has(id)) } } }] : [];
 	if (settings?.dot != null) {
-		if (marble.hits.indexOf(firstHit) === 0) return notMoved(`${label} starts at the marble's first note, whose spot the release decides: move the marble's start instead.`);
+		if (marble.hits.indexOf(firstHit) === 0) return notMoved(`${label} starts at the marble's first note, whose spot the marble's release decides: move the marble's Position instead.`);
 		const aimed = await deps.settle({ before: project, after: project, movedDot: { marbleId, hitId: firstHit.id, dot: settings.dot } });
 		const bar = aimed.pieces.filter((piece) => piece.id === aimed.move?.fromId);
 		if (!bar.length || (aimed.move?.moved ?? 0) < DOT_MOVED) return notMoved(`The piece before ${label} can't send the marble there.`);
