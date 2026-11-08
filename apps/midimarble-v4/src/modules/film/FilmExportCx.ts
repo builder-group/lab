@@ -46,6 +46,11 @@ export class FilmExportCx {
 		this.$isSheetOpen.set(true);
 	}
 
+	/** Another project opened: a path chosen for the last one never receives this one's film */
+	forgetChosenPath(): void {
+		this.updateSettings({ chosenPath: null });
+	}
+
 	closeSheet(): void {
 		this.$isSheetOpen.set(false);
 		// A finished or failed job is dismissed with the sheet; a running one continues in the toolbar

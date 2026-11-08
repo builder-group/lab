@@ -70,6 +70,9 @@ export class PatternsCx {
 		const project = this.studio.project;
 		if (project == null) return;
 		this.isStopped = false;
+		// Every wait below can outlast an edit made meanwhile; Gravity's step is undone or amended only while it's still the latest
+		const step = stepKey(this.studio.$history.get());
+		const isStill = (): boolean => stepKey(this.studio.$history.get()) === step;
 		for (const marble of project.marbles) {
 			const group = groupsOfMarble(project, marble.id).find((item) => patternSpan(marble, item) != null);
 			const span = group != null ? patternSpan(marble, group) : null;
@@ -77,15 +80,20 @@ export class PatternsCx {
 			if (!isPatternKind(group.pattern.kind)) continue;
 			const answer = await this.fit(changeFor({ marbleId: group.marbleId, from: span.from, to: span.to, group }, group.pattern.kind), false);
 			if (answer == null) {
-				if (this.isStopped) this.studio.undo();
+				if (this.isStopped && isStill()) this.studio.undo();
 				return;
 			}
+			if (!isStill()) return;
 			if (answer.commands.length > 0 && !this.studio.execute(answer.commands, { amend: true })) return;
 		}
 		if (options.isForced === true) return;
 		await this.studio.simulation.whenSettled();
 		const words = await this.lostWords(before, gravity);
 		if (words == null) return;
+		if (!isStill()) {
+			this.studio.notify(`${words} Undo Gravity to take it back.`, 'error');
+			return;
+		}
 		this.studio.undo();
 		const was = before.gravity.toFixed(2);
 		this.studio.notify(`${words} Gravity stays ${was}.`, 'error', { actions: [{ label: 'Change Anyway', title: `Set Gravity to ${gravity.toFixed(2)} anyway`, run: () => void this.setGravity(gravity, { isForced: true }) }] });

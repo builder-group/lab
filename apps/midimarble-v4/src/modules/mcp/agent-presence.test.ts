@@ -37,6 +37,9 @@ describe('Presence words', () => {
 		expect(presenceLabel('run_command', { id: 'view.track' }, titleOf)).toBeNull();
 		expect(presenceLabel('run_command', { id: 'play.toggle' }, titleOf)).toBeNull();
 		expect(presenceLabel('run_command', { id: 'project.execute', args: { label: 'Tilt Platform 12' } }, titleOf)).toBe('Tilting Platform 12');
+		// Stop turns these away too once pressed, so a queued accept never lands after it
+		expect(presenceLabel('run_command', { id: 'build.accept', args: { proposalId: 'p1' } }, titleOf)).toBe('Placing');
+		expect(presenceLabel('run_command', { id: 'build.propose' }, titleOf)).toBe('Looking for a Fit');
 		expect(presenceLabel('run_command', { id: 'project.execute', args: {} }, titleOf)).toBe('Editing');
 		expect(presenceLabel('preview_frame', { time: 12 }, titleOf)).toContain('Looking at');
 		expect(presenceLabel('export_film', { quality: 'draft' }, titleOf)).toBe('Exporting Film');

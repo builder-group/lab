@@ -1288,6 +1288,7 @@ export class TrackCx {
 				if (move != null) {
 					// The preview stays up until the moved run lands, so the platform doesn't jump back in between
 					void this.studio.simulation.moveDot(move).finally(() => {
+						if (this.$drag.get() != null) return; // a newer drag owns the preview now
 						this.$override.set(null);
 						this.studio.simulation.endPreview();
 					});
@@ -2377,6 +2378,17 @@ export class TrackCx {
 		else this.studio.execute(value.commands);
 	}
 
+	/** Drops a drag in progress without landing it, as Escape and a lost pointer do */
+	cancelDrag(): void {
+		const drag = this.$drag.get();
+		if (drag == null) return;
+		if (drag.kind === 'livePiece') this.studio.patterns.cancelMove();
+		this.$drag.set(null);
+		this.$override.set(null);
+		this.studio.simulation.endPreview();
+		this.syncMarbles();
+	}
+
 	/** Escape cancels a drag or a rail in progress, then leaves a tool, then clears the selection */
 	escape(): void {
 		if (this.studio.bar.escape()) return;
@@ -2387,11 +2399,7 @@ export class TrackCx {
 		} else if (this.$libraryOpen.get()) {
 			this.$libraryOpen.set(false);
 		} else if (this.$drag.get() != null) {
-			if (this.$drag.get()?.kind === 'livePiece') this.studio.patterns.cancelMove();
-			this.$drag.set(null);
-			this.$override.set(null);
-			this.studio.simulation.endPreview();
-			this.syncMarbles();
+			this.cancelDrag();
 		} else if (this.$pen.get() != null) {
 			this.cancelPen();
 		} else if (this.$tool.get() !== 'select') {

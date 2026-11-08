@@ -79,7 +79,7 @@ export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 				onPointerDown={(event) => trackCx.onPointerDown(event)}
 				onPointerMove={(event) => trackCx.onPointerMove(event)}
 				onPointerUp={(event) => trackCx.onPointerUp(event)}
-				onPointerCancel={(event) => trackCx.onPointerUp(event)}
+				onPointerCancel={() => trackCx.cancelDrag()}
 				onPointerLeave={() => trackCx.onPointerLeave()}
 				onContextMenu={(event) => openCanvasMenu(trackCx, event)}
 			/>

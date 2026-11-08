@@ -59,6 +59,7 @@ const PERSON_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'help.connectClaude': 'is for the person, in the Agent menu.',
 	'help.connectCodex': 'is for the person, in the Agent menu.',
 	'help.copyMcpCommand': 'is for the person, in the Agent menu.',
+	'help.enableMcp': 'is for the person, in the Agent menu: an agent never switches its own connection off.',
 	'build.next': "is the person's bar. Use build.propose for what the bar would place, then build.accept."
 };
 

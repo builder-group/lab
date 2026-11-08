@@ -664,8 +664,13 @@ export class StudioCx {
 
 	private load(project: TProject, path: string, isTemporary = false): void {
 		const previous = this.$path.get();
-		// An unsaved document that another project replaces was closed with Don't Save or had no changes
-		if (this.$isTemporary.get() && previous != null && previous !== path) host.discardTemporaryProject(previous);
+		if (previous !== path) {
+			// The last project's Blender worker saves and stops before its package can go; its preview and objects go with it
+			const closed = this.film.close();
+			this.filmExport.forgetChosenPath();
+			// An unsaved document that another project replaces was closed with Don't Save or had no changes
+			if (this.$isTemporary.get() && previous != null) void closed.finally(() => host.discardTemporaryProject(previous));
+		}
 		this.$isTemporary.set(isTemporary);
 		this.savedRevision = project.revision;
 		this.stepLabels.clear();
@@ -724,6 +729,16 @@ export class StudioCx {
 	 * name, like "Agent: Place Platform". Notices shown meanwhile are the tool's reply, in plain words.
 	 */
 	async runAgentStep(label: string, work: () => Promise<void>): Promise<{ stepName: string | null; notices: TAgentStepNotice[] }> {
+		// A call answered at once while another runs, such as build.stop during a Build Track, joins that step and leaves it whole
+		if (this.agentStep != null) {
+			const joined = this.agentStep.notices.length;
+			try {
+				await work();
+			} catch (error) {
+				return { stepName: null, notices: [{ message: (error as Error).message, tone: 'error' }] };
+			}
+			return { stepName: null, notices: this.agentStep?.notices.slice(joined) ?? [] };
+		}
 		const step = { group: -++this.agentSteps, notices: [] as TAgentStepNotice[], didEdit: false };
 		this.agentStep = step;
 		try {

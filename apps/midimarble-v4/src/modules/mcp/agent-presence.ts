@@ -87,6 +87,9 @@ export function presenceLabel(tool: string, args: unknown, titleOf: (id: string)
 			const id = given['id'];
 			// Looking changes nothing, so it's no work to report or stop
 			if (typeof id !== 'string' || id === 'build.stop' || id === 'edit.select' || /^(view|play|workspace)\./.test(id)) return null;
+			// Not registered commands, but a proposal is work Stop ends and accepting it changes the track
+			if (id === 'build.propose') return 'Looking for a Fit';
+			if (id === 'build.accept') return 'Placing';
 			if (id === 'project.execute') {
 				const label = (given['args'] as Record<string, unknown> | undefined)?.['label'];
 				return typeof label === 'string' && label.trim() !== '' ? doingWords(label) : 'Editing';
