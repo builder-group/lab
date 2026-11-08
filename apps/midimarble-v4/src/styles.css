@@ -617,6 +617,31 @@ textarea {
 	cursor: grabbing;
 }
 
+/* A dark row needs more of the tint for the clip to read as one thing */
+@media (prefers-color-scheme: dark) {
+	.mm-song-clip {
+		background: color-mix(in srgb, var(--song-tint) 22%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--song-tint) 55%, transparent);
+	}
+
+	.mm-song-clip:hover,
+	.mm-song-clip[data-selected='true'] {
+		background: color-mix(in srgb, var(--song-tint) 26%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--song-tint) 70%, transparent);
+	}
+}
+
+/* A shot's span on the Camera track: its color at this share, stronger on a dark row */
+:root {
+	--shot-span-share: 40%;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--shot-span-share: 75%;
+	}
+}
+
 /* When a marble starts: the ring it has on the wall, at its time on the row */
 .mm-start-marker {
 	position: absolute;
@@ -3502,7 +3527,7 @@ button.mm-bar-mark:hover,
 @media (prefers-color-scheme: dark) {
 	/* As clear as light's tint on the dark strip, which a faint one vanished into */
 	.mm-pattern-range {
-		background: rgb(255 255 255 / 0.08);
+		background: rgb(255 255 255 / 0.16);
 	}
 }
 
@@ -3534,11 +3559,19 @@ button.mm-bar-mark:hover,
 	box-shadow: inset 0 0 0 1px var(--bad);
 }
 
-/* The row color reads on the dark strip at a stronger mix, where a light one went navy */
+/* On the dark strip the row color is lightened first, as a mix of it alone goes navy and sinks into the row */
 @media (prefers-color-scheme: dark) {
 	.mm-pattern-block:not([data-selected='true']) {
-		background: color-mix(in srgb, var(--row-color) 42%, transparent);
-		box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--row-color) 80%, transparent);
+		background: color-mix(in srgb, color-mix(in srgb, var(--row-color), white 30%) 45%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--row-color), white 35%);
+	}
+
+	.mm-pattern-block:not([data-selected='true']):hover {
+		background: color-mix(in srgb, color-mix(in srgb, var(--row-color), white 30%) 58%, transparent);
+	}
+
+	.mm-pattern-block[data-selected='true'] {
+		background: color-mix(in srgb, color-mix(in srgb, var(--row-color), white 30%) 68%, transparent);
 	}
 }
 
@@ -3658,9 +3691,10 @@ button.mm-bar-mark:hover,
 	opacity: 0.7;
 }
 
+/* The marble's own color in dark too, a touch lighter so the dashes read on the dark wall, never a pale gray */
 @media (prefers-color-scheme: dark) {
 	.mm-hint-flight {
-		stroke: color-mix(in srgb, var(--flight) 55%, white);
-		opacity: 0.85;
+		stroke: color-mix(in srgb, var(--flight) 85%, white);
+		opacity: 1;
 	}
 }
