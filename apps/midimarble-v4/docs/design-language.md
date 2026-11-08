@@ -65,7 +65,7 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 - **Canvas:** nothing floats over it but feedback and the floating bar; Snap, Keep in View, Overlays, the zoom and the views sit in one corner group at the top right.
 - **Timeline** across the bottom, fitting its rows up to about a third of the window.
 - **Sheets** drop from the title bar as macOS sheets; Return runs the default button and Escape cancels.
-- **Start window,** like Logic's Project Chooser: a sidebar of actions and a gallery of recent projects and examples, each example a portrait still rendered in Blender (`public/examples/<id>.jpg`), as large as fits without scrolling in rows that are full, so no row is left half empty.
+- **Start window,** like Logic's Project Chooser: a sidebar of actions and a gallery of recent projects and examples, each example a portrait still rendered in Blender (`public/examples/<id>.jpg`), in full rows across the whole width, as large as fits without scrolling: two rows of four at 1440 × 900, each still cropped from 9:16 toward square to fill the height. A song dropped on the window starts a project; nothing says so at rest but Import Song…'s tooltip, and a dashed box covers the window while a file is over it, as on a macOS document window.
 
 ## Inspector
 

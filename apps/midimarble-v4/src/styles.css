@@ -3677,36 +3677,21 @@ button.mm-bar-mark:hover,
 
 }
 
-/* The start window's lower part: where a song is dropped, a hairline dashed area in what the gallery leaves, gone when
-   too little is left, so the window never scrolls for it */
-.mm-start-drop-room {
-	flex: 1 1 0;
-	min-height: 0;
-	container-type: size;
-}
-
+/* While a song is over the start window: one dashed box over all of it, where it will open */
 .mm-start-drop {
+	position: absolute;
+	inset: 8px;
+	z-index: 20;
 	display: flex;
-	height: 100%;
 	flex-direction: column;
 	align-items: center;
 	justify-content: center;
 	gap: 4px;
-	/* No box until a file is over the window: at rest it is the quiet words of an empty state, like Finder's */
-	border: 1px dashed transparent;
+	border: 1px dashed var(--text-secondary);
 	border-radius: 12px;
-	color: var(--text-tertiary);
-}
-
-@container (max-height: 110px) {
-	.mm-start-drop {
-		display: none;
-	}
-}
-
-.mm-start-drop[data-over='true'] {
-	border-color: var(--text-secondary);
-	background: var(--hover);
+	background: color-mix(in srgb, var(--content) 85%, transparent);
+	color: var(--text-secondary);
+	pointer-events: none;
 }
 
 /* The hint's flight in the marble's color; on a dark wall mixed toward white, where a dark marble color sank in */
