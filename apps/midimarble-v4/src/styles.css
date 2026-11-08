@@ -1455,9 +1455,9 @@ button.mm-hit-summary:hover,
 	fill-opacity: 0.12;
 }
 
-/* A rail's hint, lighter than the rail it suggests */
+/* A rail's hint in its marble's color, as the way into and out of it is: its dashes, not a paler shade, keep it a suggestion */
 .mm-ghost-line {
-	stroke: color-mix(in srgb, var(--ghost-stroke) 70%, white);
+	stroke: var(--ghost-stroke);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1473,9 +1473,9 @@ button.mm-hit-summary:hover,
 		stroke: var(--ghost-stroke);
 	}
 
-	/* A rail's hint, one dashed line, lightened the same way so it never reads as built track */
+	/* A rail's hint, one dashed line in the marble's color a touch lighter, as the hint's flight is, never a pale gray */
 	.mm-ghost-line {
-		stroke: color-mix(in srgb, var(--ghost-stroke) 45%, white);
+		stroke: color-mix(in srgb, var(--ghost-stroke) 85%, white);
 	}
 
 	/* The chosen segment, as Track and Film in the title bar, stands off the dark bar it sits on */
@@ -3698,6 +3698,11 @@ button.mm-bar-mark:hover,
 .mm-hint-flight {
 	stroke: var(--flight);
 	opacity: 0.7;
+}
+
+/* The way over a rest continues the rail's hint, so it matches it */
+.mm-hint-flight[data-way] {
+	opacity: 0.75;
 }
 
 /* The marble's own color in dark too, a touch lighter so the dashes read on the dark wall, never a pale gray */

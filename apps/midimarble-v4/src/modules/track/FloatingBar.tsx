@@ -318,22 +318,80 @@ export const BarHint: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const isStripDragging = useFeatureState(cx.$isStripDragging);
 	// Any drag has the wall to itself: the hint of what's selected waits for the release
 	const isDragging = override != null || (drag != null && drag.kind !== 'pan') || isStripDragging;
+	const result = useFeatureState(cx.simulation.$result);
 	const answer = cx.bar.shownAnswer;
 	if (answer == null || isDragging || state.target == null) return null;
 	const { proposal, shape } = answer;
 	const isOk = proposal == null || proposal.status === 'fits';
 	const color = cx.project?.marbles.find((marble) => marble.id === state.target?.marbleId)?.labelColor ?? 'var(--text)';
 	const flight: TVec2[] = proposal?.flight ?? [];
+	// A rest's hint is one dashed curve: from the note before it into the piece, along it, and on to the next note
+	const way = state.target.kind === 'rest' && isOk && result != null ? restWay(result, state.target.marbleId, state.target.gap, shape, proposal?.nextDot ?? null) : null;
+	const flightStyle = { '--flight': color } as React.CSSProperties;
 	return (
 		<g className="mm-ghost-in" data-bar-hint={answer.kind} data-shape-ms={answer.shapeMs != null ? Math.round(answer.shapeMs) : undefined} data-answer-ms={answer.answerMs != null ? Math.round(answer.answerMs) : undefined}>
-			{flight.length > 1 ? <polyline className="mm-hint-flight" style={{ '--flight': color } as React.CSSProperties} points={toPoints(flight.map((point) => trackCx.toScreen(point)))} fill="none" strokeWidth={1.25} strokeDasharray="2 4" strokeLinecap="round" /> : null}
+			{way != null
+				? [way.lead, way.fall].map((part) => <polyline key={part === way.lead ? 'lead' : 'fall'} className="mm-hint-flight" data-way style={flightStyle} points={toPoints(part.map((point) => trackCx.toScreen(point)))} fill="none" strokeWidth={1.5} strokeDasharray="5 4" strokeLinecap="round" strokeLinejoin="round" />)
+				: null}
+			{way == null && flight.length > 1 ? <polyline className="mm-hint-flight" style={flightStyle} points={toPoints(flight.map((point) => trackCx.toScreen(point)))} fill="none" strokeWidth={1.25} strokeDasharray="2 4" strokeLinecap="round" /> : null}
 			{shape.map((piece) => (
 				<GhostPiece key={piece.pieceId} trackCx={trackCx} piece={piece} scale={camera.view.scale} isOk={isOk && answer.kind !== 'remove'} color={color} />
 			))}
-			{proposal?.nextDot != null ? <NextDot position={trackCx.toScreen(proposal.nextDot)} color={color} /> : null}
+			{proposal?.nextDot != null && way == null ? <NextDot position={trackCx.toScreen(proposal.nextDot)} color={color} /> : null}
 		</g>
 	);
 };
+
+/** How near the run comes to a hint's piece, in meters, where the marble meets it */
+const MEETS_PIECE = 0.012;
+
+/**
+ * The way the marble goes over a rest with a hint's pieces: the run from the note before the rest until it meets them, as
+ * nothing before that changes, and from the end of them nearest the next note down to its dot, falling from rest as it
+ * leaves; null when the run doesn't meet them. The pieces themselves draw the middle
+ */
+export function restWay(result: TSimulationResult, marbleId: string, gap: { fromHitId: string; toHitId: string }, shape: readonly { path?: readonly TVec2[] | undefined }[], nextDot: TVec2 | null): { lead: TVec2[]; fall: TVec2[] } | null {
+	const from = result.hits.find((hit) => hit.marbleId === marbleId && hit.hitId === gap.fromHitId);
+	const to = result.hits.find((hit) => hit.marbleId === marbleId && hit.hitId === gap.toHitId);
+	const paths = shape.map((piece) => piece.path ?? []).filter((path) => path.length > 1);
+	const samples = result.marbles.find((marble) => marble.marbleId === marbleId)?.samples ?? [];
+	const target = nextDot ?? to?.dot ?? null;
+	if (from?.dot == null || target == null || paths.length === 0) return null;
+	const until = to?.targetTime ?? Infinity;
+	const lead: TVec2[] = [from.dot];
+	let isMet = false;
+	for (const sample of samples) {
+		if (sample.time <= from.targetTime || sample.time > until) continue;
+		lead.push(sample.position);
+		if (paths.some((path) => distanceToPolyline(sample.position, path) < MEETS_PIECE)) {
+			isMet = true;
+			break;
+		}
+	}
+	if (!isMet) return null;
+	const ends = paths.flatMap((path) => [path[0], path[path.length - 1]]).filter((point) => point != null);
+	const exit = ends.reduce((best, point) => (Math.hypot(point.x - target.x, point.y - target.y) < Math.hypot(best.x - target.x, best.y - target.y) ? point : best));
+	// A fall from rest: a parabola level as it leaves the piece, down to the dot
+	const fall = Array.from({ length: 13 }, (_, index) => {
+		const t = index / 12;
+		return { x: exit.x + (target.x - exit.x) * t, y: exit.y + (target.y - exit.y) * t * t };
+	});
+	return { lead, fall };
+}
+
+function distanceToPolyline(point: TVec2, path: readonly TVec2[]): number {
+	let best = Infinity;
+	for (let index = 1; index < path.length; index++) {
+		const a = path[index - 1] as TVec2;
+		const b = path[index] as TVec2;
+		const dx = b.x - a.x;
+		const dy = b.y - a.y;
+		const length = dx * dx + dy * dy;
+		const t = length > 0 ? Math.min(1, Math.max(0, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length)) : 0;
+		best = Math.min(best, Math.hypot(point.x - (a.x + dx * t), point.y - (a.y + dy * t)));
+	}
+	return best;
+}
 
 const NextDot: React.FC<{ position: TVec2; color: string }> = (props) => {
 	const { position, color } = props;
