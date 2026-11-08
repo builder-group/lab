@@ -557,10 +557,12 @@ async function runApplyPattern(cx: StudioCx, command: unknown, label: string | u
 		return group.marbleId === marbleId && group.pattern.kind === kind && span != null && Math.abs(span.from - from) < 1e-3 && Math.abs(span.to - to) < 1e-3;
 	});
 	const target = { marbleId, from, to, ...(existing != null ? { group: existing } : {}) };
-	const report = (answer: Awaited<ReturnType<typeof cx.patterns.apply>>): Record<string, unknown> =>
-		answer == null
-			? { stopped: true }
-			: { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.offers.length > 0 ? { offers: answer.offers } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(answer.notes.length > 0 ? { notes: answer.notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
+	const report = (answer: Awaited<ReturnType<typeof cx.patterns.apply>>): Record<string, unknown> => {
+		if (answer == null) return { stopped: true };
+		// What a later Group fitted again says while its notes still play is a note, as the person reads it under Details
+		const notes = [...answer.notes, ...answer.later.flatMap((item) => item.problems.filter((problem) => !item.blocking.some((block) => block.hitId === problem.hitId && block.words === problem.words)).map((problem) => `${item.name}: ${problem.words}`))];
+		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.offers.length > 0 ? { offers: answer.offers } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
+	};
 	if (dryRun === true) {
 		// A step that edits nothing, so Stop reaches it and no Undo step comes of it
 		let answer: Awaited<ReturnType<typeof cx.patterns.dryRun>> = null;

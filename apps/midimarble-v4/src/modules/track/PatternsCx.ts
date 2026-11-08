@@ -334,15 +334,18 @@ export class PatternsCx {
 		}
 	}
 
-	/** One notice for the whole run: what it made, what else moved, and first of all what no longer fits */
+	/**
+	 * One notice for the whole run: what it made, what else moved, and first of all what no longer fits. A later Group
+	 * whose bars sit off their column still plays every note, so that is a detail, not an error
+	 */
 	private tell(answer: TPatternAnswer, made: string): void {
-		const broken = answer.later.filter((item) => item.problems.length > 0);
-		const lines = [...answer.notes, ...answer.problems.map((problem) => `${answer.name}: ${problem.words}`), ...broken.flatMap((item) => item.problems.map((problem) => `${item.name}: ${problem.words}`)), ...answer.otherMarbleTouches];
+		const broken = answer.later.filter((item) => item.blocking.length > 0);
+		const lines = [...answer.notes, ...answer.problems.map((problem) => `${answer.name}: ${problem.words}`), ...laterLines(answer), ...answer.otherMarbleTouches];
 		if (broken.length > 0) {
 			const first = broken[0];
-			const message = `${first?.name} can't fit any more: ${first?.problems[0]?.words}`;
+			const message = `${first?.name} can't fit any more: ${first?.blocking[0]?.words}`;
 			// Details add to the line above them, never repeat it
-			const rest = lines.filter((line) => line !== `${first?.name}: ${first?.problems[0]?.words}`);
+			const rest = lines.filter((line) => line !== `${first?.name}: ${first?.blocking[0]?.words}`);
 			this.studio.notify(message, 'error', rest.length > 0 ? { details: rest.join(' ') } : {});
 			return;
 		}
@@ -354,6 +357,11 @@ export class PatternsCx {
 		if (answer.otherMarbleTouches.length > 0) parts.push('it touches another marble’s pieces');
 		this.studio.notifyEdit(parts.join(' · '), [], details != null ? { details } : {});
 	}
+}
+
+/** What the later Groups fitted again say, one line each: "Zigzag 5: The 0.25 s hop needs more than 40° of tilt at Width 10 cm." */
+function laterLines(answer: Pick<TPatternAnswer, 'later'>): string[] {
+	return answer.later.flatMap((item) => item.problems.map((problem) => `${item.name}: ${problem.words}`));
 }
 
 /** What to ask of a Pattern: what was set, what its Group has, and otherwise no Width, so the app picks one that fits */
