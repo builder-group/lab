@@ -25,7 +25,8 @@ export function problemMenu(cx: StudioCx, tips: readonly TPreflightIssue[] = [])
 		const time = issue.time ?? issue.span?.from ?? issue.target?.time;
 		const isTip = issue.severity === 'info';
 		return {
-			label: issue.title,
+			// The time is the row's column, so the words don't say it again
+			label: time != null ? (issue.listTitle ?? issue.title) : issue.title,
 			title: issue.detail,
 			icon: React.createElement(StatusGlyph, { tone: isTip ? 'warn' : 'bad', isTip, size: 12 }),
 			wraps: true,

@@ -23,7 +23,7 @@ export const CameraIssues: React.FC<TCameraIssuesProps> = (props) => {
 						className="mm-camera-issue"
 						// Overlapping spans stack in up to three rows under the shot markers
 						style={{ left: span.from * zoom, width: Math.max(6, (span.to - span.from) * zoom), bottom: 3 + (index % 3) * 7 }}
-						title={`${issue.title} · ${formatTime(span.from)} to ${formatTime(span.to)}`}
+						title={`${issue.listTitle ?? issue.title} · ${formatTime(span.from)} to ${formatTime(span.to)}`}
 						aria-label={issue.title}
 						onPointerDown={(event) => event.stopPropagation()}
 						onDoubleClick={(event) => event.stopPropagation()}

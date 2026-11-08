@@ -274,9 +274,10 @@ export function moveReason(proposal: TProposal | null): string | null {
 	const found = PLAIN_REASONS.find(([pattern]) => pattern.test(words));
 	if (found != null) {
 		const plain = (words.match(found[0])?.[0] ?? '').replace(found[0], found[1]);
-		// Where it goes wrong, when the refusal names a note and the reason doesn't: "Steeper than its Tilt Limit at Note 11"
+		// Where it goes wrong, when the refusal names a note and the reason doesn't, before what to do about it:
+		// "Steeper than its Tilt Limit at Note 11", "Lands beside its platform at Note 6: try another Width"
 		const [, at] = /doesn't fit at (Note \d+)/.exec(words) ?? [];
-		return at != null && !plain.includes('Note') ? `${plain} at ${at}` : plain;
+		return at != null && !plain.includes('Note') ? plain.replace(/^[^:]+/, (what) => `${what} at ${at}`) : plain;
 	}
 	// Else the sentence after "Zigzag doesn't fit at Note 11 of Melody.", when it is short and has no measures in it
 	const [, said] = /doesn't fit [^.]*\. (.+?)\.(?:\s|$)/.exec(words) ?? [];
@@ -308,7 +309,7 @@ const PLAIN_REASONS: readonly (readonly [RegExp, string])[] = [
 	[/The rail lets go [\d.]+ s (early|late) for (Note \d+)/, 'The rail ends too $1 for $2'],
 	[/The rail lets go [\d.]+ s (early|late)/, 'The rail ends too $1'],
 	[/The [\d.]+ s hop needs more than \d+° of tilt( at Width [\d.]+ cm)?/, 'Steeper than its Tilt Limit'],
-	[/The [\d.]+ s hop lands [\d.]+ cm off its column( at Width [\d.]+ cm)?/, 'Hops miss their places at this Width'],
+	[/The [\d.]+ s hop lands [\d.]+ cm off its column( at Width [\d.]+ cm)?/, 'Lands beside its platform: try another Width'],
 	[/The marble strikes another platform on the way( at Width [\d.]+ cm)?/, 'Strikes another platform on the way'],
 	[/The marble falls [\d.]+ m after (Note \d+)/, 'A long fall follows $1'],
 	[/No (rail|Switchback) holds the marble for [\d.]+ s here(: [^.]*)?/, 'No $1 fits this rest'],
