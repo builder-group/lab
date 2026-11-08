@@ -121,11 +121,12 @@ describe('Packs', () => {
 			return apply(start, [{ type: 'updateFilm', film: { wall, lights } }]);
 		}
 
+		// One rule for every theme (owner, 8 Nov): a Pack theme no longer replaces the changes made on the Wall and Lights
 		it.each([
 			['a Pack theme for a built-in one', 'pack', (project: TProject) => themeCommands(project, 'neon')],
 			['a Pack theme for another', 'pack', (project: TProject) => packThemeCommands(project, { ...theme, id: 'other', name: 'Other' }, origin)],
 			['a built-in theme for a Pack one', 'builtIn', (project: TProject) => packThemeCommands(project, theme, origin)]
-		] as const)('should replace Wall and Lights leaving %s, and one Undo should give them back', (_name, worn, commands) => {
+		] as const)('should keep Wall and Lights changes going from %s, and one Undo should give the old theme back', (_name, worn, commands) => {
 			// Prepare
 			const before = edited(worn);
 
@@ -134,8 +135,8 @@ describe('Packs', () => {
 			const undone = undoHistory(after);
 
 			// Assert
-			expect(after.present.film.lights).toEqual({ added: [] });
-			expect(after.present.film.wall).toEqual({ labelColor: '#445566' });
+			expect(after.present.film.lights).toEqual(lights);
+			expect(after.present.film.wall).toEqual(wall);
 			expect(undone.past).toHaveLength(0);
 			expect(undone.present.film).toEqual(before.film);
 		});

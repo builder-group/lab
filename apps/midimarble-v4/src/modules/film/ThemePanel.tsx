@@ -20,11 +20,11 @@ export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) =
 	const theme = resolveTheme(project.film);
 	const changes = handChangeCount(project);
 	const noColors: TThemeColors = {};
-	// A Pack's themes show as the look they'd give the film, with their tile checked while the film wears one
+	// A Pack's themes show as they are, without the project's changes, with their tile checked while the film wears one
 	const packThemes = packs.flatMap((pack) =>
 		pack.themes.map((item) => {
 			const [command] = packThemeCommands(project, item, packOriginOf(pack));
-			const look = (command?.type === 'updateFilm' ? command.film : {}) as Pick<TFilm, 'theme' | 'wall' | 'lights'>;
+			const look: Pick<TFilm, 'theme' | 'wall' | 'lights'> = { theme: command?.type === 'updateFilm' && command.film.theme != null ? command.film.theme : { base: item.base }, wall: {}, lights: { added: [] } };
 			return { pack, theme: item, resolved: resolveTheme(look), colors: appliedColors(look) };
 		})
 	);
@@ -46,7 +46,7 @@ export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) =
 			...themeTile(cx, resolved, colors),
 			key: `${pack.id}:${item.id}`,
 			isCurrent: isWorn(pack.id, item.id),
-			// Picking the theme the film already wears changes nothing, as with a built-in one: wearing it again would clear the Wall and Lights changes made on it
+			// Picking the theme the film already wears changes nothing, as with a built-in one
 			onApply: () => (isWorn(pack.id, item.id) ? undefined : void cx.library.applyPackTheme(pack, item)),
 			onMenu: (): TMenuEntry[] => [{ label: 'Remove Pack', onSelect: () => void cx.library.removePack(pack) }]
 		}))

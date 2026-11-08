@@ -3,8 +3,8 @@ import { createId, type TFilm, type TKeyLightPose, type TLight, type TProject, t
 import { DEFAULT_THEME, noneWallColor, resolveTheme, themeDefaultColor } from './project-themes';
 
 // The Wall and Lights layers of Film. Each sets its values on top of the applied theme, like a piece's skin: unset
-// fields show the base theme's and read "From Brass". The values live in `film.wall` and `film.lights`, a Pack theme's
-// among them.
+// fields show the theme's, a Pack theme's own Wall and Lights over its base's, and read "From Brass". The project's
+// values live in `film.wall` and `film.lights`, the theme's in `film.theme`.
 
 type TSceneFilm = Pick<TFilm, 'theme' | 'wall' | 'lights'>;
 
@@ -63,10 +63,11 @@ export interface TWallLayer {
 
 export function wallLayer(film: TSceneFilm): TWallLayer {
 	const { base } = resolveTheme(film);
+	const fromTheme = film.theme.wall;
 	const themeLook = {
-		color: themeDefaultColor(base, 'wallColor') ?? '#ffffff',
-		backgroundColor: themeDefaultColor(base, 'backgroundColor') ?? '#ffffff',
-		kind: baseScene(base).wallKind
+		color: fromTheme?.color ?? themeDefaultColor(base, 'wallColor') ?? '#ffffff',
+		backgroundColor: fromTheme?.backgroundColor ?? themeDefaultColor(base, 'backgroundColor') ?? '#ffffff',
+		kind: fromTheme?.kind ?? baseScene(base).wallKind
 	};
 	const own = film.wall;
 	return {
@@ -81,7 +82,7 @@ export function wallLayer(film: TSceneFilm): TWallLayer {
 /** The Wall's Skin when it is not its base theme's own: what the scene description and the Draft Preview need */
 export function wallKindOverride(film: TSceneFilm): TWallKind | undefined {
 	if (film.wall.kind === 'none') return 'pegboard';
-	return film.wall.kind;
+	return film.wall.kind ?? film.theme.wall?.kind;
 }
 
 /** Sets or, with null, clears the Wall layer's own values; clearing brings the theme's back */
@@ -108,7 +109,7 @@ export interface TKeyLightLayer {
 
 export function keyLightLayer(film: TSceneFilm): TKeyLightLayer {
 	const own = film.lights.key ?? {};
-	const themed = themedKeyLight(resolveTheme(film).base);
+	const themed = { ...themedKeyLight(resolveTheme(film).base), ...film.theme.lights?.key };
 	return {
 		color: own.color ?? themed.color,
 		strength: own.strength ?? themed.strength,
@@ -184,8 +185,9 @@ function setLights(lights: TFilm['lights']): TProjectCommand[] {
 /** The Wall's Skin, the Key Light's pose and the added lights for the scene description; absent when they are the theme's */
 export function sceneLayers(film: TSceneFilm): { wallKind?: TSceneWallKind; keyLight?: TSceneKeyLight; lights?: TSceneLight[] } {
 	const kind = wallKindOverride(film);
-	const { color: _color, ...pose } = film.lights.key ?? {};
-	const lights = film.lights.added;
+	const { color: _color, ...pose } = { ...film.theme.lights?.key, ...film.lights.key };
+	// A Pack theme's own lights first, then the ones added by hand
+	const lights = [...(film.theme.lights?.added ?? []), ...film.lights.added];
 	return {
 		...(kind != null ? { wallKind: kind } : {}),
 		...(Object.keys(pose).length > 0 ? { keyLight: pose } : {}),

@@ -94,7 +94,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | --- | --- | --- | --- |
 | The two workspaces | **Track** ("Track: shapes and timing, in 2D, 3D or Camera") and **Film** ("Film: skins, camera and titles", and export) | Compose, Design, Build, Look | Track is the skeleton; Film is what the viewer sees |
 | The film's one set of skins and lights | **Theme** (Pegboard, Brass, Neon, and a Pack's); it only restyles what is there | style, material, look, custom theme | |
-| Changes on top of a theme | made on the layer itself: **From Brass** with its reset. The Theme row counts them, **Brass · 3 changes**, with Reset | Edit Theme, overrides | a theme has nothing to edit |
+| Changes on top of a theme | made on the layer itself: **From Brass** with its reset. The Theme row counts them, **Brass · 3 changes**, with Reset. Every theme keeps them, built-in or a Pack's; Reset clears them | Edit Theme, overrides | a theme has nothing to edit |
 | Keeping a look | **Export This Look…** in **Packs…**, and the same title on the agents' `film.exportPack` | Save as Theme, Duplicate Theme, Save Look, Export Pack | one action, one name |
 | A piece's or marble's appearance | **Skin**, named by what it is: **Gold**, **Copper**, **Silver**, **Pegboard**, **Neon**, **Chrome Rail**, **Wood Rail**, **Glow Rail**, **Frosted Tunnel**, **Gold Windmill**, **Chrome Bowl**; hidden ones like **Gift**, **Candy Rail** or **Device** show while a project uses them | asset, mesh, model, Brass Copper | free of themes |
 | A marble's skins | **Glass** (Variant **Swirl** or **Cat's-Eye**), **Metal**, **Magic**, **Deep Glass**; the theme's own is **Pearl** or **Deep** | | |
@@ -121,7 +121,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | An object added in Blender | its Blender name, origin **Made in Blender**; "Shows in the Blender preview" | External, Unmanaged | |
 | The Pack every project has | **Starter Pack**, shown as **Added**, origin line **Starter** | built-in, default, core | |
 | A Pack shipped with the app | **Christmas Pack**: **Red Bauble**, **Gold Bauble**, **Gold Snowflake**, **Fairy Light**, **Gift Box**, **Star** | | seasonal content is a Pack |
-| A file of more content | **Pack**, in one sheet, **Packs…**, with **Add**, **Remove**, **Import from File…** and **Export This Look…**. Notice: "Christmas Pack added: 1 theme, 4 skins, 8 decor items. Nothing in your project changed." Missing on this Mac: **Christmas Pack · Not Added** | bundle, asset pack, Import Pack…, My Library | there is no global library |
+| A file of more content | **Pack**, in one sheet, **Packs…**, with **Add**, **Remove**, **Import from File…** and **Export This Look…**. Notice: "Christmas Pack added: 1 theme, 4 skins, 8 decor items. Nothing in your project changed." Missing on this Mac: **Christmas Pack · Not Added** | bundle, asset pack, Import Pack…, Library, My Library | there is no global library |
 | An item the project uses | **In Use** badge | applied, local | |
 | What you place on the wall | **Insert** (+, ⇧I), and the menu bar's **Insert** | Add menu, assets, Library tab | Paper's insert, Figma's Assets |
 | Adding a layer | the **+** beside each **Layers** heading (`add-layers.tsx`) | Add Track | Logic's + above its tracks |

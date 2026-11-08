@@ -223,7 +223,7 @@ Clicking the preview selects through an object ID pass, or in the Draft Preview 
 
 ### Themes and skins
 
-Built-in themes are starting points; a theme is a preset of ordinary parts stored in the project, a skin and property defaults per element type. A piece without a skin of its own wears its theme's. There is no edit-theme concept: changes are made on the layer itself ("From Brass" with its reset), and picking a built-in theme restyles everything except them. The Scene's **Theme** row counts them, **Brass · 3 changes**, with Reset as one undo step. Added lights and Decor are added things, not changes. A new theme is a request to the agent, which makes it with `add_asset` and `updateFilm` and exports it as a Pack.
+Built-in themes are starting points; a theme is a preset of ordinary parts stored in the project, a skin and property defaults per element type. A piece without a skin of its own wears its theme's. There is no edit-theme concept: changes are made on the layer itself ("From Brass" with its reset), and picking any theme, built-in or a Pack's, restyles everything except them: one rule whatever the theme's source. The Scene's **Theme** row counts them, **Brass · 3 changes**, with Reset as one undo step. Added lights and Decor are added things, not changes. A new theme is a request to the agent, which makes it with `add_asset` and `updateFilm` and exports it as a Pack.
 
 The Theme row opens the Theme picker; selecting a marble, pieces or the Wall shows **Appearance**, whose skin row opens a picker with the theme's skin first (**Theme: Gold Plate**), then every other skin with its origin line. ⌥-click applies to all of a type. Skins share a few properties under the same names (words.md, Concepts): Color, On Hit, Glow Color, Variant, and any property an agent-made skin declares. **A skin never changes a hitbox, and a marble's skin never changes how it falls.**
 
@@ -231,9 +231,9 @@ Marbles stay at least 3:1 in contrast from their wall and their pieces in every 
 
 The Jingle Bells example wears **Christmas** on Brass's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and a Scatter of Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
 
-### Library and Packs
+### Packs
 
-Skins and Decor are Blender assets: a `.blend` with packed textures and a manifest the app reads without starting Blender. The library folder is also a Blender asset library.
+Skins and Decor are Blender assets: a `.blend` with packed textures and a manifest the app reads without starting Blender. A project's assets folder is also a Blender asset library.
 
 - **Everything comes from a Pack.** The **Starter Pack** is always present: the themes Pegboard, Brass and Neon, the skins, wall skins, and Sphere, Ring, Cube and Particles. Pegboard is Track's look, for those who want it in the film.
 - **Packs…** (Insert's foot in Film, File menu, ⌘K), like Figma's Libraries, is the one place: Pack cards, Starter first, bundled ones such as **Christmas**, each with Add or Remove, and **Import from File…**. Adding changes nothing visible; items appear in Insert and the pickers with their origin.

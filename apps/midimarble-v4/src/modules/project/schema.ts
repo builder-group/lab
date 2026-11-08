@@ -290,16 +290,6 @@ export const SPackOrigin = z.strictObject({
 /** Where the theme a film wears came from: the Pack, and the theme's own ID and name in it */
 const SThemePack = SPackOrigin.extend({ themeId: SId, themeName: z.string() });
 
-/** The one theme a film wears: a built-in base and what changes its skins. Colors and light are on `wall` and `lights`. */
-const SFilmTheme = z.strictObject({
-	// Built-in theme the look starts from: `pegboard`, `brass` or `neon`
-	base: z.string(),
-	parts: SThemeParts.optional(),
-	// Replaces the marble-colored glowing edges of a theme that has them (Neon)
-	glowColor: SHexColor.optional(),
-	pack: SThemePack.optional()
-});
-
 /** A film's Wall: what it changes on its theme. Absent fields keep the base theme's. */
 const wallLookShape = {
 	color: SHexColor.optional(),
@@ -311,14 +301,33 @@ const SLights = z.strictObject({
 	added: z.array(SLight)
 });
 
-/** A theme as a Pack stores it: applying it writes its look into the film's `theme`, `wall` and `lights` */
+/** A theme's own Wall look on top of its base: a Pack theme's color, background and skin */
+const SThemeWall = z.strictObject({ ...wallLookShape, kind: SWallKind.optional() });
+
+/**
+ * The one theme a film wears: a built-in base and what changes its skins, and a Pack theme's own Wall and Lights. The
+ * project's own changes are on the film's `wall` and `lights`, on top of it, and stay when another theme is chosen.
+ */
+const SFilmTheme = z.strictObject({
+	// Built-in theme the look starts from: `pegboard`, `brass` or `neon`
+	base: z.string(),
+	parts: SThemeParts.optional(),
+	// Replaces the marble-colored glowing edges of a theme that has them (Neon)
+	glowColor: SHexColor.optional(),
+	wall: SThemeWall.optional(),
+	// A Pack theme's Key Light and its own lights, which belong to it like a built-in theme's and leave with it
+	lights: SLights.optional(),
+	pack: SThemePack.optional()
+});
+
+/** A theme as a Pack stores it: applying it writes its look into the film's `theme` */
 export const SPackTheme = z.strictObject({
 	id: SId,
 	name: z.string(),
 	base: z.string(),
 	parts: SThemeParts.optional(),
 	glowColor: SHexColor.optional(),
-	wall: z.strictObject({ ...wallLookShape, kind: SWallKind.optional() }).optional(),
+	wall: SThemeWall.optional(),
 	lights: SLights.optional()
 });
 
