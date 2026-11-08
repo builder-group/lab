@@ -2,7 +2,7 @@ import { createState } from 'feature-state';
 import type { TSceneDescription, TScenePiece } from '@/modules/scene';
 import { createCameraPose, sampleCameraTrack, verticalFov, type TCameraPose, FilmCameraCache, type TFilmCamera } from '@/modules/camera';
 import { TrackRenderer, MARBLE_Z, type TRenderPiece, pickPiece, pieceScreenOutline, hitboxOutlines } from '@/modules/canvas';
-import { isPointInPolygon, marblePositionAt, pieceAngleAt, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, isFrameEffect, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, appliedColors, DEFAULT_THEME, defaultTitleColor, resolveElementLook, resolveTheme, wallKindOverride, draftGlows, draftMarble, draftPieceColors, draftSkinMarks, draftWall, previewScreenTitleLayout, titleOpacity, type TDraftColors, type TDraftMarble, type TScreenTitleLayout, pieceOutline, pieceKind } from '@/modules/scene';
+import { isPointInPolygon, isRoundDecor, marblePositionAt, pieceAngleAt, blenderObjectBox, decorBox, decorList, madeInBlenderLayer, decorExtent, decorItem, isFrameEffect, type TDecorItem, snowfallOf, snowFlakes, type TFlake, distanceToBox, type TWallBox, appliedColors, DEFAULT_THEME, defaultTitleColor, resolveElementLook, resolveTheme, wallKindOverride, draftGlows, draftMarble, draftPieceColors, draftSkinMarks, draftWall, previewScreenTitleLayout, titleOpacity, type TDraftColors, type TDraftMarble, type TScreenTitleLayout, pieceOutline, pieceKind } from '@/modules/scene';
 import { type TVec2, toDecorKey, toMadeInBlenderKey, WALL_KEY, type TProject } from '@/modules/project';
 import { shownDepth, type TResolvedPiece } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
@@ -251,8 +251,9 @@ export class DraftPreviewCx {
 
 	/** A selected decoration's outline in CSS pixels */
 	decorOutline(key: string): TVec2[] | null {
-		const box = this.decorBoxes().find((item) => item.key === key)?.box;
-		return box != null ? this.boxOutline(box) : null;
+		const entry = this.decorBoxes().find((item) => item.key === key);
+		if (entry == null) return null;
+		return entry.isRound ? this.roundOutline(entry.box) : this.boxOutline(entry.box);
 	}
 
 	/** The Decor layer under a wall point, the last placed first */
@@ -265,7 +266,7 @@ export class DraftPreviewCx {
 		return null;
 	}
 
-	private decorBoxes(): { key: string; box: TWallBox }[] {
+	private decorBoxes(): { key: string; box: TWallBox; isRound?: boolean }[] {
 		const project = this.studio.project;
 		if (project == null) return [];
 		const time = this.studio.$playhead.get();
@@ -278,8 +279,17 @@ export class DraftPreviewCx {
 					return layer.hidden !== true && titleOpacity(time, layer) > 0;
 				})
 				.map((object) => ({ key: toMadeInBlenderKey(object.name), box: blenderObjectBox(object) })),
-			...shown.map((decor) => ({ key: toDecorKey(decor.id), box: decorBox(decor) }))
+			...shown.map((decor) => ({ key: toDecorKey(decor.id), box: decorBox(decor), isRound: decor.text == null && isRoundDecor(decor.source) }))
 		];
+	}
+
+	/** A round item's outline: the circle around it on the wall, through the camera, as Figma outlines an ellipse */
+	private roundOutline(box: TWallBox): TVec2[] {
+		const radius = Math.max(box.halfX, box.halfY);
+		return Array.from({ length: 32 }, (_, index) => {
+			const angle = (index / 32) * Math.PI * 2;
+			return this.toScreen({ x: box.x + Math.cos(angle) * radius, y: box.y + Math.sin(angle) * radius }, 0);
+		});
 	}
 
 	private boxOutline(box: TWallBox): TVec2[] {

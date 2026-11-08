@@ -169,9 +169,17 @@ textarea {
 
 /* A choice that is on, such as an item of a Decor Pattern: the neutral fill of what is on, never the accent */
 .mm-button[data-applied='true'] {
+	padding-left: 7px;
 	background: var(--toggle-on);
 	border-color: transparent;
 	box-shadow: none;
+}
+
+/* One that is off reads off: no fill, the quieter text */
+.mm-button[data-applied='false'] {
+	background: transparent;
+	box-shadow: none;
+	color: var(--text-secondary);
 }
 
 .mm-button[data-variant='primary'] {
