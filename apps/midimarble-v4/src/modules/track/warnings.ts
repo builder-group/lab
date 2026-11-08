@@ -25,6 +25,19 @@ export function pieceWarnings(preflight: TExportPreflight | null): Map<string, T
 }
 
 /**
+ * `pieceWarnings` for Layers, where each issue marks one row, as Xcode's issue navigator lists an issue once: one about
+ * two pieces, such as "Platform 7 touches Platform 8", marks the first it names, so the marks match the summary's count
+ */
+export function rowWarnings(warnings: ReadonlyMap<string, readonly TPreflightIssue[]>): Map<string, TPreflightIssue[]> {
+	const rows = new Map<string, TPreflightIssue[]>();
+	for (const [id, issues] of warnings) {
+		const own = issues.filter((issue) => (issue.target?.ids?.[0] ?? id) === id);
+		if (own.length > 0) rows.set(id, own);
+	}
+	return rows;
+}
+
+/**
  * The Camera's mark, like Xcode's issue navigator badging the file an issue is in: red for a marble out of frame long
  * enough to be a Problem, amber for a short miss, with the worst framing issue's words; null with none
  */

@@ -182,9 +182,15 @@ const BarDetails: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget;
 		const frame = requestAnimationFrame(() => {
 			const rect = ref.current?.getBoundingClientRect();
 			const current = cx.bar.$state.get().target;
-			// What it's about, and every other note that needs attention, as a problem it covers would be missed
-			const attention = (cx.simulation.$result.get()?.hits ?? []).filter((hit) => hit.status !== 'onTime' && hit.status !== 'open').map((hit) => toHitKey(hit.marbleId, hit.hitId));
-			if (rect != null && current != null) trackCx.keepClearOf([...targetRevealIds(current), ...attention], rect);
+			// What it's about, the next note built after it, where the marble goes, and every other note that needs attention, as
+			// a problem it covers would be missed
+			const hits = cx.simulation.$result.get()?.hits ?? [];
+			const attention = hits.filter((hit) => hit.status !== 'onTime' && hit.status !== 'open').map((hit) => toHitKey(hit.marbleId, hit.hitId));
+			const about = current != null ? targetRevealIds(current) : [];
+			const latest = Math.max(-Infinity, ...hits.filter((hit) => about.includes(toHitKey(hit.marbleId, hit.hitId))).map((hit) => hit.targetTime));
+			const next = current != null ? hits.filter((hit) => hit.marbleId === current.marbleId && hit.targetTime > latest && hit.pieceId != null).sort((a, b) => a.targetTime - b.targetTime)[0] : undefined;
+			const onward = next != null ? [toHitKey(next.marbleId, next.hitId), ...(next.pieceId != null ? [next.pieceId] : [])] : [];
+			if (rect != null && current != null) trackCx.keepClearOf([...about, ...onward, ...attention], rect);
 		});
 		return () => cancelAnimationFrame(frame);
 	}, [cx, trackCx, key]);
