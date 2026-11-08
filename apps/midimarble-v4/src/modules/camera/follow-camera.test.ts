@@ -230,6 +230,33 @@ describe('follow camera', () => {
 		expect(Math.abs(at(wide.distance, 10 * 30) - at(automatic.distance, 10 * 30))).toBeLessThan(0.05);
 	});
 
+	it('widens for marbles that part a second in, from the start', () => {
+		// Together for the film's first second, then 44 cm apart: what the group needs steps up one frame into the
+		// zoom's one-second hold, which an extended end would carry to a negative distance over the first seconds
+		const time = Float64Array.from({ length: 301 }, (_, index) => index / 30);
+		const fall = (x: number): TFollowMarble['motion'] => ({ time, x: time.map((value) => (value <= 1 + 1e-9 ? 0 : x)), y: time.map((value) => -0.3 * value) });
+		const track = required(
+			bakeFollowCamera({
+				fps: 30,
+				duration: 10,
+				frame: { width: 1080, height: 1920 },
+				camera: { mode: 'rig', distance: 0.5, pitch: 0.56, side: (95 * Math.PI) / 180, lead: 0.15, smoothing: 0.6, shots: [] },
+				marbles: [
+					{ id: 'left', radius: 0.012, motion: fall(-0.22), hitTimes: [1.5, 2.5, 3.5, 4.5] },
+					{ id: 'right', radius: 0.012, motion: fall(0.22), hitTimes: [2, 3, 4, 5] }
+				]
+			})
+		);
+		for (let frame = 0; frame <= 3 * 30; frame++) expect(at(track.distance, frame)).toBeGreaterThan(0.5 - 1e-6);
+		for (let seconds = 1.5; seconds <= 3; seconds += 0.1) {
+			for (const x of [-0.22, 0.22]) {
+				const [u, v] = project(track, pyRound(seconds * 30), x, -0.3 * seconds);
+				expect(Math.min(u, v)).toBeGreaterThan(0);
+				expect(Math.max(u, v)).toBeLessThan(1);
+			}
+		}
+	});
+
 	it('samples between frames', () => {
 		const { project: zigzag, result } = fixture('zigzag');
 		const track = required(followCameraTrack(zigzag, result, 30));

@@ -7,7 +7,7 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 20.2,
+		"seconds": 19.6,
 		"longestWait": 4,
 		"attempts": 1,
 		"rests": {
@@ -49,8 +49,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 18.1,
-		"longestWait": 4,
+		"seconds": 17.7,
+		"longestWait": 3.9,
 		"attempts": 1,
 		"rests": {
 			"stroke": 10,
@@ -93,8 +93,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 36.5,
-		"longestWait": 21.3,
+		"seconds": 35.9,
+		"longestWait": 20.9,
 		"attempts": 1,
 		"rests": {
 			"stroke": 11,
@@ -135,8 +135,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 12.4,
-		"longestWait": 3.5,
+		"seconds": 12.2,
+		"longestWait": 3.4,
 		"attempts": 1,
 		"rests": {
 			"stroke": 10,
@@ -174,10 +174,10 @@
 		"notes": "115/115",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.7,
-		"seconds": 231.5,
+		"camera": 0.707,
+		"seconds": 45.1,
 		"longestWait": 8.9,
-		"attempts": 6,
+		"attempts": 1,
 		"rests": {
 			"stroke": 7,
 			"hooks": 5,
@@ -198,20 +198,17 @@
 			"apartCm": 0.1
 		},
 		"counts": {
-			"next": 283,
-			"zigzag": 74,
-			"staircase": 3,
-			"curve": 33,
-			"switchback": 25,
-			"rail": 2,
-			"continue": 3,
-			"continued": 33,
-			"mirror": 14,
-			"autoPlace": 111,
-			"launch": 19,
-			"lean": 1,
-			"backtrack": 11,
-			"rewind": 3
+			"next": 55,
+			"zigzag": 15,
+			"staircase": 1,
+			"curve": 7,
+			"switchback": 5,
+			"continue": 1,
+			"continued": 1,
+			"mirror": 2,
+			"autoPlace": 22,
+			"launch": 4,
+			"rewind": 2
 		}
 	},
 	{
@@ -221,42 +218,39 @@
 		"notes": "115/115",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.707,
-		"seconds": 139.6,
-		"longestWait": 46.7,
-		"attempts": 3,
+		"camera": 0.69,
+		"seconds": 28.6,
+		"longestWait": 5.4,
+		"attempts": 1,
 		"rests": {
 			"stroke": 9,
 			"hooks": 3,
-			"legs": 11,
+			"legs": 10,
 			"tunnel": 0
 		},
 		"patterns": {
-			"zigzag": 20,
-			"longRail": 8,
+			"zigzag": 13,
+			"longRail": 9,
 			"switchback": 3
 		},
-		"lineCm": 5.1,
+		"lineCm": 4.2,
 		"repeats": {
 			"pairs": 7,
-			"alike": "77%",
-			"mirrored": 1,
-			"apartCm": 0.2
+			"alike": "68%",
+			"mirrored": 3,
+			"apartCm": 8
 		},
 		"counts": {
-			"next": 136,
-			"zigzag": 43,
-			"staircase": 1,
-			"curve": 25,
-			"switchback": 7,
-			"rail": 2,
-			"continue": 4,
-			"continued": 49,
-			"mirror": 9,
-			"autoPlace": 31,
-			"launch": 10,
-			"backtrack": 4,
-			"frame": 3
+			"next": 56,
+			"zigzag": 13,
+			"curve": 9,
+			"switchback": 3,
+			"continue": 3,
+			"continued": 33,
+			"mirror": 8,
+			"autoPlace": 17,
+			"launch": 3,
+			"backtrack": 1
 		}
 	},
 	{
@@ -267,8 +261,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.63,
-		"seconds": 28.7,
-		"longestWait": 5,
+		"seconds": 28.5,
+		"longestWait": 5.1,
 		"attempts": 1,
 		"rests": {
 			"stroke": 9,
@@ -311,8 +305,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.696,
-		"seconds": 27.5,
-		"longestWait": 4.2,
+		"seconds": 27.1,
+		"longestWait": 4.1,
 		"attempts": 1,
 		"rests": {
 			"stroke": 6,
@@ -385,7 +379,7 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 2.3,
+		"seconds": 2.2,
 		"longestWait": 0.4,
 		"attempts": 1,
 		"rests": {
@@ -417,7 +411,7 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 3.6,
+		"seconds": 3.5,
 		"longestWait": 1.2,
 		"attempts": 1,
 		"rests": {
@@ -452,7 +446,7 @@
 		"titles": [],
 		"camera": 0.48,
 		"seconds": 3.5,
-		"longestWait": 1.1,
+		"longestWait": 1,
 		"attempts": 1,
 		"rests": {
 			"stroke": 1,
@@ -486,7 +480,7 @@
 		"titles": [],
 		"camera": 0.55,
 		"seconds": 9.1,
-		"longestWait": 3.7,
+		"longestWait": 3.6,
 		"attempts": 1,
 		"rests": {
 			"stroke": 2,
@@ -564,7 +558,7 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.55,
-		"seconds": 6.1,
+		"seconds": 6,
 		"longestWait": 2.5,
 		"attempts": 1,
 		"rests": {
@@ -603,7 +597,7 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.55,
-		"seconds": 8.6,
+		"seconds": 8.4,
 		"longestWait": 2.5,
 		"attempts": 1,
 		"rests": {

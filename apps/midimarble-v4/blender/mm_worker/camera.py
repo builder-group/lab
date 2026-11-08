@@ -475,9 +475,10 @@ def group_framing(marbles, motions, times, settings, fps, heading, aim=None):
     # Hold the widest need for a second so the zoom does not breathe with every bounce; a running median first drops
     # momentary spikes, such as one marble's bounce peak, that the frame margins absorb
     need = held(held(zoom_need, fps, GROUP_SPIKE / 2, np.median), fps, 1.0)
-    # The zoom follows what the group needs, slowly
+    # The zoom follows what the group needs, slowly. Its ends are held: extending them would carry a one-frame step at
+    # the start over seconds of padding, to a negative distance that pulls the zoom in for the film's first seconds
     group_distance = np.maximum(need, base)
-    distance = critically_damped(group_distance[:, None], fps, DISTANCE_TAU)[:, 0]
+    distance = critically_damped(group_distance[:, None], fps, DISTANCE_TAU, hold_ends=True)[:, 0]
     # The slow zoom would flatten a need that lasts only for the opening, so the opening stands where it needs most
     if opening is not None:
         furthest = np.max(np.maximum(group_distance, np.where(opening['fit'] > 0.5, opening['need'], 0.0))[times <= opening['first']], initial=0.0)
@@ -577,8 +578,11 @@ def opening_frame(marbles, motions, times, sample, settings, fps, axes):
     return {'first': first, 'point': point, 'need': need, 'weight': eased * ramp, 'fit': eased}
 
 
-def critically_damped(values, fps, tau):
-    """Zero-phase smoothing: a critically damped second-order filter run forward then backward"""
+def critically_damped(values, fps, tau, hold_ends=False):
+    """
+    Zero-phase smoothing: a critically damped second-order filter run forward then backward. `hold_ends` pads with
+    the end values instead of extending them, for what has no motion to carry on, such as the zoom
+    """
     if tau <= 0 or len(values) < 3:
         return values.copy()
     omega = 1.0 / tau
@@ -600,8 +604,8 @@ def critically_damped(values, fps, tau):
 
     # Pad both ends with linear extrapolation so the filter does not drag the ends toward a standing start
     pad = min(len(values) - 1, max(2, int(3 * tau * fps)))
-    start_velocity = values[1] - values[0]
-    end_velocity = values[-1] - values[-2]
+    start_velocity = 0.0 if hold_ends else values[1] - values[0]
+    end_velocity = 0.0 if hold_ends else values[-1] - values[-2]
     before = values[0] - start_velocity * np.arange(pad, 0, -1)[:, None]
     after = values[-1] + end_velocity * np.arange(1, pad + 1)[:, None]
     padded = np.concatenate([before, values, after])
