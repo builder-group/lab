@@ -270,7 +270,7 @@ The default camera is a native Blender camera with baked keyframes:
 - **The ending:** after the last struck note the camera settles on the last stretch, so the film ends on the final pieces, or with Bowls on the catch
 - The wall is generated to cover everything the camera sees; a wall edited in Blender is left alone
 
-The Camera layer's inspector has **Follow Marbles** (on by default), Distance, **Turn** (225° unless set), Tilt and **Sway**. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag. Sway at 100 % leans the frame like the reference, so a run down the wall reads as a diagonal; 0 % keeps the wall upright. Editing the camera in Blender takes it over ("Edited in Blender"), and Reset Camera gives it back.
+The Camera layer's inspector has **Follow Marbles** (on by default) and Distance, with **Turn** (225° unless set), Tilt and **Sway** in its **Orbit** sub-panel. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag: the drag is the way to orbit, the numbers are for exact values. Sway at 100 % leans the frame like the reference, so a run down the wall reads as a diagonal; 0 % keeps the wall upright. Editing the camera in Blender takes it over ("Edited in Blender"), and Reset Camera gives it back.
 
 ### Preview and export
 
