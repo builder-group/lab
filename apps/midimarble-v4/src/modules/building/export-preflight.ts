@@ -1,4 +1,4 @@
-import { cachedFollowCameraTrack, framingStretches, isInFrame, measureOpeningFrame, openingFrameNotes, type TCameraTrack, type TFramingStretch } from '@/modules/camera';
+import { cachedFollowCameraTrack, framingStretches, isInFrame, builtStretch, measureOpeningFrame, openingFrameNotes, type TCameraTrack, type TFramingStretch } from '@/modules/camera';
 import { hitReach, isUnreachable, reachStatus } from './reachability';
 import { hasSong, marbleSounds } from '@/modules/music';
 import { type TProject, type TVec2, formatTime, CAMERA_KEY, toHitKey, toSongKey, tieOf } from '@/modules/project';
@@ -697,7 +697,9 @@ function framingIssues(project: TProject, result: TSimulationResult, names: TNam
 	const framing = checkFraming(project, result);
 	if (framing == null) return [];
 	const counts = new Map<string, number>();
-	return framing.stretches.map((stretch, index) => {
+	return framing.stretches.flatMap((found, index) => {
+		const stretch = builtStretch(found, result.hits);
+		if (stretch == null) return [];
 		const marble = names.marble(stretch.marbleId);
 		const number = (counts.get(stretch.marbleId) ?? 0) + 1;
 		counts.set(stretch.marbleId, number);

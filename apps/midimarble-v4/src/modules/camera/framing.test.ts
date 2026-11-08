@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { THitResult, TMarbleTrack, TSimulationResult } from '@/modules/simulation';
 import { bakeFollowCamera, type TCameraTrack } from './follow-camera';
-import { framingStretches } from './framing';
+import { builtStretch, framingStretches } from './framing';
 
 // Two marbles falling side by side 1.5 m apart; a close shot follows one at a time
 const SPREAD = 0.75;
@@ -84,5 +84,23 @@ describe('framingStretches function', () => {
 			for (const note of stretch.notes) expect(note >= stretch.from && note <= stretch.to).toBe(true);
 		}
 		expect(stretches.flatMap((stretch) => stretch.notes)).toEqual(bass.filter((time) => stretches.some((stretch) => time >= stretch.from && time <= stretch.to)));
+	});
+});
+
+describe('builtStretch function', () => {
+	const hit = (targetTime: number, status: THitResult['status']): THitResult => ({ marbleId: 'melody', hitId: `hit-${targetTime}`, targetTime, status }) as THitResult;
+	// Notes 1 to 16 built, 17 to 20 still open: the marble falls past Note 16 out of frame
+	const hits = [...Array.from({ length: 16 }, (_, index) => hit(index * 0.5, 'onTime')), ...[8, 8.5, 9, 9.5].map((time) => hit(time, 'open'))];
+
+	it('should not count the fall past the last built note while a track is built note by note', () => {
+		const stretch = { marbleId: 'melody', from: 7.6, to: 10, notes: [8, 8.5, 9, 9.5] };
+
+		expect(builtStretch(stretch, hits)).toBeNull();
+	});
+
+	it('should keep the built part of a stretch, with only its built notes', () => {
+		const stretch = { marbleId: 'melody', from: 5.2, to: 10, notes: [5.5, 6, 6.5, 7, 7.5, 8, 8.5] };
+
+		expect(builtStretch(stretch, hits)).toEqual({ marbleId: 'melody', from: 5.2, to: 7.8, notes: [5.5, 6, 6.5, 7, 7.5] });
 	});
 });
