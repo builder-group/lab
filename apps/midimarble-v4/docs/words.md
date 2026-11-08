@@ -29,7 +29,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | The document, as a file | **Project**: New Project, Save, Close Project | session | GarageBand, Logic, Final Cut |
 | The film as a whole, selectable | **Scene**: the first row of Layers and its inspector | Project (in the inspector), World, Settings | Blender's Scene Collection |
 | The music | **Song**: a MIDI file or a recording; a project has any number, or none | source, music, audio file, track | "track" means only what the marbles run on; a MIDI file has instruments |
-| One musical event | **Note**, shown by name: "C4"; one of a marble's: "Note 12 of 51", "Notes 12 to 19" | event, MIDI note, hit object, Hit (as a noun) | keeps notes (music) apart from pieces (things on the wall). The verb stays: a marble hits a platform, **Hit Twice**, **On Hit**; code and agent keys say `hit` |
+| One musical event | **Note**, shown by name: "C4"; one of a marble's: "Note 12 of 51", "Notes 12 to 19" | event, MIDI note, hit object, Hit (as a noun) | keeps notes (music) apart from pieces (things on the wall). The verb stays: a marble hits a platform, **On Hit**; a label says **Struck Twice**; code and agent keys say `hit` |
 | An event found in a recording | **Beat**: a note without a pitch | onset, transient, marker | "onset" is engine language |
 | A note without a pitch | no Pitch row at all: timing alone, no sound | None, No Pitch, Add Pitch | a note has a pitch only from a MIDI note |
 | Where a marble is at a note's time, on its run | **Dot** | ghost (in the UI), marker, landing point | a note is a dot on the wall and a diamond in the timeline |
@@ -65,7 +65,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | A piece's size | **Shape** (Length, Thickness, Depth, Arms…); skins follow it | Dimensions, Size, Geometry | Depth is part of it, not of the Hitbox |
 | What a marble touches | **Hitbox** | collider, physics shape | Unity's collider; the Skin is the mesh |
 | How a piece behaves | **Physics** (Bounce, Brake, Spin) | Advanced, material, restitution | |
-| A copy of pieces | **Duplicate** (⌘D); without a free spot nearby the notice ends ", beside the run: no free spot near it"; when every spot breaks hits, "Every spot for a copy of Platform 1 would break 3 hits, so nothing changed" | clone, copy | Figma and Finder |
+| A copy of pieces | **Duplicate** (⌘D); without a free spot nearby the notice ends ", beside the run: no free spot near it"; when every spot breaks notes, "Every spot for a copy of Platform 1 would break 3 notes, so nothing changed" | clone, copy | Figma and Finder |
 | How fast marbles fall | **Gravity**, tooltip "How fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time."; ⌘K finds it by "marble speed" | Marble Speed, physics scale | what it is |
 | What the 2D wall draws over the work | **Overlays**: **Guide Lines**, **Runs**, **Hitboxes**; **Show Guide Lines** and so on in menus | Gizmos, Show Colliders, Debug | Blender's viewport Overlays |
 | Track's views | **2D**, **3D** (D), **Camera** (**Camera View** in menus) | Wall, Orbit, viewport | Blender's front, free and Camera views |
@@ -184,8 +184,8 @@ Fix sits next to the problem.
 | Action | Where | Meaning |
 | --- | --- | --- |
 | **Undo** | every notice that reports an edit, like Mail's and Finder's toasts | takes back that edit while it is still the latest |
-| **Fix** | A, the bar's popover, the Track menu, ⌘K, the inspector's status mark's popover. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's dot | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 71 broken hits and 88 other problems, where there are now 1 broken hit and 5 other problems, so nothing changed." A label never names the fix beforehand |
-| **Hit Twice** (**Hit 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the status mark and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no hit; when a change moves later hits its notice offers **Rebuild From Here** |
+| **Fix** | A, the bar's popover, the Track menu, ⌘K, the inspector's status mark's popover. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's dot | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 71 broken notes and 88 other problems, where there are now 1 broken note and 5 other problems, so nothing changed." A label never names the fix beforehand |
+| **Struck Twice** (**Struck 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the status mark and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no note; when a change moves later notes its notice offers **Rebuild From Here** |
 | **Rebuild From Here** | the Track menu, a note's or piece's menu, ⌘K | keeps everything up to that note and builds the rest again, in one undo step |
 | **Stop** | Fix's progress notice | keeps the notes fixed so far |
 
@@ -199,7 +199,7 @@ A dropped platform that can't reach its spot says so in the chip, **Stays: the m
 | **Next** | N, the bar's ↩ | accepts what the bar shows and moves on; an agent uses `build.propose` and `build.accept` |
 | **Build Entire Track** | ⇧N | builds every open note, starting each marble on a short Rail and ending it in a Bowl. "Building track · 42 of 115 notes · about 40 s left" with Stop, then "Built the track: 115 of 115 notes on time, 129 pieces." or "Built what fits: …" |
 | **Flip** | M, on the last platform built | the platform's tilt mirrored, as a hint to accept |
-| **Add Bowl** | Insert's Bowl tile while a marble that plays last has none, the Track menu, ⌘K | places a Bowl that catches the marble, breaks no hit and touches nothing else |
+| **Add Bowl** | Insert's Bowl tile while a marble that plays last has none, the Track menu, ⌘K | places a Bowl that catches the marble, breaks no note and touches nothing else |
 
 ## Piece settings
 

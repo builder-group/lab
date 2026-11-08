@@ -262,7 +262,7 @@ export interface TPreflightIssue {
 	detail?: string;
 	/** Run time the issue happens at, if it has one */
 	time?: number;
-	/** A tip's or problem's words on its own layer, without its name: "Overlaps Melody's path", "Hit Twice", "Rolls", "Touching" */
+	/** A tip's or problem's words on its own layer, without its name: "Overlaps Melody's path", "Struck Twice", "Rolls", "Touching" */
 	label?: string;
 	/** The stretch of the run a framing issue lasts, for the Camera track */
 	span?: { from: number; to: number };
@@ -539,7 +539,7 @@ function contactIssues(project: TProject, result: TSimulationResult, names: TNam
 			marbleId: marbleOfPiece.get(group.otherId),
 			by: marble,
 			title: `${marble} hits ${other} of ${names.marble(marbleOfPiece.get(group.otherId) ?? '')}`,
-			detail: `Hits it ${times}, without a note.`,
+			detail: `Strikes it ${times}, without a note.`,
 			time: group.time,
 			target: { ids: [group.otherId], point: group.first, time: group.time }
 		};
@@ -568,7 +568,7 @@ function strikeIssues(project: TProject, result: TSimulationResult, names: TName
 			severity: 'warning' as const,
 			marbleId: strike.marbleId,
 			title: `${names.marble(strike.marbleId)} strikes ${names.piece(strike.pieceId)} ${timesWords(strike.times)}`,
-			label: strike.times === 2 ? 'Hit Twice' : `Hit ${strike.times} Times`,
+			label: strike.times === 2 ? 'Struck Twice' : `Struck ${strike.times} Times`,
 			detail: `Strikes it ${timesWords(strike.times)} from ${formatTime(strike.time)}, with one note.`,
 			time: strike.time,
 			target: { ids: [strike.pieceId], point: strike.position, time: strike.time }

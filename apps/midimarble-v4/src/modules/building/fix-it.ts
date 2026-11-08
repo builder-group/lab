@@ -55,7 +55,7 @@ function fixTotal(run: TFixCount): number {
 	return run.total - run.onTime + run.otherProblems;
 }
 
-/** A Fix keeps its result only when the total of broken hits and problems falls */
+/** A Fix keeps its result only when the total of broken notes and problems falls */
 export function fixHelps(before: TFixCount, after: TFixCount): boolean {
 	return fixTotal(after) < fixTotal(before);
 }
@@ -66,7 +66,7 @@ function countWords(run: TFixCount): string {
 	return run.otherProblems > 0 ? `${hits} and ${run.otherProblems} other ${run.otherProblems === 1 ? 'problem' : 'problems'}` : hits;
 }
 
-/** Why a Fix didn't land, with the real counts: "Fix would leave 71 broken hits and 88 other problems, where there are now 20 broken hits and 5 other problems, so nothing changed." */
+/** Why a Fix didn't land, with the real counts: "Fix would leave 71 broken notes and 88 other problems, where there are now 20 broken notes and 5 other problems, so nothing changed." */
 export function fixWorseWords(before: TFixCount, after: TFixCount): string {
 	if (fixTotal(after) === fixTotal(before)) return `Fix found nothing better than the ${countWords(before)} there are now, so nothing changed. Undo the edit, or turn the pieces by hand.`;
 	return `Fix would leave ${countWords(after)}, where there ${before.total - before.onTime + before.otherProblems === 1 ? 'is' : 'are'} now ${countWords(before)}, so nothing changed. Undo the edit, or turn the pieces by hand.`;

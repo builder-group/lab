@@ -269,7 +269,7 @@ describe('checkRun function', () => {
 		const preflight = checkRun(project, result, NO_BLENDER_OBJECTS);
 
 		expect(preflight.issues.map((issue) => issue.title)).toEqual(['Melody strikes pa1 twice', 'Bass hits pa2 of Melody', 'Melody collides with Bass']);
-		expect(preflight.issues[1]?.detail).toBe('Hits it 2 times from 0:02.10, without a note.');
+		expect(preflight.issues[1]?.detail).toBe('Strikes it 2 times from 0:02.10, without a note.');
 		expect(preflight.issues[2]?.target?.ids).toEqual(['marble-a', 'marble-b']);
 	});
 
@@ -285,7 +285,7 @@ describe('checkRun function', () => {
 
 		const preflight = checkRun(project, result, NO_BLENDER_OBJECTS);
 
-		expect(preflight.issues.find((issue) => issue.kind === 'strike')).toMatchObject({ title: 'Melody strikes pa1 twice', severity: 'warning', label: 'Hit Twice', detail: 'Strikes it twice from 0:01.20, with one note.' });
+		expect(preflight.issues.find((issue) => issue.kind === 'strike')).toMatchObject({ title: 'Melody strikes pa1 twice', severity: 'warning', label: 'Struck Twice', detail: 'Strikes it twice from 0:01.20, with one note.' });
 		expect(preflight.issues.find((issue) => issue.kind === 'touching')).toMatchObject({ title: 'pa1 touches pa2', severity: 'warning', label: 'Touching' });
 		expect(pieceProblems(preflight).get('pa1')?.map((issue) => issue.kind)).toEqual(['touching', 'strike']);
 	});
@@ -386,7 +386,7 @@ describe('problemSummary function', () => {
 
 		// Assert: only the piece, named by the marble that hits it
 		expect([...struck.keys()]).toEqual(['pb1']);
-		expect(struck.get('pb1')).toEqual([expect.objectContaining({ title: 'Melody hits pb1 of Bass', by: 'Melody', marbleId: 'marble-b', detail: 'Hits it 2 times from 0:02.20, without a note.' })]);
+		expect(struck.get('pb1')).toEqual([expect.objectContaining({ title: 'Melody hits pb1 of Bass', by: 'Melody', marbleId: 'marble-b', detail: 'Strikes it 2 times from 0:02.20, without a note.' })]);
 	});
 
 	it('should order problems by their time, a framing span or their target, with timeless ones last', () => {
