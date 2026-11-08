@@ -23,7 +23,7 @@ import { PieceLayer, usePannedProjection } from './PieceLayer';
 import { ZOOM_100_SCALE, hiddenMarbleIds, pathRun, pathToWorld, pieceKind, stageAlongGuide, stageBand } from '@/modules/scene';
 import { badgeStatus, badgeStyles, StatusBadge } from './status';
 import { nextOpenHitPerMarble, selectedPieceIds } from './step-loop';
-import { senderOf, type TBarTarget } from './bar';
+import { barTargetOf, senderOf, type TBarTarget } from './bar';
 
 
 /** Below this length on screen, in CSS pixels, a selection outline sits on the piece's edge rather than clear of it */
@@ -380,8 +380,16 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 /** Statuses whose cause is the piece before: the marble arrives somewhere else, or not at all */
 const SENT_WRONG: ReadonlySet<THitResult['status']> = new Set(['missed', 'blocked']);
 
-/** The piece that sends the marble to the bar's note when that note is Missed or Blocked */
+/**
+ * The piece that sends the marble to the bar's note when that note is Missed or Blocked; for a Pattern selected whole,
+ * that of its first note sent wrong, as Xcode marks the line an issue comes from
+ */
 function causePiece(project: TProject, result: TSimulationResult, target: TBarTarget, pieces: readonly TResolvedPiece[]): TResolvedPiece | null {
+	if (target.kind === 'notes') {
+		const first = target.group != null ? target.hitIds.find((hitId) => SENT_WRONG.has(result.hits.find((item) => item.marbleId === target.marbleId && item.hitId === hitId)?.status ?? 'onTime')) : undefined;
+		const note = first != null ? barTargetOf(project, [toHitKey(target.marbleId, first)]) : null;
+		return note != null && note.kind === 'note' ? causePiece(project, result, note, pieces) : null;
+	}
 	if (target.kind !== 'note') return null;
 	const hit = result.hits.find((item) => item.marbleId === target.marbleId && item.hitId === target.hitId);
 	if (hit == null || !SENT_WRONG.has(hit.status)) return null;
