@@ -105,8 +105,9 @@ describe('problem workspaces', () => {
 	});
 
 	it('should summarize only the workspace it is asked for', () => {
-		expect(problemSummary(preflight, 'track').label).toBe('1 note needs attention');
-		expect(problemSummary(preflight, 'film').label).toBe('1 of 2 notes on time · 2 other problems');
+		// Two tiers (owner, 8 Nov): a note's Problem and any other count as one
+		expect(problemSummary(preflight, 'track').label).toBe('1 of 2 notes on time · 1 problem');
+		expect(problemSummary(preflight, 'film').label).toBe('1 of 2 notes on time · 2 problems');
 		expect(problemSummary(preflight).problems).toHaveLength(3);
 	});
 });
@@ -178,7 +179,7 @@ describe('checkRun function', () => {
 
 		const preflight = checkRun(project, simulator.simulate(project), NO_BLENDER_OBJECTS);
 
-		expect(preflight.summary).toMatch(/^\d+ notes? needs? attention( · \d+ other problems?)?( · \d+ tips?)?$/);
+		expect(preflight.summary).toMatch(/^\d+ of \d+ notes on time · \d+ problems?( · \d+ tips?)?$/);
 		expect(preflight.issues[0]).toEqual(expect.objectContaining({ severity: 'warning', title: expect.stringMatching(/^Note \d+ of Marble 1 is Blocked$/) }));
 		// The camera follows a single marble, so it never leaves the frame
 		expect(preflight.issues.filter((issue) => issue.kind === 'framing')).toEqual([]);
@@ -219,7 +220,7 @@ describe('checkRun function', () => {
 			['Melody rolls on pa2 at Note 2', 'The marble rolls to a stop on the platform instead of striking it.'],
 			['Note 3 of Melody is Early', 'Lands 12 ms before the note.']
 		]);
-		expect(preflight.summary).toBe('4 notes need attention');
+		expect(preflight.summary).toBe('0 of 4 notes on time · 4 problems');
 		expect(preflight.issues[0]?.target).toEqual({ ids: ['pa1'], point: { x: -0.1, y: 0.2 }, time: 1 });
 	});
 
@@ -367,7 +368,7 @@ describe('problemSummary function', () => {
 		const summary = problemSummary(checkRun(project, result, NO_BLENDER_OBJECTS));
 
 		// Assert
-		expect(summary.label).toBe('3 of 4 notes on time · 2 other problems');
+		expect(summary.label).toBe('3 of 4 notes on time · 2 problems');
 		expect(summary.problems.map((issue) => issue.title)).toEqual(['Melody hits pb1 of Bass', 'Windmill 1 of Melody is Blocked']);
 	});
 
@@ -406,7 +407,7 @@ describe('problemSummary function', () => {
 		expect(times).toEqual([...times].sort((a, b) => a - b));
 	});
 
-	it('should put hit problems first in the label and every problem in time order', () => {
+	it('should count every problem once in the label and list them in time order', () => {
 		const project = withWindmill(createTwoMarbleProject());
 		const base = createResult();
 		const result = createResult({
@@ -416,7 +417,7 @@ describe('problemSummary function', () => {
 
 		const summary = problemSummary(checkRun(project, result, NO_BLENDER_OBJECTS));
 
-		expect(summary.label).toBe('1 note needs attention · 1 other problem');
+		expect(summary.label).toBe('2 of 4 notes on time · 2 problems');
 		expect(summary.problems.map((issue) => issue.kind)).toEqual(['scenery', 'hit']);
 	});
 
@@ -434,7 +435,7 @@ describe('problemSummary function', () => {
 
 		// Assert
 		expect(preflight.issues.filter((issue) => issue.severity === 'warning').map((issue) => issue.title)).toEqual(["Melody can't reach Note 2"]);
-		expect(problemSummary(preflight).label).toBe('1 note needs attention');
+		expect(problemSummary(preflight).label).toBe('2 of 4 notes on time · 1 problem');
 	});
 	describe('a recording that is missing', () => {
 		let simulator: TSimulator;

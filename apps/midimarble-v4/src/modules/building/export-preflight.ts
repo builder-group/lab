@@ -135,8 +135,7 @@ export function workspaceProblems(preflight: TExportPreflight): Record<TProblemW
 
 /**
  * The hit summary of the timeline header, read from the preflight so it never disagrees with the export sheet,
- * Layers or the Camera track: "107 of 109 hits on time · 4 other problems", "2 notes need attention", or
- * "Checking…" until the run for the current edit arrives. Problems are the warnings in time order, so the
+ * Layers or the Camera track: "107 of 109 notes on time · 6 problems", or "Checking…" until the run for the current edit arrives. Problems are the warnings in time order, so the
  * summary's click and Show First Problem go to the earliest. With a workspace it counts only that workspace's
  * problems, so Track never speaks of the camera; the export sheet passes none and lists them all.
  */
@@ -148,14 +147,10 @@ export function problemSummary(preflight: TExportPreflight, workspace?: TProblem
 	const needsSong = preflight.issues.some((issue) => issue.kind === 'song');
 	const hitProblems = problems.filter((issue) => issue.kind === 'hit').length;
 	const otherProblems = problems.length - hitProblems;
-	const hits =
-		hitProblems > 0
-			? `${hitProblems} ${hitProblems === 1 ? 'note needs' : 'notes need'} attention`
-			: total > 0
-				? `${onTime} of ${total} ${total === 1 ? 'note' : 'notes'} on time`
-				: '';
-	const others = otherProblems > 0 ? `${otherProblems} ${hits === '' ? '' : 'other '}${otherProblems === 1 ? 'problem' : 'problems'}` : '';
-	const label = [hits, others].filter(Boolean).join(' · ') || 'No notes yet';
+	// Two tiers, like Xcode's errors and warnings: every Problem counts once, whether it is about a note or not; tips come after
+	const hits = total > 0 ? `${onTime} of ${total} ${total === 1 ? 'note' : 'notes'} on time` : '';
+	const count = problems.length > 0 ? `${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}` : '';
+	const label = [hits, count].filter(Boolean).join(' · ') || 'No notes yet';
 	const tone = problems.length > 0 ? 'warn' : total > 0 && onTime === total ? 'good' : 'neutral';
 	return { state: 'checked', tone, label, problems, hitProblems, otherProblems, needsSong, onTime, total };
 }

@@ -337,9 +337,10 @@ describe('fixHelps function', () => {
 });
 
 describe('fixWorseWords function', () => {
+	// Problems are one count, as the summary has them (owner, 8 Nov): broken notes and other problems no longer read apart
 	it('should give the real counts of both runs', () => {
 		const words = fixWorseWords({ onTime: 114, otherProblems: 5, total: 115 }, { onTime: 44, otherProblems: 88, total: 115 });
-		expect(words).toContain('Fix would leave 71 broken notes and 88 other problems, where there are now 1 broken note and 5 other problems, so nothing changed.');
+		expect(words).toContain('Fix would leave 159 problems, where there are now 6, so nothing changed.');
 	});
 
 	it('should say when nothing better was found', () => {
