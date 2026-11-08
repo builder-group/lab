@@ -6,7 +6,9 @@ import { useAnchorRects, type TAnchorRect } from './use-anchor-rects';
 
 /**
  * Draws the open first-run hint beside the element that marks where its step is (`data-hint-anchor`): an empty
- * marble track, the Film switch. It waits while its anchor is out of view, while Quick Help is on and while a notice is up.
+ * marble track, the Film switch. It waits while its anchor is out of view, while Quick Help is on, while work is in
+ * progress and while an error shows. A finished notice doesn't hold it back: after Build Entire Track its report stays
+ * until closed, and the next step, Film, shows beside it at the title bar, away from the notice.
  */
 export const HintLayer: React.FC<THintLayerProps> = (props) => {
 	const { cx } = props;
@@ -19,7 +21,8 @@ export const HintLayer: React.FC<THintLayerProps> = (props) => {
 	const isExporting = useFeatureState(cx.filmExport.$isSheetOpen);
 	const isImporting = useFeatureState(cx.sources.$midiImport) != null;
 	const isSearching = useFeatureState(cx.$paletteOpen);
-	const isActive = open != null && !isQuickHelpOn && notice == null && !isClosing && !isConfirming && !isExporting && !isImporting && !isSearching;
+	const isNoticeBusy = notice != null && (notice.progress != null || notice.tone === 'error');
+	const isActive = open != null && !isQuickHelpOn && !isNoticeBusy && !isClosing && !isConfirming && !isExporting && !isImporting && !isSearching;
 	const anchor = useAnchorRects(isActive ? 'data-hint-anchor' : null, open ?? undefined)[0];
 
 	React.useEffect(() => {

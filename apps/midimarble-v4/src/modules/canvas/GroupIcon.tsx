@@ -5,12 +5,23 @@ import { PieceIcon } from './piece-icons';
 
 /**
  * Each Pattern's shape, drawn as lucide draws its glyphs, so a live Pattern reads as what it makes. A Decor Pattern's Zigzag is
- * Track's; its Row and Scatter are dots in a line and dots strewn about
+ * Track's; its Row and Scatter are dots in a line and dots strewn about, filled at 4 units across so they read at 14 px
+ * as strongly as the line shapes, where stroked points would be specks
  */
-const SHAPES: Record<TPatternKind | 'switchback' | 'row' | 'scatter', string> = {
+const SHAPES: Record<TPatternKind | 'switchback' | 'row' | 'scatter', string | [number, number][]> = {
 	zigzag: 'M5 4 19 9 5 14 19 19',
-	row: 'M5 12h.01M12 12h.01M19 12h.01',
-	scatter: 'M6 6h.01M17 5h.01M12 12h.01M5 18h.01M18 17h.01',
+	row: [
+		[5, 12],
+		[12, 12],
+		[19, 12]
+	],
+	scatter: [
+		[6, 6],
+		[17, 5],
+		[12, 12],
+		[5, 18],
+		[18, 17]
+	],
 	staircase: 'M4 5h5v5h5v5h5v5',
 	// A rail that goes out and comes back, as a Curved Rail holds the marble through a rest
 	longRail: 'M17 4C5 5 5 19 17 20',
@@ -20,9 +31,10 @@ const SHAPES: Record<TPatternKind | 'switchback' | 'row' | 'scatter', string> = 
 
 const PatternShape: React.FC<{ kind: keyof typeof SHAPES; size: number }> = (props) => {
 	const { kind, size } = props;
+	const shape = SHAPES[kind];
 	return (
 		<svg className="mm-group-icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-			<path d={SHAPES[kind]} />
+			{typeof shape === 'string' ? <path d={shape} /> : shape.map(([x, y]) => <circle key={`${x},${y}`} cx={x} cy={y} r={2} fill="currentColor" stroke="none" />)}
 		</svg>
 	);
 };

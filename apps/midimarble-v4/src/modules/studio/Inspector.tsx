@@ -3,7 +3,7 @@ import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } 
 import React from 'react';
 import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, SubPanel, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
+import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusGlyph, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeRow, DecorInspector, DecorGroupInspector, DecorPatternPanel, MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
@@ -423,7 +423,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 				icon={<HitGlyph color={marble.labelColor} />}
 				title={isBacking ? `Note ${index + 1}` : `Note ${index + 1}`}
 				subtitle={`${marble.name} · ${formatTime(hit.time)}`}
-				status={timing == null ? null : <PieceStatus cx={cx} status={timing} subject={hitKeys.join(' ')} fixes={(timing.tone === 'bad' || timing.tone === 'warn') && piece != null && !isBacking ? piece.id : null} actions={fixes} />}
+				status={timing == null ? null : <PieceStatus cx={cx} status={timing} subject={hitKeys.join(' ')} fixes={(timing.tone === 'bad' || timing.tone === 'warn') && piece != null && !isBacking ? piece.id : null} actions={[...fixes, ...(timing.tone === 'bad' ? causeActions(cx, project, result, hitKeys) : [])]} />}
 			/>
 			<Panel
 				id="hit.note"

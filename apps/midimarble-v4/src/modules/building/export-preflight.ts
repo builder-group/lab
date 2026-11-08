@@ -156,6 +156,16 @@ export function problemSummary(preflight: TExportPreflight, workspace?: TProblem
 }
 
 /**
+ * The tips, which can be ignored, in time order, from the same list as the problems: the timeline summary counts and
+ * lists them after its problems, a long fall's tip as much as a piece's. Open notes aren't among them, as the summary
+ * counts what's built. With a workspace only that workspace's
+ */
+export function tipsInTimeOrder(preflight: TExportPreflight, workspace?: TProblemWorkspace): TPreflightIssue[] {
+	if (preflight.state === 'pending') return [];
+	return problemsInTimeOrder(preflight.issues.filter((issue) => issue.severity === 'info' && issue.kind !== 'open' && issue.kind !== 'simulation' && (workspace == null || problemWorkspace(issue) === workspace)));
+}
+
+/**
  * The pieces another marble hits outside a note, by piece ID, with those problems: "Bass hits Rail 6 of
  * Melody". Layers badges them and the inspector shows a pill and a fix, from the same list as the summary.
  */

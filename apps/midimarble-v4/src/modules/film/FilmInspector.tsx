@@ -101,7 +101,7 @@ const CameraPanel: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 			{camera.auto ? (
 				<>
 					{cx.$workspace.get() === 'film' ? <FramingProblem cx={cx} /> : null}
-					<ScrubField id="camera-distance" label="Distance" name="Distance" value={camera.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
+					<ScrubField id="camera-distance" label="Distance" name="Distance" value={camera.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} span={2} onCommit={(value) => set({ distance: value / 100 })} />
 					{/* As in Blender, dragging the preview orbits; the numbers stay one click away */}
 					<SubPanel id="film.camera.orbit" title="Orbit">
 						<ScrubField id="camera-turn" label="Turn" name="How far around the marbles the camera stands; drag in the preview to orbit" value={radiansToDegrees(angles.turn)} unit="°" step={0.5} min={0} max={360} onCommit={(value) => set({ turn: degreesToRadians(value) })} />
@@ -134,7 +134,8 @@ const FramingProblem: React.FC<{ cx: StudioCx }> = (props) => {
 	const playhead = useFeatureState(cx.$playhead);
 	const issue = framingProblemAt(problems, playhead);
 	if (issue == null) return null;
-	return <StateRow tone="warn" label={issue.title} detail={issue.detail} />;
+	// A marble out of frame is a Problem, red as on the Camera row and in the summary; amber is only for tips
+	return <StateRow tone="bad" label={issue.title} detail={issue.detail} />;
 };
 
 // MARK: - Shot
@@ -183,7 +184,8 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					label="Hold"
 					name="Hold"
 					value={shotHold(shot) ?? 0}
-					unit="s"
+					// The value carries its unit, "2.0 s" or "To Next Shot", so the field shows none of its own
+					unit=""
 					step={0.05}
 					precision={1}
 					min={0}
@@ -193,7 +195,7 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					onCommit={(value) => set({ hold: value })}
 				/>
 				<SubPanel id="film.shot.distance" title="Distance">
-					<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
+					<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} span={2} onCommit={(value) => set({ distance: value / 100 })} />
 				</SubPanel>
 			</Panel>
 		</>
