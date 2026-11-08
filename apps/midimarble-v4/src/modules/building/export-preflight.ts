@@ -464,7 +464,7 @@ function bowlIssues(project: TProject, result: TSimulationResult, names: TNames)
 		const link = tieOf(piece);
 		if (piece.type !== BOWL_TYPE || link == null) return [];
 		const resolvedPiece = result.pieces.find((item) => item.pieceId === piece.id);
-		const caught = bowlCatch(result, piece.id);
+		const caught = bowlCatch(result, piece);
 		if (resolvedPiece == null || caught.status === 'caught' || caught.status === 'blocked') return [];
 		const marble = names.marble(link.marbleId);
 		const time = resolvedPiece.entryTime ?? resolvedPiece.hitTime ?? undefined;

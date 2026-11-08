@@ -229,7 +229,7 @@ export function pieceStatus(project: TProject, piece: TPiece, resolved: TResolve
 /** Whether the Bowl catches its marble: Catches, Missed, Bounces Out or Blocked, read from the simulation */
 function bowlStatus(project: TProject, piece: TPiece, resolvedPiece: TResolvedPiece, result: TSimulationResult, marbleId: string): TTimingStatus {
 	const marble = project.marbles.find((item) => item.id === marbleId)?.name ?? 'The marble';
-	const caught = bowlCatch(result, piece.id);
+	const caught = bowlCatch(result, piece);
 	const enters = resolvedPiece.entryTime != null ? `Opens at ${formatTime(resolvedPiece.entryTime)}.\n` : '';
 	switch (caught.status) {
 		case 'caught':

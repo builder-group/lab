@@ -340,7 +340,7 @@ describe('follow camera', () => {
 		const bowls = duet.track.pieces.filter((piece) => piece.type === 'bowl');
 		expect(bowls).toHaveLength(2);
 		for (const bowl of bowls) {
-			const caught = bowlCatch(result, bowl.id);
+			const caught = bowlCatch(result, bowl);
 			expect(caught.status).toBe('caught');
 			const marble = required(result.marbles.find((item) => item.marbleId === tieOf(bowl)?.marbleId));
 			const enter = pyRound(required(caught.enterTime) * 30);

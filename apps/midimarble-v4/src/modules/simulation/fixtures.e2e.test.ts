@@ -285,7 +285,7 @@ describe('fixtures', () => {
 			for (const marble of project.marbles) {
 				const bowl = bowlOfMarble(project, marble.id);
 				expect(bowl, `${name} ${marble.name}`).toBeDefined();
-				expect(bowlCatch(result, bowl?.id ?? '').status).toBe('caught');
+				if (bowl != null) expect(bowlCatch(result, bowl).status).toBe('caught');
 			}
 			expect(checkRun(project, result, NO_BLENDER_OBJECTS).issues.filter((issue) => issue.id.startsWith('bowl:'))).toEqual([]);
 		}

@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type TProject } from '@/modules/project';
+import { type TPiece, type TProject } from '@/modules/project';
 import { bowlCatch, bowlOfMarble } from './bowl';
 import { createBareRunProject } from './fixture-projects';
 import { bowlGeometry } from './piece-layout';
@@ -24,13 +24,11 @@ function drop(speed: number, vx: number, gravity = 0.5): TProject {
 		gravity,
 		marbles: [{ x: -vx * time, y: height, releaseTime: 0, velocity: { x: vx, y: 0 }, hitTimes: [] }]
 	});
-	project.track.pieces.push({
-		id: 'bowl-1',
-		name: 'Bowl 1',
-		type: 'bowl', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } }
-	});
+	project.track.pieces.push({ ...FREE_BOWL, place: { kind: 'free', position: { x: 0, y: 0 } } });
 	return project;
 }
+
+const FREE_BOWL: TPiece = { id: 'bowl-1', name: 'Bowl 1', type: 'bowl', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } } };
 
 describe('bowlGeometry', () => {
 	it('lies around the marble on the side `mirror` picks, its mouth clear of the wire', () => {
@@ -58,21 +56,33 @@ describe('bowlCatch', () => {
 		for (const speed of [1, 1.5, 2, 3]) {
 			for (const vx of [0, 0.3, 0.6]) {
 				const result = simulator.simulate(drop(speed, vx));
-				const caught = bowlCatch(result, 'bowl-1');
+				const caught = bowlCatch(result, FREE_BOWL);
 				expect(caught.status, `${speed} m/s, ${vx} m/s sideways`).toBe('caught');
 			}
 		}
 	}, 20_000);
 
 	it('catches at Earth gravity too', () => {
-		for (const speed of [1.5, 3, 4]) expect(bowlCatch(simulator.simulate(drop(speed, 0.3, 1)), 'bowl-1').status).toBe('caught');
+		for (const speed of [1.5, 3, 4]) expect(bowlCatch(simulator.simulate(drop(speed, 0.3, 1)), FREE_BOWL).status).toBe('caught');
+	});
+
+	it('belongs to the marble it follows, though another marble grazes it first', () => {
+		const result = simulator.simulate(drop(2, 0));
+		const [own] = result.marbles;
+		const [landing] = result.contacts.filter((contact) => contact.otherId === FREE_BOWL.id);
+		if (own == null || landing == null) throw new Error('The marble lands in the Bowl');
+		// Another marble touches the rim just before and falls on far from it
+		const passing = { ...own, marbleId: 'other', samples: own.samples.map((sample) => ({ ...sample, position: { x: sample.position.x + 1, y: sample.position.y } })) };
+		const grazed = { ...result, marbles: [...result.marbles, passing], contacts: [{ ...landing, marbleId: 'other', time: landing.time - 0.01 }, ...result.contacts] };
+		const tied: TPiece = { ...FREE_BOWL, place: { kind: 'follows', marbleId: own.marbleId, hitId: 'last' } };
+		expect(bowlCatch(grazed, tied)).toMatchObject({ status: 'caught', enterTime: landing.time });
 	});
 
 	it('reports a marble that falls past the Bowl as missed', () => {
 		const project = drop(2, 0);
 		const bowl = project.track.pieces.find((piece) => piece.id === 'bowl-1');
 		if (bowl?.place.kind === 'free') bowl.place.position = { x: 0.3, y: 0 };
-		expect(bowlCatch(simulator.simulate(project), 'bowl-1').status).toBe('missed');
+		expect(bowlCatch(simulator.simulate(project), FREE_BOWL).status).toBe('missed');
 	});
 
 	it('plays no note', () => {
