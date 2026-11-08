@@ -10,7 +10,7 @@ import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
-import { builtInSkinIds, expandCommands, type TAgentCommand } from './project-commands';
+import { builtInSkinIds, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
 
@@ -103,7 +103,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				problems: cx.simulation.$problems.get(),
 				playhead: cx.$playhead.get(),
 				isPlaying: cx.$playing.get(),
-				agentFolder: await agentFolder(cx),
+				...(await agentFolder(cx)),
 				packThemes: addedPacks.get().flatMap((pack) => pack.themes.map((theme) => ({ id: theme.id, name: theme.name, pack: pack.name }))),
 				references: { images: references.images.length, text: references.text }
 			})
@@ -127,16 +127,23 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				...(PANEL_COMMANDS[command.id] != null ? { needs: PANEL_COMMANDS[command.id] } : {})
 			}));
 		const libraryItems = cx.library.$projectItems.get().flatMap((item) => (item.manifest?.role === 'skin' ? [{ id: item.id, label: item.manifest.label, fits: item.manifest.pieceType ?? 'any piece' }] : []));
+		// The agents' own commands say whether they can run, and why not, like the palette's
+		const project = cx.project;
+		const withoutProject = project == null ? NO_PROJECT : null;
+		const withoutNotes = project?.marbles.some((marble) => marble.hits.length > 0) === true ? null : 'There are no notes yet. Run file.importMidi with args.path.';
+		const withoutPack = addedPacks.get().some((pack) => pack.id !== STARTER_PACK_ID) ? null : 'No Pack is added but the Starter Pack, which stays.';
+		const withoutPackage = cx.$path.get() == null ? 'The project has no package yet. Run file.save with args.path.' : null;
+		const agentCommand = (id: string, title: string, why: string | null): { id: string; title: string; canRun: boolean; why?: string } => ({ id, title, canRun: why == null, ...(why != null ? { why } : {}) });
 		return text(cx, {
 			commands: [
 				...[
-					{ id: PROJECT_EXECUTE, title: 'Project commands with parameters: see the building-a-track guide' },
-					{ id: BUILD_PROPOSE, title: 'What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind' },
-					{ id: BUILD_ACCEPT, title: 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId' },
-					{ id: EDIT_SELECT, title: 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key' },
-					{ id: REMOVE_PACK, title: 'Remove an added Pack: args.name. Projects keep what they use from it' },
-					{ id: PLAY_RANGE, title: 'Play for the person watching from args.from to args.to, in seconds; answers at once' },
-					{ id: SET_REFERENCES, title: "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references" }
+					agentCommand(PROJECT_EXECUTE, 'Project commands with parameters: see the building-a-track guide', withoutProject),
+					agentCommand(BUILD_PROPOSE, 'What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind', withoutProject ?? withoutNotes),
+					agentCommand(BUILD_ACCEPT, 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId', withoutProject ?? withoutNotes),
+					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
+					agentCommand(REMOVE_PACK, 'Remove an added Pack: args.name. Projects keep what they use from it', withoutPack),
+					agentCommand(PLAY_RANGE, 'Play for the person watching from args.from to args.to, in seconds; answers at once', withoutProject),
+					agentCommand(SET_REFERENCES, "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references", withoutProject ?? withoutPackage)
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
 				...listed
 			],
@@ -187,19 +194,24 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		const undoName = command.id === 'edit.undo' ? (cx.undoLabel ?? 'a step of your own') : command.id === 'edit.redo' ? (cx.redoLabel ?? 'a step of your own') : null;
 		const history = cx.$history.get();
 		const canStep = command.id === 'edit.undo' ? (history?.past.length ?? 0) > 0 : command.id === 'edit.redo' ? (history?.future.length ?? 0) > 0 : false;
+		// Filled while the step runs; editStep reads its notices once the work is done
+		const said: string[] = [];
 		return editStep(
 			cx,
 			command.title,
 			async () => {
 				applySelection(cx, commandArgs);
-				if (special != null) return await runWithArgs(command, special, cx, commandArgs);
+				if (special != null) {
+					said.push(...(await runWithArgs(command, special, cx, commandArgs)));
+					return;
+				}
 				if (command.id === 'build.track') {
 					if (from == null && !canRun(cx, command)) throw new Error(buildRefusal(cx));
 					return startBuild(cx, command, from ?? undefined, gapPreference(commandArgs));
 				}
 				return invoke(cx, command);
 			},
-			undoName != null ? (canStep ? { [command.id === 'edit.undo' ? 'undid' : 'redid']: undoName } : { notices: [`Nothing to ${command.id === 'edit.undo' ? 'undo' : 'redo'}.`] }) : {},
+			undoName != null ? (canStep ? { [command.id === 'edit.undo' ? 'undid' : 'redid']: undoName } : { notices: [`Nothing to ${command.id === 'edit.undo' ? 'undo' : 'redo'}.`] }) : { notices: said },
 			command.id === 'file.save' || command.id === 'file.saveAs' ? () => ({ saved: cx.$path.get(), title: cx.project?.title ?? null }) : undefined
 		);
 	},
@@ -250,9 +262,13 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 	const name = path.split('/').pop() ?? path;
 	if (songFileKind(name) == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
 	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
+	// The import stops without a word at either of these, so the reply says it
+	if (cx.$path.get() == null) return fail(cx, `${name} wasn't imported: the project has no package to copy it into. Run file.save with args.path first.`);
+	if (host.pickedFileUrl({ name, path }) == null) return fail(cx, `${name} wasn't imported: MidiMarble can't read ${path}. Outside the desktop app it reads only a file the person picked.`);
+	const revision = cx.project?.revision;
 	// A file in a protected folder can wait on a macOS dialog, and nothing else says so
 	const stalled = setTimeout(() => cx.notify(`Still reading ${name}. macOS may be asking for permission; check for a dialog.`), PERMISSION_WAIT_MS);
-	return editStep(cx, 'Import Song', async () => {
+	const reply = await editStep(cx, 'Import Song', async () => {
 		try {
 			await cx.importSongFile({ name, path });
 		} finally {
@@ -261,6 +277,8 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 		// The import sheet's choices stay at what it opens with, as a person's do: one marble for the melody, the rest Backing
 		if (cx.sources.$midiImport.get() != null) await cx.sources.confirmMidiImport();
 	});
+	if (reply.isError || cx.project?.revision !== revision) return reply;
+	return fail(cx, `${name} wasn't imported and the project is as it was: it brought in no song. Check that ${path} is a MIDI file with notes or a recording.`);
 }
 
 /** `agent.setReferences`: the images and words for the film's look, copied into `agent/references` */
@@ -309,9 +327,9 @@ async function runExport(cx: StudioCx, args: Record<string, unknown>): Promise<T
 }
 
 /** A command's own reading of its arguments, whose failure names what the command needs rather than the parser's report */
-async function runWithArgs(command: { id: TCommandId; title: string }, special: NonNullable<(typeof ARGUMENT_COMMANDS)[TCommandId]>, cx: StudioCx, args: Record<string, unknown>): Promise<void> {
+async function runWithArgs(command: { id: TCommandId; title: string }, special: NonNullable<(typeof ARGUMENT_COMMANDS)[TCommandId]>, cx: StudioCx, args: Record<string, unknown>): Promise<string[]> {
 	try {
-		await special(cx, args);
+		return (await special(cx, args)) ?? [];
 	} catch (error) {
 		if (!(error instanceof z.ZodError)) throw error;
 		const needs = PANEL_COMMANDS[command.id];
@@ -322,8 +340,11 @@ async function runWithArgs(command: { id: TCommandId; title: string }, special: 
 /** What Rust's `tools/list` offers and forwards here */
 export const TOOL_NAMES = Object.keys(TOOLS);
 
-/** Commands that take their panel's answers as arguments, or that answer only when their work is done */
-const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<string, unknown>) => Promise<void>>> = {
+/**
+ * Commands that take their panel's answers as arguments, or that answer only when their work is done. What one returns
+ * is said in the reply's notices
+ */
+const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<string, unknown>) => Promise<string[] | void>>> = {
 	// Like build.track, this answers when the build is done, so the reply reports the finished track
 	'build.rebuildFrom': async (cx) => {
 		const stopEpoch = cx.mcp.presence.stopEpoch;
@@ -335,9 +356,7 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 	'film.addText': async (cx, args) => {
 		addText(cx, args);
 	},
-	'film.addTitle': async (cx, args) => {
-		addTitle(cx, args);
-	},
+	'film.addTitle': async (cx, args) => addTitle(cx, args),
 	'camera.addShot': async (cx, args) => {
 		const { time, distance, hold } = SShotArgs.parse(args);
 		const project = cx.project;
@@ -411,15 +430,21 @@ const STitleArgs = z.object({
 	out: z.number().nonnegative().optional()
 });
 
-/** A title on the screen with its words, as Add Title then typing makes one: a Caption from the playhead unless `style` says */
-function addTitle(cx: StudioCx, args: Record<string, unknown>): void {
+/**
+ * A title on the screen with its words, as Add Title then typing makes one: a Caption from the playhead unless `style`
+ * says. Answers with the titles it shares the screen with
+ */
+function addTitle(cx: StudioCx, args: Record<string, unknown>): string[] {
 	const { text, style = 'caption', color, plate, in: start, out } = STitleArgs.parse(args);
 	const project = cx.project;
 	if (project == null) throw new Error('No project is open.');
 	const title = newTitle(style, { playhead: cx.$playhead.get(), end: project.length, songName: songDisplayName(project), aspect: project.format.width / project.format.height, ...(text != null ? { text } : {}) });
 	const added = { ...title, ...(color != null ? { color } : {}), ...(plate === true ? { plate } : {}), ...(start != null ? { in: start } : {}), ...(out != null ? { out } : {}) };
+	const titles = [...project.film.titles, added];
 	cx.$workspace.set('film');
-	if (cx.execute([{ type: 'updateFilm', film: { titles: [...project.film.titles, added] } }])) cx.$selection.set([added.id]);
+	if (!cx.execute([{ type: 'updateFilm', film: { titles } }])) return [];
+	cx.$selection.set([added.id]);
+	return titleOverlapNotes(project.film.titles, titles, project.length);
 }
 
 const STextArgs = z.object({
@@ -771,14 +796,15 @@ export async function settled(cx: StudioCx): Promise<void> {
 	}
 }
 
-/** Creates the package's agent folder on first agent use */
-async function agentFolder(cx: StudioCx): Promise<string | null> {
+/** Creates the package's agent folder on first agent use, or says why there is none */
+async function agentFolder(cx: StudioCx): Promise<{ agentFolder: string | null; agentFolderNote?: string }> {
 	const path = cx.$path.get();
 	const project = cx.project;
-	if (path == null || project == null) return null;
-	if (!isTauri()) return `${path}/agent`;
+	if (project == null) return { agentFolder: null };
+	if (path == null) return { agentFolder: null, agentFolderNote: 'This project has no package yet, so no agent folder. Run file.save with args.path to make one.' };
+	if (!isTauri()) return { agentFolder: `${path}/agent` };
 	const result = await specta.commands.agentFolderEnsure(path, project.title);
-	return result.status === 'ok' ? result.data : null;
+	return result.status === 'ok' ? { agentFolder: result.data } : { agentFolder: null, agentFolderNote: `The agent folder couldn't be made: ${result.error}` };
 }
 
 function parseObject(json: string): Record<string, unknown> {

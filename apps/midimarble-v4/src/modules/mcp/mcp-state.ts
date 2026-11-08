@@ -1,7 +1,7 @@
-import { PATTERN_KINDS, PATTERNS, problemSummary, type TExportPreflight } from '@/modules/building';
+import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
 import { resolveElementLook, resolveTheme, keyLightLayer, wallLayer } from '@/modules/scene';
-import type { TPiece, TProject } from '@/modules/project';
-import { DEFAULT_GRAVITY, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
+import type { TPiece, TProject, TSong } from '@/modules/project';
+import { DEFAULT_GRAVITY, isPatternGroup, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import { hasSong } from '@/modules/music';
 
@@ -39,7 +39,7 @@ export function hitReport(preflight: TExportPreflight): THitReport {
 }
 
 /** The project in short. Hit keys in `openHits` work for `select` and `placePiece`. */
-export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; packThemes?: { id: string; name: string; pack: string }[]; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }): Record<string, unknown> {
+export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; packThemes?: { id: string; name: string; pack: string }[]; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }): Record<string, unknown> {
 	const film = project.film;
 	const theme = resolveTheme(film);
 	const wall = wallLayer(film);
@@ -60,12 +60,13 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		...(view.building != null ? { building: view.building } : {}),
 		...(view.lastBuild != null ? { lastBuild: view.lastBuild } : {}),
 		agentFolder: view.agentFolder,
+		...(view.agentFolderNote != null ? { agentFolderNote: view.agentFolderNote } : {}),
 		references: view.references,
 		workspace: view.workspace,
 		playhead: round(view.playhead),
 		isPlaying: view.isPlaying,
 		selection: view.selection,
-		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
+		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
 		marbles: project.marbles.map((marble) => {
 			const own = hits.filter((hit) => hit.marbleId === marble.id);
 			return {
@@ -103,9 +104,24 @@ export function projectState(project: TProject, result: TSimulationResult | null
 				};
 			}),
 			...(pieces.length > MAX_PIECES ? { piecesLeftOut: pieces.length - MAX_PIECES } : {}),
+			// Track's Groups by groupId, which flattenPattern takes, and their pieceIds, which applySkin's ids take to dress a section
+			groups: project.track.groups.map((group) => {
+				const marble = project.marbles.find((item) => item.id === group.marbleId);
+				const span = isPatternGroup(group) && marble != null ? patternSpan(marble, group) : null;
+				return {
+					groupId: group.id,
+					name: group.name,
+					kind: group.pattern?.kind ?? 'group',
+					...(group.marbleId != null ? { marbleId: group.marbleId } : {}),
+					...(group.pattern != null ? { hitIds: group.pattern.hitIds } : {}),
+					...(span != null ? { from: round(span.from), to: round(span.to) } : {}),
+					pieceIds: group.pieceIds
+				};
+			}),
 			lights: film.lights.added.length,
-			// On the screen; text on the wall is a Text Decor, under decor.texts
-			titles: film.titles.map((title) => ({ id: title.id, text: title.text, style: title.style, ...(title.in != null ? { in: title.in } : {}), ...(title.out != null ? { out: title.out } : {}) }))
+			// On the screen, every field, so `updateFilm`'s titles can write one back changed; text on the wall is a Text
+			// Decor, under decor.texts
+			titles: film.titles
 		},
 		camera: film.camera,
 		// What the film uses, and in `own` what this project changed on top of its theme
@@ -123,6 +139,29 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		},
 		quality: film.quality
 	};
+}
+
+/** Bars a phrase usually holds, which a cut or a section's caption lands on */
+const PHRASE_BARS = 4;
+/** How early a played note may come and still belong to the bar it starts */
+const BAR_LEEWAY = 0.05;
+
+/**
+ * A song's phrases from its tempo, as timeline seconds: 4 bars each from the song's start, which is the MIDI file's
+ * first bar line, up to its last note. `notes` counts the marbles' notes in each. None for a song without a tempo
+ */
+export function songPhrases(project: Pick<TProject, 'marbles'>, song: TSong): { barSeconds: number; phrases: { from: number; to: number; notes: number }[] } | Record<string, never> {
+	if (song.tempo == null) return {};
+	const barSeconds = (song.tempo.beatsPerBar * 60) / song.tempo.bpm;
+	const played = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === song.id).map((hit) => hit.time));
+	const last = Math.max(...played, ...song.backing.map((hit) => hit.time));
+	const phraseSeconds = barSeconds * PHRASE_BARS;
+	const phrases: { from: number; to: number; notes: number }[] = [];
+	for (let from = song.start; from - BAR_LEEWAY <= last; from += phraseSeconds) {
+		const to = from + phraseSeconds;
+		phrases.push({ from: round(from), to: round(to), notes: played.filter((time) => time >= from - BAR_LEEWAY && time < to - BAR_LEEWAY).length });
+	}
+	return { barSeconds: round(barSeconds), phrases };
 }
 
 /**

@@ -1,14 +1,16 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { createState } from 'feature-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
 import { host } from '@/environment';
 import { addedPacks, library } from '@/modules/library';
 import { type TLibraryItem, type TPack } from '@/modules/scene';
-import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject } from '@/modules/project';
-import type { TSimulationResult } from '@/modules/simulation';
+import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject, type TTitle } from '@/modules/project';
+import { apply, loadFixture } from '@/modules/project/test-helpers';
+import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
 import { StudioCx } from '@/modules/studio';
-import { expandCommands } from './project-commands';
+import { expandCommands, type TAgentCommand } from './project-commands';
 import { busyReason, runTool } from './mcp-tools';
 
 function projectWithHit(): { project: TProject; marbleId: string; hitId: string } {
@@ -678,6 +680,26 @@ describe('MCP tools', () => {
 			expect((await runTool(cx, 'run_command', { id: 'film.addTitle', args: { style: 'wall' } })).isError).toBe(true);
 		});
 
+		it('should note a title over another, and take the titles get_state lists back changed', async () => {
+			// Prepare
+			const { cx } = studio();
+			const length = cx.project?.length ?? 0;
+			await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Merry Christmas', style: 'endCard' } });
+
+			// Act
+			const over = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'film.addTitle', args: { text: 'Jingle', in: 0, out: length } }))) as { notices?: string[] };
+			const { layers } = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { layers: { titles: TTitle[] } };
+			const titles = layers.titles.map((title) => (title.text === 'Jingle' ? { ...title, out: 1 } : title));
+			const written = await execute(cx, { type: 'updateFilm', film: { titles } });
+			const unwritten = await execute(cx, { type: 'updateFilm', film: { titles: [{ id: 'a', text: 'A', style: 'caption' }] } });
+
+			// Assert
+			expect(over.notices).toEqual([expect.stringContaining('"Jingle" is on the screen with "Merry Christmas"')]);
+			expect(written.isError).toBe(false);
+			expect(cx.project?.film.titles.find((title) => title.text === 'Jingle')?.out).toBe(1);
+			expect(textOf(unwritten)).toContain('as get_state.layers.titles lists it');
+		});
+
 		it('should make a Decor Pattern, change it and flatten it through project.execute', async () => {
 			const { cx } = studio();
 			const made = await execute(cx, { type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x: 0, y: 0.1 }, count: 3 });
@@ -776,6 +798,27 @@ describe('MCP tools', () => {
 		expect((await runTool(cx, 'add_song', { path: '/x/song.mid' })).isError).toBe(true);
 	});
 
+	it('should list track Patterns with their kind, marble, notes and pieces in get_state', async () => {
+		const { cx, marbleId, hitId } = studio();
+		const project = cx.project ?? createProject({ title: 'None' });
+		const bar: TPiece = { id: 'bar', name: 'Platform 1', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId, hitId, contactAt: 0.5 } };
+		cx.$history.set(createHistory({ ...project, track: { pieces: [bar], groups: [{ id: 'g', name: 'Zigzag 1', marbleId, pieceIds: ['bar'], pattern: { kind: 'zigzag', hitIds: [hitId], width: 0.1, bounce: 0.5 } }] } }));
+		const { layers } = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { layers: { groups: unknown[] } };
+		expect(layers.groups).toEqual([{ groupId: 'g', name: 'Zigzag 1', kind: 'zigzag', marbleId, hitIds: [hitId], from: 1, to: 1, pieceIds: ['bar'] }]);
+	});
+
+	it('should say why an import brought in nothing', async () => {
+		const { cx } = studio();
+		const unread = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/song.mid' } });
+		expect(unread.isError).toBe(true);
+		expect(textOf(unread)).toContain("can't read /x/song.mid");
+		cx.$path.set(null);
+		const unpacked = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/song.mid' } });
+		expect(unpacked.isError).toBe(true);
+		expect(textOf(unpacked)).toContain('no package');
+		expect(cx.project?.revision).toBe(0);
+	});
+
 	it('should list the agents\' own commands with what they take', async () => {
 		const { cx } = studio();
 		const { commands } = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { commands: { id: string; title: string; canRun?: boolean; needs?: string }[] };
@@ -783,6 +826,25 @@ describe('MCP tools', () => {
 		expect(commands.find((command) => command.id === 'agent.setReferences')?.title).toContain('args.paths');
 		expect(commands.find((command) => command.id === 'file.importMidi')).toMatchObject({ canRun: true, needs: expect.stringContaining('args.path') });
 		expect(commands.find((command) => command.id === 'file.export')?.needs).toContain('args.quality');
+		expect(commands.find((command) => command.id === 'project.execute')?.canRun).toBe(true);
+		expect(commands.find((command) => command.id === 'film.removePack')).toMatchObject({ canRun: false, why: expect.stringContaining('Starter Pack') });
+		expect(commands.filter((command) => command.canRun == null)).toEqual([]);
+	});
+
+	it("should have every marble field the guides name in get_state's marbles", async () => {
+		const { cx } = studio();
+		const folder = new URL('../../../src-tauri/src/modules/mcp/guides/', import.meta.url);
+		const named = readdirSync(folder).flatMap((name) => [...readFileSync(new URL(name, folder), 'utf8').matchAll(/get_state\.marbles\[\]\.(\w+)/g)].flatMap((match) => (match[1] != null ? [match[1]] : [])));
+		const { marbles } = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { marbles: Record<string, unknown>[] };
+		expect(named).toContain('labelColor');
+		expect(named.filter((field) => !(field in (marbles[0] ?? {})))).toEqual([]);
+	});
+
+	it('should say why a project has no agent folder', async () => {
+		const { cx } = studio();
+		cx.$path.set(null);
+		const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { agentFolder: string | null; agentFolderNote?: string };
+		expect(state).toMatchObject({ agentFolder: null, agentFolderNote: expect.stringContaining('file.save') });
 	});
 
 	it('should stop play.range at its end', async () => {
@@ -853,5 +915,27 @@ describe('expandCommands function', () => {
 		expect(expandCommands(project, null, [], [{ type: 'placePiece', pieceType: 'platform' }])[1]?.message).toContain('note or a position');
 		expect(expandCommands(project, null, [], [{ type: 'applySkin', assetId: 'gone', pieceType: 'platform' }])[1]?.message).toContain('add_asset');
 		expect(expandCommands(project, null, [], [{ type: 'placeDecor', source: 'gone', at: { x: 0, y: 0 } }])[1]?.message).toContain("isn't a Decor item");
+	});
+
+	it('should fill a Scatter against the run the batch starts from, after a change of look in the same call', async () => {
+		// Prepare
+		const simulator = await createSimulator();
+		const project = loadFixture('zigzag');
+		const result = { ...simulator.simulate(project), revision: project.revision };
+		simulator.dispose();
+		const marbleId = project.marbles[0]?.id ?? '';
+		const scatter: TAgentCommand = { type: 'decorPattern', layout: 'scatter', sources: ['decor:star'], density: 0.5, seed: 1 };
+
+		// Act
+		const [isDressedOk, dressedErr, dressed] = expandCommands(project, result, [], [{ type: 'updateFilm', film: { wall: { color: '#1d4a2c' } } }, { type: 'updateMarble', marbleId, patch: { labelColor: '#e0202e' } }, scatter]);
+		const [isMovedOk, movedErr] = expandCommands(project, result, [], [{ type: 'updateProject', patch: { gravity: project.gravity + 0.1 } }, scatter]);
+
+		// Assert
+		expect(dressedErr?.message).toBeUndefined();
+		expect(isDressedOk).toBe(true);
+		expect(apply(project, dressed?.commands ?? []).film.decor.length).toBeGreaterThan(0);
+		// A change to the run in the same call leaves it no run to fill against
+		expect(isMovedOk).toBe(false);
+		expect(movedErr?.message).toContain('in its own project.execute');
 	});
 });

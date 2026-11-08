@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { catalogSkin, decorItem } from '@/modules/scene';
 import { TOOL_NAMES } from './mcp-tools';
 import { AGENT_COMMAND_EXAMPLES, commandProblem } from './project-commands';
 
@@ -15,6 +16,14 @@ describe('MCP guides', () => {
 		const text = guides();
 		const missing = Object.keys(AGENT_COMMAND_EXAMPLES).filter((type) => !text.includes(`type: '${type}'`));
 		expect(missing).toEqual([]);
+	});
+
+	it('should name only skins and Decor items there are', () => {
+		const named = [...guides().matchAll(/[`']((?:platform|rail|tunnel|windmill|bowl|marble|decor):[a-z-]+)[`']/g)].flatMap((match) => (match[1] != null ? [match[1]] : []));
+		const unknown = named.filter((id) => (id.startsWith('decor:') ? decorItem(id) == null : catalogSkin(id) == null));
+		expect(named).toContain('decor:bauble-red');
+		expect(named).toContain('rail:candy');
+		expect(unknown).toEqual([]);
 	});
 
 	it('should show an updateFilm that fits', () => {
