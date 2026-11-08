@@ -43,6 +43,14 @@ export function decorItem(source: string): TDecorItem | null {
 	return DECOR_ITEMS.find((item) => item.id === source) ?? null;
 }
 
+/** Items round on the wall that aren't balls, whose selection outline is a circle too */
+const ROUND_SHAPES: ReadonlySet<string> = new Set(['decor:ring']);
+
+/** Whether an item's shape on the wall is round, so its selection outline follows it as a circle, like Figma's ellipse */
+export function isRoundDecor(source: string): boolean {
+	return decorItem(source)?.round === true || ROUND_SHAPES.has(source);
+}
+
 /** Whether a decoration belongs to the frame rather than the wall */
 export function isFrameEffect(decor: Pick<TDecor, 'source'>): boolean {
 	return decorItem(decor.source)?.effect != null;

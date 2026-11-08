@@ -172,7 +172,8 @@ export const MenuList: React.FC<TMenuListProps> = (props) => {
 					>
 						<span className="mm-menu-check">{entry.checked === true ? '✓' : ''}</span>
 						{entry.swatch != null ? <span className="mr-1.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: entry.swatch }} aria-hidden /> : null}
-						<span className="truncate">{entry.label}</span>
+						{entry.icon != null ? <span className="inline-flex shrink-0" aria-hidden>{entry.icon}</span> : null}
+						<span className={entry.wraps === true ? 'min-w-0 flex-1 py-[3px] leading-[16px] whitespace-normal' : 'truncate'}>{entry.label}</span>
 						{entry.submenu != null ? (
 							<span className="mm-menu-shortcut" aria-hidden>
 								▸
@@ -222,6 +223,10 @@ export interface TMenuItem {
 	checked?: boolean;
 	/** A color dot before the label, like Finder's tags */
 	swatch?: string;
+	/** A glyph before the label, such as a problem's status mark, like Xcode's issue list */
+	icon?: React.ReactNode;
+	/** A long label wraps onto more lines instead of being cut, like an issue in Xcode's navigator */
+	wraps?: boolean;
 	/** Entries of a submenu that opens beside the item on hover, click or Right Arrow, like Piece ▸ */
 	submenu?: TMenuEntry[];
 	onSelect: () => void;

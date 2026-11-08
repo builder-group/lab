@@ -24,6 +24,18 @@ export function pieceWarnings(preflight: TExportPreflight | null): Map<string, T
 	return warnings;
 }
 
+/**
+ * The Camera's mark, like Xcode's issue navigator badging the file an issue is in: red for a marble out of frame long
+ * enough to be a Problem, amber for a short miss, with the worst framing issue's words; null with none
+ */
+export function cameraBadge(preflight: TExportPreflight | null): { status: 'problem' | 'tip'; label: string } | null {
+	const framing = worstFirst((preflight?.issues ?? []).filter((issue) => issue.kind === 'framing'));
+	const worst = framing[0];
+	if (worst == null) return null;
+	const more = framing.length > 1 ? ` and ${framing.length - 1} more` : '';
+	return { status: isTip(worst) ? 'tip' : 'problem', label: `${worst.title}${more}` };
+}
+
 /** The warnings about any of these pieces, Problems first: what a Pattern's or a Group's row and inspector show */
 export function warningsOf(warnings: ReadonlyMap<string, readonly TPreflightIssue[]>, pieceIds: readonly string[]): TPreflightIssue[] {
 	const seen = new Set<string>();

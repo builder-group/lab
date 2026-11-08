@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { worldToScreen, type TBounds, type TView } from '@/modules/scene';
-import { buildingView, canvasPadding, type TBuildingFrame } from './building-view';
+import { buildingView, canvasPadding, catchUpView, type TBuildingFrame } from './building-view';
 
 // The wall at a 1024 px window: 448 × 442 px, with platforms 3 cm long
 const viewport = { width: 448, height: 442 };
@@ -66,5 +66,28 @@ describe('buildingView', () => {
 	it('stays where it is when everything is already in view at a readable zoom', () => {
 		const frame = frameOf({ ahead: [box(0, -0.06)], behind: [box(0, 0.06)] });
 		expect(buildingView(view, viewport, frame, scales).view).toBeNull();
+	});
+});
+
+describe('catchUpView', () => {
+	it('stays while the newest piece built is in frame', () => {
+		expect(catchUpView(view, viewport, [box(0, 0.05), box(0, 0)], scales)).toBeNull();
+	});
+
+	it('pages on to the newest piece with the last ones built above it, at the same zoom', () => {
+		const recent = [box(0, -0.2), box(0.02, -0.24), box(-0.02, -0.28), box(0, -0.32)];
+		const next = catchUpView(view, viewport, recent, scales) as TView;
+		expect(next.scale).toBe(view.scale);
+		for (const item of recent) {
+			expect(screenY(next, item.maxY)).toBeGreaterThanOrEqual(canvasPadding.top - 0.5);
+			expect(screenY(next, item.minY)).toBeLessThanOrEqual(viewport.height - canvasPadding.bottom);
+		}
+		// Room below the newest for the next pieces
+		expect(viewport.height - canvasPadding.bottom - screenY(next, recent[3]?.minY ?? 0)).toBeGreaterThan(60);
+	});
+
+	it('comes to a readable zoom from one too small to read', () => {
+		const next = catchUpView({ ...view, scale: scales.least / 3 }, viewport, [box(0, -2)], scales);
+		expect(next?.scale).toBe(scales.readable);
 	});
 });

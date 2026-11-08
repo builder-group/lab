@@ -1,4 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
+import { Check } from 'lucide-react';
 import React from 'react';
 import { HelpTip, InspectorHeader, Panel, ScrubField, SelectField, SliderField, SubPanel } from '@/components';
 import { isDecorPatternGroup, type TDecorGroup, type TDecorPattern, type TDecorPatternGroup, type TProject } from '@/modules/project';
@@ -18,9 +19,12 @@ export const DecorGroupInspector: React.FC<{ cx: StudioCx; project: TProject; gr
 	const { cx, project, group } = props;
 	const count = group.decorIds.length;
 	const items = `${count} ${count === 1 ? 'item' : 'items'}`;
+	const layout = group.pattern != null ? decorLayoutLabel(group.pattern.kind) : null;
+	// A name that already says its Layout, as it does until renamed, isn't repeated under it
+	const subtitle = layout != null && !group.name.startsWith(layout) ? `${layout} · ${items}` : items;
 	return (
 		<>
-			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={group.pattern != null ? `${decorLayoutLabel(group.pattern.kind)} · ${items}` : items} />
+			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={subtitle} />
 			{isDecorPatternGroup(group) ? <DecorPatternSettings cx={cx} project={project} group={group} /> : null}
 		</>
 	);
@@ -95,11 +99,16 @@ const PatternItems: React.FC<{ cx: StudioCx; pattern: TDecorPattern; onChange: (
 
 	return (
 		<div className="flex flex-wrap gap-1" data-span="2" role="group" aria-label="Items">
-			{items.map((item) => (
-				<button key={item.id} className="mm-button" data-applied={pattern.sources.includes(item.id)} aria-pressed={pattern.sources.includes(item.id)} onClick={() => toggle(item.id)} type="button">
-					{item.label}
-				</button>
-			))}
+			{/* Like Finder's tag list: a check on what's in, and what's out quieter, so either reads at a glance */}
+			{items.map((item) => {
+				const isIn = pattern.sources.includes(item.id);
+				return (
+					<button key={item.id} className="mm-button" data-applied={isIn} aria-pressed={isIn} onClick={() => toggle(item.id)} title={isIn ? `${item.label} is in the Pattern; click to leave it out` : `Add ${item.label} to the Pattern`} type="button">
+						{isIn ? <Check size={12} strokeWidth={2.2} aria-hidden /> : null}
+						{item.label}
+					</button>
+				);
+			})}
 		</div>
 	);
 };

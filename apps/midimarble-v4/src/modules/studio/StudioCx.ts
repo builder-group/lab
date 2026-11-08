@@ -204,10 +204,14 @@ export class StudioCx {
 			this.$workspace.listen(({ value }) => {
 				// Background preview frames render only while Film is open
 				this.film.live.setActive(value === 'film');
+				this.retireFinishedNotice();
 				if (value !== 'film') return;
 				this.selectEnteringFilm();
 				void this.film.activate();
 				void this.library.refresh(false);
+			}),
+			this.filmExport.$isSheetOpen.listen(({ value }) => {
+				if (value) this.retireFinishedNotice(true);
 			}),
 			// Runs and library items belong to the package
 			this.$path.listen(() => {
@@ -1120,6 +1124,7 @@ export class StudioCx {
 		const id = ++this.noticeId;
 		this.noticeShownAt = this.project?.revision ?? null;
 		this.noticeGroup = this.editGroup;
+		this.noticeWorkspace = this.$workspace.get();
 		this.$notice.set({ id, message, tone, selection: this.$selection.get(), ...options });
 		this.scheduleNoticeEnd();
 		return id;
@@ -1163,6 +1168,21 @@ export class StudioCx {
 		clearTimeout(this.noticeTimer);
 		if (!isHeld) this.scheduleNoticeEnd();
 	}
+
+	/**
+	 * A finished notice, such as "Flattened Zigzag · Undo" or Build's report, is about the workspace it was shown in: it goes
+	 * when the other workspace opens or a sheet comes up, as a macOS banner doesn't follow to another space. Work in
+	 * progress and an error stay
+	 */
+	retireFinishedNotice(isSheet = false): void {
+		const notice = this.$notice.get();
+		if (notice == null || notice.progress != null || notice.tone === 'error') return;
+		// One a step shows as it opens the other workspace, such as Scatter Decor's from Track, is about where it opened
+		if (isSheet || this.noticeWorkspace !== this.$workspace.get()) this.dismissNotice(notice.id);
+	}
+
+	/** The workspace the notice was shown in */
+	private noticeWorkspace: TWorkspace = 'track';
 
 	dismissNotice(id?: number): void {
 		if (id != null && this.$notice.get()?.id !== id) return;

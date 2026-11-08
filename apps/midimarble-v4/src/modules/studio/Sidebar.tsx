@@ -5,7 +5,7 @@ import { HelpTip, openContextMenu, RenameField } from '@/components';
 import { attachState, decorTips, type TPreflightIssue, patternOfPiece } from '@/modules/building';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { GroupIcon } from '@/modules/canvas';
-import { badgeStyles, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
+import { badgeStyles, cameraBadge, isTip, layerStatus, pieceWarnings, StatusIcon, type TBadgeStatus, groupSelection, worstBadge } from '@/modules/track';
 import { madeInBlenderCommands, madeInBlenderLayer, selectedDecorIds, updateDecorCommands, updateLightCommands } from '@/modules/scene';
 import { revealMadeInBlender } from '@/modules/film';
 import { isPatternGroup, type TPiece, type TProject, formatTime, SCENE_KEY, tieOf, toGroupKey } from '@/modules/project';
@@ -95,12 +95,15 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 	// A piece's Problems and tips, from the one source the bar, the inspector and the hit summary read
 	const warnings = React.useMemo(() => pieceWarnings(preflight), [preflight]);
 	const tips = React.useMemo(() => (preflight != null ? decorTips(preflight) : null), [preflight]);
+	// Framing is judged in Film, as the summary and the Camera track there count it
+	const camera = React.useMemo(() => (workspace === 'film' ? cameraBadge(preflight) : null), [preflight, workspace]);
 	const hitResults = React.useMemo(() => new Map((result?.hits ?? []).flatMap((hit) => (hit.pieceId == null ? [] : [[hit.pieceId, hit] as const]))), [result]);
 	const rows = React.useMemo(() => buildOutline(project, { collapsed, workspace, blenderObjects }), [project, collapsed, workspace, blenderObjects]);
 	const isFilm = workspace === 'film';
 	// Rows that Shift ranges and the arrow keys visit; Track's arrows stay out of the Film rows
 	const order = rows.filter((row) => isSelectableRow(row) && (isFilm || !isFilmRow(row))).map((row) => row.id);
 	const selectedSet = new Set(selection);
+	const groupRowIds = new Set(rows.flatMap((row) => (row.kind === 'patternGroup' || row.kind === 'decorGroup' ? [row.id] : [])));
 	const selectedMarbles = new Set(selection.flatMap((key) => (key.startsWith('hit:') ? [key.split(':')[1] ?? ''] : [])));
 	// A selected note's piece, even inside a Pattern, gets the lighter tint, as its note is what's selected
 	const notePieces = new Set(selection.flatMap((key) => pieceOfNoteKey(project, key) ?? []));
@@ -110,6 +113,8 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 		if (row.kind === 'scene') return isSceneSelected;
 		// A group such as Pieces only gathers rows; like Figma only the selected rows are tinted, not their group
 		if (row.kind === 'group') return false;
+		// A selected Group's rows take the lighter tint, as Figma's children of a selected frame do, though its pieces are selected with it
+		if (row.parentId != null && groupRowIds.has(row.parentId) && selectedSet.has(row.parentId)) return false;
 		return selectedSet.has(row.id);
 	}
 
@@ -297,7 +302,7 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 					}
 					// A Pattern or Group, and a folded marble, badges the worst of its pieces, so a warning folded inside still shows
 					const folded = row.kind === 'marble' && !row.isOpen ? project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === row.marble.id).map((piece) => piece.id) : null;
-					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : folded != null ? groupRowBadge(project, folded, pieceResults, hitResults, warnings) : null;
+					const badge = row.kind === 'patternGroup' ? groupRowBadge(project, row.group.pieceIds, pieceResults, hitResults, warnings) : folded != null ? groupRowBadge(project, folded, pieceResults, hitResults, warnings) : row.kind === 'camera' ? camera : null;
 					return <OutlineRow key={row.id} {...common} cx={cx} isRenaming={renaming === row.id} isHidden={hidden.includes(row.id)} badge={badge} />;
 				})}
 			</div>

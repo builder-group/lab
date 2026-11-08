@@ -79,7 +79,7 @@ The inspector follows Figma UI3's properties panel: a header with an icon tile, 
 - **Note:** Pitch (a note name with a semitone stepper that plays the change), Velocity and Time; Played By with Marble and Song, where Song None is the marble's own
 - **Marble:** Sound once it has notes that play; in Track Timing (Release, with Song in the Song Tie sub-panel) and Position (X, Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
 - **Song:** the file (a click chooses another), Starts At, tempo and meter when known, then Backing with its Sound
-- **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead with its fix
+- **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead as a row with the status mark and Fix, like Xcode's issue navigator. Fix adds a Wide shot over the problem and keeps it only when that clears it; otherwise it takes it back and says the track needs a look. In Film the Camera row in Layers and its timeline header carry the same mark
 - **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin, its one color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
 - **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
 
@@ -109,7 +109,7 @@ Centered at the bottom of the wall above the transport, like Photoshop Elements'
 - **When an accept lands a new problem** anywhere, the mark pulses once in the problem red as the summary takes the new count: one quiet place, no notice of its own.
 - **The dropdown** is a menu above the bar with no check marks; each Pattern row is led by its shape and Platform by its piece icon. A row reads Checking… until answered; one that doesn't fit is greyed with its reason and skipped by ↑ ↓; one that can be taken but lands a Problem keeps its color with its reason in red. Reasons name the note ("Note 12"), never its time. Build Entire Track stays last after a separator.
 - **It hides** while playing, drawing, building and during any drag, until release.
-- **It never hides what it describes.** The view keeps the selection whole above it, with the hint and where it sends the marble, panning at the same zoom. Readable means a default platform at least 28 px on screen, 25 px for the nearest note on each side; a smaller view zooms in to that and a closer one out only as far. Several notes or a Pattern fit whole like ⇧2 while a platform stays 25 px or more; past that they open on their start and Zoom to Selection beside the zoom shows the rest.
+- **It never hides what it describes.** The view keeps the selection whole above it, with the hint and where it sends the marble, panning at the same zoom. Readable means a default platform at least 28 px on screen, 25 px for the nearest note on each side; a smaller view zooms in to that and a closer one out only as far. Several notes or a Pattern fit whole like ⇧2 while a platform stays 25 px or more; past that they open on their start and Zoom to Selection beside the zoom shows the rest. A project opens and fits at that zoom too, a platform 25 to 28 px at every window size: one with pieces opens on its start like Zoom to Selection on the whole track, down to the last piece whole above the timeline, framed again if the timeline takes its height after opening.
 
 ## Selection and editing
 
@@ -203,7 +203,8 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 ## Help and hints
 
 - **Quick Help** follows GarageBand's: each region gets an accent outline and a label card in the wall's gutters, covering no controls, and a panel at the bottom right of the wall shows the hovered control's tooltip. There is no second help text per control, only one line per region (`studio/quick-help.ts`).
-- **First-run hints** are one calm line in a small popover with a caret toward its anchor (`data-hint-anchor`), one at a time, waiting while the anchor is out of view.
+- **First-run hints** are one calm line in a small popover with a caret toward its anchor (`data-hint-anchor`), one at a time, waiting while the anchor is out of view. Like a macOS popover it centers on its anchor and its caret always points at it, covering what's under it, such as Layers' heading under the Film hint, for the moment it shows; no dot.
+- **A finished notice belongs to its workspace:** "Flattened Zigzag · Undo" or Build's report goes when the other workspace opens or a sheet such as Export comes up, as a macOS banner doesn't follow to another space. Work in progress and errors stay.
 - **Save Changes alert:** "Save changes to Jingle Bells?", "Your changes are lost if you don't save them.", then Don't Save at the left and Cancel and Save… at the right, as in macOS.
 
 ## Visual style
@@ -215,14 +216,14 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
   2. **The selection:** the active row, selected notes, clips, shots and blocks, a selected range, the focus ring, the armed Insert tile, a dot that links on a drop
 
   What is merely on or checked is never yellow, like Figma UI3's toolbar and Blender's header: the active tool, Snap, Keep in View, the views, Solo and Repeat take a neutral fill (`--toggle-on`); checkboxes and slider fills a neutral gray (`--check-fill`). A menu's highlighted row is neutral, so it never stands beside the bar's accept as a second yellow. Hints on the wall are never yellow: they take their marble's color. Status colors are not the accent
-- The active row is filled with the accent and dark text, like a focused macOS source list; other selected rows are tinted, neutral gray in dark mode, because yellow over dark gray turns olive
+- The active row is filled with the accent and dark text, like a focused macOS source list; other selected rows are tinted, neutral gray in dark mode, because yellow over dark gray turns olive. A selected Group's rows inside it take the lighter tint, as Figma's children of a selected frame do, though its pieces are selected with it. A live Pattern's piece selected from anywhere selects its Group, so its row, the wall's outline and the inspector agree; its Problem is the inspector header's mark, with Fit Again and Flatten in the popover
 - Follows the system appearance. Every color is a token in `styles.css` with a dark value
 - Thin lucide icons at 1.6 to 1.8 stroke in one family; piece icons drawn to match
 - Motion is short and functional; Reduce Motion disables decorative animation
 
 ## Controls
 
-- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Moves With, Played By) have a field's shape and a chevron; state rows a colored dot and a short label
+- Inspector fields are filled without a border like Figma UI3, label inside on the left and unit on the right. Arrow keys step, Shift ten times. Relation rows (Plays, Moves With, Played By) have a field's shape and a chevron; state rows a colored dot and a short label. Sections and sub-panels disclose alike, as Figma's sections do: the chevron after the title, shown while closed or hovered
 - Title bar buttons (Blender, Agent, Export Film…) share the neutral control style, after Figma's secondary buttons. On Blender its logo carries the state: Blender's orange when ready and working, red on error, gray when not installed, never green. The state word is in the tooltip and menu, so the button keeps its width
 - Status pills are tinted in the status color with a dot and the label, the detail in a tooltip; a pill too long for the header takes its own line, as a name never breaks
 - Pop-up buttons are native selects; menus are translucent, take keyboard focus and flip to stay inside the window

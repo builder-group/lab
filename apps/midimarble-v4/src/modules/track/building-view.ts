@@ -164,6 +164,36 @@ export function buildingView(view: TView, viewport: TViewport, frame: TBuildingF
 	return { view: { scale: isSameScale ? view.scale : scale, center }, whole: null };
 }
 
+/** The share of the padded canvas's height the pieces just built may take, so the next ones have room below them */
+const CATCH_SHARE = 0.6;
+
+/**
+ * Following a build, like Logic's Catch Playhead while recording: nothing moves while the newest piece is in frame, so
+ * the wall glides only now and then. Once it leaves, the view pages on to the newest piece with as many of the ones
+ * built just before it as fit in the upper part, so the next pieces land in the room below. `recent` is in build order,
+ * newest last. A zoom that reads stays; one that doesn't comes to `readable`
+ */
+export function catchUpView(view: TView, viewport: TViewport, recent: readonly TBounds[], scales: TBuildingScales): TView | null {
+	const newest = recent[recent.length - 1];
+	if (newest == null || isInFrame(view, viewport, newest)) return null;
+	const scale = view.scale >= scales.least && view.scale <= scales.readable * 1.5 ? view.scale : scales.readable;
+	const { top, right, bottom, left } = canvasPadding;
+	const height = ((viewport.height - top - bottom) * CATCH_SHARE) / scale;
+	const width = (viewport.width - left - right) / scale;
+	const fits = (bounds: TBounds): boolean => bounds.maxX - bounds.minX <= width && bounds.maxY - bounds.minY <= height;
+	let framed = newest;
+	for (let index = recent.length - 2; index >= 0; index--) {
+		const item = recent[index];
+		if (item == null) continue;
+		const next = unionBounds(framed, item);
+		if (!fits(next)) break;
+		framed = next;
+	}
+	// What was just built sits under the top margin; one piece too tall for that is centered instead
+	const y = fits(framed) ? framed.maxY - (viewport.height / 2 - top) / scale : centerAt(framed, scale).y;
+	return { scale, center: { x: centerAt(framed, scale).x, y } };
+}
+
 /**
  * The opening of a selection too big to read whole: its parts from the top down, as far as they fit whole in `width` by
  * `height`, and the first part that doesn't

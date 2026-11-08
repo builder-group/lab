@@ -99,7 +99,12 @@ export function applyDecorPatternCommands(project: TProject, group: Pick<TDecorG
 		names.push(decor.name);
 		return { ...decor, id: oldIds[index] ?? decor.id, scale: placement.scale, rotation: placement.rotation };
 	});
-	const name = existing?.name ?? group.name ?? nextDecorGroupName(project.film.decorGroups, decorLayoutLabel(pattern.kind));
+	const label = decorLayoutLabel(pattern.kind);
+	const others = project.film.decorGroups.filter((item) => item.id !== group.id);
+	// A name nobody typed follows the Layout, as Track names its Patterns: a Scatter switched to Zigzag reads Zigzag
+	const was = existing != null && isDecorPatternGroup(existing) ? decorLayoutLabel(existing.pattern.kind) : null;
+	const isDefault = existing != null && was != null && was !== label && isDefaultName(existing.name, was);
+	const name = isDefault ? nextDecorGroupName(others, label) : (existing?.name ?? group.name ?? nextDecorGroupName(project.film.decorGroups, label));
 	const next: TDecorPatternGroup = { id: group.id, name, decorIds: made.map((item) => item.id), pattern };
 	const groups = existing != null ? project.film.decorGroups.map((item) => (item.id === group.id ? next : item)) : [...project.film.decorGroups, next];
 	return { commands: [{ type: 'updateFilm', film: { decor: [...kept, ...made], decorGroups: groups } }], group: next, count: made.length, isAtMost: pattern.kind === 'scatter' && made.length >= MAX_SCATTER_ITEMS };
@@ -141,6 +146,11 @@ function nextDecorGroupName(groups: readonly TDecorGroup[], label: string): stri
 	const names = new Set(groups.map((group) => group.name));
 	if (!names.has(label)) return label;
 	for (let index = 2; ; index++) if (!names.has(`${label} ${index}`)) return `${label} ${index}`;
+}
+
+/** Whether a name is one `nextDecorGroupName` gives for this label: "Zigzag" or "Zigzag 2" */
+function isDefaultName(name: string, label: string): boolean {
+	return name === label || new RegExp(`^${label} \\d+$`).test(name);
 }
 
 function round(value: number): number {

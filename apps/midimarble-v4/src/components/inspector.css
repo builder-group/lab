@@ -279,7 +279,7 @@ input.mm-insp-name {
 	opacity: 1;
 }
 
-/* SubPanel: a quiet disclosure row inside a section, chevron always shown so it reads as more to open */
+/* SubPanel: a quiet disclosure row inside a section, its chevron after the title as a section's is */
 .mm-insp-subpanel {
 	display: flex;
 	flex-direction: column;
@@ -304,7 +304,8 @@ input.mm-insp-name {
 	color: var(--text);
 }
 
-.mm-insp-subpanel-title .mm-insp-chevron {
+.mm-insp-subpanel-title:hover .mm-insp-chevron,
+.mm-insp-subpanel-title:focus-visible .mm-insp-chevron {
 	opacity: 1;
 }
 

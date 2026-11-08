@@ -40,12 +40,15 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 	}
 
 	const text = decor.text;
+	const kind = text != null ? 'Text' : (item?.label ?? 'Decor');
+	// The kind under a name that isn't already it; a name that is, as it is when new, says where the item comes from instead
+	const subtitle = !decor.name.startsWith(kind) ? kind : text != null ? 'Text on the wall' : (item?.origin ?? 'Decor');
 	return (
 		<>
 			<InspectorHeader
 				icon={text != null ? <Type size={16} strokeWidth={1.7} /> : <Sparkles size={16} strokeWidth={1.7} />}
 				title={decor.name}
-				subtitle={text != null ? 'Text' : (item?.label ?? 'Decor')}
+				subtitle={subtitle}
 				onRename={(name) => update({ name })}
 			/>
 			{text != null ? <TextPanel cx={cx} project={project} decor={decor} text={text} /> : null}

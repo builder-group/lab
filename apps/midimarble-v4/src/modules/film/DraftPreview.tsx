@@ -267,7 +267,8 @@ const SelectionOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 					return box == null ? null : <polygon key={title.titleId} points={toPoints(box)} fill="none" stroke="var(--accent-strong)" strokeWidth={1.75} />;
 				})}
 			{selection.flatMap((key) => {
-				const outline = key.startsWith('decor:') || key.startsWith('blender:') ? draft.decorOutline(key) : null;
+				// Text Decor has its outline round its words above, so it's never drawn twice
+				const outline = (key.startsWith('decor:') || key.startsWith('blender:')) && !boxes.has(key) ? draft.decorOutline(key) : null;
 				return outline != null ? [<polygon key={key} points={toPoints(outline)} fill="none" stroke="var(--accent-strong)" strokeWidth={1.75} strokeLinejoin="round" />] : [];
 			})}
 		</svg>

@@ -3,7 +3,7 @@ import { createId, TEXT_DECOR_SOURCE, type TDecor, type TDecorText, type TProjec
 import { sampleCameraTrack, filmCamera } from '@/modules/camera';
 import { getPieceDefinition, gravityOf, trajectoryAt, type TSimulationResult } from '@/modules/simulation';
 import { imageToWall } from './image-to-wall';
-import { BUILT_IN_THEMES, newDecor, resolveTheme, resetKeyLightCommands, setDecorList, wallCommands, skinCommand, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
+import { BUILT_IN_THEMES, isColumnLook, newDecor, resolveTheme, resetKeyLightCommands, setDecorList, wallCommands, skinCommand, skinnedOf, type TSkinElement, type TSkinned, stageBand } from '@/modules/scene';
 
 
 // Project edits made from the Film workspace. Each function returns the commands of one undoable edit.
@@ -80,10 +80,10 @@ export function resetToThemeCommands(project: TProject, skinnedIds: readonly str
 		});
 }
 
-/** The pieces wearing something of their own over the theme */
+/** The pieces wearing something of their own over the theme; a flattened Zigzag's column look is the Pattern's, not a hand change */
 function handSkinnedIds(project: TProject): string[] {
 	return skinnedOf(project)
-		.filter((piece) => Object.keys(piece.skin ?? {}).length > 0)
+		.filter((piece) => Object.keys(piece.skin ?? {}).length > 0 && !('type' in piece && isColumnLook(project, piece)))
 		.map((piece) => piece.id);
 }
 

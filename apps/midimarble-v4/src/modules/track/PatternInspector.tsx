@@ -3,16 +3,17 @@ import { Spline } from 'lucide-react';
 import React from 'react';
 import { InspectorHeader, LinkRow, Panel, ScrubField, SubPanel } from '@/components';
 import { isPatternGroup, type TGroup, type TMarble, type TPiece, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
-import { findLongGaps, groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternOfPiece, patternSpan, type TPatternProblem } from '@/modules/building';
+import { findLongGaps, groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternOfPiece, patternSpan } from '@/modules/building';
 import { useRunPreflight } from '@/modules/canvas';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { acceptWords, isBadProposal, restWords } from './bar';
 import { GroupIcon } from '@/modules/canvas';
-import { InspectorStatus, markStatus } from './StatusMark';
+import { InspectorStatus, markStatus, type TStatusAction } from './StatusMark';
 import { pieceWarnings, warningsOf, warningStatus } from './warnings';
 import { pieceStatus, rideWords } from './PieceInspector';
-import { groupSelection, type TPatternTarget } from './PatternsCx';
+import { FLATTEN_HELP, groupSelection, type TPatternTarget } from './PatternsCx';
+import type { TTimingStatus } from './timing-status';
 
 /**
  * A rest, from the bar or dragged out in the strip: "Rest · 2.0 s" before its note, as the bar says it, and what fills it,
@@ -98,17 +99,21 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	const widthRange = pattern?.widthRange;
 	const hasFields = isPatternKind(kind) && widthRange != null;
 	// A Curved Rail has nothing to set in its Pattern: no empty Pattern section under it, only its Shape's Spread
-	const hasPanel = hasFields || problems.length > 0 || !isRail;
+	const hasPanel = hasFields || !isRail;
 	// A Curved Rail has nothing to set, so its header says what the marble does on it, as a piece's does: rides 1.0 s
 	const rail = isRail ? project.track.pieces.find((piece) => group.pieceIds.includes(piece.id)) : undefined;
 	const railStatus = rail != null ? pieceStatus(project, rail, result?.pieces.find((item) => item.pieceId === rail.id), result) : null;
 	// A ride that goes as it should is a fact beside its note, not a mark that reads as a status
 	const ride = rideWords(railStatus);
 	// The worst warning on any of its pieces wears the mark its piece would, so a warning folded inside it still shows
-	const status = warningStatus(ride == null ? railStatus : null, warningsOf(warnings, group.pieceIds));
+	const warned = warningStatus(ride == null ? railStatus : null, warningsOf(warnings, group.pieceIds));
+	// A note the Pattern doesn't play is its Problem, in the mark's popover with what to do, as every other layer says it
+	const status: TTimingStatus | null = problems.length > 0 ? { tone: 'bad', label: problems.length === 1 ? "A Note Doesn't Play" : `${problems.length} Notes Don't Play`, detail: [...problems.map((problem) => problem.words), ...(warned?.tone === 'bad' && warned.detail != null ? [warned.detail] : [])].join('\n') } : warned;
+	const fitAgain: TStatusAction[] = isPatternKind(kind) ? [{ label: `Fit ${group.name} Again`, title: 'Fit the Pattern to its notes again with its settings', run: () => void trackCx.studio.patterns.apply(target, kind) }] : [];
+	const actions: TStatusAction[] = problems.length > 0 ? [...fitAgain, { label: 'Flatten', title: FLATTEN_HELP, run: () => trackCx.studio.patterns.flatten(group) }] : [];
 	return (
 		<>
-			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle} status={status != null ? <InspectorStatus status={markStatus(status)} subject={group.id} /> : null} />
+			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle} status={status != null ? <InspectorStatus status={markStatus(status, actions)} subject={group.id} /> : null} />
 			{hasPanel ? (
 				<Panel id="pattern" title="Pattern" isGrid={false}>
 					{hasFields && widthRange != null ? (
@@ -123,9 +128,12 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 								step={0.1}
 								min={Math.round(widthRange.min * 100)}
 								max={Math.round(widthRange.max * 100)}
+								span={2}
 								onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { width: value / 100 })}
 							/>
-							<ScrubField id="pattern-bounce" label="Hop Height" name="Hop Height: how high the marble hops between bars" value={group.pattern.bounce} unit="" step={0.005} precision={2} min={0.3} max={0.7} onCommit={(bounce) => void trackCx.studio.patterns.apply(target, kind, { bounce })} />
+							{/* The share of its landing speed the marble keeps on each bar, as a percent like a Blender factor shown in %. Each
+							    field takes a row, so Hop Height and its unit read whole in a 1024 window */}
+							<ScrubField span={2} id="pattern-bounce" label="Hop Height" name="Hop Height: how high the marble hops between bars, as the share of its landing speed it keeps" value={Math.round(group.pattern.bounce * 1000) / 10} unit="%" step={1} precision={0} min={30} max={70} onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { bounce: value / 100 })} />
 							{/* The steepest a bar may tilt: 40° suits most Patterns, so it waits one click away for one it doesn't */}
 							<SubPanel id="pattern.limits" title="Limits">
 								<ScrubField id="pattern-tilt" label="Tilt Limit" name="Tilt Limit: the steepest a bar may tilt" value={group.pattern.maxTilt ?? MAX_TILT} unit="°" step={0.25} min={20} max={70} span={2} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />
@@ -133,7 +141,6 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 						</div>
 					) : null}
 					<TiltNote project={project} group={group} />
-					<GroupProblems problems={problems} />
 				</Panel>
 			) : null}
 			<FreeShapePanel cx={cx} project={project} group={group} isRail={isRail} />
@@ -172,19 +179,6 @@ const FreeShapePanel: React.FC<{ cx: StudioCx; project: TProject; group: TPatter
 				onCommit={(value) => cx.execute(pieces.map((piece) => withValue(piece, value / 100)))}
 			/>
 		</Panel>
-	);
-};
-
-/** The line under a Group's settings: what's off with it */
-const GroupProblems: React.FC<{ problems: TPatternProblem[] }> = (props) => {
-	const { problems } = props;
-	const [first] = problems;
-	if (first == null) return null;
-	const words = problems.map((problem) => problem.words).join(' ');
-	return (
-		<p className="mm-pattern-problems" title={words}>
-			{problems.length === 1 ? first.words : `${problems.length} problems`}
-		</p>
 	);
 };
 
