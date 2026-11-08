@@ -158,9 +158,9 @@ function convertPiece(entity: TAny, marbleId: (laneId: string) => string, notes:
 	};
 	const rest = {
 		...(parts.path != null ? { path: parts.path } : {}),
-		...(parts.skin != null ? { skin: parts.skin } : {}),
-		...(parts.transit != null ? { ride: parts.transit } : {})
+		...(parts.skin != null ? { skin: parts.skin } : {})
 	};
+	if (parts.transit != null) notes.push(`Piece ${entity.id} had a stored ride; rides are gone, so the run plays it from physics`);
 	if (link == null) {
 		if (placedAt == null) notes.push(`Piece ${entity.id} has neither a hit nor a place, so it was never on the wall; it's free at the wall's origin now`);
 		return { ...base, angle: placedAt?.angle ?? 0, place: { kind: 'free', position: placedAt?.position ?? { x: 0, y: 0 } }, ...rest };
@@ -173,11 +173,11 @@ function convertPiece(entity: TAny, marbleId: (laneId: string) => string, notes:
 		return {
 			...base,
 			angle: link.angle,
-			place: { kind: 'plays', ...tie, contactAt: link.contactAt, ...(link.held != null ? { held: link.held } : {}), ...(link.leaves != null ? { leaves: link.leaves } : {}) },
+			place: { kind: 'plays', ...tie, contactAt: link.contactAt, ...(link.held != null ? { held: link.held } : {}) },
 			...rest
 		};
 	}
-	if (link.leaves != null) notes.push(`Piece ${entity.id} follows a hit and has how the marble leaves it, which only a platform uses; it's dropped`);
+	if (link.leaves != null) notes.push(`Piece ${entity.id} had how the marble leaves it, which the data model no longer keeps; it's dropped`);
 	return {
 		...base,
 		angle: link.angle,
