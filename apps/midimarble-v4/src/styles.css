@@ -19,6 +19,9 @@
 	/* Track's wall, one surface in 2D, 3D and Camera */
 	--track-wall: #efeae1;
 	--track-wall-hole: rgb(72 56 40 / 0.38);
+	/* Hitboxes, neutral like Blender's wireframe overlay, with the opposite halo */
+	--hitbox-line: #262626;
+	--hitbox-halo: rgb(255 255 255 / 0.75);
 	--separator: rgb(0 0 0 / 0.1);
 	--hover: rgb(0 0 0 / 0.05);
 	--pressed: rgb(0 0 0 / 0.09);
@@ -77,6 +80,8 @@
 		--track-wall-hole: rgb(0 0 0 / 0.55);
 		/* The run still to come goes gray toward this, as fading toward a dark wall would only darken it */
 		--track-run-ahead: #77746f;
+		--hitbox-line: #ececec;
+		--hitbox-halo: rgb(0 0 0 / 0.6);
 		--separator: rgb(255 255 255 / 0.1);
 		--hover: rgb(255 255 255 / 0.06);
 		--pressed: rgb(255 255 255 / 0.11);
@@ -1292,12 +1297,44 @@ button.mm-hit-summary:hover,
 }
 
 @media (prefers-color-scheme: dark) {
-	/* On the dark wall the tooltip keeps an edge and a shadow, so its text never floats loose */
+	/* On the dark wall the tooltip is a step lighter than the wall, with an edge and a shadow, so it never blends in */
 	.mm-tooltip {
-		background: rgb(58 58 60 / 0.97);
+		background: rgb(80 80 84 / 0.98);
 		box-shadow:
-			0 0 0 0.5px rgb(255 255 255 / 0.18),
-			0 4px 12px rgb(0 0 0 / 0.4);
+			0 0 0 0.5px rgb(255 255 255 / 0.3),
+			0 4px 12px rgb(0 0 0 / 0.5);
+	}
+}
+
+/* A wall handle's name beside it on hover, in the tooltip's look */
+.mm-handle-name {
+	position: absolute;
+	z-index: 10;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 3px 7px;
+	border-radius: 5px;
+	background: rgb(30 30 30 / 0.94);
+	color: rgb(255 255 255 / 0.95);
+	font-size: 11px;
+	white-space: nowrap;
+	pointer-events: none;
+	transform: translateY(-50%);
+	animation: mm-fade-in 0.12s ease-out 0.45s both;
+}
+
+.mm-handle-name kbd {
+	font-family: var(--font);
+	color: rgb(255 255 255 / 0.55);
+}
+
+@media (prefers-color-scheme: dark) {
+	.mm-handle-name {
+		background: rgb(80 80 84 / 0.98);
+		box-shadow:
+			0 0 0 0.5px rgb(255 255 255 / 0.3),
+			0 4px 12px rgb(0 0 0 / 0.5);
 	}
 }
 

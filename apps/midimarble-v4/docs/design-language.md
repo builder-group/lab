@@ -98,7 +98,7 @@ The canvas is open like Figma: every element is placed with its tool, moved by d
 - **The wall** is one surface in every view: calm birch with peg holes every 2.5 cm that grow with the zoom and fade out far away, dark birch in dark mode, a step lighter than the chrome like Blender's viewport.
 - **Navigation:** two-finger scroll pans, pinch zooms, Space-drag pans. Projects open in the film-frame view; coming back from Film keeps the view.
 - **Views:** **2D** and **3D** as words, like Apple Maps, and **Camera** as its icon. 3D is a free look around, like orbiting Blender's viewport. Camera is Blender's Camera view, dark beyond the frame; with the Camera layer selected a drag orbits. 3D and Camera show the plain Pegboard look, select and play, and nothing drags. Film is always through the camera, in the real look.
-- **Overlays,** Blender's viewport Overlays as one menu: **Guide Lines** and **Runs** on by default, **Hitboxes** off, the window's choice rather than the project's. Hitboxes outlines every piece in the thin green outline Film draws round a selected one.
+- **Overlays,** Blender's viewport Overlays as one menu: **Guide Lines** and **Runs** on by default, **Hitboxes** off, the window's choice rather than the project's. Hitboxes outlines every piece in a thin neutral outline, like Blender's wireframe, dark in light and pale in dark, never the green of a note on time. ⌥⇧Z hides every overlay and brings the same ones back, Blender's Toggle Overlays; the button's tooltip says Overlays with that key. The ring beside a selected piece is hollow on either wall and names itself on hover: Rotate, ↑ ↓.
 
 ### The floating bar
 

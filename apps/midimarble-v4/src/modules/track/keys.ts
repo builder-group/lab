@@ -53,6 +53,7 @@ export type TTrackKeyAction =
 	| { type: 'undoPathPoint' }
 	| { type: 'follow' }
 	| { type: 'snap' }
+	| { type: 'overlays' }
 	| { type: 'view3d' };
 
 /** The piece types placed with a click or drag, each by its own tool; the path tool draws the others */
@@ -79,6 +80,9 @@ export const followKey = { code: 'KeyF', key: 'F' };
 /** ⇧⇥ turns Snap on or off, as in Blender */
 export const snapKey = { key: '⇧⇥' };
 
+/** ⌥⇧Z hides every overlay and brings them back, Blender's Toggle Overlays */
+export const overlaysKey = { code: 'KeyZ', key: '⌥⇧Z' };
+
 /** U arms the path tool with the tunnel type, like Figma's shape tools that share one rail slot */
 export const tunnelPathKey = pieceKey('tunnel');
 
@@ -94,6 +98,7 @@ export function trackKeyAction(input: TKeyInput, context: TKeyContext): TTrackKe
 		if (key === '0') return { type: 'zoom100' };
 		return null;
 	}
+	if (input.altKey && input.shiftKey && !input.metaKey && !input.ctrlKey && input.code === overlaysKey.code) return { type: 'overlays' };
 	if (input.metaKey || input.ctrlKey || input.altKey) return null;
 	if (input.shiftKey && (input.code === 'Digit1' || input.code === 'Digit2')) {
 		return { type: 'fit', target: input.code === 'Digit1' ? 'all' : 'selection' };

@@ -270,7 +270,23 @@ export class StudioCx {
 	}
 
 	toggleOverlay(name: keyof TOverlays): void {
-		const overlays = { ...this.$overlays.get(), [name]: !this.$overlays.get()[name] };
+		this.hiddenOverlays = null;
+		this.setOverlays({ ...this.$overlays.get(), [name]: !this.$overlays.get()[name] });
+	}
+
+	/** The overlays ⌥⇧Z hid, which it brings back */
+	private hiddenOverlays: TOverlays | null = null;
+
+	/** Blender's Toggle Overlays (⌥⇧Z): hides every overlay that shows, and brings the same ones back */
+	toggleOverlays(): void {
+		const now = this.$overlays.get();
+		const isAnyOn = now.guideLines || now.runs || now.hitboxes;
+		const next = isAnyOn ? { guideLines: false, runs: false, hitboxes: false } : (this.hiddenOverlays ?? DEFAULT_OVERLAYS);
+		this.hiddenOverlays = isAnyOn ? now : null;
+		this.setOverlays(next);
+	}
+
+	private setOverlays(overlays: TOverlays): void {
 		this.$overlays.set(overlays);
 		try {
 			sessionStorage.setItem(OVERLAYS_KEY, JSON.stringify(overlays));

@@ -12,7 +12,7 @@ import { TrackCx, noteLabel, type TTrackDrag } from './TrackCx';
 import { HitboxPaths, hitboxOutlines, paletteOf, projectedOutline, toPoints, type TScreenProjection } from '@/modules/canvas';
 import { Track3DView, TrackViewSwitch } from './Track3DView';
 import { timingStatus } from './timing-status';
-import { followKey, snapKey } from './keys';
+import { followKey, overlaysKey, snapKey } from './keys';
 import { BarHint, PastBuiltMarkLayer } from './FloatingBar';
 import { GuideLayer } from './GuideLayer';
 import { HitFlashLayer } from './HitFlashLayer';
@@ -332,7 +332,8 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 							</>
 						) : null}
 						<line x1={grip.pivot.x} y1={grip.pivot.y} x2={grip.grip.x} y2={grip.grip.y} stroke="var(--accent-strong)" strokeWidth={1} strokeOpacity={showArc ? 0.6 : 0} />
-						<circle cx={grip.grip.x} cy={grip.grip.y} r={5} fill="white" stroke="var(--accent-strong)" strokeWidth={1.5} />
+						{/* Hollow on either wall, like Figma's rotation handle, so it never reads as a dot or a note */}
+						<circle cx={grip.grip.x} cy={grip.grip.y} r={5} fill="var(--track-wall)" stroke="var(--accent-strong)" strokeWidth={1.5} />
 					</g>
 				) : null}
 				{pathHandles != null && single != null ? <PathHandles handles={pathHandles} hover={hover} drag={drag} pieceId={single.pieceId} /> : null}
@@ -372,6 +373,12 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 			) : null}
 			{insertSnap != null && drag == null ? <SnapChip trackCx={trackCx} project={project} position={insertSnap.position} snap={insertSnap.snap} /> : null}
 			{drag?.kind === 'rotate' ? <AngleReadout position={{ x: drag.pointer.x + 14, y: drag.pointer.y + 14 }} angle={drag.angle} /> : null}
+			{/* The ring beside a selected piece names itself on hover, as every handle and glyph does */}
+			{grip != null && drag == null && hover?.kind === 'rotate' ? (
+				<div className="mm-handle-name" style={{ left: grip.grip.x + 12, top: grip.grip.y }}>
+					Rotate <kbd>↑ ↓</kbd>
+				</div>
+			) : null}
 			{drag?.kind === 'path' && pathHandles != null && single != null ? <PathReadout piece={single} points={drag.points} position={pathHandles.end} /> : null}
 		</>
 	);
@@ -944,7 +951,11 @@ const OverlaysMenu: React.FC<{ trackCx: TrackCx }> = (props) => {
 		<MenuButton
 			className="mm-tool-button !h-7 !w-7"
 			title="Overlays"
-			tooltip="Overlays · guide lines, runs, hitboxes"
+			tooltip={
+				<>
+					Overlays <kbd>{overlaysKey.key}</kbd>
+				</>
+			}
 			align="right"
 			label={<Blend size={14} strokeWidth={1.7} />}
 			items={[{ section: 'Overlays' }, item('view.showGuideLines', 'Guide Lines'), item('view.showRuns', 'Runs'), item('view.showHitboxes', 'Hitboxes')]}
