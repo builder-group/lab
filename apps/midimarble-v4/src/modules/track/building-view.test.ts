@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { worldToScreen, type TBounds, type TView } from '@/modules/scene';
-import { buildingView, canvasPadding, catchUpView, type TBuildingFrame, uncutView } from './building-view';
+import { buildingView, canvasPadding, catchUpView, READABLE_SCALES, readableScale, type TBuildingFrame, uncutView } from './building-view';
 
 // The wall at a 1024 px window: 448 × 442 px, with platforms 3 cm long
 const viewport = { width: 448, height: 442 };
@@ -25,6 +25,16 @@ function expectCentered(at: TView, parts: readonly TBounds[]): void {
 	const below = bottom - Math.max(...shown.map((part) => screenY(at, part.minY)));
 	expect(Math.abs(above - below)).toBeLessThan(1);
 }
+
+describe('READABLE_SCALES', () => {
+	it('puts a default platform at 28 px readable and 25 px at the least, and brings any zoom between them', () => {
+		expect(READABLE_SCALES.readable).toBeCloseTo(scales.readable);
+		expect(READABLE_SCALES.least).toBeCloseTo(scales.least);
+		expect(readableScale(scales.least / 10)).toBe(READABLE_SCALES.least);
+		expect(readableScale(scales.readable * 10)).toBe(READABLE_SCALES.readable);
+		expect(readableScale(26 * perPx)).toBe(26 * perPx);
+	});
+});
 
 describe('buildingView', () => {
 	it('fits a whole selection whole while a platform is still 25 px or more', () => {

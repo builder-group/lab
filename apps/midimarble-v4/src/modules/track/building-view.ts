@@ -1,5 +1,6 @@
 import { fitBounds, worldToScreen, type TBounds, type TPadding, type TView, type TViewport } from '@/modules/scene';
 import type { TVec2 } from '@/modules/project';
+import { platformDefinition } from '@/modules/simulation';
 
 // Keeps framed content clear of the corner controls and the contextual bar, with a margin above and below
 export const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 56 };
@@ -7,19 +8,31 @@ export const canvasPadding: TPadding = { top: 56, right: 56, bottom: 96, left: 5
 /** How far from the middle a lean may put what's asked about, as a share of half the padded canvas */
 const LEAN_REACH = 0.7;
 
-
 /** How long a default platform has to be on screen, in CSS pixels, for the work to read: its tilt and the marble on it */
-export const READABLE_PLATFORM_PX = 28;
+const READABLE_PLATFORM_PX = 28;
 
 /**
  * The least building zooms out to so more of the track stays in view: 25 px, where a tilt still reads at 1024. A whole
  * selection too big for it stays here on part of it; Zoom to Selection shows all of it
  */
-export const LEAST_PLATFORM_PX = 25;
+const LEAST_PLATFORM_PX = 25;
 
+/** Zooms in CSS pixels per meter */
 export interface TBuildingScales {
+	/** A default platform `READABLE_PLATFORM_PX` long */
 	readable: number;
+	/** A default platform `LEAST_PLATFORM_PX` long */
 	least: number;
+}
+
+const PLATFORM_LENGTH = platformDefinition.params['length']?.default ?? 0.03;
+
+/** The readable zooms: every view that has to read, opening, framing and following a build, keeps between them */
+export const READABLE_SCALES: TBuildingScales = { readable: READABLE_PLATFORM_PX / PLATFORM_LENGTH, least: LEAST_PLATFORM_PX / PLATFORM_LENGTH };
+
+/** `scale` brought into the readable zooms */
+export function readableScale(scale: number, scales = READABLE_SCALES): number {
+	return Math.min(scales.readable, Math.max(scales.least, scale));
 }
 
 export interface TBuildingFrame {

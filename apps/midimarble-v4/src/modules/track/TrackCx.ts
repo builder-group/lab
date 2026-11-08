@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { isEditingTarget } from '@/lib';
 import { isPatternGroup, type TPiece, type TPatternGroup, type TPathNode, type TPlace, type TProject, type TVec2, formatTime, freePosition, noteName, CAMERA_KEY, parseHitKey, parseSongKey, toHitKey, toRangeKey, WALL_KEY, tieOf } from '@/modules/project';
 import { trackWall, distanceToSegment, pick, pickTrack, PLACED_DOT_PICK_RADIUS, piecesInRect, rectFromPoints, TRACK_PICK_RADIUS, type TPick, type TPickScene, type TScreenTrack, boundsOfPieces, contentBounds, firstHitsView, fitTargets, marblePositionAt, pathHandles, pathToLocal, pathToWorld, pieceAngleAt, pieceKind, pieceOutline, struckAt, rotationGrip, trackBuffers, withPathBend, withPathEnd, hiddenMarbleIds, boundsOf, fitBounds, isBoundsVisible, panBy, screenToWorld, worldToScreen, zoomAt, ZOOM_100_SCALE, type TBounds, type TPadding, type TView, type TViewport, trackPieceColors, stageBand } from '@/modules/scene';
-import { gravityOf, isMusicalPiece, isPathPieceType, layoutOf, platformDefinition, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { gravityOf, isMusicalPiece, isPathPieceType, layoutOf, resolvePieceParams, resolvePiecePath, soundsHit, shownDepth, trajectoryAt, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { findStepTarget, linkedPieces, anchorHit, linkPieceToHit, findLongGaps, patternOfPiece, dotClickAction, ANCHOR_LEAD, asAnchored, asFree, canLink, clearRotorPosition, createFreePiece, displayPiece, KEEP_PLAYS_REACH, piecePose, playsDrop, railPath, rotateResolved, withPiece, withSnap, type TPlaysDrop, type TPose, type TSnap, rebaseNodes, withNodeHandle, withNodePoint, marblesWithoutBowl, newlyBroken, asMarbleBowl, followerAt, pieceForHit } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { dragRotation, normalizeSurfaceAngle, screenAngle, snapAngle, toRadians, type TRotationDrag } from './angles';
@@ -14,7 +14,7 @@ import { trackKeyAction, toolPieceType, type TTrackKeyAction, type TTrackTool, t
 import { insertTool, type TInsertItem } from './library';
 import { pieceAngle, pieceAngleCommands, selectedPieceIds, withPieceAngles } from './step-loop';
 import { createViewMotion, FOLLOW_RATE, followMarble, isSettled, keepInView, NAVIGATE_RATE, stepViewMotion, type TViewMotion } from './view-follow';
-import { boundsAround, buildingView, canvasPadding, catchUpView, centerAt, fitsAt, isInFrame, leanToward, LEAST_PLATFORM_PX, READABLE_PLATFORM_PX, unionBounds, uncutView } from './building-view';
+import { boundsAround, buildingView, canvasPadding, catchUpView, centerAt, fitsAt, isInFrame, leanToward, READABLE_SCALES, readableScale, unionBounds, uncutView } from './building-view';
 
 export type { TTrackTool } from './keys';
 
@@ -600,8 +600,7 @@ export class TrackCx {
 		// The rest of the track keeps clear of the top band too, such as a long rail built a while ago
 		const others = result.pieces.filter((piece) => !last.includes(piece)).flatMap((piece) => boundsOfPieces([piece]) ?? []);
 		const view = (this.isNavigating ? this.motion?.state.goal : null) ?? this.$camera.get().view;
-		const readable = this.readableScale();
-		const next = catchUpView(view, viewport, recent, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX }, others);
+		const next = catchUpView(view, viewport, recent, READABLE_SCALES, others);
 		if (next != null) this.navigateTo(uncutView(next, viewport, [...recent, ...others], recent[recent.length - 1] ?? null));
 	}
 
@@ -617,11 +616,6 @@ export class TrackCx {
 		this.$camera.set((camera) => ({ ...camera, view: { scale: ZOOM_100_SCALE, center: focus ?? camera.view.center } }));
 	}
 
-	/** Pixels per meter at which a default platform is `READABLE_PLATFORM_PX` long */
-	private readableScale(): number {
-		return READABLE_PLATFORM_PX / (platformDefinition.params['length']?.default ?? 0.03);
-	}
-
 	/** After tapping or importing, the next open dots come into view with their hint and build bar, once the run shows them */
 	private fitFirstHits(): void {
 		const project = this.project;
@@ -630,7 +624,7 @@ export class TrackCx {
 		if (!this.studio.$fitFirstHits.get() || project == null || result == null || result.revision !== project.revision || viewport.width <= 1) return;
 		if (this.studio.$playing.get() || this.$drag.get() != null) return;
 		this.studio.$fitFirstHits.set(false);
-		const view = firstHitsView(project, result, this.$camera.get().view, viewport, canvasPadding, this.readableScale());
+		const view = firstHitsView(project, result, this.$camera.get().view, viewport, canvasPadding, READABLE_SCALES.readable);
 		if (view != null) this.navigateTo(view);
 	}
 
@@ -646,15 +640,10 @@ export class TrackCx {
 		const focus = this.marbleFocus() ?? { x: band.centerX, y: 0 };
 		const halfWidth = band.halfWidth * 1.35;
 		const fit = fitBounds({ minX: band.centerX - halfWidth, maxX: band.centerX + halfWidth, minY: focus.y - 0.02, maxY: focus.y + 0.02 }, viewport, canvasPadding);
-		const scale = this.readableRange(fit.scale);
+		// A platform 25 to 28 px, where the work reads at every window size
+		const scale = readableScale(fit.scale);
 		// The marble sits in the upper third so the path ahead stays visible, like the film camera
 		this.$camera.set((camera) => ({ ...camera, view: { scale, center: { x: band.centerX, y: focus.y - (viewport.height * 0.18) / scale } } }));
-	}
-
-	/** A zoom at which a default platform is 25 to 28 px, where the work reads at every window size: what opening and fitting use */
-	private readableRange(scale: number): number {
-		const readable = this.readableScale();
-		return Math.min(readable, Math.max((readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX, scale));
 	}
 
 	/**
@@ -685,8 +674,8 @@ export class TrackCx {
 		const [first, ...rest] = parts;
 		if (first == null) return undefined;
 		const core = rest.reduce(unionBounds, first);
-		const readable = this.readableScale();
-		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts, isFromTop: true }, { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX });
+		const { readable } = READABLE_SCALES;
+		const next = buildingView(this.$camera.get().view, viewport, { core, behind: [], ahead: [], extra: [], isWhole: true, parts, isFromTop: true }, READABLE_SCALES);
 		const fitted = next.view == null ? null : next.view.scale > readable ? { center: centerAt(core, readable), scale: readable } : next.view;
 		// Framed in the wall above `bottomClear`, which shares its top with the whole wall: the whole wall's middle is lower
 		if (fitted == null) return null;
@@ -998,10 +987,10 @@ export class TrackCx {
 		const viewport = this.$viewport.get();
 		if (viewport.width <= 1) return;
 		const view = fitBounds(whole, viewport, canvasPadding);
-		const scale = this.readableScale();
+		const scale = READABLE_SCALES.readable;
 		if (view.scale >= scale) {
 			// No closer than a platform of 28 px, which still shows all of it
-			this.$camera.set((camera) => ({ ...camera, view: { ...view, scale: this.readableRange(view.scale) } }));
+			this.$camera.set((camera) => ({ ...camera, view: { ...view, scale } }));
 			return;
 		}
 		// A release far above its first note would shrink the bars to nothing: the first part of the track instead, its first notes in the upper third
@@ -1145,8 +1134,7 @@ export class TrackCx {
 		const pieceIds = alsoIds.filter((id) => !notes.some((hit) => toHitKey(hit.marbleId, hit.hitId) === id));
 		const pieces = boundsOfPieces(result.pieces.filter((piece) => pieceIds.includes(piece.pieceId)));
 		const after = [...(pieces != null ? [pieces] : []), ...this.pointsOf(pieceIds).map((item) => boundsAround(item, 0.02)), ...also.map((item) => boundsAround(item, 0.02))];
-		const readable = this.readableScale();
-		const scales = { readable, least: (readable * LEAST_PLATFORM_PX) / READABLE_PLATFORM_PX };
+		const scales = READABLE_SCALES;
 		// Selected whole, each note and piece of it, so a selection too big to read whole opens on parts that show whole
 		const parts = isWhole ? [...own.map((hit) => noteBounds(hit)), ...result.pieces.filter((piece) => ids.includes(piece.pieceId)).flatMap((piece) => boundsOfPieces([piece]) ?? [])] : undefined;
 		// A Pattern is one thing: whole means its pieces with the marble's hops between them, which rise above the pieces.
