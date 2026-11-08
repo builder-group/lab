@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { worldToScreen, type TBounds, type TView } from '@/modules/scene';
-import { buildingView, canvasPadding, catchUpView, type TBuildingFrame, uncutView } from './building-view';
+import { buildingView, canvasPadding, catchUpView, READABLE_SCALES, readableScale, type TBuildingFrame, uncutView } from './building-view';
 
 // The wall at a 1024 px window: 448 × 442 px, with platforms 3 cm long
 const viewport = { width: 448, height: 442 };
@@ -25,6 +25,16 @@ function expectCentered(at: TView, parts: readonly TBounds[]): void {
 	const below = bottom - Math.max(...shown.map((part) => screenY(at, part.minY)));
 	expect(Math.abs(above - below)).toBeLessThan(1);
 }
+
+describe('READABLE_SCALES', () => {
+	it('puts a default platform at 28 px readable and 25 px at the least, and brings any zoom between them', () => {
+		expect(READABLE_SCALES.readable).toBeCloseTo(scales.readable);
+		expect(READABLE_SCALES.least).toBeCloseTo(scales.least);
+		expect(readableScale(scales.least / 10)).toBe(READABLE_SCALES.least);
+		expect(readableScale(scales.readable * 10)).toBe(READABLE_SCALES.readable);
+		expect(readableScale(26 * perPx)).toBe(26 * perPx);
+	});
+});
 
 describe('buildingView', () => {
 	it('fits a whole selection whole while a platform is still 25 px or more', () => {
@@ -96,6 +106,19 @@ describe('buildingView', () => {
 		const core = { minX: -0.15, maxX: 0.04, minY: -0.92, maxY: 0.02 };
 		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts, isFromTop: true }), scales).view as TView;
 		expect(screenY(opened, 0.02)).toBeCloseTo(canvasPadding.top, 0);
+	});
+
+	it('opens a track above a report standing over the bar, still from its top under the corner group', () => {
+		const parts = [box(0, 0), ...[0, 1, 2, 3, 4, 5, 6].map((index) => box(index % 2 === 0 ? 0 : -0.11, -0.1 - index * 0.07))];
+		const core = { minX: -0.15, maxX: 0.04, minY: -0.6, maxY: 0.02 };
+		const padding = { ...canvasPadding, bottom: canvasPadding.bottom + 120 };
+		const opened = buildingView(view, viewport, frameOf({ core, isWhole: true, parts, isFromTop: true }), scales, padding).view as TView;
+		expect(opened.scale).toBeCloseTo(scales.least);
+		expect(screenY(opened, 0.02)).toBeCloseTo(canvasPadding.top, 0);
+		// What opens whole stays above the report: the first parts down to the last that fits over it
+		const shown = parts.filter((part) => screenY(opened, part.minY) <= viewport.height - padding.bottom + 0.5);
+		expect(shown.length).toBeGreaterThan(1);
+		expect(shown.length).toBeLessThan(parts.length);
 	});
 
 	it('shows a whole selection centered when every part of it shows whole, though the margins round its dots did not fit', () => {
