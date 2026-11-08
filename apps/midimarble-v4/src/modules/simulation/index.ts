@@ -3,7 +3,6 @@ export * from './clearance';
 export { isSameRunInput, type TRunInput } from './create-plan';
 export * from './geometry';
 export * from './pace';
-export { ANGLE_UNIT, hasRide, POSITION_UNIT, rideKey } from './ride';
 export * from './piece-layout';
 export * from './piece-names';
 export * from './pieces';

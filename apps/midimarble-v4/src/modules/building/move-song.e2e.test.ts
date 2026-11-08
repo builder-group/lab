@@ -24,8 +24,8 @@ describe('moving a song on a built project', () => {
 	}
 
 	/**
-	 * What's wrong with the run: Decor beside a path is a look, and the last bits of a kept ride can tip it either way. A
-	 * move keeps the fixture's own (`fixtures.e2e.test.ts` names them) and adds none.
+	 * What's wrong with the run, less Decor beside a path, which is a look. A move keeps the fixture's own
+	 * (`fixtures.e2e.test.ts` names them) and adds none.
 	 */
 	function runProblems(project: TProject): string[] {
 		return checkRun(project, simulator.simulate(project), NO_BLENDER_OBJECTS)

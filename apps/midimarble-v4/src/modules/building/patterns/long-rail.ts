@@ -1,5 +1,5 @@
 import { type THit, type TPiece, type TProject, tieOf } from '@/modules/project';
-import { hasRide, soundsHit, type TSimulator } from '@/modules/simulation';
+import { isPathPieceType, soundsHit, type TSimulator } from '@/modules/simulation';
 import type { TPatternDefinition, TPatternFit, TPatternInput, TPatternWorld, THitVerdict } from './contract';
 import { fitLongRail, HOLD_LIMIT } from './fit-rail';
 import { exitAt, verdictsFor } from './verdicts';
@@ -12,7 +12,7 @@ export function railHolding(sim: TSimulator, project: TProject, marbleId: string
 	if (to == null) return null;
 	const rail = previous == null ? startRailOf(project, marbleId) : project.track.pieces.find((piece) => {
 		const tie = tieOf(piece);
-		return tie != null && tie.marbleId === marbleId && tie.hitId === previous.id && !soundsHit(piece.type, tie) && hasRide(piece.type);
+		return tie != null && tie.marbleId === marbleId && tie.hitId === previous.id && !soundsHit(piece.type, tie) && isPathPieceType(piece.type);
 	});
 	if (rail == null) return null;
 	const played = sim.simulate({ ...project, length: to.time + 0.02 }).hits.find((hit) => hit.marbleId === marbleId && hit.hitId === to.id);

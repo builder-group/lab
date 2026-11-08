@@ -5,7 +5,6 @@ import { ballistic, gravityOf } from './geometry';
 import { layoutAtMarble, layoutFree, type TLayoutInput, type TPieceLayout, type TRotorLayout } from './piece-layout';
 import { getPieceDefinition, soundsHit, pieceRestitution, resolvePieceParams } from './pieces';
 import { descentPace, descentPoints } from './pace';
-import { LEAVE_STEPS, rideFrame, rideLength, rideTolerance, rideVelocity } from './ride';
 import { shapeClosestPoint, shapeDistance, shapesBounds, transformShape, wrapAngle, type TBounds2, type TPieceShape } from './shapes';
 import { HIT_DRIFT, HIT_TOLERANCE, IMPACT_SPEED, PHYSICS_HZ, type TContact, type THitResult, type TMarbleSample, type TPieceDefinition, type TPieceMotionSample, type TResolvedPiece, type TSimulationResult } from './types';
 
@@ -1034,20 +1033,6 @@ interface TLiveRotor {
 	last: number;
 }
 
-interface TLeaving {
-	step: number;
-	velocity: TVec2;
-	spin: number;
-}
-
-interface TLiveRide {
-	pieceId: string;
-	stored: NonNullable<TPlanEvent['ride']>;
-	startStep: number;
-	origin: TVec2;
-	angle: number;
-}
-
 interface TLiveMarble {
 	track: number;
 	entered: boolean;
@@ -1061,8 +1046,6 @@ interface TLiveMarble {
 	touching: Map<string, TTouch>;
 	/** Pieces the hop before ended touching: their first report here isn't a new touch */
 	carried: Set<string>;
-	ride: TLiveRide | null;
-	leaving: TLeaving | null;
 	last: TMarbleSample | null;
 	before: TMarbleSample | null;
 }
@@ -1081,7 +1064,7 @@ function runStretch(walk: TWalk, stretch: TStretch): THopRecord {
 		const marble = plan.marbles[entry.walker.index] as TPlan['marbles'][number];
 		const result: THopMarble = { index: entry.walker.index, from: entry.from, samples: [], end: null, status: 'live', touching: [], placed: [] };
 		record.marbles.push(result);
-		return { track, entered: false, start: entry.start, from: entry.from, body: null, colliderHandle: -1, radius: marble.radius, result, touching: new Map(), carried: new Set(entry.walker.touching), ride: null, leaving: null, last: null, before: null };
+		return { track, entered: false, start: entry.start, from: entry.from, body: null, colliderHandle: -1, radius: marble.radius, result, touching: new Map(), carried: new Set(entry.walker.touching), last: null, before: null };
 	});
 	const inWorld = new Set<number>();
 	const liveRotors: TLiveRotor[] = [];
@@ -1142,7 +1125,6 @@ function runStretch(walk: TWalk, stretch: TStretch): THopRecord {
 		step++;
 		record.steps++;
 		if (step - from === CARRIED_STEPS) for (const marble of live) marble.carried.clear();
-		followRides(plan, live, step);
 		sampleMarbles(world, colliders, live, step, record, stretch.fallY, origin);
 		for (const rotor of liveRotors) {
 			const rotation = rotor.body.rotation();
@@ -1236,48 +1218,7 @@ function placeInWorld(walk: TWalk, ref: TEventRef, marble: TLiveMarble, step: nu
 	walk.placements.set(event.pieceId, { piece: resolved, dot: { x: position.x + origin.x, y: position.y + origin.y }, velocity, marbleIndex: marble.result.index, step });
 	if (placed.isBlocked) return -1;
 	placeOnWall(walk, event, wall, marble.result.index, origin, frame.shapes);
-	if (event.leaves != null) marble.leaving = { step: step + LEAVE_STEPS, velocity: event.leaves.velocity, spin: event.leaves.spin };
-	if (event.ride != null && Math.hypot(last.velocity.x - event.ride.entry.x, last.velocity.y - event.ride.entry.y) <= rideTolerance(plan.gravity / gravityOf({}))) {
-		marble.ride = { pieceId: event.pieceId, stored: event.ride, startStep: step, origin: last.position, angle: last.angle };
-	}
 	return walk.onWall.get(event.pieceId) ?? -1;
-}
-
-/** Puts every marble on a ride where its ride says, after the step moved it; the last frame hands it back to physics */
-function followRides(plan: TPlan, live: TLiveMarble[], step: number): void {
-	for (const marble of live) {
-		const { body } = marble;
-		if (body == null || marble.result.status !== 'live') continue;
-		const { leaving } = marble;
-		if (leaving != null && step >= leaving.step) {
-			marble.leaving = null;
-			const velocity = body.linvel();
-			if (Math.hypot(velocity.x - leaving.velocity.x, velocity.y - leaving.velocity.y) <= rideTolerance(plan.gravity / gravityOf({}))) {
-				body.setLinvel({ x: leaving.velocity.x, y: leaving.velocity.y, z: 0 }, false);
-				body.setAngvel({ x: 0, y: 0, z: leaving.spin }, false);
-			}
-		}
-		const { ride } = marble;
-		if (ride == null) continue;
-		const index = step - ride.startStep - 1;
-		const last = rideLength(ride.stored) - 1;
-		if (index >= last) {
-			const { exit } = ride.stored;
-			body.setTranslation({ x: ride.origin.x + exit.position.x, y: ride.origin.y + exit.position.y, z: MARBLE_Z }, false);
-			body.setRotation(zRotation(ride.angle + exit.angle), false);
-			body.setLinvel({ x: exit.velocity.x, y: exit.velocity.y, z: 0 }, false);
-			body.setAngvel({ x: 0, y: 0, z: exit.spin }, false);
-			marble.ride = null;
-			continue;
-		}
-		const frame = rideFrame(ride.stored, index);
-		const velocity = rideVelocity(ride.stored, index);
-		body.setTranslation({ x: ride.origin.x + frame.x, y: ride.origin.y + frame.y, z: MARBLE_Z }, false);
-		body.setRotation(zRotation(ride.angle + frame.angle), false);
-		body.setLinvel({ x: velocity.x, y: velocity.y, z: 0 }, false);
-		const after = rideFrame(ride.stored, index + 1);
-		body.setAngvel({ x: 0, y: 0, z: (after.angle - frame.angle) * PHYSICS_HZ }, false);
-	}
 }
 
 function sampleMarbles(world: RAPIER.World, colliders: Map<number, TColliderInfo>, live: TLiveMarble[], step: number, record: THopRecord, fallY: number, origin: TVec2): void {
@@ -1589,10 +1530,6 @@ function recordContact(plan: TPlan, live: TLiveMarble[], colliders: Map<number, 
 		const key = `${Math.min(a.track, b.track)}|${Math.max(a.track, b.track)}`;
 		if (started) {
 			meeting.add(key);
-			for (const track of [a.track, b.track]) {
-				const marble = live[track];
-				if (marble != null) marble.ride = null;
-			}
 		} else meeting.delete(key);
 		return;
 	}
@@ -1615,9 +1552,6 @@ function recordContact(plan: TPlan, live: TLiveMarble[], colliders: Map<number, 
 	marble.touching.set(key, { colliders: new Map([[handle, pair.piece]]), phase: 'coming' });
 	// A touch the hop before ended in goes on
 	if (marble.carried.delete(key)) return;
-	// Something else in the way ends a ride: from here physics decides what happens
-	const { ride } = marble;
-	if (ride != null && ride.pieceId !== key && !ride.stored.touches.includes(key)) marble.ride = null;
 	recordPieceContact(plan, marble, key, pieceShapesNow(pair.piece), pair.piece.rotor, record, step);
 }
 

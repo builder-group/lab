@@ -1,5 +1,5 @@
 import { type THandOver, type TMarble, type TPiece, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
-import { ballistic, gravityOf, getPieceDefinition, soundsHit, handOversOf, SEAM_SPEED, type TBodyState, type TMarbleWalk, type TSimulator, type TWalk, type TWalkHop, hasRide, PHYSICS_HZ } from '@/modules/simulation';
+import { ballistic, gravityOf, getPieceDefinition, soundsHit, handOversOf, SEAM_SPEED, type TBodyState, type TMarbleWalk, type TSimulator, type TWalk, type TWalkHop, isPathPieceType, PHYSICS_HZ } from '@/modules/simulation';
 import { bandAlongGuide } from './frame-band';
 
 // What an edit does to the run. A hop stands alone from its hand-over, so an edit runs only the hops it reaches. Where the
@@ -62,7 +62,7 @@ export interface TMoveOutcome {
 	missed: number;
 	/** What sends the marble to this spot: the piece before it, or null for a marble's first note */
 	fromId: string | null;
-	/** The piece before it is a ride or nothing, which can't aim the marble anywhere else */
+	/** The piece before it is a rail or nothing, which can't aim the marble anywhere else */
 	isFixed: boolean;
 }
 
@@ -451,7 +451,7 @@ function hasRailAfter(project: TProject, chain: TChain, step: number, until: num
 	const marble = project.marbles.find((item) => item.id === chain.marbleId);
 	return project.track.pieces.some((piece) => {
 		const tie = tieOf(piece);
-		if (tie?.marbleId !== chain.marbleId || !hasRide(piece.type)) return false;
+		if (tie?.marbleId !== chain.marbleId || !isPathPieceType(piece.type)) return false;
 		const hit = marble?.hits.find((item) => item.id === tie.hitId);
 		const at = stepOf((hit?.time ?? -1) + (piece.params['entryDelay'] ?? 0));
 		return hit != null && at >= step && at < until;
@@ -546,10 +546,10 @@ function aimAtDot(simulator: TSimulator, project: TProject, chain: TChain, moved
 	const wall = stored != null ? ballistic({ x: stored.position.x + stored.origin.x, y: stored.position.y + stored.origin.y }, stored.velocity, Math.max(0, hit.time - step * STEP_TIME), g).position : moved.dot;
 	const asked = Math.hypot(moved.dot.x - wall.x, moved.dot.y - wall.y);
 	const before = previous != null ? project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === moved.marbleId && tieOf(piece)?.hitId === previous.id) : [];
-	const from = before.find((piece) => hasRide(piece.type)) ?? before[0];
+	const from = before.find((piece) => isPathPieceType(piece.type)) ?? before[0];
 	const taker = before.find(isBar);
 	const fixed = (): { project: TProject; move: TMoveOutcome; takerId: string | null } => ({ project, move: { moved: 0, missed: asked, fromId: from?.id ?? null, isFixed: true }, takerId: null });
-	if (previous == null || taker == null || before.some((piece) => hasRide(piece.type))) return fixed();
+	if (previous == null || taker == null || before.some((piece) => isPathPieceType(piece.type))) return fixed();
 	const previousStep = stepOf(previous.time);
 	const start = chain.handOvers.find((item) => item.step === previousStep);
 	const span = hit.time - previous.time;

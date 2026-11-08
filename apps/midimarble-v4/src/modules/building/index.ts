@@ -3,7 +3,6 @@ export * from './assist-pool';
 export * from './attach';
 export * from './attach-edit';
 export * from './auto-place';
-export * from './bake-ride';
 export * from './bezier';
 export * from './bowl-assist';
 export * from './build-track';

@@ -1,8 +1,7 @@
-import { DEFAULT_MARBLE_RADIUS, type TPiece, type TProject, type TRide, type TVec2, tieOf, freePosition } from '@/modules/project';
+import { DEFAULT_MARBLE_RADIUS, type TPiece, type TProject, type TVec2, tieOf, freePosition } from '@/modules/project';
 import { gravityOf } from './geometry';
 import { layoutFree, type TPieceLayout } from './piece-layout';
 import { getPieceDefinition, soundsHit, resolvePieceParams, resolvePiecePath, type TRailLayout } from './pieces';
-import { hasRide, rideHash, rideKey } from './ride';
 import { shapesBounds } from './shapes';
 import { PHYSICS_HZ, type TPieceDefinition, type TResolvedPiece } from './types';
 
@@ -81,10 +80,6 @@ export interface TPlanEvent {
 	isAnchor: boolean;
 	/** Pose origin relative to the marble at the event, for anchors that keep their pose */
 	offset: TVec2 | null;
-	/** The ride this piece gives while the marble enters at about the same speed */
-	ride: TRide | null;
-	/** How the marble leaves this platform while it comes out near that */
-	leaves: { velocity: TVec2; spin: number } | null;
 	/** Signature of all the piece gives the event, what a kept hop compares */
 	hash: string;
 }
@@ -195,7 +190,6 @@ type TPieceEvent = Omit<TPlanEvent, 'time' | 'hitTime' | 'hitOrder' | 'step' | '
  */
 function pieceEvent(piece: TPiece, tie: NonNullable<ReturnType<typeof tieOf>>, definition: TPieceDefinition, params: Record<string, number>, path: TVec2[]): TPieceEvent {
 	const isAnchor = !soundsHit(piece.type, tie);
-	const ride = piece.ride != null && hasRide(piece.type) && piece.ride.key === rideKey(piece) ? piece.ride : null;
 	const event: Omit<TPieceEvent, 'hash'> = {
 		pieceId: piece.id,
 		definition,
@@ -206,9 +200,7 @@ function pieceEvent(piece: TPiece, tie: NonNullable<ReturnType<typeof tieOf>>, d
 		angle: piece.angle,
 		contactAt: tie.contactAt ?? 0.5,
 		isAnchor,
-		offset: tie.kind === 'follows' ? (tie.offset ?? null) : null,
-		ride,
-		leaves: tie.kind === 'plays' && tie.leaves != null && tie.leaves.angle === piece.angle && tie.leaves.bounce === params['bounce'] ? { velocity: tie.leaves.velocity, spin: tie.leaves.spin } : null
+		offset: tie.kind === 'follows' ? (tie.offset ?? null) : null
 	};
 	const hash = signature(
 		JSON.stringify([
@@ -221,9 +213,7 @@ function pieceEvent(piece: TPiece, tie: NonNullable<ReturnType<typeof tieOf>>, d
 			event.angle,
 			event.contactAt,
 			isAnchor,
-			event.offset,
-			ride != null ? rideHash(ride) : null,
-			event.leaves
+			event.offset
 		])
 	);
 	return { ...event, hash };

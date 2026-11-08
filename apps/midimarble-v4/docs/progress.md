@@ -57,7 +57,7 @@ Each line names the commit it ran on. Later commits may have changed what it che
 - A drag's chip can run past a narrow wall's edge, seen cut off at "Goes 1.5 cm: the marble" at 1280 px. Dragging a platform on a fresh Pattern's flattened pieces named its Undo step Change Marble, not the move
 - No Problem for a missing asset: only Blender knows, and only while open
 - `assists.test.ts` "holds the marble across a long gap" runs about 360 simulations per search and takes 10 to 30 s depending on the machine's load, against its 20 s limit
-- The 204 s, 776 piece perf song doesn't run clean on one surface: 580 of 690 hits with its capsule-era rides and exits kept. Hop edits there take about 0.3 s at the median in Node, and a release can take seconds
+- The 204 s, 776 piece perf song was built on capsules and doesn't run clean on one surface; it needs building again before its note count means anything. Hop edits there take about 0.3 s at the median in Node, and a release can take seconds
 - Jingle Bells' fixture comes from today's Build Entire Track: every note on time and no Problems, but Melody bounces back onto six of its rails, a tip Build doesn't avoid yet. Build Entire Track's results and Patterns land without going through the edit rule's chain; wiring them on is next
 - Flat Light reads paler than Fast on the Christmas look. Draft Preview draws no lights, shadows or metal.
 - Skin: Cat's-Eye reads weakly when the platform behind has its hue

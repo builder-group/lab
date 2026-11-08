@@ -83,7 +83,6 @@ export function asMarbleBowl(project: TProject, piece: TPiece, velocity: TVec2 |
 	return {
 		...(existing?.path != null ? { path: existing.path } : {}),
 		...(existing?.skin != null ? { skin: existing.skin } : {}),
-		...(existing?.ride != null ? { ride: existing.ride } : {}),
 		...piece,
 		id: existing?.id ?? piece.id,
 		...(existing?.name != null ? { name: existing.name } : {}),

@@ -60,7 +60,7 @@ function madeIds(project: TProject): string[] {
 /** The pieces a Build Track run left in the project, in order, as @5 stored them, so they compare with the baseline's */
 function storedPieces(project: TProject): unknown[] {
 	return project.track.pieces.map((piece) => {
-		const { id, name, labelColor, type, layout, params: { landingOffset, ...rest }, angle, place, path, skin, ride } = piece;
+		const { id, name, labelColor, type, layout, params: { landingOffset, ...rest }, angle, place, path, skin } = piece;
 		const params = landingOffset != null ? { ...rest, laneOffset: landingOffset } : rest;
 		const laneId = place.kind === 'free' ? '' : place.marbleId.replace('marble-', 'lane-');
 		const tie = place.kind === 'free' ? {} : (({ kind: _kind, marbleId: _marbleId, ...rest }) => rest)(place);
@@ -74,8 +74,7 @@ function storedPieces(project: TProject): unknown[] {
 				piece: { type, ...(layout != null ? { layout } : {}), params },
 				...(place.kind === 'free' ? { transform: { position: place.position, angle } } : { hitLink: { laneId, ...tie, angle, ...contactAt, ...anchored } }),
 				...(path != null ? { path } : {}),
-				...(skin != null ? { skin } : {}),
-				...(ride != null ? { transit: ride } : {})
+				...(skin != null ? { skin } : {})
 			}
 		};
 	});

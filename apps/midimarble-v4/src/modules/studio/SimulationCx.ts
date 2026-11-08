@@ -324,7 +324,7 @@ export class SimulationCx {
 	/**
 	 * A platform dragged off its dot: the platform before it sends the marble to the new spot and the next ones bring it
 	 * back on the old run, as one undo step. A spot it can't send the marble to takes the platform as far as it can; one
-	 * that fixes the spot (a ride, or the first note) leaves it where it was. Either way a notice says why.
+	 * that fixes the spot (a rail before it, or the first note) leaves it where it was. Either way a notice says why.
 	 */
 	async moveDot(move: { marbleId: string; hitId: string; dot: TVec2 }): Promise<void> {
 		const project = this.studio.project;

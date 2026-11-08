@@ -1,4 +1,4 @@
-import { patched, type TFollows, type TMarble, type TPiece, type TPlays, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
+import { patched, type TMarble, type TPiece, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
 import { BOWL_TYPE, isPathPieceType, getPieceDefinition, gravityOf, isMusicalPiece, layoutOf, shapesBounds, shapesDistance, soundsHit, trajectoryAt, transformShape, type THitResult, type TResolvedPiece, type TSimulationResult, resolvedPieceShapes, shapesGap } from '@/modules/simulation';
 import { extraStrikes, rollingHits, passThroughs, railReturns, touchingPairs } from './track-problems';
 import { freePose } from './attach';
@@ -515,21 +515,11 @@ export function replaceCommands(project: TProject, placed: TPiece): TProjectComm
 	if (current == null || link == null) return [];
 	const commands: TProjectCommand[] = [];
 	const currentLink = tieOf(current);
-	if (currentLink == null || (currentLink.kind === 'plays' && currentLink.leaves != null) || current.angle !== placed.angle) {
-		// Placed again, a platform follows the marble, whatever it kept from an earlier edit
-		commands.push({ type: 'updatePiece', pieceId: current.id, patch: { place: withoutKept(currentLink ?? link), angle: placed.angle } });
-	}
+	if (currentLink == null || current.angle !== placed.angle) commands.push({ type: 'updatePiece', pieceId: current.id, patch: { place: currentLink ?? link, angle: placed.angle } });
 	if (JSON.stringify(current.params) !== JSON.stringify(placed.params)) {
 		commands.push({ type: 'updatePiece', pieceId: current.id, patch: { params: placed.params } });
 	}
 	return commands;
-}
-
-/** A tie without what it kept from an earlier edit */
-function withoutKept(tie: TPlays | TFollows): TPlays | TFollows {
-	if (tie.kind !== 'plays') return tie;
-	const { leaves: _leaves, ...plays } = tie;
-	return plays;
 }
 
 export interface TFixDeps {

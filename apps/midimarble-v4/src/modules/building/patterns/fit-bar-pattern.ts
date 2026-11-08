@@ -1,5 +1,5 @@
 import { tieOf, type THit, type TPiece, type TProject } from '@/modules/project';
-import { hasRide, soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
+import { isPathPieceType, soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
 import { longGapThreshold } from '../long-gap';
 import { extraStrikes, LONG_FALL, rollingHits, touchingPairs } from '../track-problems';
 import type { THitVerdict, TPatternFit, TPatternInput, TPatternMoment, TPatternWorld } from './contract';
@@ -183,7 +183,7 @@ function fitRuns(world: TPatternWorld, runs: readonly THit[][], next: THit | nul
 function railOn(project: TProject, marbleId: string, hitId: string): TPiece | null {
 	return project.track.pieces.find((piece) => {
 		const tie = tieOf(piece);
-		return tie?.marbleId === marbleId && tie.hitId === hitId && !soundsHit(piece.type, tie) && hasRide(piece.type);
+		return tie?.marbleId === marbleId && tie.hitId === hitId && !soundsHit(piece.type, tie) && isPathPieceType(piece.type);
 	}) ?? null;
 }
 

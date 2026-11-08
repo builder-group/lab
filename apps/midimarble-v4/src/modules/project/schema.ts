@@ -61,10 +61,7 @@ const SPlays = z.strictObject({
 	marbleId: SId,
 	hitId: SId,
 	// Where along the contact surface the marble lands, from 0 to 1
-	contactAt: SContactAt,
-	// How the marble leaves this platform, kept so everything after it stays as it was: the velocity and spin a few physics
-	// steps after the hit. It counts only for this angle and bounce, while the bounce comes out near it.
-	leaves: z.strictObject({ velocity: SVec2, spin: z.number(), angle: z.number(), bounce: z.number() }).optional()
+	contactAt: SContactAt
 });
 
 // A piece that follows a marble's run at the hit's time plus its `entryDelay` param and never sounds the hit
@@ -154,19 +151,6 @@ const STitle = z.strictObject({
 });
 
 /**
- * The ride a marble took along a rail, relative to where it entered: the frames are x, y (micrometers)
- * and rolled angle (1e-4 rad) per physics step after the entry. `key` says which shape of the piece it was made on.
- */
-const SRide = z.strictObject({
-	key: z.string(),
-	entry: SVec2,
-	exit: z.strictObject({ position: SVec2, velocity: SVec2, angle: z.number(), spin: z.number() }),
-	// Pieces the marble touched on this ride besides this one; anything else in the way ends the ride
-	touches: z.array(z.string()),
-	frames: z.array(z.number())
-});
-
-/**
  * Where a marble is at a note, from which the hop after it runs again to the bit: in the coordinates of the world it ran in,
  * with `origin` where that world's zero stands on the wall, so a hop shifted along the song keeps its run. An edit leaves a
  * seam a run from the release can't give, so these are kept with the track, as Blender keeps a bake. Samples aren't: each hop
@@ -226,8 +210,7 @@ export const SPiece = z.strictObject({
 	// Exactly one of free, plays, follows
 	place: SPlace,
 	path: SPath.optional(),
-	skin: SSkin.optional(),
-	ride: SRide.optional()
+	skin: SSkin.optional()
 });
 
 const SShot = z.strictObject({
@@ -452,7 +435,6 @@ export type TPiece = z.infer<typeof SPiece>;
 export type TPlace = z.infer<typeof SPlace>;
 export type TPlays = z.infer<typeof SPlays>;
 export type TFollows = z.infer<typeof SFollows>;
-export type TRide = z.infer<typeof SRide>;
 export type THandOver = z.infer<typeof SHandOver>;
 export type TTitle = z.infer<typeof STitle>;
 export type TFilm = z.infer<typeof SFilm>;
