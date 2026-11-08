@@ -203,7 +203,7 @@ An agent shows as a collaborator in a shared Figma file: its name, what it is do
 ## Help and hints
 
 - **Quick Help** follows GarageBand's: each region gets an accent outline and a label card in the wall's gutters, covering no controls, and a panel at the bottom right of the wall shows the hovered control's tooltip. There is no second help text per control, only one line per region (`studio/quick-help.ts`).
-- **First-run hints** are one calm line in a small popover with a caret toward its anchor (`data-hint-anchor`), one at a time, waiting while the anchor is out of view. Like a macOS popover it centers on its anchor and its caret always points at it, covering what's under it, such as Layers' heading under the Film hint, for the moment it shows; no dot.
+- **First-run hints** are one calm line in a small popover with a caret toward its anchor (`data-hint-anchor`), one at a time, waiting while the anchor is out of view. Like a macOS popover it centers on its anchor and its caret always points at it, covering what's under it, such as Layers' heading under the Film hint, for the moment it shows, but never the tool rail: it wraps to two lines first; no dot.
 - **A finished notice belongs to its workspace:** "Flattened Zigzag · Undo" or Build's report goes when the other workspace opens or a sheet such as Export comes up, as a macOS banner doesn't follow to another space. Work in progress and errors stay.
 - **Save Changes alert:** "Save changes to Jingle Bells?", "Your changes are lost if you don't save them.", then Don't Save at the left and Cancel and Save… at the right, as in macOS.
 

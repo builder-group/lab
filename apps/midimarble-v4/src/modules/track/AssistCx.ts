@@ -292,11 +292,14 @@ export class AssistCx {
 		const reported = standing != null ? { ...outcome, isStopped: true, attention: attentionOf(standing.project, standing.result) } : outcome;
 		const built = buildReport(project, reported, hitsLabel, summary.problems.length, Math.round(performance.now() - startedAt), from);
 		const end = this.studio.project?.length ?? project.length;
-		const report = end !== project.length ? { ...built, message: `${built.message} The film now runs to ${formatTime(end)}, to show the catch.` } : built;
+		const lengthened = end !== project.length ? `The film now runs to ${formatTime(end)}, to show the catch.` : '';
+		const report = lengthened !== '' ? { ...built, message: `${built.message} ${lengthened}` } : built;
 		this.$lastBuild.set(report);
 		const changed = present?.revision !== project.revision;
-		// Fix lives on each problem, in the inspector's pill and the bar's popover, and in the Track menu for the whole run
-		if (changed) this.studio.notifyEdit(report.message, [], { details: report.details });
+		// Fix lives on each problem, in the inspector's pill and the bar's popover, and in the Track menu for the whole run.
+		// The notice is one line, like Logic's bounce report; the rest is behind Details
+		const more = [built.message.slice(built.headline.length).trim(), lengthened, report.details].filter(Boolean).join('\n');
+		if (changed) this.studio.notifyEdit(report.headline, [], { details: more });
 		else this.studio.notify(report.message);
 		// A build, a person's or an agent's, ends at 0:00 on the start of the track at a zoom that reads, as a project opens.
 		// A person's rebuild keeps the zoom, back at the hit it started from; an agent's leaves the view alone
@@ -742,6 +745,8 @@ function pieceForHitKey(project: TProject, hit: { marbleId: string; hitId: strin
 export interface TBuildReport {
 	/** The two-line notice */
 	message: string;
+	/** The first sentence of `message`, the notice's one line */
+	headline: string;
 	/** Everything it did, behind Details */
 	details: string;
 	isStopped: boolean;
@@ -771,5 +776,5 @@ function buildReport(project: TProject, outcome: TBuildOutcome, label: string, p
 	const first = stalled != null ? stalled : outcome.isStopped ? `Stopped building: ${label}. The pieces so far stay.` : problems === 0 ? `${rebuilt ?? 'Built the track'}: ${label}, ${pieces}.` : `${rebuilt ?? 'Built what fits'}: ${label}, ${pieces}.`;
 	const message = [first, turned, moved, outcome.isStopped ? '' : needs].filter(Boolean).join(' ');
 	const details = [...outcome.bowls, `Took ${Math.max(1, Math.round(ms / 1000))} s.`, ...attention.map((hit) => `${hit.marble} note ${hit.hit} at ${formatTime(hit.time)}: ${hit.status}.`)].join('\n');
-	return { message, details, isStopped: outcome.isStopped, seconds: Math.round(ms / 100) / 10, added: outcome.added, turned: outcome.turned, releaseShift: outcome.releaseShift, bowls: outcome.bowls, attention, stall };
+	return { message, headline: first, details, isStopped: outcome.isStopped, seconds: Math.round(ms / 100) / 10, added: outcome.added, turned: outcome.turned, releaseShift: outcome.releaseShift, bowls: outcome.bowls, attention, stall };
 }

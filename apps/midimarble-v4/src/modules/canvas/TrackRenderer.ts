@@ -66,8 +66,11 @@ export interface TRenderTrack {
 	times: Float32Array;
 }
 
-/** How far the run still to come fades toward the wall in light */
-export const AHEAD_AMOUNT = 0.62;
+/**
+ * How far the run still to come fades toward the wall in light: clearly quieter than what has played, but still the
+ * marble's solid track, so a whole built track at 0:00 doesn't read as the bar's pale hints
+ */
+export const AHEAD_AMOUNT = 0.45;
 
 export interface TTrackTheme {
 	canvas: string;

@@ -6,9 +6,8 @@ import { useAnchorRects, type TAnchorRect } from './use-anchor-rects';
 
 /**
  * Draws the open first-run hint beside the element that marks where its step is (`data-hint-anchor`): an empty
- * marble track, the Film switch. It waits while its anchor is out of view, while Quick Help is on, while work is in
- * progress and while an error shows. A finished notice doesn't hold it back: after Build Entire Track its report stays
- * until closed, and the next step, Film, shows beside it at the title bar, away from the notice.
+ * marble track, the Film switch. It waits while its anchor is out of view, while Quick Help is on and while any notice
+ * shows: after Build Entire Track its report comes first, and the next step, Film, once the report is closed.
  */
 export const HintLayer: React.FC<THintLayerProps> = (props) => {
 	const { cx } = props;
@@ -21,7 +20,8 @@ export const HintLayer: React.FC<THintLayerProps> = (props) => {
 	const isExporting = useFeatureState(cx.filmExport.$isSheetOpen);
 	const isImporting = useFeatureState(cx.sources.$midiImport) != null;
 	const isSearching = useFeatureState(cx.$paletteOpen);
-	const isNoticeBusy = notice != null && (notice.progress != null || notice.tone === 'error');
+	// One thing at a time at the end of a build: its report first, then the next step once it's closed
+	const isNoticeBusy = notice != null;
 	const isActive = open != null && !isQuickHelpOn && !isNoticeBusy && !isClosing && !isConfirming && !isExporting && !isImporting && !isSearching;
 	const anchor = useAnchorRects(isActive ? 'data-hint-anchor' : null, open ?? undefined)[0];
 
@@ -56,9 +56,11 @@ const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect }> = (props) => {
 		caret = {};
 	} else {
 		// Like a macOS popover: centered on what it points at, kept inside the window, its caret always on the anchor. It
-		// covers what's under it, such as Layers' heading, for the moment it shows
-		const left = Math.min(Math.max(centerX - width / 2, 8), window.innerWidth - width - 8);
-		style = side === 'above' ? { left, top: anchor.top - 12, transform: 'translateY(-100%)' } : { left, top: anchor.bottom + 10 };
+		// covers what's under it, such as Layers' heading, for the moment it shows, but never the tool rail beside it: it
+		// wraps to stay left of it
+		const end = toolRailLeft(anchor) ?? window.innerWidth;
+		const left = Math.min(Math.max(centerX - width / 2, 8), end - width - 8);
+		style = { ...(side === 'above' ? { left, top: anchor.top - 12, transform: 'translateY(-100%)' } : { left, top: anchor.bottom + 10 }), maxWidth: end - 16 };
 		caret = { left: Math.min(Math.max(centerX - left, 14), width - 14) };
 	}
 
@@ -71,3 +73,9 @@ const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect }> = (props) => {
 };
 
 const hintSides: Record<THintId, 'right' | 'above' | 'below'> = { tap: 'right', film: 'below' };
+
+/** The canvas's tool rail's left edge when it stands to the right of the anchor, which a hint keeps clear of */
+function toolRailLeft(anchor: TAnchorRect): number | null {
+	const rail = document.querySelector('.mm-tool-rail')?.getBoundingClientRect();
+	return rail != null && rail.width > 0 && rail.left > anchor.left ? rail.left : null;
+}
