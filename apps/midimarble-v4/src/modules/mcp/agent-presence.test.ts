@@ -42,8 +42,10 @@ describe('Presence words', () => {
 		expect(presenceLabel('run_command', { id: 'build.propose' }, titleOf)).toBe('Looking for a Fit');
 		expect(presenceLabel('run_command', { id: 'project.execute', args: {} }, titleOf)).toBe('Editing');
 		expect(presenceLabel('preview_frame', { time: 12 }, titleOf)).toContain('Looking at');
-		expect(presenceLabel('export_film', { quality: 'draft' }, titleOf)).toBe('Exporting Film');
-		for (const quiet of [presenceLabel('get_state', {}, titleOf), presenceLabel('list_commands', {}, titleOf), presenceLabel('export_film', {}, titleOf), presenceLabel('run_command', { id: 'build.stop' }, titleOf), presenceLabel('run_command', { id: 'edit.select' }, titleOf)]) expect(quiet).toBeNull();
+		// Export and references are run_command ids; play.range is playback, which looks and changes nothing
+		expect(presenceLabel('run_command', { id: 'file.export', args: { quality: 'draft' } }, titleOf)).toBe('Exporting Film');
+		expect(presenceLabel('run_command', { id: 'agent.setReferences', args: { paths: [], text: '' } }, titleOf)).toBe('Setting References');
+		for (const quiet of [presenceLabel('get_state', {}, titleOf), presenceLabel('list_commands', {}, titleOf), presenceLabel('run_command', { id: 'file.export' }, titleOf), presenceLabel('run_command', { id: 'play.range', args: { from: 0, to: 1 } }, titleOf), presenceLabel('run_command', { id: 'build.stop' }, titleOf), presenceLabel('run_command', { id: 'edit.select' }, titleOf)]) expect(quiet).toBeNull();
 	});
 
 	it('should name the piece an edit placed', () => {

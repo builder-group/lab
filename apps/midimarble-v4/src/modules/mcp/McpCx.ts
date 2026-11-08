@@ -156,7 +156,7 @@ export class McpCx {
 			this.studio.assist.stopBuild();
 			this.studio.patterns.stop();
 		}
-		if (this.runningTools.includes('export_film')) this.studio.filmExport.cancel();
+		if (this.runningTools.includes(EXPORT_CALL)) this.studio.filmExport.cancel();
 	}
 
 	/**
@@ -226,15 +226,25 @@ export class McpCx {
 
 		const epoch = this.presence.stopEpoch;
 		const end = this.presence.begin(label);
-		this.runningTools.push(request.tool);
+		const call = callName(request.tool, args);
+		this.runningTools.push(call);
 		try {
 			const reply = await runTool(this.studio, request.tool, args);
 			return this.presence.stopEpoch === epoch ? reply : { ...reply, content: [...reply.content, { type: 'text', text: STOPPED_WORDS }] };
 		} finally {
-			this.runningTools.splice(this.runningTools.indexOf(request.tool), 1);
+			this.runningTools.splice(this.runningTools.indexOf(call), 1);
 			end();
 		}
 	}
+}
+
+/** The call starting the film export, which Stop cancels */
+const EXPORT_CALL = 'run_command:file.export';
+
+/** A tool call by what it runs: `run_command:file.export` for a command, the tool's name otherwise */
+function callName(tool: string, args: unknown): string {
+	const id = tool === 'run_command' ? (args as { id?: unknown } | null)?.id : null;
+	return typeof id === 'string' ? `${tool}:${id}` : tool;
 }
 
 function answersAtOnce(request: specta.McpRequestEvent): boolean {

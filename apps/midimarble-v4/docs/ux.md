@@ -301,7 +301,7 @@ There is no chat in the window. The person chats in their own Claude Code, Codex
 - **While a call runs,** the notice says what it is doing ("Agent · Placing Platform 12") with **Stop**; reads don't show it. Stop ends a running Build Entire Track, Fix or export and turns away waiting calls; what's done stays. Meanwhile the person can look, scroll, play and press Stop, but an edit does nothing and shakes the notice once: one hand on the track at a time keeps the agent's step one Undo. If the person is mid-drag or an alert is open, the agent waits briefly or is told to try again.
 - **What an edit changed flashes:** an accent outline on the piece and its row in Layers, fading in about a second.
 - **"This" is the selection:** `get_state.selection` resolves it, including a note's platform and a piece's note.
-- **References** are images and words for the film's look in `agent/references`, stored with `set_references`, with no panel. Show Agent Folder opens the project's `agent/` folder.
+- **References** are images and words for the film's look in `agent/references`, stored with the agents' `agent.setReferences` command, with no panel. Show Agent Folder opens the project's `agent/` folder.
 
 ## Ownership
 

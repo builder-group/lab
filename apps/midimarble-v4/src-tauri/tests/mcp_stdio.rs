@@ -72,7 +72,8 @@ fn says_clearly_when_the_app_is_not_open() {
     assert!(instructions.contains("never by editing project.json"));
 
     let tools = server.request("tools/list", json!({}));
-    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 10);
+    // Six tools: songs, playback, references and export are run_command ids
+    assert_eq!(tools["result"]["tools"].as_array().unwrap().len(), 6);
 
     // Guides ship in the binary
     let guide = server.call("get_guide", json!({}));
@@ -101,7 +102,7 @@ fn bridges_tool_calls_to_the_socket() {
             let reply = json!({
                 "id": request["id"],
                 "content": [{ "type": "image", "data": "UE5H", "mimeType": "image/png" }, { "type": "text", "text": "3 of 4 hits on time" }],
-                "isError": request["tool"] == "export_film",
+                "isError": request["tool"] == "add_asset",
             });
             writeln!(writer, "{}", reply).unwrap();
             seen.push(request);
@@ -115,7 +116,7 @@ fn bridges_tool_calls_to_the_socket() {
     assert_eq!(frame["isError"], false);
     assert_eq!(frame["content"][0]["type"], "image");
     assert_eq!(frame["content"][1]["text"], "3 of 4 hits on time");
-    assert_eq!(server.call("export_film", json!({}))["isError"], true);
+    assert_eq!(server.call("add_asset", json!({ "path": "/x/asset" }))["isError"], true);
 
     let all = stub.join().unwrap();
     let presence: Vec<&Value> = all.iter().filter(|request| request["tool"] == "__presence").collect();
@@ -125,7 +126,7 @@ fn bridges_tool_calls_to_the_socket() {
     assert_eq!(seen[0]["tool"], "preview_frame");
     assert_eq!(seen[0]["client"], "claude-code");
     assert_eq!(seen[0]["arguments"]["time"], 1.5);
-    assert_eq!(seen[1]["tool"], "export_film");
+    assert_eq!(seen[1]["tool"], "add_asset");
     assert_eq!(seen[0]["session"], seen[1]["session"]);
     std::fs::remove_file(socket).unwrap();
 }

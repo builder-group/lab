@@ -154,7 +154,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Who is connected | **Claude Code connected**, **Claude Code and Codex connected**, **No agent connected** | client, session, online | |
 | An agent at work | **Agent · Placing Platform 12** with **Stop**; the button reads **Working**; after Stop **Agent · Stopping** | AI is thinking, running tool | like a collaborator's name in a shared file |
 | Ending an agent's work | **Stop**; what it did stays | Cancel, Abort | |
-| Images and words for a film's look | **References**, no UI; `set_references` | moodboard, inspiration | art directors' word |
+| Images and words for a film's look | **References**, no UI; `agent.setReferences` | moodboard, inspiration | art directors' word |
 
 ## Timing statuses
 

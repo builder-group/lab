@@ -33,14 +33,19 @@ const BUILD_PROPOSE = 'build.propose';
 const BUILD_ACCEPT = 'build.accept';
 const EDIT_SELECT = 'edit.select';
 const REMOVE_PACK = 'film.removePack';
+const PLAY_RANGE = 'play.range';
+const SET_REFERENCES = 'agent.setReferences';
+const IMPORT_SONG = 'file.importMidi';
+const EXPORT_FILM = 'file.export';
+const NO_PROJECT = 'No project is open. Run file.importMidi with args.path, or file.new or file.open.';
 
 /** Commands that ask a person through a panel, with what they need instead */
 const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.open': 'args.path, the .marble package to open',
 	'file.saveAs': 'args.path, where to save',
-	'file.importMidi': 'the add_song tool',
-	'file.replaceSong': 'removeSong, then the add_song tool',
-	'file.export': 'the export_film tool',
+	'file.importMidi': 'args.path, the absolute path of a MIDI file or a recording; it makes a project when none is open',
+	'file.replaceSong': 'removeSong, then file.importMidi with args.path',
+	'file.export': 'args.quality, draft or final, and args.path, an absolute .mp4 path, if wanted; with no quality it says how the running export is going',
 	'film.exportPack': 'args.path, plus name and either theme or items',
 	'film.addPack': 'args.name, a Pack that comes with the app such as Christmas, or args.path to a .marblepack',
 	'film.addText': 'args.text, and style, at, color, in and out if wanted',
@@ -84,7 +89,7 @@ export async function runTool(cx: StudioCx, tool: string, args: unknown): Promis
 const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>> = {
 	get_state: async (cx) => {
 		const project = cx.project;
-		if (project == null) return text(cx, { project: null, note: 'No project is open. Call add_song, or run_command with file.new or file.open.' });
+		if (project == null) return text(cx, { project: null, note: NO_PROJECT });
 		const references = cx.$references.get();
 		return text(
 			cx,
@@ -114,8 +119,9 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				id: command.id,
 				title: command.title,
 				section: command.section,
-				canRun: canRun(cx, command),
-				...(!canRun(cx, command) && command.whyDisabled != null ? { why: command.whyDisabled } : {}),
+				// Import Song with a path makes the project it needs
+				canRun: command.id === IMPORT_SONG || canRun(cx, command),
+				...(!canRun(cx, command) && command.id !== IMPORT_SONG && command.whyDisabled != null ? { why: command.whyDisabled } : {}),
 				...(command.isChecked != null ? { isOn: command.isChecked(cx) === true } : {}),
 				...(PANEL_COMMANDS[command.id] != null ? { needs: PANEL_COMMANDS[command.id] } : {})
 			}));
@@ -127,7 +133,9 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 					{ id: BUILD_PROPOSE, title: 'What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind' },
 					{ id: BUILD_ACCEPT, title: 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId' },
 					{ id: EDIT_SELECT, title: 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key' },
-					{ id: REMOVE_PACK, title: 'Remove an added Pack: args.name. Projects keep what they use from it' }
+					{ id: REMOVE_PACK, title: 'Remove an added Pack: args.name. Projects keep what they use from it' },
+					{ id: PLAY_RANGE, title: 'Play for the person watching from args.from to args.to, in seconds; answers at once' },
+					{ id: SET_REFERENCES, title: "Store the film's look references: args.paths, absolute image paths, and args.text, replacing earlier ones in agent/references" }
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
 				...listed
 			],
@@ -138,6 +146,10 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 
 	run_command: async (cx, args) => {
 		const { id, args: commandArgs = {} } = SRunCommand.parse(args);
+		// These leave the project as it is, so they don't wait for the person
+		if (id === PLAY_RANGE) return runPlayRange(cx, commandArgs);
+		if (id === SET_REFERENCES) return runSetReferences(cx, commandArgs);
+		if (id === EXPORT_FILM) return runExport(cx, commandArgs);
 		const busy = WHILE_BUSY.has(id) ? null : await waitUntilFree(cx);
 		if (busy != null) return fail(cx, busy);
 		if (id === PROJECT_EXECUTE) return runProjectCommands(cx, commandArgs);
@@ -151,6 +163,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 			return text(cx, { selection: cx.$selection.get(), changed: false });
 		}
 		if (id === REMOVE_PACK) return removePack(cx, commandArgs);
+		if (id === IMPORT_SONG) return runImportSong(cx, commandArgs);
 		const command = cx.commands.all.find((item) => item.id === id);
 		if (command == null) return fail(cx, `There is no command called ${id}. Use list_commands to find one.`);
 		const forPerson = PERSON_COMMANDS[command.id];
@@ -190,38 +203,6 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		);
 	},
 
-	add_song: async (cx, args) => {
-		const { path } = z.object({ path: SPath }).parse(args);
-		const name = path.split('/').pop() ?? path;
-		if (songFileKind(name) == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
-		const busy = await waitUntilFree(cx);
-		if (busy != null) return fail(cx, busy);
-		if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
-		// A file in a protected folder can wait on a macOS dialog, and nothing else says so
-		const stalled = setTimeout(() => cx.notify(`Still reading ${name}. macOS may be asking for permission; check for a dialog.`), PERMISSION_WAIT_MS);
-		return editStep(cx, 'Add Song', async () => {
-			try {
-				await cx.importSongFile({ name, path });
-			} finally {
-				clearTimeout(stalled);
-			}
-			// The import sheet's choices stay at what it opens with, as a person's do: one marble for the melody, the rest Backing
-			if (cx.sources.$midiImport.get() != null) await cx.sources.confirmMidiImport();
-		});
-	},
-
-	set_references: async (cx, args) => {
-		const { paths, text: words } = z.object({ paths: z.array(SPath), text: z.string() }).parse(args);
-		const project = cx.project;
-		const packagePath = cx.$path.get();
-		if (project == null || packagePath == null) return noProject(cx);
-		const result = await specta.commands.agentReferencesSet(packagePath, project.title, paths, words);
-		if (result.status === 'error') return fail(cx, result.error);
-		cx.$references.set(result.data);
-		cx.notify(`Agent: References set, ${result.data.images.length} ${result.data.images.length === 1 ? 'image' : 'images'}`);
-		return text(cx, { folder: `${packagePath}/agent/references`, images: result.data.images, text: result.data.text });
-	},
-
 	preview_frame: async (cx, args) => {
 		const { time, quality } = z.object({ time: z.number().min(0), quality: z.enum(['draft', 'blender']).optional() }).parse(args);
 		if (cx.project == null) return noProject(cx);
@@ -231,36 +212,6 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		const framing = framingProblemAt(cx.simulation.$problems.get(), time);
 		const words = `${frame.width} × ${frame.height} at ${time} s, ${Math.round(frame.renderMs)} ms${framing != null ? `. ${framing.title} here: this frame may not show it` : ''}`;
 		return { content: [{ type: 'imagePath', path: frame.path }, { type: 'text', text: words }], isError: false, packagePath: cx.$path.get() };
-	},
-
-	play_range: async (cx, args) => {
-		const { from, to } = z.object({ from: z.number().min(0), to: z.number() }).parse(args);
-		if (cx.project == null) return noProject(cx);
-		if (to <= from) return fail(cx, 'play_range needs to after from');
-		playRange(cx, from, to);
-		return text(cx, { playing: { from, to } });
-	},
-
-	export_film: async (cx, args) => {
-		const { quality, path } = z.object({ quality: z.enum(['draft', 'final']).optional(), path: SPath.optional() }).parse(args);
-		if (cx.project == null) return noProject(cx);
-		if (quality != null && !cx.filmExport.isRunning) {
-			await settled(cx);
-			cx.filmExport.updateSettings({ preset: quality, ...(path != null ? { fileName: filmFileName(path), chosenPath: path } : {}) });
-			void cx.filmExport.start();
-			await sleep(50);
-		}
-		const deadline = Date.now() + EXPORT_WAIT_MS;
-		while (cx.filmExport.isRunning && quality != null && Date.now() < deadline) await sleep(250);
-		const job = cx.filmExport.$job.get();
-		if (job.phase === 'failed') return fail(cx, job.error ?? 'The export failed');
-		return text(cx, {
-			phase: job.phase,
-			...(job.frames != null ? { frame: job.frame, frames: job.frames } : {}),
-			...(job.progress != null ? { progress: Math.round(job.progress * 100) / 100 } : {}),
-			...(job.result != null ? { result: job.result } : {}),
-			...(cx.filmExport.isRunning ? { note: 'Still exporting. Call export_film without quality to check again.' } : {})
-		});
 	},
 
 	add_asset: async (cx, args) => {
@@ -289,6 +240,72 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 		return text(cx, { id: item.id, how: role === 'skin' ? `project.execute with { type: 'applySkin', assetId: '${item.id}', pieceType: '${pieceType ?? ''}' }` : `project.execute with { type: 'placeDecor', source: 'assets/${item.id}/asset.blend', at: { x, y } } or scatterDecor` });
 	}
 };
+
+/** `file.importMidi` with `args.path`: a song file as a Song of the project, as the import sheet opens for a person: one marble for the melody, the rest Backing */
+async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
+	const parsed = z.object({ path: SPath }).safeParse(args);
+	if (!parsed.success) return fail(cx, `Import Song needs ${PANEL_COMMANDS[IMPORT_SONG] ?? 'args.path'}.`);
+	const { path } = parsed.data;
+	const name = path.split('/').pop() ?? path;
+	if (songFileKind(name) == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
+	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
+	// A file in a protected folder can wait on a macOS dialog, and nothing else says so
+	const stalled = setTimeout(() => cx.notify(`Still reading ${name}. macOS may be asking for permission; check for a dialog.`), PERMISSION_WAIT_MS);
+	return editStep(cx, 'Import Song', async () => {
+		try {
+			await cx.importSongFile({ name, path });
+		} finally {
+			clearTimeout(stalled);
+		}
+		// The import sheet's choices stay at what it opens with, as a person's do: one marble for the melody, the rest Backing
+		if (cx.sources.$midiImport.get() != null) await cx.sources.confirmMidiImport();
+	});
+}
+
+/** `agent.setReferences`: the images and words for the film's look, copied into `agent/references` */
+async function runSetReferences(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
+	const { paths, text: words } = z.object({ paths: z.array(SPath), text: z.string() }).parse(args);
+	const project = cx.project;
+	const packagePath = cx.$path.get();
+	if (project == null || packagePath == null) return noProject(cx);
+	const result = await specta.commands.agentReferencesSet(packagePath, project.title, paths, words);
+	if (result.status === 'error') return fail(cx, result.error);
+	cx.$references.set(result.data);
+	cx.notify(`Agent: References set, ${result.data.images.length} ${result.data.images.length === 1 ? 'image' : 'images'}`);
+	return text(cx, { folder: `${packagePath}/agent/references`, images: result.data.images, text: result.data.text });
+}
+
+/** `play.range`: plays for the person watching and answers at once */
+async function runPlayRange(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
+	const { from, to } = z.object({ from: z.number().min(0), to: z.number() }).parse(args);
+	if (cx.project == null) return noProject(cx);
+	if (to <= from) return fail(cx, `${PLAY_RANGE} needs args.to after args.from`);
+	playRange(cx, from, to);
+	return text(cx, { playing: { from, to } });
+}
+
+/** `file.export` with `args.quality`: starts the film export and answers within seconds; with no quality, how it is going */
+async function runExport(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
+	const { quality, path } = z.object({ quality: z.enum(['draft', 'final']).optional(), path: SPath.optional() }).parse(args);
+	if (cx.project == null) return noProject(cx);
+	if (quality != null && !cx.filmExport.isRunning) {
+		await settled(cx);
+		cx.filmExport.updateSettings({ preset: quality, ...(path != null ? { fileName: filmFileName(path), chosenPath: path } : {}) });
+		void cx.filmExport.start();
+		await sleep(50);
+	}
+	const deadline = Date.now() + EXPORT_WAIT_MS;
+	while (cx.filmExport.isRunning && quality != null && Date.now() < deadline) await sleep(250);
+	const job = cx.filmExport.$job.get();
+	if (job.phase === 'failed') return fail(cx, job.error ?? 'The export failed');
+	return text(cx, {
+		phase: job.phase,
+		...(job.frames != null ? { frame: job.frame, frames: job.frames } : {}),
+		...(job.progress != null ? { progress: Math.round(job.progress * 100) / 100 } : {}),
+		...(job.result != null ? { result: job.result } : {}),
+		...(cx.filmExport.isRunning ? { note: `Still exporting. Run ${EXPORT_FILM} with no quality to check again.` } : {})
+	});
+}
 
 /** A command's own reading of its arguments, whose failure names what the command needs rather than the parser's report */
 async function runWithArgs(command: { id: TCommandId; title: string }, special: NonNullable<(typeof ARGUMENT_COMMANDS)[TCommandId]>, cx: StudioCx, args: Record<string, unknown>): Promise<void> {
@@ -542,7 +559,7 @@ async function missingSongFile(cx: StudioCx, commands: readonly { type: string }
 		if (typeof song?.path !== 'string') continue;
 		const url = cx.resolveSourceUrl({ path: song.path } as TSong);
 		const [isReadOk] = url != null ? await host.readFile(url) : [false];
-		if (!isReadOk) return `There is no file ${song.path} in this project. The add_song tool brings a file in.`;
+		if (!isReadOk) return `There is no file ${song.path} in this project. file.importMidi with args.path brings a file in.`;
 	}
 	return null;
 }
@@ -635,7 +652,7 @@ function buildFrom(cx: StudioCx, args: Record<string, unknown>): { marbleId: str
 
 function buildRefusal(cx: StudioCx): string {
 	if (cx.assist.isBuilding) return 'Build Entire Track is already running. get_state shows how far it is; build.stop stops it.';
-	if (cx.project?.marbles.some((marble) => marble.hits.length > 0) !== true) return 'Build Entire Track needs notes. Call add_song first.';
+	if (cx.project?.marbles.some((marble) => marble.hits.length > 0) !== true) return 'Build Entire Track needs notes. Run file.importMidi with args.path first.';
 	return 'Every hit already has a platform.';
 }
 
@@ -755,7 +772,7 @@ function fail(cx: StudioCx, message: string): TToolReply {
 }
 
 function noProject(cx: StudioCx): TToolReply {
-	return fail(cx, 'No project is open. Call add_song, or run_command with file.new or file.open.');
+	return fail(cx, NO_PROJECT);
 }
 
 function sleep(ms: number): Promise<void> {

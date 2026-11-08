@@ -1,6 +1,6 @@
 # The film's look
 
-Film dresses the run without changing a single hit. Make the environment fit the song and the person's References (`get_state.references`, and the images in `agent/references/`, which you can open). When the person gives you images or words for the look, keep them with `set_references(paths, text)`: it copies the images into `agent/references/` and replaces what was there, so later runs see them. The window has no panel for them.
+Film dresses the run without changing a single hit. Make the environment fit the song and the person's References (`get_state.references`, and the images in `agent/references/`, which you can open). When the person gives you images or words for the look, keep them with `run_command('agent.setReferences', { paths, text })`, `paths` being absolute image paths: it copies the images into `agent/references/` and replaces what was there, so later runs see them. The window has no panel for them.
 
 ## What to set
 
@@ -37,8 +37,8 @@ A shot eases the camera to its distance at `time`. `run_command('camera.addShot'
 
 `preview_frame(time)` shows a Blender frame; draft is quick, blender is larger and takes longer. Look at a frame near the start, a busy moment and the end. Ask of each: can you read the marble against the wall? Does the wall feel like the place the song asks for? Is one thing the brightest in the frame? Less decor is usually better; it should never crowd the run. `problems` also warns when the camera loses a marble or decor overlaps the path.
 
-Then `play_range(from, to)` for the person, and ask them.
+Then `run_command('play.range', { from, to })` for the person, and ask them.
 
 ## Export
 
-`export_film({ quality: 'draft' })` is flat and quick, for testing. `final` is 1080p with the real look and takes longer; stills from `preview_frame` are the quick way to judge a look. `get_state.quality` holds the choice by its ids, `draft` and `final`, which `updateFilm { quality }` takes too. It answers within seconds with progress; call `export_film()` with no quality to check. Without `path` the film lands in the project's `renders` folder.
+`run_command('file.export', { quality: 'draft' })` is flat and quick, for testing. `final` is 1080p with the real look and takes longer; stills from `preview_frame` are the quick way to judge a look. `get_state.quality` holds the choice by its ids, `draft` and `final`, which `updateFilm { quality }` takes too. It answers within seconds with progress; `run_command('file.export')` with no quality checks on it. Without `path`, an absolute `.mp4` path, the film lands in the project's `renders` folder.
