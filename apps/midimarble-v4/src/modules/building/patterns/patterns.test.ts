@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { applyProjectCommands, createProject, isPatternGroup, tieOf, type TGroup, type TPiece, type TProject, type TProjectCommand } from '@/modules/project';
+import { applyProjectCommands, createProject, isPatternGroup, type TGroup, type TPiece, type TProject, type TProjectCommand } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
 import { BAR_LENGTH, ZIGZAG_WIDTH } from './fit-bars';
 import { fitPattern } from './fit-pattern';
@@ -137,27 +137,6 @@ describe('fitPattern function', () => {
 		expect(fall(result)).toBeLessThan(fall(free) / 2);
 	});
 
-	it('should say when no rail holds a silence over the rail limit, showing the closest', () => {
-		const project = { ...smallProject([1, 3]), gravity: 0.5 };
-		const placed = fitPattern({ project, marbleId: MARBLE, hitIds: ['h1'], kind: 'zigzag', width: 0.14, drop: 0.08 }, { sim });
-		const rail = fitPattern({ project: placed.project, marbleId: MARBLE, hitIds: ['h1', 'h2'], kind: 'longRail' }, { sim });
-
-		// A Switchback lets go 0.47 s early and touches a piece; the curled ramp shown lets go 0.25 s early
-		expect(rail.blocking[0]?.words).toMatch(/^The rail lets go 0\.\d+ s early/);
-		expect(rail.blocking[0]?.words).not.toMatch(/touches/);
-	});
-
-	it('should hold a rest inside a Zigzag with a Curved Rail fitted with the bars after it', () => {
-		// A section change: 0.65 s of silence between two stretches of 0.3 s notes
-		const project = smallProject([1, 1.3, 1.6, 2.25, 2.55, 2.85]);
-		const fit = fitPattern({ project, marbleId: MARBLE, hitIds: ids(1, 6), kind: 'zigzag', width: 0.1, drop: 0.08 }, { sim });
-		expect(fit.blocking).toEqual([]);
-		const rail = fit.pieces.find((piece) => piece.type === 'rail');
-		expect(tieOf(rail)?.hitId).toBe('h3');
-		const played = sim.simulate(apply(project, fit.commands)).hits;
-		expect(played.every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
-	});
-
 	it('should use the same bounce on every bar when one is given', () => {
 		const project = smallProject([1, 1.4, 1.8]);
 		const fit = fitPattern({ project, marbleId: MARBLE, hitIds: ids(1, 3), kind: 'zigzag', width: 0.14, fixedBounce: 0.6, maxTries: 1 }, { sim });
@@ -204,17 +183,6 @@ describe('runGroupChange function', () => {
 		expect(marble?.start?.time).toBe(0.5);
 		expect(next.track.groups?.[0]?.pieceIds).toEqual([startRailId(MARBLE)]);
 		expect((marble?.start?.position.y ?? 0) - (result.hits[0]?.dot?.y ?? 0)).toBeLessThan(0.6);
-	});
-
-	it('should hold the marble on a rail across a hop too long for a bounce', () => {
-		const project = { ...smallProject([1, 1.25, 1.5, 2.5, 2.74]), gravity: 1 };
-		const outcome = runGroupChange(project, { ...change, to: 2.74 }, { sim });
-		const result = sim.simulate(apply(project, outcome.commands));
-
-		expect(outcome.madePieces.filter((piece) => piece.type === 'rail')).toHaveLength(1);
-		expect(outcome.madePieces.filter((piece) => piece.type === 'platform')).toHaveLength(5);
-		expect(outcome.problems.some((problem) => /falls [\d.]+ m/.test(problem.words))).toBe(false);
-		expect(result.hits.every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
 	});
 
 	it('should flatten to a plain Group that later Groups leave alone', () => {

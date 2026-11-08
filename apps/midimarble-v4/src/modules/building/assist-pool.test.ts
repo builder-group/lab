@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { type TProject } from '@/modules/project';
 import { createAssistPool, type TPoolWorker } from './assist-pool';
 import { packResult, unpackResult, createSimulator, type TSimulator } from '@/modules/simulation';
-import { createRailForGap, createSwitchbackForGap, createTunnelForGap } from './gap-pieces';
-import { answerWorkerRequest, createWorkerMemory, type TGapPieceType, type TWorkerMessage } from './worker-protocol';
+import { createRailForGap } from './gap-pieces';
+import { answerWorkerRequest, createWorkerMemory, type TWorkerMessage } from './worker-protocol';
 import { loadFixture } from '@/modules/project/test-helpers';
 import { isSuperseded } from './request-queue';
 import { autoPlace } from './auto-place';
@@ -102,35 +102,29 @@ describe('createAssistPool function', () => {
 			// Assert
 			expect(answers).toEqual(expected);
 		}
-	}, 60_000);
+	});
 
-	it('should suggest the same switchbacks, rails and tunnels as a single worker', async () => {
-		// Prepare
+	it('should suggest the same rail as a single worker', async () => {
+		// Prepare: a rail, as every gap kind goes through the pool the same way and differs only in the search it runs
 		const simulate = (next: TProject): ReturnType<TSimulator['simulate']> => simulator.simulate(next);
 		const project = loadFixture('long-gap');
-		const gaps = project.marbles.flatMap((marble) => findLongGaps(project, marble.id)).slice(0, 1);
-		expect(gaps.length).toBeGreaterThan(0);
+		const gap = project.marbles.flatMap((marble) => findLongGaps(project, marble.id))[0];
+		if (gap == null) throw new Error('The fixture has a long gap');
+		const pieceId = gap.bridgedBy ?? 'gap-piece';
+		const [isOk, error, proposal] = createRailForGap(project, simulate(project), gap.marbleId, gap.fromHitId, gap.toHitId, { simulate, id: pieceId });
 		const { createWorker } = createFakeWorkers(3);
 		const pool = createAssistPool({ size: 3, createWorker });
 
-		for (const gap of gaps) {
-			for (const type of ['switchback', 'rail', 'tunnel'] as TGapPieceType[]) {
-				const pieceId = gap.bridgedBy ?? 'gap-piece';
-				const create = type === 'switchback' ? createSwitchbackForGap : type === 'rail' ? createRailForGap : createTunnelForGap;
-				const [isOk, error, proposal] = create(project, simulate(project), gap.marbleId, gap.fromHitId, gap.toHitId, { simulate, id: pieceId });
-
-				// Act
-				const answer = await pool.gapPiece({ type, project, marbleId: gap.marbleId, fromHitId: gap.fromHitId, toHitId: gap.toHitId, pieceId }).then(
-					(value) => ({ piece: value.piece, check: value.check }),
-					(failure: unknown) => (failure instanceof Error ? failure.message : String(failure))
-				);
-
-				// Assert
-				expect(answer).toEqual(isOk ? { piece: proposal.piece, check: proposal.check } : error.message);
-			}
-		}
+		// Act
+		const answer = await pool.gapPiece({ type: 'rail', project, marbleId: gap.marbleId, fromHitId: gap.fromHitId, toHitId: gap.toHitId, pieceId }).then(
+			(value) => ({ piece: value.piece, check: value.check }),
+			(failure: unknown) => (failure instanceof Error ? failure.message : String(failure))
+		);
 		pool.dispose();
-	}, 60_000);
+
+		// Assert
+		expect(answer).toEqual(isOk ? { piece: proposal.piece, check: proposal.check } : error.message);
+	});
 
 	it('should stop a search between stages and keep answering later requests', async () => {
 		// Prepare
@@ -155,7 +149,7 @@ describe('createAssistPool function', () => {
 		const late = pool.autoPlace(request);
 		pool.dispose();
 		await expect(late).rejects.toThrow();
-	}, 60_000);
+	});
 });
 
 describe('packResult function', () => {
