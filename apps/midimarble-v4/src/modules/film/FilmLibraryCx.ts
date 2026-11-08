@@ -126,7 +126,7 @@ export class FilmLibraryCx {
 		this.$exportPack.set({ name: resolveTheme(project.film).name, includesTheme: true, assetIds });
 	}
 
-	/** Export Pack…: writes the Pack; `destination` skips the save panel. Ok(null) when canceled. */
+	/** Export This Look…: writes the Pack; `destination` skips the save panel. Ok(null) when canceled. */
 	async exportPack(options: TPackExportOptions, destination?: string): Promise<TResult<string | null, Error>> {
 		const project = this.studio.project;
 		const packagePath = this.studio.$path.get();

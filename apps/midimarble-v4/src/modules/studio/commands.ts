@@ -789,7 +789,7 @@ export const commands: readonly TCommand[] = [
 	{ id: 'film.packs', title: 'Packs…', section: 'File', keywords: 'themes skins decor library browse import export add remove starter community share file look', run: (cx) => cx.library.$isPacksOpen.set(true) },
 	// An agent's ways to the same, with their arguments; a person has Packs…
 	{ id: 'film.addPack', title: 'Add Pack', section: 'File', isForAgents: true, run: (cx) => cx.library.$isPacksOpen.set(true) },
-	{ id: 'film.exportPack', title: 'Export Pack', section: 'File', isForAgents: true, isEnabled: hasProject, run: (cx) => cx.library.openExportPack() }
+	{ id: 'film.exportPack', title: 'Export This Look…', section: 'File', isForAgents: true, isEnabled: hasProject, run: (cx) => cx.library.openExportPack() }
 ];
 
 export type TCommandId =
