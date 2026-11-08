@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { createMarble, type TProject } from '@/modules/project';
+import { createMarble, tieOf, type TProject } from '@/modules/project';
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createStaircaseProject } from './fixture-projects';
 import { createLinkedPiece } from './placement';
@@ -130,6 +130,53 @@ describe('hops', () => {
 
 		// Assert
 		expectSameRun(run, fresh, 'windmill');
+	});
+
+	it.each(['zigzag', 'two-marbles'])('should run %s trials at a note from the checkpoint before it as from the release', async (name) => {
+		// Prepare: the song built up to a note of the first marble, as a search has it, and trials of a platform there
+		const project = withoutHandOvers(loadFixture(name));
+		const marble = project.marbles[0];
+		const hit = marble?.hits[Math.floor(marble.hits.length / 2)];
+		if (marble == null || hit == null) throw new Error('No note');
+		const timeOf = new Map(marble.hits.map((item) => [item.id, item.time]));
+		const pieces = project.track.pieces.filter((piece) => {
+			const tie = tieOf(piece);
+			return tie?.marbleId !== marble.id || (timeOf.get(tie.hitId) ?? Infinity) < hit.time;
+		});
+		const before: TProject = { ...project, track: { ...project.track, pieces } };
+		const trial = (angle: number): TProject => ({ ...before, length: Math.min(project.length, hit.time + 0.4), track: { ...before.track, pieces: [...pieces, createLinkedPiece('platform', marble.id, hit.id, angle, { pieces, id: 'trial' })] } });
+		const resumed = await createSimulator();
+		resumed.simulate(before);
+
+		// Act
+		const runs = [-0.2, 0, 0.2].map((angle) => resumed.simulate(trial(angle)));
+		const firstPiece = pieces.find((piece) => tieOf(piece)?.marbleId === marble.id);
+		const turnedEarly: TProject = { ...before, track: { ...before.track, pieces: pieces.map((piece) => (piece === firstPiece ? { ...piece, angle: piece.angle + 0.1 } : piece)) } };
+		const early = resumed.simulate(turnedEarly);
+		const again = resumed.simulate(before);
+
+		// Assert: later trials went on from a checkpoint, and every run is the one walked from the release
+		expect(runs.slice(1).every((run) => (run.stats.resumedFrom ?? 0) > 0)).toBe(true);
+		const fromRelease = await createSimulator({ resumes: false });
+		for (const [index, angle] of [-0.2, 0, 0.2].entries()) expectSameRun(runs[index] as TSimulationResult, fromRelease.simulate(trial(angle)), `${name} at ${angle}`);
+		expectSameRun(early, fromRelease.simulate(turnedEarly), `${name} turned early`);
+		expectSameRun(again, fromRelease.simulate(before), `${name} again`);
+	});
+
+	it('should run a marble that fell out again when the run reaches further down', async () => {
+		// Prepare: a marble with no pieces falls out of the run; a piece far off and deep then lowers the fall limit
+		const project: TProject = { ...withoutHandOvers(loadFixture('zigzag')), length: 6 };
+		project.track = { ...project.track, pieces: [] };
+		const deeper: TProject = { ...project, track: { ...project.track, pieces: [{ id: 'deep', type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 30, y: -40 } } }] } };
+		const fell = chain.simulate(project);
+
+		// Act
+		const run = chain.simulate(deeper);
+
+		// Assert
+		expect(fell.marbles[0]?.samples.at(-1)?.time ?? Infinity).toBeLessThan(5);
+		expectSameRun(run, (await createSimulator()).simulate(deeper), 'deeper');
+		expect(run.marbles[0]?.samples.length).toBeGreaterThan(fell.marbles[0]?.samples.length ?? 0);
 	});
 
 	it('should take a windmill where the hand-over has it', () => {

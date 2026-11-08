@@ -1,5 +1,6 @@
 import { type TProject, type TVec2, tieOf } from '@/modules/project';
 import { boundsOf, resolvedPieceShapes, shapesGap, layoutOf, isPathPieceType, soundsHit, shapeDistance, type TBounds2, type TPieceShape, HIT_TOLERANCE, IMPACT_SPEED, type TContact, type THitResult, type TMarbleSample, type TMarbleTrack, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { sampleIndexFrom } from './trials';
 
 // What's physically wrong with a run beyond its timing: pieces touching in the wall plane, a platform struck outside its
 // note, a marble rolling on a platform. They're Problems, with no taste in them: every number here says what breaks.
@@ -224,10 +225,19 @@ export function passThroughs(project: TProject, result: TSimulationResult): TPas
 /** The first sample between two times with the marble's center inside this box piece's skin, past a graze of its edge */
 export function passingSample(samples: readonly TMarbleSample[], radius: number, piece: TResolvedPiece, from: number, until: number): TMarbleSample | undefined {
 	const limit = radius * (1 - PASS_DEPTH_RADII);
-	const shapes = visualShapes(piece, radius);
 	const reach = (piece.params['length'] ?? 0) / 2 + 3 * radius;
 	const { x, y } = piece.position;
-	return samples.find(({ time, position }) => time >= from && time <= until && Math.abs(position.x - x) < reach && Math.abs(position.y - y) < reach && shapes.some((shape) => shapeDistance(shape, position.x, position.y) < limit));
+	// Only the samples of the stretch, and the skin only for one that comes near: Auto place asks this of every platform
+	let shapes: TPieceShape[] | null = null;
+	for (let index = sampleIndexFrom(samples, from); index < samples.length; index++) {
+		const sample = samples[index] as TMarbleSample;
+		const { position } = sample;
+		if (sample.time > until) break;
+		if (Math.abs(position.x - x) >= reach || Math.abs(position.y - y) >= reach) continue;
+		shapes ??= visualShapes(piece, radius);
+		if (shapes.some((shape) => shapeDistance(shape, position.x, position.y) < limit)) return sample;
+	}
+	return undefined;
 }
 
 const SAMPLE_CHUNK = 64;

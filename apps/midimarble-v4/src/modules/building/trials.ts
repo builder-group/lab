@@ -1,5 +1,5 @@
 import { type TPiece, type THit, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
-import { getPieceDefinition, soundsHit, type THitResult, type THitStatus, type TSimulationResult } from '@/modules/simulation';
+import { getPieceDefinition, soundsHit, type THitResult, type THitStatus, type TMarbleSample, type TSimulationResult } from '@/modules/simulation';
 import { type TFrameBand } from '@/modules/scene';
 
 // What every placing search shares: the run it asks about, the pieces a marble has, and trial runs on copies of the project. A
@@ -100,4 +100,25 @@ export function isInBand(point: TVec2, band: TFrameBand, share: number): boolean
 
 export function isOnTime(status: THitStatus | undefined): boolean {
 	return status === 'onTime' || status === 'drifting';
+}
+
+/**
+ * Index of a marble's first sample later than `time`, or at it with `isAtIncluded`. Samples are in time order, so a check
+ * of a stretch late in a long song looks at that stretch and not at every sample before it.
+ */
+export function sampleIndexFrom(samples: readonly TMarbleSample[], time: number, isAtIncluded = true): number {
+	let low = 0;
+	let high = samples.length;
+	while (low < high) {
+		const middle = (low + high) >> 1;
+		const at = (samples[middle] as TMarbleSample).time;
+		if (at < time || (!isAtIncluded && at === time)) low = middle + 1;
+		else high = middle;
+	}
+	return low;
+}
+
+/** A marble's samples from `from` to `until`, both included */
+export function samplesBetween(samples: readonly TMarbleSample[], from: number, until: number): TMarbleSample[] {
+	return samples.slice(sampleIndexFrom(samples, from), sampleIndexFrom(samples, until, false));
 }
