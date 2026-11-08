@@ -443,7 +443,7 @@ export function strayHitters(project: TProject, result: TSimulationResult, piece
 /**
  * The first fix of a windmill, rail or tunnel that is Blocked or that another marble hits, which a what-if run
  * passes: it clears the piece, breaks no hit that is on time and adds no problem. In order: a bridge of a long gap is
- * suggested again for its gap (switchback or rail, as Next does), then the piece moves clear (Move Clear). Without
+ * suggested again for its rest (switchback or rail, as Build does), then the piece moves clear (Move Clear). Without
  * `gapPiece`, bridges are not suggested again.
  */
 export async function sceneryFix(
@@ -474,7 +474,7 @@ export async function sceneryFix(
 		const commands = await bridgeCommands({ gapPiece: deps.gapPiece, isCanceled: () => deps.isCanceled?.() === true }, project, gap, piece);
 		if (deps.isCanceled?.() === true) return { commands: null, message: '' };
 		const run = commands == null ? null : await check(commands, `Placing ${name} again`);
-		if (commands != null && run != null) return { commands, run, message: `${name} placed again for its gap, clear of ${runs}'s run` };
+		if (commands != null && run != null) return { commands, run, message: `${name} placed again across its rest, clear of ${runs}'s run` };
 	}
 
 	const move = moveClear(project, result, pieceId);
@@ -550,7 +550,7 @@ export interface TFixOutcome {
 	failed: number;
 	/** Marbles whose marble release moved to just before its first note */
 	releases: string[];
-	/** Blocked scenery moved clear of the run or placed again for its gap */
+	/** Blocked scenery moved clear of the run or placed again across its rest */
 	cleared: string[];
 	/** Stopped by the user or by another edit */
 	isStopped: boolean;

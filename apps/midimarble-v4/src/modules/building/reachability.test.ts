@@ -122,11 +122,11 @@ describe('releaseFixFor function', () => {
 		const fix = releaseFixFor(project, first, reach);
 
 		// Assert
-		expect(fix?.label).toBe('Move Release Earlier');
+		expect(fix?.label).toBe('Move Start Earlier');
 		const command = fix?.commands[0];
 		if (command?.type !== 'updateMarble' || command.patch.start == null) throw new Error('Expected a release change');
 		expect(command.patch.start.time).toBe(0.5);
-		expect(reachMessage(reach, { hit: 'Note 1', marble: 'Marble 1' }, fix)).toBe('Note 1 is too soon for Marble 1. Move the release earlier or make it Backing.');
+		expect(reachMessage(reach, { hit: 'Note 1', marble: 'Marble 1' }, fix)).toBe('Note 1 is too soon for Marble 1. Move its start earlier or make it Backing.');
 	});
 
 	it('should offer no release change for a note at the very start of the song', () => {
@@ -142,6 +142,6 @@ describe('releaseFixFor function', () => {
 		const { project, result, hits } = tapped([6]);
 		const first = hits[0] as THitResult;
 
-		expect(releaseFixFor(project, first, hitReach(project, result, first))?.label).toBe('Move Release Later');
+		expect(releaseFixFor(project, first, hitReach(project, result, first))?.label).toBe('Move Start Later');
 	});
 });

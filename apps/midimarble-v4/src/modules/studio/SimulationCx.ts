@@ -529,7 +529,7 @@ export function moveLimit(project: TProject, move: { marbleId: string; hitId: st
 	const name = project.track.pieces.find((piece) => tieOf(piece)?.marbleId === move.marbleId && tieOf(piece)?.hitId === move.hitId)?.name ?? 'The platform';
 	const from = project.track.pieces.find((piece) => piece.id === outcome.fromId)?.name;
 	if (outcome.isFixed) {
-		if (from == null) return { chip: "Stays: it's the first note", notice: `${name} stays where it is: it plays ${marble?.name ?? 'the marble'}'s first note. Move the release to change its spot.`, isStuck: true };
+		if (from == null) return { chip: "Stays: it's the first note", notice: `${name} stays where it is: it plays ${marble?.name ?? 'the marble'}'s first note. Move ${marble?.name ?? 'the marble'}'s start to change its spot.`, isStuck: true };
 		return { chip: `Stays: the marble leaves ${from} here`, notice: `${name} stays where it is: the marble leaves ${from} here. Move ${from} to change its spot.`, isStuck: true };
 	}
 	const source = from ?? 'the piece before it';
