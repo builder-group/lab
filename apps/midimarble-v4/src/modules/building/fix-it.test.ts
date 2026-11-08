@@ -4,13 +4,13 @@ import { applyProjectCommands, BACKING_ID, createProject, type TProject, tieOf }
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createLinkedPiece, createSimulator, type THitResult, type TSimulationResult, type TSimulator } from '@/modules/simulation';
 import { extraStrikes, passThroughs, rollingHits, touchingPairs } from './track-problems';
-import { answerSettle, editCommands } from './edit-rule';
-import { autoPlace } from './assists';
+import { answerEdit, editCommands } from './edit-rule';
 import { createRailForGap, createSwitchbackForGap, createTunnelForGap } from './gap-pieces';
 import { createBareRunProject, evenTimes } from '@/modules/simulation/fixture-projects';
 import { NO_BLENDER_OBJECTS, checkRun, problemSummary } from './export-preflight';
 import { newlyBroken } from './bowl-assist';
 import { addedProblems, brokenHits, fixHelps, fixMessage, fixPiece, fixTrack, fixWorseWords, hasFixes, moveClear, problemPieces, releaseFix, sceneryFix, withCommands, type TFixCount, type TFixDeps } from './fix-it';
+import { autoPlace } from './auto-place';
 
 function hitsNeedingAttention(result: TSimulationResult): THitResult[] {
 	return result.hits.filter((hit) => hit.status === 'drifting' || hit.status === 'missed' || hit.status === 'blocked');
@@ -171,9 +171,9 @@ describe('fixTrack function', () => {
 			expect(problemPieces(next, run)).not.toContain(pieceId);
 			expect(newlyBroken(result.hits, run.hits)).toEqual([]);
 		}
-		expect(fixed).toBeGreaterThanOrEqual(0);
+		expect(fixed).toBeGreaterThan(0);
 		expect(hasFixes(project, result)).toBe(true);
-	}, 120_000);
+	});
 
 	it('should move the release and recover a run after its first notes become Backing', async () => {
 		// Prepare
@@ -193,7 +193,7 @@ describe('fixTrack function', () => {
 		expect(progress.every((item, index) => index === 0 || item.done >= (progress[index - 1]?.done ?? 0))).toBe(true);
 		const summary = problemSummary(checkRun(outcome.project, outcome.result, NO_BLENDER_OBJECTS));
 		expect(resultMessage(edited, broken, outcome)).toMatch(new RegExp(`^Fixed ${counted === 1 ? 'the note' : `${counted} hits`} · .*moved the release · ${summary.label}`));
-	}, 60_000);
+	});
 
 	it('should keep the release and recover a run after notes in its middle become Backing', async () => {
 		// Prepare
@@ -208,7 +208,7 @@ describe('fixTrack function', () => {
 		expect(hitsNeedingAttention(outcome.result)).toEqual([]);
 		const summary = problemSummary(checkRun(outcome.project, outcome.result, NO_BLENDER_OBJECTS));
 		expect(resultMessage(edited, broken, outcome)).toMatch(new RegExp(`^Fixed .* · placed \\d+ platforms? again.* · ${summary.label}`));
-	}, 60_000);
+	});
 });
 
 describe('moveClear function', () => {
@@ -410,7 +410,7 @@ describe('Fix on a small project', () => {
 		gapPiece: async () => {
 			throw new Error('No gaps here');
 		},
-		settle: async (before, after) => editCommands(answerSettle(simulator, { before, after }, null).answer),
+		settle: async (before, after) => editCommands(answerEdit(simulator, { before, after })),
 		commit: (project, commands) => {
 			const [isOk, error, next] = applyProjectCommands(project, commands);
 			if (!isOk) throw error;
@@ -463,7 +463,7 @@ describe('Fix on a small project', () => {
 		const after = simulate(outcome.project);
 		expect(brokenHits(after.hits)).toEqual([]);
 		expect(problemPieces(outcome.project, after)).toEqual([]);
-	}, 60_000);
+	});
 
 	it('should act on a platform the marble passes through, not say it has nothing to fix', async () => {
 		// Prepare: the marble's path runs through the body below a platform's top
@@ -515,7 +515,7 @@ describe('Fix on a small project', () => {
 		const after = simulate(next);
 		expect(problemPieces(next, after)).not.toContain(rolled);
 		expect(newlyBroken(run.hits, after.hits)).toEqual([]);
-	}, 60_000);
+	});
 
 	it('should say why when nothing is kept, and never swap one problem for another', async () => {
 		// Prepare
@@ -533,5 +533,5 @@ describe('Fix on a small project', () => {
 			const next = withCommands(broken, fix.commands);
 			expect(problemPieces(next, simulate(next)).every((id) => before.has(id) && id !== pieceId)).toBe(true);
 		}
-	}, 60_000);
+	});
 });

@@ -1,7 +1,7 @@
 import { createComputed, createState } from 'feature-state';
-import { checkRun, createProblemsClient, isSameProblemInput, pendingPreflight, strayCause, type TExportPreflight, type TPreflightIssue, type TProblemsClient, createSimulationClient, type TSimulationClient, editCommands, type TEditAnswer, withEditAnswer } from '@/modules/building';
+import { checkRun, createProblemsClient, isSameProblemInput, pendingPreflight, strayCause, type TExportPreflight, type TPreflightIssue, type TProblemsClient, createSimulationClient, type TSimulationClient, editCommands, type TEditAnswer, withEditAnswer, isSuperseded } from '@/modules/building';
 import { applyProjectCommands, type TProject, type TProjectCommand, type TProjectHistory, type TVec2, tieOf } from '@/modules/project';
-import { isSameRunInput, isSuperseded, type TRunInput, type TSimulationResult } from '@/modules/simulation';
+import { isSameRunInput, type TRunInput, type TSimulationResult } from '@/modules/simulation';
 import type { TBlenderObject } from '@/modules/scene';
 import { onNextFrame } from './next-frame';
 import type { StudioCx } from './StudioCx';
@@ -324,7 +324,7 @@ export class SimulationCx {
 	/**
 	 * A platform dragged off its dot: the platform before it sends the marble to the new spot and the next ones bring it
 	 * back on the old run, as one undo step. A spot it can't send the marble to takes the platform as far as it can; one
-	 * that fixes the spot (a ride, or the first note) leaves it where it was. Either way a notice says why.
+	 * that fixes the spot (a rail before it, or the first note) leaves it where it was. Either way a notice says why.
 	 */
 	async moveDot(move: { marbleId: string; hitId: string; dot: TVec2 }): Promise<void> {
 		const project = this.studio.project;
@@ -529,7 +529,7 @@ export function moveLimit(project: TProject, move: { marbleId: string; hitId: st
 	const name = project.track.pieces.find((piece) => tieOf(piece)?.marbleId === move.marbleId && tieOf(piece)?.hitId === move.hitId)?.name ?? 'The platform';
 	const from = project.track.pieces.find((piece) => piece.id === outcome.fromId)?.name;
 	if (outcome.isFixed) {
-		if (from == null) return { chip: "Stays: it's the first note", notice: `${name} stays where it is: it plays ${marble?.name ?? 'the marble'}'s first note. Move the release to change its spot.`, isStuck: true };
+		if (from == null) return { chip: "Stays: it's the first note", notice: `${name} stays where it is: it plays ${marble?.name ?? 'the marble'}'s first note. Move ${marble?.name ?? 'the marble'}'s start to change its spot.`, isStuck: true };
 		return { chip: `Stays: the marble leaves ${from} here`, notice: `${name} stays where it is: the marble leaves ${from} here. Move ${from} to change its spot.`, isStuck: true };
 	}
 	const source = from ?? 'the piece before it';

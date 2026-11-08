@@ -1,10 +1,12 @@
 import type { TPiece, TProject, TProjectCommand, TVec2 } from '@/modules/project';
 import type { TResult } from 'tuple-result';
 import { type TSimulator, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import { autoPlace, autoPlaceHorizon, continueSuggestions, findHitResult, prepareAutoPlace, simulateTrial, withPieces, type TAngleEvaluation, type TAngleTry, type TAutoPlacePlan, type TContinueResult, type TSimulateFn } from './assists';
 import { createRailForGap, createChainForGap, createSwitchbackForGap, createTunnelForGap, prepareGapSearch, type TGapEvaluation, type TGapPieceCheck, type TGapPieceProposal, type TGapSearchPlan, type TGapTry } from './gap-pieces';
 import { answerEdit, reconnect, type TEditAnswer, type TEditRequest } from './edit-rule';
 import { createCurveForGap } from './patterns/fit-rail';
+import { autoPlace, autoPlaceHorizon, prepareAutoPlace, type TAngleEvaluation, type TAngleTry, type TAutoPlacePlan } from './auto-place';
+import { continueSuggestions, type TContinueResult } from './continue';
+import { findHitResult, simulateTrial, withPieces, type TSimulateFn } from './trials';
 
 // Messages between the UI and the simulation worker. Every request carries the project it asks about,
 // so the worker always answers for the newest edit. Assists first simulate that project, which resumes
@@ -39,7 +41,7 @@ export type TWorkerRequest =
 			search: string;
 			proposal: TGapPieceProposal;
 	  }
-	| { kind: 'continue'; project: TProject; marbleId: string; maxCount?: number; canTurn?: boolean }
+	| { kind: 'continue'; project: TProject; marbleId: string }
 	| ({ kind: 'settle' } & TEditRequest)
 	| { kind: 'reconnect'; project: TProject }
 	| {
@@ -167,8 +169,8 @@ export function answerWorkerRequest(
 			};
 		}
 		case 'continue': {
-			const { project, marbleId, maxCount, canTurn } = request;
-			const answer = continueSuggestions(project, result, marbleId, { simulate, maxCount, canTurn });
+			const { project, marbleId } = request;
+			const answer = continueSuggestions(project, result, marbleId, simulate);
 			if (answer == null) return null;
 			return { ...answer, revision: project.revision, marbleId, computeMs: performance.now() - startedAt };
 		}

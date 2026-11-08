@@ -1,11 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { type TPiece, type TProject, tieOf } from '@/modules/project';
+import { type TProject, tieOf } from '@/modules/project';
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, handOversOf, type TSimulator } from './simulate';
 
 // How much a change in how the marble enters a rail grows by the time it leaves: the velocity change at the next note over the
-// entry change, each rail on its own, as physics with no stored ride. A wire of one surface keeps this near what a ball on a
-// perfect curve has. Without it, capsules, the same rails reach thousands.
+// entry change, each rail on its own. A wire of one surface keeps this near what a ball on a perfect curve has. Without it,
+// capsules, the same rails reach thousands.
 
 const CHANGES = [1e-5, -1e-5, 1e-4, -1e-4, 1e-3, -1e-3];
 
@@ -20,28 +20,12 @@ interface TGain {
 function gains(simulator: TSimulator, name: string): TGain[] {
 	const fixture = loadFixture(name);
 	const base = simulator.walk(fixture);
-	// Each hop starts from where the run has it, and the one tested runs as physics, with no ride and no kept exit
-	const stored: TProject = { ...fixture, marbles: fixture.marbles.map((marble, index) => ({ ...marble, handOvers: handOversOf(base, index) })) };
-	const bare = (railId: string, hitId: string): TProject => ({
-		...stored,
-		track: {
-			...stored.track,
-			pieces: stored.track.pieces.map((piece): TPiece => {
-				if (piece.id === railId) {
-					const { ride: _, ...rest } = piece;
-					return rest;
-				}
-				if (piece.place.kind !== 'plays' || piece.place.hitId !== hitId) return piece;
-				const { leaves: _leaves, ...place } = piece.place;
-				return { ...piece, place };
-			})
-		}
-	});
+	// Each hop starts from where the run has it
+	const project: TProject = { ...fixture, marbles: fixture.marbles.map((marble, index) => ({ ...marble, handOvers: handOversOf(base, index) })) };
 	const out: TGain[] = [];
-	for (const piece of stored.track.pieces) {
+	for (const piece of project.track.pieces) {
 		const tie = tieOf(piece);
 		if (tie == null || (piece.type !== 'rail' && piece.type !== 'tunnel')) continue;
-		const project = bare(piece.id, tie.hitId);
 		const index = project.marbles.findIndex((marble) => marble.id === tie.marbleId);
 		const marble = project.marbles[index];
 		const hit = marble?.hits.find((item) => item.id === tie.hitId);
@@ -81,7 +65,7 @@ describe('a rail as one surface', () => {
 		const long = all.filter((gain) => gain.isLong);
 		expect(short.length).toBeGreaterThan(3);
 		expect(long.length).toBeGreaterThan(0);
-		// Rolling rails stay calm; a marble that drops through a long Switchback's turns stays the one chaotic case, which is why those keep stored rides
+		// Rolling rails stay calm; a marble that drops through a long Switchback's turns stays the one chaotic case
 		for (const gain of short) expect(gain.median, gain.id).toBeLessThan(40);
 		for (const gain of short) expect(gain.spread, gain.id).toBeLessThan(0.05);
 		for (const gain of long) expect(gain.spread, gain.id).toBeLessThan(0.1);

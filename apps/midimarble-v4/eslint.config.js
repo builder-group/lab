@@ -60,9 +60,14 @@ export default [
 	{
 		name: 'midimarble/engine',
 		files: ['src/modules/simulation/**/*.ts'],
-		ignores: ['**/*.test.ts'],
+		// The test projects set a camera distance, which the builder's bands read
+		ignores: ['**/*.test.ts', 'src/modules/simulation/fixture-projects.ts'],
 		rules: {
-			[ENGINE_RULE]: ['error', { selector: "NewExpression[callee.name='Worker']", message: 'The engine is called, it calls nothing: the workers that ask it are in `building`.' }]
+			[ENGINE_RULE]: [
+				'error',
+				{ selector: "NewExpression[callee.name='Worker']", message: 'The engine is called, it calls nothing: the workers that ask it are in `building`.' },
+				{ selector: "MemberExpression[property.name='film']", message: 'Nothing in `film` changes how a marble runs, so the engine never reads it. What frames a run belongs in `scene` or `building`.' }
+			]
 		}
 	}
 ];

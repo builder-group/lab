@@ -1,6 +1,7 @@
 import type { TProject, TProjectCommand, TVec2 } from '@/modules/project';
-import { gravityOf, IMPACT_SPEED, startRailOf, type THitResult, type TSimulationResult } from '@/modules/simulation';
+import { gravityOf, IMPACT_SPEED, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { formatTime, tieOf } from '@/modules/project';
+import { startRailOf } from '@/modules/scene';
 
 // Why an open hit has no place for a platform, read from the marble's release and its simulated run, so
 // the hit gets a status with a reason and a fix instead of a silent dead end.
@@ -160,13 +161,13 @@ export function reachMessage(reach: THitReach, names: { hit: string; marble: str
 	const away = hasSong ? 'make it Backing' : 'delete it';
 	switch (reach.kind) {
 		case 'tooSoon':
-			if (fix != null) return `${names.hit} is too soon for ${names.marble}. Move the release earlier or ${away}.`;
+			if (fix != null) return `${names.hit} is too soon for ${names.marble}. Move its start earlier or ${away}.`;
 			return hasSong
 				? `${names.hit} is too soon for ${names.marble}. Make it Backing, or move the note later.`
 				: `${names.hit} is too soon for ${names.marble}. Move the note later or delete it.`;
 		case 'outOfReach':
 			return fix != null
-				? `${names.marble} has fallen off the track before ${names.hit}. Move the release later or ${away}.`
+				? `${names.marble} has fallen off the track before ${names.hit}. Move its start later or ${away}.`
 				: `${names.marble} has fallen off the track before ${names.hit}. Add platforms for the notes before it or ${away}.`;
 		case 'resting':
 			return `${names.marble} lies still on ${names.piece ?? 'a piece'} before ${names.hit}. Turn or fix ${names.piece ?? 'it'}, or ${away}.`;
@@ -203,7 +204,7 @@ export function moveHitLaterFix(project: TProject, hit: THitResult, reach: THitR
 }
 
 export interface TReleaseFix {
-	/** Button title: Move Release Earlier or Move Release Later */
+	/** Button title: Move Start Earlier or Move Start Later */
 	label: string;
 	commands: TProjectCommand[];
 }
@@ -224,9 +225,9 @@ export function releaseFixFor(project: TProject, hit: THitResult, reach: THitRea
 	const command = (value: number): TProjectCommand[] => [{ type: 'updateMarble', marbleId: marble.id, patch: { start: { ...release, time: value } } }];
 	if (reach.kind === 'tooSoon') {
 		if (reach.earliest - release.time + time > hit.targetTime || time >= release.time) return null;
-		return { label: 'Move Release Earlier', commands: command(time) };
+		return { label: 'Move Start Earlier', commands: command(time) };
 	}
-	if (reach.kind === 'outOfReach' && time > release.time) return { label: 'Move Release Later', commands: command(time) };
+	if (reach.kind === 'outOfReach' && time > release.time) return { label: 'Move Start Later', commands: command(time) };
 	return null;
 }
 

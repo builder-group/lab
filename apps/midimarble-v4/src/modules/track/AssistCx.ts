@@ -2,11 +2,11 @@ import { createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { builtRunCommands } from './group-commands';
 import { applyProjectCommands, createId, type TPiece, type TProject, type TProjectCommand, formatTime, parseHitKey, toHitKey, tieOf } from '@/modules/project';
-import { isSuperseded, layoutOf, type THitResult, type TSimulationResult } from '@/modules/simulation';
-import { acceptProposal, findStepTarget, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, hitOwners, release, changedPieces, editCommands, withEditAnswer, attentionOf, checkRun, problemSummary, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, newlyBroken } from '@/modules/building';
+import { layoutOf, type THitResult, type TSimulationResult } from '@/modules/simulation';
+import { acceptProposal, findStepTarget, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, hitOwners, release, changedPieces, editCommands, withEditAnswer, attentionOf, checkRun, problemSummary, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, newlyBroken, isSuperseded, pieceForHit } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { unreachableActions } from './unreachable-fixes';
-import { commitAtHit, pieceForHit, selectedPieceIds } from './step-loop';
+import { commitAtHit, selectedPieceIds } from './step-loop';
 
 /** How long Fix tries to bring a marble back to pieces waiting behind a break, before it says it can't */
 const FIX_HELD_BUDGET_MS = 10000;

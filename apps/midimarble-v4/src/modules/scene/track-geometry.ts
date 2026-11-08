@@ -1,7 +1,8 @@
 import type { TProject, TVec2 } from '@/modules/project';
-import { stageBand, layoutOf, PHYSICS_HZ, projectOnPath, smoothPath, type THitResult, type TMarbleTrack, type TPieceLayoutKind, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { layoutOf, PHYSICS_HZ, projectOnPath, smoothPath, type THitResult, type TMarbleTrack, type TPieceLayoutKind, type TRailLayout, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { toHitKey } from '@/modules/project';
 import { fitBounds, isBoundsVisible, type TBounds, type TPadding, type TView, type TViewport } from './view';
+import { stageBand } from './stage-band';
 
 // Pure derivations from a project and its simulation result that the canvas draws and picks against
 

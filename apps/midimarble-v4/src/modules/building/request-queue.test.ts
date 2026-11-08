@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { TProject } from '@/modules/project';
-import { createLinkedPiece } from './placement';
-import { createBareRunProject } from './fixture-projects';
+import { createLinkedPiece, createSimulator } from '@/modules/simulation';
+import { createBareRunProject } from '@/modules/simulation/fixture-projects';
 import { createRequestQueue, isSuperseded } from './request-queue';
-import { createSimulator } from './simulate';
-import { answerWorkerRequest, type TContinueAnswer, type TGapAnswer } from '@/modules/building';
+import { answerWorkerRequest, type TContinueAnswer, type TGapAnswer } from './worker-protocol';
 
 function setup(priority?: (channel: string) => number): {
 	queue: ReturnType<typeof createRequestQueue<string>>;

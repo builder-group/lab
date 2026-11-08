@@ -1,10 +1,13 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { createId, type TPiece, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
-import { crossesOtherMarbles, findHitResult, hitOwners, isInBand, openFrontiers, simulateTrial, withPieces, type TSimulateFn } from './assists';
-import { gravityOf, descentPace, paceAt, chainGeometry, chainHoldTime, layoutOf, switchbackGeometry, switchbackHoldTime, getPieceDefinition, KIT_SCALE, railLayoutInfo, railParams, resolvePieceParams, type TRailLayout, createLinkedPiece, bandAlongGuide, stageAlongGuide, type TFrameBand, projectOnPath, shapesBounds, trajectoryAt, HIT_TOLERANCE, PHYSICS_HZ, type THitStatus, type TSimulationResult } from '@/modules/simulation';
+import { gravityOf, descentPace, paceAt, chainGeometry, chainHoldTime, layoutOf, switchbackGeometry, switchbackHoldTime, getPieceDefinition, KIT_SCALE, railLayoutInfo, railParams, resolvePieceParams, type TRailLayout, createLinkedPiece, projectOnPath, shapesBounds, trajectoryAt, HIT_TOLERANCE, PHYSICS_HZ, type THitStatus, type TSimulationResult } from '@/modules/simulation';
 import { extraStrikes, MIN_PIECE_GAP, nearestPieceGap } from './track-problems';
 import { columnOffset } from './build-track-defaults';
 import type { TGapPieceType } from '@/modules/building';
+import { bandAlongGuide } from './frame-band';
+import { stageAlongGuide, type TFrameBand } from '@/modules/scene';
+import { crossesOtherMarbles, openFrontiers } from './other-marbles';
+import { findHitResult, hitOwners, isInBand, simulateTrial, withPieces, type TSimulateFn } from './trials';
 
 /** What a gap search asks for to make a piece like this one again */
 export function gapPieceTypeOf(piece: { type: string; layout?: TRailLayout | undefined }): TGapPieceType {
@@ -211,7 +214,7 @@ export function prepareGapSearch(
 	options: TGapPieceOptions = {}
 ): TResult<TGapSearch, Error> {
 	// A single Curved Rail is one fit in one worker, never a pooled search
-	if (type === 'curve') return Err(new Error('A Curved Rail has no gap search'));
+	if (type === 'curve') return Err(new Error('A Curved Rail is fitted as a Pattern, not searched'));
 	return type === 'switchback' || type === 'chain'
 		? prepareTurns(type, project, result, marbleId, fromHitId, toHitId, options)
 		: prepareGapPiece(type, project, result, marbleId, fromHitId, toHitId, options);
@@ -248,7 +251,7 @@ function prepareGapPiece(
 	const to = marble?.hits.find((hit) => hit.id === toHitId);
 	if (marble == null || from == null || to == null)
 		return Err(new Error('Both notes must exist in the marble'));
-	if (to.time <= from.time) return Err(new Error('The gap must end after it starts'));
+	if (to.time <= from.time) return Err(new Error('The rest must end after it starts'));
 	const samples = result.marbles.find((marble) => marble.marbleId === marbleId)?.samples ?? [];
 	// A new piece may reach over another marble, as long as nothing touches, with the frame as the limit
 	const bandAt = hitOwners(project, marbleId).has(toHitId) ? bandAlongGuide(project, marbleId) : stageAlongGuide(project);
@@ -579,7 +582,7 @@ function prepareTurns(
 	const to = marble?.hits.find((hit) => hit.id === toHitId);
 	if (marble == null || from == null || to == null)
 		return Err(new Error('Both notes must exist in the marble'));
-	if (to.time <= from.time) return Err(new Error('The gap must end after it starts'));
+	if (to.time <= from.time) return Err(new Error('The rest must end after it starts'));
 	const samples = result.marbles.find((marble) => marble.marbleId === marbleId)?.samples ?? [];
 	const marbleRadius =
 		project.marbles.find((item) => item.id === marbleId)?.radius ?? 0.008;
@@ -591,7 +594,7 @@ function prepareTurns(
 	const launch =
 		findHitResult(result, marbleId, fromHitId)?.dot ??
 		trajectoryAt(samples, from.time, -GRAVITY)?.position;
-	if (launch == null) return Err(new Error('The marble does not reach the note before the gap'));
+	if (launch == null) return Err(new Error('The marble does not reach the note before the rest'));
 	const targetY = pace != null ? paceAt(pace, to.time) : null;
 	// The bounce at the hit after the gap rises about v0² / 2g, v0 the pace takeoff for the interval after it
 	const after = marble.hits[marble.hits.findIndex((hit) => hit.id === toHitId) + 1];
@@ -673,7 +676,7 @@ function prepareTurns(
 	if (first == null)
 		return Err(
 			new Error(
-				'The marble does not fall below the note before the gap ends, or the frame has no room for the turns'
+				'The marble does not fall below the note before the rest ends, or the frame has no room for the turns'
 			)
 		);
 

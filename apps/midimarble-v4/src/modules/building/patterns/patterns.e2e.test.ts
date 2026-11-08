@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { applyProjectCommands, createProject, isPatternGroup, type TMarble, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
+import { applyProjectCommands, createProject, isPatternGroup, tieOf, type TMarble, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
 import { createSimulator, type TSimulator, type TSimulationResult } from '@/modules/simulation';
 import { extraStrikes, rollingHits, touchingPairs } from '../track-problems';
 import { loadFixture } from '@/modules/project/test-helpers';
 import { checkRun, NO_BLENDER_OBJECTS, problemSummary } from '../export-preflight';
 import { checkPattern } from './check-pattern';
+import { fitPattern } from './fit-pattern';
 import { measurePattern } from './measures';
 import { patternSpan, runGroupChange } from './run-group';
 
@@ -156,5 +157,54 @@ describe('Patterns chained on the reference hits', () => {
 		const median = sorted[Math.floor(sorted.length / 2)] ?? 0;
 		console.log('hover', JSON.stringify({ median: Math.round(median), max: Math.round(sorted.at(-1) ?? 0), n: sorted.length }));
 		expect(median).toBeLessThan(1000);
+	});
+});
+
+describe('Patterns over a rest', () => {
+	/** A marble playing these notes, released 0.35 s before the first */
+	function smallProject(times: number[]): TProject {
+		const project = createProject({ id: 'small', title: 'Small' });
+		const marble = project.marbles[0];
+		const [first = 1, last = 1] = [times[0], times.at(-1)];
+		if (marble == null) throw new Error('No marble');
+		return apply(project, [
+			{ type: 'addMarble', marble: { ...marble, id: MARBLE, start: { position: { x: 0, y: 0.6 }, time: first - 0.35 }, hits: times.map((time, index) => ({ id: `h${index + 1}`, time })) } },
+			{ type: 'removeMarble', marbleId: marble.id },
+			{ type: 'updateProject', patch: { length: last + 0.6 } }
+		]);
+	}
+	const ids = (from: number, to: number): string[] => Array.from({ length: to - from + 1 }, (_, index) => `h${from + index}`);
+	const change = { marbleId: MARBLE, from: 1, to: 2.2, kind: 'zigzag' as const, width: 0.14, bounce: 0.5 };
+
+	it('should say when no rail holds a silence over the rail limit, showing the closest', () => {
+		const project = { ...smallProject([1, 3]), gravity: 0.5 };
+		const placed = fitPattern({ project, marbleId: MARBLE, hitIds: ['h1'], kind: 'zigzag', width: 0.14, drop: 0.08 }, { sim });
+		const rail = fitPattern({ project: placed.project, marbleId: MARBLE, hitIds: ['h1', 'h2'], kind: 'longRail' }, { sim });
+
+		// A Switchback lets go 0.47 s early and touches a piece; the curled ramp shown lets go 0.25 s early
+		expect(rail.blocking[0]?.words).toMatch(/^The rail lets go 0\.\d+ s early/);
+		expect(rail.blocking[0]?.words).not.toMatch(/touches/);
+	});
+
+	it('should hold a rest inside a Zigzag with a Curved Rail fitted with the bars after it', () => {
+		// A section change: 0.65 s of silence between two stretches of 0.3 s notes
+		const project = smallProject([1, 1.3, 1.6, 2.25, 2.55, 2.85]);
+		const fit = fitPattern({ project, marbleId: MARBLE, hitIds: ids(1, 6), kind: 'zigzag', width: 0.1, drop: 0.08 }, { sim });
+		expect(fit.blocking).toEqual([]);
+		const rail = fit.pieces.find((piece) => piece.type === 'rail');
+		expect(tieOf(rail)?.hitId).toBe('h3');
+		const played = sim.simulate(apply(project, fit.commands)).hits;
+		expect(played.every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
+	});
+
+	it('should hold the marble on a rail across a hop too long for a bounce', () => {
+		const project = { ...smallProject([1, 1.25, 1.5, 2.5, 2.74]), gravity: 1 };
+		const outcome = runGroupChange(project, { ...change, to: 2.74 }, { sim });
+		const result = sim.simulate(apply(project, outcome.commands));
+
+		expect(outcome.madePieces.filter((piece) => piece.type === 'rail')).toHaveLength(1);
+		expect(outcome.madePieces.filter((piece) => piece.type === 'platform')).toHaveLength(5);
+		expect(outcome.problems.some((problem) => /falls [\d.]+ m/.test(problem.words))).toBe(false);
+		expect(result.hits.every((hit) => hit.status === 'onTime' || hit.status === 'drifting')).toBe(true);
 	});
 });

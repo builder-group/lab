@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { checkPattern, answerSettle, type TEditRequest } from '@/modules/building';
+import { checkPattern, answerEdit, type TEditRequest } from '@/modules/building';
 import { type TPatternAnswer } from '@/modules/building/patterns/pattern.worker';
 import { createHistory, type TProject, type TProjectHistory } from '@/modules/project';
 import { loadFixture } from '@/modules/project/test-helpers';
@@ -34,7 +34,7 @@ describe('a Pattern asked for while an edit settles', () => {
 			simulate: async (project: TProject) => sim.simulate(project),
 			settle: async (request: TEditRequest) => {
 				await settleGate;
-				return answerSettle(sim, request, null).answer;
+				return answerEdit(sim, request);
 			},
 			dispose: () => undefined
 		};

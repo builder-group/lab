@@ -3,10 +3,10 @@ import { type TProject, type TVec2, tieOf, tempoOf } from '@/modules/project';
 import { NO_BLENDER_OBJECTS, checkRun, findLongGaps } from '@/modules/building';
 import { bowlCatch, bowlOfMarble } from './bowl';
 import { paceAt } from './pace';
-import { stageBand, startRailId } from './placement';
 import { createSimulator, type TSimulator } from './simulate';
 import { HIT_DRIFT, type TMarbleSample, type TSimulationResult } from './types';
 import { loadFixture } from '@/modules/project/test-helpers';
+import { stageBand, startRailId } from '@/modules/scene';
 
 function expectAllOnTime(result: TSimulationResult, count: number): void {
 	expect(result.hits).toHaveLength(count);
@@ -57,10 +57,9 @@ describe('fixtures', () => {
 			// Falls of more than half the frame's height, which are tips: every note still plays. reference-20's is its 0.7 s rest
 			staircase: ['Marble 1 falls 57 cm at 0:01: a Curved Rail fills that gap', 'Marble 1 falls 34 cm at 0:02: a Curved Rail fills that gap'],
 			'reference-20': ['Marble 1 falls 33 cm at 0:10: a Curved Rail fills that gap'],
-			// A capsule-era build kept by its stored rides and exits: Melody lands on two platforms again and rolls, which no
-			// turn clears without moving later notes, and bounces back onto four of its rails, which Build doesn't avoid yet.
-			// A rebuild is clean but for the rails, and other e2e numbers rest on those exits.
-			'jingle-bells': ['Melody strikes Platform 23 twice', 'Melody rolls on Platform 23', 'Melody strikes Platform 86 five times', 'Melody rolls on Platform 86', 'Platform 86 touches Platform 87', 'Melody bounces back onto Rail 5', 'Melody bounces back onto Rail 6', 'Melody bounces back onto Rail 7', 'Melody bounces back onto Rail 9']
+			// Built by Build Entire Track: no Problems, and the tip that Melody bounces back onto six of its rails, which Build
+			// doesn't avoid yet
+			'jingle-bells': ['Melody bounces back onto Rail 4', 'Melody bounces back onto Rail 5', 'Melody bounces back onto Rail 8', 'Melody bounces back onto Rail 9', 'Melody bounces back onto Rail 10', 'Melody bounces back onto Rail 12']
 		};
 		for (const name of ['zigzag', 'staircase', 'long-gap', 'windmill', 'two-marbles', 'tap-along', 'reference-20', 'jingle-bells']) {
 			const project = loadFixture(name);

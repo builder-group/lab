@@ -1,7 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { applyProjectCommands, createId, isPatternGroup, tieOf, type TPiece, type TProject, type TProjectCommand, type TVec2 } from '@/modules/project';
-import { isSuperseded, type THitResult, type TResolvedPiece, type TSimulationResult, type TSimulator } from '@/modules/simulation';
-import { findLongGaps, hitOwners, openLongGaps } from './assists';
+import { PHYSICS_HZ, type THitResult, type TResolvedPiece, type TSimulationResult, type TSimulator } from '@/modules/simulation';
 import { hitReach, isUnreachable, reachMessage } from './reachability';
 import { answerEdit, changedPieces, editCommands, type TEditAnswer, type TEditRequest } from './edit-rule';
 import { fixPiece, hasPieceProblem, type TFixDeps } from './fix-it';
@@ -12,6 +11,9 @@ import { hitsInRange, patternSpan } from './patterns/run-group';
 import { restOffers } from './rest-order';
 import { noKnownFaults, addKnownFaults, reasonWords, verdictWithRoom, type TVerdictReason } from './verdict';
 import { answerWorkerRequest, type TAutoPlaceAnswer, type TGapAnswer, type TGapPieceType } from './worker-protocol';
+import { isSuperseded } from './request-queue';
+import { findLongGaps, openLongGaps } from './long-gap';
+import { hitOwners } from './trials';
 
 // `propose` says what would be placed for these notes and what would come of it, and changes nothing. A person or an agent
 // reads it and chooses; `acceptProposal` is what lands. Build Track and whole-run Fix are searches of their own.
@@ -238,6 +240,8 @@ function fixDepsOf(deps: TProposeDeps): Pick<TFixDeps, 'simulate' | 'autoPlace' 
 
 /** The kind that moves a live Pattern as a whole */
 export const MOVE_PATTERN = 'movePattern';
+/** A dot moved less than this stayed where it was */
+const DOT_MOVED = 1e-3;
 
 /**
  * A live Pattern moved as a whole. On the wall its first note's dot goes to `dot`: the piece before sends the marble there,
@@ -268,7 +272,14 @@ async function proposeMovePattern(project: TProject, before: TSimulationResult, 
 	let moved: TProjectCommand[] = left.size > 0 ? [{ type: 'addGroup', group: { ...group, pieceIds: group.pieceIds.filter((id) => !kept.some((piece) => piece.id === id)), pattern: { ...group.pattern, hitIds: group.pattern.hitIds.filter((id) => !left.has(id)) } } }] : [];
 	if (settings?.dot != null) {
 		if (marble.hits.indexOf(firstHit) === 0) return notMoved(`${label} starts at the marble's first note, whose spot the release decides: move the marble's start instead.`);
-		moved = [...moved, ...editCommands(await deps.settle({ before: project, after: project, movedDot: { marbleId, hitId: firstHit.id, dot: settings.dot } }))];
+		const aimed = await deps.settle({ before: project, after: project, movedDot: { marbleId, hitId: firstHit.id, dot: settings.dot } });
+		const bar = aimed.pieces.filter((piece) => piece.id === aimed.move?.fromId);
+		if (!bar.length || (aimed.move?.moved ?? 0) < DOT_MOVED) return notMoved(`The piece before ${label} can't send the marble there.`);
+		// The bar before sends the marble to the new dot, and the run keeps that up to the first note. The Pattern's own pieces
+		// fit again from there, so how the edit rule took the change up past it doesn't count
+		const firstStep = Math.floor(firstHit.time * PHYSICS_HZ + 1e-7);
+		const marbles = aimed.marbles.map((item) => ({ ...item, handOvers: item.handOvers.filter((handOver) => handOver.step <= firstStep), waitsFrom: null }));
+		moved = [...moved, ...editCommands({ pieces: bar, marbles })];
 	}
 	const [isMoved, movedError, start] = applyProjectCommands(project, moved);
 	if (!isMoved) return notMoved(movedError.message);

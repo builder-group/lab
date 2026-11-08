@@ -1,7 +1,8 @@
 import type { TProject } from '@/modules/project';
-import { createRequestQueue, packResult, type TSimulationResult } from '@/modules/simulation';
+import { packResult, type TSimulationResult } from '@/modules/simulation';
 import type { TPreflightIssue } from './export-preflight';
 import type { TProblemsWorkerRequest, TProblemsWorkerResponse } from './problems.worker';
+import { createRequestQueue } from './request-queue';
 
 export interface TProblemsClient {
 	/** The run's problems, found in the problems worker; a newer question replaces one still waiting, which rejects as superseded */

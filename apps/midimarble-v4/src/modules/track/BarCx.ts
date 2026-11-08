@@ -1,11 +1,10 @@
 import { createState } from 'feature-state';
-import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfPiece, propose, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps } from '@/modules/building';
+import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfPiece, propose, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
-import { isSuperseded, type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
 import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, fallbackOf, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetContextKeys, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
 import { pastBuiltMark } from './past-built';
-import { pieceForHit } from './step-loop';
 
 /** What a kind answered for the target and the track on show */
 export interface TBarAnswer {

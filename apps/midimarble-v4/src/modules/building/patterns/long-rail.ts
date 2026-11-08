@@ -1,9 +1,10 @@
 import { type THit, type TPiece, type TProject, tieOf } from '@/modules/project';
-import { hasRide, soundsHit, startRailOf, type TSimulator } from '@/modules/simulation';
+import { isPathPieceType, soundsHit, type TSimulator } from '@/modules/simulation';
 import type { TPatternDefinition, TPatternFit, TPatternInput, TPatternWorld, THitVerdict } from './contract';
 import { fitLongRail, HOLD_LIMIT } from './fit-rail';
 import { exitAt, verdictsFor } from './verdicts';
 import { formatSeconds, wordsForHitTime } from './words';
+import { startRailOf } from '@/modules/scene';
 
 /** The rail there now, when it already holds the marble through this silence and the note after it plays on time */
 export function railHolding(sim: TSimulator, project: TProject, marbleId: string, hits: readonly THit[]): TPiece | null {
@@ -11,7 +12,7 @@ export function railHolding(sim: TSimulator, project: TProject, marbleId: string
 	if (to == null) return null;
 	const rail = previous == null ? startRailOf(project, marbleId) : project.track.pieces.find((piece) => {
 		const tie = tieOf(piece);
-		return tie != null && tie.marbleId === marbleId && tie.hitId === previous.id && !soundsHit(piece.type, tie) && hasRide(piece.type);
+		return tie != null && tie.marbleId === marbleId && tie.hitId === previous.id && !soundsHit(piece.type, tie) && isPathPieceType(piece.type);
 	});
 	if (rail == null) return null;
 	const played = sim.simulate({ ...project, length: to.time + 0.02 }).hits.find((hit) => hit.marbleId === marbleId && hit.hitId === to.id);
@@ -63,6 +64,5 @@ export const longRail: TPatternDefinition = {
 	defaults: { width: 0.14, bounce: 0.5 },
 	widthRange: null,
 	drop: null,
-	glyph: { marks: ['M8 8 C 16 8, 30 12, 40 16 C 44 18, 44 22, 38 23 C 30 25, 20 25, 14 28'], markWidth: 1.5, marble: { x: 8, y: 5 } },
 	fit: fitRailPattern
 };

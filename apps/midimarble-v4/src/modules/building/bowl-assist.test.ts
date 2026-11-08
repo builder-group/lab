@@ -4,7 +4,7 @@ import { BOWL_TAIL, projectSongEnd } from '@/modules/music';
 import { type TProject, tieOf } from '@/modules/project';
 import { bowlCatch, bowlOfMarble, createSimulator, type TSimulator } from '@/modules/simulation';
 import { findBowl, bowlFix, marblesWithoutBowl } from './bowl-assist';
-import { asMarbleBowl } from '@/modules/track';
+import { asMarbleBowl } from './place-piece';
 import { loadFixture } from '@/modules/project/test-helpers';
 
 function withoutBowls(project: TProject): TProject {

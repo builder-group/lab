@@ -1,7 +1,6 @@
 import { Err, Ok, type TResult } from 'tuple-result';
-import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece } from '@/modules/building';
+import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit } from '@/modules/building';
 import { deleteHitCommands } from '@/modules/track/hand-notes';
-import { pieceForHit } from '@/modules/track/step-loop';
 import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, catalogSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
 import { DEFAULT_SCATTER_DENSITY, scatterDecorCommands } from '@/modules/film/decor-scatter';

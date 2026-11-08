@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createMarble, createProject, type TProject } from '@/modules/project';
-import { createSimulator, frameBand, type TSimulator } from '@/modules/simulation';
+import { createSimulator, type TSimulator } from '@/modules/simulation';
 import { checkPattern } from './check-pattern';
+import { frameBand } from '../frame-band';
 
 let simulator: TSimulator;
 beforeAll(async () => {

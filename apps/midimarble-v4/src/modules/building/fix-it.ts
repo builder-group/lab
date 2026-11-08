@@ -1,13 +1,14 @@
-import { patched, type TFollows, type TMarble, type TPiece, type TPlays, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
+import { patched, type TMarble, type TPiece, type TProject, type TProjectCommand, type TVec2, tieOf } from '@/modules/project';
 import { BOWL_TYPE, isPathPieceType, getPieceDefinition, gravityOf, isMusicalPiece, layoutOf, shapesBounds, shapesDistance, soundsHit, trajectoryAt, transformShape, type THitResult, type TResolvedPiece, type TSimulationResult, resolvedPieceShapes, shapesGap } from '@/modules/simulation';
 import { extraStrikes, rollingHits, passThroughs, railReturns, touchingPairs } from './track-problems';
 import { freePose } from './attach';
-import { findLongGaps, type TLongGap, crossesOtherMarbles, openFrontiers } from './assists';
 import { gapPieceTypeOf } from './gap-pieces';
 import { type TGapPieceType } from './worker-protocol';
 import { bowlFix, hitKeyOf, isBroken, newlyBroken } from './bowl-assist';
 import type { TBlenderObject } from '@/modules/scene';
 import { NO_BLENDER_OBJECTS, checkRun, type TPreflightIssue, type TProblemSummary } from './export-preflight';
+import { findLongGaps, type TLongGap } from './long-gap';
+import { crossesOtherMarbles, openFrontiers } from './other-marbles';
 
 // The one Fix, after an edit that broke the run or for a piece with a problem. The edit's notice, the hit summary's
 // menu, a piece's status pill and A all offer it. Undo goes back; Rebuild From Here deletes and builds again.
@@ -442,7 +443,7 @@ export function strayHitters(project: TProject, result: TSimulationResult, piece
 /**
  * The first fix of a windmill, rail or tunnel that is Blocked or that another marble hits, which a what-if run
  * passes: it clears the piece, breaks no hit that is on time and adds no problem. In order: a bridge of a long gap is
- * suggested again for its gap (switchback or rail, as Next does), then the piece moves clear (Move Clear). Without
+ * suggested again for its rest (switchback or rail, as Build does), then the piece moves clear (Move Clear). Without
  * `gapPiece`, bridges are not suggested again.
  */
 export async function sceneryFix(
@@ -473,7 +474,7 @@ export async function sceneryFix(
 		const commands = await bridgeCommands({ gapPiece: deps.gapPiece, isCanceled: () => deps.isCanceled?.() === true }, project, gap, piece);
 		if (deps.isCanceled?.() === true) return { commands: null, message: '' };
 		const run = commands == null ? null : await check(commands, `Placing ${name} again`);
-		if (commands != null && run != null) return { commands, run, message: `${name} placed again for its gap, clear of ${runs}'s run` };
+		if (commands != null && run != null) return { commands, run, message: `${name} placed again across its rest, clear of ${runs}'s run` };
 	}
 
 	const move = moveClear(project, result, pieceId);
@@ -514,21 +515,11 @@ export function replaceCommands(project: TProject, placed: TPiece): TProjectComm
 	if (current == null || link == null) return [];
 	const commands: TProjectCommand[] = [];
 	const currentLink = tieOf(current);
-	if (currentLink == null || (currentLink.kind === 'plays' && currentLink.leaves != null) || current.angle !== placed.angle) {
-		// Placed again, a platform follows the marble, whatever it kept from an earlier edit
-		commands.push({ type: 'updatePiece', pieceId: current.id, patch: { place: withoutKept(currentLink ?? link), angle: placed.angle } });
-	}
+	if (currentLink == null || current.angle !== placed.angle) commands.push({ type: 'updatePiece', pieceId: current.id, patch: { place: currentLink ?? link, angle: placed.angle } });
 	if (JSON.stringify(current.params) !== JSON.stringify(placed.params)) {
 		commands.push({ type: 'updatePiece', pieceId: current.id, patch: { params: placed.params } });
 	}
 	return commands;
-}
-
-/** A tie without what it kept from an earlier edit */
-function withoutKept(tie: TPlays | TFollows): TPlays | TFollows {
-	if (tie.kind !== 'plays') return tie;
-	const { leaves: _leaves, ...plays } = tie;
-	return plays;
 }
 
 export interface TFixDeps {
@@ -559,7 +550,7 @@ export interface TFixOutcome {
 	failed: number;
 	/** Marbles whose marble release moved to just before its first note */
 	releases: string[];
-	/** Blocked scenery moved clear of the run or placed again for its gap */
+	/** Blocked scenery moved clear of the run or placed again across its rest */
 	cleared: string[];
 	/** Stopped by the user or by another edit */
 	isStopped: boolean;

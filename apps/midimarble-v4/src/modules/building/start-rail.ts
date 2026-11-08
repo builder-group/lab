@@ -1,5 +1,6 @@
 import type { TPiece, TProject, TVec2 } from '@/modules/project';
-import { gravityOf, nextPieceName, railLayoutInfo, resolvePieceParams, startRailId } from '@/modules/simulation';
+import { gravityOf, nextPieceName, railLayoutInfo, resolvePieceParams } from '@/modules/simulation';
+import { startRailId } from '@/modules/scene';
 
 // Start on a Rail: Build Track puts a short rail at each marble's release, so the marble rolls into its first hit
 // instead of dropping. It is a normal Rail tied to nothing, which anyone can delete. The marble then falls as long as one

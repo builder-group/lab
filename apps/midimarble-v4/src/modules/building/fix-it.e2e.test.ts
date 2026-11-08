@@ -4,9 +4,9 @@ import { assignNotesCommands } from './assign-notes';
 import { applyProjectCommands, BACKING_ID, type TProject } from '@/modules/project';
 import { loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type THitResult, type TSimulationResult } from '@/modules/simulation';
-import { autoPlace } from './assists';
 import { createRailForGap, createSwitchbackForGap, createTunnelForGap } from './gap-pieces';
 import { addedProblems, brokenHits, fixMessage, fixTrack, type TFixDeps } from './fix-it';
+import { autoPlace } from './auto-place';
 
 function hitsNeedingAttention(result: TSimulationResult): THitResult[] {
 	return result.hits.filter((hit) => hit.status === 'drifting' || hit.status === 'missed' || hit.status === 'blocked');
