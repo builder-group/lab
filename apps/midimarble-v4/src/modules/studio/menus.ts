@@ -157,7 +157,8 @@ export function decorGroupMenu(cx: StudioCx, group: TDecorGroup): TMenuEntry[] {
 
 /** The menu of what a right-click found in Film's preview, which it has selected; null for empty space */
 export function filmObjectMenu(cx: StudioCx, id: string): TMenuEntry[] | null {
-	const group = cx.project?.film.decorGroups.find((item) => parseGroupKey(id) === item.id);
+	// A grouped item stands for its Group, as a click on it selects the Group
+	const group = cx.project?.film.decorGroups.find((item) => parseGroupKey(id) === item.id || item.decorIds.includes(parseDecorKey(id) ?? ''));
 	if (group != null) return decorGroupMenu(cx, group);
 	if (parseDecorKey(id) != null) return decorMenu(cx, false);
 	const title = cx.project?.film.titles.find((item) => item.id === id);

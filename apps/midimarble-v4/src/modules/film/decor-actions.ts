@@ -202,6 +202,12 @@ export function ungroupSelectedDecor(cx: StudioCx): boolean {
 	return true;
 }
 
+/** The selection with each Decor Group or Pattern standing for its items' keys, as the preview outlines and drags them */
+export function withDecorGroupItems(project: TProject | null, selection: readonly string[]): string[] {
+	if (project == null) return [...selection];
+	return [...selection, ...selectedDecorIds(selection, project.film).map(toDecorKey).filter((key) => !selection.includes(key))];
+}
+
 /** A click on a grouped item in the preview selects its Group, as in Track and Figma; Layers reaches a plain Group's item */
 export function filmPickKey(project: TProject, key: string): string {
 	const decorId = parseDecorKey(key);

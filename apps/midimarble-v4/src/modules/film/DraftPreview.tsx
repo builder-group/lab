@@ -6,7 +6,7 @@ import { PieceBody, toPoints } from '@/modules/canvas';
 import { pieceKind, SCREEN_TITLE_BACKING, SCREEN_TITLE_FONT, SCREEN_TITLE_OUTLINE_COLOR, SCREEN_TITLE_SHADOW, type TDraftMarble, type TScreenTitleLayout } from '@/modules/scene';
 import type { TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
-import { startDecorDrag } from './decor-actions';
+import { startDecorDrag, withDecorGroupItems } from './decor-actions';
 import { DraftDecorShape } from './DraftDecorShape';
 import { DraftEffects } from './DraftEffects';
 import { insertDropHandlers } from './FilmInsert';
@@ -89,7 +89,7 @@ export const DraftPreview: React.FC<TDraftPreviewProps> = (props) => {
 						if (menu != null) openContextMenu(event, menu);
 					}}
 					onPointerDown={(event) => {
-						if (isPlacing || event.button !== 0 || !studio.$selection.get().some((key) => key.startsWith('decor:'))) return;
+						if (isPlacing || event.button !== 0 || !withDecorGroupItems(studio.project, studio.$selection.get()).some((key) => key.startsWith('decor:'))) return;
 						startDecorDrag(studio, event, (point) => draft.decorAt(point), (wasDragged) => {
 							swallowClickRef.current = wasDragged;
 						});
@@ -237,7 +237,9 @@ function swirl(center: TVec2, r: number, side: 1 | -1): string {
 const SelectionOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 	const { draft } = props;
 	useFeatureState(draft.$frame);
-	const selection = useFeatureState(draft.studio.$selection);
+	const selected = useFeatureState(draft.studio.$selection);
+	// A selected Group or Pattern outlines its items
+	const selection = withDecorGroupItems(draft.studio.project, selected);
 	if (!selection.length) return null;
 	const titles = draft.titles();
 	const boxes = titleBoxes(titles);

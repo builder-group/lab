@@ -8,7 +8,7 @@ import type { StudioCx } from '@/modules/studio';
 import { startCameraOrbit } from '@/modules/canvas';
 import type { FilmCx } from './FilmCx';
 import { decorAtWall } from '@/modules/scene';
-import { placeDecor, startDecorDrag } from './decor-actions';
+import { placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
 import { insertDropHandlers } from './FilmInsert';
 import { DraftPreview } from './DraftPreview';
 import { lookupFrame } from './live-preview';
@@ -147,7 +147,7 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 					}}
 					onPointerDown={(event) => {
 						const project = studio.project;
-						if (project == null || placing != null || event.button !== 0 || !studio.$selection.get().some((key) => key.startsWith('decor:'))) return;
+						if (project == null || placing != null || event.button !== 0 || !withDecorGroupItems(studio.project, studio.$selection.get()).some((key) => key.startsWith('decor:'))) return;
 						startDecorDrag(studio, event, (point) => decorAtWall(project, studio.$playhead.get(), point), (wasDragged) => {
 							swallowClickRef.current = wasDragged;
 						});
