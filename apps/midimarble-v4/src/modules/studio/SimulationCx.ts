@@ -200,6 +200,8 @@ export class SimulationCx {
 	/** The history whose present has settled: what the next edit is compared with */
 	private settled: TProjectHistory | null = null;
 	private settleRun = 0;
+	/** The latest preview's settle, for the edit its release commits */
+	private previewSettle: { before: TProject; after: TProject; answer: Promise<TEditAnswer> } | null = null;
 	private isLanding = false;
 	/** True from an edit until the platforms taking up its change have landed; its own run waits until then */
 	isSettling = false;
@@ -227,7 +229,12 @@ export class SimulationCx {
 		}
 		const run = ++this.settleRun;
 		this.isSettling = true;
-		this.client.settle({ before, after }).then(
+		// A drag's release commits what its last preview showed, whose answer is known or on its way
+		const previewed = this.previewSettle;
+		this.previewSettle = null;
+		const isPreviewed = previewed != null && previewed.before === before && isSameRun(previewed.after, after);
+		const client = this.client;
+		(isPreviewed ? previewed.answer.catch(() => client.settle({ before, after })) : client.settle({ before, after })).then(
 			(answer) => {
 				if (run !== this.settleRun || this.studio.project?.revision !== after.revision) return;
 				this.landSettled(answer, true);
@@ -418,7 +425,10 @@ export class SimulationCx {
 			return;
 		}
 		const move = this.previewMove;
-		client.settle({ before: present, after: preview, movedDot: move }, { isPreview: true }).then(
+		const asked = client.settle({ before: present, after: preview, movedDot: move }, { isPreview: true });
+		// A dragged dot lands through `moveDot`, which asks again from the project as it was
+		this.previewSettle = move == null ? { before: present, after: preview, answer: asked } : null;
+		asked.then(
 			(answer) => {
 				if (this.preview !== preview) return;
 				const limit = move != null ? moveLimit(present, move, answer) : null;

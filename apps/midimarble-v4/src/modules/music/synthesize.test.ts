@@ -13,8 +13,8 @@ describe('renderMarbles function', () => {
 		).buffer
 	);
 
-	it('should be silent before the first hit and audible after it', () => {
-		const audio = renderMarbles([marble('a', 9, [0.5, 1])], { sampleRate, duration: 1.5, bank });
+	it('should be silent before the first hit and audible after it', async () => {
+		const audio = await renderMarbles([marble('a', 9, [0.5, 1])], { sampleRate, duration: 1.5, bank });
 
 		expect(audio.left).toHaveLength(Math.ceil(1.5 * sampleRate));
 		expect(peak(audio.left, 0, 0.49)).toBe(0);
@@ -23,17 +23,17 @@ describe('renderMarbles function', () => {
 		expect(audio.left.every(Number.isFinite)).toBe(true);
 	});
 
-	it('should render every instrument of the bank on repeated use', () => {
+	it('should render every instrument of the bank on repeated use', async () => {
 		for (const program of [0, 9, 12, 46, 108]) {
-			const audio = renderMarbles([marble('a', program, [0.05])], { sampleRate, duration: 0.5, bank });
+			const audio = await renderMarbles([marble('a', program, [0.05])], { sampleRate, duration: 0.5, bank });
 			expect(peak(audio.left, 0.05, 0.3)).toBeGreaterThan(0.005);
 		}
 	});
 
-	it('should play Backing on its own channel with the notes held for their length', () => {
+	it('should play Backing on its own channel with the notes held for their length', async () => {
 		const backing = { instrument: 0, hits: [{ id: 'b', time: 0.2, pitch: 60, duration: 1 }] };
 
-		const audio = renderMarbles([marble('a', 9, [])], { sampleRate, duration: 1.5, bank, backing: [backing] });
+		const audio = await renderMarbles([marble('a', 9, [])], { sampleRate, duration: 1.5, bank, backing: [backing] });
 
 		expect(peak(audio.left, 0, 0.19)).toBe(0);
 		expect(peak(audio.left, 0.2, 0.4)).toBeGreaterThan(0.01);
@@ -58,12 +58,23 @@ describe('renderMarbles function', () => {
 		]);
 	});
 
-	it('should render more than nine marbles', () => {
+	it('should let other work run while it renders a long stretch', async () => {
+		const times = Array.from({ length: 40 }, (_, index) => index * 0.25);
+		let isTimerRun = false;
+		setTimeout(() => (isTimerRun = true), 0);
+
+		// A render that never yielded would finish before the timer could run
+		await renderMarbles([marble('a', 9, times)], { sampleRate, duration: 10, bank });
+
+		expect(isTimerRun).toBe(true);
+	});
+
+	it('should render more than nine marbles', async () => {
 		const marbles = Array.from({ length: 11 }, (_, index) =>
 			marble(`l${index}`, 12, index === 10 ? [0.1] : [])
 		);
 
-		const audio = renderMarbles(marbles, { sampleRate, duration: 0.5, bank });
+		const audio = await renderMarbles(marbles, { sampleRate, duration: 0.5, bank });
 
 		expect(peak(audio.left, 0.1, 0.3)).toBeGreaterThan(0.005);
 	});

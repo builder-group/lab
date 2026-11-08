@@ -27,13 +27,16 @@ A first-time user who knows Figma or GarageBand should finish each without help.
 
 ## Budgets
 
-| Measure | Budget |
-| --- | --- |
-| Pointer to visual response while dragging | 16 ms, never above 50 ms |
-| Trajectory update during a drag | 100 ms, the last result kept on screen |
-| Any click to visible feedback | 100 ms |
-| Playback | 60 fps on a 60 s project |
-| Example open to first frame | 1 s |
+| Measure | Budget | Jingle Bells, two marbles built, production bundle |
+| --- | --- | --- |
+| Pointer to visual response while dragging, panning, zooming or scrubbing | 16 ms, never above 50 ms | 3 to 9 ms of main-thread work per frame at p90, 60 fps |
+| Trajectory update during a drag | 100 ms, the last result kept on screen | held on screen; the release's run is current 85 ms after a turn at the median, 120 at p90 |
+| Any click or key to visible feedback | 100 ms | 10 to 30 ms for a select, tilt, Undo, Redo, Play, the bar's step and accept; 50 to 85 ms between Track and Film |
+| A hint's answer | 300 ms | a Platform 25 to 270 ms; a Curved Rail 300 to 650 ms and a Switchback 6.5 s miss it |
+| Playback | 60 fps on a 60 s project | 60 fps, 3 ms per frame |
+| Example open to first frame | 1 s | 0.34 s to a settled run |
+
+The production bundle is what the desktop app loads, measured in headless Chrome over the developer hooks of a local build. The development server's React runs 3 to 5 times slower: there a select, tilt, Undo or Redo takes 60 to 150 ms and every edit is a long task of about 100 ms, so judge speed in the bundled app.
 
 ## From-scratch test
 

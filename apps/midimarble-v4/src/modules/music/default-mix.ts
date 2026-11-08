@@ -58,7 +58,7 @@ export function formatLevel(level: number): string {
  * Marbles and Backing rendered part by part at their levels and mixed. `melodyId` comes from the whole project: muting or
  * soloing a part must not change who the melody is, so a part heard alone is as it is in the mix.
  */
-export function renderMix(marbles: TMarble[], backing: TBackingVoice[], melodyId: string | null, options: Omit<TRenderMarblesOptions, 'backing'>): TStereoAudio {
+export async function renderMix(marbles: TMarble[], backing: TBackingVoice[], melodyId: string | null, options: Omit<TRenderMarblesOptions, 'backing'>): Promise<TStereoAudio> {
 	const groups = new Map<string, TPartLevel & { marbles: TMarble[]; backing: TBackingVoice[] }>();
 	const groupOf = (level: TPartLevel): TPartLevel & { marbles: TMarble[]; backing: TBackingVoice[] } => {
 		const key = `${level.gain}:${level.isLowCut}`;
@@ -72,7 +72,7 @@ export function renderMix(marbles: TMarble[], backing: TBackingVoice[], melodyId
 	const length = Math.max(1, Math.ceil(options.duration * options.sampleRate));
 	const mix: TStereoAudio = { sampleRate: options.sampleRate, left: new Float32Array(length), right: new Float32Array(length) };
 	for (const group of groups.values()) {
-		const part = renderMarbles(group.marbles, { ...options, backing: group.backing });
+		const part = await renderMarbles(group.marbles, { ...options, backing: group.backing });
 		if (group.isLowCut) {
 			highPass(part.left, LOW_CUT, options.sampleRate);
 			highPass(part.right, LOW_CUT, options.sampleRate);

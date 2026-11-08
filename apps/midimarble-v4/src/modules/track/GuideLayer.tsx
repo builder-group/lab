@@ -24,14 +24,19 @@ export const GuideLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const { target } = useFeatureState(cx.bar.$state);
 	const { guideLines } = useFeatureState(cx.$overlays);
 	useFeatureState(trackCx.$camera);
+	// Worked out when the run or the bar's note changes, not on each frame the camera moves: the lowest point reads every sample
+	const lines = React.useMemo(() => {
+		if (project == null) return [];
+		// A note past what's built: the line goes on down to where it would be
+		const mark = target != null ? pastBuiltMark(project, result, target) : null;
+		return project.marbles.flatMap((marble) => (hidden.includes(marble.id) ? [] : [{ marble, points: guidePoints(project, result, marble, marble.id === target?.marbleId ? mark?.point.y : undefined) }]));
+	}, [project, result, hidden, target]);
 	if (project == null || viewport.width <= 1 || !guideLines) return null;
-	// A note past what's built: the line goes on down to where it would be
-	const mark = target != null ? pastBuiltMark(project, result, target) : null;
 	return (
 		<g data-guide-lines>
-			{project.marbles.map((marble) =>
-				hidden.includes(marble.id) ? null : <polyline key={marble.id} points={toPoints(guidePoints(project, result, marble, marble.id === target?.marbleId ? mark?.point.y : undefined).map((point) => trackCx.toScreen(point)))} fill="none" stroke={marble.labelColor} strokeOpacity={0.45} strokeWidth={1} strokeDasharray="5 5" />
-			)}
+			{lines.map(({ marble, points }) => (
+				<polyline key={marble.id} points={toPoints(points.map((point) => trackCx.toScreen(point)))} fill="none" stroke={marble.labelColor} strokeOpacity={0.45} strokeWidth={1} strokeDasharray="5 5" />
+			))}
 		</g>
 	);
 };

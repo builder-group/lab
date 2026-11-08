@@ -459,5 +459,29 @@ describe('SimulationCx class', () => {
 			expect(simulated.at(-1)?.marbles[0]?.handOvers).toBeDefined();
 			expect(studio.project).toBe(project);
 		});
+
+		it('should land on release with the answer it already had, asking the worker once', async () => {
+			// Prepare
+			const { cx, studio, asked, execute, flush } = await setup();
+			const project = studio.project as TProject;
+			const [isOk, , moved] = applyProjectCommands(project, turn(project, 'piece-1-5', 0.02));
+			if (!isOk) throw new Error('Could not turn');
+			cx.startPreview(moved);
+			await flush();
+			asked.length = 0;
+
+			// Act
+			execute(turn(project, 'piece-1-5', 0.02));
+			cx.endPreview();
+			await flush();
+
+			// Assert
+			const history = (studio as unknown as { $history: { get: () => TProjectHistory } }).$history.get();
+			expect(asked).toHaveLength(0);
+			expect(history.past).toHaveLength(1);
+			expect(cx.isSettling).toBe(false);
+			expect(cx.isCurrent).toBe(true);
+			expect(cx.$result.get()?.hits.every((hit) => hit.status === 'onTime')).toBe(true);
+		});
 	});
 });
