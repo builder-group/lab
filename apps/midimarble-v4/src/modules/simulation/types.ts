@@ -30,8 +30,11 @@ export interface TSimulationResult {
 	contacts: TContact[];
 	/** Validation per hit of every marble, including hits without a piece */
 	hits: THitResult[];
-	/** Milliseconds spent computing this result and how much was reused from snapshots */
-	stats: { computeMs: number; reusedUntil: number; steps: number };
+	/**
+	 * Milliseconds spent computing this result and how much was reused from snapshots. `resumedFrom` is the song time the
+	 * walk went on from a checkpoint of an earlier run, 0 when it walked from the release.
+	 */
+	stats: { computeMs: number; reusedUntil: number; steps: number; resumedFrom?: number };
 	/**
 	 * Shared descent pace y*(t) that the assists keep every marble near and the camera can follow. Null
 	 * before any hit has a dot; absent in results made by hand.

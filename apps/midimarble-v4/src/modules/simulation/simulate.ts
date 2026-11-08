@@ -96,7 +96,11 @@ export interface TSimulator {
 
 let rapierReady: Promise<void> | null = null;
 
-export async function createSimulator(options: { isOneRun?: boolean } = {}): Promise<TSimulator> {
+/**
+ * `isOneRun` runs the whole song in one world, the reference hops are checked against. `resumes: false` walks every run
+ * from the release, for checks that a run resumed from a checkpoint comes out the same.
+ */
+export async function createSimulator(options: { isOneRun?: boolean; resumes?: boolean } = {}): Promise<TSimulator> {
 	rapierReady ??= RAPIER.init();
 	await rapierReady;
 	const kept = createHopStore();
@@ -105,9 +109,9 @@ export async function createSimulator(options: { isOneRun?: boolean } = {}): Pro
 		simulate(project, horizon) {
 			const far = whole?.projectId === project.id ? whole.result : null;
 			const startedAt = now();
-			const walk = walkHops(project, kept, { horizon: far != null ? horizon : undefined, isOneRun: options.isOneRun === true });
+			const walk = walkHops(project, kept, { horizon: far != null ? horizon : undefined, isOneRun: options.isOneRun === true, resumes: options.resumes !== false });
 			const result = buildResult(project, walk);
-			result.stats = { computeMs: now() - startedAt, reusedUntil: walk.reusedUntil, steps: walk.steps };
+			result.stats = { computeMs: now() - startedAt, reusedUntil: walk.reusedUntil, steps: walk.steps, resumedFrom: walk.resumedFrom };
 			if (far != null && result.duration < project.length - 1 / PHYSICS_HZ) return withFarRun(result, far);
 			whole = { projectId: project.id, result };
 			return result;
@@ -115,6 +119,7 @@ export async function createSimulator(options: { isOneRun?: boolean } = {}): Pro
 		walk: (project, until, stopsOffChain) => walkHops(project, kept, { until, stopsOffChain: stopsOffChain === true, isOneRun: false }),
 		dispose() {
 			kept.hops.clear();
+			kept.checkpoints.length = 0;
 		}
 	};
 }
@@ -156,6 +161,8 @@ export interface THopRecord {
 	/** The pieces and windmills near its path as it ran, what `reachKey` compares */
 	reachKey: string;
 	bounds: TBounds2;
+	/** The fall limit, in its world's coordinates, past which a marble of it fell out of the run; null when none did */
+	fellAt: number | null;
 	steps: number;
 	/** Wall samples and layouts of what it placed by world origin, so a hop shifted along its song builds them once */
 	wall: { origin: TVec2; samples: TMarbleSample[][] } | null;
@@ -194,10 +201,12 @@ interface THopStore {
 	 */
 	hops: Map<string, THopRecord[]>;
 	samples: number;
+	/** Walks as they stood before a hop that had to run, least recently used first (`resumeWalk`) */
+	checkpoints: TCheckpoint[];
 }
 
 function createHopStore(): THopStore {
-	return { hops: new Map(), samples: 0 };
+	return { hops: new Map(), samples: 0, checkpoints: [] };
 }
 
 function keepHop(store: THopStore, record: THopRecord): void {
@@ -236,6 +245,11 @@ export interface TMarbleWalk {
 	waitsFrom: number | null;
 	events: TEventRef[];
 	nextEvent: number;
+	/**
+	 * The furthest boundary the walk has looked at for this marble. What the walk did so far depends on the plan only through
+	 * the marble's boundaries up to it and its events before it, which is what lets another plan resume from a checkpoint
+	 */
+	readUntil: number;
 }
 
 interface TEventRef {
@@ -319,6 +333,10 @@ export interface TWalk {
 	reusedUntil: number;
 	steps: number;
 	end: number;
+	/** Marbles that met and ran in one world so far, up to `MAX_MEETINGS` */
+	meetings: number;
+	/** Seconds at which the walk went on from a checkpoint, the earliest of its marbles; 0 from the release */
+	resumedFrom: number;
 }
 
 function zeroOrigin(): TVec2 {
@@ -333,9 +351,11 @@ function isZero(origin: TVec2): boolean {
  * Walks the plan: each marble's next hop in turn, the one that ends soonest first, so what any hop can meet has already been
  * placed. A hop comes from the store when what it starts from and what stands near its path are as they were.
  */
-function walkHops(project: TRunInput, store: THopStore, options: { horizon?: number | undefined; until?: number | undefined; stopsOffChain?: boolean; isOneRun: boolean }): TWalk {
+function walkHops(project: TRunInput, store: THopStore, options: { horizon?: number | undefined; until?: number | undefined; stopsOffChain?: boolean; isOneRun: boolean; resumes?: boolean }): TWalk {
 	const plan = createPlan(project);
-	const walk = startWalk(project, plan);
+	// A whole run may start from a checkpoint of an earlier one; a stop or a horizon changes what the walk reads
+	const resumes = options.resumes === true && !options.isOneRun && options.until == null && options.horizon == null && options.stopsOffChain !== true;
+	const walk = (resumes ? resumeWalk(project, plan, store) : null) ?? startWalk(project, plan);
 	let limit = options.until ?? plan.endStep;
 	const clock = performance.now;
 	// Rapier reads the clock about seventy times a step for counters it never shows, with its profiler off: a tenth of a
@@ -348,24 +368,33 @@ function walkHops(project: TRunInput, store: THopStore, options: { horizon?: num
 			walk.end = plan.endStep;
 			return walk;
 		}
-		let meetings = 0;
+		let checkpoints = 0;
 		for (;;) {
+			// What the walk has read so far, before this turn looks at the next boundaries
+			const reads = resumes && checkpoints < CHECKPOINTS_PER_WALK ? walk.marbles.map((marble) => marble.readUntil) : null;
 			const walker = nextWalker(walk, limit);
 			if (walker == null) break;
 			if (options.stopsOffChain === true && isOffChain(walk, walker)) break;
 			const before = walk.steps;
-			const hop = runNextHop(walk, store, walker);
+			// A hop that has to run is where runs of this song part ways: the walk up to it is kept as a checkpoint
+			const beforeRun =
+				reads != null
+					? (): void => {
+							if (keepCheckpoint(store, project, walk, reads)) checkpoints++;
+						}
+					: null;
+			const hop = runNextHop(walk, store, walker, beforeRun);
 			if (before === 0 && walk.steps > 0) {
 				walk.reusedUntil = hop.from / PHYSICS_HZ;
 				if (options.horizon != null) limit = Math.min(limit, hop.from + Math.ceil(options.horizon * PHYSICS_HZ));
 			}
-			const meeting = meetings < MAX_MEETINGS ? findMeeting(walk, walker, hop) : null;
+			const meeting = walk.meetings < MAX_MEETINGS ? findMeeting(walk, walker, hop) : null;
 			if (meeting != null) {
-				meetings++;
+				walk.meetings++;
 				shareWorld(walk, store, walker, hop, meeting);
 			}
 			const latest = walker.hops.at(-1);
-			if (meetings < MAX_MEETINGS && latest != null && takeBackMissed(walk, latest.record)) meetings++;
+			if (walk.meetings < MAX_MEETINGS && latest != null && takeBackMissed(walk, latest.record)) walk.meetings++;
 		}
 		placeRemaining(walk);
 		walk.end = limit;
@@ -396,19 +425,16 @@ function startWalk(project: TRunInput, plan: TPlan): TWalk {
 		lowestPieceY: Infinity,
 		reusedUntil: 0,
 		steps: 0,
-		end: plan.endStep
+		end: plan.endStep,
+		meetings: 0,
+		resumedFrom: 0
 	};
 	plan.marbles.forEach((marble, index) => {
-		const events = plan.events.flatMap((event, eventIndex) => (event.marbleIndex === index ? [{ event, index: eventIndex }] : []));
-		const notes = events.filter(({ event }) => !event.isAnchor && event.step > marble.releaseStep && event.step < plan.endStep).map(({ event }) => event.step);
-		const boundaries = [...new Set([marble.releaseStep, ...notes, plan.endStep])].filter((step) => step <= plan.endStep).sort((a, b) => a - b);
-		const hits = project.marbles.find((item) => item.id === marble.marbleId);
-		const stored = new Map((hits?.handOvers ?? []).map((handOver) => [handOver.step, handOver]));
-		const waitsHit = hits?.waitsFrom != null ? hits.hits.find((hit) => hit.id === hits.waitsFrom) : null;
+		const events = eventsOf(plan, index);
 		walk.marbles.push({
 			index,
 			status: 'waiting',
-			boundaries,
+			boundaries: boundariesOf(plan, index, events),
 			nextBoundary: 0,
 			step: marble.releaseStep,
 			state: null,
@@ -416,14 +442,236 @@ function startWalk(project: TRunInput, plan: TPlan): TWalk {
 			touching: [],
 			hops: [],
 			hopGrid: new PieceGrid(),
-			stored,
-			waitsFrom: waitsHit != null ? Math.floor(waitsHit.time * PHYSICS_HZ + STEP_EPSILON) : null,
+			stored: storedOf(project, marble),
+			waitsFrom: waitsFromOf(project, marble),
 			events,
-			nextEvent: 0
+			nextEvent: 0,
+			readUntil: marble.releaseStep
 		});
 	});
 	for (const piece of plan.staticPieces) addStaticPiece(walk, piece);
 	return walk;
+}
+
+function eventsOf(plan: TPlan, marbleIndex: number): TEventRef[] {
+	return plan.events.flatMap((event, eventIndex) => (event.marbleIndex === marbleIndex ? [{ event, index: eventIndex }] : []));
+}
+
+/** Steps at which the marble's hops start as the plan has them: the release, each note and the end */
+function boundariesOf(plan: TPlan, marbleIndex: number, events: TEventRef[]): number[] {
+	const releaseStep = plan.marbles[marbleIndex]?.releaseStep ?? plan.startStep;
+	const notes = events.filter(({ event }) => !event.isAnchor && event.step > releaseStep && event.step < plan.endStep).map(({ event }) => event.step);
+	return [...new Set([releaseStep, ...notes, plan.endStep])].filter((step) => step <= plan.endStep).sort((a, b) => a - b);
+}
+
+function storedOf(project: TRunInput, marble: TPlan['marbles'][number]): Map<number, THandOver> {
+	const hits = project.marbles.find((item) => item.id === marble.marbleId);
+	return new Map((hits?.handOvers ?? []).map((handOver) => [handOver.step, handOver]));
+}
+
+function waitsFromOf(project: TRunInput, marble: TPlan['marbles'][number]): number | null {
+	const hits = project.marbles.find((item) => item.id === marble.marbleId);
+	const waitsHit = hits?.waitsFrom != null ? hits.hits.find((hit) => hit.id === hits.waitsFrom) : null;
+	return waitsHit != null ? Math.floor(waitsHit.time * PHYSICS_HZ + STEP_EPSILON) : null;
+}
+
+// Checkpoints
+
+// A search's trials part ways at the note they try, so a few checkpoints a walk and a few dozen kept serve them all
+const CHECKPOINTS_PER_WALK = 4;
+const KEPT_CHECKPOINTS = 24;
+
+/**
+ * A walk as it stood before one of its turns, and what of the plan it had read to get there: each marble's boundaries up to
+ * its `readUntil` and its events before that, the marbles' releases and stored hand-overs, and the free pieces. A plan that
+ * agrees on all that walks to the very same state, so its run goes on from here instead of walking every hop from the
+ * release, and comes out the same to the bit.
+ */
+interface TCheckpoint {
+	plan: TPlan;
+	handOvers: (readonly THandOver[] | undefined)[];
+	waitsFrom: (number | null)[];
+	staticKey: string;
+	/** Each marble's `readUntil` before the turn */
+	reads: number[];
+	/** Every event the walk read lies below this index of `plan.events` */
+	readEvents: number;
+	/** Hops walked: a checkpoint with more is further on */
+	hopCount: number;
+	marbles: Pick<TMarbleWalk, 'status' | 'boundaries' | 'nextBoundary' | 'step' | 'state' | 'origin' | 'touching' | 'hops' | 'hopGrid' | 'nextEvent'>[];
+	pieces: TWorldPiece[];
+	onWall: Map<string, number>;
+	grid: PieceGrid;
+	placements: Map<string, TPlacement>;
+	lowestPieceY: number;
+	meetings: number;
+}
+
+/** Whether a walk that has read up to `readUntil` of an event's marble has read the event: a hop reads its events before its end, the last hop also those at the end */
+function isEventRead(event: TPlanEvent, reads: readonly number[], endStep: number): boolean {
+	const readUntil = reads[event.marbleIndex];
+	if (readUntil == null) return false;
+	return event.step < readUntil || (readUntil >= endStep && event.step <= readUntil);
+}
+
+function staticKeyOf(plan: TPlan): string {
+	return plan.staticPieces.map((piece) => piece.key).join(';');
+}
+
+/**
+ * Keeps the walk as it stood before this turn, with `reads` as what it had read by then. A walk with windmills keeps none,
+ * as their turning is shared state the checkpoint would have to copy.
+ */
+function keepCheckpoint(store: THopStore, project: TRunInput, walk: TWalk, reads: number[]): boolean {
+	if (walk.rotors.length > 0) return false;
+	const { plan } = walk;
+	let readEvents = 0;
+	plan.events.forEach((event, index) => {
+		if (isEventRead(event, reads, plan.endStep)) readEvents = index + 1;
+	});
+	store.checkpoints.push({
+		plan,
+		handOvers: plan.marbles.map((marble) => project.marbles.find((item) => item.id === marble.marbleId)?.handOvers),
+		waitsFrom: walk.marbles.map((walker) => walker.waitsFrom),
+		staticKey: staticKeyOf(plan),
+		reads,
+		readEvents,
+		hopCount: walk.marbles.reduce((sum, walker) => sum + walker.hops.length, 0),
+		marbles: walk.marbles.map((walker) => ({
+			status: walker.status,
+			boundaries: walker.boundaries,
+			nextBoundary: walker.nextBoundary,
+			step: walker.step,
+			state: walker.state,
+			origin: walker.origin,
+			touching: walker.touching,
+			hops: walker.hops.slice(),
+			hopGrid: walker.hopGrid.clone(),
+			nextEvent: walker.nextEvent
+		})),
+		pieces: walk.pieces.slice(),
+		onWall: new Map(walk.onWall),
+		grid: walk.grid.clone(),
+		placements: new Map(walk.placements),
+		lowestPieceY: walk.lowestPieceY,
+		meetings: walk.meetings
+	});
+	if (store.checkpoints.length > KEPT_CHECKPOINTS) store.checkpoints.shift();
+	return true;
+}
+
+/** The walk of the furthest checkpoint this plan agrees with (`TCheckpoint`), ready to go on; null when none does */
+function resumeWalk(project: TRunInput, plan: TPlan, store: THopStore): TWalk | null {
+	let found: TCheckpoint | null = null;
+	let staticKey: string | null = null;
+	for (const checkpoint of store.checkpoints) {
+		if (found != null && checkpoint.hopCount <= found.hopCount) continue;
+		staticKey ??= staticKeyOf(plan);
+		if (agreesWith(checkpoint, project, plan, staticKey)) found = checkpoint;
+	}
+	const best = found;
+	if (best == null) return null;
+	// Least recently used first
+	store.checkpoints.splice(store.checkpoints.indexOf(best), 1);
+	store.checkpoints.push(best);
+	const walk: TWalk = {
+		plan,
+		marbles: [],
+		pieces: best.pieces.slice(),
+		onWall: new Map(best.onWall),
+		grid: best.grid.clone(),
+		placements: new Map(best.placements),
+		rotors: [],
+		lowestPieceY: best.lowestPieceY,
+		reusedUntil: 0,
+		steps: 0,
+		end: plan.endStep,
+		meetings: best.meetings,
+		resumedFrom: Math.max(0, Math.min(...best.marbles.map((marble) => marble.step))) / PHYSICS_HZ
+	};
+	plan.marbles.forEach((marble, index) => {
+		const saved = best.marbles[index] as TCheckpoint['marbles'][number];
+		const readUntil = best.reads[index] as number;
+		const events = eventsOf(plan, index);
+		// What the walk changed of the boundaries lies within what it read; past that they are this plan's
+		const boundaries = [...saved.boundaries.filter((step) => step <= readUntil), ...boundariesOf(plan, index, events).filter((step) => step > readUntil)];
+		walk.marbles.push({
+			index,
+			status: saved.status,
+			boundaries,
+			nextBoundary: saved.nextBoundary,
+			step: saved.step,
+			state: saved.state,
+			origin: saved.origin,
+			touching: saved.touching,
+			hops: saved.hops.slice(),
+			hopGrid: saved.hopGrid.clone(),
+			stored: storedOf(project, marble),
+			waitsFrom: best.waitsFrom[index] ?? null,
+			events,
+			nextEvent: saved.step >= plan.endStep ? events.length : saved.nextEvent,
+			readUntil
+		});
+	});
+	return walk;
+}
+
+/** Whether `plan` walks to the checkpoint's state: it agrees on everything the walk had read to get there */
+function agreesWith(checkpoint: TCheckpoint, project: TRunInput, plan: TPlan, staticKey: string): boolean {
+	const old = checkpoint.plan;
+	if (old.gravity !== plan.gravity || old.startStep !== plan.startStep || old.marbles.length !== plan.marbles.length || checkpoint.staticKey !== staticKey) return false;
+	for (let index = 0; index < plan.marbles.length; index++) {
+		const a = old.marbles[index];
+		const b = plan.marbles[index];
+		if (a == null || b == null || !isSameRelease(a, b)) return false;
+		if (project.marbles.find((item) => item.id === b.marbleId)?.handOvers !== checkpoint.handOvers[index]) return false;
+		if (waitsFromOf(project, b) !== checkpoint.waitsFrom[index]) return false;
+	}
+	const { reads } = checkpoint;
+	// The end was read only by a hop that ran to it
+	if (old.endStep !== plan.endStep && Math.max(...reads) >= Math.min(old.endStep, plan.endStep)) return false;
+	if (plan.events.length < checkpoint.readEvents) return false;
+	for (let index = 0; index < checkpoint.readEvents; index++) {
+		if (!isSameEvent(old.events[index], plan.events[index])) return false;
+	}
+	// Nothing new among what was read
+	for (let index = checkpoint.readEvents; index < plan.events.length; index++) {
+		const event = plan.events[index] as TPlanEvent;
+		if (isEventRead(event, reads, plan.endStep)) return false;
+	}
+	// The boundary each marble had looked up to is one in both plans or in neither
+	for (let index = 0; index < plan.marbles.length; index++) {
+		const readUntil = reads[index] as number;
+		if (hasBoundaryAt(old, index, readUntil) !== hasBoundaryAt(plan, index, readUntil)) return false;
+	}
+	return true;
+}
+
+function isSameRelease(a: TPlan['marbles'][number], b: TPlan['marbles'][number]): boolean {
+	return (
+		a.marbleId === b.marbleId &&
+		a.radius === b.radius &&
+		a.release.x === b.release.x &&
+		a.release.y === b.release.y &&
+		a.releaseVelocity.x === b.releaseVelocity.x &&
+		a.releaseVelocity.y === b.releaseVelocity.y &&
+		a.releaseSpin === b.releaseSpin &&
+		a.releaseTime === b.releaseTime &&
+		a.releaseStep === b.releaseStep
+	);
+}
+
+/** Events that walk alike: the hash holds all the piece gives, the rest is its note */
+function isSameEvent(a: TPlanEvent | undefined, b: TPlanEvent | undefined): boolean {
+	return a != null && b != null && a.pieceId === b.pieceId && a.hash === b.hash && a.time === b.time && a.hitTime === b.hitTime && a.step === b.step && a.marbleIndex === b.marbleIndex && a.isAnchor === b.isAnchor;
+}
+
+function hasBoundaryAt(plan: TPlan, marbleIndex: number, step: number): boolean {
+	const releaseStep = plan.marbles[marbleIndex]?.releaseStep;
+	if (releaseStep == null || step > plan.endStep) return false;
+	if (step === releaseStep || step === plan.endStep) return true;
+	if (step < releaseStep) return false;
+	return plan.events.some((event) => event.marbleIndex === marbleIndex && event.step === step && !event.isAnchor);
 }
 
 function addStaticPiece(walk: TWalk, piece: TStaticPiece): void {
@@ -484,20 +732,26 @@ function nextWalker(walk: TWalk, limit: number): TMarbleWalk | null {
 			bestEnd = end;
 		}
 	}
+	// The choice read each marble's boundaries only as far as the chosen hop's end: that none of the others ends sooner
+	for (const marble of walk.marbles) {
+		if (marble.status === 'ended' || marble.step >= walk.plan.endStep || marble.step >= limit) continue;
+		marble.readUntil = Math.max(marble.readUntil, Math.min(marble.boundaries[marble.nextBoundary + 1] ?? marble.step, bestEnd));
+	}
 	return best;
 }
 
-/** Runs or finds this marble's next hop and moves it on */
-function runNextHop(walk: TWalk, store: THopStore, walker: TMarbleWalk): TWalkHop {
+/** Runs or finds this marble's next hop and moves it on; `beforeRun` is called when it has to run */
+function runNextHop(walk: TWalk, store: THopStore, walker: TMarbleWalk, beforeRun: (() => void) | null = null): TWalkHop {
 	const { plan } = walk;
 	const from = walker.boundaries[walker.nextBoundary] ?? walker.step;
 	const to = walker.boundaries[walker.nextBoundary + 1] ?? plan.endStep;
+	walker.readUntil = Math.max(walker.readUntil, to);
 	const start = hopStart(walk, walker, from);
 	if (start.isStored) takeStoredRotors(walk, walker.stored.get(from), from);
 	const events = hopEvents(walker, from, to, plan.endStep);
 	const key = hopKey(walk, [{ walker, start: start.state, from }], from, to, events);
 	const fallY = fallLimit(walk, walker.index);
-	const kept = store.hops.get(key)?.find((hop) => reachKeyOf(walk, hop, start.origin, to, from) === hop.reachKey && hop.bounds.minY + start.origin.y >= fallY && replaysAlike(walk, hop, start.origin));
+	const kept = store.hops.get(key)?.find((hop) => reachKeyOf(walk, hop, start.origin, to, from) === hop.reachKey && fallsAlike(hop, start.origin, fallY) && replaysAlike(walk, hop, start.origin));
 	let record: THopRecord;
 	let isKept = false;
 	if (kept != null) {
@@ -505,6 +759,7 @@ function runNextHop(walk: TWalk, store: THopStore, walker: TMarbleWalk): TWalkHo
 		isKept = true;
 		keepHop(store, record);
 	} else {
+		beforeRun?.();
 		record = runStretch(walk, {
 			key,
 			from,
@@ -704,6 +959,14 @@ function extendRotor(rotor: TRotorRun, step: number): void {
 		rotor.motion.push({ time: (rotor.firstStep + rotor.motion.length) / PHYSICS_HZ, angle: (last?.angle ?? 0) + next * DT });
 		rotor.spins.push(next);
 	}
+}
+
+/**
+ * Whether a kept hop falls as it would run under this fall limit: its marbles stay above it, and one that fell out fell
+ * at the very same limit, as under a lower one it would have fallen on
+ */
+function fallsAlike(record: THopRecord, origin: TVec2, fallY: number): boolean {
+	return record.bounds.minY + origin.y >= fallY && (record.fellAt == null || record.fellAt === fallY - origin.y);
 }
 
 /** Whether a kept hop's pieces would be placed as they were: a piece blocked or free depends on the run before it */
@@ -930,6 +1193,7 @@ function shareWorld(walk: TWalk, store: THopStore, walker: TMarbleWalk, hop: TWa
 	takeBack(walk, other, otherHop.from);
 	const from = Math.min(hop.from, otherHop.from);
 	const to = Math.max(walker.boundaries[walker.nextBoundary + 1] ?? hop.to, other.boundaries[other.nextBoundary + 1] ?? otherHop.to);
+	for (const marble of [walker, other]) marble.readUntil = Math.max(marble.readUntil, marble.boundaries[marble.nextBoundary + 1] ?? marble.step, to);
 	runShared(walk, store, [walker, other].sort((a, b) => a.index - b.index), from, to);
 }
 
@@ -986,6 +1250,7 @@ function takeBack(walk: TWalk, walker: TMarbleWalk, step: number): void {
 
 /** One world for several marbles, each from where it is, up to `to` */
 function runShared(walk: TWalk, store: THopStore, walkers: TMarbleWalk[], from: number, to: number): void {
+	for (const walker of walkers) walker.readUntil = Math.max(walker.readUntil, to);
 	const entries = walkers.map((walker) => {
 		const entered = walker.boundaries[walker.nextBoundary] ?? walker.step;
 		return { walker, from: entered, start: hopStart(walk, walker, entered) };
@@ -998,13 +1263,14 @@ function runShared(walk: TWalk, store: THopStore, walkers: TMarbleWalk[], from: 
 	}));
 	const events = walkers.flatMap((walker) => hopEvents(walker, walker.step, to, walk.plan.endStep)).sort((a, b) => a.index - b.index);
 	const key = `shared|${hopKey(walk, marbles, from, to, events)}`;
-	const kept = store.hops.get(key)?.find((hop) => reachKeyOf(walk, hop, origin, to, from) === hop.reachKey && replaysAlike(walk, hop, origin));
+	const fallY = Math.min(...walkers.map((walker) => fallLimit(walk, walker.index)));
+	const kept = store.hops.get(key)?.find((hop) => reachKeyOf(walk, hop, origin, to, from) === hop.reachKey && fallsAlike(hop, origin, fallY) && replaysAlike(walk, hop, origin));
 	let record: THopRecord;
 	if (kept != null) {
 		record = kept;
 		keepHop(store, record);
 	} else {
-		record = runStretch(walk, { key, from, to, origin, marbles, events, fallY: Math.min(...walkers.map((walker) => fallLimit(walk, walker.index))) });
+		record = runStretch(walk, { key, from, to, origin, marbles, events, fallY });
 		record.reachKey = reachKeyOf(walk, record, origin, to, from);
 		walk.steps += record.steps;
 		keepHop(store, record);
@@ -1090,7 +1356,7 @@ function runStretch(walk: TWalk, stretch: TStretch): THopRecord {
 	world.integrationParameters.numSolverIterations = SOLVER_ITERATIONS;
 	const queue = new RAPIER.EventQueue(true);
 	const colliders = new Map<number, TColliderInfo>();
-	const record: THopRecord = { key: stretch.key, from, to, marbles: [], contacts: [], rotors: [], reachKey: '', bounds: { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }, steps: 0, wall: null, layouts: null, nearness: new Map() };
+	const record: THopRecord = { key: stretch.key, from, to, marbles: [], contacts: [], rotors: [], reachKey: '', bounds: { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity }, fellAt: null, steps: 0, wall: null, layouts: null, nearness: new Map() };
 	const live: TLiveMarble[] = stretch.marbles.map((entry, track) => {
 		const marble = plan.marbles[entry.walker.index] as TPlan['marbles'][number];
 		const result: THopMarble = { index: entry.walker.index, from: entry.from, samples: [], end: null, status: 'live', touching: [], placed: [] };
@@ -1170,6 +1436,7 @@ function runStretch(walk: TWalk, stretch: TStretch): THopRecord {
 		for (const key of [...meeting]) recordMarbleContact(plan, live, meeting, record, step, key);
 		if (live.every((marble) => marble.result.status === 'ended') && eventIndex >= stretch.events.length) break;
 	}
+	if (live.some((marble) => marble.result.status === 'ended')) record.fellAt = stretch.fallY - origin.y;
 	for (const marble of live) {
 		if (marble.result.status === 'ended') continue;
 		marble.result.end = marble.body != null ? bodyState(marble.body) : marble.start;
@@ -1455,6 +1722,12 @@ const GRID_CELL = 0.5;
 /** Piece indices by grid cell of their bounds */
 class PieceGrid {
 	private readonly cells = new Map<number, number[]>();
+
+	clone(): PieceGrid {
+		const copy = new PieceGrid();
+		for (const [key, cell] of this.cells) copy.cells.set(key, cell.slice());
+		return copy;
+	}
 
 	add(index: number, bounds: TBounds2): void {
 		for (let cx = cellOf(bounds.minX); cx <= cellOf(bounds.maxX); cx++) {
@@ -1772,18 +2045,12 @@ function spinBefore(samples: TMarbleSample[], time: number): number {
 
 /** The whole track of a marble on the wall, and its contacts */
 function wallSamples(walker: TMarbleWalk): TMarbleSample[] {
-	const samples: TMarbleSample[] = [];
 	const first = walker.hops[0];
-	if (first != null) {
-		// The release is a sample of its own
-		const { start, origin } = first;
-		samples.push({ time: first.from / PHYSICS_HZ, position: { x: start.x + origin.x, y: start.y + origin.y }, angle: 0, velocity: { x: start.vx, y: start.vy } });
-	}
-	for (const hop of walker.hops) {
-		const part = wallPart(hop);
-		for (const sample of part) samples.push(sample);
-	}
-	return samples;
+	if (first == null) return [];
+	// The release is a sample of its own
+	const { start, origin } = first;
+	const release: TMarbleSample = { time: first.from / PHYSICS_HZ, position: { x: start.x + origin.x, y: start.y + origin.y }, angle: 0, velocity: { x: start.vx, y: start.vy } };
+	return [release].concat(...walker.hops.map(wallPart));
 }
 
 function wallPart(hop: TWalkHop): TMarbleSample[] {

@@ -1,13 +1,13 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { type TPiece, type THit, type TProject, type TVec2, tieOf } from '@/modules/project';
-import { pathGap, resolvedPieceShapes, shapesGap, GRAVITY_Y, gravityOf, surfaceNormal, descentPace, paceAt, layoutOf, getPieceDefinition, isMusicalPiece, PLACEMENT_LENGTH, resolvePieceParams, soundsHit, createLinkedPiece, type TPieceShape, BOWL_TYPE, HIT_TOLERANCE, IMPACT_SPEED, type TMarbleSample, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { pathGap, resolvedPieceShapes, shapeBounds, shapesGap, GRAVITY_Y, gravityOf, surfaceNormal, descentPace, paceAt, layoutOf, getPieceDefinition, isMusicalPiece, PLACEMENT_LENGTH, resolvePieceParams, soundsHit, createLinkedPiece, type TPieceShape, BOWL_TYPE, HIT_TOLERANCE, IMPACT_SPEED, type TMarbleSample, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { stageAlongGuide, type TFrameBand } from '@/modules/scene';
 import { columnOffset } from './build-track-defaults';
 import { bandAlongGuide } from './frame-band';
 import { longGapThreshold, takeoffSpeed } from './long-gap';
 import { crossesOtherMarbles, launchHorizon, openFrontiers } from './other-marbles';
 import { bounceTakeoff, MIN_PIECE_GAP, passingSample, riseAfterHit, visualShapes } from './track-problems';
-import { findHitResult, hitOwners, isInBand, isOnTime, simulateTrial, withPieces, type TAssistIdOptions, type TAssistPlacement, type TSimulateFn } from './trials';
+import { findHitResult, hitOwners, isInBand, isOnTime, sampleIndexFrom, samplesBetween, simulateTrial, withPieces, type TAssistIdOptions, type TAssistPlacement, type TSimulateFn } from './trials';
 
 // Auto place: the tilt and bounce of a platform that plays its note and sends the marble on. The next dot lands near
 // the shared pace, the run stays in the marble's band with room for the next platform, and the marble still falls at
@@ -112,6 +112,8 @@ const DEGREE = Math.PI / 180;
  * (`withSettlingBounce`), which descends at the pace rate for a regular rhythm.
  */
 const CLEARANCE = 0.004;
+// A shape further than the clearance from every sample of a path, by this much more than rounding, can't fall short of it
+const NEAR_SLACK = 0.01;
 
 // In piece lengths, so they scale with the kit
 const COMFORT_TRAVEL = 2;
@@ -639,8 +641,7 @@ function evaluatePlacement(
 			rejected.push('outOfFrame');
 			return { candidate: null, nextDot: null };
 		}
-		end = null;
-		for (const sample of samples) if (sample.time <= until) end = sample.position;
+		end = samples[sampleIndexFrom(samples, until, false) - 1]?.position ?? null;
 	}
 	const travel = end != null ? end.x - dot.x : 0;
 
@@ -767,12 +768,19 @@ function clearanceShortfall(context: TPlacementContext, own: TResolvedPiece | un
 			);
 		}
 	}
+	// Only shapes the path comes within the clearance of can fall short of it: the rest of a long song's pieces are left out
+	const path = samplesBetween(samples, hit.time + 0.005, until - 0.03);
+	const near = boundsOfSamples(path, marbleRadius + CLEARANCE + NEAR_SLACK);
 	const others = placed
 		.filter((piece) => piece !== own && piece !== next)
-		.flatMap(resolvedPieceShapes);
+		.flatMap(resolvedPieceShapes)
+		.filter((shape) => {
+			const box = shapeBounds(shape);
+			return box.maxX >= near.minX && box.minX <= near.maxX && box.maxY >= near.minY && box.minY <= near.maxY;
+		});
 	shortfall += Math.max(
 		0,
-		CLEARANCE - pathGap(samples, marbleRadius, others, hit.time + 0.005, until - 0.03)
+		CLEARANCE - pathGap(path, marbleRadius, others, hit.time + 0.005, until - 0.03)
 	);
 	for (const spot of reserved) {
 		shortfall += Math.max(0, CLEARANCE - shapesGap(ownShapes, spot.shapes, CLEARANCE));
@@ -784,13 +792,22 @@ function clearanceShortfall(context: TPlacementContext, own: TResolvedPiece | un
 	return shortfall;
 }
 
+/** The box around some samples, grown by `margin` on every side */
+function boundsOfSamples(samples: readonly TMarbleSample[], margin: number): { minX: number; minY: number; maxX: number; maxY: number } {
+	let [minX, minY, maxX, maxY] = [Infinity, Infinity, -Infinity, -Infinity];
+	for (const { position } of samples) {
+		minX = Math.min(minX, position.x);
+		minY = Math.min(minY, position.y);
+		maxX = Math.max(maxX, position.x);
+		maxY = Math.max(maxY, position.y);
+	}
+	return { minX: minX - margin, minY: minY - margin, maxX: maxX + margin, maxY: maxY + margin };
+}
+
 /** How far the marble gets outside `band` between two times, as a share of the band's half width */
 function furthestOutside(samples: TMarbleSample[], bandAt: (y: number) => TFrameBand, from: number, until: number): number {
 	let outside = 0;
-	for (const sample of samples) {
-		if (sample.time < from || sample.time > until) continue;
-		outside = Math.max(outside, outsideShare(sample.position, bandAt(sample.position.y)));
-	}
+	for (const sample of samplesBetween(samples, from, until)) outside = Math.max(outside, outsideShare(sample.position, bandAt(sample.position.y)));
 	return outside;
 }
 
@@ -1205,7 +1222,5 @@ function staysInBand(
 	bandAt: (y: number) => TFrameBand
 ): boolean {
 	const samples = result.marbles.find((marble) => marble.marbleId === marbleId)?.samples ?? [];
-	return samples.every(
-		(sample) => sample.time < from || sample.time > until || isInBand(sample.position, bandAt(sample.position.y), 1)
-	);
+	return samplesBetween(samples, from, until).every((sample) => isInBand(sample.position, bandAt(sample.position.y), 1));
 }
