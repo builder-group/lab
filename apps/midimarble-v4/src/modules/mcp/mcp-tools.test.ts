@@ -346,7 +346,7 @@ describe('MCP tools', () => {
 		expect(state.quality).toBe('final');
 		expect(state.song.songs).toEqual([{ id: 'song-1', name: 'Song.wav', kind: 'audio', start: 1, backingNotes: 0 }]);
 		expect(state.marbles[0]).toMatchObject({ marbleId, start: { x: 0, y: 0 } });
-		expect(state.camera).toEqual({ auto: true, distance: 0.48, tilt: 0.54, sway: 1, shots: [] });
+		expect(state.camera).toEqual({ auto: true, distance: 0.55, tilt: 0.56, sway: 0, shots: [] });
 	});
 
 	it('should set Gravity from args.value and refuse it without one', async () => {
@@ -500,9 +500,9 @@ describe('MCP tools', () => {
 		it('should change only the fields it names', async () => {
 			const { cx } = studio();
 			const before = cx.project?.film.camera.distance;
-			await execute(cx, { type: 'updateFilm', film: { camera: { sway: 0 }, wall: { color: '#f6e3b8' }, lights: { key: { color: '#ffd08a' } } } });
+			await execute(cx, { type: 'updateFilm', film: { camera: { sway: 0.5 }, wall: { color: '#f6e3b8' }, lights: { key: { color: '#ffd08a' } } } });
 			await execute(cx, { type: 'updateFilm', film: { wall: { kind: 'plain' }, lights: { key: { strength: 3 } } } });
-			expect(cx.project?.film.camera.sway).toBe(0);
+			expect(cx.project?.film.camera.sway).toBe(0.5);
 			expect(cx.project?.film.camera.distance).toBe(before);
 			expect(cx.project?.film.wall).toEqual({ color: '#f6e3b8', kind: 'plain' });
 			expect(cx.project?.film.lights.key).toEqual({ color: '#ffd08a', strength: 3 });

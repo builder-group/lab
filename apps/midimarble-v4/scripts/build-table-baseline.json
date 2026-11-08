@@ -7,7 +7,7 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 19.5,
+		"seconds": 20.2,
 		"longestWait": 4,
 		"attempts": 1,
 		"rests": {
@@ -49,8 +49,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 17.7,
-		"longestWait": 3.9,
+		"seconds": 18.1,
+		"longestWait": 4,
 		"attempts": 1,
 		"rests": {
 			"stroke": 10,
@@ -93,8 +93,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 35.8,
-		"longestWait": 20.9,
+		"seconds": 36.5,
+		"longestWait": 21.3,
 		"attempts": 1,
 		"rests": {
 			"stroke": 11,
@@ -135,8 +135,8 @@
 		"problems": 0,
 		"titles": [],
 		"camera": 0.48,
-		"seconds": 12.3,
-		"longestWait": 3.4,
+		"seconds": 12.4,
+		"longestWait": 3.5,
 		"attempts": 1,
 		"rests": {
 			"stroke": 10,
@@ -174,10 +174,10 @@
 		"notes": "115/115",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.631,
-		"seconds": 44.6,
-		"longestWait": 8.8,
-		"attempts": 1,
+		"camera": 0.7,
+		"seconds": 231.5,
+		"longestWait": 8.9,
+		"attempts": 6,
 		"rests": {
 			"stroke": 7,
 			"hooks": 5,
@@ -198,17 +198,20 @@
 			"apartCm": 0.1
 		},
 		"counts": {
-			"next": 55,
-			"zigzag": 15,
-			"staircase": 1,
-			"curve": 7,
-			"switchback": 5,
-			"continue": 1,
-			"continued": 1,
-			"mirror": 2,
-			"autoPlace": 22,
-			"launch": 4,
-			"rewind": 2
+			"next": 283,
+			"zigzag": 74,
+			"staircase": 3,
+			"curve": 33,
+			"switchback": 25,
+			"rail": 2,
+			"continue": 3,
+			"continued": 33,
+			"mirror": 14,
+			"autoPlace": 111,
+			"launch": 19,
+			"lean": 1,
+			"backtrack": 11,
+			"rewind": 3
 		}
 	},
 	{
@@ -218,39 +221,42 @@
 		"notes": "115/115",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.697,
-		"seconds": 28.2,
-		"longestWait": 5.3,
-		"attempts": 1,
+		"camera": 0.707,
+		"seconds": 139.6,
+		"longestWait": 46.7,
+		"attempts": 3,
 		"rests": {
 			"stroke": 9,
 			"hooks": 3,
-			"legs": 10,
+			"legs": 11,
 			"tunnel": 0
 		},
 		"patterns": {
-			"zigzag": 13,
-			"longRail": 9,
+			"zigzag": 20,
+			"longRail": 8,
 			"switchback": 3
 		},
-		"lineCm": 4.2,
+		"lineCm": 5.1,
 		"repeats": {
 			"pairs": 7,
-			"alike": "68%",
-			"mirrored": 3,
-			"apartCm": 8
+			"alike": "77%",
+			"mirrored": 1,
+			"apartCm": 0.2
 		},
 		"counts": {
-			"next": 56,
-			"zigzag": 13,
-			"curve": 9,
-			"switchback": 3,
-			"continue": 3,
-			"continued": 33,
-			"mirror": 8,
-			"autoPlace": 17,
-			"launch": 3,
-			"backtrack": 1
+			"next": 136,
+			"zigzag": 43,
+			"staircase": 1,
+			"curve": 25,
+			"switchback": 7,
+			"rail": 2,
+			"continue": 4,
+			"continued": 49,
+			"mirror": 9,
+			"autoPlace": 31,
+			"launch": 10,
+			"backtrack": 4,
+			"frame": 3
 		}
 	},
 	{
@@ -260,8 +266,8 @@
 		"notes": "115/115",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.68,
-		"seconds": 28.3,
+		"camera": 0.63,
+		"seconds": 28.7,
 		"longestWait": 5,
 		"attempts": 1,
 		"rests": {
@@ -304,9 +310,9 @@
 		"notes": "115/115",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.702,
-		"seconds": 27,
-		"longestWait": 4.1,
+		"camera": 0.696,
+		"seconds": 27.5,
+		"longestWait": 4.2,
 		"attempts": 1,
 		"rests": {
 			"stroke": 6,
@@ -478,9 +484,9 @@
 		"notes": "47/47",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.48,
-		"seconds": 9.7,
-		"longestWait": 3.6,
+		"camera": 0.55,
+		"seconds": 9.1,
+		"longestWait": 3.7,
 		"attempts": 1,
 		"rests": {
 			"stroke": 2,
@@ -492,22 +498,23 @@
 			"zigzag": 2,
 			"longRail": 2
 		},
-		"lineCm": 6.9,
+		"lineCm": 6.1,
 		"repeats": {
 			"pairs": 2,
-			"alike": "13%",
+			"alike": "19%",
 			"mirrored": 2,
-			"apartCm": 15.8
+			"apartCm": 15.2
 		},
 		"counts": {
 			"next": 36,
 			"zigzag": 2,
 			"curve": 2,
-			"mirror": 7,
-			"autoPlace": 26,
+			"continue": 1,
+			"continued": 1,
+			"mirror": 9,
+			"autoPlace": 21,
 			"launch": 1,
-			"backtrack": 1,
-			"rewind": 1
+			"backtrack": 2
 		}
 	},
 	{
@@ -517,8 +524,8 @@
 		"notes": "47/47",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.48,
-		"seconds": 6.7,
+		"camera": 0.55,
+		"seconds": 7.3,
 		"longestWait": 3.2,
 		"attempts": 1,
 		"rests": {
@@ -531,23 +538,22 @@
 			"zigzag": 2,
 			"longRail": 2
 		},
-		"lineCm": 5.8,
+		"lineCm": 7.5,
 		"repeats": {
 			"pairs": 2,
-			"alike": "0%",
-			"mirrored": 2,
-			"apartCm": 21.8
+			"alike": "6%",
+			"mirrored": 0,
+			"apartCm": 12.3
 		},
 		"counts": {
 			"next": 36,
 			"zigzag": 2,
 			"curve": 2,
-			"continue": 1,
-			"continued": 1,
-			"mirror": 10,
-			"autoPlace": 20,
+			"mirror": 8,
+			"autoPlace": 21,
 			"launch": 1,
-			"backtrack": 2
+			"wide": 2,
+			"backtrack": 1
 		}
 	},
 	{
@@ -557,8 +563,8 @@
 		"notes": "47/47",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.48,
-		"seconds": 5.6,
+		"camera": 0.55,
+		"seconds": 6.1,
 		"longestWait": 2.5,
 		"attempts": 1,
 		"rests": {
@@ -571,12 +577,12 @@
 			"zigzag": 2,
 			"longRail": 2
 		},
-		"lineCm": 5.1,
+		"lineCm": 6.1,
 		"repeats": {
 			"pairs": 2,
 			"alike": "25%",
-			"mirrored": 1,
-			"apartCm": 13.5
+			"mirrored": 0,
+			"apartCm": 13.8
 		},
 		"counts": {
 			"next": 36,
@@ -584,8 +590,8 @@
 			"curve": 2,
 			"continue": 1,
 			"continued": 1,
-			"mirror": 11,
-			"autoPlace": 19,
+			"mirror": 9,
+			"autoPlace": 21,
 			"launch": 1
 		}
 	},
@@ -596,8 +602,8 @@
 		"notes": "47/47",
 		"problems": 0,
 		"titles": [],
-		"camera": 0.48,
-		"seconds": 8.5,
+		"camera": 0.55,
+		"seconds": 8.6,
 		"longestWait": 2.5,
 		"attempts": 1,
 		"rests": {
@@ -607,10 +613,10 @@
 			"tunnel": 0
 		},
 		"patterns": {
-			"zigzag": 5,
+			"zigzag": 6,
 			"longRail": 2
 		},
-		"lineCm": 4.5,
+		"lineCm": 3.6,
 		"repeats": {
 			"pairs": 2,
 			"alike": "81%",
@@ -618,13 +624,10 @@
 			"apartCm": 4
 		},
 		"counts": {
-			"next": 16,
-			"zigzag": 5,
+			"next": 9,
+			"zigzag": 6,
 			"curve": 2,
-			"continue": 2,
-			"continued": 2,
-			"mirror": 2,
-			"autoPlace": 5
+			"autoPlace": 1
 		}
 	}
 ]

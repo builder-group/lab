@@ -11,17 +11,16 @@ export const DEFAULT_MARBLE_RADIUS = 0.012;
  */
 export const DEFAULT_GRAVITY = 0.25;
 /**
- * Follow camera of new projects. Close through a wide lens, bars fan out from a point just beside the frame as in the
- * reference, and a single marble spans about 7.3 % of the frame width. Groups of marbles pull back only as far as they
- * need (`camera.py`). Measured in `references.md`.
+ * Follow camera of new projects, measured from the reference (`references.md`): close through a wide lens, 32° to the
+ * right of straight on and nearly level, so bars recede toward a point right of the frame, and a single marble spans
+ * about 5.9 % of the frame width. Groups of marbles pull back only as far as they need (`camera.py`).
  */
-export const DEFAULT_CAMERA_DISTANCE = 0.48;
-export const DEFAULT_CAMERA_TILT = 0.54;
-/**
- * The Turn of a project that sets none, `SIDE_ANGLE` in `camera.py`: above and to the left of the run, so bars show
- * their tops and read as chunky plates, as in the reference
- */
-export const DEFAULT_CAMERA_TURN = (5 * Math.PI) / 4;
+export const DEFAULT_CAMERA_DISTANCE = 0.55;
+export const DEFAULT_CAMERA_TILT = 0.56;
+/** The Turn of a project that sets none, `SIDE_ANGLE` in `camera.py`: at the right of the run, a little below it */
+export const DEFAULT_CAMERA_TURN = (95 * Math.PI) / 180;
+/** Sway of new projects: the reference doesn't lean or roll, so the wall stays upright */
+export const DEFAULT_CAMERA_SWAY = 0;
 /** Focal length of the film camera in mm, `LENS` in `camera.py`, and the sensor it's on: the sensor spans the frame's longer side */
 export const CAMERA_LENS = 30;
 export const CAMERA_SENSOR = 36;
@@ -64,7 +63,7 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 				auto: true,
 				distance: DEFAULT_CAMERA_DISTANCE,
 				tilt: DEFAULT_CAMERA_TILT,
-				sway: 1,
+				sway: DEFAULT_CAMERA_SWAY,
 				shots: []
 			}
 		}

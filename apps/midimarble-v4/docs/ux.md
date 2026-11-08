@@ -113,7 +113,7 @@ The track lives on a wall. Pieces move in the wall plane, rotate only around its
 
 Only platforms are music. Scenery never uses up a note: striking a windmill or rolling a rail is a contact, never a note or a miss. Scenery is free or follows a moment of a run; the windmill tool places one on the run, not on a dot, and the assists never put scenery on a note. Free and following pieces are environment any marble may strike; only another marble's music pieces, and other marbles, count as stray contacts.
 
-Each type is one definition with a physics shape, a few physical parameters and a default skin. New projects use a kit 1.5 times the Marble Race Kit: 24 mm marbles and platforms 3 cm long and 15 cm deep, spaced as 9 cm bars (references.md). Depth is visual.
+Each type is one definition with a physics shape, a few physical parameters and a default skin. New projects use a kit 1.5 times the Marble Race Kit: 24 mm marbles and platforms 3 cm long and 13 cm deep, spaced as 9 cm bars (references.md). Depth is visual; the marble runs at half the bars' Depth.
 
 **Rail.** One path or several, like one Blender curve with several splines: one row, one hitbox, one skin. **Layout** generates the paths: **Drawn**, **Curve**, **C**, **Chain** (curved turns one under another) and **Switchback** (straight legs one under another, each one bent wire so the marble rolls through the turn). Rails don't have to deliver the marble to a point: after one the marble flies free and the next platform goes where it is at that note's time.
 
@@ -273,7 +273,7 @@ The default camera is a native Blender camera with baked keyframes:
 - **The ending:** after the last struck note the camera settles on the last stretch, so the film ends on the final pieces, or with Bowls on the catch
 - The wall is generated to cover everything the camera sees; a wall edited in Blender is left alone
 
-The Camera layer's inspector has **Follow Marbles** (on by default) and Distance, with **Turn** (225° unless set), Tilt and **Sway** in its **Orbit** sub-panel. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag: the drag is the way to orbit, the numbers are for exact values. Sway at 100 % leans the frame like the reference, so a run down the wall reads as a diagonal; 0 % keeps the wall upright. Changing the camera in Blender takes it over: a notice says it was changed in Blender and Follow Marbles turns off; turning it on again discards the change.
+The Camera layer's inspector has **Follow Marbles** (on by default) and Distance, with **Turn** (95° unless set), Tilt and **Sway** in its **Orbit** sub-panel; new projects stand it at Distance 0.55, 32° to the right of straight on and nearly level (Turn 95°, Tilt 0.56), with Sway 0. Off, the camera is the person's, moved in Blender. With the Camera selected in Film, dragging the preview orbits it, like Blender's Lock Camera to View, one Undo step per drag: the drag is the way to orbit, the numbers are for exact values. Sway 0 % keeps the wall upright, like the reference; at 100 % from above and to the left the frame leans, so a run down the wall reads as a diagonal. Changing the camera in Blender takes it over: a notice says it was changed in Blender and Follow Marbles turns off; turning it on again discards the change.
 
 ### Preview and export
 

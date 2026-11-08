@@ -12,7 +12,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Film:** themes, skins, Lights, Wall, Camera with shots, titles on the screen, Decor with Text and Patterns (Row, Zigzag, Scatter), Packs, Draft Preview and background Blender frames. Film's Problems are clear output mistakes only.
 - **Export:** Draft and Final at −14 LUFS, true peak −1 dB, the melody 10 dB over the rest by default.
 - **Agents:** MCP only, connected from the Agent menu; no chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
-- **Defaults:** platforms 3 cm by 15 cm as one body, 30 mm lens, tilt 0.54, Turn 225°, distance 48 cm, Gravity 0.25, Brass with a Deep Glass marble, column-paired skins, bold outlined captions. Why: references.md.
+- **Defaults:** platforms 3 cm by 13 cm as one body, 30 mm lens, Turn 95°, Tilt 0.56, Distance 55 cm, Sway 0, Gravity 0.25, Brass with a Deep Glass marble, column-paired skins, bold outlined captions. Why: references.md.
 - **Data:** `marble-project@6`, no migrations, since the app hasn't shipped. A marble has one color.
 - **Timeline:** 0 is the film's first frame. An import releases the marble at 0 and starts the song at 0.5 s; Jingle Bells' example opens with its first sound at 1 s, from its long start rail.
 
