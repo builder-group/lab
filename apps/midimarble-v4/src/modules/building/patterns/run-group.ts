@@ -50,7 +50,10 @@ export interface TGroupRunProgress {
 export interface TLaterGroupOutcome {
 	groupId: string;
 	name: string;
+	/** What its verdicts say, including bars off their column that still play */
 	problems: TPatternProblem[];
+	/** Of those, the ones that keep a hit from playing cleanly: only these mean it can't fit any more */
+	blocking: TPatternProblem[];
 }
 
 export interface TGroupRunOutcome {
@@ -358,14 +361,14 @@ export function runGroupChange(project: TProject, change: TGroupChange, options:
 			if (laterTarget.problem != null) {
 				blocking.push(laterTarget.problem);
 				groups.set(item.id, { ...item, pieceIds: [] });
-				outcomes.push({ groupId: item.id, name: item.name, problems: [laterTarget.problem] });
+				outcomes.push({ groupId: item.id, name: item.name, problems: [laterTarget.problem], blocking: [laterTarget.problem] });
 				return;
 			}
 			const laterFit = askFit(laterTarget.hitIds, item.pattern, index + 2, item.name, item.pieceIds);
 			working = laterFit.project;
 			blocking.push(...laterFit.blocking);
 			groups.set(item.id, { ...item, pieceIds: laterFit.pieces.map((piece) => piece.id), pattern: { ...item.pattern, hitIds: laterTarget.hitIds } });
-			outcomes.push({ groupId: item.id, name: item.name, problems: laterFit.problems });
+			outcomes.push({ groupId: item.id, name: item.name, problems: laterFit.problems, blocking: laterFit.blocking });
 		});
 	}
 

@@ -1,10 +1,11 @@
 import { checkRun, NO_BLENDER_OBJECTS, problemSummary, type TProblemSummary } from '../export-preflight';
 import { type TMarble, type TProject, type TProjectCommand, type TVec2, parseHitKey, tieOf } from '@/modules/project';
-import { soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
+import { gravityOf, soundsHit, type TSimulator, type TSimulationResult } from '@/modules/simulation';
 import { answerEdit, changedPieces, editCommands, withEditAnswer } from '../edit-rule';
 import { playingNotes } from '../verdict';
 import type { THitVerdict, TPatternCourse, TPatternLeaving } from './contract';
-import { BAR_LENGTH, COLUMN_PROBLEM, sampleAt } from './fit-bars';
+import { REST_RAIL } from './fit-bar-pattern';
+import { BAR_LENGTH, COLUMN_PROBLEM, MAX_TILT, sampleAt } from './fit-bars';
 import { patternOfKind } from './registry';
 import { hitsInRange, runGroupChange, type TGroupChange, type TGroupRunOptions, type TGroupRunOutcome } from './run-group';
 import { stageBand } from '@/modules/scene';
@@ -35,6 +36,8 @@ const MAX_ATTEMPTS = 5;
 const CHECK_RUNS = 1500;
 /** The narrowest Staircase step the app picks by itself */
 const MIN_STEP = 0.03;
+/** How much steeper a symmetric bounce's estimate runs than the bars a fit finds, in degrees (`widthForHops`) */
+const HOP_TILT_SLACK = 5;
 /** How long after a hit the way a marble leaves it is compared, in seconds */
 const MIN_LEAVING = 0.04;
 const MAX_LEAVING = 0.2;
@@ -138,7 +141,7 @@ export function checkPattern(project: TProject, ask: TPatternAsk, options: TPatt
 	const { sim } = options;
 	const pattern = patternOfKind(ask.kind);
 	const bounce = ask.bounce ?? pattern?.defaults.bounce ?? 0.5;
-	const firstWidth = ask.width ?? pattern?.defaults.width ?? 0.1;
+	const firstWidth = ask.width ?? widthForHops(project, ask);
 	const change: TGroupChange = { ...ask, width: firstWidth, bounce };
 	if (run.isPreview === true || !isChecked) {
 		const outcome = runGroupChange(project, change, run);
@@ -191,7 +194,7 @@ function attemptsOf(project: TProject, ask: TPatternAsk, sim: TSimulator): TAtte
 	const course = courseOf(project, marble, sim);
 	const next = marble.hits.find((hit) => hit.time > ask.to + 1e-6);
 	const isBuilt = hits.some((hit) => course.dots.has(hit.id));
-	const widths = ask.width != null ? [ask.width] : widthsOf(project, ask.kind, hits, course.dots, next?.id ?? null, defaultWidth);
+	const widths = ask.width != null ? [ask.width] : widthsOf(project, ask.kind, hits, course.dots, next?.id ?? null, defaultWidth, widthForHops(project, ask));
 	const attempts: TAttempt[] = [];
 	for (const width of widths) {
 		if (isBuilt) {
@@ -203,8 +206,11 @@ function attemptsOf(project: TProject, ask: TPatternAsk, sim: TSimulator): TAtte
 	return attempts.slice(0, MAX_ATTEMPTS);
 }
 
-/** Without a Width asked: for a Zigzag what the track's own hops span, then the usual one and a little wider; for a Staircase steps that stay in frame */
-function widthsOf(project: TProject, kind: string, hits: readonly { id: string }[], course: ReadonlyMap<string, TVec2>, nextId: string | null, usual: number): number[] {
+/**
+ * Without a Width asked: for a Zigzag what the track's own hops span, then the one its hops' speed allows, the usual one
+ * and a little wider; for a Staircase steps that stay in frame
+ */
+function widthsOf(project: TProject, kind: string, hits: readonly { id: string }[], course: ReadonlyMap<string, TVec2>, nextId: string | null, usual: number, forHops: number): number[] {
 	if (kind === 'staircase') {
 		const inFrame = Math.max(MIN_STEP, Math.min(usual, (stageBand(project).halfWidth * 2) / Math.max(1, hits.length)));
 		return [inFrame, Math.max(MIN_STEP, inFrame * 0.7)];
@@ -214,7 +220,30 @@ function widthsOf(project: TProject, kind: string, hits: readonly { id: string }
 	const hops = dots.slice(1).map((dot, index) => Math.abs(dot.x - (dots[index]?.x ?? dot.x))).sort((a, b) => a - b);
 	const hop = hops[Math.floor(hops.length / 2)];
 	const own = hop != null ? Math.round(Math.max(usual * 0.8, hop + BAR_LENGTH / 2) * 100) / 100 : null;
-	return [...new Set([...(own != null ? [own] : []), usual, usual + 0.02, usual + 0.04])];
+	return [...new Set([...(own != null ? [own] : []), forHops, usual, usual + 0.02, usual + 0.04])];
+}
+
+/**
+ * The Width a Pattern starts from when none was asked. A Zigzag takes the widest, up to its usual one, whose fastest hop
+ * needs no more than the tilt limit: a bounce across d in T seconds needs about tan(tilt) = 2d / (gT²), where d is the
+ * Width less half a bar, as each bar is struck a quarter of a bar toward the other column. On the reference's 0.21 s
+ * hops at Gravity 0.3 that is 8 cm, where 10 cm needs more than 40°; hops of 0.3 s and slower keep 10 cm. Rests a rail
+ * holds (`REST_RAIL`) aren't hops
+ */
+export function widthForHops(project: TProject, ask: Pick<TPatternAsk, 'marbleId' | 'kind' | 'from' | 'to' | 'maxTilt'>): number {
+	const pattern = patternOfKind(ask.kind);
+	const usual = pattern?.defaults.width ?? 0.1;
+	const marble = project.marbles.find((item) => item.id === ask.marbleId);
+	if (ask.kind !== 'zigzag' || marble == null || pattern?.widthRange == null) return usual;
+	const times = hitsInRange(marble, ask.from, ask.to).map((hit) => hit.time);
+	const next = marble.hits.find((hit) => hit.time > ask.to + 1e-6);
+	if (next != null) times.push(next.time);
+	const hops = times.slice(1).map((time, index) => time - (times[index] ?? time)).filter((hop) => hop > 0 && hop < REST_RAIL);
+	if (!hops.length) return usual;
+	const fastest = Math.min(...hops);
+	const tilt = (((ask.maxTilt ?? MAX_TILT) + HOP_TILT_SLACK) * Math.PI) / 180;
+	const needed = BAR_LENGTH / 2 + (Math.tan(tilt) * Math.abs(gravityOf(project)) * fastest ** 2) / 2;
+	return Math.min(usual, Math.max(pattern.widthRange.min, Math.round(needed * 100) / 100));
 }
 
 /** Where the marble is now at each note a piece plays, and how it leaves it: until a rail after the note takes over, or a moment after */

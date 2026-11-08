@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { applyProjectCommands, createProject, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
-import { addedProblemWords, checkGroupChange } from './check-pattern';
+import { addedProblemWords, checkGroupChange, widthForHops } from './check-pattern';
 import { runGroupChange, type TGroupRunOutcome } from './run-group';
 
 // Real fits of a few hits, which an otherwise busy machine runs several times slower
@@ -88,5 +88,26 @@ describe('addedProblemWords function', () => {
 		if (tie == null) throw new Error('No bar');
 		const after = { ...before, track: { ...before.track, pieces: [...before.track.pieces, { ...bar, id: 'stray', name: 'Stray', place: { ...tie, hitId: 'h1' } }] } };
 		expect(addedProblemWords(before, was, after, sim.simulate(after), 'at Gravity 0.15')).toMatch(/^.+ at Gravity 0\.15(, and \d+ more Problems?)?\.$/);
+	});
+});
+
+describe('widthForHops function', () => {
+	const at = (times: number[], gravity: number): TProject => ({ ...smallProject(times), gravity });
+	const zigzag = { marbleId: MARBLE, kind: 'zigzag' };
+
+	it('should narrow a Zigzag to 8 cm on the reference\'s 0.21 s hops at Gravity 0.3, where 10 cm needs more than 40°', () => {
+		const project = at([1, 1.21, 1.42, 1.64, 1.85], 0.3);
+		expect(widthForHops(project, { ...zigzag, from: 1, to: 1.85 })).toBe(0.08);
+	});
+
+	it('should keep the usual 10 cm on 0.235 s hops and slower, and leave a rest a rail holds out of it', () => {
+		expect(widthForHops(at([1, 1.235, 1.47, 1.84], 0.3), { ...zigzag, from: 1, to: 1.84 })).toBe(0.1);
+		expect(widthForHops(at([1, 1.3, 1.6, 2.4, 2.7], 0.3), { ...zigzag, from: 1, to: 2.7 })).toBe(0.1);
+	});
+
+	it('should follow the Tilt Limit asked, and leave other Patterns at their own Width', () => {
+		const project = at([1, 1.21, 1.42, 1.64], 0.3);
+		expect(widthForHops(project, { ...zigzag, from: 1, to: 1.64, maxTilt: 50 })).toBe(0.1);
+		expect(widthForHops(project, { marbleId: MARBLE, kind: 'staircase', from: 1, to: 1.64 })).toBe(0.09);
 	});
 });

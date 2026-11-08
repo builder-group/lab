@@ -793,6 +793,25 @@ describe('MCP tools', () => {
 		cx.$playhead.set(2.1);
 		expect(cx.$playing.get()).toBe(false);
 	});
+
+	it('should answer a landed Pattern as success when a later Group only sits off its column', async () => {
+		// Prepare
+		const { cx, marbleId, hitId } = studio();
+		const offColumn = { hitId, words: 'The 0.25 s hop needs more than 40° of tilt at Width 10 cm.' };
+		const group = { id: 'group-rail', name: 'Curved Rail', marbleId, pieceIds: [], pattern: { kind: 'longRail', hitIds: [hitId], width: 0.1, bounce: 0.5 } };
+		const answer = { commands: [{ type: 'addGroup', group }], groupId: group.id, name: group.name, problems: [], verdicts: [], blocking: [], later: [{ groupId: 'group-zigzag', name: 'Zigzag 5', problems: [offColumn], blocking: [] }], laterLateHits: 0, otherMarbleTouches: [], notes: [], refusal: null, ending: null, offers: [], movedAfter: 0, measures: null, pieces: [] };
+		(cx.patterns as unknown as { client: unknown }).client = { run: () => Promise.resolve(answer), cancel: () => undefined, dispose: () => undefined };
+
+		// Act
+		const reply = await runTool(cx, 'run_command', { id: 'project.execute', args: { commands: [{ type: 'applyPattern', marbleId, from: 1, to: 1, kind: 'longRail' }] } });
+		const body = JSON.parse(textOf(reply)) as { changed: boolean; errors?: string[]; notes?: string[] };
+
+		// Assert
+		expect(reply.isError).toBe(false);
+		expect(body.changed).toBe(true);
+		expect(body.errors).toBeUndefined();
+		expect(body.notes).toEqual([`Zigzag 5: ${offColumn.words}`]);
+	});
 });
 
 describe('expandCommands function', () => {
