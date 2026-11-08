@@ -14,7 +14,7 @@ How MidiMarble v4 is built. Product behavior is in [ux.md](ux.md), target films 
 
 ## Units and time
 
-Distances are meters and angles radians, matching Blender. New projects use a kit 1.5 times the Marble Race Kit (`KIT_SCALE` in `simulation/pieces.ts`): 24 mm marbles and platforms 3 cm long, 1.2 cm thick and 15 cm deep. `PLACEMENT_LENGTH` (9 cm) spaces hops and columns. Colliders keep a fixed depth (`COLLIDER_DEPTH`, 4.5 cm), so Depth is visual. Time is seconds on one shared timeline whose 0 is the film's first frame. Physics runs at a fixed 240 Hz; render frame rates are derived from it at export.
+Distances are meters and angles radians, matching Blender. New projects use a kit 1.5 times the Marble Race Kit (`KIT_SCALE` in `simulation/pieces.ts`): 24 mm marbles and platforms 3 cm long, 1.2 cm thick and 13 cm deep. `PLACEMENT_LENGTH` (9 cm) spaces hops and columns. Colliders keep a fixed depth (`COLLIDER_DEPTH`, 4.5 cm), so Depth is visual. Time is seconds on one shared timeline whose 0 is the film's first frame. Physics runs at a fixed 240 Hz; render frame rates are derived from it at export.
 
 ## Data model
 

@@ -113,7 +113,7 @@ The track lives on a wall. Pieces move in the wall plane, rotate only around its
 
 Only platforms are music. Scenery never uses up a note: striking a windmill or rolling a rail is a contact, never a note or a miss. Scenery is free or follows a moment of a run; the windmill tool places one on the run, not on a dot, and the assists never put scenery on a note. Free and following pieces are environment any marble may strike; only another marble's music pieces, and other marbles, count as stray contacts.
 
-Each type is one definition with a physics shape, a few physical parameters and a default skin. New projects use a kit 1.5 times the Marble Race Kit: 24 mm marbles and platforms 3 cm long and 15 cm deep, spaced as 9 cm bars (references.md). Depth is visual.
+Each type is one definition with a physics shape, a few physical parameters and a default skin. New projects use a kit 1.5 times the Marble Race Kit: 24 mm marbles and platforms 3 cm long and 13 cm deep, spaced as 9 cm bars (references.md). Depth is visual; the marble runs at half the bars' Depth.
 
 **Rail.** One path or several, like one Blender curve with several splines: one row, one hitbox, one skin. **Layout** generates the paths: **Drawn**, **Curve**, **C**, **Chain** (curved turns one under another) and **Switchback** (straight legs one under another, each one bent wire so the marble rolls through the turn). Rails don't have to deliver the marble to a point: after one the marble flies free and the next platform goes where it is at that note's time.
 
