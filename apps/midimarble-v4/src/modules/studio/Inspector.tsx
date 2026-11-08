@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, StatusPill, TextField } from '@/components';
+import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, StatusPill, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
 import { unreachableActions, GroupInspector, PatternRangeInspector, FixButton, PieceInspector, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus } from '@/modules/building';
@@ -508,12 +508,12 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 			/>
 			<Panel id="song.file" title="Song">
 				{song.path != null ? (
-					<ReadoutField label={song.kind === 'audio' ? 'Recording' : 'MIDI'} name={song.name} span={2}>
-						<span className="flex items-center gap-2">
+					<FileField label={song.kind === 'audio' ? 'Recording' : 'MIDI'} name={`${song.name}: choose another file; the marbles keep their notes`} span={2} onChoose={() => void cx.sources.replaceSong(song)}>
+						<span className="flex min-w-0 items-center gap-2">
 							{song.kind === 'audio' ? <AudioLines size={13} strokeWidth={1.7} className="shrink-0 text-[var(--text-secondary)]" /> : <FileMusic size={13} strokeWidth={1.7} className="shrink-0 text-[var(--text-secondary)]" />}
 							<span className="truncate">{song.name}</span>
 						</span>
-					</ReadoutField>
+					</FileField>
 				) : null}
 				<ScrubField id="song-start" label="Start" name="Start" span={2} value={song.start} unit="" step={0.01} format={formatSignedTime} parse={parseSignedTime} onCommit={(value) => cx.sources.moveSong(song.id, value)} />
 				{tempo != null ? (
@@ -526,9 +526,11 @@ const SongInspector: React.FC<{ cx: StudioCx; project: TProject; songId: string 
 						</ReadoutField>
 					</>
 				) : null}
-				<button className="mm-button" data-span="2" onClick={() => void (song.path == null ? cx.importSong() : cx.sources.replaceSong(song))} title="Choose another MIDI file or recording; the marbles keep their notes" type="button">
-					{song.path == null ? 'Import Song…' : 'Replace Song…'}
-				</button>
+				{song.path == null ? (
+					<button className="mm-button" data-span="2" onClick={() => void cx.importSong()} title="Choose a MIDI file or recording for these notes" type="button">
+						Import Song…
+					</button>
+				) : null}
 			</Panel>
 			{backing.length > 0 ? (
 				<Panel id="song.backing" title="Backing" accessory={<HelpTip text="The notes no marble plays, heard in the film with no platform needed." />}>

@@ -1,4 +1,4 @@
-import { ChevronRight, ChevronsUpDown } from 'lucide-react';
+import { ChevronRight, ChevronsUpDown, FolderOpen } from 'lucide-react';
 import React from 'react';
 import { HelpTip } from '@/components/HelpTip';
 import { PopUpButton, type TSelectOption } from '@/components/Select';
@@ -101,6 +101,22 @@ export const ReadoutField: React.FC<{ label: string; name: string; span?: 2; chi
 				{label}
 			</span>
 			<span className="mm-ifield-value">{children}</span>
+		</span>
+	);
+};
+
+/** A file in the shape of a field that opens a file picker on click, like an image fill in Figma */
+export const FileField: React.FC<{ label: string; name: string; span?: 2; onChoose: () => void; children: React.ReactNode }> = (props) => {
+	const { label, name, span, onChoose, children } = props;
+	return (
+		<span className="mm-ifield" data-span={span}>
+			<span className="mm-ifield-label" data-glyph={label.length <= 1}>
+				{label}
+			</span>
+			<button className="mm-ifield-popup" onClick={onChoose} title={name} type="button">
+				{children}
+			</button>
+			<FolderOpen size={12} strokeWidth={1.8} className="mm-ifield-chevron" />
 		</span>
 	);
 };

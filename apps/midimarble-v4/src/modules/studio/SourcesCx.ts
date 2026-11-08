@@ -248,7 +248,7 @@ export class SourcesCx {
 		try {
 			const [isBytesOk, bytesErr, bytes] = await host.readFile(url);
 			if (!isBytesOk) {
-				this.studio.notifyFailed(`${source.name} couldn't be read. Put the file back, or choose Replace Song… on its row.`, bytesErr);
+				this.studio.notifyFailed(`${source.name} couldn't be read. Put the file back, or click the file in the Song's inspector to choose another.`, bytesErr);
 				return null;
 			}
 			const decoded = await decodeAudioFile(bytes);
@@ -262,7 +262,7 @@ export class SourcesCx {
 			this.$analysis.set({ ...this.$analysis.get(), [source.id]: analysis });
 			return analysis;
 		} catch (error) {
-			this.studio.notifyFailed(`${source.name} isn't a recording MidiMarble can play. Choose Replace Song… on its row and pick a .wav, .mp3 or .m4a file.`, error);
+			this.studio.notifyFailed(`${source.name} isn't a recording MidiMarble can play. Click the file in the Song's inspector and pick a .wav, .mp3 or .m4a file.`, error);
 			return null;
 		} finally {
 			this.loading.delete(source.id);

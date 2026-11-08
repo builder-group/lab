@@ -114,7 +114,7 @@ function recordingIssues(project: TProject, missingRecordings: readonly string[]
 			kind: 'recording' as const,
 			severity: 'warning' as const,
 			title: `${song.name} is missing`,
-			detail: 'The film would play without this recording. Put the file back, or choose Replace Song… on its row.',
+			detail: "The film would play without this recording. Put the file back, or click the file in the Song's inspector to choose another.",
 			target: { ids: [toSongKey(song.id)] }
 		}));
 }

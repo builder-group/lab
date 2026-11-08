@@ -218,7 +218,6 @@ export function addHit(cx: StudioCx, marble: TMarble, time: number, songId?: str
 export function songMenu(cx: StudioCx, song: TSong): TMenuEntry[] {
 	return [
 		{ section: song.path != null ? song.name : 'Song' },
-		{ label: 'Replace Song…', disabled: song.path == null, onSelect: () => void cx.sources.replaceSong(song) },
 		{ label: 'Delete Song', onSelect: () => void cx.sources.deleteSong(song.id) }
 	];
 }
