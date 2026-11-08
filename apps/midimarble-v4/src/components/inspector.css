@@ -631,8 +631,9 @@ input.mm-insp-name {
 	border: 0.5px solid var(--control-border);
 }
 
+/* Checked is never the accent: the same neutral fill as every checkbox */
 .mm-ifield > input.mm-checkbox:checked {
-	background: var(--accent);
+	background: var(--check-fill);
 	border-color: transparent;
 }
 
