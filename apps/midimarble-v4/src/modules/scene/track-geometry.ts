@@ -40,7 +40,7 @@ export function trackBuffers(track: TMarbleTrack): { points: Float32Array; times
 }
 
 /** Corners of a platform's box on the wall, in order around the box */
-export function pieceCorners(piece: TResolvedPiece): TVec2[] {
+function pieceCorners(piece: TResolvedPiece): TVec2[] {
 	const halfLength = (piece.params['length'] ?? 0.06) / 2;
 	const halfThickness = (piece.params['thickness'] ?? 0.008) / 2;
 	const cos = Math.cos(piece.angle);
@@ -341,7 +341,7 @@ export interface TPathShape {
 	bend: number | null;
 }
 
-export function pathShape(controls: TVec2[]): TPathShape {
+function pathShape(controls: TVec2[]): TPathShape {
 	let origin = controls.findIndex((point) => Math.hypot(point.x, point.y) < 1e-6);
 	if (origin < 0) origin = controls.length > 2 ? 1 : 0;
 	const bend = controls.length - 1 - origin >= 2 ? origin + 1 : null;

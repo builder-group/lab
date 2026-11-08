@@ -102,7 +102,7 @@ function fixedCount(counted: string[], hits: THitResult[]): number {
 // MARK: - Move Clear
 
 /** Scenery that follows a marble but is left out because the marble's earlier run passes through it */
-export function blockedScenery(project: TProject, result: TSimulationResult): TResolvedPiece[] {
+function blockedScenery(project: TProject, result: TSimulationResult): TResolvedPiece[] {
 	return result.pieces.filter((other) => {
 		if (other.status !== 'blocked') return false;
 		const piece = project.track.pieces.find((item) => item.id === other.pieceId);
@@ -431,7 +431,7 @@ async function fixProblemPiece(
  * The other marbles that hit a piece tied to a marble, in the order they first do, as the problem model reports
  * them ("Bass hits Switchback 6 of Melody"): a marble touching another marble's piece outside a note
  */
-export function strayHitters(project: TProject, result: TSimulationResult, pieceId: string): { marbleId: string; time: number }[] {
+function strayHitters(project: TProject, result: TSimulationResult, pieceId: string): { marbleId: string; time: number }[] {
 	const link = tieOf(project.track.pieces.find((piece) => piece.id === pieceId));
 	if (link == null) return [];
 	const hitters = new Map<string, { marbleId: string; time: number }>();

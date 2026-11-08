@@ -380,7 +380,7 @@ function settingsFrom(
  * `opening_pieces` in `camera.py`: the first OPENING_PIECES pieces by their first hit that strike within LEAD_AHEAD
  * seconds of the first hit, sorted by that time
  */
-export function openingPieces(pieces: TSceneDescription['pieces']): TOpeningPiece[] {
+function openingPieces(pieces: TSceneDescription['pieces']): TOpeningPiece[] {
 	const struck: TOpeningPiece[] = [];
 	for (const piece of pieces) {
 		const times = (piece.hitTimes ?? []).filter((time) => Number.isFinite(time));
@@ -1161,7 +1161,7 @@ function lookRotation(position: TVec3, target: TVec3, up: TVec3): [number, numbe
 }
 
 /** Rotation matrix rows to a unit quaternion wxyz */
-export function matrixToQuaternion(
+function matrixToQuaternion(
 	row0: TVec3,
 	row1: TVec3,
 	row2: TVec3

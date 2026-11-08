@@ -10,7 +10,7 @@ const EARTH = -GRAVITY_Y;
  * and so the spacing of a marble's earlier pieces above the marble shrink with gravity, and a fixed 0.4 m
  * bounce at half gravity rose through the two pieces above it.
  */
-export const MAX_BOUNCE_RISE = 0.4;
+const MAX_BOUNCE_RISE = 0.4;
 /**
  * Upward takeoff speed after a hit that brings the marble to height `targetY` after `interval` seconds of
  * free flight from `fromY`, under a downward acceleration `g` (Earth's by default)

@@ -227,10 +227,10 @@ export function targetPatternIds(target: TBarTarget): string[] {
 }
 
 /** How many built notes before a target stay in view with it while building, as far as a readable zoom allows */
-export const CONTEXT_NOTES = 3;
+const CONTEXT_NOTES = 3;
 
 /** How many built notes after a target come into view with it, so the next pieces are never under the bar */
-export const AHEAD_NOTES = 2;
+const AHEAD_NOTES = 2;
 
 /**
  * The built notes just before a target and just after it, by their hit keys: where the track comes from and where it

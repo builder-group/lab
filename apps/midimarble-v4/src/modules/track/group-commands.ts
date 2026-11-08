@@ -15,14 +15,14 @@ function marbleOfPiece(project: TProject, piece: TPiece): string | null {
 }
 
 /** "Group", then "Group 2" */
-export function nextPlainGroupName(groups: readonly TGroup[], label = 'Group'): string {
+function nextPlainGroupName(groups: readonly TGroup[], label = 'Group'): string {
 	const names = new Set(groups.map((group) => group.name));
 	if (!names.has(label)) return label;
 	for (let index = 2; ; index++) if (!names.has(`${label} ${index}`)) return `${label} ${index}`;
 }
 
 /** A new plain Group of these pieces, which leave any plain Group they were in */
-export function groupCommands(project: TProject, pieces: readonly TPiece[], id: string): { commands: TProjectCommand[]; group: TGroup } {
+function groupCommands(project: TProject, pieces: readonly TPiece[], id: string): { commands: TProjectCommand[]; group: TGroup } {
 	const ids = new Set(pieces.map((piece) => piece.id));
 	const marbles = new Set(pieces.map((piece) => marbleOfPiece(project, piece)));
 	const [marbleId] = marbles;

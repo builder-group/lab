@@ -120,7 +120,7 @@ const PaletteDialog: React.FC<{ cx: StudioCx; onClose: () => void }> = (props) =
 };
 
 /** Shortcut drawn as keycaps, one per key */
-export const Shortcut: React.FC<{ value: string }> = (props) => {
+const Shortcut: React.FC<{ value: string }> = (props) => {
 	const { value } = props;
 	return (
 		<span className="flex shrink-0 gap-0.5">

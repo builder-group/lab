@@ -45,8 +45,6 @@ WALL_GLOW = 1.2
 FADE = 0.25
 VISIBLE_PROPERTY = 'mm_visible'
 TIMING_PATHS = ('["%s"]' % VISIBLE_PROPERTY, 'hide_render')
-# `KeyframePoint.interpolation` enum value for CONSTANT
-INTERPOLATION_CONSTANT = 0
 SCREEN_STYLES = ('caption', 'songName', 'endCard')
 SCREEN_PROPERTY = 'mm_screen'
 # Screen titles sit this far along the way to the nearest wall in the frame, in front of bars on long posts at the default camera

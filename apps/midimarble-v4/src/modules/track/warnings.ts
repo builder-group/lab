@@ -105,14 +105,6 @@ export function warningsOf(warnings: ReadonlyMap<string, readonly TPreflightIssu
 	return worstFirst(all);
 }
 
-/** How many Problems and tips the pieces carry, each issue once, for the timeline summary */
-export function warningCounts(warnings: ReadonlyMap<string, readonly TPreflightIssue[]>): { problems: number; tips: number } {
-	const issues = new Map<string, TPreflightIssue>();
-	for (const list of warnings.values()) for (const issue of list) issues.set(issue.id, issue);
-	const tips = [...issues.values()].filter(isTip).length;
-	return { problems: issues.size - tips, tips };
-}
-
 /**
  * The status a piece's warnings give it where its own says nothing worse, in the same words everywhere: "Hit by Bass",
  * "Struck Twice", "Back on Rail". A Problem is red, as a Blocked note is; a tip amber, with Xcode's triangle. A note

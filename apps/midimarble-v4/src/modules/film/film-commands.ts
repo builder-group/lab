@@ -32,7 +32,7 @@ export function builtInSkinCommands(project: TProject, target: TSkinTarget, skin
 }
 
 /** The pieces show the theme's skin again and keep their property overrides */
-export function followThemeSkinCommands(project: TProject, skinnedIds: readonly string[]): TProjectCommand[] {
+function followThemeSkinCommands(project: TProject, skinnedIds: readonly string[]): TProjectCommand[] {
 	return skinnedOf(project).flatMap((piece) => {
 		const skin = piece.skin;
 		if (skin == null || !skinnedIds.includes(piece.id)) return [];
@@ -182,10 +182,10 @@ export function itemFitsPieceType(item: TLibraryItem, pieceType: string | null):
 // MARK: - Text and titles
 
 /** A new Text Decor's letters: Blender's font, which it draws bold, and no color of its own so it follows the wall */
-export const DEFAULT_TEXT = { body: 'Text', font: 'Bfont Regular' };
+const DEFAULT_TEXT = { body: 'Text', font: 'Bfont Regular' };
 
 /** A new title's text and font */
-export const DEFAULT_TITLE = { text: 'Title', font: 'Bfont Regular' };
+const DEFAULT_TITLE = { text: 'Title', font: 'Bfont Regular' };
 
 export type TTitleStyle = TTitle['style'];
 

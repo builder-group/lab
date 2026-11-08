@@ -84,7 +84,7 @@ export interface THintState {
 	seen: THintId[];
 }
 
-export function hintFacts(project: TProject, editCount: number, result: TSimulationResult | null, workspace: TWorkspace): THintFacts {
+function hintFacts(project: TProject, editCount: number, result: TSimulationResult | null, workspace: TWorkspace): THintFacts {
 	const isCurrent = result != null && result.revision === project.revision;
 	const hits = isCurrent ? result.hits : [];
 	return {

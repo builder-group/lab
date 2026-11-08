@@ -94,7 +94,7 @@ export function elementPlural(element: TSkinElement): string {
 }
 
 /** On Hit choices of an element: None and Glow on pieces with no moving part, none at all on a marble */
-export function elementOnHit(element: TSkinElement): readonly TSkinOnHit[] {
+function elementOnHit(element: TSkinElement): readonly TSkinOnHit[] {
 	return catalog.elements[element].onHit as TSkinOnHit[];
 }
 

@@ -80,7 +80,7 @@ function offTimeCause(names: TTimingNames): string {
 }
 
 /** The status pill for an early or late hit, such as `12 ms Late` */
-export function latenessLabel(error: number): string {
+function latenessLabel(error: number): string {
 	const ms = Math.round(Math.abs(error) * 1000);
 	return `${ms} ms ${error > 0 ? 'Late' : 'Early'}`;
 }

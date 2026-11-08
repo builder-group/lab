@@ -115,7 +115,7 @@ export function lastPlayingMarbles(project: TProject): string[] {
 }
 
 /** Whether a marble's marble has a Bowl, the piece that catches it after its last note */
-export function hasBowl(project: TProject, marbleId: string): boolean {
+function hasBowl(project: TProject, marbleId: string): boolean {
 	return project.track.pieces.some((piece) => piece.type === BOWL_TYPE && tieOf(piece)?.marbleId === marbleId);
 }
 
@@ -197,7 +197,7 @@ export interface TImportCommandsOptions {
 	keepsBacking?: boolean;
 }
 
-export function noteToHit(note: TMidiNote, songId?: string): THit {
+function noteToHit(note: TMidiNote, songId?: string): THit {
 	return {
 		id: createId('hit'),
 		time: round(note.time),

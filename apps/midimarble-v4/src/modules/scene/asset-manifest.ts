@@ -27,7 +27,7 @@ const SAssetProperty = z.strictObject({
 });
 
 
-export const SAssetManifest = z.strictObject({
+const SAssetManifest = z.strictObject({
 	$schema: z.literal('marble-asset@1'),
 	id: SItemId,
 	label: z.string().regex(/\S/).max(80),

@@ -7,7 +7,7 @@ import { deleteSongCommands, deleteSongNotice, deleteSongQuestion } from './song
 import type { StudioCx } from './StudioCx';
 
 // A song's first note lands here, so the marble that plays it is released at 0: the film's first frame is 0 on the timeline
-export const IMPORT_START = IMPORT_RELEASE_LEAD;
+const IMPORT_START = IMPORT_RELEASE_LEAD;
 // What stays of a recording dragged before 0, so its clip can still be taken hold of
 const KEPT_OF_RECORDING = 1;
 // How often a missing recording is looked for again, so one put back counts without a restart

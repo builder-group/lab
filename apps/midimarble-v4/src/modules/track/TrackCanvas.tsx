@@ -176,7 +176,7 @@ const EmptyWall: React.FC<{ cx: StudioCx }> = (props) => {
 };
 
 /** No song and no hit on any marble: the state of a new project */
-export function isEmptyProject(project: TProject): boolean {
+function isEmptyProject(project: TProject): boolean {
 	return project.songs.every((song) => song.path == null) && project.marbles.every((marble) => marble.hits.length === 0);
 }
 

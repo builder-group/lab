@@ -3,9 +3,9 @@ import { quaternionToMatrix } from './compare-track';
 import { verticalFov, type TCameraTrack } from './follow-camera';
 
 /** Seconds before a marble's first note and after its last during which it plays and should be in frame */
-export const PLAYING_MARGIN = 0.3;
+const PLAYING_MARGIN = 0.3;
 /** A marble out of frame for longer than this many seconds while it plays is a framing problem */
-export const OUT_LONGEST = 0.5;
+const OUT_LONGEST = 0.5;
 /** Stays in frame shorter than this many seconds join the stretches out of frame around them */
 const BACK_SHORTEST = 0.25;
 
@@ -114,7 +114,7 @@ export function marbleFrameShare(track: TCameraTrack, frame: number, point: { x:
 }
 
 /** Marble center at `time` between its samples, or null before its release */
-export function marblePosition(marble: TMarbleTrack, time: number): { x: number; y: number } | null {
+function marblePosition(marble: TMarbleTrack, time: number): { x: number; y: number } | null {
 	const samples = marble.samples;
 	const first = samples[0];
 	if (first == null || time < first.time) return null;

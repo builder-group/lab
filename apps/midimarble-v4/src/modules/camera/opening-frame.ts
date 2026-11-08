@@ -11,9 +11,9 @@ import { marbleFrameShare, projectToFrame } from './framing';
 /** A marble released this soon after 0 counts as on the first frame */
 const RELEASED_WITHIN = 0.1;
 /** The marble's width as a share of the frame's width that still reads on a phone; top shorts show 6.5 to 8 % */
-export const MARBLE_SHARE = 0.06;
+const MARBLE_SHARE = 0.06;
 /** Pieces a first frame shows, so it reads as a track rather than a marble on a wall */
-export const OPENING_PIECES_IN_FRAME = 6;
+const OPENING_PIECES_IN_FRAME = 6;
 /** A song that strikes fewer pieces than `OPENING_PIECES_IN_FRAME` within this many seconds truly begins bare */
 const BEGINS_BARE_WITHIN = 3;
 /** YouTube's title, buttons and caption cover this share of the frame's bottom */

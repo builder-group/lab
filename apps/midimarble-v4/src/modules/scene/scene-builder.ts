@@ -16,7 +16,7 @@ import { CONTACT_MERGE, SCENE_DESCRIPTION_VERSION, type TSceneCamera, type TScen
  * Blender's text objects: each Text Decor on the wall, by its Decor key so a pick in Blender selects it, then the titles on
  * the screen. A hidden Text leaves the film.
  */
-export function sceneWallTexts(film: Pick<TFilm, 'decor' | 'titles' | 'theme' | 'wall'>): TSceneWallText[] {
+function sceneWallTexts(film: Pick<TFilm, 'decor' | 'titles' | 'theme' | 'wall'>): TSceneWallText[] {
 	const color = defaultTitleColor(film);
 	const onWall = film.decor.flatMap((item): TSceneWallText[] => {
 		if (item.text == null || item.hidden === true) return [];
@@ -49,7 +49,7 @@ const DEFAULT_PIECE_COLOR = '#c8b89a';
  * them at `fps`.
  */
 /** Seconds a marble stays in the camera's group after its last note, so the strike and its rebound read */
-export const MARBLE_ACTIVE_TAIL = 0.6;
+const MARBLE_ACTIVE_TAIL = 0.6;
 
 /**
  * A marble whose marble has finished falls away from the others; once it no longer plays, the camera keeps the
@@ -189,7 +189,7 @@ export function lastStruckTime(result: TSimulationResult): number | null {
  * frames with that hit; null without any. A Bowl that misses its marble is left out, so the frame stays on the
  * last pieces, and so is one whose catch comes before the hold, which the camera saw while it still followed.
  */
-export function heldBowls(project: TProject, result: TSimulationResult): { x: number; y: number }[] | null {
+function heldBowls(project: TProject, result: TSimulationResult): { x: number; y: number }[] | null {
 	const marbles = new Set(lastPlayingMarbles(project));
 	const hold = lastStruckTime(result);
 	if (hold == null) return null;
@@ -208,7 +208,7 @@ export function heldBowls(project: TProject, result: TSimulationResult): { x: nu
 const CAMERA_LEAD = 0.15;
 const CAMERA_SMOOTHING = 0.6;
 
-export function buildSceneCamera(camera: TFilm['camera']): TSceneCamera {
+function buildSceneCamera(camera: TFilm['camera']): TSceneCamera {
 	return {
 		mode: camera.auto ? 'rig' : 'manual',
 		distance: camera.distance,
@@ -230,7 +230,7 @@ export function buildSceneCamera(camera: TFilm['camera']): TSceneCamera {
  * Shared descent pace of a multi-marble run, when the simulation reports one as `descent: {time, y}[]`. The field is
  * optional on the result, so older results and single-marble runs give null.
  */
-export function descentCurve(result: TSimulationResult): TSceneDescentPoint[] | null {
+function descentCurve(result: TSimulationResult): TSceneDescentPoint[] | null {
 	const descent: unknown = (result as { descent?: unknown }).descent;
 	if (!Array.isArray(descent)) return null;
 	const points = descent.flatMap((point: unknown) => {
@@ -249,7 +249,7 @@ export function skinAssetPath(assetId: string | undefined): string | null {
 	return `${PROJECT_ASSETS_FOLDER}/${assetId}/asset.blend`;
 }
 
-export const PROJECT_ASSETS_FOLDER = 'assets';
+const PROJECT_ASSETS_FOLDER = 'assets';
 
 export interface TSceneBuild {
 	description: TSceneDescription;

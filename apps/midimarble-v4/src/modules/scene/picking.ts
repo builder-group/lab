@@ -56,7 +56,7 @@ export type TPick =
 	| { kind: 'piece'; pieceId: string }
 	| { kind: 'track'; marbleId: string; time: number; position: TVec2 };
 
-export const DOT_PICK_RADIUS = 10;
+const DOT_PICK_RADIUS = 10;
 // A placed hit's dot is small: its visible radius and 2 px, and then only when it is nearer than the platform
 export const PLACED_DOT_PICK_RADIUS = 6;
 // Thin bars far away are still easy to click within this distance of their outline
@@ -161,7 +161,7 @@ export function piecesInRect(rect: TRect, pieces: TScreenPiece[]): string[] {
 	return ids;
 }
 
-export function isPointInRect(point: TVec2, rect: TRect): boolean {
+function isPointInRect(point: TVec2, rect: TRect): boolean {
 	return point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
 }
 

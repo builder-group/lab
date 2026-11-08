@@ -11,7 +11,7 @@ export function formatSignedTime(seconds: number): string {
 	return seconds < 0 ? `−${formatTime(-seconds)}` : formatTime(seconds);
 }
 
-export const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const noteNames = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
 
 export function noteName(pitch: number): string {
 	return `${noteNames[pitch % 12] ?? 'C'}${Math.floor(pitch / 12) - 1}`;

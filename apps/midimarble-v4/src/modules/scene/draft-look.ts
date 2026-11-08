@@ -18,7 +18,7 @@ export interface TDraftColors {
  * Color by Note colors, one per pitch class from C, after the boomwhacker wheel. The same display values as
  * `NOTE_COLORS` in `blender/mm_worker/themes.py`.
  */
-export const NOTE_COLORS: readonly string[] = [
+const NOTE_COLORS: readonly string[] = [
 	[0.86, 0.12, 0.12],
 	[0.93, 0.33, 0.1],
 	[0.98, 0.55, 0.1],
@@ -330,7 +330,7 @@ function colorDistance(a: string, b: string): number {
 const GLASS_COLOR_DISTANCE = 120;
 
 /** WCAG relative luminance of a display color */
-export function luminance(color: string): number {
+function luminance(color: string): number {
 	const value = Number.parseInt(color.replace('#', '').slice(0, 6), 16);
 	if (!Number.isFinite(value)) return 0;
 	const [r, g, b] = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map((channel) => {
@@ -393,7 +393,7 @@ export const SCREEN_TITLE_HEIGHT: Record<'caption' | 'songName' | 'endCard', num
 const SCREEN_TITLE_OUTLINE = 1 / 18;
 const SCREEN_TITLE_DROP = 1 / 14;
 /** Font size over letter height of a screen title, `SCREEN_TITLE_FONT_SCALE` in render.py */
-export const SCREEN_TITLE_FONT_SCALE = 1.4;
+const SCREEN_TITLE_FONT_SCALE = 1.4;
 /** The encoder's font for screen titles, `SCREEN_TITLE_FONTS` in render.py */
 export const SCREEN_TITLE_FONT = '"Arial Rounded MT Bold", "Arial", sans-serif';
 

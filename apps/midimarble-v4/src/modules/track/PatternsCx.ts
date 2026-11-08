@@ -390,7 +390,7 @@ function changeFor(target: TPatternTarget, kind: TPatternKind, settings: TPatter
 }
 
 /** The notes a change stops playing, from the runs before and after it, as one sentence; null when every note still plays */
-export function lostNotesWords(project: TProject, before: TSimulationResult, after: TSimulationResult, when: string): string | null {
+function lostNotesWords(project: TProject, before: TSimulationResult, after: TSimulationResult, when: string): string | null {
 	const now = playingNotes(after);
 	const lost = before.hits.filter((hit) => (hit.status === 'onTime' || hit.status === 'drifting') && !now.has(hitKey(hit.marbleId, hit.hitId)));
 	const marble = project.marbles.find((item) => item.id === lost[0]?.marbleId);

@@ -22,8 +22,8 @@ export interface TBounds {
 
 /** 100% shows the wall at physical size on a 96 dpi screen */
 export const ZOOM_100_SCALE = 3779.5;
-export const MIN_SCALE = 20;
-export const MAX_SCALE = 40000;
+const MIN_SCALE = 20;
+const MAX_SCALE = 40000;
 
 export function worldToScreen(view: TView, viewport: TViewport, point: TVec2): TVec2 {
 	return {

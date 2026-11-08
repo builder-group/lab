@@ -98,7 +98,7 @@ export function isBlackKey(pitch: number): boolean {
 }
 
 /** Notes the piano roll opens on: the song's first ones in time */
-export const OPENING_NOTES = 8;
+const OPENING_NOTES = 8;
 
 /** Space kept above the opening notes' top row, so a drag there selects notes instead of reaching the ruler */
 export const OPENING_GAP = 6;

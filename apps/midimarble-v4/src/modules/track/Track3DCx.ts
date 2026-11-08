@@ -14,7 +14,7 @@ const ORBIT_FOV = 30;
 const FLAT_FOV = 1.5;
 const EASE_SECONDS = 0.38;
 /** How far the view turns; past this the wall would hide everything */
-export const MAX_ORBIT = (75 / 180) * Math.PI;
+const MAX_ORBIT = (75 / 180) * Math.PI;
 
 /** Pixels around the film frame in the Camera view */
 const FRAME_INSET = 40;

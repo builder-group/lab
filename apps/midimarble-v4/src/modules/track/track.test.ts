@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createLinkedPiece, type THitResult, type TSimulationResult } from '@/modules/simulation';
 import { createProject } from '@/modules/project';
-import { dragRotation, formatDegrees, normalizeSurfaceAngle, parseDegrees, snapAngle, toDegrees, toRadians } from './angles';
+import { dragRotation, formatDegrees, normalizeSurfaceAngle, snapAngle, toDegrees, toRadians } from './angles';
 import { pick, piecesInRect, type TPickScene, marblePositionAt, rotationGrip, fitBounds, popoverFrame, screenToWorld, worldToScreen, zoomAt } from '@/modules/scene';
 import { findStepTarget, stepAngle } from '@/modules/building';
 
@@ -53,13 +53,10 @@ describe('angles', () => {
 		expect(toDegrees(normalizeSurfaceAngle(toRadians(90)))).toBeCloseTo(90);
 	});
 
-	it('formats and parses degrees', () => {
+	it('formats degrees', () => {
 		expect(formatDegrees(toRadians(15))).toBe('15°');
 		expect(formatDegrees(toRadians(-7.34))).toBe('-7.3°');
 		expect(formatDegrees(toRadians(-0.01))).toBe('0°');
-		expect(parseDegrees('12.5°')).toBeCloseTo(toRadians(12.5));
-		expect(parseDegrees('-3,5')).toBeCloseTo(toRadians(-3.5));
-		expect(parseDegrees('abc')).toBeNull();
 	});
 
 	it('rotates by the pointer delta around the pivot, with optional snapping', () => {

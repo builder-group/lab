@@ -1,5 +1,5 @@
 /** Taps closer than a marble can strike twice merge into one hit, so a double press adds one */
-export const TAP_MERGE_SECONDS = 0.05;
+const TAP_MERGE_SECONDS = 0.05;
 
 /**
  * The time a tap at `now` records on a track with `hits`, rounded to 0.1 ms, or null when an existing hit is

@@ -7,7 +7,7 @@ import { backingVoices, renderMarbles, soundingMarbles, type TBackingVoice, type
 /** Where the other parts sit against the melody, in dB */
 export const UNDER_MELODY = -10;
 /** The other parts lose what's under this, in Hz: their energy there is what phones can't play and what blurs the melody */
-export const LOW_CUT = 150;
+const LOW_CUT = 150;
 /** What a person can choose for a part's Level, in dB */
 export const LEVEL_CHOICES = [0, -3, -6, -10, -15, -20] as const;
 

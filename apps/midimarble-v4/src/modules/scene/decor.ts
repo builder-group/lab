@@ -38,7 +38,7 @@ export function decorList(film: Pick<TFilm, 'decor'>): TDecor[] {
 	return film.decor;
 }
 
-export function findDecor(film: Pick<TFilm, 'decor'>, id: string): TDecor | undefined {
+function findDecor(film: Pick<TFilm, 'decor'>, id: string): TDecor | undefined {
 	return film.decor.find((item) => item.id === id);
 }
 
@@ -53,7 +53,7 @@ export function setDecorList(decor: TDecor[]): TProjectCommand[] {
 }
 
 /** The next free name: "Star", "Star 2", "Star 3" */
-export function nextDecorName(label: string, taken: readonly string[]): string {
+function nextDecorName(label: string, taken: readonly string[]): string {
 	if (!taken.includes(label)) return label;
 	let index = 2;
 	while (taken.includes(`${label} ${index}`)) index++;

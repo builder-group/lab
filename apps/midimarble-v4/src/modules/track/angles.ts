@@ -32,14 +32,6 @@ export function formatDegrees(angle: number): string {
 	return `${text === '-0' ? '0' : text}°`;
 }
 
-/** Parses typed angles such as `15`, `-7.5°` or `12 deg` into radians */
-export function parseDegrees(text: string): number | null {
-	const match = /^\s*(-?\d+(?:[.,]\d+)?)\s*(?:°|deg)?\s*$/i.exec(text);
-	if (match?.[1] == null) return null;
-	const degrees = Number(match[1].replace(',', '.'));
-	return Number.isFinite(degrees) ? toRadians(degrees) : null;
-}
-
 /** World angle of the direction from `pivot` to `point`, both in screen pixels with y down */
 export function screenAngle(pivot: TVec2, point: TVec2): number {
 	return Math.atan2(pivot.y - point.y, point.x - pivot.x);

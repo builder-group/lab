@@ -12,7 +12,7 @@ const BANK_URL = '/audio/marble-instruments.sf2';
 /**
  * Seconds the soundtrack fades out over at the film end, so a note still ringing after `SONG_TAIL` is not cut off.
  */
-export const FILM_AUDIO_FADE = 0.4;
+const FILM_AUDIO_FADE = 0.4;
 
 export function createAudioEngine(): TAudioEngine {
 	const context = new AudioContext({ sampleRate: SAMPLE_RATE, latencyHint: 'interactive' });
@@ -260,7 +260,7 @@ export function createAudioSignature(
 
 let bankPromise: Promise<BasicSoundBank> | null = null;
 
-export function loadInstrumentBank(): Promise<BasicSoundBank> {
+function loadInstrumentBank(): Promise<BasicSoundBank> {
 	bankPromise ??= (async () => {
 		const response = await fetch(BANK_URL);
 		if (!response.ok) throw new Error(`Failed to load ${BANK_URL}: ${response.status}`);

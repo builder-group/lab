@@ -126,7 +126,7 @@ function toPack(dto: specta.PackDto): TPack {
 	};
 }
 
-export function toLibraryItem(dto: specta.LibraryItemDto): TLibraryItem {
+function toLibraryItem(dto: specta.LibraryItemDto): TLibraryItem {
 	let manifest: TAssetManifest | null = null;
 	let manifestError: string | null = 'manifest.json is missing';
 	if (dto.manifestJson != null) {

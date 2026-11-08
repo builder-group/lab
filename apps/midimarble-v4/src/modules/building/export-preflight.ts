@@ -99,7 +99,7 @@ export function isSameProblemInput(a: TProject, b: TProject): boolean {
 
 const NO_MISSING_RECORDINGS: readonly string[] = [];
 
-export const ADD_SONG_LABEL = 'Add a Song';
+const ADD_SONG_LABEL = 'Add a Song';
 
 /** Hits without a Song or a note play silently and export silently, which the sheet warns of */
 function songIssues(project: TProject): TPreflightIssue[] {
@@ -559,7 +559,7 @@ function contactIssues(project: TProject, result: TSimulationResult, names: TNam
 // MARK: - What's physically wrong with the run
 
 /** How many times, in words: "twice", "three times", up to ten, then in digits */
-export function timesWords(times: number): string {
+function timesWords(times: number): string {
 	if (times === 2) return 'twice';
 	const words = ['three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][times - 3];
 	return `${words ?? times} times`;

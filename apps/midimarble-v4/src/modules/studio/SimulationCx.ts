@@ -191,11 +191,6 @@ export class SimulationCx {
 		return this.client;
 	}
 
-	/** The project the shown trajectory is computed for: the drag preview or the history's present */
-	get previewProject(): TProject | null {
-		return this.preview;
-	}
-
 	// MARK: - Local edits
 
 	/** The history whose present has settled: what the next edit is compared with */
@@ -539,7 +534,7 @@ const MOVE_LANDED = 0.003;
 const MOVE_MOVED = 0.001;
 
 /** Null when the platform landed where it was dragged */
-export function moveLimit(project: TProject, move: { marbleId: string; hitId: string }, answer: Pick<TEditAnswer, 'move'>): TMoveLimit | null {
+function moveLimit(project: TProject, move: { marbleId: string; hitId: string }, answer: Pick<TEditAnswer, 'move'>): TMoveLimit | null {
 	const outcome = answer.move;
 	if (outcome == null || outcome.missed <= MOVE_LANDED) return null;
 	const marble = project.marbles.find((item) => item.id === move.marbleId);
