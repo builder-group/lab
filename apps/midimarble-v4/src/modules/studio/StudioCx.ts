@@ -1074,17 +1074,32 @@ export class StudioCx {
 		this.saveTimer = setTimeout(() => void this.flush(), 600);
 	}
 
-	async flush(): Promise<void> {
+	/**
+	 * Writes the project if it changed since the last write. Writes run one after another, so the timer, ⌘S and Save
+	 * As never race and an older write can't land after a newer one; each takes the project as it is when its turn comes.
+	 */
+	flush(): Promise<void> {
 		clearTimeout(this.saveTimer);
+		this.writing = this.writing.then(() => this.write());
+		return this.writing;
+	}
+
+	private writing: Promise<void> = Promise.resolve();
+
+	private async write(): Promise<void> {
 		const project = this.project;
 		const path = this.$path.get();
 		if (project == null || path == null || project.revision === this.savedRevision) return;
 		this.$save.set('saving');
 		if (this.needsPreviousSave) {
-			this.needsPreviousSave = false;
-			await host.keepPreviousSave(path);
+			const [isKeptOk, keptErr] = await host.keepPreviousSave(path);
+			// The edits matter more than the copy, so the save goes on; the copy is tried again on the next write
+			if (isKeptOk) this.needsPreviousSave = false;
+			else this.notify(`The previous save of ${project.title} couldn't be kept as a backup: ${keptErr.message}. Your edits are still saved.`, 'error');
 		}
 		const [isSavedOk, savedErr] = await host.saveProject(path, serializeProject(project));
+		// Another project opened while this one was being written: its own state stays untouched
+		if (this.$path.get() !== path) return;
 		if (!isSavedOk) {
 			this.$save.set('failed');
 			this.notify(`${project.title} couldn't be saved: ${savedErr.message}. Your edits are kept; press ⌘S to try again.`, 'error');

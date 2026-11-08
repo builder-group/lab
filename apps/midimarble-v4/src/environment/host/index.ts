@@ -97,8 +97,10 @@ export const host = {
 	},
 
 	/** Keeps the saved project beside it, like Blender's `.blend1`; the browser has no such file */
-	async keepPreviousSave(path: string): Promise<void> {
-		if (isTauri()) await specta.commands.keepPreviousSave(path);
+	async keepPreviousSave(path: string): Promise<TResult<void, Error>> {
+		if (!isTauri()) return Ok(undefined);
+		const result = await specta.commands.keepPreviousSave(path);
+		return result.status === 'ok' ? Ok(undefined) : Err(new Error(result.error));
 	},
 
 	/**
