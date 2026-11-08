@@ -112,6 +112,28 @@ describe('hops', () => {
 		expectSameRun(run, chain.simulate(project), 'zigzag');
 	});
 
+	it("should keep another marble's later hops when a piece is taken out earlier in the song", () => {
+		// Prepare: two marbles a meter apart, A's second note between B's second and third
+		const project = createStaircaseProject();
+		project.length = 1.2;
+		project.track.pieces = [];
+		project.marbles = [
+			{ ...createMarble(0, { x: 0, y: 0.5 }, 'marble-a'), radius: 0.008, start: { position: { x: 0, y: 0.5 }, time: 0 }, hits: [{ id: 'a-1', time: 0.3 }, { id: 'a-2', time: 0.6 }] },
+			{ ...createMarble(1, { x: 1, y: 0.5 }, 'marble-b'), radius: 0.008, start: { position: { x: 1, y: 0.5 }, time: 0 }, hits: [{ id: 'b-1', time: 0.2 }, { id: 'b-2', time: 0.4 }, { id: 'b-3', time: 0.8 }] }
+		];
+		for (const [marbleId, hitId] of [['marble-a', 'a-1'], ['marble-a', 'a-2'], ['marble-b', 'b-1'], ['marble-b', 'b-2'], ['marble-b', 'b-3']] as const) {
+			project.track.pieces.push(createLinkedPiece('platform', marbleId, hitId, 0, { pieces: project.track.pieces, id: `platform-${hitId}` }));
+		}
+		chain.simulate(project);
+		const taken: TProject = { ...project, track: { ...project.track, pieces: project.track.pieces.filter((piece) => piece.id !== 'platform-a-2') } };
+
+		// Act
+		const walk = chain.walk(taken);
+
+		// Assert: B's hop after the note A lost comes from the store too
+		expect(walk.marbles[1]?.hops.map((hop) => hop.isKept)).toEqual([true, true, true, true]);
+	});
+
 	it('should run a free windmill\'s new Bounce rather than replay the kept hops', async () => {
 		// Prepare
 		const fixture = withoutHandOvers(loadFixture('windmill'));

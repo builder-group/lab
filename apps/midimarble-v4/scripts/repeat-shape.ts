@@ -1,11 +1,45 @@
 // How alike a repeated stretch comes out against its first time, as a viewer sees it: the same shape, or its mirror
 // image. A Zigzag that comes back the other way round is the same Zigzag. For the build table; nothing in the app reads it.
 import { hitOwners } from '../src/modules/building';
-import { repeatedStretches, STRETCH } from '../src/modules/building/repeats';
 import type { TProject } from '../src/modules/project';
 import type { TSimulationResult } from '../src/modules/simulation';
 
 const DEGREE = Math.PI / 180;
+
+/** Notes in a stretch, about two bars of a nursery song */
+const STRETCH = 8;
+/** Gaps between notes match within this, in seconds */
+const GAP_TOLERANCE = 0.01;
+
+/**
+ * Each later stretch of a marble's notes with the same gaps and pitch steps as an earlier one, with its first time, by the
+ * index of their first notes on the marble, in time order and never overlapping
+ */
+function repeatedStretches(project: TProject, marbleId: string): { first: number; again: number }[] {
+	const hits = project.marbles.find((marble) => marble.id === marbleId)?.hits ?? [];
+	const keyAt = (start: number): string =>
+		hits
+			.slice(start + 1, start + STRETCH)
+			.map((hit, index) => {
+				const before = hits[start + index];
+				return `${Math.round((hit.time - (before?.time ?? 0)) / GAP_TOLERANCE)}:${(hit.pitch ?? 0) - (before?.pitch ?? 0)}`;
+			})
+			.join('|');
+	const firsts = new Map<string, number>();
+	const found: { first: number; again: number }[] = [];
+	for (let start = 0; start + STRETCH <= hits.length; ) {
+		const key = keyAt(start);
+		const first = firsts.get(key);
+		if (first != null && first + STRETCH <= start) {
+			found.push({ first, again: start });
+			start += STRETCH;
+			continue;
+		}
+		if (first == null) firsts.set(key, start);
+		start++;
+	}
+	return found;
+}
 /**
  * Two platforms in the same place of a stretch look alike when their tilts differ by this much at most, in degrees.
  * A viewer compares them seconds apart with the camera moving, not side by side, and slanted lines are told apart

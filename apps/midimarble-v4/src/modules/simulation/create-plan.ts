@@ -32,6 +32,8 @@ export interface TPlan {
 	staticLowY: number;
 	/** Hit-linked pieces in global hit time order */
 	events: TPlanEvent[];
+	/** Each event by its piece's ID */
+	eventOf: Map<string, TPlanEvent>;
 	/** Linked piece piece ID to its hit time, null when the hit does not exist */
 	linkedHitTimes: Map<string, number | null>;
 }
@@ -173,6 +175,7 @@ export function createPlan(project: TRunInput): TPlan {
 		staticPieces,
 		staticLowY,
 		events,
+		eventOf: new Map(events.map((event) => [event.pieceId, event])),
 		linkedHitTimes
 	};
 }

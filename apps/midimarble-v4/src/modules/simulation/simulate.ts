@@ -166,7 +166,7 @@ export interface THopRecord {
 	steps: number;
 	/** Wall samples and layouts of what it placed by world origin, so a hop shifted along its song builds them once */
 	wall: { origin: TVec2; samples: TMarbleSample[][] } | null;
-	layouts: { origin: TVec2; byEvent: Map<number, TPieceLayout> } | null;
+	layouts: { origin: TVec2; byPiece: Map<string, TPieceLayout> } | null;
 	/** Whether its path comes near a piece, by how the piece sits against its world */
 	nearness: Map<string, boolean>;
 }
@@ -184,7 +184,8 @@ interface THopMarble {
 }
 
 interface THopPlaced {
-	eventIndex: number;
+	/** The event's piece: a hop is kept by its pieces, not where they fall among the song's events */
+	pieceId: string;
 	x: number;
 	y: number;
 	vx: number;
@@ -870,7 +871,8 @@ function hopKey(walk: TWalk, marbles: { walker: TMarbleWalk; start: TBodyState; 
 		const stored = walker.waitsFrom != null && walker.waitsFrom <= to ? 'w' : '';
 		parts.push(walker.index, entered, walk.plan.marbles[walker.index]?.radius ?? 0, start.x, start.y, start.vx, start.vy, start.qz, start.qw, start.spin, walker.touching.join(), stored);
 	}
-	for (const { event, index } of events) parts.push(event.hash, event.time, index, heldBy(walk, event)?.dot.x ?? '', heldBy(walk, event)?.dot.y ?? '');
+	// By the pieces themselves, so a piece added or taken out earlier in the song leaves this hop kept
+	for (const { event } of events) parts.push(event.hash, event.time, event.marbleIndex, heldBy(walk, event)?.dot.x ?? '', heldBy(walk, event)?.dot.y ?? '');
 	return parts.join('|');
 }
 
@@ -973,7 +975,7 @@ function fallsAlike(record: THopRecord, origin: TVec2, fallY: number): boolean {
 function replaysAlike(walk: TWalk, record: THopRecord, origin: TVec2): boolean {
 	for (const track of record.marbles) {
 		for (const placed of track.placed) {
-			const event = walk.plan.events[placed.eventIndex];
+			const event = walk.plan.eventOf.get(placed.pieceId);
 			if (event == null || heldBy(walk, event) != null || event.definition == null) continue;
 			const marble = walk.plan.marbles[track.index];
 			if (marble == null) continue;
@@ -1005,11 +1007,11 @@ function wallLayout(event: TPlanEvent, radius: number, placed: THopPlaced, origi
 }
 
 function keptLayout(record: THopRecord, event: TPlanEvent, radius: number, placed: THopPlaced, origin: TVec2): TPieceLayout {
-	if (record.layouts?.origin.x !== origin.x || record.layouts.origin.y !== origin.y) record.layouts = { origin, byEvent: new Map() };
-	let layout = record.layouts.byEvent.get(placed.eventIndex);
+	if (record.layouts?.origin.x !== origin.x || record.layouts.origin.y !== origin.y) record.layouts = { origin, byPiece: new Map() };
+	let layout = record.layouts.byPiece.get(placed.pieceId);
 	if (layout == null) {
 		layout = wallLayout(event, radius, placed, origin);
-		record.layouts.byEvent.set(placed.eventIndex, layout);
+		record.layouts.byPiece.set(placed.pieceId, layout);
 	}
 	return layout;
 }
@@ -1038,7 +1040,7 @@ function placeHeld(walk: TWalk, event: TPlanEvent, radius: number, marbleIndex: 
 }
 
 function applyPlaced(walk: TWalk, record: THopRecord, track: THopMarble, placed: THopPlaced, origin: TVec2): void {
-	const event = walk.plan.events[placed.eventIndex];
+	const event = walk.plan.eventOf.get(placed.pieceId);
 	const marble = walk.plan.marbles[track.index];
 	if (event == null || marble == null) return;
 	if (placeHeld(walk, event, marble.radius, track.index)) return;
@@ -1204,7 +1206,7 @@ function shareWorld(walk: TWalk, store: THopStore, walker: TMarbleWalk, hop: TWa
  */
 function takeBackMissed(walk: TWalk, record: THopRecord): boolean {
 	const placed = record.marbles.flatMap((track) => track.placed);
-	const first = Math.min(...placed.map((item) => walk.plan.events[item.eventIndex]?.step ?? Infinity));
+	const first = Math.min(...placed.map((item) => walk.plan.eventOf.get(item.pieceId)?.step ?? Infinity));
 	if (!Number.isFinite(first)) return false;
 	for (const other of walk.marbles) {
 		let missed: TWalkHop | null = null;
@@ -1495,7 +1497,7 @@ function placeInWorld(walk: TWalk, ref: TEventRef, marble: TLiveMarble, step: nu
 	const { event } = ref;
 	const { plan } = walk;
 	const last = marble.last;
-	const placed: THopPlaced = { eventIndex: ref.index, x: 0, y: 0, vx: 0, vy: 0, sampleCount: marble.result.samples.length, isBlocked: false };
+	const placed: THopPlaced = { pieceId: event.pieceId, x: 0, y: 0, vx: 0, vy: 0, sampleCount: marble.result.samples.length, isBlocked: false };
 	if (placeHeld(walk, event, marble.radius, marble.result.index)) {
 		marble.result.placed.push(placed);
 		return walk.onWall.get(event.pieceId) ?? -1;
