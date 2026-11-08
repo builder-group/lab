@@ -3418,20 +3418,12 @@ button.mm-bar-mark:hover,
 	align-items: center;
 	gap: 7px;
 	height: 30px;
-	padding: 0 12px 0 10px;
+	padding: 0 12px;
 	border-radius: 8px;
 	background: var(--content-raised);
 	box-shadow: var(--shadow-popover);
 	white-space: nowrap;
 	animation: mm-fade-in 0.16s ease-out;
-}
-
-.mm-first-hint-dot {
-	width: 7px;
-	height: 7px;
-	flex-shrink: 0;
-	border-radius: 50%;
-	background: var(--accent);
 }
 
 .mm-first-hint-caret {
@@ -3626,9 +3618,6 @@ button.mm-bar-mark:hover,
 		background: rgb(255 255 255 / 0.45);
 	}
 
-	.mm-first-hint-dot {
-		background: var(--text-secondary);
-	}
 }
 
 /* The start window's lower part: where a song is dropped, a hairline dashed area in what the gallery leaves, gone when

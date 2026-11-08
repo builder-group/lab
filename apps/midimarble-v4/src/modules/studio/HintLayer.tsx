@@ -55,17 +55,16 @@ const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect }> = (props) => {
 		style = { left: anchor.right + 10, top: anchor.top + anchor.height / 2, transform: 'translateY(-50%)' };
 		caret = {};
 	} else {
-		// Kept inside the window and clear of the sidebar and the tools, which it would cover; the caret still points at the anchor when it's over it
-		const clear = (document.querySelector('.mm-tool-rail')?.getBoundingClientRect().right ?? 0) + 8;
-		const left = Math.min(Math.max(centerX - width / 2, clear, 8), window.innerWidth - width - 8);
+		// Like a macOS popover: centered on what it points at, kept inside the window, its caret always on the anchor. It
+		// covers what's under it, such as Layers' heading, for the moment it shows
+		const left = Math.min(Math.max(centerX - width / 2, 8), window.innerWidth - width - 8);
 		style = side === 'above' ? { left, top: anchor.top - 12, transform: 'translateY(-100%)' } : { left, top: anchor.bottom + 10 };
-		caret = centerX > left + 8 ? { left: centerX - left } : { display: 'none' };
+		caret = { left: Math.min(Math.max(centerX - left, 14), width - 14) };
 	}
 
 	return (
 		<div ref={ref} className="mm-first-hint" data-side={side} style={style} role="note">
 			<span className="mm-first-hint-caret" style={caret} aria-hidden />
-			<span className="mm-first-hint-dot" aria-hidden />
 			<span>{hintTexts[id]}</span>
 		</div>
 	);
