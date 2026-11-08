@@ -215,10 +215,10 @@ export interface TSceneWallText {
 	in?: number;
 	out?: number;
 	/**
-	 * `wall` (absent) sits on the wall at `position`; `caption` (top of the frame), `songName` (upper third) and
-	 * `endCard` (center) hang from the film camera, and the film encoder draws them onto the film. Optional and additive.
+	 * Absent for a Text, which sits on the wall at `position`; a title's `caption` (top of the frame), `songName` (upper
+	 * third) or `endCard` (center) hangs from the film camera, and the film encoder draws it onto the film
 	 */
-	style?: 'wall' | 'caption' | 'songName' | 'endCard';
+	style?: 'caption' | 'songName' | 'endCard';
 	/** A screen title's soft dark plate and shadow behind its text; absent is plain text */
 	plate?: boolean;
 }
