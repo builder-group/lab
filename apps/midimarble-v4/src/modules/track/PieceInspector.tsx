@@ -438,7 +438,7 @@ const PathRunFields: React.FC<{ cx: StudioCx; project: TProject; piece: TPiece; 
 		<>
 			<ScrubField
 				id="path-length"
-				label="L"
+				label="Length"
 				name="Length"
 				value={Math.round(run.length * 1000) / 10}
 				unit="cm"
