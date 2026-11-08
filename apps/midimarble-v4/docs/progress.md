@@ -7,7 +7,7 @@ Where the build stands today. Update this page in place; it stays about a page. 
 The app is trimmed and waiting for the owner's test against a to-do list.
 
 - **Track:** Marbles, Song, notes and Backing; Platform, one Rail with Layouts (Drawn, Curve, C, Chain, Switchback), Tunnel, Windmill, Bowl. Next, Build Entire Track, Rebuild From Here and one Fix. A run is hops, each from a stored hand-over; edits stay local (`building/edit-rule.ts`). Problems are physics only.
-- **Patterns:** Zigzag and Staircase over notes, Curved Rail and Switchback on a rest, checked before they're applied with a hint on the wall and a verdict per note, Groups and Flatten.
+- **Patterns:** Zigzag and Staircase over notes, Curved Rail and Switchback on a rest, checked before they're applied with a hint on the wall and a verdict per note, Groups and Flatten. Build Entire Track places them where they fit and keep the marble near its line, steered by a marble's Auto Build.
 - **Film:** themes, skins, Lights as layers, Wall, Camera with shots, titles, Decor with Scatter, Packs, Draft Preview and background Blender frames. Problems here are clear output mistakes only: a marble out of frame, a screen title wider than the frame.
 - **Export:** Draft and Final, each at −14 LUFS with its true peak at −1 dB. The film's first frame is 0 on the timeline, and the sheet shows it. The melody plays 10 dB over the other parts by default.
 - **Agents:** MCP only, with Connect in the Agent menu. No chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
@@ -20,6 +20,8 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 ## Verified
 
 Each line names the commit it ran on. Later commits may have changed what it checked.
+
+- `scripts/build-table.ts`, all 16 rows at `a87cbbe3` against `8f86f40e` on 8 Nov 2026: every row plays every note with 0 Problems on both; 521 s in all against 945 s; Jingle Bells gets 8 to 15 Zigzags, 0 to 3 Staircases and 3 to 10 Curved Rails per build, `reference-20` 6 Zigzags, Ode to Joy 2 to 5; the marbles stay closer to their lines on 10 of 16 rows and further on 6 (by 0.1 to 1.5 cm). `build-track`, `patterns` and `fixtures` e2e pass at `a2c42715`.
 
 - Every check in architecture.md, Running and checking, one at a time, at `f7e7d133` (`test:rust` and `bindings:check` at `280625d1`, which changes only docs and an MCP guide), on 8 Nov 2026 with Blender 5.4.0 Alpha. All pass:
   - `typecheck`, `lint`, and `test`: 1252 tests in 148 files, 61 s
@@ -43,6 +45,8 @@ Each line names the commit it ran on. Later commits may have changed what it che
 - Build Entire Track in the native window against Node's time, read from `get_state.lastBuild.seconds`
 
 ## Known problems
+
+- Build Entire Track with Patterns takes 3 to 14 s on `reference-20` and Ode to Joy, where it took under 4 s: each Pattern is checked against the whole song, about 1.4 s a question. Over the whole table it's faster (521 s against 945 s), mostly from fewer start-overs. With two marbles at Gravity 0.3 to 0.5 the camera frames a little wider (0.70 to 0.72 m against 0.62 to 0.66).
 
 - Build Entire Track on Jingle Bells goes through on its first release position at Gravity 0.25, where other settings needed the second. That is one song's luck, not a fix.
 - At the default Gravity 0.25 Patterns refuse more on a built track (Zigzag 112 of 144, against 132 at 0.35) and on fast uneven rhythm (17 of the reference's 58 notes, all at 0.35). `references.md` has the table.

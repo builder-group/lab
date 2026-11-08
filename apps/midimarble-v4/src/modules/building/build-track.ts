@@ -1,4 +1,4 @@
-import { applyProjectCommands, freePosition, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
+import { applyProjectCommands, freePosition, isPatternGroup, type THit, type TPatternGroup, type TPiece, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { isPathPieceType, paceAt, createLinkedPiece, isMusicalPiece, PLACEMENT_LENGTH, type THitResult, type TSimulationResult, type TSimulator, BOWL_TYPE, bowlOfMarble } from '@/modules/simulation';
 import { changedPieces } from './edit-rule';
 import { columnOffset } from './build-track-defaults';
@@ -14,12 +14,19 @@ import { bandAlongGuide } from './frame-band';
 import { startRailId } from '@/modules/scene';
 import { findLongGaps, openLongGaps, type TLongGap } from './long-gap';
 import { mirrorPiece } from './copy-piece';
+import { lineDistance } from './line-distance';
+import { checkPattern, type TPatternAsk } from './patterns/check-pattern';
+import { nextGroupName } from './patterns/run-group';
+import { PATTERNS, patternOfKind } from './patterns/registry';
+import { hitOwners } from './trials';
+import type { TProposedPattern } from './propose';
 
 // Build Track: the app's own way of building a whole track from a song, one implementation for the command, Next's
 // fallback and the fixture script. Marbles are built together in time order, so each keeps clear of what the others
 // have built so far. Each step takes the first of these that keeps every placed hit on time, every marble on its own
 // pieces and striking each platform once, every piece clear of the others on the wall, the next dot in
-// frame and near the shared pace: what fills a rest, in the order of `restOrder` (`fillRest`), Continue and Mirror when the rhythm repeats and
+// frame and near the shared pace: what fills a rest, in the order of `restOrder` (`fillRest`), a Zigzag or Staircase
+// over the stretch of notes that starts here when it stays close to the line (`placePattern`), Continue and Mirror when the rhythm repeats and
 // the next dot stays on its column, Auto place (which launches into a coming gap and ranks its angles by how regular the
 // track looks), a wider Auto place. When none does,
 // it does what a person tries next: turn the marble's previous platform, turn the other marble's platform in the way,
@@ -78,9 +85,30 @@ const DEAD_END_COST = 100;
 /** What the Switchback layout costs against a straight rail that also works, and more when the marble just rode one, in units of `lookCost` */
 const SWITCHBACK_COST = 0.3;
 const SWITCHBACK_IN_A_ROW_COST = 0.3;
+/**
+ * The Patterns a stretch of notes is offered, in the order preferred, and a stretch's most notes, a phrase as the bar's
+ * Pattern takes, and fewest: two bars read as two platforms, not as a shape
+ */
+const NOTE_PATTERNS = ['zigzag', 'staircase'] as const;
+const PATTERN_NOTES = 8;
+const PATTERN_MIN_NOTES = 3;
+
+/** How a marble's Build Entire Track trades effort and variety; the defaults are what measured best */
+export interface TBuildSettings {
+	/** How close a Pattern must keep the marble to its line over its stretch to be taken, in meters, as a mean */
+	tolerance: number;
+	/** How many notes past a Pattern are built on trial before it's taken: one that leaves no way on loses */
+	lookAhead: number;
+	/** 0 asks the Patterns in their order everywhere; another number is a seed that turns the order round on some stretches */
+	variety: number;
+}
+
+export const BUILD_DEFAULTS: TBuildSettings = { tolerance: 0.1, lookAhead: 2, variety: 0 };
 
 export interface TBuildCounts {
 	next: number;
+	zigzag: number;
+	staircase: number;
 	/** A single Curved Rail across a rest */
 	curve: number;
 	switchback: number;
@@ -166,6 +194,8 @@ export interface TBuildTrackDeps {
 	/** Rejects when no piece fits */
 	gapPiece: (request: TBuildGapRequest) => Promise<TGapAnswer> | TGapAnswer;
 	continueRun: (request: { project: TProject; marbleId: string }) => Promise<TContinueAnswer | null> | TContinueAnswer | null;
+	/** A Pattern over a stretch, asked of the whole song as `propose` asks one; without it the build places no Pattern on notes */
+	pattern?: (project: TProject, ask: TPatternAsk) => Promise<TProposedPattern> | TProposedPattern;
 	/** Shows a step: the first starts the undo step, later ones join it. False stops the build. */
 	commit?: (commands: TProjectCommand[], isFirst: boolean, hit: THitResult | null) => boolean;
 	onProgress?: (progress: TBuildProgress) => void;
@@ -185,12 +215,15 @@ export interface TBuildOptions {
 	gapPiece?: TBuildGapPreference;
 	/** Build Up to Here: builds the notes up to this time on every marble and leaves the rest open, with no Bowl */
 	until?: number;
+	/** What the marbles' own settings don't say */
+	settings?: Partial<TBuildSettings>;
 }
 
 /** Deps that answer in this thread with the same requests the assist workers answer, for scripts and tests */
-export function localBuildDeps(simulator: TSimulator): Pick<TBuildTrackDeps, 'simulate' | 'autoPlace' | 'gapPiece' | 'continueRun'> {
+export function localBuildDeps(simulator: TSimulator): Pick<TBuildTrackDeps, 'simulate' | 'autoPlace' | 'gapPiece' | 'continueRun' | 'pattern'> {
 	return {
 		simulate: (project) => simulator.simulate(project),
+		pattern: (project, ask) => checkPattern(project, ask, { sim: simulator }),
 		autoPlace: (request) => answerWorkerRequest(simulator, { kind: 'autoPlace', ...request }) as TAutoPlaceAnswer,
 		gapPiece: (request) => answerWorkerRequest(simulator, { kind: 'gapPiece', ...request }) as TGapAnswer,
 		continueRun: (request) => answerWorkerRequest(simulator, { kind: 'continue', ...request }) as TContinueAnswer | null
@@ -225,10 +258,13 @@ interface TBuildState {
 	gapPiece: TBuildGapPreference | null;
 	/** Trying a choice ahead, which doesn't try choices of its own */
 	isLooking: boolean;
+	/** Solving a hit the first step didn't, which places no Pattern */
+	isPlain: boolean;
 	/** Taking a gap piece that ends beyond the pace limit, once nothing else solves the hit: the run seldom recovers from one */
 	mayLeavePace: boolean;
 	/** Searches made and allowed, over every attempt */
 	searches: TSearchBudget;
+	settings: TBuildSettings;
 	runs: WeakMap<TProject, Promise<TSimulationResult>>;
 }
 
@@ -238,11 +274,23 @@ interface TSearchBudget {
 }
 
 function emptyCounts(): TBuildCounts {
-	return { next: 0, curve: 0, switchback: 0, chain: 0, rail: 0, continue: 0, continued: 0, mirror: 0, autoPlace: 0, launch: 0, wide: 0, lean: 0, backtrack: 0, unblock: 0, rewind: 0, frame: 0, failed: 0 };
+	return { next: 0, zigzag: 0, staircase: 0, curve: 0, switchback: 0, chain: 0, rail: 0, continue: 0, continued: 0, mirror: 0, autoPlace: 0, launch: 0, wide: 0, lean: 0, backtrack: 0, unblock: 0, rewind: 0, frame: 0, failed: 0 };
 }
 
-function createState(deps: TBuildTrackDeps, project: TProject, canTurnOwn = true, gapPiece: TBuildGapPreference | null = null, searches: TSearchBudget = { used: 0, limit: Infinity }): TBuildState {
-	return { deps, counts: emptyCounts(), reasons: [], inTheWay: [], own: new Set(project.track.pieces.map((piece) => piece.id)), skipped: new Set(), known: noKnownFaults(), canTurnOwn, gapPiece, isLooking: false, mayLeavePace: false, searches, runs: new WeakMap() };
+function createState(deps: TBuildTrackDeps, project: TProject, canTurnOwn = true, gapPiece: TBuildGapPreference | null = null, searches: TSearchBudget = { used: 0, limit: Infinity }, settings: TBuildSettings = BUILD_DEFAULTS): TBuildState {
+	return { deps, counts: emptyCounts(), reasons: [], inTheWay: [], own: new Set(project.track.pieces.map((piece) => piece.id)), skipped: new Set(), known: noKnownFaults(), canTurnOwn, gapPiece, isLooking: false, isPlain: false, mayLeavePace: false, searches, settings, runs: new WeakMap() };
+}
+
+/**
+ * A Zigzag or Staircase holds the piece, so the build never turns or takes it: the Pattern stands as a whole. A rest's
+ * Pattern is its one rail, which backing up may take away with its Pattern
+ */
+function isInPattern(project: TProject, pieceId: string): boolean {
+	return project.track.groups.some((group) => isPatternGroup(group) && isNotesPattern(group) && group.pieceIds.includes(pieceId));
+}
+
+function isNotesPattern(group: TPatternGroup): boolean {
+	return patternOfKind(group.pattern.kind)?.takes === 'notes';
 }
 
 /** A project is never changed once made, so one run answers for it */
@@ -367,21 +415,23 @@ function lookCost(result: TSimulationResult, marbleId: string): number {
 	return cost / Math.max(1, played.length);
 }
 
-/** Builds on from a candidate for a few hits, first choice each time, and says how that went; the build's counts stay as they were */
-async function lookAhead(state: TBuildState, start: TProject, marbleId: string): Promise<number> {
+/**
+ * Builds on from a candidate for up to `hits` hits, first choice each time: where it got and how many hits it had left
+ * when it got stuck. The build's counts, reasons and blockers stay as they were
+ */
+async function buildAhead(state: TBuildState, start: TProject, hits: number): Promise<{ project: TProject; left: number }> {
 	const counts = { ...state.counts };
 	const reasons = [...state.reasons];
 	const inTheWay = [...state.inTheWay];
 	state.isLooking = true;
 	let current = start;
-	let cost = 0;
-	for (let done = 0; done < LOOK_AHEAD_HITS && !shouldStopLooking(state); done++) {
-		const result = await run(state, current);
-		const target = nextTarget(state, current, result);
+	let left = 0;
+	for (let done = 0; done < hits && !shouldStopLooking(state); done++) {
+		const target = nextTarget(state, current, await run(state, current));
 		if (target == null) break;
 		const next = await buildStep(state, current, target, false);
 		if (next == null) {
-			cost += DEAD_END_COST * (LOOK_AHEAD_HITS - done);
+			left = hits - done;
 			break;
 		}
 		current = next;
@@ -390,7 +440,13 @@ async function lookAhead(state: TBuildState, start: TProject, marbleId: string):
 	Object.assign(state.counts, counts);
 	state.reasons.splice(0, state.reasons.length, ...reasons);
 	state.inTheWay.splice(0, state.inTheWay.length, ...inTheWay);
-	return cost + lookCost(await run(state, current), marbleId);
+	return { project: current, left };
+}
+
+/** How a candidate looks and goes on over the next few hits, lower is better */
+async function lookAhead(state: TBuildState, start: TProject, marbleId: string): Promise<number> {
+	const ahead = await buildAhead(state, start, LOOK_AHEAD_HITS);
+	return DEAD_END_COST * ahead.left + lookCost(await run(state, ahead.project), marbleId);
 }
 
 /** The option that looks and goes on best over the next few hits, the first of equals */
@@ -448,8 +504,10 @@ async function fillRest(state: TBuildState, current: TProject, result: TSimulati
 			passed();
 			continue;
 		}
-		// The note after the gap piece is placed by construction wherever the marble arrives
-		const accepted = answer != null ? await accept(state, current, answer.commands, marbleId, false) : null;
+		// The note after the gap piece is placed by construction wherever the marble arrives. A Curved Rail and a Switchback
+		// land as the live Patterns the bar makes; the plain Rail is Build's own piece
+		const pattern = answer != null ? restPattern(current, type, gap, answer.piece.id) : null;
+		const accepted = answer != null ? await accept(state, current, [...answer.commands, ...(pattern != null ? [{ type: 'addGroup' as const, group: pattern }] : [])], marbleId, false) : null;
 		if (accepted == null) {
 			passed();
 			continue;
@@ -473,6 +531,109 @@ async function fillRest(state: TBuildState, current: TProject, result: TSimulati
 	return chosen.project;
 }
 
+/** The live Pattern a Curved Rail or a Switchback across a rest stands in, as the bar's has it; null for a plain piece */
+function restPattern(current: TProject, type: TGapPieceType, gap: TLongGap, pieceId: string): TPatternGroup | null {
+	const kind = type === 'curve' ? 'longRail' : type === 'switchback' ? 'switchback' : null;
+	if (kind == null) return null;
+	const { width, bounce } = PATTERNS[kind].defaults;
+	return { id: `group-rail-${gap.fromHitId}`.slice(0, 64), name: nextGroupName(current.track.groups, kind), marbleId: gap.marbleId, pieceIds: [pieceId], pattern: { kind, hitIds: [gap.fromHitId, gap.toHitId], width, bounce } };
+}
+
+/** The open notes a Pattern may cover from this one: up to and with the note that launches into a rest, and at most a phrase */
+function stretchFrom(project: TProject, marbleId: string, hitId: string): THit[] {
+	const hits = project.marbles.find((marble) => marble.id === marbleId)?.hits ?? [];
+	const owners = hitOwners(project, marbleId);
+	const launches = new Set(findLongGaps(project, marbleId).map((gap) => gap.fromHitId));
+	const stretch: THit[] = [];
+	const index = hits.findIndex((hit) => hit.id === hitId);
+	for (const hit of index >= 0 ? hits.slice(index, index + PATTERN_NOTES) : []) {
+		if (owners.has(hit.id)) break;
+		stretch.push(hit);
+		if (launches.has(hit.id)) break;
+	}
+	return stretch;
+}
+
+/** Whether a stretch of notes starts here: at the marble's first note, after a rest, or after a Pattern */
+function startsStretch(project: TProject, marbleId: string, hitId: string): boolean {
+	const hits = project.marbles.find((marble) => marble.id === marbleId)?.hits ?? [];
+	const previous = hits[hits.findIndex((hit) => hit.id === hitId) - 1];
+	if (previous == null || findLongGaps(project, marbleId).some((gap) => gap.toHitId === hitId)) return true;
+	return project.track.groups.some((group) => isPatternGroup(group) && group.marbleId === marbleId && isNotesPattern(group) && group.pattern.hitIds.at(-1) === previous.id);
+}
+
+/**
+ * A Zigzag or a Staircase over the stretch of notes that starts at this note, the first in that order that fits, passes
+ * `accept`, keeps the marble within the tolerance of its line from its first note to the note after its last, and leaves
+ * a way on for the notes looked ahead. Null leaves the note to a Platform, and the rest of the stretch to Platforms.
+ */
+async function placePattern(state: TBuildState, current: TProject, target: THitResult): Promise<TProject | null> {
+	const { deps } = state;
+	const { marbleId, hitId } = target;
+	const settings = settingsOf(state, current, marbleId);
+	const pattern = deps.pattern;
+	if (pattern == null || state.isLooking || state.isPlain || !startsStretch(current, marbleId, hitId)) return null;
+	const stretch = stretchFrom(current, marbleId, hitId);
+	const [first, last] = [stretch[0], stretch.at(-1)];
+	if (first == null || last == null || stretch.length < PATTERN_MIN_NOTES) return null;
+	const hits = current.marbles.find((marble) => marble.id === marbleId)?.hits ?? [];
+	const said: string[] = [];
+	const notesIn = (from: number, to: number): THit[] => hits.filter((hit) => hit.time >= from - 1e-6 && hit.time <= to + 1e-6);
+	/** The Pattern over these notes when it holds, else over what it offers instead: the notes before the one in the way */
+	const tryKind = async (kind: (typeof NOTE_PATTERNS)[number], notes: THit[], isOffer: boolean): Promise<TProject | null> => {
+		const [from, to] = [notes[0]?.time ?? first.time, notes.at(-1)?.time ?? last.time];
+		const answer = await ask(state, 'pattern', () => pattern(current, { marbleId, kind, from, to }));
+		const name = `${kind} over ${notes.length}`;
+		if (answer == null || answer.refusal != null || !answer.commands.length) {
+			said.push(`${name} no (${answer?.refusal?.words ?? answer?.ending?.words ?? state.reasons.at(-1) ?? 'it does not fit'})`);
+			const offer = answer?.offers?.find((item) => item.from != null && item.to != null);
+			const shorter = offer?.from != null && offer.to != null ? notesIn(offer.from, offer.to) : [];
+			return !isOffer && shorter.length >= PATTERN_MIN_NOTES && !shouldStopLooking(state) ? tryKind(kind, shorter, true) : null;
+		}
+		const accepted = await accept(state, current, answer.commands, marbleId);
+		if (accepted == null) {
+			said.push(`${name} no (${state.reasons.at(-1) ?? ''})`);
+			return null;
+		}
+		// Measured up to the note after its last, where the marble's way from the Pattern ends
+		const until = hits[hits.indexOf(notes.at(-1) ?? last) + 1]?.time ?? to;
+		const distance = lineDistance(accepted, await run(state, accepted), marbleId, from, until) ?? Infinity;
+		const away = `${(distance * 100).toFixed(1)} cm from the line`;
+		if (distance > settings.tolerance) {
+			said.push(`${name} ${away}`);
+			return null;
+		}
+		if (settings.lookAhead > 0 && (await buildAhead(state, accepted, settings.lookAhead)).left > 0) {
+			said.push(`${name} leaves no way on`);
+			return null;
+		}
+		said.push(`${name} fits, ${away}`);
+		state.counts[kind]++;
+		return accepted;
+	};
+	let placed: TProject | null = null;
+	for (const kind of patternOrder(settings.variety, hitId)) {
+		if (shouldStopLooking(state)) break;
+		placed = await tryKind(kind, stretch, false);
+		if (placed != null) break;
+	}
+	deps.onLog?.(`  ${hitId}: ${said.join('; ')}${placed == null ? '; Platforms instead' : ''}`);
+	return placed;
+}
+
+/** The Patterns in their order, or with a variety seed turned round on about half the stretches, picked by the seed and the stretch's first note */
+function patternOrder(variety: number, hitId: string): readonly (typeof NOTE_PATTERNS)[number][] {
+	if (variety === 0) return NOTE_PATTERNS;
+	let hash = 2166136261;
+	for (const char of `${variety}/${hitId}`) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+	return hash % 2 === 1 ? [...NOTE_PATTERNS].reverse() : NOTE_PATTERNS;
+}
+
+/** A marble's settings: what its Auto Build says, the build's own for the rest */
+function settingsOf(state: TBuildState, project: TProject, marbleId: string): TBuildSettings {
+	const own = project.marbles.find((marble) => marble.id === marbleId)?.autoBuild ?? {};
+	return { ...state.settings, ...Object.fromEntries(Object.entries(own).filter(([, value]) => value != null)) };
+}
 /**
  * One option after another for the hit: what fills the rest when a long gap ends at it (`fillRest`), otherwise Continue,
  * then Mirror when the rhythm repeats, then Auto place (which launches the marble into the coming gap piece before a long
@@ -486,6 +647,9 @@ async function buildStep(state: TBuildState, current: TProject, target: THitResu
 	const gap = findLongGaps(current, marbleId).find((item) => item.toHitId === hitId && item.bridgedBy == null);
 	const filled = gap != null ? await fillRest(state, current, result, gap) : null;
 	if (filled != null) return filled;
+	if (isCanceled(state)) return null;
+	const patterned = gap == null ? await placePattern(state, current, target) : null;
+	if (patterned != null) return patterned;
 	if (isCanceled(state)) return null;
 
 	const isLaunch = findLongGaps(current, marbleId).some((item) => item.fromHitId === hitId && item.bridgedBy == null);
@@ -570,7 +734,7 @@ async function backtrack(state: TBuildState, current: TProject, target: THitResu
 	const previousHit = marble?.hits[index - 1];
 	const previous = current.track.pieces.find((piece) => tieOf(piece)?.hitId === previousHit?.id && piece.type === 'platform');
 	const angle = tieOf(previous) != null ? previous?.angle : undefined;
-	if (previous == null || angle == null || (state.own.has(previous.id) && !canTurnOwn)) return null;
+	if (previous == null || angle == null || (state.own.has(previous.id) && !canTurnOwn) || isInPattern(current, previous.id)) return null;
 	for (const delta of PREVIOUS_TURNS) {
 		if (shouldStopLooking(state)) return null;
 		const rotated = structuredClone(previous);
@@ -601,7 +765,7 @@ async function unblock(state: TBuildState, current: TProject, target: THitResult
 	for (const other of others) {
 		const piece = current.track.pieces.find((piece) => tieOf(piece)?.hitId === other.hitId && piece.type === 'platform');
 		const angle = piece?.angle;
-		if (piece == null || angle == null || (state.own.has(piece.id) && !canTurnOwn)) continue;
+		if (piece == null || angle == null || (state.own.has(piece.id) && !canTurnOwn) || isInPattern(current, piece.id)) continue;
 		for (const delta of OTHER_TURNS) {
 			if (shouldStopLooking(state)) return null;
 			const rotated = structuredClone(piece);
@@ -634,7 +798,7 @@ async function rewind(state: TBuildState, current: TProject, target: THitResult)
 		const from = hits[index - depth];
 		const pivot = current.track.pieces.find((piece) => tieOf(piece)?.hitId === from?.id && piece.type === 'platform');
 		const angle = pivot?.angle;
-		if (from == null || pivot == null || angle == null || state.own.has(pivot.id)) continue;
+		if (from == null || pivot == null || angle == null || state.own.has(pivot.id) || isInPattern(current, pivot.id)) continue;
 		const after = new Set(hits.slice(index - depth + 1, index).map((hit) => hit.id));
 		const dropped = current.track.pieces.filter((piece) => {
 			const link = tieOf(piece);
@@ -642,7 +806,7 @@ async function rewind(state: TBuildState, current: TProject, target: THitResult)
 			// A gap piece hangs on the hit before its gap, so the one on the turned platform goes as well
 			return after.has(link.hitId) || (link.hitId === from.id && piece.id !== pivot.id);
 		});
-		if (dropped.some((piece) => state.own.has(piece.id))) continue;
+		if (dropped.some((piece) => state.own.has(piece.id) || isInPattern(current, piece.id))) continue;
 		for (const delta of REWIND_TURNS) {
 			if (shouldStopLooking(state)) return null;
 			const rotated = structuredClone(pivot);
@@ -677,8 +841,18 @@ async function stepLeavingPace(state: TBuildState, current: TProject, target: TH
 async function solveHit(state: TBuildState, current: TProject, target: THitResult): Promise<TProject | null> {
 	state.reasons.length = 0;
 	state.inTheWay.length = 0;
+	const step = await buildStep(state, current, target, false);
+	if (step != null) return step;
+	// What the first step didn't fit as a Pattern goes on with Platforms
+	state.isPlain = true;
+	const solved = await solveHitPlainly(state, current, target);
+	state.isPlain = false;
+	return solved;
+}
+
+/** What a person tries next, in turn: the platforms before and in the way turned, a lean by hand, a few hits built again */
+async function solveHitPlainly(state: TBuildState, current: TProject, target: THitResult): Promise<TProject | null> {
 	return (
-		(await buildStep(state, current, target, false)) ??
 		(target.dot != null && !shouldStopLooking(state) ? await backtrack(state, current, target) : null) ??
 		(!shouldStopLooking(state) ? await unblock(state, current, target) : null) ??
 		(!shouldStopLooking(state) ? await buildStep(state, current, target, true) : null) ??
@@ -794,7 +968,7 @@ function bowlTrouble(project: TProject): { marbleId: string; from: number } | nu
 	return marble != null ? { marbleId: marble.id, from: marble.hits.at(-1)?.time ?? 0 } : null;
 }
 
-/** The commands that turn `from` into `to`: marbles added or released elsewhere, pieces changed, added and removed, the length and the camera */
+/** The commands that turn `from` into `to`: marbles added or released elsewhere, pieces changed, added and removed, their Patterns, the length and the camera */
 function diffCommands(from: TProject, to: TProject): TProjectCommand[] {
 	const commands: TProjectCommand[] = [];
 	const kept = new Set(to.track.pieces.map((piece) => piece.id));
@@ -807,6 +981,11 @@ function diffCommands(from: TProject, to: TProject): TProjectCommand[] {
 		else if (before.start !== marble.start && JSON.stringify(before.start) !== JSON.stringify(marble.start)) commands.push({ type: 'updateMarble', marbleId: marble.id, patch: { start: marble.start } });
 	}
 	for (const piece of changedPieces(from, to)) commands.push({ type: 'addPiece', piece });
+	// Its Patterns, after their pieces
+	const groups = new Map(from.track.groups.map((group) => [group.id, group]));
+	const goneGroups = from.track.groups.filter((group) => !to.track.groups.some((item) => item.id === group.id)).map((group) => group.id);
+	if (goneGroups.length > 0) commands.push({ type: 'removeGroups', groupIds: goneGroups });
+	for (const group of to.track.groups) if (groups.get(group.id) !== group && JSON.stringify(groups.get(group.id)) !== JSON.stringify(group)) commands.push({ type: 'addGroup', group });
 	if (from.length !== to.length) commands.push({ type: 'updateProject', patch: { length: to.length } });
 	if (from.film !== to.film && JSON.stringify(from.film) !== JSON.stringify(to.film)) commands.push({ type: 'updateFilm', film: to.film });
 	return commands;
@@ -868,7 +1047,15 @@ export function withoutPiecesAfter(project: TProject, from: { marbleId: string; 
 		if (isPathPieceType(piece.type)) return (nextOf.get(key) ?? Infinity) > time + 1e-9;
 		return isMusicalPiece(piece.type) && (timeOf.get(key) ?? Infinity) > time + 1e-9;
 	};
-	return { ...project, track: { ...project.track, pieces: project.track.pieces.filter((piece) => !isRebuilt(piece)) } };
+	const pieces = project.track.pieces.filter((piece) => !isRebuilt(piece));
+	const kept = new Set(pieces.map((piece) => piece.id));
+	// A Pattern that loses a piece no longer covers its notes: what stays of it stays as plain pieces
+	const groups = project.track.groups.flatMap((group) => {
+		const pieceIds = group.pieceIds.filter((id) => kept.has(id));
+		if (pieceIds.length === group.pieceIds.length) return [group];
+		return pieceIds.length > 0 && group.pattern == null ? [{ ...group, pieceIds }] : [];
+	});
+	return { ...project, track: { pieces, groups } };
 }
 
 /** `built` with each new platform in the skin of the piece that played its note in `was` */
@@ -900,7 +1087,7 @@ export async function buildTrack(whole: TProject, deps: TBuildTrackDeps, options
 	// What Rebuild From Here keeps; the first commit takes the rest away, so it all stays one undo step
 	const project = from != null ? withoutPiecesAfter(asked, from) : asked;
 	const people = new Map(project.track.pieces.map((piece) => [piece.id, playedShape(piece)]));
-	const build = createBuildRun(asked, project, deps, gapPiece, from);
+	const build = createBuildRun(asked, project, deps, gapPiece, from, { ...BUILD_DEFAULTS, ...options.settings });
 	const best = await bestAttempt(build);
 	if (best == null) throw new Error('Build Entire Track started no attempt');
 	let current = await goOnPastStuck(build, best);
@@ -970,6 +1157,7 @@ interface TBuildRun {
 	searches: TSearchBudget;
 	/** Searches the whole build may make, over every attempt */
 	budget: number;
+	settings: TBuildSettings;
 	counts: TBuildCounts;
 	attempts: number;
 	restarts: number;
@@ -983,7 +1171,7 @@ interface TBuildRun {
 /** An attempt and what it was made with */
 type TBestAttempt = TAttempt & { shift: number; state: TBuildState };
 
-function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDeps, gapPiece: TBuildRun['gapPiece'], from: TBuildOptions['from']): TBuildRun {
+function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDeps, gapPiece: TBuildRun['gapPiece'], from: TBuildOptions['from'], settings: TBuildSettings): TBuildRun {
 	const total = project.marbles.reduce((sum, marble) => sum + marble.hits.length, 0);
 	const allTimes = project.marbles.flatMap((marble) => marble.hits.map((hit) => hit.time));
 	const fromTime = from != null ? (whole.marbles.find((marble) => marble.id === from.marbleId)?.hits.find((hit) => hit.id === from.hitId)?.time ?? -Infinity) : -Infinity;
@@ -1003,6 +1191,7 @@ function createBuildRun(whole: TProject, project: TProject, deps: TBuildTrackDep
 		firstTurn: 0,
 		searches: { used: 0, limit: SEARCHES_PER_HIT * rest },
 		budget: SEARCHES_PER_HIT * rest,
+		settings,
 		counts: emptyCounts(),
 		attempts: 0,
 		restarts: 0,
@@ -1053,7 +1242,7 @@ async function bestAttempt(build: TBuildRun): Promise<TBestAttempt | null> {
 		const budget = searches.limit;
 		searches.limit = Math.min(budget, searches.used + ATTEMPT_SEARCHES_PER_HIT * build.rest);
 		const start = withStartRails(withReleaseShift(project, shift, bareMarbles), bareMarbles);
-		const state = createState(deps, start, canTurnOwn, gapPiece, searches);
+		const state = createState(deps, start, canTurnOwn, gapPiece, searches, build.settings);
 		await tolerate(state, start);
 		deps.onLog?.(build.isRebuild ? `first new platforms turned by ${variant}°` : `releases shifted by ${shift.toFixed(3)} m`);
 		if (build.attempts > 1) build.restarts++;
@@ -1131,7 +1320,7 @@ async function backUp(build: TBuildRun, state: TBuildState, progress: TAttemptPr
 	const base = history[Math.max(0, before)]?.project;
 	if (base == null) return false;
 	const hits = base.marbles.find((marble) => marble.id === trouble.marbleId)?.hits ?? [];
-	const owned = base.track.pieces.filter((piece) => tieOf(piece)?.marbleId === trouble.marbleId && piece.type === 'platform' && !state.own.has(piece.id));
+	const owned = base.track.pieces.filter((piece) => tieOf(piece)?.marbleId === trouble.marbleId && piece.type === 'platform' && !state.own.has(piece.id) && !isInPattern(base, piece.id));
 	const pivot = owned.map((piece) => ({ piece, time: hits.find((hit) => hit.id === tieOf(piece)?.hitId)?.time ?? -Infinity })).sort((a, b) => b.time - a.time)[0]?.piece;
 	const angle = pivot?.angle;
 	if (pivot == null || angle == null) return false;
@@ -1156,7 +1345,7 @@ async function backUp(build: TBuildRun, state: TBuildState, progress: TAttemptPr
 /** `project` with the platform of `target` turned by `degrees`, or as it is when the turn doesn't hold */
 async function turned(state: TBuildState, project: TProject, target: THitResult, degrees: number): Promise<TProject> {
 	const platform = project.track.pieces.find((piece) => tieOf(piece)?.marbleId === target.marbleId && tieOf(piece)?.hitId === target.hitId && piece.type === 'platform');
-	if (platform == null || tieOf(platform) == null) return project;
+	if (platform == null || tieOf(platform) == null || isInPattern(project, platform.id)) return project;
 	const rotated = structuredClone(platform);
 	if (tieOf(rotated) != null) rotated.angle += degrees * DEGREE;
 	return (await accept(state, project, [{ type: 'addPiece', piece: rotated }], target.marbleId, false)) ?? project;

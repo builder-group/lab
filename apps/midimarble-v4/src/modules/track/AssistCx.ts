@@ -1,9 +1,8 @@
 import { createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { builtRunCommands } from './group-commands';
 import { applyProjectCommands, createId, type TPiece, type TProject, type TProjectCommand, formatTime, parseHitKey, toHitKey, tieOf } from '@/modules/project';
 import { layoutOf, type THitResult, type TSimulationResult } from '@/modules/simulation';
-import { acceptProposal, findStepTarget, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, hitOwners, release, changedPieces, editCommands, withEditAnswer, attentionOf, checkRun, problemSummary, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, newlyBroken, isSuperseded, pieceForHit } from '@/modules/building';
+import { acceptProposal, findStepTarget, propose, type TPatternKind, type TProposal, type TProposeAsk, type TProposeDeps, hitOwners, release, changedPieces, editCommands, withEditAnswer, attentionOf, checkRun, problemSummary, buildTrack, type TBuildGapPreference, type TBuildOutcome, type TBuildProgress, type TBuildTrackDeps, addedProblems, brokenHits, fixHelps, fixMessage, fixWorseWords, fixPiece, fixTrack, hasFixes, type TFixDeps, type TFixOutcome, findBowl, createEstimate, newlyBroken, isSuperseded, pieceForHit, createPatternClient, type TPatternClient } from '@/modules/building';
 import type { StudioCx } from '@/modules/studio';
 import { unreachableActions } from './unreachable-fixes';
 import { commitAtHit, selectedPieceIds } from './step-loop';
@@ -168,6 +167,8 @@ export class AssistCx {
 	/** What the latest Build Track of this session left, for `get_state` */
 	readonly $lastBuild = createState<TBuildReport | null>(null);
 	private buildRun: { isCanceled: boolean } | null = null;
+	/** The Pattern worker Build Entire Track asks, its own so the bar's previews never cancel it */
+	private buildPatterns: TPatternClient | null = null;
 
 	get isBuilding(): boolean {
 		return this.buildRun != null;
@@ -187,6 +188,7 @@ export class AssistCx {
 	stopBuild(): void {
 		if (this.buildRun != null) this.buildRun.isCanceled = true;
 		if (this.fixRun != null) this.fixRun.isCanceled = true;
+		this.buildPatterns?.cancel();
 	}
 
 	/** The worker calls a build needs. Searches stop between their stages once `isCanceled` says so. */
@@ -199,6 +201,7 @@ export class AssistCx {
 			autoPlace: (request) => client.autoPlace(request, { isCanceled }),
 			gapPiece: (request) => client.gapPiece(request, { isCanceled }),
 			continueRun: (request) => client.continueRun(request),
+			pattern: (project, ask) => (this.buildPatterns ??= createPatternClient()).run(project, ask),
 			isCanceled
 		};
 	}
@@ -277,12 +280,6 @@ export class AssistCx {
 		if (outcome == null) return null;
 		// With another project open, nothing of this build is about it
 		if (this.studio.project?.id !== project.id) return null;
-		// What it built shows as plain Groups on the strip, in the build's Undo step
-		if (this.studio.project === expected) {
-			const runs = builtRunCommands(project, this.studio.project, outcome.result.hits);
-			if (runs.length > 0) this.studio.execute(runs, { amend: true });
-			expected = this.studio.project ?? expected;
-		}
 		// The build's last run is about the project it built, so what an edit since then broke still offers Fix
 		this.baseline = { projectId: project.id, revision: expected.revision, hits: outcome.result.hits };
 		this.lastFixRevision = expected.revision;

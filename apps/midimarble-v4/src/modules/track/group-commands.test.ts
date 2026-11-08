@@ -3,7 +3,7 @@ import { applyProjectCommands, createHistory, createMarble, createProject, isPat
 import { createLinkedPiece } from '@/modules/simulation';
 import { buildOutline, FREE_PIECES_KEY } from '@/modules/studio/outline';
 import { StudioCx } from '@/modules/studio';
-import { builtRunCommands, canUngroup, groupSelected, plainGroupSpan, ungroupSelected } from './group-commands';
+import { canUngroup, groupSelected, plainGroupSpan, ungroupSelected } from './group-commands';
 
 function studio(zigzag = false): { cx: StudioCx; project: TProject } {
 	const created = createProject({ title: 'Song' });
@@ -80,24 +80,5 @@ describe('Group by hand', () => {
 
 		expect(rows.find((row) => row.id === toGroupKey('across'))?.parentId).toBe(FREE_PIECES_KEY);
 		expect(rows.find((row) => row.id === 'piece-1')?.parentId).toBe(toGroupKey('across'));
-	});
-
-	it('should group what a build placed by run: a Zigzag, a Rail, and nothing for a lone bar or an older piece', () => {
-		const created = createProject({ title: 'Song' });
-		const hitIds = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'h7'];
-		const marble = { ...createMarble(0, { x: 0, y: 0 }), hits: hitIds.map((id, index) => ({ id, time: index + 1, pitch: 60 })) };
-		const piece = (hitId: string, type: 'platform' | 'rail') => createLinkedPiece(type, marble.id, hitId, 0.3, { id: `p-${hitId}` });
-		const pieces = [piece('h1', 'platform'), piece('h2', 'platform'), piece('h3', 'platform'), piece('h4', 'platform'), piece('h5', 'rail'), piece('h6', 'platform'), piece('h7', 'platform')];
-		const after: TProject = { ...created, marbles: [marble], track: { ...created.track, pieces } };
-		const before: TProject = { ...after, track: { ...after.track, pieces: pieces.filter((piece) => piece.id !== 'p-h2' && piece.id !== 'p-h3' && piece.id !== 'p-h4' && piece.id !== 'p-h5' && piece.id !== 'p-h6') } };
-		const dots = [0, -1, 1, -1, 0, 0, 1];
-		const hits = hitIds.map((id, index) => ({ pieceId: `p-${id}`, dot: { x: dots[index] ?? 0, y: 0 } })) as unknown as Parameters<typeof builtRunCommands>[2];
-
-		const commands = builtRunCommands(before, after, hits);
-
-		expect(commands.map((command) => (command.type === 'addGroup' ? [command.group.name, command.group.pieceIds] : null))).toEqual([
-			['Zigzag', ['p-h2', 'p-h3', 'p-h4']],
-			['Rail', ['p-h5']]
-		]);
 	});
 });

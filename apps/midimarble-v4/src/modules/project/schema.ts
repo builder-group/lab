@@ -171,6 +171,16 @@ const SGuideLine = z.strictObject({
 	points: z.array(SVec2).min(2).refine((points) => points.every((point, index) => index === 0 || point.y < (points[index - 1]?.y ?? Infinity)), 'A guide line goes down: each point lower than the one before.')
 });
 
+// How Build Entire Track places a marble's pieces, from its Auto Build section; an absent field is the builder's default
+const SAutoBuild = z.strictObject({
+	// How close a Pattern keeps the marble to its line, in meters, to be placed
+	tolerance: z.number().positive().optional(),
+	// How many notes past a Pattern are built on trial before it's placed
+	lookAhead: z.number().int().min(0).max(8).optional(),
+	// 0 is the usual order of Patterns; another number is a seed that varies it
+	variety: z.number().int().min(0).optional()
+});
+
 // One marble: a name and color that organize it, what it sounds like, its body, where it starts, and the hits it plays
 export const SMarble = z.strictObject({
 	id: SId,
@@ -186,6 +196,7 @@ export const SMarble = z.strictObject({
 	start: SMarbleStart,
 	// The line its run stays near; absent is straight down from where it starts. Only the builder reads it, never a run.
 	guide: SGuideLine.optional(),
+	autoBuild: SAutoBuild.optional(),
 	skin: SSkin.optional(),
 	hits: z.array(SHit),
 	handOvers: z.array(SHandOver).optional(),
