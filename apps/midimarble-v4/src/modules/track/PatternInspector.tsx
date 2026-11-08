@@ -130,7 +130,8 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 								max={Math.round(widthRange.max * 100)}
 								onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { width: value / 100 })}
 							/>
-							<ScrubField id="pattern-bounce" label="Hop Height" name="Hop Height: how high the marble hops between bars" value={group.pattern.bounce} unit="" step={0.005} precision={2} min={0.3} max={0.7} onCommit={(bounce) => void trackCx.studio.patterns.apply(target, kind, { bounce })} />
+							{/* The share of its landing speed the marble keeps on each bar, as a percent like a Blender factor shown in % */}
+							<ScrubField id="pattern-bounce" label="Hop Height" name="Hop Height: how high the marble hops between bars, as the share of its landing speed it keeps" value={Math.round(group.pattern.bounce * 1000) / 10} unit="%" step={1} precision={0} min={30} max={70} onCommit={(value) => void trackCx.studio.patterns.apply(target, kind, { bounce: value / 100 })} />
 							{/* The steepest a bar may tilt: 40° suits most Patterns, so it waits one click away for one it doesn't */}
 							<SubPanel id="pattern.limits" title="Limits">
 								<ScrubField id="pattern-tilt" label="Tilt Limit" name="Tilt Limit: the steepest a bar may tilt" value={group.pattern.maxTilt ?? MAX_TILT} unit="°" step={0.25} min={20} max={70} span={2} onCommit={(maxTilt) => void trackCx.studio.patterns.apply(target, kind, { maxTilt })} />

@@ -86,7 +86,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | An action that makes pieces for a range | **Pattern**: **Zigzag** and **Staircase** over notes, **Curved Rail** and **Switchback** on a rest. Switchback is a Pattern there, never a piece type; it makes a Rail with the Switchback layout. A refusal reads **Zigzag doesn't fit at Note 25 of Melody.** and why. A Pattern whose earlier notes have no pieces is **out of order** | Section, Array, template | Blender's operators |
 | Pieces or Decor kept together | **Group**, with a row in Layers and a block in the strip. A live Pattern's shows its shape (a zigzag line, steps, a C); a plain Group shows a folder, so Flatten visibly changes the icon. **Group Selection** ⌘G, **Ungroup** ⇧⌘G | Collection, cluster | Figma |
 | Keeping a Pattern's pieces or Decor and removing the Pattern | **Flatten** ("Flatten Zigzag", ⌥⌘B, in Track and Film); a locked piece says "Part of Zigzag." | Apply, Detach, Bake | |
-| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Hop Height** (how high the marble hops between bars; the agents' `bounce`), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing, Bounce | Bounce is a piece's own, under Physics |
+| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Hop Height** (how high the marble hops between bars, in % of its landing speed it keeps, 30 to 70 %; the agents' `bounce`, 0.3 to 0.7), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing, Bounce | Bounce is a piece's own, under Physics |
 
 ### Film
 
