@@ -3,10 +3,11 @@ import { ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-r
 import React from 'react';
 import { hitReach, isUnreachable, patternOfPiece, releaseFixFor } from '@/modules/building';
 import { toHitKey, type TPatternGroup, type TProject, type TVec2 } from '@/modules/project';
+import type { TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
 import { pieceOutline } from '@/modules/scene';
-import { acceptWords, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
+import { acceptWords, barTargetOf, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
 import { GroupIcon, KindIcon } from '@/modules/canvas';
@@ -83,6 +84,22 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 	);
 };
 
+/** "Go to Platform 9": the piece that sends the marble here, the second action of a problem's popover after Fix */
+function goToSenderActions(cx: StudioCx, sender: ReturnType<typeof senderOf>): TStatusAction[] {
+	if (sender == null) return [];
+	const name = sender.piece.name ?? 'the piece before';
+	return [{ label: `Go to ${name}`, title: `${name} sends the marble here. Change it there`, run: () => cx.bar.goToStop(sender.stop) }];
+}
+
+/**
+ * The same Go to for the inspector header's mark on a note or piece with a problem, so its popover offers what the bar's
+ * does. Several notes or a rest have no one cause, so they get none
+ */
+export function causeActions(cx: StudioCx, project: TProject, result: TSimulationResult | null, selection: readonly string[]): TStatusAction[] {
+	const target = barTargetOf(project, selection);
+	return target != null && target.kind === 'note' ? goToSenderActions(cx, senderOf(project, result, target)) : [];
+}
+
 /** Kinds that change what stands here rather than place something new: the marble's way here doesn't decide them */
 const EDITS: ReadonlySet<string> = new Set(['remove', 'flip', 'fix']);
 
@@ -96,8 +113,7 @@ function useBarStatus(cx: StudioCx, project: TProject, target: TBarTarget): TMar
 	const state = useFeatureState(cx.bar.$state);
 	const standing = useStanding(cx, target);
 	const sender = senderOf(project, result, target);
-	const name = sender?.piece.name ?? 'the piece before';
-	const goToSender: TStatusAction[] = sender != null ? [{ label: `Go to ${name}`, title: `${name} sends the marble here. Change it there`, run: () => cx.bar.goToStop(sender.stop) }] : [];
+	const goToSender = goToSenderActions(cx, sender);
 	const base: TTimingStatus = standing ?? { tone: 'neutral', label: target.kind === 'rest' ? 'Rest' : 'Open', detail: target.kind === 'rest' ? 'Nothing fills this rest yet' : 'No platform plays this note yet' };
 	const fix: TStatusAction[] = isOverBuilt(target) ? [{ label: 'Fix', title: 'Show what Fix would change (A)', run: () => cx.bar.fix() }] : [];
 	if (notice != null && cx.bar.carriesNotice(notice)) {
