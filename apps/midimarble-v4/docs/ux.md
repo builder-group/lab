@@ -266,7 +266,7 @@ Decor dresses the film and never collides: the simulation doesn't read it, so it
 The default camera is a native Blender camera with baked keyframes:
 
 - It follows the smoothed run from above and to the left, so bars show their tops and fan out from a point just beside the frame (references.md). Its target leads the marble, it barely rolls, its zoom changes slowly and every marble that plays stays in frame; a finished marble counts until 0.6 s after its last note
-- **Shots** are markers with eased transitions. A shot's distance scales whatever the rig frames then; a Preset sets it (Wide 1.6×, Normal 1×, Push In 0.7×, Close-Up 0.45×). A Push In or Close-Up frames the leading marble alone. A shot holds for its Hold, 2 s when new, then eases back; Hold 0 keeps it to the next shot
+- **Shots** are markers with eased transitions. A shot's distance scales whatever the rig frames then; its **Framing** pop-up sets it (Wide 1.6×, Normal 1×, Push In 0.7×, Close-Up 0.45×), and its Distance sub-panel holds the exact value, which reads Custom when it is the shot's own. A Push In or Close-Up frames the leading marble alone. A shot holds for its Hold, 2 s when new, then eases back; Hold 0 keeps it to the next shot
 - **The ending:** after the last struck note the camera settles on the last stretch, so the film ends on the final pieces, or with Bowls on the catch
 - The wall is generated to cover everything the camera sees; a wall edited in Blender is left alone
 

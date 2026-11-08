@@ -125,7 +125,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Text on the wall | **Title** | wall text, label | |
 | How a title sits | **Style**: **Wall Title**, **Caption**, **Song Name**, **End Card**; screen titles have a **Plate** and a Size in % of the frame | overlay, HUD, lower third | |
 | When a title shows | **In** and **Out**, as m:ss.cc | start/end, keyframes, duration | Final Cut's In and Out |
-| A camera change at a time | **Shot**, with a **Preset** (Wide, Normal, Push In, Close-Up) that sets its distance, and a **Hold** in seconds (**To Next Shot** at 0) | marker, keyframe, length | film language |
+| A camera change at a time | **Shot**, with a **Framing** (Wide, Normal, Push In, Close-Up, or **Custom** when its **Distance** is its own) and a **Hold** in seconds (**To Next Shot** at 0) | marker, keyframe, length, Preset, Zoom | film language |
 | The camera's angles and following | **Follow Marbles**, **Distance**, **Turn**, **Tilt** (never Pitch, which is a note), **Sway** (0 % keeps the wall upright) | Pitch, Lead, Automatic, Manual, wobble | |
 | The shape of the film | **Format**: 9:16 Portrait, 1:1 Square, 4:5 Portrait, 16:9 Landscape | Frame, Aspect, Resolution | Blender's Output › Format |
 | The output | **Film**; **Export Film…** | render, video, encode | "render" only in progress text |

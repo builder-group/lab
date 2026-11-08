@@ -166,9 +166,10 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					<HelpTip text="When the shot starts, the camera eases to its distance over 0.8 s. After its hold it eases back to the automatic camera; a hold of 0 keeps the shot until the next one. Drag the shot on the timeline to move it." />
 				}
 			>
+				{/* One framing choice; a distance of the shot's own reads Custom */}
 				<SelectField
-					id="shot-preset"
-					label="Preset"
+					id="shot-framing"
+					label="Framing"
 					value={preset?.id ?? CUSTOM_SHOT}
 					options={[...shotPresets.map((item) => ({ value: item.id, label: item.label })), ...(preset == null ? [{ value: CUSTOM_SHOT, label: 'Custom' }] : [])]}
 					onChange={(value) => {
@@ -177,7 +178,6 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					}}
 				/>
 				<ScrubField id="shot-time" label="Time" name="Time" value={shot.time} unit="" step={0.01} precision={2} min={0} max={project.length} format={formatTime} parse={parseTime} onCommit={(value) => set({ time: value })} />
-				<ScrubField id="shot-distance" label="Distance" name="Distance" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
 				<ScrubField
 					id="shot-hold"
 					label="Hold"
@@ -192,6 +192,9 @@ export const ShotInspector: React.FC<{ cx: StudioCx; project: TProject; shot: TS
 					parse={parseHold}
 					onCommit={(value) => set({ hold: value })}
 				/>
+				<SubPanel id="film.shot.distance" title="Distance">
+					<ScrubField id="shot-distance" label="Distance" name="Distance from the marbles; a value of its own makes the Framing Custom" value={shot.distance * 100} unit="cm" step={0.5} precision={1} min={MIN_CAMERA_CM} max={MAX_CAMERA_CM} onCommit={(value) => set({ distance: value / 100 })} />
+				</SubPanel>
 			</Panel>
 		</>
 	);
