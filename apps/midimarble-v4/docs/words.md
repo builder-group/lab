@@ -98,7 +98,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Keeping a look | **Export This Look…** in **Packs…**, and the same title on the agents' `film.exportPack` | Save as Theme, Duplicate Theme, Save Look, Export Pack | one action, one name |
 | A piece's or marble's appearance | **Skin**, named by what it is: **Gold**, **Copper**, **Silver**, **Pegboard**, **Neon**, **Chrome Rail**, **Wood Rail**, **Glow Rail**, **Frosted Tunnel**, **Gold Windmill**, **Chrome Bowl**; hidden ones like **Gift**, **Candy Rail** or **Device** show while a project uses them | asset, mesh, model, Brass Copper | free of themes |
 | A marble's skins | **Glass** (Variant **Swirl** or **Cat's-Eye**), **Metal**, **Magic**, **Deep Glass**; the theme's own is **Pearl** or **Deep** | | |
-| No skin of its own | **None**: the plain Pegboard shape in its Label Color | Plain, Default, No Skin | |
+| No skin of its own | **None**: the plain Pegboard shape in its marble's color, plain wood without one | Plain, Default, No Skin | |
 | A skin's settings | **Color** (**Skin**, **Marble**, **By Note**), **On Hit** (**None**, **Press**, **Wobble**, **Glow**), **Variant**, **Glow Color** in the **Glow** sub-panel, and a skin's own such as Gift's **Ribbon Color**; at most about five | Reaction, Tint, Emission | the same names on every skin |
 | What a skin does on a hit, in prose | **Reaction** (the row reads On Hit) | animation, driver | |
 | Back to the theme | the picker's first tile, **Theme: Gold Plate** | Clear Skin, Reset to Theme | |
@@ -110,7 +110,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |
 | Lights in the Draft Preview | the ? says "Shows in the Blender preview" | | the Draft Preview draws no light |
 | Colors on layers | color wells: **Wall**, **Background**, **Color**, **Glow Color**; an unset well shows the theme's color and reads **From Neon** in gray; every well is named for screen readers | override, tint, emission | |
-| A layer's color | **Label Color**, from the layer's icon or dot (tooltip **Color**); **Clear Label Color**. A marble has this one color | Marble Color, Custom | Blender's color tags, Logic's track colors |
+| A layer's color | **Label Color**, from the layer's icon or dot (tooltip **Color**); **Clear Label Color**. One color per object: a marble's label color is its color, everywhere; a piece, title or Decor shows its label color only on its icon, and takes its look from its skin, a piece in Track and under None its marble's color | Marble Color, Custom | Blender's color tags, Logic's track colors |
 | What dresses the film and never collides | **Decor**: one layer per item with Position, Scale, Rotation (in its **Rotation** sub-panel), In and Out, no Item choice (swap is delete and insert) | decoration (in the UI), prop, ornament, sticker | |
 | Words on the wall | **Text**, a kind of Decor (T): **Text** and **Size** (the letter height in cm, in place of Scale), **Color**, and like any Decor Position, Rotation, In and Out | Wall Title, wall text, label, sign | "on the wall or on the screen?" decides Text or title |
 | Decor in Insert | **Sphere**, **Ring**, **Cube** and **Particles** from the **Starter Pack**, then what added Packs bring, then **Text** | Ornaments, Lights | the app stays general |

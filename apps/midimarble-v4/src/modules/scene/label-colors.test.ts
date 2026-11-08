@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TPiece, TProject } from '@/modules/project';
 import { draftPieceColors, PLAIN_PIECE_COLOR } from './draft-look';
-import { pieceLabelColor, trackPieceColors } from './label-colors';
+import { pieceMarbleColor, trackPieceColors } from './label-colors';
 
 const MARBLE = '#3478f6';
 const OWN = '#e0622e';
@@ -13,27 +13,28 @@ function project(pieces: Partial<TPiece>[]): TProject {
 const played: TPiece = { id: 'a', type: 'platform', params: {}, angle: 0, place: { kind: 'plays', marbleId: 'marble', hitId: 'h', contactAt: 0.5 } };
 const free: TPiece = { id: 'b', type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } } };
 
-describe('pieceLabelColor function', () => {
-	it('should prefer its own color, then its marble\'s, then none', () => {
-		expect(pieceLabelColor(project([played]), played)).toBe(MARBLE);
-		expect(pieceLabelColor(project([{ ...played, labelColor: OWN }]), { ...played, labelColor: OWN })).toBe(OWN);
-		expect(pieceLabelColor(project([free]), free)).toBeNull();
+describe('pieceMarbleColor function', () => {
+	// One color per object (owner, 8 Nov): a piece's own label color is only on its Layers icon, so it no longer wins here
+	it("should take its marble's color, never its own label color, and none without a marble", () => {
+		expect(pieceMarbleColor(project([played]), played)).toBe(MARBLE);
+		expect(pieceMarbleColor(project([{ ...played, labelColor: OWN }]), { ...played, labelColor: OWN })).toBe(MARBLE);
+		expect(pieceMarbleColor(project([{ ...free, labelColor: OWN }]), { ...free, labelColor: OWN })).toBeNull();
 	});
 });
 
 describe('trackPieceColors function', () => {
-	it('should read a recolored piece from the new project state', () => {
+	it('should read a recolored marble from the new project state', () => {
 		// Prepare
-		const before = project([{ ...free, labelColor: '#ff0000' }]);
-		const after = project([{ ...free, labelColor: '#00ff00' }]);
+		const before = project([played]);
+		const after = { ...before, marbles: [{ ...before.marbles[0], labelColor: '#00ff00' }] } as TProject;
 
 		// Act
-		const first = trackPieceColors(before, free.id, 'platform');
-		const second = trackPieceColors(after, free.id, 'platform');
+		const first = trackPieceColors(before, played.id, 'platform');
+		const second = trackPieceColors(after, played.id, 'platform');
 
 		// Assert
 		expect(first).not.toBe(second);
-		expect(trackPieceColors(before, free.id, 'platform')).toBe(first);
+		expect(trackPieceColors(before, played.id, 'platform')).toBe(first);
 	});
 
 	it('should draw a piece with no color as plain Pegboard wood, whatever the theme', () => {
