@@ -217,9 +217,15 @@ export class PatternsCx {
 		if (proposal == null || !isCurrent()) return null;
 		// The pointer's shape while it was asked fills in what the answer doesn't place, so the ghost is the whole Pattern
 		const dragged = this.$move.get();
-		this.$move.set({ groupId: group.id, ...moveGhost(proposal, dragged?.groupId === group.id ? dragged.shape : []), proposal });
-		// Dragged along its row, the wall comes to where it would stand; dragged on the wall, the pointer is already there
-		if (move.shift != null && proposal.shown.length > 0) this.studio.$reveal.set({ ids: [], shape: proposal.shown, isReadable: true });
+		const ghost = moveGhost(proposal, dragged?.groupId === group.id ? dragged.shape : []);
+		this.$move.set({ groupId: group.id, ...ghost, proposal });
+		// Dragged along its row, the wall comes to where it would stand, its red pieces whole when it won't play there, so
+		// the wall shows what the chip says; dragged on the wall, the pointer is already there
+		if (move.shift != null && proposal.shown.length > 0) {
+			const red = ghost.shape.filter((piece) => ghost.misfits.has(piece.pieceId));
+			const isSome = red.length > 0 && red.length < ghost.shape.length;
+			this.studio.$reveal.set(isSome ? { ids: [], shape: red, also: ghost.shape.filter((piece) => !ghost.misfits.has(piece.pieceId)).map((piece) => piece.position), isReadable: true } : { ids: [], shape: proposal.shown, isReadable: true });
+		}
 		return proposal;
 	}
 

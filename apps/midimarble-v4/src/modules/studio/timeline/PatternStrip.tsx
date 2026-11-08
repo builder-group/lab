@@ -35,6 +35,8 @@ export const PatternStrip: React.FC<TPatternStripProps> = (props) => {
 	const history = useFeatureState(cx.$history);
 	const selection = useFeatureState(cx.$selection);
 	const result = useFeatureState(cx.simulation.$result);
+	// What a drop along the row would do, so a refused one's block turns red with the wall's ghost and the chip
+	const move = useFeatureState(cx.patterns.$move);
 	const project = history?.present;
 	const [range, setRange] = React.useState<{ from: number; to: number } | null>(null);
 	const [hoverX, setHoverX] = React.useState<number | null>(null);
@@ -149,6 +151,7 @@ export const PatternStrip: React.FC<TPatternStripProps> = (props) => {
 						className="mm-pattern-block"
 						data-selected={selectedGroupIds.has(group.id)}
 						data-moving={isShifting}
+						data-refused={isShifting && move?.groupId === group.id && move.proposal != null && move.proposal.status !== 'fits'}
 						data-problem={isPatternGroup(group) && groupProblems(project, result, group).length > 0}
 						role="button"
 						tabIndex={-1}
