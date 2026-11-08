@@ -282,14 +282,14 @@ input.mm-insp-name {
 	opacity: 1;
 }
 
-/* Advanced: a quiet disclosure row inside a section, chevron always shown so it reads as more to open */
-.mm-insp-advanced {
+/* SubPanel: a quiet disclosure row inside a section, chevron always shown so it reads as more to open */
+.mm-insp-subpanel {
 	display: flex;
 	flex-direction: column;
 	gap: 8px;
 }
 
-.mm-insp-advanced-title {
+.mm-insp-subpanel-title {
 	display: flex;
 	align-items: center;
 	gap: 4px;
@@ -299,11 +299,11 @@ input.mm-insp-name {
 	text-align: left;
 }
 
-.mm-insp-advanced-title:hover {
+.mm-insp-subpanel-title:hover {
 	color: var(--text);
 }
 
-.mm-insp-advanced-title .mm-insp-chevron {
+.mm-insp-subpanel-title .mm-insp-chevron {
 	opacity: 1;
 }
 

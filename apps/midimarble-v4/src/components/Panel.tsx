@@ -46,18 +46,19 @@ export const Panel: React.FC<TPanelProps> = (props) => {
 };
 
 /**
- * The fine-tuning fields of a section, closed until opened, like Blender's sub-panels: a section shows what most shorts
- * need, and everything else stays one click away. Its open state is remembered per id, as a Panel's is. Put it last in
- * a Panel; it spans the grid's full width.
+ * A named group of a section's less-used fields, closed until opened, like Blender's sub-panels (Transform › Delta
+ * Transform): its title names its domain, such as Edges or Orbit, never "Advanced". A section shows what most shorts
+ * need; the rest stays one click away. Its open state is remembered per id, as a Panel's is. Put sub-panels last in a
+ * Panel; each spans the grid's full width.
  */
-export const Advanced: React.FC<{ id: string; title?: string; children: React.ReactNode }> = (props) => {
-	const { id, title = 'Advanced', children } = props;
+export const SubPanel: React.FC<{ id: string; title: string; children: React.ReactNode }> = (props) => {
+	const { id, title, children } = props;
 	const stored = useFeatureState($panelState)[id];
 	const isOpen = stored === true;
 
 	return (
-		<div className="mm-insp-advanced" data-span="2">
-			<button className="mm-insp-advanced-title" aria-expanded={isOpen} onClick={() => $panelState.set((current) => ({ ...current, [id]: !isOpen }))} type="button">
+		<div className="mm-insp-subpanel" data-span="2">
+			<button className="mm-insp-subpanel-title" aria-expanded={isOpen} onClick={() => $panelState.set((current) => ({ ...current, [id]: !isOpen }))} type="button">
 				<span className="mm-insp-chevron" data-open={isOpen}>
 					<ChevronRight size={11} strokeWidth={2.2} />
 				</span>
