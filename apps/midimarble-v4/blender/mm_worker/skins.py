@@ -1047,15 +1047,17 @@ def rail_spec(frame, piece):
         reach = frame.marble_radius + radius
         half = min(gap / 2, reach * 0.95)
         rise = math.sqrt(reach * reach - half * half)
-        # Wire centers sit lower than the physics support line so the marble rests between the two wires
+        # Wire centers sit above the physics support line, toward the marble, so it rests between the two wires
         line = frame.offset_path(frame.marble_radius + physics_radius - rise)
         for side in (-1, 1):
             y = frame.marble_y + side * gap / 2
             builder.tube([(x, y, z) for x, z in line], radius, material=0, sides=10)
         dense = subdivided(line)
+        # Ties run one wire radius under the wire centers, clear of the marble rolling between the wires
+        ties = subdivided(frame.offset_path(frame.marble_radius + physics_radius - rise - radius))
         under = subdivided(frame.offset_path(frame.marble_radius + physics_radius - rise - 0.006))
         for index in post_indices(dense):
-            x, z = dense[index]
+            x, z = ties[index]
             builder.tube([(x, frame.marble_y - gap / 2, z), (x, frame.marble_y + gap / 2, z)], radius * 0.8, material=1, sides=8)
             below = under[index]
             post = rounded_polyline([
@@ -1082,7 +1084,7 @@ def rail_paths_spec(frame):
     that the marble rolls along and through the bends.
 
     Chrome draws every wire as a pair of thin chrome wires like the rails, one on each side of the marble's plane and
-    set back toward the wire's far side so the marble touches both where it touches the capsule, with ties at the
+    moved toward the marble so it rests between them and touches both where it touches the capsule, with ties at the
     ends and posts to the wall at the ends and the bend. Wood draws each wire as one toy-colored rod on the
     capsule line with wooden pegs to the wall at the same places, Glow as a tube light on dark posts."""
     wires = [wire for wire in frame.local_wires() if len(wire) >= 2]
@@ -1112,16 +1114,21 @@ def rail_paths_spec(frame):
     gap = frame.params.get('gap', 1.25 * frame.marble_radius)
     reach = frame.marble_radius + radius
     half = min(gap / 2, reach * 0.95)
-    # Wire centers sit back from the capsule line so the marble rests on both wires where it would touch the capsule
+    # Seen along the wire, the marble's center is the capsule's reach above the capsule line and a wire's reach from
+    # each wire half the spread to its side, so the wire centers sit this much from the capsule line toward the marble
     setback = frame.marble_radius + physics_radius - math.sqrt(reach * reach - half * half)
     for wire in wires:
-        line = offset_wire(wire, -setback * marble_side(wire, center))
+        toward = marble_side(wire, center)
+        line = offset_wire(wire, setback * toward)
+        # End ties run one wire radius under the wire centers, clear of the marble rolling between the wires
+        ties = offset_wire(wire, (setback - radius) * toward)
         for side in (-1, 1):
             builder.tube([(x, frame.marble_y + side * half, z) for x, z in line], radius, material=0, sides=10)
         for index in wire_post_indices(line):
             x, z = line[index]
             if index in (0, len(line) - 1):
-                builder.tube([(x, frame.marble_y - half, z), (x, frame.marble_y + half, z)], radius * 0.8, material=0, sides=8)
+                tx, tz = ties[index]
+                builder.tube([(tx, frame.marble_y - half, tz), (tx, frame.marble_y + half, tz)], radius * 0.8, material=0, sides=8)
             builder.tube([(x, frame.marble_y + half, z), (x, frame.wall_y, z)], radius * 0.75, material=0, sides=8)
             wall_ball(builder, frame, x, z, radius, material=0)
     return {'root': builder.to_mesh('MM rail', [frame.metal(themes.chrome_material())]), 'parts': []}
@@ -1129,9 +1136,9 @@ def rail_paths_spec(frame):
 
 def bowl_spec(frame, piece):
     """Bowl: the curved wire the marble lands in and settles in (`paths[0]`), a wire cradle like the reference short's
-    catcher: two wires under the marble's path, one on each side of the marble's plane and set back so the marble rests
-    on both where it touches the capsule, tied across every 2.5 cm and held by posts that end in a ball at the wall.
-    Chrome and Wood draw clear chrome wires; Wood's posts are wooden pegs. Glow draws the wires as glowing tube edges on
+    catcher: two wires under the marble's path, one on each side of the marble's plane and moved toward the marble so
+    it rests on both where it touches the capsule, tied across underneath every 2.5 cm and held by posts that end in a
+    ball at the wall. Chrome and Wood draw clear chrome wires; Wood's posts are wooden pegs. Glow draws the wires as glowing tube edges on
     dark posts. Color: By Note never applies: a Bowl plays no note."""
     wires = [wire for wire in frame.local_wires() if len(wire) >= 2]
     physics_radius = frame.params.get('radius', 0.0025)
@@ -1152,11 +1159,14 @@ def bowl_spec(frame, piece):
     setback = frame.marble_radius + physics_radius - math.sqrt(reach * reach - half * half)
     for wire in wires:
         # The wire turns toward the marble
-        under = offset_wire(wire, -setback * marble_side(wire, wire[0]))
+        side = marble_side(wire, wire[0])
+        under = offset_wire(wire, setback * side)
+        # Ties run one wire radius under the wire centers, clear of the marble rolling between the wires
+        ties = offset_wire(wire, (setback - radius) * side)
         for offset in (-half, half):
             builder.tube([(x, frame.marble_y + offset, z) for x, z in under], radius, material=0, sides=10)
         for tie in post_indices(under, 0.025 * k):
-            x, z = under[tie]
+            x, z = ties[tie]
             builder.tube([(x, frame.marble_y - half, z), (x, frame.marble_y + half, z)], radius * 0.7, material=0, sides=8)
         for post in post_indices(under, 0.08 * k):
             x, z = under[post]
