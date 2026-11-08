@@ -110,18 +110,15 @@
 	min-width: 0;
 }
 
-/* The status pill beside the title, or under it when it's long */
+/*
+ * The status mark on the header's right, the bar's own: its glyph lines up with the fields' right edge, its hover
+ * square reaching into the padding like Figma's icon buttons
+ */
 .mm-insp-status {
 	display: flex;
 	flex-shrink: 0;
 	margin-left: auto;
-}
-
-/* The Fix wand sits right after the pill, so a problem's header stays one row like any other */
-.mm-insp-fix {
-	display: flex;
-	flex-shrink: 0;
-	margin-left: -4px;
+	margin-right: -6px;
 }
 
 /* The name renames in place like Figma's layer name; the hover fill shows that it can be edited */

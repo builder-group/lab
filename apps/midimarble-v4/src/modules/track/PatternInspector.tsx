@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Spline } from 'lucide-react';
 import React from 'react';
-import { InspectorHeader, LinkRow, Panel, ScrubField, StatusPill } from '@/components';
+import { InspectorHeader, LinkRow, Panel, ScrubField } from '@/components';
 import { isPatternGroup, type TGroup, type TMarble, type TPiece, type TPatternGroup, type TProject, type TProjectCommand, tieOf } from '@/modules/project';
 import { findLongGaps, groupProblems, hitsInRange, isPatternKind, MAX_TILT, patternOfKind, patternOfPiece, patternSpan, type TPatternProblem } from '@/modules/building';
 import { useRunPreflight } from '@/modules/canvas';
@@ -9,7 +9,7 @@ import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { acceptWords, isBadProposal, restWords } from './bar';
 import { GroupIcon } from './GroupIcon';
-import { StatusIcon } from './status';
+import { InspectorStatus, markStatus } from './StatusMark';
 import { pieceWarnings, warningsOf, warningStatus } from './warnings';
 import { pieceStatus, rideWords } from './PieceInspector';
 import { groupSelection, type TPatternTarget } from './PatternsCx';
@@ -93,7 +93,7 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	const count = hitsInRange(marble, span.from, span.to).length;
 	// One line: the times are on its block in the strip and in its tooltip
 	const before = isRail ? noteAfterRest(marble, span.to) : null;
-	// A rest's rail by the note it leads to, short enough to stay one line beside its pill; its length is on its block
+	// A rest's rail by the note it leads to, short enough to stay one line beside its mark; its length is on its block
 	const subtitle = isRail ? (before != null ? `Before Note ${before}` : restWords(span.to - span.from)) : `${count} ${count === 1 ? 'note' : 'notes'}`;
 	const widthRange = pattern?.widthRange;
 	const hasFields = isPatternKind(kind) && widthRange != null;
@@ -102,13 +102,13 @@ export const GroupInspector: React.FC<{ cx: StudioCx; project: TProject; groupId
 	// A Curved Rail has nothing to set, so its header says what the marble does on it, as a piece's does: rides 1.0 s
 	const rail = isRail ? project.track.pieces.find((piece) => group.pieceIds.includes(piece.id)) : undefined;
 	const railStatus = rail != null ? pieceStatus(project, rail, result?.pieces.find((item) => item.pieceId === rail.id), result) : null;
-	// A ride that goes as it should is a fact beside its note, not a pill that reads as a status
+	// A ride that goes as it should is a fact beside its note, not a mark that reads as a status
 	const ride = rideWords(railStatus);
-	// The worst warning on any of its pieces wears the pill its piece would, so a warning folded inside it still shows
+	// The worst warning on any of its pieces wears the mark its piece would, so a warning folded inside it still shows
 	const status = warningStatus(ride == null ? railStatus : null, warningsOf(warnings, group.pieceIds));
 	return (
 		<>
-			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle} status={status != null ? <StatusPill tone={status.tone} label={status.label} detail={status.detail} icon={status.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} /> : null} />
+			<InspectorHeader icon={<GroupIcon group={group} size={16} />} title={group.name} subtitle={ride != null ? `${subtitle} · ${ride}` : subtitle} status={status != null ? <InspectorStatus status={markStatus(status)} subject={group.id} /> : null} />
 			{hasPanel ? (
 				<Panel id="pattern" title="Pattern" isGrid={false}>
 					{hasFields && widthRange != null ? (

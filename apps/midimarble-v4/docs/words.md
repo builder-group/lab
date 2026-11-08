@@ -55,7 +55,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | The piece that plays a note | **Platform** | bar, pad, peg | |
 | Other pieces | **Rail**, **Tunnel**, **Windmill** | scenery | each named for what the marble does on it; "scenery" is internal |
 | How a Rail gets its paths | **Layout**: **Drawn**, **Curve**, **C**, **Chain** (curved turns one under another), **Switchback** (straight runs one under another) | preset, shape, Style, Switchback as a piece | one Blender curve with several splines |
-| The piece that collects a marble | **Bowl**, one per marble; its pill reads **Catches**, **Missed**, **Bounces Out** or **Blocked**; the problem reads "Melody misses the Bowl" | Finish, Cup, Chute, catcher, goal | what the marble does: it lands in a bowl |
+| The piece that collects a marble | **Bowl**, one per marble; its status reads **Catches**, **Missed**, **Bounces Out** or **Blocked**; the problem reads "Melody misses the Bowl" | Finish, Cup, Chute, catcher, goal | what the marble does: it lands in a bowl |
 | The tool that draws a rail or tunnel | **Rail** (B; U draws a tunnel) | Path, spline, Bézier | one word for the piece and its tool, like Figma's pen |
 | Where pieces sit | **Wall** | canvas, board, pegboard (except as a skin name) | the 2.5D premise |
 | A platform tied to its note | **Plays** Note 3 · C4; dragged past 25 cm the chip reads "Detaches Note 3 · C4", and the notice "Platform 3 no longer plays Note 3 · C4" · Undo | linked, attached, bound, pinned, Moved | Final Cut's connected clip |
@@ -158,7 +158,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 
 ## Timing statuses
 
-One status per note, as a pill on pieces, in the inspector header and on the marble's row. Color is never the only signal.
+One status per note, as the status mark in the bar and the inspector header, and on the marble's row. Color is never the only signal.
 
 | Status | When | Tooltip |
 | --- | --- | --- |
@@ -172,7 +172,7 @@ One status per note, as a pill on pieces, in the inspector header and on the mar
 | **Too Soon** | open, before the release or too soon after it for the marble to fall its diameter and reach strike speed | "Marble 1 can't reach a platform by 0:01.00" |
 | **Out of Reach** | open, after the marble fell out of the run or while it lies still; never while an earlier note of the marble is still Open | "Marble 1 has fallen off the track by 0:06.00" |
 
-A rail ridden as it should be isn't a status: its subtitle says "Before Note 4 · rides 0.6 s", with no pill, and the bar's mark there is green. A rail that goes wrong shows its pill.
+A rail ridden as it should be isn't a status: its subtitle says "Before Note 4 · rides 0.6 s", with no mark in the inspector, and the bar's mark there is green. A rail that goes wrong shows its mark.
 
 Too Soon and Out of Reach are drawn hollow with an amber dashed outline and count as needing attention. Their fixes: **Move Start Earlier** (the start moves 0.5 s before the note, never before the song starts), **Move Start Later** (Out of Reach on the first note), **Move Note Later** (a tapped note whose start can't move earlier) and **Make Backing**. A fix that doesn't help isn't offered. Make Backing needs a song; without one **Delete Note** takes its place.
 
@@ -185,8 +185,8 @@ Fix sits next to the problem.
 | Action | Where | Meaning |
 | --- | --- | --- |
 | **Undo** | every notice that reports an edit, like Mail's and Finder's toasts | takes back that edit while it is still the latest |
-| **Fix** | A, the bar's popover, the Track menu, ⌘K, the wand beside a pill. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's dot | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 71 broken hits and 88 other problems, where there are now 1 broken hit and 5 other problems, so nothing changed." A label never names the fix beforehand |
-| **Hit Twice** (**Hit 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the pill and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no hit; when a change moves later hits its notice offers **Rebuild From Here** |
+| **Fix** | A, the bar's popover, the Track menu, ⌘K, the inspector's status mark's popover. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's dot | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 71 broken hits and 88 other problems, where there are now 1 broken hit and 5 other problems, so nothing changed." A label never names the fix beforehand |
+| **Hit Twice** (**Hit 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the status mark and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no hit; when a change moves later hits its notice offers **Rebuild From Here** |
 | **Rebuild From Here** | the Track menu, a note's or piece's menu, ⌘K | keeps everything up to that note and builds the rest again, in one undo step |
 | **Stop** | Fix's progress notice | keeps the notes fixed so far |
 
@@ -230,7 +230,7 @@ Fields name what a piece looks like or does, not how it is built. A half-width f
 - A marble's row shows its name and note count; it never expands.
 - A note belongs to one place, a marble or Backing, and a platform goes with its note. Handed to Backing the platform is removed, with a notice and Undo, as one tied to nothing would stand in every marble's way.
 
-**Inspector headers:** "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status pill on the right.
+**Inspector headers:** "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right.
 
 ## Capitalization and punctuation
 

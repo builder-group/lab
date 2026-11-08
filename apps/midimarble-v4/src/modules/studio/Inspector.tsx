@@ -1,9 +1,9 @@
 import { useFeatureState } from 'feature-react/state';
 import { AudioLines, ChevronDown, ChevronUp, FileMusic, Globe, Sparkles, Type } from 'lucide-react';
 import React from 'react';
-import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, StatusPill, TextField } from '@/components';
+import { HelpTip, InspectorHeader, FileField, LinkRow, Panel, ReadoutField, ScrubField, SelectField, SliderField, TextField } from '@/components';
 import { PieceIcon, useRunPreflight } from '@/modules/canvas';
-import { unreachableActions, GroupInspector, PatternRangeInspector, FixButton, PieceInspector, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
+import { unreachableActions, GroupInspector, PatternRangeInspector, InspectorStatus, markStatus, PieceInspector, PieceStatus, pieceWarnings, StatusIcon, timingStatus, warningStatus, auditionNote, handNotes } from '@/modules/track';
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, WallTextInspector, MarbleSkin, ThemeRow, DecorInspector, MadeInBlenderInspector, ScatterPanel, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
@@ -133,7 +133,7 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 				onRename={(name) => cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { name } }])}
 				status={
 					conflicts > 0 ? (
-						<StatusPill tone="bad" label={`${conflicts} Too Close`} detail={`${conflicts === 1 ? 'A note is' : `${conflicts} notes are`} less than ${MIN_HIT_GAP * 1000} ms from the next one. Drag them apart or move them to another marble.`} />
+						<InspectorStatus subject={marble.id} status={markStatus({ tone: 'bad', label: `${conflicts} Too Close`, detail: `${conflicts === 1 ? 'A note is' : `${conflicts} notes are`} less than ${MIN_HIT_GAP * 1000} ms from the next one. Drag them apart or move them to another marble.` })} />
 					) : null
 				}
 			/>
@@ -352,7 +352,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 		const subtitle = isOneRun ? `${hits[0]?.marble.name ?? ''} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : [...ownerIds].map((id) => owners.find((owner) => owner.id === id)?.name).join(', ');
 		return (
 			<>
-				<InspectorHeader icon={<HitGlyph />} title={`${hits.length} notes`} subtitle={subtitle} status={pill != null ? <StatusPill tone={pill.tone} label={pill.label} detail={pill.detail} icon={'isTip' in pill && pill.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} /> : null} />
+				<InspectorHeader icon={<HitGlyph />} title={`${hits.length} notes`} subtitle={subtitle} status={pill != null ? <InspectorStatus subject={hitKeys.join(' ')} status={markStatus(pill)} /> : null} />
 				<Panel id="hit.notes" title="Notes">
 					{rows.map((row) => (
 						<LinkRow key={row.key} title={`Select Note ${row.number}`} onOpen={() => cx.$selection.set([toHitKey(row.marble.id, row.hit.id)])}>
@@ -383,7 +383,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 	const index = marble.hits.indexOf(hit);
 	const piece = project.track.pieces.find((piece) => tieOf(piece)?.marbleId === marble.id && tieOf(piece)?.hitId === hit.id);
 	const hitResult = result?.hits.find((item) => item.marbleId === marble.id && item.hitId === hit.id);
-	// An open hit no platform can play yet says why (Too Soon, Out of Reach) and offers the fixes in Played By
+	// An open hit no platform can play yet says why (Too Soon, Out of Reach) and offers the fixes in the status mark's popover
 	const reach = !isBacking && piece == null && hitResult?.status === 'open' ? hitReach(project, result, hitResult) : null;
 	const unreachable = reach != null && hitResult != null && isUnreachable(reach) ? unreachableStatus(project, result, hitResult) : null;
 	const fixes = unreachable != null && reach != null && hitResult != null ? unreachableActions(cx, hitResult, releaseFixFor(project, hitResult, reach)) : [];
@@ -413,8 +413,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 				icon={<HitGlyph color={marble.labelColor} />}
 				title={isBacking ? `Note ${index + 1}` : `Note ${index + 1}`}
 				subtitle={`${marble.name} · ${formatTime(hit.time)}`}
-				status={timing == null ? null : <StatusPill tone={timing.tone} label={timing.label} detail={timing.detail} icon={'isTip' in timing && timing.isTip === true ? <StatusIcon status="tip" size={10} /> : undefined} />}
-				fix={(timing?.tone === 'bad' || timing?.tone === 'warn') && piece != null && !isBacking ? <FixButton cx={cx} pieceId={piece.id} /> : null}
+				status={timing == null ? null : <PieceStatus cx={cx} status={timing} subject={hitKeys.join(' ')} fixes={(timing.tone === 'bad' || timing.tone === 'warn') && piece != null && !isBacking ? piece.id : null} actions={fixes} />}
 			/>
 			<Panel
 				id="hit.note"
@@ -454,16 +453,10 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 			<Panel id="hit.playedBy" title="Played By" accessory={<HelpTip text="Backing is heard in the film, no platform needed. Handing a note to another marble takes its platform along; handing it to Backing removes the platform." />}>
 				{playedBy}
 				<HitSongField cx={cx} project={project} hits={hits} />
-				{isBacking ? null : piece != null ? (
+				{!isBacking && piece != null ? (
 					<LinkRow icon={<PieceIcon type={piece.type} size={14} />} title={`Select ${pieceLabel}`} onOpen={() => cx.reveal([piece.id])}>
 						{pieceLabel}
 					</LinkRow>
-				) : fixes.length > 0 ? (
-					fixes.map((action) => (
-						<button key={action.label} className="mm-button" data-span="2" onClick={action.run} title={action.title} type="button">
-							{action.label}
-						</button>
-					))
 				) : null}
 			</Panel>
 		</>

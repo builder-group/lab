@@ -88,11 +88,11 @@ interface TPanelProps {
 
 /**
  * Header row of the inspector like Figma UI3's: an icon tile, the name that renames in place, the type
- * below and a status pill on the right. A Fix-it sits under the pill, as Xcode's sits under the message, and
- * the name and subtitle wrap to a second line rather than cut off in the 260 px panel.
+ * below and a small status mark on the right, whose popover holds the details and the fixes. The name and
+ * subtitle wrap to a second line rather than cut off in the 260 px panel.
  */
 export const InspectorHeader: React.FC<TInspectorHeaderProps> = (props) => {
-	const { icon, title, subtitle, status, fix, onRename } = props;
+	const { icon, title, subtitle, status, onRename } = props;
 	const [isRenaming, setIsRenaming] = React.useState(false);
 
 	return (
@@ -123,7 +123,6 @@ export const InspectorHeader: React.FC<TInspectorHeaderProps> = (props) => {
 				) : null}
 			</span>
 			{status != null ? <span className="mm-insp-status">{status}</span> : null}
-			{fix != null ? <span className="mm-insp-fix">{fix}</span> : null}
 		</div>
 	);
 };
@@ -132,10 +131,8 @@ interface TInspectorHeaderProps {
 	icon: React.ReactNode;
 	title: string;
 	subtitle?: React.ReactNode;
-	/** A status pill on the right, such as the timing of a platform */
+	/** The status mark on the right, such as the timing of a platform */
 	status?: React.ReactNode;
-	/** Fix under the status pill */
-	fix?: React.ReactNode;
 	/** Makes the name editable in place */
 	onRename?: (name: string) => void;
 }
@@ -169,7 +166,7 @@ const NameInput: React.FC<{ value: string; onDone: (value: string | null) => voi
 	);
 };
 
-/** Status pill for the inspector header, with the details in a tooltip; color always comes with a label */
+/** Status pill with the details in a tooltip; color always comes with a label */
 export const StatusPill: React.FC<TStatusPillProps> = (props) => {
 	const { tone, label, detail, icon } = props;
 	return (

@@ -14,6 +14,7 @@ export * from './hand-notes';
 export * from './keys';
 export * from './library';
 export * from './status';
+export * from './StatusMark';
 export * from './step-loop';
 export * from './tie-commands';
 export * from './timing-status';

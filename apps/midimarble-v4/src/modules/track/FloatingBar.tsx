@@ -17,6 +17,7 @@ import { pieceWarnings, warningStatus } from './warnings';
 import { timingStatus, type TTimingStatus } from './timing-status';
 import type { TrackCx } from './TrackCx';
 import { unreachableActions } from './unreachable-fixes';
+import { StatusDetails, StatusGlyph, StatusMark, type TMarkStatus, type TStatusAction } from './StatusMark';
 
 /**
  * The bar: where you are, what's there or would go there, and its status at the end, floating over the wall's bottom.
@@ -74,7 +75,7 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 					</>
 				) : null}
 				<span className="mm-bar-divider" />
-				<StatusMark cx={cx} status={status} isOpen={isDetailsOpen} />
+				<BarMark cx={cx} status={status} isOpen={isDetailsOpen} />
 			</div>
 			{menu != null ? <BarMenu cx={cx} trackCx={trackCx} target={target} rows={menu.rows} index={menu.index} /> : null}
 			{isDetailsOpen && status.hasDetails ? <BarDetails cx={cx} trackCx={trackCx} target={target} status={status} /> : null}
@@ -82,41 +83,23 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 	);
 };
 
-interface TBarAction {
-	label: string;
-	title?: string;
-	run: () => void;
-}
-
-/** What the status mark says: its tone and name, what's wrong and why in a sentence, and what to do about it */
-interface TBarStatus {
-	tone: TTimingStatus['tone'];
-	label: string;
-	words: string | null;
-	actions: TBarAction[];
-	/** Whether the mark opens a popover: only when there's more to say than its color, so On Time is just the mark */
-	hasDetails: boolean;
-	/** A tip, drawn as the amber triangle Layers shows for the same tip */
-	isTip?: boolean | undefined;
-}
-
 /** Kinds that change what stands here rather than place something new: the marble's way here doesn't decide them */
 const EDITS: ReadonlySet<string> = new Set(['remove', 'flip', 'fix']);
 
 /**
  * The one status of the bar, first what applies: the report of an edit made right here, then what the choice would do,
- * then how what stands here is doing, from the same problems as the inspector's pill
+ * then how what stands here is doing, from the same problems as the inspector header's mark
  */
-function useBarStatus(cx: StudioCx, project: TProject, target: TBarTarget): TBarStatus {
+function useBarStatus(cx: StudioCx, project: TProject, target: TBarTarget): TMarkStatus {
 	const notice = useFeatureState(cx.$notice);
 	const result = useFeatureState(cx.simulation.$result);
 	const state = useFeatureState(cx.bar.$state);
 	const standing = useStanding(cx, target);
 	const sender = senderOf(project, result, target);
 	const name = sender?.piece.name ?? 'the piece before';
-	const goToSender: TBarAction[] = sender != null ? [{ label: `Go to ${name}`, title: `${name} sends the marble here. Change it there`, run: () => cx.bar.goToStop(sender.stop) }] : [];
+	const goToSender: TStatusAction[] = sender != null ? [{ label: `Go to ${name}`, title: `${name} sends the marble here. Change it there`, run: () => cx.bar.goToStop(sender.stop) }] : [];
 	const base: TTimingStatus = standing ?? { tone: 'neutral', label: target.kind === 'rest' ? 'Rest' : 'Open', detail: target.kind === 'rest' ? 'Nothing fills this rest yet' : 'No platform plays this note yet' };
-	const fix: TBarAction[] = isOverBuilt(target) ? [{ label: 'Fix', title: 'Show what Fix would change (A)', run: () => cx.bar.fix() }] : [];
+	const fix: TStatusAction[] = isOverBuilt(target) ? [{ label: 'Fix', title: 'Show what Fix would change (A)', run: () => cx.bar.fix() }] : [];
 	if (notice != null && cx.bar.carriesNotice(notice)) {
 		const tone = notice.tone === 'error' ? 'bad' : base.tone;
 		const actions = (notice.actions ?? []).map((action) => ({ label: action.label, ...(action.title != null ? { title: action.title } : {}), run: () => { cx.dismissNotice(notice.id); action.run(); } }));
@@ -141,7 +124,7 @@ function useBarStatus(cx: StudioCx, project: TProject, target: TBarTarget): TBar
 	return { tone: base.tone, label: base.label, words: base.detail ?? null, actions: [], hasDetails: base.tone === 'good' && base.detail != null };
 }
 
-/** How what stands here is doing, in the words of the inspector's pill and from the same problems */
+/** How what stands here is doing, in the words of the inspector header's mark and from the same problems */
 function useStanding(cx: StudioCx, target: TBarTarget): TTimingStatus | null {
 	const result = useFeatureState(cx.simulation.$result);
 	const preflight = useRunPreflight(cx);
@@ -163,62 +146,18 @@ function useStanding(cx: StudioCx, target: TBarTarget): TTimingStatus | null {
 	return target.kind === 'rest' && status?.tone === 'neutral' ? { ...status, tone: 'good' } : status;
 }
 
-/** The status at the bar's end, in the shapes and colors of the notes in the timeline; a click opens what's wrong */
-const StatusMark: React.FC<{ cx: StudioCx; status: TBarStatus; isOpen: boolean }> = (props) => {
+/** The status mark at the bar's end, which pulses when an accept lands a new problem anywhere */
+const BarMark: React.FC<{ cx: StudioCx; status: TMarkStatus; isOpen: boolean }> = (props) => {
 	const { cx, status, isOpen } = props;
 	const pulsedAt = useFeatureState(cx.bar.$pulsedAt);
-	// A new problem anywhere: a ring in the problem colors goes out from the mark once, whatever this note's own status
-	const isPulsing = pulsedAt > 0;
-	const title = status.words != null ? `${status.label}: ${status.words}` : status.label;
-	// Nothing more to say than its color: just the mark, its words in the tooltip
-	if (!status.hasDetails) {
-		return (
-			<span key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-pulse={isPulsing} role="img" aria-label={title} title={title}>
-				<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
-			</span>
-		);
-	}
-	return (
-		<button key={isPulsing ? pulsedAt : 'still'} className="mm-bar-mark" data-tone={status.tone} data-open={isOpen} data-pulse={isPulsing} aria-label={title} aria-haspopup="dialog" aria-expanded={isOpen} onClick={() => cx.bar.toggleDetails()} title={title} type="button">
-			<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
-		</button>
-	);
-};
-
-function toneColor(tone: TTimingStatus['tone']): string {
-	return tone === 'good' ? 'var(--good)' : tone === 'warn' ? 'var(--warn)' : tone === 'bad' ? 'var(--bad)' : 'var(--text-tertiary)';
-}
-
-/**
- * A filled circle in the status color, with "!" when it needs attention, like a macOS status light, so a red one never
- * reads as Stop or Record above the transport; a hollow ring for what's open. The timeline keeps its keyframe shapes
- */
-const StatusGlyph: React.FC<{ tone: TTimingStatus['tone']; isTip?: boolean }> = (props) => {
-	const { tone, isTip = false } = props;
-	const color = toneColor(tone);
-	const isAttention = tone === 'bad' || tone === 'warn';
-	if (isTip) {
-		// The same tip as Layers shows: an amber triangle with !, set low where it is widest
-		return (
-			<svg width={14} height={14} viewBox="-7 -7 14 14" aria-hidden>
-				<path d="M 0 -5.6 L 6.2 5 L -6.2 5 Z" fill={color} stroke={color} strokeWidth={1} strokeLinejoin="round" />
-				<path d="M 0 -1.6 L 0 1.3 M 0 3.2 L 0 3.3" stroke="white" strokeWidth={1.6} strokeLinecap="round" />
-			</svg>
-		);
-	}
-	return (
-		<svg width={14} height={14} viewBox="-7 -7 14 14" aria-hidden>
-			{tone === 'neutral' ? <circle r={4.4} fill="none" stroke={color} strokeWidth={1.3} /> : <circle r={tone === 'good' ? 4.5 : 6} fill={color} />}
-			{isAttention ? <path d="M 0 -3.3 L 0 0.9 M 0 3.1 L 0 3.2" stroke="white" strokeWidth={1.7} strokeLinecap="round" /> : null}
-		</svg>
-	);
+	return <StatusMark status={status} isOpen={isOpen} onToggle={() => cx.bar.toggleDetails()} pulsedAt={pulsedAt} />;
 };
 
 /**
- * The status mark's popover: what's wrong, why, and what to do, above the bar's end so the bar never grows, its arrow on
- * the mark like a macOS popover's. The wall glides up from under it, so it never covers what it's about
+ * The status mark's popover above the bar's end, so the bar never grows. The wall glides up from under it, so it never
+ * covers what it's about
  */
-const BarDetails: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget; status: TBarStatus }> = (props) => {
+const BarDetails: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget; status: TMarkStatus }> = (props) => {
 	const { cx, trackCx, target, status } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
 	const key = targetKey(target);
@@ -233,36 +172,7 @@ const BarDetails: React.FC<{ cx: StudioCx; trackCx: TrackCx; target: TBarTarget;
 		});
 		return () => cancelAnimationFrame(frame);
 	}, [cx, trackCx, key]);
-	return (
-		<div ref={ref} className="mm-menu mm-bar-details" role="dialog" aria-label={status.label}>
-			<span className="mm-bar-details-arrow" aria-hidden />
-			<div className="mm-bar-details-title" style={{ color: status.tone === 'neutral' ? undefined : toneColor(status.tone) }}>
-				<StatusGlyph tone={status.tone} isTip={status.isTip === true} />
-				{status.label}
-			</div>
-			{status.words != null ? <p className="mm-bar-details-words">{status.words}</p> : null}
-			{status.actions.length > 0 ? (
-				<div className="mm-bar-details-actions">
-					{status.actions.map((action, index) => (
-						<button
-							key={action.label}
-							className="mm-notice-action"
-							// What to do first, like a dialog's default button; the rest go elsewhere
-							data-variant={index === 0 && status.tone !== 'neutral' ? 'primary' : undefined}
-							onClick={() => {
-								cx.bar.closeDetails();
-								action.run();
-							}}
-							title={action.title}
-							type="button"
-						>
-							{action.label}
-						</button>
-					))}
-				</div>
-			) : null}
-		</div>
-	);
+	return <StatusDetails ref={ref} status={status} onAction={() => cx.bar.closeDetails()} />;
 };
 
 const BarWhat: React.FC<{ cx: StudioCx; project: TProject; target: TBarTarget }> = (props) => {
