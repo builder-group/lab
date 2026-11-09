@@ -10,7 +10,7 @@ import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
-import { builtInSkinIds, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
+import { builtInSkins, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
 
@@ -147,8 +147,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
 				...listed
 			],
-			// What applySkin takes: built-in skins by element, and the project's own
-			skins: { builtIn: builtInSkinIds(), library: libraryItems }
+			// What applySkin and a theme's parts take: built-in skins by part with the Pack each comes from, and the project's own
+			skins: { builtIn: builtInSkins(), library: libraryItems }
 		});
 	},
 

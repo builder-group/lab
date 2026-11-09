@@ -16,7 +16,7 @@ A song plays; marbles play its notes; you build the run they fall through; then 
 Six tools: `get_guide`, `get_state`, `list_commands`, `run_command`, `preview_frame` and `add_asset`. Everything else is a command `run_command` runs.
 
 - `run_command(id, args?)` runs any command of the ⌘K palette and the agents' own; `list_commands(filter?)` lists them with `canRun` and, for one that takes arguments, `needs`. `args.select` sets the selection first, using keys from `get_state`. A command needing a panel takes `args.path`; `list_commands` says what it needs.
-- `list_commands` also answers with `skins`, every skin `applySkin` takes.
+- `list_commands` also answers with `skins`, every skin `applySkin` and a theme's `parts` take, by part, each with the Pack it comes from.
 - Songs, playback, references and export are commands too: `file.importMidi` `{ path }` adds a MIDI file or a recording as a Song, at the playhead beside other songs; `play.range` `{ from, to }` plays seconds `from` to `to` for the person and answers at once; `agent.setReferences` `{ paths, text }` stores the look's images and words; `file.export` `{ quality, path? }` starts the film (see `film-look`).
 - `run_command('project.execute', { commands, label? })` places track pieces and sets values with parameters: see `building-a-track`. Every command checks its ids and fields, and a wrong one changes nothing and says why.
 - `file.open`, `file.new` and `file.close` leave a project with unsaved changes open and say so: `file.save` with a `path` first, or ask the person.

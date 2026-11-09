@@ -414,9 +414,13 @@ describe('MCP tools', () => {
 		it('should list every built-in skin and the library in list_commands', async () => {
 			const { cx } = studio();
 			cx.library.$projectItems.set([skinItem('green-glass', 'marble')]);
-			const listed = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { skins: { builtIn: Record<string, string[]>; library: { id: string; fits: string }[] } };
-			expect(listed.skins.builtIn['marble']).toContain('marble:glass');
-			expect(listed.skins.builtIn['rail']).toContain('rail:chrome');
+			const listed = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { skins: { builtIn: Record<string, { id: string; label: string; from: string }[]>; library: { id: string; fits: string }[] } };
+			const ids = (part: string): string[] => listed.skins.builtIn[part]?.map((skin) => skin.id) ?? [];
+			expect(ids('marble')).toEqual(expect.arrayContaining(['marble:glass', 'marble:contrast', 'marble:glass-green']));
+			expect(ids('rail')).toEqual(expect.arrayContaining(['rail:chrome', 'rail:candy']));
+			expect(listed.skins.builtIn['platform']).toContainEqual({ id: 'platform:gift', label: 'Gift', from: 'Christmas Pack' });
+			// Old ids are only read from older projects
+			expect(ids('platform')).not.toContain('platform:device-dark');
 			expect(listed.skins.library).toEqual([expect.objectContaining({ id: 'green-glass', fits: 'marble' })]);
 		});
 	});

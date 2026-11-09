@@ -106,6 +106,15 @@ export function catalogSkins(element: TSkinElement, usedSkins: ReadonlySet<strin
 	return ALL_SKINS.filter((skin) => skin.element === element && skin.previewUrl != null && (!skin.isHidden || usedSkins.has(skin.id)));
 }
 
+/**
+ * Every built-in skin an element can be given by name: each with a tile, the hidden ones a Pack's look uses such as Gift
+ * too, and the skins themes dress it with such as `marble:contrast`. Old ids, kept only so older projects still read, are left out
+ */
+export function namedSkins(element: TSkinElement): TCatalogSkin[] {
+	const themed = new Set(Object.keys(catalog.themes).map((base) => themeDefaultSkin(base, element)));
+	return ALL_SKINS.filter((skin) => skin.element === element && (skin.previewUrl != null || themed.has(skin.id)));
+}
+
 /** A built-in skin by its id, old ids included */
 export function catalogSkin(id: string): TCatalogSkin | null {
 	return SKINS_BY_ID.get(id) ?? null;

@@ -1,8 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { catalogSkin, decorItem } from '@/modules/scene';
+import { decorItem } from '@/modules/scene';
 import { TOOL_NAMES } from './mcp-tools';
-import { AGENT_COMMAND_EXAMPLES, commandProblem } from './project-commands';
+import { AGENT_COMMAND_EXAMPLES, builtInSkins, commandProblem } from './project-commands';
 
 const MCP_FOLDER = new URL('../../../src-tauri/src/modules/mcp/', import.meta.url);
 
@@ -18,9 +18,10 @@ describe('MCP guides', () => {
 		expect(missing).toEqual([]);
 	});
 
-	it('should name only skins and Decor items there are', () => {
+	it('should name only skins list_commands lists and Decor items there are', () => {
 		const named = [...guides().matchAll(/[`']((?:platform|rail|tunnel|windmill|bowl|marble|decor):[a-z-]+)[`']/g)].flatMap((match) => (match[1] != null ? [match[1]] : []));
-		const unknown = named.filter((id) => (id.startsWith('decor:') ? decorItem(id) == null : catalogSkin(id) == null));
+		const listed = new Set(Object.values(builtInSkins()).flatMap((skins) => skins.map((skin) => skin.id)));
+		const unknown = named.filter((id) => (id.startsWith('decor:') ? decorItem(id) == null : !listed.has(id)));
 		expect(named).toContain('decor:bauble-red');
 		expect(named).toContain('rail:candy');
 		expect(unknown).toEqual([]);
