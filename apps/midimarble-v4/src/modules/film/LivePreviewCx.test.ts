@@ -16,9 +16,10 @@ const SCENE = { fps: 30, frameStart: 0, frameEnd: 299 };
 
 describe('LivePreviewCx class', () => {
 	let isPlaying = false;
+	let playhead = 2;
 
 	function open(): LivePreviewCx {
-		const live = new LivePreviewCx({ getPlayhead: () => 2, isPlaying: () => isPlaying });
+		const live = new LivePreviewCx({ getPlayhead: () => playhead, isPlaying: () => isPlaying });
 		live.setActive(true);
 		return live;
 	}
@@ -26,6 +27,7 @@ describe('LivePreviewCx class', () => {
 	beforeEach(() => {
 		vi.useFakeTimers();
 		isPlaying = false;
+		playhead = 2;
 		for (const mock of Object.values(blender)) mock.mockClear();
 		blender.startPreviewRender.mockResolvedValue(Ok({ pid: 7, fps: 30, startTime: 0, frames: 300 }));
 		blender.targetPreviewRender.mockResolvedValue(Ok(undefined));
@@ -77,30 +79,23 @@ describe('LivePreviewCx class', () => {
 		live.close();
 	});
 
-	it('should render ahead of the playhead through playback, and pause for a press during it', async () => {
+	it('should hold through playback and go on from where it stops', async () => {
 		const live = open();
 		live.sceneApplied('/p', 's1', SCENE);
 		await vi.advanceTimersByTimeAsync(0);
+		// Playback starts at 2 s and runs on to 5 s: the job holds, however long it plays
 		isPlaying = true;
-		live.followPlayback();
-		// Two seconds ahead of the playhead at 2 s
-		expect(blender.targetPreviewRender.mock.calls[0]?.[2]).toMatchObject({ paused: false });
-		expect(blender.targetPreviewRender.mock.calls[0]?.[2].order[0]).toBe(120);
 		live.pauseForWork();
-		expect(blender.targetPreviewRender.mock.calls[1]?.[2]).toEqual({ order: [], paused: true });
-		await vi.advanceTimersByTimeAsync(1600);
-		expect(blender.targetPreviewRender.mock.calls[2]?.[2].order[0]).toBe(120);
-		live.close();
-	});
-
-	it('should not follow playback that starts while the person works', async () => {
-		const live = open();
-		live.sceneApplied('/p', 's1', SCENE);
-		await vi.advanceTimersByTimeAsync(0);
-		live.pauseForWork();
-		isPlaying = true;
-		live.followPlayback();
+		playhead = 5;
+		await vi.advanceTimersByTimeAsync(5000);
 		expect(blender.targetPreviewRender).toHaveBeenCalledOnce();
+		expect(blender.targetPreviewRender.mock.calls[0]?.[2]).toEqual({ order: [], paused: true });
+		// It stops at 5 s: a moment later the job goes on from there
+		isPlaying = false;
+		live.pauseForWork();
+		await vi.advanceTimersByTimeAsync(1600);
+		expect(blender.targetPreviewRender.mock.calls.at(-1)?.[2]).toMatchObject({ paused: false });
+		expect(blender.targetPreviewRender.mock.calls.at(-1)?.[2].order[0]).toBe(150);
 		live.close();
 	});
 

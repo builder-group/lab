@@ -11,15 +11,12 @@ const RESTART_MS = 3000;
 /** A running job whose status has not changed for this long is taken as stopped; its first Eevee frames can take a while */
 const SILENT_MS = 60_000;
 
-/** Seconds ahead of the playhead the job works from during playback: where playback is heading by the time frames land */
-const PLAYBACK_AHEAD = 2;
-
 /**
  * Blender's look of Film in the background, like Final Cut's and After Effects' background render: after each scene
- * sync a separate Blender process renders small frames with Fast lighting around and ahead of the playhead, then
- * outward. Film plays them where they exist and draws the Draft Preview, the app's look, where not. The job pauses
- * while the person presses, drags, scrubs or edits, and goes on from the playhead a moment after they stop; during
- * playback it keeps going from a little ahead of the playhead.
+ * sync a separate Blender process renders small frames with Fast lighting from where the playhead rests, ahead first,
+ * then outward. Film plays them where they exist and draws the Draft Preview, the app's look, where not. The job pauses
+ * while the person presses, drags, scrubs, edits or plays, and goes on from where the playhead rests a moment after. It
+ * never chases playback, which it can't keep up with, so what's rendered stays one stretch around the latest pause.
  */
 export class LivePreviewCx {
 	/** Whether Film shows Blender's look; the View menu's Draft Preview turns it off, which also saves CPU and battery */
@@ -81,16 +78,6 @@ export class LivePreviewCx {
 		if (this.isRunning) this.sendTarget({ order: [], paused: true });
 	}
 
-	/**
-	 * Playback started. Unless the person is working, the job keeps rendering from a little ahead of the playhead, at its
-	 * low priority, so frames are there where playback goes next; a press during playback still pauses it.
-	 */
-	followPlayback(): void {
-		if (this.isWorking) return;
-		if (this.isRunning) this.sendTarget(this.targetAtPlayhead());
-		else this.ensureJob(true);
-	}
-
 	/** Stops the job and forgets the scene, when the project closes */
 	close(): void {
 		clearTimeout(this.idleTimer);
@@ -109,8 +96,9 @@ export class LivePreviewCx {
 		return this.isActive && this.$enabled.get() && this.packagePath != null && this.signature != null && this.signature !== this.failedSignature && blender.isAvailable();
 	}
 
-	/** The idle timer ran out: the job goes on from the playhead, or from ahead of it while playing */
+	/** The idle timer ran out: the job goes on from where the playhead rests; during playback it waits for the stop */
 	private resume(): void {
+		if (this.source.isPlaying()) return;
 		this.isWorking = false;
 		this.updateIsRendering();
 		if (this.isRunning) this.sendTarget(this.targetAtPlayhead());
@@ -120,8 +108,7 @@ export class LivePreviewCx {
 	private targetAtPlayhead(): { order: number[]; paused: boolean } {
 		const timeline = this.timeline;
 		if (timeline == null) return { order: [], paused: this.isWorking };
-		const time = this.source.getPlayhead() + (this.source.isPlaying() ? PLAYBACK_AHEAD : 0);
-		const frame = frameIndexAt(time, timeline.fps, timeline.startTime);
+		const frame = frameIndexAt(this.source.getPlayhead(), timeline.fps, timeline.startTime);
 		return { order: previewFrameOrder(frame, timeline.total, LIVE_PREVIEW_LEAD), paused: this.isWorking };
 	}
 

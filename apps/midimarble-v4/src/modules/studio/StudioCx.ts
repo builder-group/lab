@@ -227,12 +227,9 @@ export class StudioCx {
 			}),
 			this.$playing.listen(({ value }) => {
 				if (!inFilm()) return;
-				// Playback keeps the background render going ahead of the playhead; stopping is a press like any other
-				if (value) this.film.live.followPlayback();
-				else {
-					this.film.live.pauseForWork();
-					this.film.requestPreview();
-				}
+				// Like Final Cut's background render, playback counts as activity: the render holds and goes on from where it stops
+				this.film.live.pauseForWork();
+				if (!value) this.film.requestPreview();
 			}),
 			this.simulation.$result.listen(() => {
 				if (inFilm()) this.film.live.pauseForWork();
