@@ -89,11 +89,12 @@ interface TPanelProps {
 
 /**
  * Header row of the inspector like Figma UI3's: an icon tile, the name that renames in place, the type
- * below and a small status mark on the right, whose popover holds the details and the fixes. The name and
- * subtitle wrap to a second line rather than cut off in the 260 px panel.
+ * below and a small status mark on the right, whose popover holds the details and the fixes. The name wraps
+ * to a second line rather than cut off in the 260 px panel; the subtitle is one short line, never an
+ * explanation, ending in "…" when too long.
  */
 export const InspectorHeader: React.FC<TInspectorHeaderProps> = (props) => {
-	const { icon, title, subtitle, status, onRename } = props;
+	const { icon, title, subtitle, subtitleHelp, status, onRename } = props;
 	const [isRenaming, setIsRenaming] = React.useState(false);
 
 	return (
@@ -118,7 +119,7 @@ export const InspectorHeader: React.FC<TInspectorHeaderProps> = (props) => {
 					</span>
 				)}
 				{subtitle != null ? (
-					<span className="mm-insp-subtitle" title={typeof subtitle === 'string' ? subtitle : undefined}>
+					<span className="mm-insp-subtitle" title={subtitleHelp ?? (typeof subtitle === 'string' ? subtitle : undefined)}>
 						{subtitle}
 					</span>
 				) : null}
@@ -132,6 +133,8 @@ interface TInspectorHeaderProps {
 	icon: React.ReactNode;
 	title: string;
 	subtitle?: React.ReactNode;
+	/** The subtitle's tooltip in place of the subtitle itself, for what a short type can't say */
+	subtitleHelp?: string;
 	/** The status mark on the right, such as the timing of a platform */
 	status?: React.ReactNode;
 	/** Makes the name editable in place */

@@ -9,7 +9,7 @@ import type { TrackCx } from '@/modules/track';
 import { BACKING_ID, type TMarble, type TProject, CAMERA_KEY, KEY_LIGHT_ID, KEY_LIGHT_KEY, parseHitKey, parseLightKey, parseShotKey, WALL_KEY, toDecorKey, toHitKey, toLightKey, toShotKey, tieOf, parseSongKey, shownSongs, type TSong, toSongKey } from '@/modules/project';
 import { PIECE_TYPES, pieceDefinitions, soundsHit, type TPieceType, type TSimulationResult } from '@/modules/simulation';
 import { deleteDecorCommands, duplicateDecorCommands, selectedDecorIds, addLightCommands, deleteLightsCommands, addShotCommands, removeShotsCommands } from '@/modules/scene';
-import { canMakeDecorPattern, flattenDecorPattern, groupSelectedDecor, makeDecorPattern, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
+import { addDecorLine, canMakeDecorPattern, flattenDecorPattern, groupSelectedDecor, makeDecorPattern, scatterDecor, selectedDecorGroup, ungroupSelectedDecor } from '@/modules/film';
 import { connectTitle } from '@/modules/mcp/agent-connect';
 import { shownRepeatRange } from './repeat-range';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from './suggested-hits';
@@ -668,13 +668,29 @@ export const commands: readonly TCommand[] = [
 			if (cx.execute(shotCommands)) cx.$selection.set([toShotKey(shotId)]);
 		}
 	},
+	// Add › Decor Pattern ›: Row, Zigzag and Scatter, each a new Pattern, selected so its inspector shows its settings
+	{
+		id: 'decor.row',
+		title: 'Add Decor Row',
+		section: 'Film',
+		keywords: 'decoration bauble pattern line array repeat arrange',
+		isEnabled: hasProject,
+		run: (cx) => addDecorLine(cx, 'row')
+	},
+	{
+		id: 'decor.zigzag',
+		title: 'Add Decor Zigzag',
+		section: 'Film',
+		keywords: 'decoration bauble pattern line array repeat arrange',
+		isEnabled: hasProject,
+		run: (cx) => addDecorLine(cx, 'zigzag')
+	},
 	{
 		id: 'decor.scatter',
 		title: 'Scatter Decor',
 		section: 'Film',
 		keywords: 'decoration bauble fill wall ornaments pattern',
 		isEnabled: hasProject,
-		// A Scatter Pattern, selected: its inspector holds its items, Density and Scatter Again
 		run: (cx) => scatterDecor(cx)
 	},
 	{
@@ -856,6 +872,8 @@ export type TCommandId =
 	| 'film.resetToTrack'
 	| 'camera.addShot'
 	| 'light.add'
+	| 'decor.row'
+	| 'decor.zigzag'
 	| 'decor.scatter'
 	| 'decor.pattern'
 	| 'decor.add'

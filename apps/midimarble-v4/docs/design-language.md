@@ -33,7 +33,7 @@ Names and strings follow [words.md](words.md), which takes precedence over wordi
 
 **Themes and Packs.** A theme only restyles what is there: it never adds or removes anything, and has nothing to edit. Hand changes live on the layers ("From Brass"). Everything comes from a Pack; the Starter Pack is always present. Packs… is the one place for Packs, and Export This Look… there the one way to keep a look. Skins are named for what they are, free of themes. Seasonal content is a Pack.
 
-**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading and atop the timeline's column adds a layer. Every + opens **one Add menu**, like Blender's ⇧A: one list (`studio/add-menu.ts`) filtered to the workspace and the place, kinds apart by separators, and the menu bar's Insert lists the same. Skins and themes are chosen in floating pickers from the inspector, in the same panel. Nothing opens in place.
+**One Insert.** + in the tool rail (⇧I) holds what you place on the wall, in both workspaces; the + beside each Layers heading and atop the timeline's column adds a layer. Every + opens **one Add menu**, like Blender's ⇧A: one list (`studio/add-menu.ts`) filtered to the workspace and the place, kinds apart by separators, a family of one thing in a submenu (Decor Pattern ▸ Row, Zigzag, Scatter), and the menu bar's Insert lists the same. Skins and themes are chosen in floating pickers from the inspector, in the same panel. Nothing opens in place.
 
 **Familiar, native, canvas first.** System font, menus, light and dark. Little text: explanations sit behind a ? or in a tooltip, never as prose in a panel, and only where a concept needs explaining. Every frequent action has a key and can also be done by dragging. Timing and stale previews are always visible, never behind a check button.
 
@@ -69,7 +69,7 @@ The layout, after Paper, is the same in Track and Film; only the contents change
 
 ## Inspector
 
-The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it and the bar's status mark on the right, whose click opens the bar's popover below it with the status, its reason and the fixes; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠ or a short word such as Length) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
+The inspector follows Figma UI3's properties panel: a header with an icon tile, the name (click renames), the type or tie below it on one line, ending in "…" when too long and never an explanation (that goes in its tooltip or here), and the bar's status mark on the right, whose click opens the bar's popover below it with the status, its reason and the fixes; sections with flush-left titles that collapse, remembered per section; fields on one two-column grid with their label inside (X, Y, ∠ or a short word such as Length) and the full name in the tooltip. Sections run Position, Shape, Appearance, then the rest such as Physics and Plays (words.md).
 
 - **Piece:** Position (Lands At on a platform that plays; X and Y dimmed while it follows its note), Shape with its fine values in sub-panels by domain (words.md, Piece settings), the collapsed Physics, then the tie as one row that selects what it's tied to, with Detach as an unplug glyph, as a chain means only a Song link. The mark shows timing or a Rail's problem, and its popover offers Fix; a ride that goes as it should is a fact in the subtitle. Several pieces show shared fields with Mixed. In Film a piece shows Appearance.
 - **Pattern:** a live Pattern's own settings under Pattern, like Blender's Adjust Last Operation and Array modifier, in Track (Width, Hop Height, Limits) and for Decor (Layout, its items, then Count, Width, Height and Scale, or Density and Scatter Again); its items aren't edited one by one until Flatten.
@@ -80,8 +80,8 @@ The inspector follows Figma UI3's properties panel: a header with an icon tile, 
 - **Marble:** Sound once it has notes that play; in Track Timing (Release, with Song in the Song Tie sub-panel) and Position (X, Y), whose rings drag on the row and the wall. Its color is chosen on its row; its film look in its Skin.
 - **Song:** the file (a click chooses another), Starts At, tempo and meter when known, then Backing with its Sound
 - **Camera:** Follow Marbles with Distance, then Turn, Tilt and Sway in the Orbit sub-panel, the framing problem at the playhead as a row with the status mark and Fix, like Xcode's issue navigator. Fix adds a Wide shot over the problem and keeps it only when that clears it; otherwise it takes it back and says the track needs a look. In Film the Camera row in Layers and its timeline header carry the same mark
-- **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin, its one color and, under Surroundings, Background in Film. **Light:** Color, Strength, Side and Height
-- **Scene** (nothing selected): the Theme row and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
+- **Wall:** in Track only its header, "Plain Pegboard", as Track draws it so in light and dark; Skin and its one color in Film. **Light:** Color, Strength, Side and Height
+- **Scene** (nothing selected): the Theme row, Background (the room around the wall, a look of the whole film) and Format in Film; Gravity in Track. The length is the transport's; Quality is the Export sheet's.
 
 ## Canvas
 

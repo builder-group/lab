@@ -18,7 +18,7 @@ One word per concept, used everywhere: in labels, menus, tooltips, errors and do
 - **Decor**: extras you add to the scene; marbles pass through them.
 - **Pack**: a file that brings more themes, skins and decor.
 
-No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for what a Title does. **From Brass** with its reset, and the picker's **Theme: Gold Plate**, read the same on every layer.
+No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for what a Title does. **From Brass** with its reset, the Skin row's **Gold Plate · From Brass** (a skin of its own reads its name, with the same reset), and the picker's **Theme: Gold Plate**, read the same on every layer, the Wall's and a marble's alike.
 
 Every skin tile, Decor item and theme shows where it comes from as its quiet origin line: **Starter**, **Christmas Pack**, **Made by Agent**, **Imported**, **Based on Neon**. Everything comes from a Pack; nothing is called built-in.
 
@@ -101,10 +101,11 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | No skin of its own | **None**: the plain Pegboard shape in its marble's color, plain wood without one | Plain, Default, No Skin | |
 | A skin's settings | **Color** (**Skin**, **Marble**, **By Note**), **On Hit** (**None**, **Press**, **Wobble**, **Glow**), **Variant**, **Glow Color** in the **Glow** sub-panel, and a skin's own such as Gift's **Ribbon Color**; at most about five | Reaction, Tint, Emission | the same names on every skin |
 | What a skin does on a hit, in prose | **Reaction** (the row reads On Hit) | animation, driver | |
-| Back to the theme | the picker's first tile, **Theme: Gold Plate** | Clear Skin, Reset to Theme | |
+| Back to the theme | the picker's first tile, **Theme: Gold Plate**, or the reset beside a Skin row | Clear Skin, Reset to Theme | |
 | The inspector's sections, in this order | **Position**, **Shape**, **Appearance** (the **Skin** row and its properties), then the rest such as **Physics** and **Plays** | Look | Figma's sections |
 | Choosing a skin or theme | a floating **picker**, the same panel as Insert | tile grid in the inspector, drawer | Figma's pickers |
-| The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) and, in the **Surroundings** sub-panel, the **Background** (the room around the wall, never seen, tinting the fill light and reflections) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
+| The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
+| The room around the wall | **Background**, under the Scene's **Theme** in Film: never seen, it tints the fill light and reflections; **From Brass** until changed. The project keeps it with the Wall's values | Surroundings, World color, Environment | Blender's World color |
 | The theme's main light | **Key Light**, in **Lights**, with Color, Strength, Side and Height; **Reset to Theme**; it can't be deleted | Sun, main light | film lighting's word |
 | A light added | **Light** ("Light 1"), **Add Light** | lamp, sun, fill | "Sun" is Blender's, in tooltips at most |
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |
@@ -115,8 +116,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Words on the wall | **Text**, a kind of Decor (T): **Text** and **Size** (the letter height in cm, in place of Scale), **Color**, and like any Decor Position, Rotation, In and Out | Wall Title, wall text, label, sign | "on the wall or on the screen?" decides Text or title |
 | Decor in Insert | **Sphere**, **Ring**, **Cube** and **Particles** from the **Starter Pack**, then what added Packs bring, then **Text** | Ornaments, Lights | the app stays general |
 | Decor of the frame | **Particles** (Density, Color, with Size and Speed in the **Motion** sub-panel); snow is one color of it | Snowfall, overlay, effect | |
-| Decor arranged as one thing | **Pattern**, as Track's: a row in Layers with its shape's icon (Zigzag's is Track's), its items under it, its own inspector: **Layout** (**Row**, **Zigzag**, **Scatter**), the items it repeats in turn, then a Row's or Zigzag's **Count**, **Width** (item centers apart), **Height** (a Zigzag's step to the side), **Scale** and Position, or a Scatter's **Density** and **Scatter Again**. **Make Pattern** makes a Row of the selected Decor; **Flatten** keeps its items in a plain Group | Array, Repeat, Scatter as a tool | Blender's Array modifier, Track's Patterns |
-| Filling the free wall | **Scatter Decor**: a Scatter Pattern of the selected Decor, else the items last scattered, selected so its inspector shows them | Auto Decorate, Populate | Illustrator's word |
+| Decor arranged as one thing | **Pattern**, as Track's: a row in Layers with its shape's icon (Zigzag's is Track's), its items under it, its own inspector: **Layout** (**Row**, **Zigzag**, **Scatter**), the items it repeats in turn, then a Row's or Zigzag's **Count**, **Width** (item centers apart), **Height** (a Zigzag's step to the side), **Scale** and Position, or a Scatter's **Density** and **Scatter Again**. **Add › Decor Pattern ▸ Row, Zigzag, Scatter** makes a new one, **Make Pattern** a Row of the selected Decor; **Flatten** keeps its items in a plain Group | Array, Repeat, Scatter as a tool | Blender's Array modifier, Track's Patterns |
+| Filling the free wall | **Scatter**, under Add › Decor Pattern (⌘K **Scatter Decor**): a Scatter Pattern of the selected Decor, else the items last scattered, selected so its inspector shows them | Auto Decorate, Populate | Illustrator's word |
 | Decor over a run | the tip **Overlaps Melody's path** ("Overlaps Melody's and Bass's paths"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
 | An object added in Blender | its Blender name, origin **Made in Blender**; "Shows in the Blender preview" | External, Unmanaged | |
 | The Pack every project has | **Starter Pack**, shown as **Added**, origin line **Starter** | built-in, default, core | |
@@ -124,7 +125,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | A file of more content | **Pack**, in one sheet, **Packs…**, with **Add**, **Remove**, **Import from File…** and **Export This Look…**. Notice: "Christmas Pack added: 1 theme, 4 skins, 8 decor items. Nothing in your project changed." Missing on this Mac: **Christmas Pack · Not Added** | bundle, asset pack, Import Pack…, Library, My Library | there is no global library |
 | An item the project uses | **In Use** badge | applied, local | |
 | What you place on the wall | **Insert** (+, ⇧I), and the menu bar's **Insert** | Add menu, assets, Library tab | Paper's insert, Figma's Assets |
-| Adding a layer | the **+** beside each **Layers** heading and atop the timeline's column, one Add menu filtered to the workspace and place (`add-menu.ts`): Song…, Marble and the pieces, Decor…, Text, Title, Light, Shot; the menu bar's **Insert** lists the same | Add Track | Blender's ⇧A, Logic's + above its tracks |
+| Adding a layer | the **+** beside each **Layers** heading and atop the timeline's column, one Add menu filtered to the workspace and place (`add-menu.ts`): Song…, Marble and the pieces, Decor…, Decor Pattern ▸ (Row, Zigzag, Scatter), Text, Title, Light, Shot; the menu bar's **Insert** lists the same | Add Track | Blender's ⇧A, Logic's + above its tracks |
 | Words on the screen | **Title**, like a video editor's: **Add Title** makes a Caption from the playhead | overlay, HUD, lower third, Screen Title | Final Cut's and CapCut's titles |
 | How a title sits | **Style**: **Caption**, **Song Name**, **End Card**; with a **Plate** and a Size in % of the frame | Wall Title | words on the wall are a Text |
 | When a title shows | **In** and **Out**, as m:ss.cc | start/end, keyframes, duration | Final Cut's In and Out |
@@ -234,7 +235,7 @@ What gives a piece its look stays on top of Shape; its fine values sit in sub-pa
 - A marble's row shows its name and note count; it never expands.
 - A note belongs to one place, a marble or Backing, and a platform goes with its note. Handed to Backing the platform is removed, with a notice and Undo, as one tied to nothing would stand in every marble's way.
 
-**Inspector headers:** "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right.
+**Inspector headers:** the name, then a subtitle of one short line: the type or the tie, never an explanation or a state such as "Changed from Brass". "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right; the Wall with its Skin ("Plain Pegboard" in Track), the Key Light "Light".
 
 ## Capitalization and punctuation
 

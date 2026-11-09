@@ -31,6 +31,8 @@ export type TMenuLine =
 	  }
 	| 'separator'
 	| { standard: specta.StandardMenuItem }
+	/** A submenu of commands, such as Insert › Decor Pattern ▸ */
+	| { submenu: string; items: TMenuLine[] }
 	| 'recent';
 
 export type TTextCommand = 'undo' | 'redo' | 'selectAll';
@@ -95,7 +97,11 @@ export const menuLayout: readonly TMenuSection[] = [
 	{
 		title: 'Insert',
 		// The one Add menu, the same list as + in each workspace, by the same plain nouns
-		items: addMenu('menuBar').map((item): TMenuLine => (item === 'separator' ? item : { command: item.command, title: item.title, ...(item.showsKey === true ? { showsKey: true } : {}) }))
+		items: addMenu('menuBar').map((item): TMenuLine => {
+			if (item === 'separator') return item;
+			if ('submenu' in item) return { submenu: item.title, items: item.submenu.map((choice) => ({ command: choice.command, title: choice.title })) };
+			return { command: item.command, title: item.title, ...(item.showsKey === true ? { showsKey: true } : {}) };
+		})
 	},
 	{
 		title: 'View',
@@ -186,12 +192,12 @@ export function parseMenuItemId(id: string): TMenuItemId {
 
 /** The command item a host id names, to route text commands */
 export function findCommandLine(id: string): TCommandLine | null {
-	for (const section of menuLayout) {
-		for (const line of section.items) {
-			if (isCommandLine(line) && menuItemId(line) === id) return line;
-		}
-	}
-	return null;
+	return menuLayout.flatMap((section) => commandLines(section.items)).find((line) => menuItemId(line) === id) ?? null;
+}
+
+/** Every command item of `lines`, those in submenus too */
+function commandLines(lines: readonly TMenuLine[]): TCommandLine[] {
+	return lines.flatMap((line) => (isCommandLine(line) ? [line] : typeof line === 'object' && 'submenu' in line ? commandLines(line.items) : []));
 }
 
 /**
@@ -241,25 +247,24 @@ export function readMenuItem(cx: StudioCx, line: TCommandLine, isTextFocused: bo
 
 /** The menus after the app menu, for the host to build */
 export function buildMenuBar(read: (line: TCommandLine) => TMenuItemState, recent: THostRecentProject[], isTextFocused = false): specta.MenuDto[] {
-	return menuLayout.map((section) => ({
-		title: section.title,
-		role: section.role ?? null,
-		items: section.items.map((line): specta.MenuEntryDto => {
-			if (line === 'separator') return { kind: 'separator' };
-			if (line === 'recent') return recentMenu(recent);
-			if (!isCommandLine(line)) return { kind: 'standard', item: line.standard };
-			if (isTextFocused && line.inText != null) return { kind: 'standard', item: line.inText };
-			const state = read(line);
-			return {
-				kind: 'command',
-				id: menuItemId(line),
-				title: state.title,
-				accelerator: line.hasNoKey === true ? null : toAccelerator(getCommand(line.command).shortcut),
-				enabled: state.enabled,
-				checked: state.checked
-			};
-		})
-	}));
+	const entry = (line: TMenuLine): specta.MenuEntryDto => {
+		if (line === 'separator') return { kind: 'separator' };
+		if (line === 'recent') return recentMenu(recent);
+		// The submenu stays enabled, as state updates reach only commands; its items dim on their own
+		if ('submenu' in line) return { kind: 'submenu', title: line.submenu, enabled: true, items: line.items.map(entry) };
+		if (!isCommandLine(line)) return { kind: 'standard', item: line.standard };
+		if (isTextFocused && line.inText != null) return { kind: 'standard', item: line.inText };
+		const state = read(line);
+		return {
+			kind: 'command',
+			id: menuItemId(line),
+			title: state.title,
+			accelerator: line.hasNoKey === true ? null : toAccelerator(getCommand(line.command).shortcut),
+			enabled: state.enabled,
+			checked: state.checked
+		};
+	};
+	return menuLayout.map((section) => ({ title: section.title, role: section.role ?? null, items: section.items.map(entry) }));
 }
 
 /** Open Recent ▸ with the recent projects, newest first, then Clear Menu, as in every macOS document app */
@@ -287,11 +292,7 @@ function recentMenu(recent: THostRecentProject[]): specta.MenuEntryDto {
 /** Every command item's state, keyed by its host id */
 export function menuItemStates(read: (line: TCommandLine) => TMenuItemState): Map<string, TMenuItemState> {
 	const states = new Map<string, TMenuItemState>();
-	for (const section of menuLayout) {
-		for (const line of section.items) {
-			if (isCommandLine(line)) states.set(menuItemId(line), read(line));
-		}
-	}
+	for (const line of menuLayout.flatMap((section) => commandLines(section.items))) states.set(menuItemId(line), read(line));
 	return states;
 }
 

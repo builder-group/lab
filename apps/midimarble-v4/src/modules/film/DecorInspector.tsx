@@ -7,7 +7,6 @@ import type { StudioCx } from '@/modules/studio';
 import { formatTime, toDecorKey, toMadeInBlenderKey } from '@/modules/project';
 import { madeInBlenderCommands, madeInBlenderLayer, updateDecorCommands, decorItem, SNOWFALL_DEFAULTS, snowfallOf, titleSpan, withTitleTime } from '@/modules/scene';
 import { moveDecorClearAction, revealMadeInBlender } from './decor-actions';
-import { DecorPatternPanel } from './DecorPatternInspector';
 import { ColorWell } from './SceneLayerInspector';
 import { TextColorField, useTypeAtOnce } from './FilmInspector';
 import { decorTips } from '@/modules/building';
@@ -75,7 +74,6 @@ export const DecorInspector: React.FC<{ cx: StudioCx; project: TProject; decor: 
 				<TextField key={`in-${timingKey}`} id="decor-in" label="In" name="Time it appears" value={formatTime(span.start)} onCommit={(value) => setTime('in', value)} />
 				<TextField key={`out-${timingKey}`} id="decor-out" label="Out" name="Time it disappears" value={formatTime(span.end)} onCommit={(value) => setTime('out', value)} />
 			</Panel>
-			{item?.effect == null && text == null ? <DecorPatternPanel cx={cx} /> : null}
 		</>
 	);
 };
