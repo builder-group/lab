@@ -33,7 +33,7 @@ A window holds one project; there are no document tabs. The title bar shows the 
 - **From a Recording:** a recording and a marble with no notes; Add 16 Suggested Notes or tapping T makes them, then Build Entire Track.
 - **Christmas:** the whole Jingle Bells on two marbles, built, dressed with the Christmas Pack and captioned.
 
-Each opens unsaved in Track, calm: every note on time, or still open in First Notes and From a Recording, with no Problems and no tips. Its tooltip says what to try. A still of each, from a Draft, stands for it; First Notes and From a Recording show theirs built.
+Each opens unsaved in Track, calm: every note on time, or still open in First Notes and From a Recording, with no Problems. The built ones show one tip, the opening-frame note every project at the default camera has (progress.md). Its tooltip says what to try. A still of each, from a Draft, stands for it; First Notes and From a Recording show theirs built.
 
 Every command is in the macOS menu bar and ⌘K (design-language.md, Commands). Pieces are named per type in time order, marble after marble, and a new piece continues after the highest number in use. The frame is 9:16 by default and can be changed; Track's framing checks use the chosen frame.
 

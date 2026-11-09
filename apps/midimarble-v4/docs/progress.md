@@ -54,7 +54,7 @@ Each line names the commit it ran on; later commits may have changed what it che
 - With two marbles at Gravity 0.3 to 0.5 the camera frames a little wider (0.70 to 0.72 m against 0.62 to 0.66). At 3 s and 30 s of Jingle Bells the bass touches the frame's edge for a frame or two.
 - `long-gap` has a marble passing through a skin, a real Problem in that fixture.
 - Fixtures keep 15 cm deep bars, where new pieces stand 13 cm out, and all but Jingle Bells and `staircase` keep 9 cm long ones, reading as wide slabs.
-- **The default camera trips its own note:** at distance 0.55 a marble is 5.5 to 5.8 % of the first frame's width, under the opening-frame note's 6 %, so every project at the default camera has that Film note, the examples too.
+- **The default camera trips its own note:** at distance 0.55 a marble is 5.5 to 5.8 % of the first frame's width, under the opening-frame note's 6 %, so every built project at the default camera opens with "1 tip" in the timeline header, the examples too. The default distance or the note's 6 % has to give.
 - Build Entire Track on First Notes leaves Melody back on its three Curved Rails (Back on Rail, above); Fix clears each, as it did on Christmas.
 - Applying a Pattern can still zoom the wall out a little (17 % to 11 % on Jingle Bells), from something other than the reveal.
 - A drag's chip can run past a narrow wall's edge at 1280 px. Dragging a platform on a fresh Pattern's flattened pieces named its Undo step Change Marble.
