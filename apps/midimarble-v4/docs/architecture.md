@@ -81,7 +81,7 @@ A type with an existing `layout` other than `path` or `tube`. `track/piece-regis
 2. **Icon:** `pieceIcons` in `canvas/piece-icons.tsx`
 3. **Catalog:** an element in `blender/mm_worker/skin_catalog.json` with at least three skins and each theme's skin for it. The schema and the pickers read this file.
 4. **Builder:** the table in `build_spec` in `blender/mm_worker/skins.py`
-5. **Starter Pack:** an item per offered skin in `packs/Starter.marblepack/pack.json`, in catalog order
+5. **Pack:** an item per offered skin in the `pack.json` of the bundled Pack whose theme wears it, `Starter` for the None and plain skins (`packs.test.ts` holds every offered skin in exactly one)
 6. **Previews:** a PNG per skin in `public/skins/`, from `blender/tests/render_skin_previews.py`
 7. **Words:** its name in `docs/words.md` and `src-tauri/src/modules/mcp/guides/words.md`
 
@@ -247,7 +247,7 @@ Song.marble/
 
 The package is a registered macOS document package and every stored path is package-relative. The `agent/` folder (`agents/folder.rs`) is created on first agent use; Films and Packs leave it out. A library item is `<item-id>/` with `manifest.json` (`marble-asset@<n>`: role, piece type, fitted parameters, contact surface, reactions, optional skin `properties`), `asset.blend` with packed textures, `thumbnail.png` and `silhouette.glb`.
 
-**Packs** are `.marblepack` folders: `pack.json` (`marble-pack@1`), `themes/<id>.json`, `assets/<id>/` and an optional picture. Packs hold themes, skins and Decor only, nothing with a hitbox; `pack.rs` validates ids and refuses symlinks. The app bundles Starter and Christmas (`packs/`). Adding copies a Pack to `Packs/` in the app's support folder for every project on this Mac and changes nothing open; `addedPacks` in `library-client.ts` is the list Insert and the pickers read. A project copies only what it uses, each copy recording its origin (`SPackOrigin`) so another Mac still names the Pack. The Starter Pack's skins are built by the worker, with previews from `blender/tests/render_skin_previews.py`.
+**Packs** are `.marblepack` folders: `pack.json` (`marble-pack@1`), `themes/<id>.json`, `assets/<id>/` and an optional picture. Packs hold themes, skins and Decor only, nothing with a hitbox; `pack.rs` validates ids and refuses symlinks. The app bundles Starter, Studio, Neon and Christmas (`packs/`, listed in `tauri.conf.json`'s resources). Their themes, skins and Decor carry a `source` (`theme:studio`, `platform:gold`, `decor:star`): the app and the worker draw them, so they always render, and `BUNDLED_PACKS` and `bundledPackOf` in `scene/pack-data.ts` read the same manifests to know each one's Pack. Adding copies a Pack to `Packs/` in the app's support folder for every project on this Mac and changes nothing open; `addedPacks` in `library-client.ts` is the list Insert and the pickers read, and an added Pack only decides what they offer. A fresh Mac adds `DEFAULT_PACKS` (Studio) on the first listing (`add_default_packs` in `pack.rs`), once, behind a `.defaults-added` marker, so a Pack the person removes stays removed. A project copies only what it uses, each copy recording its origin (`SPackOrigin`) so another Mac still names the Pack. The bundled skins are built by the worker, with previews from `blender/tests/render_skin_previews.py`. In the browser development surface the library lists a fresh Mac's Packs and can't add or remove one.
 
 ## Menu bar
 

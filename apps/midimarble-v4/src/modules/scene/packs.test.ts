@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { addedPacks, isPackAdded } from '@/modules/library';
-import { STARTER_PACK, withStarterPack, type TLibraryItem, type TPack } from './pack-data';
+import { BUNDLED_PACKS, bundledPackOf, DEFAULT_ADDED_PACKS, packOrigin, STARTER_PACK, withStarterPack, type TLibraryItem, type TPack } from './pack-data';
 import { decorItem } from './decor-catalog';
 import { WALL_KINDS } from './scene-layers';
-import { catalogSkins, SKIN_ELEMENTS } from './skin-catalog';
+import { catalogSkins, SKIN_ELEMENTS, themeDefaultSkin } from './skin-catalog';
 import { createProject, type TPackTheme, type TProject } from '@/modules/project';
 import { apply } from '@/modules/project/test-helpers';
 import { createHistory, pushHistory, undoHistory } from '@/modules/project/history';
-import { packThemeCommands, themeCommands } from './project-themes';
+import { BUILT_IN_THEMES, packThemeCommands, themeCommands, themeOrigin } from './project-themes';
 import { libraryEntries, libraryItemOrigin, packContents } from '@/modules/film';
 import { packExport, themeAssetIds, withThemeAssets } from './packs';
-import { packOrigin } from './project-themes';
 
 function item(id: string, role: 'skin' | 'decoration', extra: Partial<TLibraryItem> = {}, pack?: string): TLibraryItem {
 	return {
@@ -82,10 +81,11 @@ describe('Packs', () => {
 	it('should say where an item comes from and what a Pack holds', () => {
 		expect(packOrigin('Christmas')).toBe('Christmas Pack');
 		expect(packOrigin('Starter Pack')).toBe('Starter Pack');
+		expect(packOrigin('Starter')).toBe('Starter');
 		expect(libraryItemOrigin(item('a', 'skin', {}, 'Christmas'))).toBe('Christmas Pack · Not Added');
 		addedPacks.set([pack([])]);
 		expect(libraryItemOrigin(item('a', 'skin', {}, 'Christmas'))).toBe('Christmas Pack');
-		addedPacks.set([]);
+		addedPacks.set([...DEFAULT_ADDED_PACKS]);
 		expect(packContents(pack([item('a', 'skin'), item('b', 'decoration')], { themes: [theme], builtInDecor: ['decor:star'] }))).toBe('1 theme, 1 skin, 2 decor items');
 		expect(packContents(pack([]))).toBe('Nothing yet');
 	});
@@ -98,17 +98,38 @@ describe('Packs', () => {
 		expect(libraryEntries([copy], [pack([inPack])]).map((entry) => entry.id)).toEqual(['a-2']);
 	});
 
-	it('should hold every offered skin, wall and theme and Particles in the Starter Pack, and never lose it', () => {
+	it('should hold every offered skin in one bundled Pack, the walls, Pegboard and Particles in the Starter Pack, and never lose it', () => {
 		const offered = SKIN_ELEMENTS.flatMap((element) => catalogSkins(element).map((skin) => skin.id));
-		const skins = (STARTER_PACK.builtIn ?? []).filter((entry) => entry.kind === 'skin').map((entry) => entry.source);
-		expect(skins.filter((source) => !source.startsWith('wall:'))).toEqual(offered);
-		expect(skins.filter((source) => source.startsWith('wall:')).map((source) => source.slice(5)).sort()).toEqual(WALL_KINDS.map((item) => item.kind).sort());
-		expect((STARTER_PACK.builtIn ?? []).filter((entry) => entry.kind === 'theme').map((entry) => entry.label)).toEqual(['Pegboard', 'Studio', 'Neon']);
+		const held = BUNDLED_PACKS.flatMap((item) => (item.builtIn ?? []).filter((entry) => entry.kind === 'skin' && !entry.source.startsWith('wall:')).map((entry) => entry.source));
+		expect([...held].sort()).toEqual([...offered].sort());
+		expect(new Set(held).size).toBe(held.length);
+		const themes = (id: string): string[] => (BUNDLED_PACKS.find((item) => item.id === id)?.builtIn ?? []).filter((entry) => entry.kind === 'theme').map((entry) => entry.label);
+		expect([themes('starter'), themes('studio'), themes('neon'), themes('christmas')]).toEqual([['Pegboard'], ['Studio'], ['Neon'], []]);
+		const walls = (STARTER_PACK.builtIn ?? []).filter((entry) => entry.source.startsWith('wall:'));
+		expect(walls.map((entry) => entry.source.slice(5)).sort()).toEqual(WALL_KINDS.map((item) => item.kind).sort());
 		expect(STARTER_PACK.builtInDecor).toContain('decor:snowfall');
 		expect(STARTER_PACK.builtInDecor.every((source) => decorItem(source) != null)).toBe(true);
-		expect(packContents(STARTER_PACK)).toBe(`3 themes, ${skins.length} skins, 4 decor items`);
+		expect(packContents(STARTER_PACK)).toBe(`1 theme, ${(STARTER_PACK.builtIn ?? []).length - 1} skins, 4 decor items`);
 		expect(withStarterPack([{ ...pack([]), id: 'starter' }, pack([])]).map((item) => item.id)).toEqual(['starter', pack([]).id]);
 		expect(isPackAdded('starter')).toBe(true);
+	});
+
+	it('should dress each built-in theme with skins of its own Pack or the Starter Pack', () => {
+		for (const { id } of BUILT_IN_THEMES) {
+			const packId = bundledPackOf(`theme:${id}`)?.packId;
+			for (const element of SKIN_ELEMENTS) {
+				const skin = bundledPackOf(themeDefaultSkin(id, element));
+				// The contrast marble is every theme's own, in no Pack
+				if (skin != null) expect([packId, 'starter']).toContain(skin.packId);
+			}
+		}
+	});
+
+	it('should add the Starter and Studio Packs on a fresh Mac, and say where a built-in theme comes from', () => {
+		expect(DEFAULT_ADDED_PACKS.map((item) => item.id)).toEqual(['starter', 'studio']);
+		expect(themeOrigin({ base: 'pegboard' }, () => false)).toBe('Starter');
+		expect(themeOrigin({ base: 'studio' }, isPackAdded)).toBe('Studio Pack');
+		expect(themeOrigin({ base: 'neon' }, isPackAdded)).toBe('Neon Pack · Not Added');
 	});
 
 	describe('changing theme with changes on the look', () => {

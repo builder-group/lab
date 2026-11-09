@@ -5,10 +5,11 @@ import { addedBuiltInDecor, addedPacks } from '@/modules/library';
 import { HelpTip, openContextMenu, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
 import type { StudioCx } from '@/modules/studio';
-import { builtInSource, type TDecorSource, type TLibraryItem, DECOR_HELP, listedDecorItems, usedDecorSources } from '@/modules/scene';
+import { builtInSource, bundledPackOf, type TDecorSource, type TLibraryItem, DECOR_HELP, listedDecorItems, STARTER_ORIGIN, usedDecorSources } from '@/modules/scene';
 import { armLibraryDecor, libraryDecorSource, placeDecor } from './decor-actions';
-import { TileDetail } from './TilePicker';
-import { libraryEntries, libraryItemKey, notAddedPackAction, libraryItemLabel, libraryItemOrigin } from './FilmLibraryCx';
+import { TileDetail, TileGroupHeading } from './TilePicker';
+import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
+import { grouped, packGroup, type TTileGroup } from './skin-tiles';
 import type { TTitleStyle } from './film-commands';
 
 /** MIME type of a library item dragged onto the preview or the inspector */
@@ -42,9 +43,9 @@ function dropTitle(event: React.DragEvent, cx: StudioCx): boolean {
 }
 
 /**
- * Film's Insert popover, only what Film is for: Decor with its origin line on what an agent
- * made or you imported, titles and a light, with Packs… at its foot. Marbles and pieces are Track's. A click adds the item, a drag onto the viewer places it. How the selection looks, its
- * skins and the theme, is in the inspector.
+ * Film's Insert popover, only what Film is for: Decor under a heading per Pack, Starter first, then what an agent made or
+ * you imported, and titles, with Packs… at its foot. Marbles and pieces are Track's. A click adds the item, a drag onto
+ * the viewer places it. How the selection looks, its skins and the theme, is in the inspector.
  */
 /**
  * What a film preview does with a drag from Film's Insert: a title or Decor lands where it is dropped, a Library skin
@@ -127,6 +128,27 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 		};
 	}
 
+	// Every Decor item under its Pack's heading: the built-in ones, then the library's, and Text last in the Starter Pack's
+	const starter = packGroup(bundledPackOf('decor:sphere'), STARTER_ORIGIN);
+	const decorTiles: { key: string; group: TTileGroup; node: React.ReactNode }[] = [
+		...listedDecorItems(addedBuiltInDecor(), usedDecorSources(history?.present.film)).map((item) => ({
+			key: item.id,
+			group: packGroup(bundledPackOf(item.id), item.origin ?? STARTER_ORIGIN),
+			node: (
+				<InsertTile
+					label={item.label}
+					title={item.effect === 'snowfall' ? 'Snow, dust or sparks in front of everything, over the whole film' : `Click the wall where ${item.label} goes, or drag it there`}
+					preview={<img alt="" src={item.previewUrl} draggable={false} />}
+					// Particles fill the frame, so they have no spot to ask for; the rest wait for a click on the wall, as Track's tiles do
+					onAdd={() => add(() => (item.effect === 'snowfall' ? placeDecor(cx, builtInSource(item.id)) : cx.film.$placing.set(builtInSource(item.id))))}
+					{...drag(DECOR_DRAG_TYPE, item.id)}
+				/>
+			)
+		})),
+		...items.map((item) => ({ key: libraryItemKey(item), group: libraryItemGroup(item), node: <LibraryTile cx={cx} item={item} onAdd={add} drag={drag} /> })),
+		{ key: 'text', group: starter, node: <InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<Type size={22} strokeWidth={1.4} />} onAdd={() => add(onAddText)} /> }
+	];
+
 	return (
 		<InsertPopover
 			anchor={anchor}
@@ -141,24 +163,22 @@ export const FilmInsert: React.FC<TFilmInsertProps> = (props) => {
 				</button>
 			}
 		>
-			<InsertSection title="Decor" help={DECOR_HELP}>
-				{listedDecorItems(addedBuiltInDecor(), usedDecorSources(history?.present.film)).map((item) => (
-					<InsertTile
-						key={item.id}
-						label={item.label}
-						{...(item.origin != null ? { detail: item.origin } : {})}
-						title={item.effect === 'snowfall' ? 'Snow, dust or sparks in front of everything, over the whole film' : `Click the wall where ${item.label} goes, or drag it there`}
-						preview={<img alt="" src={item.previewUrl} draggable={false} />}
-						// Particles fill the frame, so they have no spot to ask for; the rest wait for a click on the wall, as Track's tiles do
-						onAdd={() => add(() => (item.effect === 'snowfall' ? placeDecor(cx, builtInSource(item.id)) : cx.film.$placing.set(builtInSource(item.id))))}
-						{...drag(DECOR_DRAG_TYPE, item.id)}
-					/>
+			<section className="mm-library-section" aria-label="Decor">
+				<div className="mm-library-section-title">
+					Decor
+					<HelpTip text={DECOR_HELP} side="right" />
+				</div>
+				{grouped(decorTiles, (tile) => tile.group).map(({ group, items: tiles }) => (
+					<div key={group.key} role="group" aria-label={group.title} className="mm-library-group">
+						<TileGroupHeading group={group} onAddPack={(heading) => (heading.missing != null ? void cx.library.addPackOf(heading.missing) : undefined)} />
+						<div className="mm-library-grid">
+							{tiles.map((tile) => (
+								<React.Fragment key={tile.key}>{tile.node}</React.Fragment>
+							))}
+						</div>
+					</div>
 				))}
-				{items.map((item) => (
-					<LibraryTile key={libraryItemKey(item)} cx={cx} item={item} onAdd={add} drag={drag} />
-				))}
-				<InsertTile label="Text" title="Click the wall where the text goes (T)" preview={<Type size={22} strokeWidth={1.4} />} onAdd={() => add(onAddText)} />
-			</InsertSection>
+			</section>
 			<InsertSection title="Titles">
 				{TITLE_TILES.map((title) => (
 					<InsertTile key={title.style} label={title.label} title={title.description} preview={<span className="mm-title-preview" data-style={title.style} />} onAdd={() => add(() => cx.addScreenTitle(title.style))} {...drag(TITLE_DRAG_TYPE, title.style)} />
@@ -227,7 +247,7 @@ interface TInsertTileProps {
 	onContextMenu?: (event: React.MouseEvent) => void;
 }
 
-/** What the agent made or you imported, with its origin line */
+/** A library item: what a Pack brings, an agent made or you imported, under its heading */
 const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: () => void) => void; drag: (type: string, data: string) => Pick<TInsertTileProps, 'onDragStart' | 'onDragEnd'> }> = (props) => {
 	const { cx, item, onAdd, drag } = props;
 	const label = libraryItemLabel(item);
@@ -240,8 +260,7 @@ const LibraryTile: React.FC<{ cx: StudioCx; item: TLibraryItem; onAdd: (action: 
 		<div className="mm-tile-wrap">
 			<InsertTile
 				label={label}
-				detail={libraryItemOrigin(item)}
-				onDetail={notAddedPackAction(cx, item)}
+				{...(item.manifestError != null ? { detail: "Can't be read" } : {})}
 				title={`Click the wall where ${label} goes, or drag it there`}
 				preview={item.previewUrl != null ? <img alt="" src={item.previewUrl} draggable={false} /> : <Box size={22} strokeWidth={1.4} />}
 				onAdd={() => onAdd(() => void armLibraryDecor(cx, item, label))}

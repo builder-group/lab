@@ -3,7 +3,7 @@ import { buildSceneDescription } from './scene-builder';
 import { createProject, type TPackOrigin, type TPackTheme, type TPiece, type TProject } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
 import { draftPieceColors, draftWall } from './draft-look';
-import { appliedColors, baseThemeOf, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor, themeOrigin } from './project-themes';
+import { appliedColors, baseThemeOf, missingThemeNotice, currentLookTheme, packThemeCommands, resolveTheme, sceneThemeOverrides, sceneThemeParts, themeCommands, themeDefaultColor, themeOrigin } from './project-themes';
 import { keyLightLayer, sceneLayers, wallLayer } from './scene-layers';
 import { handChangeCount, resetHandChangesCommands } from '@/modules/film';
 import { apply } from '@/modules/project/test-helpers';
@@ -24,12 +24,20 @@ describe('resolveTheme function', () => {
 		expect(resolveTheme(worn.film)).toMatchObject({ id: 'theme-golden', name: 'Golden', base: 'neon', glowColor: '#00ff88' });
 		expect(themeOrigin(resolveTheme(worn.film), () => true)).toBe('Christmas Pack');
 		expect(themeOrigin(resolveTheme(worn.film), () => false)).toBe('Christmas Pack · Not Added');
-		expect(themeOrigin(resolveTheme(project.film), () => true)).toBe('Starter');
+		expect(themeOrigin(resolveTheme(project.film), () => true)).toBe('Neon Pack');
+		expect(themeOrigin(resolveTheme(withTheme('pegboard').film), () => false)).toBe('Starter');
 	});
 
 	it('should draw an unknown base as Pegboard, as in Blender', () => {
 		expect(resolveTheme({ theme: { base: 'chalk' } })).toMatchObject({ name: 'Pegboard', base: 'pegboard' });
 		expect(baseThemeOf({ theme: { base: 'chalk' } })).toBe('pegboard');
+	});
+
+	it('should say which Pack a theme needs only when it truly can\'t be drawn', () => {
+		expect(missingThemeNotice({ theme: { base: 'studio' } })).toBeNull();
+		expect(missingThemeNotice({ theme: { base: 'neon', pack: { packId: 'xmas', packName: 'Christmas', version: '1.0', themeId: 't', themeName: 'Cozy' } } })).toBeNull();
+		expect(missingThemeNotice({ theme: { base: 'velvet', pack: { packId: 'xmas', packName: 'Christmas', version: '2.0', themeId: 't', themeName: 'Cozy' } } })).toBe("The theme Cozy from the Christmas Pack can't be drawn by this MidiMarble, so the film shows Pegboard. Choose another theme, or get a newer Christmas Pack.");
+		expect(missingThemeNotice({ theme: { base: 'chalk' } })).toContain('shows Pegboard');
 	});
 
 	it("should give each color its base's own while it is not set", () => {

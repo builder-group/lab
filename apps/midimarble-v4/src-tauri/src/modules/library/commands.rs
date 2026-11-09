@@ -70,11 +70,13 @@ pub fn library_add_asset(
     return Ok(store::item(&target, &item_id, LibraryScope::Project));
 }
 
-/// The added Packs, kept in the app's support folder
+/// The added Packs, kept in the app's support folder; a fresh Mac adds the default bundled ones first
 #[tauri::command(async)]
 #[specta::specta]
 pub fn library_list_packs(app: AppHandle) -> Result<Vec<PackDto>, String> {
-    return Ok(pack::list_packs(&packs_root(&app)?));
+    let root = packs_root(&app)?;
+    pack::add_default_packs(&bundled_root(&app)?, &root)?;
+    return Ok(pack::list_packs(&root));
 }
 
 /// The Packs that ship in the app bundle, for the Add Pack sheet
@@ -84,8 +86,12 @@ pub fn library_list_packs(app: AppHandle) -> Result<Vec<PackDto>, String> {
 #[tauri::command(async)]
 #[specta::specta]
 pub fn library_list_bundled_packs(app: AppHandle) -> Result<Vec<PackDto>, String> {
-    let root = app.path().resource_dir().map_err(|error| error.to_string())?.join("packs");
-    return Ok(pack::list_bundled(&root));
+    return Ok(pack::list_bundled(&bundled_root(&app)?));
+}
+
+/// The Packs in the app bundle, read from its own resources only
+fn bundled_root(app: &AppHandle) -> Result<PathBuf, String> {
+    return app.path().resource_dir().map(|dir| dir.join("packs")).map_err(|error| error.to_string());
 }
 
 /// Adds a bundled Pack or a Pack from a file: it stays on this Mac for every project. Nothing changes in the open project.

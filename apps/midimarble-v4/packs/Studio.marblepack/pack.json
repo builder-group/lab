@@ -1,0 +1,94 @@
+{
+	"$schema": "marble-pack@1",
+	"id": "studio",
+	"name": "Studio",
+	"version": "1.0",
+	"description": "Plaster wall, gold bars and warm studio light, with the metal skins and the Deep Glass marble.",
+	"author": "MidiMarble",
+	"items": [
+		{
+			"kind": "theme",
+			"id": "theme-studio",
+			"label": "Studio",
+			"source": "theme:studio"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-gold",
+			"label": "Gold",
+			"source": "platform:gold"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-copper",
+			"label": "Copper",
+			"source": "platform:copper"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-silver",
+			"label": "Silver",
+			"source": "platform:silver"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-plate-gold",
+			"label": "Gold Plate",
+			"source": "platform:plate-gold"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-plate-copper",
+			"label": "Copper Plate",
+			"source": "platform:plate-copper"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-chrome-device",
+			"label": "Chrome Device",
+			"source": "platform:chrome-device"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-dark-housing",
+			"label": "Dark Housing",
+			"source": "platform:dark-housing"
+		},
+		{
+			"kind": "skin",
+			"id": "rail-chrome",
+			"label": "Chrome Rail",
+			"source": "rail:chrome"
+		},
+		{
+			"kind": "skin",
+			"id": "tunnel-frosted",
+			"label": "Frosted Tunnel",
+			"source": "tunnel:frosted"
+		},
+		{
+			"kind": "skin",
+			"id": "windmill-gold",
+			"label": "Gold Windmill",
+			"source": "windmill:gold"
+		},
+		{
+			"kind": "skin",
+			"id": "bowl-chrome",
+			"label": "Chrome Bowl",
+			"source": "bowl:chrome"
+		},
+		{
+			"kind": "skin",
+			"id": "marble-deep",
+			"label": "Deep Glass",
+			"source": "marble:deep"
+		},
+		{
+			"kind": "skin",
+			"id": "marble-metal",
+			"label": "Metal",
+			"source": "marble:metal"
+		}
+	]
+}

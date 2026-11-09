@@ -16,11 +16,11 @@ One word per concept, used everywhere: in labels, menus, tooltips, errors and do
 - **Skin**: how one thing looks.
 - **Theme**: a preset of skins and lights for the whole film; you can still change any part.
 - **Decor**: extras you add to the scene; marbles pass through them.
-- **Pack**: a file that brings more themes, skins and decor.
+- **Pack**: a set of themes, skins and decor, added once on this Mac for every project.
 
 No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for what a Title does. **From Studio** with its reset, the Skin row's **Gold Plate · From Studio** (a skin of its own reads its name, with the same reset), and the picker's **Theme: Gold Plate**, read the same on every layer, the Wall's and a marble's alike.
 
-Every skin tile, Decor item and theme shows where it comes from as its quiet origin line: **Starter**, **Christmas Pack**, **Made by Agent**, **Imported**, **Based on Neon**. Everything comes from a Pack; nothing is called built-in.
+Every skin tile, Decor item and theme sits under a quiet heading that says where it comes from, as Figma heads a picker by library: **Starter** first, then the added Packs by name (**Studio Pack**, **Neon Pack**), then a Pack this Mac doesn't have that the project uses (**Christmas Pack · Not Added**, with **Add**), then **Made by Agent** and **Imported**. The tile itself says it only for what the heading doesn't, such as "Can't be read". Everything comes from a Pack; nothing is called built-in.
 
 ### Music and notes
 
@@ -93,7 +93,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Concept | Word | Not | Why |
 | --- | --- | --- | --- |
 | The two workspaces | **Track** ("Track: shapes and timing, in 2D, 3D or Camera") and **Film** ("Film: skins, camera and titles", and export) | Compose, Design, Build, Look | Track is the skeleton; Film is what the viewer sees |
-| The film's one set of skins and lights | **Theme** (Pegboard, Studio, Neon, and a Pack's); it only restyles what is there | style, material, look, custom theme | |
+| The film's one set of skins and lights | **Theme**: **Pegboard** (Starter), **Studio** ("Plaster wall, gold bars and warm studio light"), **Neon**, and a Pack's; it only restyles what is there. A new project wears Pegboard | style, material, look, custom theme | |
 | Changes on top of a theme | made on the layer itself: **From Studio** with its reset. The Theme row counts them, **Studio · 3 changes**, with Reset. Every theme keeps them, built-in or a Pack's; Reset clears them | Edit Theme, overrides | a theme has nothing to edit |
 | Keeping a look | **Export This Look…** in **Packs…**, and the same title on the agents' `film.exportPack` | Save as Theme, Duplicate Theme, Save Look, Export Pack | one action, one name |
 | A piece's or marble's appearance | **Skin**, named by what it is: **Gold**, **Copper**, **Silver**, **Pegboard**, **Neon**, **Chrome Rail**, **Wood Rail**, **Glow Rail**, **Frosted Tunnel**, **Gold Windmill**, **Chrome Bowl**; hidden ones like **Gift**, **Candy Rail** or **Device** show while a project uses them | asset, mesh, model, Studio Copper | free of themes |
@@ -114,15 +114,16 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | A layer's color | **Label Color**, from the layer's icon or dot (tooltip **Color**); **Clear Label Color**. One color per object: a marble's label color is its color, everywhere; a piece, title or Decor shows its label color only on its icon, and takes its look from its skin, a piece in Track and under None its marble's color | Marble Color, Custom | Blender's color tags, Logic's track colors |
 | What dresses the film and never collides | **Decor**: one layer per item with Position, Scale, Rotation (in its **Rotation** sub-panel), In and Out, no Item choice (swap is delete and insert) | decoration (in the UI), prop, ornament, sticker | |
 | Words on the wall | **Text**, a kind of Decor (T): **Text** and **Size** (the letter height in cm, in place of Scale), **Color**, and like any Decor Position, Rotation, In and Out | Wall Title, wall text, label, sign | "on the wall or on the screen?" decides Text or title |
-| Decor in Insert | **Sphere**, **Ring**, **Cube** and **Particles** from the **Starter Pack**, then what added Packs bring, then **Text** | Ornaments, Lights | the app stays general |
+| Decor in Insert | under **Starter**: **Sphere**, **Ring**, **Cube**, **Particles** and **Text**; then what added Packs bring, under their names | Ornaments, Lights | the app stays general |
 | Decor of the frame | **Particles** (Density, Color, with Size and Speed in the **Motion** sub-panel); snow is one color of it | Snowfall, overlay, effect | |
 | Decor arranged as one thing | **Pattern**, as Track's: a row in Layers with its shape's icon (Zigzag's is Track's), its items under it, its own inspector: **Layout** (**Row**, **Zigzag**, **Scatter**), the items it repeats in turn, then a Row's or Zigzag's **Count**, **Width** (item centers apart), **Height** (a Zigzag's step to the side), **Scale** and Position, or a Scatter's **Density** and **Scatter Again**. **Add › Decor Pattern ▸ Row, Zigzag, Scatter** makes a new one, **Make Pattern** a Row of the selected Decor; **Flatten** keeps its items in a plain Group | Array, Repeat, Scatter as a tool | Blender's Array modifier, Track's Patterns |
 | Filling the free wall | **Scatter**, under Add › Decor Pattern (⌘K **Scatter Decor**): a Scatter Pattern of the selected Decor, else the items last scattered, selected so its inspector shows them | Auto Decorate, Populate | Illustrator's word |
 | Decor over a run | the tip **Overlaps Melody's path** ("Overlaps Melody's and Bass's paths"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
 | An object added in Blender | its Blender name, origin **Made in Blender**; "Shows in the Blender preview" | External, Unmanaged | |
-| The Pack every project has | **Starter Pack**, shown as **Added**, origin line **Starter** | built-in, default, core | |
-| A Pack shipped with the app | **Christmas Pack**: **Red Bauble**, **Gold Bauble**, **Gold Snowflake**, **Fairy Light**, **Gift Box**, **Star** | | seasonal content is a Pack |
-| A file of more content | **Pack**, in one sheet, **Packs…**, with **Add**, **Remove**, **Import from File…** and **Export This Look…**. Notice: "Christmas Pack added: 1 theme, 4 skins, 8 decor items. Nothing in your project changed." Missing on this Mac: **Christmas Pack · Not Added** | bundle, asset pack, Import Pack…, Library, My Library | there is no global library |
+| The Pack every Mac has | **Starter Pack**: Pegboard, the None and wooden skins, the walls, Sphere, Ring, Cube, Particles and Text. Listed first, reading **Included**, no Remove; heading **Starter** | built-in, default, core, Essentials | Blender's Essentials library |
+| The Pack a fresh Mac has added | **Studio Pack**: the Studio theme, its metal skins and Deep Glass. Removable | | |
+| Packs shipped with the app, not added | **Neon Pack** (the Neon theme and its glowing skins), **Christmas Pack** (**Red Bauble**, **Gold Bauble**, **Gold Snowflake**, **Fairy Light**, **Gift Box**, **Star**): one click **Add** | | seasonal content is a Pack |
+| More content | **Pack**, added per Mac, never per project, in one sheet, **Packs…**: **Added** (Starter, then the rest with **Remove**), **Available** (with **Add**), **Import from File…** and **Export This Look…**. Notice: "Neon Pack added: 1 theme, 6 skins. Nothing in your project changed." A Pack this Mac doesn't have that the project uses: **Studio Pack · Not Added**, with **Add** | bundle, asset pack, Installed, Use, Import Pack…, Library, My Library | Blender's asset libraries in Preferences, Figma's Libraries |
 | An item the project uses | **In Use** badge | applied, local | |
 | What you place on the wall | **Insert** (+, ⇧I), and the menu bar's **Insert** | Add menu, assets, Library tab | Paper's insert, Figma's Assets |
 | Adding a layer | the **+** beside each **Layers** heading and atop the timeline's column, one Add menu filtered to the workspace and place (`add-menu.ts`): Song…, Marble and the pieces, Decor…, Decor Pattern ▸ (Row, Zigzag, Scatter), Text, Title, Light, Shot; the menu bar's **Insert** lists the same | Add Track | Blender's ⇧A, Logic's + above its tracks |

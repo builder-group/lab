@@ -1,22 +1,12 @@
 import type { TSceneThemeOverrides } from './scene-description';
 import { createId, type TFilm, type TFilmTheme, type TPackOrigin, type TPackTheme, type TProject, type TProjectCommand, type TSkin, type TThemePart, type TThemeParts } from '@/modules/project';
-import { STARTER_ORIGIN } from './pack-data';
+import { bundledPackOf, packOrigin, packOriginLine, STARTER_ORIGIN } from './pack-data';
 import { catalogSkin, skinElementOf, resolveSkinLook, SKIN_ELEMENTS, skinnedOf, type TSkinElement, type TSkinLook } from './skin-catalog';
 
 // The one theme a film wears: `film.theme` is a built-in base, what changes its skins and a Pack theme's own Wall and
 // Lights. The project's changes are on `film.wall` and `film.lights`, on top of the theme, and every theme keeps them:
 // choosing another one changes only `film.theme`, and the Theme row's Reset clears them. The Blender worker and the
 // Draft Preview both read the base plus the colors that result (`themes.py` `resolve_theme`).
-
-/** The origin line of what came from a Pack: "Christmas Pack" */
-export function packOrigin(name: string): string {
-	return /\bpack$/i.test(name) ? name : `${name} Pack`;
-}
-
-/** The origin line of a copy from a Pack: "Christmas Pack", with "· Not Added" where this Mac doesn't have the Pack */
-export function packOriginLine(origin: TPackOrigin, isPackAdded: (packId: string) => boolean): string {
-	return isPackAdded(origin.packId) ? packOrigin(origin.packName) : `${packOrigin(origin.packName)} · Not Added`;
-}
 
 /** Built-in themes the Blender worker ships, in Library order */
 export const BUILT_IN_THEMES: readonly { id: string; label: string; description: string }[] = [
@@ -83,6 +73,19 @@ export function resolveTheme(film: Pick<TFilm, 'theme'>): TResolvedTheme {
 		...(parts != null ? { ownParts: parts } : {}),
 		...(pack != null ? { pack } : {})
 	};
+}
+
+/**
+ * What opening a project says when its theme can't be drawn here, such as one a newer MidiMarble or a Pack's newer
+ * version made: it shows Pegboard, and the notice names the Pack. Null while the theme resolves, which every built-in
+ * one and every Pack theme on a built-in base does, Pack added or not.
+ */
+export function missingThemeNotice(film: Pick<TFilm, 'theme'>): string | null {
+	if (isBuiltInTheme(film.theme.base)) return null;
+	const { pack } = film.theme;
+	const name = pack?.themeName ?? film.theme.base;
+	const fallback = builtInThemeLabel(DEFAULT_THEME) ?? DEFAULT_THEME;
+	return pack != null ? `The theme ${name} from the ${packOrigin(pack.packName)} can't be drawn by this MidiMarble, so the film shows ${fallback}. Choose another theme, or get a newer ${packOrigin(pack.packName)}.` : `The theme ${name} isn't one this MidiMarble has, so the film shows ${fallback}. Choose another theme in the Scene's Theme row.`;
 }
 
 function resolveParts(base: string, parts: TThemeParts | null | undefined): Record<TSkinElement, TSkinLook> {
@@ -275,7 +278,13 @@ function partOf(skin: TSkin | undefined): TThemePart | null {
 	return Object.keys(part).length > 0 ? part : null;
 }
 
-/** Where a theme comes from, as its tile's quiet line: Starter or its Pack */
-export function themeOrigin(theme: TResolvedTheme, isPackAdded: (packId: string) => boolean): string {
-	return theme.pack != null ? packOriginLine(theme.pack, isPackAdded) : STARTER_ORIGIN;
+/** The Pack a theme comes from: a Pack theme's own, else the bundled Pack of its built-in base such as Studio's */
+export function themePackOf(theme: Pick<TResolvedTheme, 'base' | 'pack'>): TPackOrigin | null {
+	return theme.pack ?? bundledPackOf(`theme:${theme.base}`);
+}
+
+/** Where a theme comes from, as its tile's quiet line: Starter or its Pack, "· Not Added" where this Mac doesn't have it */
+export function themeOrigin(theme: Pick<TResolvedTheme, 'base' | 'pack'>, isPackAdded: (packId: string) => boolean): string {
+	const pack = themePackOf(theme);
+	return pack != null ? packOriginLine(pack, isPackAdded) : STARTER_ORIGIN;
 }

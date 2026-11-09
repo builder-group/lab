@@ -3,7 +3,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { openContextMenu, type TMenuEntry } from '@/components';
 import { InsertPopover } from '@/modules/canvas';
-import { filterTiles, showsTileSearch } from './skin-tiles';
+import { filterTiles, grouped, showsTileSearch, type TTileGroup } from './skin-tiles';
 
 /** A tile's quiet second line; with `onClick` a link inside the tile, as a tile is one big button */
 export const TileDetail: React.FC<{ text: string; onClick?: (() => void) | undefined }> = ({ text, onClick }) => (
@@ -22,12 +22,29 @@ export const TileDetail: React.FC<{ text: string; onClick?: (() => void) | undef
 	</span>
 );
 
+/**
+ * The quiet heading over a Pack's tiles, as Figma heads a picker's components by library. A Pack this Mac doesn't have
+ * offers Add: at once for one that ships with the app, else its card with Import from File…
+ */
+export const TileGroupHeading: React.FC<{ group: TTileGroup; onAddPack?: ((group: TTileGroup) => void) | undefined }> = ({ group, onAddPack }) => (
+	<div className="mm-library-group-title">
+		<span className="min-w-0 truncate">{group.title}</span>
+		{group.missing != null && onAddPack != null ? (
+			<button className="mm-link shrink-0" onClick={() => onAddPack(group)} title={group.isBundled === true ? `Add the ${group.title.replace(/ · Not Added$/, '')} to this Mac` : 'This Pack isn’t on this Mac: see where it comes from'} type="button">
+				{group.isBundled === true ? 'Add' : 'Add…'}
+			</button>
+		) : null}
+	</div>
+);
+
 /** One choice of a picker, as a picture; a ring marks the current one */
 export interface TPickerTile {
 	key: string;
 	label: string;
-	/** Quiet origin line */
+	/** Quiet second line, for what the heading doesn't say, such as "Can't be read" */
 	detail?: string;
+	/** The heading it sits under: its Pack, or where it comes from. None for the theme's own tile, which comes first */
+	group?: TTileGroup | null;
 	/** Clicking the origin line, for one that opens its Pack's card */
 	onDetail?: (() => void) | undefined;
 	previewUrl: string | null;
@@ -58,8 +75,10 @@ export const TilePicker: React.FC<{
 	tiles: readonly TPickerTile[];
 	/** Beside the row, such as Reset */
 	accessory?: React.ReactNode;
+	/** Add on the heading of a Pack this Mac doesn't have */
+	onAddPack?: (group: TTileGroup) => void;
 }> = (props) => {
-	const { id, heading, label, current, title, tiles, accessory } = props;
+	const { id, heading, label, current, title, tiles, accessory, onAddPack } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const rowRef = React.useRef<HTMLButtonElement>(null);
 	const close = React.useCallback(() => setIsOpen(false), []);
@@ -74,16 +93,33 @@ export const TilePicker: React.FC<{
 				<ChevronDown size={12} strokeWidth={2} className="shrink-0 text-[var(--text-tertiary)]" />
 			</button>
 			{accessory}
-			{isOpen ? createPortal(<PickerPanel heading={heading} label={label} anchor={rowRef} tiles={tiles} onClose={close} />, document.body) : null}
+			{isOpen ? createPortal(<PickerPanel heading={heading} label={label} anchor={rowRef} tiles={tiles} onClose={close} onAddPack={onAddPack} />, document.body) : null}
 		</div>
 	);
 };
 
-const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefObject<HTMLButtonElement | null>; tiles: readonly TPickerTile[]; onClose: () => void }> = (props) => {
-	const { heading, label, anchor, tiles, onClose } = props;
+const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefObject<HTMLButtonElement | null>; tiles: readonly TPickerTile[]; onClose: () => void; onAddPack?: ((group: TTileGroup) => void) | undefined }> = (props) => {
+	const { heading, label, anchor, tiles, onClose, onAddPack } = props;
 	const [query, setQuery] = React.useState('');
 	const [isDragging, setIsDragging] = React.useState(false);
 	const shown = filterTiles(tiles, query);
+	const first = shown.filter((tile) => tile.group == null);
+	const groups = grouped(
+		shown.filter((tile) => tile.group != null),
+		(tile) => tile.group as TTileGroup
+	);
+	const renderTile = (tile: TPickerTile): React.ReactElement => (
+		<PickerTile
+			key={tile.key}
+			tile={tile}
+			onPick={(toAll) => {
+				onClose();
+				tile.onApply(toAll);
+			}}
+			onDragBegin={() => requestAnimationFrame(() => setIsDragging(true))}
+			onDragEnd={onClose}
+		/>
+	);
 
 	// Escape cancels before it reaches the studio shortcuts
 	React.useEffect(() => {
@@ -114,18 +150,13 @@ const PickerPanel: React.FC<{ heading: string; label: string; anchor: React.RefO
 				) : null
 			}
 		>
-			<div className="mm-library-grid" role="listbox" aria-label={label}>
-				{shown.map((tile) => (
-					<PickerTile
-						key={tile.key}
-						tile={tile}
-						onPick={(toAll) => {
-							onClose();
-							tile.onApply(toAll);
-						}}
-						onDragBegin={() => requestAnimationFrame(() => setIsDragging(true))}
-						onDragEnd={onClose}
-					/>
+			<div role="listbox" aria-label={label}>
+				{first.length > 0 ? <div className="mm-library-grid">{first.map(renderTile)}</div> : null}
+				{groups.map(({ group, items }) => (
+					<div key={group.key} role="group" aria-label={group.title} className="mm-library-group">
+						<TileGroupHeading group={group} onAddPack={onAddPack} />
+						<div className="mm-library-grid">{items.map(renderTile)}</div>
+					</div>
 				))}
 			</div>
 			{shown.length === 0 ? <p className="mm-caption px-1 py-3 text-center">Nothing called “{query.trim()}”</p> : null}

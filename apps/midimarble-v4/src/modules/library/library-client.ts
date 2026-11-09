@@ -3,11 +3,12 @@ import { createState } from 'feature-state';
 import { Err, Ok, type TResult } from 'tuple-result';
 import { specta } from '@/environment/specta';
 import type { TPackOrigin } from '@/modules/project';
-import { parseAssetManifest, parseCandidateManifest, serializeAssetManifest, uniqueItemId, type TAssetManifest, parsePackTheme, STARTER_PACK, STARTER_PACK_ID, type TLibraryItem, type TPack } from '@/modules/scene';
+import { parseAssetManifest, parseCandidateManifest, serializeAssetManifest, uniqueItemId, type TAssetManifest, parsePackTheme, BUNDLED_PACKS, bundledBuiltIn, DEFAULT_ADDED_PACKS, STARTER_PACK_ID, type TLibraryItem, type TPack } from '@/modules/scene';
 
 /**
  * Asset libraries: the project library in `<package>/assets/` and added Packs in the app's support folder. Both
- * use `<id>/{manifest.json, asset.blend, preview.png}`. The browser development surface has no libraries.
+ * use `<id>/{manifest.json, asset.blend, preview.png}`. The browser development surface has no libraries: it lists the
+ * Packs a fresh Mac has and the bundled ones, and can't add or remove any.
  */
 export const library = {
 	isAvailable(): boolean {
@@ -56,9 +57,9 @@ export const library = {
 		return Ok(toLibraryItem(result.data));
 	},
 
-	/** The imported Packs in the app's library folder */
+	/** The added Packs in the app's library folder; a fresh Mac gets the default ones on the first listing */
 	async listPacks(): Promise<TResult<TPack[], Error>> {
-		if (!isTauri()) return Ok([]);
+		if (!isTauri()) return Ok(DEFAULT_ADDED_PACKS.filter((pack) => pack.id !== STARTER_PACK_ID));
 		const result = await specta.commands.libraryListPacks();
 		if (result.status === 'error') return Err(new Error(result.error));
 		return Ok(result.data.map(toPack));
@@ -66,7 +67,7 @@ export const library = {
 
 	/** The Packs that ship inside the app */
 	async listBundledPacks(): Promise<TResult<TPack[], Error>> {
-		if (!isTauri()) return Ok([]);
+		if (!isTauri()) return Ok([...BUNDLED_PACKS]);
 		const result = await specta.commands.libraryListBundledPacks();
 		if (result.status === 'error') return Err(new Error(result.error));
 		return Ok(result.data.map(toPack));
@@ -95,9 +96,10 @@ export const library = {
 };
 
 /**
- * The Packs added on this Mac, for every project; the Starter Pack is always one. Insert and the pickers read this list.
+ * The Packs added on this Mac, for every project, like Blender's asset libraries in its Preferences; the Starter Pack is
+ * always one. Insert and the pickers read this list. A fresh Mac's until the library is listed.
  */
-export const addedPacks = createState<TPack[]>([STARTER_PACK]);
+export const addedPacks = createState<TPack[]>([...DEFAULT_ADDED_PACKS]);
 
 /** Whether a Pack is added on this Mac */
 export function isPackAdded(packId: string): boolean {
@@ -120,6 +122,7 @@ function toPack(dto: specta.PackDto): TPack {
 		link: dto.link,
 		pictureUrl: dto.picturePath != null ? convertFileSrc(dto.picturePath) : null,
 		builtInDecor: dto.builtInDecor,
+		builtIn: bundledBuiltIn(dto.id),
 		// A theme that can't be read is left out; the Pack's other items still work
 		themes: dto.themesJson.flatMap((json) => parsePackTheme(json) ?? []),
 		items: dto.items.map(toLibraryItem)

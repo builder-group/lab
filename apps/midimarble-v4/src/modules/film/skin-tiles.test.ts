@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMarble, createProject, type TPiece, type TProject } from '@/modules/project';
 import { catalogSkins } from '@/modules/scene';
+import { isPackAdded } from '@/modules/library';
 import { filterTiles, showsTileSearch, skinTiles, THEME_DEFAULT_TILE, usedSkinIds, wallTiles } from './skin-tiles';
 
 function platform(id: string, assetId?: string): TPiece {
@@ -21,7 +22,8 @@ describe('skinTiles function', () => {
 		expect(tiles[0]).toMatchObject({ id: THEME_DEFAULT_TILE, label: 'Theme: Gold', skinLabel: 'Gold', isCurrent: true });
 		expect(tiles[0]?.previewUrl).toBe('/skins/platform-gold.png');
 		expect(tiles.some((tile) => tile.id === 'platform:gold')).toBe(false);
-		expect(tiles.length).toBe(catalogSkins('platform').length);
+		// The skins of the Packs this Mac has, Starter and Studio on a fresh one
+		expect(tiles.length).toBe(catalogSkins('platform').filter((skin) => skin.pack == null || isPackAdded(skin.pack.packId)).length);
 		expect(tiles.every((tile) => tile.previewUrl != null)).toBe(true);
 	});
 
@@ -60,10 +62,10 @@ describe('wallTiles function', () => {
 describe('hidden skins', () => {
 	it('should stay off the tiles until the project uses them, and show their origin then', () => {
 		const labels = (skins?: ReadonlySet<string>): string[] => skinTiles(studioProject().film, 'platform', [], skins).map((tile) => tile.label);
-		expect(labels()).toEqual(['Theme: Gold', 'None', 'Copper', 'Silver', 'Gold Plate', 'Copper Plate', 'Wood Plate', 'Chrome Device', 'Dark Housing', 'Pegboard', 'Neon']);
+		expect(labels()).toEqual(['Theme: Gold', 'None', 'Wood Plate', 'Pegboard', 'Copper', 'Silver', 'Gold Plate', 'Copper Plate', 'Chrome Device', 'Dark Housing']);
 		const used = usedSkinIds(studioProject([platform('a', 'platform:knob')]));
 		expect(labels(used)).toContain('Knob');
-		expect(skinTiles(studioProject().film, 'platform', [], used).find((tile) => tile.label === 'Knob')?.detail).toBe('Brass Sections');
+		expect(skinTiles(studioProject().film, 'platform', [], used).find((tile) => tile.label === 'Knob')?.group?.title).toBe('Brass Sections');
 	});
 
 	it('should count what the theme names as used', () => {
@@ -72,8 +74,29 @@ describe('hidden skins', () => {
 		expect(used.has('rail:candy')).toBe(true);
 	});
 
-	it('should offer Glass, Metal, Magic and Deep Glass for marbles, with the theme\'s first: Deep Glass on Studio', () => {
-		expect(skinTiles(studioProject().film, 'marble', []).map((tile) => tile.label)).toEqual(['Theme: Deep Glass', 'None', 'Glass', 'Metal', 'Magic', 'Deep Glass']);
+	it('should offer Glass, Metal and Deep Glass for marbles on a fresh Mac, with the theme\'s first: Deep Glass on Studio', () => {
+		expect(skinTiles(studioProject().film, 'marble', []).map((tile) => tile.label)).toEqual(['Theme: Deep Glass', 'None', 'Glass', 'Metal', 'Deep Glass']);
+	});
+});
+
+describe('Pack headings', () => {
+	const headings = (tiles: ReturnType<typeof skinTiles>): (string | undefined)[] => [...new Set(tiles.map((tile) => tile.group?.title))];
+
+	it('should head the skins by Pack, Starter first, then the added Packs by name', () => {
+		const tiles = skinTiles(studioProject().film, 'rail', [], new Set(), (packId) => packId === 'studio' || packId === 'neon');
+		expect(headings(tiles)).toEqual([undefined, 'Starter', 'Neon Pack']);
+		expect(tiles.map((tile) => tile.label)).toEqual(['Theme: Chrome Rail', 'None', 'Wood Rail', 'Glow Rail']);
+		expect(tiles.every((tile) => tile.detail === '')).toBe(true);
+	});
+
+	it('should keep a skin of a Pack this Mac doesn\'t have while the project wears it, under a heading that offers Add', () => {
+		const used = usedSkinIds(studioProject([platform('a', 'platform:neon')]));
+		const neon = skinTiles(studioProject().film, 'platform', [], used).find((tile) => tile.id === 'platform:neon');
+		expect(neon?.group).toMatchObject({ title: 'Neon Pack · Not Added', isBundled: true, missing: { packId: 'neon' } });
+		// Without the Studio Pack, its theme's skin still shows first, and its other skins only while worn
+		const withoutStudio = skinTiles(studioProject().film, 'platform', [], new Set(['platform:copper']), () => false);
+		expect(withoutStudio.map((tile) => tile.label)).toEqual(['Theme: Gold', 'None', 'Wood Plate', 'Pegboard', 'Copper']);
+		expect(headings(withoutStudio)).toEqual([undefined, 'Starter', 'Studio Pack · Not Added']);
 	});
 });
 
@@ -85,6 +108,7 @@ describe('filterTiles function', () => {
 		expect(filterTiles(tiles, 'cop').map((tile) => tile.label)).toEqual(['Copper']);
 		expect(filterTiles(tiles, 'christmas gi').map((tile) => tile.label)).toEqual(['Gift']);
 		expect(filterTiles(tiles, 'nope')).toEqual([]);
+		expect(filterTiles([{ label: 'Gold', group: { key: 'pack:studio', title: 'Studio Pack', rank: 1 } }], 'studio gold')).toHaveLength(1);
 	});
 
 	it('should offer search only past about 12 items', () => {

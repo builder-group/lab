@@ -1,7 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit } from '@/modules/building';
 import { deleteHitCommands } from '@/modules/track/hand-notes';
-import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
+import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, bundledPackOf, STARTER_PACK_ID, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
 import { DEFAULT_SCATTER_DENSITY } from '@/modules/film/decor-scatter';
 import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, lineWidth } from '@/modules/film/decor-patterns';
@@ -198,6 +198,41 @@ function isObject(value: unknown): value is Record<string, unknown> {
  */
 export function builtInSkins(): Record<TSkinElement, { id: string; label: string; from: string }[]> {
 	return Object.fromEntries(SKIN_ELEMENTS.map((element) => [element, namedSkins(element).map((skin) => ({ id: skin.id, label: skin.label, from: skin.origin }))])) as Record<TSkinElement, { id: string; label: string; from: string }[]>;
+}
+
+/**
+ * The bundled Packs the commands wear a theme or skin of while this Mac doesn't have them, each once, with the first
+ * theme or skin that needs it, such as `{ origin: Neon, label: 'Neon theme' }`. Wearing one adds its Pack, as Blender
+ * appends an asset dragged in from a library.
+ */
+export function packsToAdd(commands: readonly { type: string }[], isPackAdded: (packId: string) => boolean): { origin: TPackOrigin; label: string }[] {
+	const sources: { source: string; label: string }[] = [];
+	const theme = (base: unknown): void => {
+		if (typeof base === 'string' && isBuiltInTheme(base)) sources.push({ source: `theme:${base}`, label: `the ${BUILT_IN_THEMES.find((item) => item.id === base)?.label ?? base} theme` });
+	};
+	const skin = (id: unknown): void => {
+		const found = typeof id === 'string' ? catalogSkin(id) : null;
+		if (found != null) sources.push({ source: found.id, label: `the ${found.label} skin` });
+	};
+	for (const command of commands as readonly Record<string, unknown>[]) {
+		if (command['type'] === 'applyTheme') theme(command['theme']);
+		if (command['type'] === 'applySkin') skin(command['assetId']);
+		const film = command['type'] === 'updateFilm' ? command['film'] : null;
+		const filmTheme = isObject(film) ? film['theme'] : null;
+		if (isObject(filmTheme)) {
+			theme(filmTheme['base']);
+			const parts = filmTheme['parts'];
+			if (isObject(parts)) for (const part of Object.values(parts)) if (isObject(part)) skin(part['skin']);
+		}
+		const patch = command['type'] === 'updatePiece' || command['type'] === 'updateMarble' ? command['patch'] : null;
+		if (isObject(patch) && isObject(patch['skin'])) skin(patch['skin']['assetId']);
+	}
+	const packs = new Map<string, { origin: TPackOrigin; label: string }>();
+	for (const { source, label } of sources) {
+		const origin = bundledPackOf(source);
+		if (origin != null && origin.packId !== STARTER_PACK_ID && !isPackAdded(origin.packId) && !packs.has(origin.packId)) packs.set(origin.packId, { origin, label });
+	}
+	return [...packs.values()];
 }
 
 /** Why a skin can't dress an element, or null: an unknown built-in id, another element's, or something not in the library */

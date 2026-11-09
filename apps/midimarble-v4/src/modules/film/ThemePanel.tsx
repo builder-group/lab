@@ -2,17 +2,18 @@ import { useFeatureState } from 'feature-react/state';
 import { RotateCcw } from 'lucide-react';
 import React from 'react';
 import { addedPacks, isPackAdded } from '@/modules/library';
-import { appliedColors, draftMarble, draftPieceColors, draftWall, packThemeCommands, packOriginOf, themeCommands, resolveTheme, THEME_COLOR_FIELDS, themeOrigin, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
+import { appliedColors, draftMarble, draftPieceColors, draftWall, packThemeCommands, packOriginOf, themeCommands, resolveTheme, THEME_COLOR_FIELDS, themeOrigin, themePackOf, type TResolvedTheme, type TThemeColors } from '@/modules/scene';
 import type { TMenuEntry } from '@/components';
 import type { TFilm, TProject } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { handChangeCount, resetHandChangesCommands, themePresets } from './film-commands';
+import { packGroup } from './skin-tiles';
 import { TilePicker, type TPickerTile } from './TilePicker';
 
 /**
- * The Scene inspector's Theme in Film: one row, the theme's picture and name, which opens the themes in a picker.
- * A theme has nothing to edit: changes are made on the layers, and the row counts them with a Reset that clears them.
- * Packs… exports a look.
+ * The Scene inspector's Theme in Film: one row, the theme's picture and name, which opens the themes of the added Packs
+ * in a picker under a heading per Pack, Starter first. A theme has nothing to edit: changes are made on the layers, and
+ * the row counts them with a Reset that clears them. Packs… exports a look.
  */
 export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 	const { cx, project } = props;
@@ -36,14 +37,18 @@ export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) =
 		if (cx.execute(resetHandChangesCommands(project))) cx.notifyEdit(`${changesLabel(changes)} cleared`);
 	}
 
+	// A built-in theme shows while its Pack is added here, and the one the film wears always, under its Pack's heading
+	const presets = themePresets.flatMap((item) => {
+		const preset = resolveTheme({ theme: { base: item.id } });
+		const pack = themePackOf(preset);
+		const isCurrent = theme.pack == null && theme.base === item.id;
+		return pack == null || isPackAdded(pack.packId) || isCurrent ? [{ preset, isCurrent }] : [];
+	});
 	const tiles: TPickerTile[] = [
-		...themePresets.map((item) => {
-			const preset = resolveTheme({ theme: { base: item.id } });
-			return { ...themeTile(cx, preset, noColors), isCurrent: theme.pack == null && theme.base === item.id, onApply: () => void cx.execute(themeCommands(project, item.id)) };
-		}),
-		...(wornFromElsewhere ? [{ ...themeTile(cx, theme, appliedColors(project.film)), isCurrent: true, onApply: () => undefined }] : []),
+		...presets.map(({ preset, isCurrent }) => ({ ...themeTile(preset, noColors), isCurrent, onApply: () => void cx.execute(themeCommands(project, preset.base)) })),
+		...(wornFromElsewhere ? [{ ...themeTile(theme, appliedColors(project.film)), isCurrent: true, onApply: () => undefined }] : []),
 		...packThemes.map(({ pack, theme: item, resolved, colors }) => ({
-			...themeTile(cx, resolved, colors),
+			...themeTile(resolved, colors),
 			key: `${pack.id}:${item.id}`,
 			isCurrent: isWorn(pack.id, item.id),
 			// Picking the theme the film already wears changes nothing, as with a built-in one
@@ -60,6 +65,7 @@ export const ThemeRow: React.FC<{ cx: StudioCx; project: TProject }> = (props) =
 				current={{ label: theme.name, ...(changes > 0 ? { detail: changesLabel(changes) } : {}), previewUrl: null, thumb: <ThemePicture theme={theme} colors={appliedColors(project.film)} /> }}
 				title="Choose another theme"
 				tiles={tiles}
+				onAddPack={(group) => (group.missing != null ? void cx.library.addPackOf(group.missing) : undefined)}
 				accessory={
 					changes > 0 ? (
 						<button className="mm-icon-button shrink-0" onClick={resetChanges} title={`Clear ${changesLabel(changes)} and show ${theme.name} as it is`} aria-label={`Reset ${changesLabel(changes)}`} type="button">
@@ -75,9 +81,8 @@ function changesLabel(count: number): string {
 	return `${count} ${count === 1 ? 'change' : 'changes'}`;
 }
 
-/** What every theme tile shows: its still, the colors a Pack's theme changes as dots in the corner, its name and origin */
-function themeTile(cx: StudioCx, theme: TResolvedTheme, colors: TThemeColors): Pick<TPickerTile, 'key' | 'label' | 'detail' | 'onDetail' | 'previewUrl' | 'thumb' | 'title'> {
-	const origin = theme.pack;
+/** What every theme tile shows: its still, the colors a Pack's theme changes as dots in the corner, its name under its Pack's heading */
+function themeTile(theme: TResolvedTheme, colors: TThemeColors): Pick<TPickerTile, 'key' | 'label' | 'group' | 'previewUrl' | 'thumb' | 'title'> {
 	const swatches = THEME_COLOR_FIELDS.flatMap((field) => {
 		const color = colors[field.name];
 		return color != null ? [{ name: field.label, color }] : [];
@@ -85,8 +90,7 @@ function themeTile(cx: StudioCx, theme: TResolvedTheme, colors: TThemeColors): P
 	return {
 		key: theme.id,
 		label: theme.name,
-		detail: themeOrigin(theme, isPackAdded),
-		onDetail: origin != null && !isPackAdded(origin.packId) ? () => cx.library.openPackCard(origin) : undefined,
+		group: packGroup(themePackOf(theme), themeOrigin(theme, isPackAdded)),
 		previewUrl: null,
 		thumb: (
 			<>
