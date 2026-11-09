@@ -1,0 +1,17 @@
+Split into Parts uses these, in the app or downloaded by it:
+
+Basic Pitch, by Spotify AB, Apache-2.0: the note finder, basic-pitch/nmp.onnx, the ONNX model shipped in the
+basic-pitch 0.4.0 Python package, unchanged.
+https://github.com/spotify/basic-pitch
+See basic-pitch/LICENSE and basic-pitch/NOTICE.
+
+ONNX Runtime 1.31.1, by Microsoft, MIT: the engine both models run on, Microsoft's official macOS arm64 release,
+unchanged, in the app's Frameworks folder.
+https://github.com/microsoft/onnxruntime
+See onnxruntime/LICENSE and onnxruntime/ThirdPartyNotices.txt.
+
+Demucs (htdemucs_6s), by Meta Platforms, Inc. (Alexandre Défossez): the splitter, downloaded on the first split.
+Its code is MIT; its author describes the licence of the trained weights as not clear, likely CC BY-NC for the 6-part
+model, so it is used here only for a private experiment. The file is the model exported to ONNX with its weights
+stored as float16 (scripts/splitter/export_onnx.py).
+https://github.com/adefossez/demucs

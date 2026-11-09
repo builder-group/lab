@@ -9,6 +9,7 @@ Use these with the person. One word per thing.
 | Song | source, audio, music | A MIDI file or recording; a project has any number |
 | Note | hit (as a noun), MIDI event, contact | One of a marble's notes: "Note 12 of 51", or by pitch, C4. Your keys say `hit` (`hitId`, `hitList`); the person reads Note |
 | Beat | onset, transient | An event found in a recording |
+| Split into Parts | stems, separate, Stem Splitter | A recording split into Vocals, Drums, Bass, Guitar, Piano and Other, each with the notes it plays (`file.importMidi` with `split`). A part's notes become a marble's beats |
 | Marble | ball, lane | The ball |
 | Rest | gap, silence | A long pause on a marble's row, "Rest · 2.0 s"; a Curved Rail or a Switchback fills it |
 | Dot | ghost, marker | Where a marble is at a note's time |

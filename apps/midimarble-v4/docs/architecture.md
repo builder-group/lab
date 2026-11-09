@@ -4,7 +4,7 @@ How MidiMarble v4 is built. Product behavior is in [ux.md](ux.md), target films 
 
 ## Stack
 
-- **Host:** Tauri 2 on macOS, from the community `desktop-tauri` template. The Rust host owns files, packages and processes: Blender, FFmpeg and the agent CLIs.
+- **Host:** Tauri 2 on macOS, from the community `desktop-tauri` template. The Rust host owns files, packages and processes: Blender, FFmpeg, the agent CLIs and the split helper (Split into Parts).
 - **UI:** React, TanStack Router and Tailwind, structured by the community [React project structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-react.md); Rust by the [Rust project structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-rust.md).
 - **State:** `feature-state` atoms and `Cx` owners following the lab rules
 - **Track view:** Three.js
@@ -231,6 +231,23 @@ With `TSceneDescription.camera` the worker bakes a follow camera in `camera.py`;
 - **Presence:** an initialized client holds one more socket connection open for its life (`keep_presence`, `ConnectedClients`). Stop bumps `stopEpoch`: a waiting call doesn't edit, a queued one is refused, and calls within 1.5 s after are refused too, since they were sent before the agent could know.
 - **Rules for agents** travel in `initialize`'s `instructions` (`protocol.rs`): `get_guide` first, own files in the project's `agent/` folder, the film only through the tools.
 
+## Split into Parts
+
+A recording into Vocals, Drums, Bass, Guitar, Piano and Other with each part's notes (ux.md, Adding songs): Meta's Demucs (`htdemucs_6s`) splits and Spotify's Basic Pitch finds the notes, both on **ONNX Runtime** on the CPU, in Rust (`src-tauri/src/modules/parts/`). No Python runs for the person.
+
+- **The split helper** is the app binary run as `<binary> split --input … --out … --models … --runtime … --basic-pitch …`, branching in `main.rs` before Tauri starts, as `mcp` does, so the bundle holds no second binary. A process of its own because Stop ends it at once and hands back all its memory (about 2.6 GB at its peak, most of it ONNX Runtime's), ONNX Runtime and its threads never load into the app, and a crash in native code can't take the window with it. It runs at nice 10 on half the Mac's cores, 2 to 4 (`runtime::threads`), one split at a time (`job.rs`). It prints one JSON line per step, `{"phase":"download"|"split"|"notes",…}`, then `done` or `{"phase":"error","kind","message"}`; the host keeps the latest for `parts_split_poll`, and `parts_split_stop` kills it.
+- **Steps** (`split.rs`): get the splitter; decode the recording with `symphonia` (WAV, MP3, AAC or ALAC in MP4 and M4A, a video's sound, FLAC, Ogg, AIFF; gapless, so an MP3's encoder delay is cut); resample to 44.1 kHz stereo (`audio.rs`, a Kaiser-windowed sinc); split as `demucs` 4.1's `apply_model(shifts=0, split=True, overlap=0.25)` does, in 7.8 s segments blended with its triangular weights, the song normalized first and put back after (`demucs.rs`); write each part as a 16-bit WAV; then per part its level against the mix (under −35 dB is silent), Basic Pitch at 22.05 kHz with `predict`'s defaults and its note decoding ported from `note_creation.py` (`basic_pitch.rs`), then the cleanup (`cleanup.rs`: notes starting within 60 ms are one strike, the top note kept, the bottom one for Bass, notes under amplitude 0.25 or more than an octave from the part's median dropped); the drums' hits are librosa's `onset_detect` with its defaults (`onsets.rs`). Last it writes `parts.json` whole, so a folder with one holds a finished split.
+- **The graph.** The splitter is `HTDemucs.forward` between its spectrogram and its mask, exported by `scripts/splitter/export_onnx.py`; the host does the spectrogram, mask and inverse spectrogram (`stft.rs` matches `torch.stft` and `torch.istft` with `center`, reflect padding, a periodic Hann window and `normalized`). Weights are stored as float16 behind casts ONNX Runtime folds at load, so it runs at float32 from a 60 MB file instead of 115 MB: its outputs stay within 64 dB (spectrogram) and 92 dB (time branch) of PyTorch's on a real segment, and the app's parts of the Jingle Bells render are 60 to 66 dB from PyTorch's own. Sessions are CPU only: `ort`'s default device policy adds Core ML on macOS, where Demucs comes out as NaN. Memory patterns are off, which took the peak from 4.7 to 2.6 GB and was faster.
+- **ONNX Runtime** is Microsoft's official macOS arm64 release 1.31.1, loaded at run time by `ort` 2.0's `load-dynamic`, so a Cargo build downloads and links nothing. `scripts/splitter/fetch-onnxruntime.sh` puts the library, checked by its SHA-256, at `src-tauri/resources/onnxruntime/libonnxruntime.dylib` (ignored by git; its licence and notices beside it are committed), `tauri build` runs it first (`beforeBuildCommand`), and the bundle carries it in `Contents/Frameworks` (`bundle.macOS.frameworks`), where `tauri-build` also copies it beside a debug binary. Until it is fetched, `build.rs` leaves an empty stand-in so every other build and test works, and a split says the engine is missing. Intel Macs have no build of it here.
+- **Models.** Basic Pitch (`resources/basic-pitch/nmp.onnx`, 230 KB, Apache-2.0, with its licence and notice) ships in the app; `resources/ATTRIBUTION.txt` names all three and ships too. The splitter, `htdemucs_6s.onnx` (59 965 825 bytes, SHA-256 `0fdda2d7a9861f2445e779d3a31ab5cb5e15e362974604a75019342bdbe029fa`), is downloaded on the first split into `models/` in the app's support folder (`model.rs`), through a `.part` file that becomes the model only once its hash matches; a wrong file is thrown away. Its address is `SPLITTER_URL`, or `MIDIMARBLE_SPLITTER_URL`, which also takes a `file://` path. `MIDIMARBLE_MODELS` and `MIDIMARBLE_ONNXRUNTIME` point a split elsewhere for tests.
+- **Where parts go:** `.cache/parts/<first 16 hex of the recording's SHA-256>/`: a WAV per part, `parts.json` and the helper's `split.log`. Regenerable, so Save As leaves it out, and a recording split before by the same splitter answers from there at once.
+- **Front end:** `SourcesCx` owns the recording's import sheet (`$recordingImport`, `ImportRecordingSheet.tsx`), polls the job every 250 ms, pauses Film's background render on each poll and estimates the time left with `createEstimate`. Which parts become marbles is `music/split-parts.ts`: `splitPartDefaults` (the melodic part whose notes sit highest, among those with at least a quarter of the busiest one's notes), `splitPartMarbles` (each part's notes through `proposeMarbles`, one strike at a time at least `MIN_HIT_GAP` apart), and `createImportCommands` with `asBeats`, which makes them notes without a pitch tied to the recording, as suggested notes are. Agents run the same through `file.importMidi` with `split` and `parts`.
+
+**Release blockers,** both to settle before a public or paid release:
+
+1. **The splitter's licence.** Demucs's code is MIT, but its author says the weights' licence "is not clear"; the 6-part weights are likely CC BY-NC. Fine for this private experiment; a release needs a licence for the weights, or another splitter.
+2. **Hosting the splitter.** `SPLITTER_URL` is unset, so a fresh Mac can't download it and says "Can't download the splitter". Before release the owner hosts `htdemucs_6s.onnx` (made by `scripts/splitter/export_onnx.py`, the hash above) somewhere official and sets `SPLITTER_URL`. On this Mac it sits in the development and release apps' `models/`, put there by the helper from a `file://` address.
+
 ## Package
 
 ```txt
@@ -241,7 +258,7 @@ Song.marble/
 ├── assets/        # project library items
 ├── agent/         # AGENTS.md, references/, notes/, scratch/ and runs/ (both left out of Save As)
 ├── renders/       # previews and exports
-├── .cache/        # motion, waveforms, silhouettes; regenerable, left out of packages
+├── .cache/        # motion, waveforms, silhouettes, split parts; regenerable, left out of packages
 └── .bridge/       # runtime mailbox
 ```
 
@@ -276,7 +293,9 @@ apps/midimarble-v4/
 │       ├── studio/         # 9: window: Layers, inspector, timeline, commands, menus, notices
 │       ├── mcp/            # 9: tools, project commands, presence
 │       └── start/          # 9: start window and examples; the only module the start bundle holds
-├── src-tauri/src/          # app/, environment/, modules/ (agents, blender, library, mcp, package)
+├── src-tauri/src/          # app/, environment/, modules/ (agents, blender, library, mcp, package, parts)
+├── src-tauri/resources/    # Basic Pitch; ONNX Runtime once fetched
+├── scripts/splitter/       # the splitter's export, ONNX Runtime's fetch, the split test clip's render
 ├── blender/                # bundled Python worker and headless checks
 ├── examples/               # the start window's examples and their song files
 ├── fixtures/               # test projects
@@ -303,7 +322,7 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 
 **Prerequisites:** macOS, Node 24 or later, pnpm 12 (the lab root's `packageManager`) and a Rust toolchain. Blender 5.0 or later for the Film preview, exports and Blender checks: the app finds it in `/Applications`, `~/Applications` or `MIDIMARBLE_BLENDER`, while the `blender:*` and `camera:check` scripts call `/Applications/Blender.app`. The checks run on Blender 5.4. FFmpeg is optional: with it an export muxes and burns screen titles in (`MIDIMARBLE_FFMPEG`, the `PATH`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin`); without it Blender's encoder muxes and screen titles are 3D copies.
 
-**Running:** `pnpm install` at the lab root, then in `apps/midimarble-v4`:
+**Running:** `pnpm install` at the lab root, and once per checkout `zsh scripts/splitter/fetch-onnxruntime.sh` for Split into Parts under `tauri dev` (`tauri build` runs it itself), then in `apps/midimarble-v4`:
 
 - `pnpm start:dev`: the desktop app (`tauri dev`, UI dev server on port 1436); the first build takes minutes
 - `pnpm ui:start:dev`: the UI alone in a browser, with a mocked host and no Blender
@@ -319,6 +338,7 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 | `pnpm test` | Vitest unit tests, about a minute, each on a small project of a few notes | Before every commit |
 | `pnpm test:e2e` | `*.e2e.test.ts`: the Jingle Bells build, fixtures, Fix, Patterns, camera and performance budgets, one file at a time, several minutes; one file with `pnpm test:e2e <path>` | At milestones and when whole-song logic changes |
 | `pnpm test:rust` | `cargo test` in `src-tauri`; the real-Blender round trip is `--lib background_worker_round_trip -- --ignored` | When Rust changes; the round trip when the Blender session or mailbox changes |
+| `pnpm test:split` | `tests/split_parts.rs`: the split helper on `tests/fixtures/jingle-bells-split.mp3`, 6.5 s of Jingle Bells (`scripts/splitter/render-test-clip.ts`), its notes against the MIDI's within 50 ms: melody F1 0.91, bass 0.89, drums 0.98, needing 0.85, 0.85 and 0.9. Needs ONNX Runtime fetched and the splitter in the development app's `models/` or `MIDIMARBLE_MODELS`; about 10 s | When the split helper changes |
 | `pnpm bindings:check` | Fails if `src/environment/specta/bindings.gen.ts` is stale | When a Tauri command or DTO changes |
 | `pnpm words:check` | `scripts/words-check.mjs`: fails on a [words.md](words.md) Not word, in the meaning it is banned for, in UI strings, Rust messages and the MCP guides, under a second; `--every-meaning` lists every Not word for a review | When UI strings, notices, tooltips, tool descriptions or the guides change, and when words.md does |
 | `pnpm camera:check` | Bakes the follow camera for `zigzag`, `reference-20` and `jingle-bells` in headless Blender and compares it with `follow-camera.ts`, into `.local/camera/`; `follow-camera.e2e` skips its comparison until these exist | When the follow camera changes, in either language |

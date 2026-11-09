@@ -56,6 +56,7 @@
 			"../packs/Studio.marblepack/pack.json": "packs/Studio.marblepack/pack.json",
 			"../packs/Neon.marblepack/pack.json": "packs/Neon.marblepack/pack.json",
 			"../packs/Christmas.marblepack/pack.json": "packs/Christmas.marblepack/pack.json",
+			"resources/ATTRIBUTION.txt": "ATTRIBUTION.txt",
 			"resources/basic-pitch/nmp.onnx": "basic-pitch/nmp.onnx",
 			"resources/basic-pitch/LICENSE": "basic-pitch/LICENSE",
 			"resources/basic-pitch/NOTICE": "basic-pitch/NOTICE",
