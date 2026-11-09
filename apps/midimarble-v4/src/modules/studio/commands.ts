@@ -1,6 +1,6 @@
 import { hasPieceProblem, marblesWithoutBowl, canMakeBacking, isSuperseded } from '@/modules/building';
 import { onNextFrame } from './next-frame';
-import { canSplitSong, fitsSong, hasParts, lastHitTime } from '@/modules/music';
+import { canSplitSong, deleteMarblesNotice, fitsSong, hasParts, lastHitTime } from '@/modules/music';
 import { FLATTEN_KEY, followKey, toolKeys, tunnelPathKey, type TTrackTool, removeSelectedHits, canGroup, canUngroup, groupSelected, selectedPattern, ungroupSelected, selectedPieceIds, armPlayNote, canFollow, canPlayNote, detachSelection, hasTiedSelection, openFollowMenu, handNotes } from '@/modules/track';
 import { $rollHasFocus } from './timeline/timeline-state';
 import type { TMenuItem } from '@/components';
@@ -1119,7 +1119,7 @@ export function deleteMarble(cx: StudioCx, marble: TMarble): boolean {
 	}
 	if (!cx.execute([{ type: 'removeMarble', marbleId: marble.id }], { label: 'Delete Marble' })) return false;
 	cx.$selection.set([]);
-	cx.notifyEdit(`Deleted ${marble.name}`);
+	cx.notifyEdit(deleteMarblesNotice(project, [marble]));
 	return true;
 }
 

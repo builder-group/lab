@@ -99,12 +99,16 @@ function applyCommand(project: TProject, command: TProjectCommand): TResult<TPro
 			return updateList(project, 'marbles', command.marbleId, patch, 'Marble');
 		}
 		case 'removeMarble': {
-			// A marble owns its hits, and the pieces tied to them can't stand without them
+			// A MIDI song's notes go back to its Backing, as the song still has them; the rest are the marble's and go with it,
+			// and so do the pieces tied to them, which can't stand without them
+			const marble = project.marbles.find((item) => item.id === command.marbleId);
 			const tied = new Set(project.track.pieces.filter((piece) => tieOf(piece)?.marbleId === command.marbleId).map((piece) => piece.id));
 			const track = withoutPieces(project.track, tied);
+			const returned = marble == null ? [] : backingOnDelete(project, marble);
 			return Ok({
 				...project,
-				marbles: project.marbles.filter((marble) => marble.id !== command.marbleId),
+				songs: returned.length > 0 ? withBacking(project.songs, returned) : project.songs,
+				marbles: project.marbles.filter((item) => item.id !== command.marbleId),
 				track: { ...track, groups: track.groups.filter((group) => group.marbleId !== command.marbleId) }
 			});
 		}
@@ -361,11 +365,19 @@ function untied(marble: TMarble, songId: string): TMarble {
 		...marble,
 		hits: marble.hits.map((hit) => {
 			if (hit.songId !== songId) return hit;
-			// A part is the song's, so it goes with the tie
-			const { songId: _songId, part: _part, ...free } = hit;
+			const { songId: _songId, ...free } = hit;
 			return free;
 		})
 	};
+}
+
+/**
+ * The notes a deleted marble gives back to Backing: those of a MIDI song, which has them as its own. A recording's notes,
+ * its beats or copies of a part's notes, and notes tied to no song are the marble's and go with it.
+ */
+export function backingOnDelete(project: Pick<TProject, 'songs'>, marble: Pick<TMarble, 'hits'>): THit[] {
+	const midi = new Set(project.songs.filter((song) => song.kind === 'midi').map((song) => song.id));
+	return marble.hits.filter((hit) => hit.songId != null && hit.pitch != null && midi.has(hit.songId));
 }
 
 /**

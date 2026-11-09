@@ -332,7 +332,7 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 								timeAt={timeAt}
 							/>
 							{shownParts(song).map((part) => (
-								<PartLane key={part.id} cx={cx} project={project} song={song} part={part} zoom={zoom} width={trackWidth} selection={selection} />
+								<PartLane key={part.id} cx={cx} project={project} song={song} part={part} zoom={zoom} width={trackWidth} />
 							))}
 						</React.Fragment>
 					))}

@@ -71,39 +71,43 @@ describe('Agents and Split into Parts', () => {
 
 		// Assert
 		expect(reply.isError).toBe(false);
-		expect(textOf(reply)).toContain("take.mp3's parts: Vocals (3 notes, 3 in Backing), Drums (1 beat, 1 in Backing), Bass (2 notes, 2 in Backing)");
+		expect(textOf(reply)).toContain("take.mp3's parts: Vocals (3 notes, 0 played by marbles), Drums (1 beat, 0 played by marbles), Bass (2 notes, 0 played by marbles)");
 		expect(cx.project?.songs[0]?.parts).toHaveLength(3);
+		expect(cx.project?.songs[0]?.backing).toEqual([]);
 		expect(cx.undoLabel).toBe('Agent: Split into Parts');
-
-		// Act
-		const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { song: { songs: { parts: { name: string; notes: number; inBacking: number }[] }[] } };
-
-		// Assert
-		expect(state.song.songs[0]?.parts.map((part) => [part.name, part.notes, part.inBacking])).toEqual([
-			['Vocals', 3, 3],
-			['Drums', 1, 1],
-			['Bass', 2, 2]
-		]);
 	});
 
-	it('should give the part it names a marble, and remove the parts again', async () => {
+	it('should give the part it names a marble as often as asked, list what marbles play, and remove the parts again', async () => {
 		// Prepare
 		const cx = studio();
 		await runTool(cx, 'run_command', { id: 'song.splitParts', args: { songId: song.id } });
 
 		// Act
 		const given = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'vocals' } });
+		const again = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'Vocals' } });
 		const missing = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'Piano' } });
+		const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { song: { songs: { parts: { name: string; notes: number; taken: number; takenBy: Record<string, number> }[] }[] } };
 		const removed = await runTool(cx, 'run_command', { id: 'song.removeParts' });
 
 		// Assert
 		expect(given.isError).toBe(false);
+		expect(again.isError).toBe(false);
 		expect(textOf(missing)).toContain('take.mp3 has no part called Piano');
+		const vocals = cx.project?.marbles.filter((marble) => marble.name.startsWith('Vocals'));
+		expect(vocals?.map((marble) => marble.name)).toEqual(['Vocals', 'Vocals 2']);
+		expect(vocals?.map((marble) => marble.hits.map((hit) => hit.time))).toEqual([
+			[0.5, 1, 1.5],
+			[0.5, 1, 1.5]
+		]);
+		expect(state.song.songs[0]?.parts.map((part) => [part.name, part.notes, part.taken])).toEqual([
+			['Vocals', 3, 3],
+			['Drums', 1, 1],
+			['Bass', 2, 0]
+		]);
+		expect(Object.values(state.song.songs[0]?.parts[0]?.takenBy ?? {})).toEqual([3]);
 		expect(removed.isError).toBe(false);
-		const vocals = cx.project?.marbles.find((marble) => marble.name === 'Vocals');
-		expect(vocals?.hits.map((hit) => hit.time)).toEqual([0.5, 1, 1.5]);
 		expect(cx.project?.songs[0]?.parts).toBeUndefined();
-		expect(cx.project?.songs[0]?.backing).toEqual([]);
+		expect(cx.project?.marbles.filter((marble) => marble.hits.length > 0)).toHaveLength(2);
 	});
 
 	it('should import a recording whole and point to song.splitParts, refusing split and parts for it', async () => {

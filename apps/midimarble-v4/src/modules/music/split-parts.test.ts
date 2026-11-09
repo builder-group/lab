@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { BACKING_ID, createMarble, createProject, type TProject, type TSong } from '@/modules/project';
+import { createMarble, createProject, type TProject, type TSong } from '@/modules/project';
 import { apply } from '@/modules/project/test-helpers';
 import { MIN_HIT_GAP } from './marble-proposal';
 import { audibleProject, soundtrackProject } from './mix';
 import {
+	givePartMarbleNotice,
 	namedPart,
 	parseSplitProgress,
 	parseSplitResult,
 	partCountWords,
-	partMarbleHitIds,
+	partMarbleHits,
 	partMixId,
-	partNotes,
+	partNotesTakenBy,
+	partNoteTime,
+	playablePartNotes,
 	removePartsCommands,
-	removePartsCounts,
 	removePartsNotice,
+	takenCount,
 	splitDoneNotice,
 	splitFailureKind,
 	splitFailureWords,
@@ -61,71 +64,104 @@ function splitProject(start = 1): { project: TProject; song: TSong } {
 }
 
 describe('Split into Parts on a song', () => {
-	it('should give the song the parts it has, their sound in the package and their notes in its Backing at timeline times', () => {
+	it('should keep the notes each part suggests on the part, in recording time, and leave Backing alone', () => {
 		// Act
-		const { project, song } = splitProject(1);
+		const { song } = splitProject(1);
 
 		// Assert
 		expect(song.parts?.map((item) => item.id)).toEqual(['drums', 'bass', 'piano', 'other']);
-		expect(song.parts?.[1]).toEqual({ id: 'bass', name: 'Bass', kind: 'melodic', audio: `${FOLDER}/bass.m4a` });
-		expect(song.backing).toHaveLength(20 + 5 + 16 + 2);
-		const bass = partNotes(project, song.id, 'bass');
-		expect(bass.every((note) => note.ownerId === BACKING_ID)).toBe(true);
-		expect(bass.map((note) => note.hit.time)).toEqual([1, 1.5, 2, 2.5, 2.55]);
-		expect(bass[0]?.hit).toMatchObject({ pitch: 40, duration: 0.2, part: 'bass' });
+		const bass = song.parts?.[1];
+		expect(bass).toMatchObject({ id: 'bass', name: 'Bass', kind: 'melodic', audio: `${FOLDER}/bass.m4a` });
+		expect(bass?.notes.map((note) => note.time)).toEqual([0, 0.5, 1, 1.5, 1.55]);
+		expect(bass?.notes[0]).toEqual({ time: 0, pitch: 40, duration: 0.2 });
+		expect(bass?.notes.map((note) => partNoteTime(song, note))).toEqual([1, 1.5, 2, 2.5, 2.55]);
+		expect(song.backing).toEqual([]);
 		// Drums are hits without a pitch
-		expect(partNotes(project, song.id, 'drums').every((note) => note.hit.pitch == null)).toBe(true);
+		expect(song.parts?.[0]?.notes.every((note) => note.pitch == null)).toBe(true);
 	});
 
-	it("should leave out notes that would fall before 0, where the song is cut", () => {
-		const { project, song } = splitProject(-0.6);
-		expect(partNotes(project, song.id, 'piano').map((note) => note.hit.time)).toEqual(steady(16, 72).slice(2).map(({ time }) => Math.round((time - 0.6) * 10000) / 10000));
+	it('should move the notes with their song, as they are in recording time', () => {
+		const { project, song } = splitProject(1);
+		const moved = apply(project, [{ type: 'moveSong', songId: song.id, start: 2 }]).songs[0] as TSong;
+		expect(moved.parts?.[1]?.notes.map((note) => partNoteTime(moved, note))).toEqual([2, 2.5, 3, 3.5, 3.55]);
 	});
 
-	it('should give a part a marble of the notes one marble can play, at least 180 ms apart, and keep the rest in Backing', () => {
+	it('should give a new marble copies of the notes one marble can play, at least 180 ms apart, tied to the song', () => {
+		// Prepare
+		const { song } = splitProject(1);
+		const bass = song.parts?.[1];
+		if (bass == null) throw new Error('No bass');
+
+		// Act
+		const hits = partMarbleHits(song, bass);
+		const again = partMarbleHits(song, bass);
+
+		// Assert
+		expect(hits.map((hit) => hit.time)).toEqual([1, 1.5, 2, 2.5]);
+		expect(hits[0]).toMatchObject({ time: 1, pitch: 40, duration: 0.2, songId: song.id });
+		for (let index = 1; index < hits.length; index++) expect((hits[index]?.time ?? 0) - (hits[index - 1]?.time ?? 0)).toBeGreaterThanOrEqual(MIN_HIT_GAP - 1e-9);
+		// The part keeps its notes, so another marble gets fresh copies
+		expect(again.map((hit) => hit.time)).toEqual([1, 1.5, 2, 2.5]);
+		expect(again.some((hit) => hits.some((other) => other.id === hit.id))).toBe(false);
+		expect(givePartMarbleNotice(bass, hits.length, playablePartNotes(song, bass))).toBe('Bass plays 4 of its 5 notes on a marble of its own: a marble plays one note at a time, 180 ms apart at least.');
+		expect(givePartMarbleNotice({ name: 'Drums', kind: 'drums' }, 20, 20)).toBe('Drums plays 20 beats on a marble of its own.');
+	});
+
+	it('should leave out notes that fall before 0, where the song is cut', () => {
+		const { song } = splitProject(-0.6);
+		const piano = song.parts?.[2];
+		if (piano == null) throw new Error('No piano');
+		expect(playablePartNotes(song, piano)).toBe(14);
+		expect(partMarbleHits(song, piano).map((hit) => hit.time)[0]).toBe(0.4);
+	});
+
+	it("should color a part's note by the marble that plays it: tied to the song, within 20 ms and of the same pitch", () => {
+		// Prepare: Marble 1 plays the first bass note 10 ms late, the second at another pitch and the third off the song
+		const { project, song } = splitProject(1);
+		const bass = song.parts?.[1];
+		if (bass == null) throw new Error('No bass');
+		const playing = apply(project, [
+			{
+				type: 'upsertHits',
+				marbleId: 'marble-1',
+				hits: [
+					{ id: 'hit-a', time: 1.01, pitch: 40, songId: song.id },
+					{ id: 'hit-b', time: 1.5, pitch: 41, songId: song.id },
+					{ id: 'hit-c', time: 2, pitch: 40 },
+					{ id: 'hit-d', time: 2.53, pitch: 40, songId: song.id }
+				]
+			}
+		]);
+
+		// Act
+		const takenBy = partNotesTakenBy(playing, song, bass);
+
+		// Assert
+		expect(takenBy.map((marble) => marble?.id ?? null)).toEqual(['marble-1', null, null, null, null]);
+		expect(takenCount(takenBy)).toBe(1);
+		// The drums take any pitch
+		const drums = song.parts?.[0];
+		if (drums == null) throw new Error('No drums');
+		expect(takenCount(partNotesTakenBy(playing, song, drums))).toBe(2);
+	});
+
+	it('should remove the parts with their notes in one edit, leaving marbles and Backing as they are', () => {
 		// Prepare
 		const { project, song } = splitProject(1);
+		const bass = song.parts?.[1];
+		if (bass == null) throw new Error('No bass');
+		const given = apply(project, [{ type: 'upsertHits', marbleId: 'marble-1', hits: partMarbleHits(song, bass) }]);
 
 		// Act
-		const hitIds = partMarbleHitIds(project, song.id, 'bass');
+		const removed = apply(given, removePartsCommands(given.songs[0] as TSong));
 
 		// Assert
-		const times = partNotes(project, song.id, 'bass').filter((note) => hitIds.includes(note.hit.id)).map((note) => note.hit.time);
-		expect(times).toEqual([1, 1.5, 2, 2.5]);
-		for (let index = 1; index < times.length; index++) expect((times[index] ?? 0) - (times[index - 1] ?? 0)).toBeGreaterThanOrEqual(MIN_HIT_GAP - 1e-9);
-	});
-
-	it('should hand only the notes still in Backing to a new marble', () => {
-		// Prepare: one bass note is on Marble 1 already
-		const { project, song } = splitProject(1);
-		const first = partNotes(project, song.id, 'bass')[0]?.hit.id ?? '';
-		const handed = apply(project, [{ type: 'assignHits', hitIds: [first], marbleId: 'marble-1' }]);
-
-		// Act
-		const hitIds = partMarbleHitIds(handed, song.id, 'bass');
-
-		// Assert
-		expect(hitIds).not.toContain(first);
-		expect(handed.marbles[0]?.hits[0]).toMatchObject({ id: first, songId: song.id, part: 'bass' });
-	});
-
-	it('should remove the parts and their Backing notes in one edit, leaving the marbles their notes without a part', () => {
-		// Prepare
-		const { project, song } = splitProject(1);
-		const handed = apply(project, [{ type: 'assignHits', hitIds: partNotes(project, song.id, 'piano').slice(0, 3).map((note) => note.hit.id), marbleId: 'marble-1' }]);
-
-		// Act
-		const counts = removePartsCounts(handed, song.id);
-		const removed = apply(handed, removePartsCommands(handed, song.id));
-
-		// Assert
-		expect(counts).toEqual({ parts: 4, backing: 40, onMarbles: 3 });
 		expect(removed.songs[0]?.parts).toBeUndefined();
-		expect(removed.songs[0]?.backing).toEqual([]);
-		expect(removed.marbles[0]?.hits).toHaveLength(3);
-		expect(removed.marbles[0]?.hits.every((hit) => hit.part == null && hit.songId === song.id)).toBe(true);
-		expect(removePartsNotice(counts)).toBe('Removed 4 parts and their 40 Backing notes. Marbles keep their 3 notes.');
-		expect(removePartsCommands(removed, song.id)).toEqual([]);
+		expect(removed.marbles[0]?.hits).toHaveLength(4);
+		expect(removed.marbles[0]?.hits.every((hit) => hit.songId === song.id)).toBe(true);
+		expect(removePartsNotice(4, 4)).toBe('Removed 4 parts. Marbles keep their 4 notes.');
+		expect(removePartsNotice(1, 0)).toBe('Removed 1 part.');
+		expect(removePartsCommands(removed.songs[0] as TSong)).toEqual([]);
 	});
 
 	it("should keep the parts' notes silent, as the recording plays them", () => {

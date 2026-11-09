@@ -9,15 +9,22 @@ const SId = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/);
 
 // A note of the song. `duration` is the length of an imported MIDI note; Backing plays it, a marble strikes it. `songId` ties
 // a hit imported from a song to it. A hit's time is absolute, so physics and audio never need to know about songs to place it.
-// `part` names the part of its recording Split into Parts found it in, which it keeps wherever it is handed.
 export const SHit = z.strictObject({
 	id: SId,
 	time: z.number().nonnegative(),
 	pitch: z.number().int().min(0).max(127).optional(),
 	velocity: z.number().min(0).max(1).optional(),
 	duration: z.number().nonnegative().optional(),
-	songId: SId.optional(),
-	part: SId.optional()
+	songId: SId.optional()
+});
+
+// A note Split into Parts suggests for a part, read-only: `time` is seconds into the recording, so it moves with its song
+// and needs no tie. Drums have no pitch.
+const SPartNote = z.strictObject({
+	time: z.number(),
+	pitch: z.number().int().min(0).max(127).optional(),
+	velocity: z.number().min(0).max(1).optional(),
+	duration: z.number().nonnegative().optional()
 });
 
 // Musical meter of a song, known from an imported MIDI file
@@ -26,8 +33,8 @@ const STempo = z.strictObject({
 	beatsPerBar: z.number().int().positive()
 });
 
-// What one instrument of a recording plays, from Split into Parts: its sound, kept in the package, and its notes, which are
-// the song's hits with this `part`. A part the recording doesn't have isn't kept.
+// What one instrument of a recording plays, from Split into Parts: its sound, kept in the package, and the notes it suggests,
+// which Give Part a Marble copies onto a new marble and which stay the part's. A part the recording doesn't have isn't kept.
 export const SSongPart = z.strictObject({
 	// `vocals`, `drums`, `bass`, `guitar`, `piano` or `other`
 	id: SId,
@@ -35,7 +42,9 @@ export const SSongPart = z.strictObject({
 	// Drums have hits without a pitch
 	kind: z.enum(['melodic', 'drums']),
 	// Package-relative M4A, such as `audio/parts/0fdda2d7a9861f24/vocals.m4a`
-	audio: z.string()
+	audio: z.string(),
+	// In time order
+	notes: z.array(SPartNote)
 });
 
 export const SSong = z.strictObject({
@@ -514,6 +523,7 @@ export type TVec2 = z.infer<typeof SVec2>;
 export type THit = z.infer<typeof SHit>;
 export type TSong = z.infer<typeof SSong>;
 export type TSongPart = z.infer<typeof SSongPart>;
+export type TPartNote = z.infer<typeof SPartNote>;
 export type TMarble = z.infer<typeof SMarble>;
 export type TPiece = z.infer<typeof SPiece>;
 export type TPlace = z.infer<typeof SPlace>;

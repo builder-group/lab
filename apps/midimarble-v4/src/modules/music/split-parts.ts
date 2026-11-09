@@ -1,11 +1,11 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
-import { BACKING_ID, createId, formatClock, type THit, type TProject, type TProjectCommand, type TSong, type TSongPart } from '@/modules/project';
+import { createId, formatClock, type THit, type TMarble, type TPartNote, type TProject, type TProjectCommand, type TSong, type TSongPart } from '@/modules/project';
 import { proposeMarbles } from './marble-proposal';
 import type { TMidiNote } from './midi';
 
 // Split into Parts: what the host's split helper finds in a recording (`parts.json`), the parts a song keeps from it with
-// their notes in its Backing, and what Give Part a Marble and Remove Parts change
+// the notes they suggest, which marbles play those notes, and what Give Part a Marble and Remove Parts change
 
 const SSplitNote = z.object({ time: z.number(), duration: z.number(), pitch: z.number().optional(), velocity: z.number().optional() });
 const SSplitPart = z.object({
@@ -79,83 +79,103 @@ export function hasParts(song: TSong): song is TSong & { parts: TSongPart[] } {
 }
 
 /**
- * What a finished split adds to its song, as one edit: the parts the recording has, their sound in `folder`, and every
- * note they play as the song's Backing, each with its part. Notes keep their pitch, so they show by pitch as a MIDI song's
- * do, but they never sound: the recording plays them. A note that would fall before 0, where the song is cut, is left out.
+ * What a finished split adds to its song, as one edit: the parts the recording has, their sound in `folder`, and the notes
+ * each suggests, read-only on the part. They keep their pitch, so they show by pitch as a MIDI song's do, but they never
+ * sound: the recording plays them.
  */
 export function splitSongCommands(song: TSong, result: TSplitResult, folder: string): TProjectCommand[] {
 	const kept = result.parts.filter((part): part is TSplitPart & { audio: string } => !part.isSilent && part.audio != null);
-	const parts: TSongPart[] = kept.map((part) => ({ id: part.id, name: part.name, kind: part.kind, audio: `${folder}/${part.audio}` }));
-	const notes = kept.flatMap((part) => part.notes.flatMap((note) => toPartHit(song, part, note)));
-	const backing = [...song.backing.filter((hit) => hit.part == null), ...notes].sort((a, b) => a.time - b.time);
-	return [{ type: 'updateSong', songId: song.id, patch: { parts, backing } }];
+	const parts: TSongPart[] = kept.map((part) => ({ id: part.id, name: part.name, kind: part.kind, audio: `${folder}/${part.audio}`, notes: toPartNotes(part) }));
+	return [{ type: 'updateSong', songId: song.id, patch: { parts } }];
 }
 
-function toPartHit(song: TSong, part: TSplitPart, note: TSplitNote): THit[] {
-	const time = roundTime(song.start + note.time);
-	if (time < 0) return [];
-	return [
-		{
-			id: createId('hit'),
-			time,
+function toPartNotes(part: TSplitPart): TPartNote[] {
+	return part.notes
+		.map((note) => ({
+			time: roundTime(note.time),
 			...(part.kind === 'melodic' && note.pitch != null ? { pitch: note.pitch } : {}),
 			...(note.velocity != null ? { velocity: Math.min(1, Math.max(0, note.velocity)) } : {}),
-			...(note.duration > 0 ? { duration: roundTime(note.duration) } : {}),
-			part: part.id
-		}
-	];
+			...(note.duration > 0 ? { duration: roundTime(note.duration) } : {})
+		}))
+		.sort((a, b) => a.time - b.time);
 }
 
 function roundTime(seconds: number): number {
 	return Math.round(seconds * 10000) / 10000;
 }
 
-/** A part's notes wherever they are: in the song's Backing, or handed to a marble */
-export function partNotes(project: Pick<TProject, 'songs' | 'marbles'>, songId: string, partId: string): { ownerId: string; hit: THit }[] {
-	const song = project.songs.find((item) => item.id === songId);
-	const onMarbles = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === songId && hit.part === partId).map((hit) => ({ ownerId: marble.id, hit })));
-	const inBacking = (song?.backing ?? []).filter((hit) => hit.part === partId).map((hit) => ({ ownerId: BACKING_ID, hit }));
-	return [...inBacking, ...onMarbles];
+/** Where a part's note is on the timeline: its time in the recording from the song's start */
+export function partNoteTime(song: Pick<TSong, 'start'>, note: Pick<TPartNote, 'time'>): number {
+	return roundTime(song.start + note.time);
+}
+
+// How far apart a marble's note and a part's note may be and still be the same strike
+const TAKEN_TOLERANCE = 0.02;
+
+/**
+ * Which marble plays each of a part's notes, in the part's order: one with a note tied to the song within 20 ms of it, of
+ * the same pitch unless it's the drums; null for a note no marble plays. Derived each time, so it follows every edit.
+ */
+export function partNotesTakenBy(project: Pick<TProject, 'marbles'>, song: Pick<TSong, 'id' | 'start'>, part: Pick<TSongPart, 'kind' | 'notes'>): (TMarble | null)[] {
+	const tied = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === song.id).map((hit) => ({ marble, hit }))).sort((a, b) => a.hit.time - b.hit.time);
+	return part.notes.map((note) => {
+		const time = partNoteTime(song, note);
+		for (let index = firstAtOrAfter(tied, time - TAKEN_TOLERANCE); index < tied.length; index++) {
+			const candidate = tied[index];
+			if (candidate == null || candidate.hit.time > time + TAKEN_TOLERANCE) break;
+			if (part.kind === 'drums' || candidate.hit.pitch === note.pitch) return candidate.marble;
+		}
+		return null;
+	});
+}
+
+function firstAtOrAfter(sorted: readonly { hit: THit }[], time: number): number {
+	let low = 0;
+	let high = sorted.length;
+	while (low < high) {
+		const middle = (low + high) >> 1;
+		if ((sorted[middle]?.hit.time ?? 0) < time) low = middle + 1;
+		else high = middle;
+	}
+	return low;
+}
+
+/** How many of a part's notes a marble plays */
+export function takenCount(takenBy: readonly (TMarble | null)[]): number {
+	return takenBy.reduce((sum, marble) => sum + (marble == null ? 0 : 1), 0);
 }
 
 /**
- * The notes Give Part a Marble hands to the new marble: the part's notes still in Backing that one marble can play, one
- * strike at a time and at least `MIN_HIT_GAP` apart, the highest of notes struck together, as MIDI import gives an
- * instrument its marble. The rest stay in Backing.
+ * The notes Give Part a Marble gives the new marble, copies of the part's: those one marble can play, one strike at a time
+ * and at least `MIN_HIT_GAP` apart, the highest of notes struck together, as MIDI import gives an instrument its marble.
+ * Each is a new note tied to the song; a note before 0, where the song is cut, is left out. The part keeps its notes.
  */
-export function partMarbleHitIds(project: Pick<TProject, 'songs' | 'marbles'>, songId: string, partId: string): string[] {
-	const backing = partNotes(project, songId, partId).filter((note) => note.ownerId === BACKING_ID);
-	const byNote = new Map<TMidiNote, string>();
-	const notes = backing.map(({ hit }) => {
-		const note: TMidiNote = { time: hit.time, duration: hit.duration ?? 0, pitch: hit.pitch ?? 0, velocity: hit.velocity ?? 1 };
-		byNote.set(note, hit.id);
-		return note;
+export function partMarbleHits(song: Pick<TSong, 'id' | 'start'>, part: Pick<TSongPart, 'notes'>): THit[] {
+	const byNote = new Map<TMidiNote, TPartNote>();
+	const notes = part.notes.flatMap((note) => {
+		const time = partNoteTime(song, note);
+		if (time < 0) return [];
+		const midi: TMidiNote = { time, duration: note.duration ?? 0, pitch: note.pitch ?? 0, velocity: note.velocity ?? 1 };
+		byNote.set(midi, note);
+		return [midi];
 	});
 	const [marble = []] = proposeMarbles(notes, { strategy: 'melody', maxMarbles: 1 }).marbles;
-	return marble.flatMap((note) => byNote.get(note) ?? []);
-}
-
-/**
- * Remove Parts, as one edit: the song keeps its recording and loses its parts, and the parts' notes still in Backing go
- * with them. Notes handed to a marble stay that marble's, tied to the song as any of its beats; only their part goes.
- */
-export function removePartsCommands(project: Pick<TProject, 'songs' | 'marbles'>, songId: string): TProjectCommand[] {
-	const song = project.songs.find((item) => item.id === songId);
-	if (song == null || !hasParts(song)) return [];
-	const untagged = project.marbles.flatMap((marble): TProjectCommand[] => {
-		const tagged = marble.hits.filter((hit) => hit.songId === songId && hit.part != null);
-		if (!tagged.length) return [];
-		return [{ type: 'upsertHits', marbleId: marble.id, hits: tagged.map(({ part: _part, ...hit }) => hit) }];
+	return marble.flatMap((midi) => {
+		const note = byNote.get(midi);
+		if (note == null) return [];
+		const { time: _time, ...rest } = note;
+		return [{ id: createId('hit'), time: midi.time, ...rest, songId: song.id }];
 	});
-	return [{ type: 'updateSong', songId, patch: { parts: null, backing: song.backing.filter((hit) => hit.part == null) } }, ...untagged];
 }
 
-/** What Remove Parts takes away and what stays, for its notice and the agents' reply */
-export function removePartsCounts(project: Pick<TProject, 'songs' | 'marbles'>, songId: string): { parts: number; backing: number; onMarbles: number } {
-	const song = project.songs.find((item) => item.id === songId);
-	const backing = song?.backing.filter((hit) => hit.part != null).length ?? 0;
-	const onMarbles = project.marbles.reduce((sum, marble) => sum + marble.hits.filter((hit) => hit.songId === songId && hit.part != null).length, 0);
-	return { parts: song?.parts?.length ?? 0, backing, onMarbles };
+/** How many of a part's notes Give Part a Marble can reach: those from 0 on */
+export function playablePartNotes(song: Pick<TSong, 'start'>, part: Pick<TSongPart, 'notes'>): number {
+	return part.notes.filter((note) => partNoteTime(song, note) >= 0).length;
+}
+
+/** Remove Parts, as one edit: the song keeps its recording and loses its parts with their notes; marbles keep theirs */
+export function removePartsCommands(song: TSong): TProjectCommand[] {
+	return hasParts(song) ? [{ type: 'updateSong', songId: song.id, patch: { parts: null } }] : [];
 }
 
 /**
@@ -217,12 +237,17 @@ export function partCountWords(part: Pick<TSongPart, 'kind'>, count: number): st
 	return `${count} ${count === 1 ? 'note' : 'notes'}`;
 }
 
-/** Remove Parts' notice, saying what went and what stays: "Removed 4 parts and their 312 Backing notes. Marbles keep their 54." */
-export function removePartsNotice(counts: { parts: number; backing: number; onMarbles: number }): string {
-	const parts = counts.parts === 1 ? '1 part' : `${counts.parts} parts`;
-	const backing = counts.backing === 0 ? '' : ` and ${counts.backing === 1 ? 'its Backing note' : `their ${counts.backing} Backing notes`}`;
-	const kept = counts.onMarbles === 0 ? '' : counts.onMarbles === 1 ? ' The marble keeps its note.' : ` Marbles keep their ${counts.onMarbles} notes.`;
-	return `Removed ${parts}${backing}.${kept}`;
+/** Remove Parts' notice, saying what stays: "Removed 4 parts. Marbles keep their 54 notes." */
+export function removePartsNotice(parts: number, kept: number): string {
+	const removed = `Removed ${parts === 1 ? '1 part' : `${parts} parts`}.`;
+	if (kept === 0) return removed;
+	return `${removed} ${kept === 1 ? 'The marble keeps its note.' : `Marbles keep their ${kept} notes.`}`;
+}
+
+/** Give Part a Marble's notice: "Bass plays 54 notes on a marble of its own.", saying when one marble can't play them all */
+export function givePartMarbleNotice(part: Pick<TSongPart, 'name' | 'kind'>, given: number, playable: number): string {
+	if (given >= playable) return `${part.name} plays ${partCountWords(part, given)} on a marble of its own.`;
+	return `${part.name} plays ${given} of its ${partCountWords(part, playable)} on a marble of its own: a marble plays one note at a time, 180 ms apart at least.`;
 }
 
 /** The part an agent names, by name or id */

@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { host, type THostPickedFile } from '@/environment';
-import { assignNotesCommands, createEstimate, moveSongCommands, newMarbleCommands, type TEstimate } from '@/modules/building';
+import { createEstimate, moveSongCommands, newMarbleCommands, type TEstimate } from '@/modules/building';
 import {
 	canSplitSong,
 	computePeaks,
@@ -16,12 +16,11 @@ import {
 	parseSplitProgress,
 	parseSplitResult,
 	marbleNamesFromTracks,
-	partCountWords,
-	partMarbleHitIds,
-	partNotes,
+	givePartMarbleNotice,
+	partMarbleHits,
+	playablePartNotes,
 	proposeMarbles,
 	removePartsCommands,
-	removePartsCounts,
 	removePartsNotice,
 	splitBarFraction,
 	splitDoneNotice,
@@ -37,7 +36,7 @@ import {
 	type TSplitProgress,
 	type TSplitResult
 } from '@/modules/music';
-import { BACKING_ID, createId, earliestSongStart, formatTime, shownSongs, type TProject, type TSong, type TSongPart, toSongKey } from '@/modules/project';
+import { createId, earliestSongStart, formatTime, shownSongs, type TProject, type TSong, type TSongPart, toSongKey } from '@/modules/project';
 import { deleteSongCommands, deleteSongNotice, deleteSongQuestion } from './song-layer';
 import type { StudioCx, TNoticeAction } from './StudioCx';
 import { $expandedSongs } from './timeline/timeline-state';
@@ -294,49 +293,46 @@ export class SourcesCx {
 	}
 
 	/**
-	 * Give Part a Marble: a new marble plays the part's notes still in Backing, one at a time at least 180 ms apart, as
-	 * checking an instrument on the MIDI import sheet does; what it can't play stays in Backing. One undo step. Answers with
-	 * the new marble's ID, or null when there was nothing to give.
+	 * Give Part a Marble: a new marble named after the part plays copies of its notes, one at a time at least 180 ms apart,
+	 * as checking an instrument on the MIDI import sheet does. The part keeps its notes, so it can be given another marble
+	 * later. One undo step. Answers with the new marble's ID, or null when there was nothing to give.
 	 */
 	givePartMarble(songId: string, partId: string): string | null {
 		const project = this.studio.project;
 		const song = project?.songs.find((item) => item.id === songId);
 		const part = song?.parts?.find((item) => item.id === partId);
 		if (project == null || song == null || part == null) return null;
-		const hitIds = partMarbleHitIds(project, songId, partId);
-		if (!hitIds.length) {
-			const isEmpty = !partNotes(project, songId, partId).length;
-			this.studio.notify(isEmpty ? `${part.name} has no notes to play.` : `Every note of ${part.name} is on a marble already.`);
+		const hits = partMarbleHits(song, part);
+		const [first] = hits;
+		if (first == null) {
+			this.studio.notify(`${part.name} has no notes to play.`);
 			return null;
 		}
-		const times = new Map(song.backing.map((hit) => [hit.id, hit.time]));
-		const first = Math.min(...hitIds.map((id) => times.get(id) ?? Number.POSITIVE_INFINITY));
-		const created = newMarbleCommands(project, first);
-		const named = created.commands.map((command) => (command.type === 'addMarble' ? { ...command, marble: { ...command.marble, name: part.name } } : command));
-		const assigned = assignNotesCommands(project, null, hitIds, created.marbleId);
-		if (!this.studio.execute([...named, ...assigned], { label: 'Give Part a Marble' })) return null;
+		const created = newMarbleCommands(project, first.time);
+		const names = new Set(project.marbles.map((marble) => marble.name));
+		// Given again, the part's next marble is "Bass 2"
+		const name = [part.name, ...Array.from({ length: names.size }, (_, index) => `${part.name} ${index + 2}`)].find((candidate) => !names.has(candidate)) ?? part.name;
+		const named = created.commands.map((command) => (command.type === 'addMarble' ? { ...command, marble: { ...command.marble, name, hits } } : command));
+		if (!this.studio.execute(named, { label: 'Give Part a Marble' })) return null;
 		this.studio.$selection.set([created.marbleId]);
-		const inBacking = partNotes(project, songId, partId).filter((note) => note.ownerId === BACKING_ID).length;
-		const left = inBacking - hitIds.length;
-		const words = partCountWords(part, hitIds.length);
-		this.studio.notifyEdit(left > 0 ? `${part.name} plays ${words} on a marble of its own. ${left} more stay in Backing: a marble plays one note at a time, 180 ms apart at least.` : `${part.name} plays ${words} on a marble of its own.`);
+		this.studio.notifyEdit(givePartMarbleNotice(part, hits.length, playablePartNotes(song, part)));
 		return created.marbleId;
 	}
 
 	/**
-	 * Remove Parts: the song keeps its recording and loses its parts as one undo step. The parts' notes in Backing go with
-	 * them; marbles keep the notes they were given. The parts' files stay in the package, as a deleted song's file does, so
-	 * Undo brings them back and splitting the same recording again answers at once.
+	 * Remove Parts: the song keeps its recording and loses its parts with their notes as one undo step; marbles keep the
+	 * notes they were given. The parts' files stay in the package, as a deleted song's file does, so Undo brings them back
+	 * and splitting the same recording again answers at once.
 	 */
 	removeParts(songId: string): boolean {
 		const project = this.studio.project;
-		if (project == null) return false;
-		const counts = removePartsCounts(project, songId);
-		const commands = removePartsCommands(project, songId);
-		if (!commands.length || !this.studio.execute(commands, { label: 'Remove Parts' })) return false;
-		// The song is what changed, and a note left selected would take the notice into its bar
+		const song = project?.songs.find((item) => item.id === songId);
+		if (project == null || song == null || !hasParts(song)) return false;
+		const kept = project.marbles.reduce((sum, marble) => sum + marble.hits.filter((hit) => hit.songId === songId).length, 0);
+		if (!this.studio.execute(removePartsCommands(song), { label: 'Remove Parts' })) return false;
+		// The song is what changed
 		this.studio.$selection.set([toSongKey(songId)]);
-		this.studio.notifyEdit(removePartsNotice(counts));
+		this.studio.notifyEdit(removePartsNotice(song.parts.length, kept));
 		return true;
 	}
 
@@ -394,8 +390,7 @@ export class SourcesCx {
 		if (project == null) return;
 		const source = replaced != null ? opened : { ...opened, start: this.nextStart(analysis.onsets[0]) };
 		this.studio.execute([
-			// The old recording's parts don't fit the new one: its marbles keep their notes without them
-			...(replaced != null ? removePartsCommands(project, replaced.id) : []),
+			// The song is replaced whole, so the old recording's parts, which don't fit the new one, go
 			{ type: 'addSong', song: source },
 			{ type: 'updateProject', patch: { length: Math.max(project.length, Math.ceil(source.start + analysis.duration)) } }
 		]);
@@ -575,12 +570,12 @@ export type TSplitOutcome = { status: 'done'; result: TSplitResult } | { status:
 
 /**
  * What a new file takes over from the songs it replaces, which outlives their files: Backing, its sound and the tempo.
- * Notes of a split recording's parts stay behind, as the parts were the old file's.
+ * A split recording's parts stay behind, as they were the old file's.
  */
 function carriedOver(replaced: readonly TSong[]): Pick<TSong, 'backing' | 'backingSound' | 'tempo'> {
 	const backingSound = replaced.find((song) => song.backingSound != null)?.backingSound;
 	const tempo = replaced.find((song) => song.tempo != null)?.tempo;
-	return { backing: replaced.flatMap((song) => song.backing.filter((hit) => hit.part == null)), ...(backingSound != null ? { backingSound } : {}), ...(tempo != null ? { tempo } : {}) };
+	return { backing: replaced.flatMap((song) => song.backing), ...(backingSound != null ? { backingSound } : {}), ...(tempo != null ? { tempo } : {}) };
 }
 
 /**

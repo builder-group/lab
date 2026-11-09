@@ -597,6 +597,25 @@ describe('MCP tools', () => {
 			expect(cx.project?.film.camera).toMatchObject({ distance: 0.6, tilt: 0.9 });
 		});
 
+		it("should give a MIDI song's notes of a marble an agent deletes back to Backing, as Delete Marble does", async () => {
+			// Prepare: the marble's note is a MIDI song's, and another marble stays
+			const { cx, marbleId, hitId } = studio();
+			const song = { id: 'song-1', name: 'tune.mid', kind: 'midi' as const, start: 0, backing: [] };
+			cx.execute([
+				{ type: 'addSong', song },
+				{ type: 'upsertHits', marbleId, hits: [{ id: hitId, time: 1, pitch: 60, songId: song.id }] },
+				{ type: 'addMarble', marble: createMarble(1, { x: 0.1, y: 0 }, 'marble-kept') }
+			]);
+
+			// Act
+			const reply = await execute(cx, { type: 'removeMarble', marbleId });
+
+			// Assert
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.marbles.map((marble) => marble.id)).toEqual(['marble-kept']);
+			expect(cx.project?.songs[0]?.backing).toEqual([{ id: hitId, time: 1, pitch: 60 }]);
+		});
+
 		it('should refuse ids that are not there and fonts a title can not use', async () => {
 			const { cx } = studio();
 			expect(textOf(await execute(cx, { type: 'removePieces', pieceIds: ['nobody'] }))).toContain('There is nothing called nobody');
