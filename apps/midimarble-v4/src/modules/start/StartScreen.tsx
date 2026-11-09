@@ -1,8 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
-import { FileMusic, FolderOpen, LayoutTemplate, Music, Plus } from 'lucide-react';
+import { FileMusic, FolderOpen, LayoutTemplate, Plus } from 'lucide-react';
 import React from 'react';
 import { WindowHeader } from '@/components';
-import { copyExampleFiles, exampleGroups, loadExample, type TExample } from './examples';
+import { copyExampleFiles, examples, loadExample, type TExample } from './examples';
 import { host, newProjectTitle } from '@/environment';
 import { useFileDropped } from '@/hooks';
 import type { StartCx } from './StartCx';
@@ -16,7 +16,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 	const [showAllRecent, setShowAllRecent] = React.useState(false);
 	const mainRef = React.useRef<HTMLElement>(null);
 	const galleryRef = React.useRef<HTMLDivElement>(null);
-	const layout = useGalleryLayout(mainRef, galleryRef, exampleGroups.reduce((count, group) => count + group.examples.length, 0));
+	const layout = useGalleryLayout(mainRef, galleryRef, examples.length);
 
 	// ⌘N and ⌘O work here as in the studio
 	React.useEffect(() => {
@@ -117,22 +117,20 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 					</button>
 				) : null}
 				<div className="mm-section-title mt-4">Examples</div>
-				{/* One gallery of stills like GarageBand's project templates, songs first, in full rows as large as the window lets them */}
+				{/* One gallery of stills like GarageBand's project templates, in full rows as large as the window lets them */}
 				<div ref={galleryRef} className="grid shrink-0 gap-x-2 gap-y-3 pt-1" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}>
-					{exampleGroups.flatMap((group) =>
-						group.examples.map((example) => (
-							<button
-								key={example.id}
-								className="group flex min-w-0 flex-col gap-1 rounded-lg p-1 text-left hover:bg-[var(--hover)] focus-visible:bg-[var(--hover)]"
-								onClick={() => void openExample(example)}
-								title={example.detail}
-								type="button"
-							>
-								<ExampleThumbnail id={example.id} height={layout.stillHeight} icon={group.hasSong ? <Music size={22} strokeWidth={1.4} /> : <LayoutTemplate size={22} strokeWidth={1.4} />} />
-								<span className="truncate px-0.5 text-[12px] font-medium leading-tight">{example.title}</span>
-							</button>
-						))
-					)}
+					{examples.map((example) => (
+						<button
+							key={example.id}
+							className="group flex min-w-0 flex-col gap-1 rounded-lg p-1 text-left hover:bg-[var(--hover)] focus-visible:bg-[var(--hover)]"
+							onClick={() => void openExample(example)}
+							title={example.detail}
+							type="button"
+						>
+							<ExampleThumbnail id={example.id} height={layout.stillHeight} />
+							<span className="truncate px-0.5 text-[12px] font-medium leading-tight">{example.title}</span>
+						</button>
+					))}
 				</div>
 			</main>
 			{/* A song dropped anywhere on the window starts a project, as on a macOS document window: no words at rest, a box while a file is over it */}
@@ -217,10 +215,10 @@ interface TStartScreenProps {
 
 /**
  * A still of the example's run rendered in Blender at the film's 9:16, like the template previews in Xcode and
- * GarageBand; the group icon stands in until it loads or when it is missing
+ * GarageBand; an icon stands in until it loads or when it is missing
  */
-const ExampleThumbnail: React.FC<{ id: string; height: number | null; icon: React.ReactNode }> = (props) => {
-	const { id, height, icon } = props;
+const ExampleThumbnail: React.FC<{ id: string; height: number | null }> = (props) => {
+	const { id, height } = props;
 	const [hasImage, setHasImage] = React.useState(true);
 	return (
 		<span
@@ -231,7 +229,7 @@ const ExampleThumbnail: React.FC<{ id: string; height: number | null; icon: Reac
 			{hasImage ? (
 				<img alt="" src={`/examples/${id}.jpg`} loading="lazy" draggable={false} onError={() => setHasImage(false)} className="h-full w-full object-cover" />
 			) : (
-				icon
+				<LayoutTemplate size={22} strokeWidth={1.4} />
 			)}
 		</span>
 	);

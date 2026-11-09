@@ -1,0 +1,68 @@
+{
+	"$schema": "marble-project@6",
+	"id": "recording",
+	"title": "From a Recording",
+	"revision": 0,
+	"format": {
+		"width": 9,
+		"height": 16
+	},
+	"length": 8.1,
+	"gravity": 0.5,
+	"songs": [
+		{
+			"id": "source-1",
+			"name": "tap-along.wav",
+			"kind": "audio",
+			"path": "audio/tap-along.wav",
+			"start": 0,
+			"tempo": {
+				"bpm": 125,
+				"beatsPerBar": 4
+			},
+			"backing": []
+		}
+	],
+	"marbles": [
+		{
+			"id": "marble-1",
+			"name": "Marimba",
+			"labelColor": "#3478f6",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": 0,
+					"y": 0.6
+				},
+				"time": 0.0013
+			},
+			"hits": []
+		}
+	],
+	"track": {
+		"pieces": [],
+		"groups": []
+	},
+	"film": {
+		"theme": {
+			"base": "pegboard"
+		},
+		"wall": {},
+		"lights": {
+			"added": []
+		},
+		"decor": [],
+		"decorGroups": [],
+		"madeInBlender": [],
+		"titles": [],
+		"quality": "final",
+		"camera": {
+			"auto": true,
+			"distance": 0.48,
+			"tilt": 0.54,
+			"sway": 1,
+			"shots": []
+		}
+	}
+}

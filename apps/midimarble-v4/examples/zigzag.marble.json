@@ -1,0 +1,713 @@
+{
+	"$schema": "marble-project@6",
+	"id": "zigzag",
+	"title": "Zigzag",
+	"revision": 0,
+	"format": {
+		"width": 9,
+		"height": 16
+	},
+	"length": 6.35,
+	"gravity": 0.25,
+	"songs": [],
+	"marbles": [
+		{
+			"id": "marble-mw8vjmr8l90zuoid",
+			"name": "Marble 1",
+			"labelColor": "#3478f6",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": -0.058,
+					"y": 0.6
+				},
+				"time": 0.0719
+			},
+			"hits": [
+				{
+					"id": "hit-mw8vjmr84zrqz71w",
+					"time": 1,
+					"pitch": 60,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr84cpckn01",
+					"time": 1.35,
+					"pitch": 64,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8k5ktxlez",
+					"time": 1.7,
+					"pitch": 67,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8p573ocae",
+					"time": 2.05,
+					"pitch": 72,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr87p0wix0y",
+					"time": 2.4,
+					"pitch": 67,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8jakvgw6j",
+					"time": 2.75,
+					"pitch": 64,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8zvlgzyah",
+					"time": 3.1,
+					"pitch": 60,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8t79yt78e",
+					"time": 3.45,
+					"pitch": 64,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8kypwd7oi",
+					"time": 3.8,
+					"pitch": 67,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr80rwcqad4",
+					"time": 4.15,
+					"pitch": 72,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8kob95n2s",
+					"time": 4.5,
+					"pitch": 67,
+					"velocity": 0.8,
+					"duration": 0.2
+				},
+				{
+					"id": "hit-mw8vjmr8blmyqun2",
+					"time": 4.85,
+					"pitch": 64,
+					"velocity": 0.8,
+					"duration": 0.2
+				}
+			],
+			"handOvers": [
+				{
+					"step": 240,
+					"position": {
+						"x": 0.014295404776930809,
+						"y": 0.4708680510520935
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.028335213661193848,
+						"y": -0.7611605525016785
+					},
+					"rotation": [
+						0.9814425706863403,
+						0.19175687432289124
+					],
+					"spin": -16.028051376342773
+				},
+				{
+					"step": 324,
+					"position": {
+						"x": 0.0994914248585701,
+						"y": 0.42603999376296997
+					},
+					"origin": {
+						"x": -7.82310962677002e-7,
+						"y": -0.00008735060691833496
+					},
+					"velocity": {
+						"x": 0.2444494068622589,
+						"y": -0.5523754954338074
+					},
+					"rotation": [
+						-0.8399807214736938,
+						0.5426162481307983
+					],
+					"spin": -13.573861122131348
+				},
+				{
+					"step": 408,
+					"position": {
+						"x": 0.015234898775815964,
+						"y": 0.3809666037559509
+					},
+					"origin": {
+						"x": 0.00004740990698337555,
+						"y": -0.00019910931587219238
+					},
+					"velocity": {
+						"x": -0.24336659908294678,
+						"y": -0.5535793304443359
+					},
+					"rotation": [
+						-0.03738314285874367,
+						0.999301016330719
+					],
+					"spin": 5.482977390289307
+				},
+				{
+					"step": 492,
+					"position": {
+						"x": 0.09871465712785721,
+						"y": 0.3358302414417267
+					},
+					"origin": {
+						"x": 0.000007981434464454651,
+						"y": -0.000319063663482666
+					},
+					"velocity": {
+						"x": 0.24095964431762695,
+						"y": -0.5536761283874512
+					},
+					"rotation": [
+						-0.8017719984054565,
+						0.597629964351654
+					],
+					"spin": -5.100086212158203
+				},
+				{
+					"step": 576,
+					"position": {
+						"x": 0.014740413054823875,
+						"y": 0.29071858525276184
+					},
+					"origin": {
+						"x": 0.000048607587814331055,
+						"y": -0.00043648481369018555
+					},
+					"velocity": {
+						"x": -0.2424551248550415,
+						"y": -0.5534511208534241
+					},
+					"rotation": [
+						-0.03269563242793083,
+						0.9994653463363647
+					],
+					"spin": 5.126521587371826
+				},
+				{
+					"step": 660,
+					"position": {
+						"x": 0.09879769384860992,
+						"y": 0.24547000229358673
+					},
+					"origin": {
+						"x": -0.000054836273193359375,
+						"y": -0.00037619471549987793
+					},
+					"velocity": {
+						"x": 0.2427021712064743,
+						"y": -0.5538480281829834
+					},
+					"rotation": [
+						-0.7992450594902039,
+						0.6010052561759949
+					],
+					"spin": -5.10238790512085
+				},
+				{
+					"step": 744,
+					"position": {
+						"x": 0.014736825600266457,
+						"y": 0.20036157965660095
+					},
+					"origin": {
+						"x": -0.00006755627691745758,
+						"y": -0.00045014917850494385
+					},
+					"velocity": {
+						"x": -0.24270972609519958,
+						"y": -0.5534433126449585
+					},
+					"rotation": [
+						-0.034808333963155746,
+						0.9993939995765686
+					],
+					"spin": 5.090325832366943
+				},
+				{
+					"step": 828,
+					"position": {
+						"x": 0.09873530268669128,
+						"y": 0.1552964150905609
+					},
+					"origin": {
+						"x": -0.00007192231714725494,
+						"y": -0.0006363540887832642
+					},
+					"velocity": {
+						"x": 0.24244418740272522,
+						"y": -0.5534606575965881
+					},
+					"rotation": [
+						-0.8061633110046387,
+						0.5916930437088013
+					],
+					"spin": -5.156991958618164
+				},
+				{
+					"step": 912,
+					"position": {
+						"x": 0.014739606529474258,
+						"y": 0.11018736660480499
+					},
+					"origin": {
+						"x": -0.000014317221939563751,
+						"y": -0.0007765218615531921
+					},
+					"velocity": {
+						"x": -0.24252291023731232,
+						"y": -0.5534461736679077
+					},
+					"rotation": [
+						-0.047349847853183746,
+						0.9988784193992615
+					],
+					"spin": 5.084903717041016
+				},
+				{
+					"step": 996,
+					"position": {
+						"x": 0.09917557239532471,
+						"y": 0.06504680216312408
+					},
+					"origin": {
+						"x": -0.0004023062065243721,
+						"y": -0.0010434091091156006
+					},
+					"velocity": {
+						"x": 0.24370072782039642,
+						"y": -0.5536736249923706
+					},
+					"rotation": [
+						-0.8205917477607727,
+						0.5715148448944092
+					],
+					"spin": -5.227058410644531
+				},
+				{
+					"step": 1080,
+					"position": {
+						"x": 0.015249856747686863,
+						"y": 0.020049018785357475
+					},
+					"origin": {
+						"x": -0.00020710565149784088,
+						"y": -0.000989014282822609
+					},
+					"velocity": {
+						"x": -0.2422378808259964,
+						"y": -0.553269624710083
+					},
+					"rotation": [
+						-0.0656428188085556,
+						0.9978432059288025
+					],
+					"spin": 5.122328758239746
+				},
+				{
+					"step": 1164,
+					"position": {
+						"x": 0.09917909651994705,
+						"y": -0.0250904131680727
+					},
+					"origin": {
+						"x": -0.0003081727772951126,
+						"y": -0.0002177804708480835
+					},
+					"velocity": {
+						"x": 0.24224217236042023,
+						"y": -0.5536754131317139
+					},
+					"rotation": [
+						-0.8249198794364929,
+						0.5652496814727783
+					],
+					"spin": -5.165867328643799
+				}
+			]
+		}
+	],
+	"track": {
+		"pieces": [
+			{
+				"id": "start-rail-marble-mw8vjmr8l90zuoid",
+				"name": "Rail 1",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"landingOffset": 0.05802
+				},
+				"angle": -0.17453,
+				"place": {
+					"kind": "free",
+					"position": {
+						"x": -0.06082,
+						"y": 0.584
+					}
+				},
+				"path": {
+					"points": [
+						{
+							"x": -0.012,
+							"y": 0
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": 0.06,
+							"y": 0
+						}
+					],
+					"paths": [
+						[
+							{
+								"x": 0.09146,
+								"y": 0.03753
+							},
+							{
+								"x": 0.1011,
+								"y": -0.01712
+							}
+						]
+					]
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr84zrqz71w",
+				"name": "Platform 1",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.462522088488771,
+					"entryDelay": 0
+				},
+				"angle": -0.23963018261776245,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr84zrqz71w",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr84cpckn01",
+				"name": "Platform 2",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6419784877860043,
+					"entryDelay": 0
+				},
+				"angle": 0.6103396239896741,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr84cpckn01",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8k5ktxlez",
+				"name": "Platform 3",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6312963954574932,
+					"entryDelay": 0
+				},
+				"angle": -0.5654270045451016,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8k5ktxlez",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8p573ocae",
+				"name": "Platform 4",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6337632115324553,
+					"entryDelay": 0
+				},
+				"angle": 0.5627283045074756,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8p573ocae",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr87p0wix0y",
+				"name": "Platform 5",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6333626417161163,
+					"entryDelay": 0
+				},
+				"angle": -0.5644511055401695,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr87p0wix0y",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8jakvgw6j",
+				"name": "Platform 6",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6334522755022207,
+					"entryDelay": 0
+				},
+				"angle": 0.5642655973795664,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8jakvgw6j",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8zvlgzyah",
+				"name": "Platform 7",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6333263094217207,
+					"entryDelay": 0
+				},
+				"angle": -0.5642835555989093,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8zvlgzyah",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8t79yt78e",
+				"name": "Platform 8",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6333182253796964,
+					"entryDelay": 0
+				},
+				"angle": 0.5642478066158438,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8t79yt78e",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8kypwd7oi",
+				"name": "Platform 9",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6329838470346556,
+					"entryDelay": 0
+				},
+				"angle": -0.5645904669888384,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8kypwd7oi",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr80rwcqad4",
+				"name": "Platform 10",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.633113627530475,
+					"entryDelay": 0
+				},
+				"angle": 0.5641730997050223,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr80rwcqad4",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8kob95n2s",
+				"name": "Platform 11",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6363166524154976,
+					"entryDelay": 0
+				},
+				"angle": -0.56235603269376,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8kob95n2s",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vjmr8blmyqun2",
+				"name": "Platform 12",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5400003812113868,
+					"entryDelay": 0
+				},
+				"angle": 0.4678446037593651,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8blmyqun2",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bowl-marble-mw8vjmr8l90zuoid",
+				"name": "Bowl 1",
+				"type": "bowl",
+				"params": {
+					"mirror": 1,
+					"size": 0.06,
+					"radius": 0.00375,
+					"entryDelay": 0.3917
+				},
+				"angle": 0,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vjmr8l90zuoid",
+					"hitId": "hit-mw8vjmr8blmyqun2"
+				}
+			}
+		],
+		"groups": [
+			{
+				"id": "group-hit-mw8vjmr84zrqz71w",
+				"name": "Zigzag",
+				"marbleId": "marble-mw8vjmr8l90zuoid",
+				"pieceIds": [
+					"bar-hit-mw8vjmr84zrqz71w",
+					"bar-hit-mw8vjmr84cpckn01",
+					"bar-hit-mw8vjmr8k5ktxlez",
+					"bar-hit-mw8vjmr8p573ocae",
+					"bar-hit-mw8vjmr87p0wix0y",
+					"bar-hit-mw8vjmr8jakvgw6j",
+					"bar-hit-mw8vjmr8zvlgzyah",
+					"bar-hit-mw8vjmr8t79yt78e",
+					"bar-hit-mw8vjmr8kypwd7oi",
+					"bar-hit-mw8vjmr80rwcqad4",
+					"bar-hit-mw8vjmr8kob95n2s",
+					"bar-hit-mw8vjmr8blmyqun2"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8vjmr84zrqz71w",
+						"hit-mw8vjmr84cpckn01",
+						"hit-mw8vjmr8k5ktxlez",
+						"hit-mw8vjmr8p573ocae",
+						"hit-mw8vjmr87p0wix0y",
+						"hit-mw8vjmr8jakvgw6j",
+						"hit-mw8vjmr8zvlgzyah",
+						"hit-mw8vjmr8t79yt78e",
+						"hit-mw8vjmr8kypwd7oi",
+						"hit-mw8vjmr80rwcqad4",
+						"hit-mw8vjmr8kob95n2s",
+						"hit-mw8vjmr8blmyqun2"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			}
+		]
+	},
+	"film": {
+		"theme": {
+			"base": "brass"
+		},
+		"wall": {},
+		"lights": {
+			"added": []
+		},
+		"decor": [],
+		"decorGroups": [],
+		"madeInBlender": [],
+		"titles": [],
+		"quality": "final",
+		"camera": {
+			"auto": true,
+			"distance": 0.55,
+			"tilt": 0.56,
+			"sway": 0,
+			"shots": []
+		}
+	}
+}

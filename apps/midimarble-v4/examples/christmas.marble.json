@@ -1,0 +1,6837 @@
+{
+	"$schema": "marble-project@6",
+	"id": "christmas",
+	"title": "Christmas",
+	"revision": 0,
+	"format": {
+		"width": 9,
+		"height": 16
+	},
+	"length": 34,
+	"gravity": 0.15,
+	"songs": [
+		{
+			"id": "song-mw8dltenad5qzyfg",
+			"name": "jingle-bells.mid",
+			"kind": "midi",
+			"path": "audio/jingle-bells.mid",
+			"start": 0.5,
+			"tempo": {
+				"bpm": 120,
+				"beatsPerBar": 4
+			},
+			"backing": [],
+			"backingSound": 9
+		}
+	],
+	"marbles": [
+		{
+			"id": "marble-mw8dltenuz83s68w",
+			"name": "Melody",
+			"labelColor": "#c8202e",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": 0,
+					"y": 0.6
+				},
+				"time": 0
+			},
+			"hits": [
+				{
+					"id": "hit-mw8dlten52qrjeva",
+					"time": 0.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenorsvttrx",
+					"time": 1,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenkk2tdzlg",
+					"time": 1.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenn8k326fx",
+					"time": 2.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenkmla5zsr",
+					"time": 3,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten8i4vngrg",
+					"time": 3.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenhu8pbcx1",
+					"time": 4.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltendqppwu4d",
+					"time": 5,
+					"pitch": 74,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenpwmkf9tb",
+					"time": 5.5,
+					"pitch": 67,
+					"velocity": 0.8425,
+					"duration": 0.7125,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlteni85gw61e",
+					"time": 6.25,
+					"pitch": 69,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten8wrc61hv",
+					"time": 6.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 1.9,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenq1qtqdzo",
+					"time": 8.5,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenjj289qw4",
+					"time": 9,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenbumuoigk",
+					"time": 9.5,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.7125,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten49sgc845",
+					"time": 10.25,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltentkuawi9k",
+					"time": 10.5,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltengqjr6dx9",
+					"time": 11,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenwne4uo96",
+					"time": 11.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenn3sq8x2c",
+					"time": 12,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten7fvsvm0c",
+					"time": 12.25,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltengctylakj",
+					"time": 12.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenhx65443c",
+					"time": 13,
+					"pitch": 69,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenx7a8el4b",
+					"time": 13.5,
+					"pitch": 69,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten2l47zdkz",
+					"time": 14,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenaee8e41x",
+					"time": 14.5,
+					"pitch": 69,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenl4o05sqv",
+					"time": 15.5,
+					"pitch": 74,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten55kyd3s4",
+					"time": 16.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenjgqpow5q",
+					"time": 17,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenfxy7ql9e",
+					"time": 17.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten3pk4rmkm",
+					"time": 18.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenjnzbv0kn",
+					"time": 19,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenyolqtlci",
+					"time": 19.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenl1yjnt6o",
+					"time": 20.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenjgtv081i",
+					"time": 21,
+					"pitch": 74,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenj5bp44qa",
+					"time": 21.5,
+					"pitch": 67,
+					"velocity": 0.8425,
+					"duration": 0.7125,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenhmvbi9dy",
+					"time": 22.25,
+					"pitch": 69,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten88annhqu",
+					"time": 22.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 1.9,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltentomb0ip1",
+					"time": 24.5,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenee7jmcn5",
+					"time": 25,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten11rqwo53",
+					"time": 25.5,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.7125,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltend47eaf3b",
+					"time": 26.25,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten78nl30oi",
+					"time": 26.5,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenws695sah",
+					"time": 27,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltennnoewu4l",
+					"time": 27.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenqoxhmb11",
+					"time": 28,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenuk0iy8bi",
+					"time": 28.25,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlteniib89tvj",
+					"time": 28.5,
+					"pitch": 74,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltennu275yj4",
+					"time": 29,
+					"pitch": 74,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltens2dsokvr",
+					"time": 29.5,
+					"pitch": 72,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten5qykj93s",
+					"time": 30,
+					"pitch": 69,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltens7eujd27",
+					"time": 30.5,
+					"pitch": 67,
+					"velocity": 0.8425,
+					"duration": 1.9,
+					"songId": "song-mw8dltenad5qzyfg"
+				}
+			],
+			"handOvers": [
+				{
+					"step": 120,
+					"position": {
+						"x": 0,
+						"y": 0.41587167978286743
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0,
+						"y": -0.7357445359230042
+					},
+					"rotation": [
+						0,
+						1
+					],
+					"spin": 0
+				},
+				{
+					"step": 240,
+					"position": {
+						"x": -0.08417767286300659,
+						"y": 0.3611886501312256
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.16891539096832275,
+						"y": -0.47436925768852234
+					},
+					"rotation": [
+						0.37404826283454895,
+						-0.9274092316627502
+					],
+					"spin": 11.032818794250488
+				},
+				{
+					"step": 360,
+					"position": {
+						"x": 0.000010263014701195061,
+						"y": 0.3072369694709778
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.16971226036548615,
+						"y": -0.4730728566646576
+					},
+					"rotation": [
+						0.9887129664421082,
+						-0.14982229471206665
+					],
+					"spin": -4.147296905517578
+				},
+				{
+					"step": 600,
+					"position": {
+						"x": -0.0066048214212059975,
+						"y": 0.11534769833087921
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.04111863672733307,
+						"y": -0.5221438407897949
+					},
+					"rotation": [
+						-0.46046432852745056,
+						-0.887678325176239
+					],
+					"spin": -22.97028350830078
+				},
+				{
+					"step": 720,
+					"position": {
+						"x": 0.10041358321905136,
+						"y": 0.10113045573234558
+					},
+					"origin": {
+						"x": -0.019642852246761322,
+						"y": -0.03125206381082535
+					},
+					"velocity": {
+						"x": 0.17172260582447052,
+						"y": -0.4554603695869446
+					},
+					"rotation": [
+						0.9636356234550476,
+						0.2672199308872223
+					],
+					"spin": -9.029470443725586
+				},
+				{
+					"step": 840,
+					"position": {
+						"x": 0.014799974858760834,
+						"y": 0.027341239154338837
+					},
+					"origin": {
+						"x": -0.019642852246761322,
+						"y": -0.03125206381082535
+					},
+					"velocity": {
+						"x": -0.17250482738018036,
+						"y": -0.5130282044410706
+					},
+					"rotation": [
+						0.5805072784423828,
+						-0.8142551183700562
+					],
+					"spin": 4.886969566345215
+				},
+				{
+					"step": 1080,
+					"position": {
+						"x": 0.012451497837901115,
+						"y": -0.14865604043006897
+					},
+					"origin": {
+						"x": -0.019642852246761322,
+						"y": -0.03125206381082535
+					},
+					"velocity": {
+						"x": -0.03903501480817795,
+						"y": -0.5147977471351624
+					},
+					"rotation": [
+						-0.8699985146522522,
+						-0.4930543303489685
+					],
+					"spin": -21.803550720214844
+				},
+				{
+					"step": 1200,
+					"position": {
+						"x": 0.08634322136640549,
+						"y": -0.20506905019283295
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": 0.13083681464195251,
+						"y": -0.5084116458892822
+					},
+					"rotation": [
+						0.9101341366767883,
+						-0.4143136441707611
+					],
+					"spin": -10.155923843383789
+				},
+				{
+					"step": 1320,
+					"position": {
+						"x": 0.021013110876083374,
+						"y": -0.2839199900627136
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": -0.1315871626138687,
+						"y": -0.5232539772987366
+					},
+					"rotation": [
+						-0.1254064291715622,
+						-0.9921054840087891
+					],
+					"spin": 5.076629161834717
+				},
+				{
+					"step": 1500,
+					"position": {
+						"x": 0.08899599313735962,
+						"y": -0.4399418830871582
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": 0.09120737761259079,
+						"y": -0.7574918866157532
+					},
+					"rotation": [
+						-0.03943316638469696,
+						-0.9992222189903259
+					],
+					"spin": -0.22966523468494415
+				},
+				{
+					"step": 1560,
+					"position": {
+						"x": 0.02134471759200096,
+						"y": -0.4597485065460205
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": -0.2724010646343231,
+						"y": -0.25949111580848694
+					},
+					"rotation": [
+						-0.6063665747642517,
+						0.7951853275299072
+					],
+					"spin": 19.60596466064453
+				},
+				{
+					"step": 2040,
+					"position": {
+						"x": 0.01998257078230381,
+						"y": -0.7044680714607239
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": 0.1248726099729538,
+						"y": -0.6954261660575867
+					},
+					"rotation": [
+						0.9999008774757385,
+						0.014084497466683388
+					],
+					"spin": -10.438093185424805
+				},
+				{
+					"step": 2160,
+					"position": {
+						"x": -0.04491230845451355,
+						"y": -0.7582995295524597
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": -0.13059668242931366,
+						"y": -0.47288528084754944
+					},
+					"rotation": [
+						0.06135142967104912,
+						-0.9981162548065186
+					],
+					"spin": 6.093679904937744
+				},
+				{
+					"step": 2280,
+					"position": {
+						"x": 0.01940426044166088,
+						"y": -0.812488853931427
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": 0.1296059787273407,
+						"y": -0.4735613167285919
+					},
+					"rotation": [
+						0.7450792193412781,
+						-0.6669760346412659
+					],
+					"spin": -3.1162853240966797
+				},
+				{
+					"step": 2460,
+					"position": {
+						"x": -0.12631256878376007,
+						"y": -0.9135732054710388
+					},
+					"origin": {
+						"x": -0.02683211863040924,
+						"y": -0.04650153964757919
+					},
+					"velocity": {
+						"x": -0.20514316856861115,
+						"y": -0.3631783127784729
+					},
+					"rotation": [
+						0.8092743158340454,
+						0.5874309539794922
+					],
+					"spin": 17.143659591674805
+				},
+				{
+					"step": 2520,
+					"position": {
+						"x": -0.05974872037768364,
+						"y": -0.8902391791343689
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": 0.1179794892668724,
+						"y": -0.2182762771844864
+					},
+					"rotation": [
+						-0.7804020047187805,
+						0.625278115272522
+					],
+					"spin": -2.3252811431884766
+				},
+				{
+					"step": 2640,
+					"position": {
+						"x": -0.08878768980503082,
+						"y": -0.9931660294532776
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": -0.05871187523007393,
+						"y": -0.5720185041427612
+					},
+					"rotation": [
+						-0.9345316290855408,
+						0.3558800518512726
+					],
+					"spin": -1.2463641166687012
+				},
+				{
+					"step": 2760,
+					"position": {
+						"x": -0.024115033447742462,
+						"y": -1.0472995042800903
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": 0.12992702424526215,
+						"y": -0.4734668731689453
+					},
+					"rotation": [
+						-0.4347633719444275,
+						-0.9005447030067444
+					],
+					"spin": -5.939338684082031
+				},
+				{
+					"step": 2880,
+					"position": {
+						"x": -0.08885881304740906,
+						"y": -1.1271828413009644
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": -0.13037997484207153,
+						"y": -0.5253336429595947
+					},
+					"rotation": [
+						-0.999427318572998,
+						-0.03383934125304222
+					],
+					"spin": 4.347914218902588
+				},
+				{
+					"step": 2940,
+					"position": {
+						"x": -0.023727180436253548,
+						"y": -1.1471691131591797
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": 0.2631468176841736,
+						"y": -0.26028308272361755
+					},
+					"rotation": [
+						0.36907559633255005,
+						-0.929399311542511
+					],
+					"spin": -15.320146560668945
+				},
+				{
+					"step": 3000,
+					"position": {
+						"x": 0.056496430188417435,
+						"y": -1.161069393157959
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": 0.3215733766555786,
+						"y": -0.23596487939357758
+					},
+					"rotation": [
+						0.21170084178447723,
+						0.9773345589637756
+					],
+					"spin": -20.40277862548828
+				},
+				{
+					"step": 3120,
+					"position": {
+						"x": 0.03208891302347183,
+						"y": -1.2607074975967407
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": -0.04974599927663803,
+						"y": -0.5659878253936768
+					},
+					"rotation": [
+						-0.9047772884368896,
+						0.42588505148887634
+					],
+					"spin": -5.377499103546143
+				},
+				{
+					"step": 3240,
+					"position": {
+						"x": -0.06740903109312057,
+						"y": -1.3422375917434692
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": -0.19966846704483032,
+						"y": -0.5284261703491211
+					},
+					"rotation": [
+						0.8146806955337524,
+						-0.5799098610877991
+					],
+					"spin": 13.280921936035156
+				},
+				{
+					"step": 3360,
+					"position": {
+						"x": 0.0651521384716034,
+						"y": -1.394313931465149
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": 0.2669909596443176,
+						"y": -0.469166100025177
+					},
+					"rotation": [
+						0.0012313856277614832,
+						0.9999992847442627
+					],
+					"spin": -8.752897262573242
+				},
+				{
+					"step": 3480,
+					"position": {
+						"x": -0.044475119560956955,
+						"y": -1.4714646339416504
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": -0.22089232504367828,
+						"y": -0.5198441743850708
+					},
+					"rotation": [
+						0.9587619304656982,
+						0.2842105031013489
+					],
+					"spin": 5.125025749206543
+				},
+				{
+					"step": 3720,
+					"position": {
+						"x": 0.05687136575579643,
+						"y": -1.4895994663238525
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": 0.10379531979560852,
+						"y": -0.3402150571346283
+					},
+					"rotation": [
+						0.994987964630127,
+						0.09999456256628036
+					],
+					"spin": -8.029268264770508
+				},
+				{
+					"step": 3960,
+					"position": {
+						"x": 0.0697113424539566,
+						"y": -1.6712089776992798
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": 0.050330255180597305,
+						"y": -0.5165842175483704
+					},
+					"rotation": [
+						-0.9617345929145813,
+						-0.2739828824996948
+					],
+					"spin": 30.019729614257812
+				},
+				{
+					"step": 4080,
+					"position": {
+						"x": -0.032076261937618256,
+						"y": -1.7405402660369873
+					},
+					"origin": {
+						"x": -0.06481783464550972,
+						"y": -0.07799997180700302
+					},
+					"velocity": {
+						"x": -0.20413073897361755,
+						"y": -0.5038648247718811
+					},
+					"rotation": [
+						0.9314401745796204,
+						-0.3638944625854492
+					],
+					"spin": 15.166421890258789
+				},
+				{
+					"step": 4200,
+					"position": {
+						"x": 0.06972695142030716,
+						"y": -1.7786290645599365
+					},
+					"origin": {
+						"x": -0.08165762573480606,
+						"y": -0.08589305728673935
+					},
+					"velocity": {
+						"x": 0.1701159030199051,
+						"y": -0.45493945479393005
+					},
+					"rotation": [
+						0.983053982257843,
+						0.18331623077392578
+					],
+					"spin": -4.224809646606445
+				},
+				{
+					"step": 4440,
+					"position": {
+						"x": -0.07672199606895447,
+						"y": -1.8512128591537476
+					},
+					"origin": {
+						"x": -0.08165762573480606,
+						"y": -0.08589305728673935
+					},
+					"velocity": {
+						"x": -0.15373572707176208,
+						"y": -0.31242871284484863
+					},
+					"rotation": [
+						-0.7494508624076843,
+						0.6620599627494812
+					],
+					"spin": 11.33792781829834
+				},
+				{
+					"step": 4560,
+					"position": {
+						"x": -0.00989563949406147,
+						"y": -1.9642428159713745
+					},
+					"origin": {
+						"x": -0.08165762573480606,
+						"y": -0.08589305728673935
+					},
+					"velocity": {
+						"x": 0.13469423353672028,
+						"y": -0.5923123955726624
+					},
+					"rotation": [
+						-0.980864405632019,
+						-0.19469225406646729
+					],
+					"spin": -3.6772634983062744
+				},
+				{
+					"step": 4680,
+					"position": {
+						"x": 0.10249439626932144,
+						"y": -2.077723503112793
+					},
+					"origin": {
+						"x": -0.08165762573480606,
+						"y": -0.08589305728673935
+					},
+					"velocity": {
+						"x": 0.22513200342655182,
+						"y": -0.5928422212600708
+					},
+					"rotation": [
+						0.05238192901015282,
+						0.9986271858215332
+					],
+					"spin": -17.856521606445312
+				},
+				{
+					"step": 4920,
+					"position": {
+						"x": -0.008178525604307652,
+						"y": -2.183614492416382
+					},
+					"origin": {
+						"x": -0.08165762573480606,
+						"y": -0.08589305728673935
+					},
+					"velocity": {
+						"x": -0.11498689651489258,
+						"y": -0.4948841631412506
+					},
+					"rotation": [
+						0.02237037383019924,
+						-0.9997498393058777
+					],
+					"spin": 8.171819686889648
+				},
+				{
+					"step": 5040,
+					"position": {
+						"x": 0.07580985873937607,
+						"y": -2.2114014625549316
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.13130514323711395,
+						"y": -0.4963769018650055
+					},
+					"rotation": [
+						0.9974063038825989,
+						-0.0719778835773468
+					],
+					"spin": -3.511157274246216
+				},
+				{
+					"step": 5160,
+					"position": {
+						"x": 0.011148115620017052,
+						"y": -2.2903754711151123
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.1301650106906891,
+						"y": -0.5234823226928711
+					},
+					"rotation": [
+						0.39664000272750854,
+						-0.9179742336273193
+					],
+					"spin": 4.362865447998047
+				},
+				{
+					"step": 5340,
+					"position": {
+						"x": 0.08184530586004257,
+						"y": -2.4472951889038086
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.09482602030038834,
+						"y": -0.7586885690689087
+					},
+					"rotation": [
+						0.5446587800979614,
+						-0.8386577367782593
+					],
+					"spin": -0.4479040503501892
+				},
+				{
+					"step": 5400,
+					"position": {
+						"x": 0.010655581951141357,
+						"y": -2.467296838760376
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.2867107391357422,
+						"y": -0.26015806198120117
+					},
+					"rotation": [
+						-0.9163994789123535,
+						0.4002648591995239
+					],
+					"spin": 20.469348907470703
+				},
+				{
+					"step": 5880,
+					"position": {
+						"x": -0.0220468919724226,
+						"y": -2.84291934967041
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.0399891622364521,
+						"y": -0.7291763424873352
+					},
+					"rotation": [
+						0.09525269269943237,
+						0.9954531192779541
+					],
+					"spin": -22.362010955810547
+				},
+				{
+					"step": 6000,
+					"position": {
+						"x": 0.04325602948665619,
+						"y": -2.927772045135498
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.1308271884918213,
+						"y": -0.5354270935058594
+					},
+					"rotation": [
+						-0.44256454706192017,
+						-0.8967366814613342
+					],
+					"spin": -11.114564895629883
+				},
+				{
+					"step": 6120,
+					"position": {
+						"x": -0.022189753130078316,
+						"y": -3.0066335201263428
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.13180944323539734,
+						"y": -0.5232654213905334
+					},
+					"rotation": [
+						-0.9658089876174927,
+						0.2592548727989197
+					],
+					"spin": 5.497687816619873
+				},
+				{
+					"step": 6300,
+					"position": {
+						"x": 0.04447769373655319,
+						"y": -3.1622748374938965
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.08945480734109879,
+						"y": -0.7569835186004639
+					},
+					"rotation": [
+						-0.9784908890724182,
+						0.2062900960445404
+					],
+					"spin": -0.14479051530361176
+				},
+				{
+					"step": 6360,
+					"position": {
+						"x": -0.021803824231028557,
+						"y": -3.182089328765869
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.2668570876121521,
+						"y": -0.2595699727535248
+					},
+					"rotation": [
+						0.8660033345222473,
+						0.500038206577301
+					],
+					"spin": 19.281951904296875
+				},
+				{
+					"step": 6480,
+					"position": {
+						"x": 0.02032875083386898,
+						"y": -3.237339735031128
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.08566182851791382,
+						"y": -0.4763337969779968
+					},
+					"rotation": [
+						0.5515591502189636,
+						-0.8341358304023743
+					],
+					"spin": 6.042147636413574
+				},
+				{
+					"step": 6600,
+					"position": {
+						"x": -0.022345364093780518,
+						"y": -3.291330575942993
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.08579965680837631,
+						"y": -0.47325843572616577
+					},
+					"rotation": [
+						0.09194424748420715,
+						-0.9957641959190369
+					],
+					"spin": 1.9692710638046265
+				},
+				{
+					"step": 6720,
+					"position": {
+						"x": 0.0432613380253315,
+						"y": -3.397143602371216
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.13187158107757568,
+						"y": -0.5775390863418579
+					},
+					"rotation": [
+						0.9867448210716248,
+						0.16227975487709045
+					],
+					"spin": -6.566279888153076
+				},
+				{
+					"step": 6780,
+					"position": {
+						"x": -0.02182869240641594,
+						"y": -3.416916608810425
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.26288414001464844,
+						"y": -0.25940483808517456
+					},
+					"rotation": [
+						-0.30559876561164856,
+						-0.9521603584289551
+					],
+					"spin": 16.35537338256836
+				},
+				{
+					"step": 6840,
+					"position": {
+						"x": -0.10637558251619339,
+						"y": -3.4540328979492188
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.339061975479126,
+						"y": -0.32961609959602356
+					},
+					"rotation": [
+						0.0004612494958564639,
+						0.9999998807907104
+					],
+					"spin": 22.653091430664062
+				},
+				{
+					"step": 6960,
+					"position": {
+						"x": -0.05396793782711029,
+						"y": -3.481215000152588
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.10652552545070648,
+						"y": -0.4198218882083893
+					},
+					"rotation": [
+						0.9666576385498047,
+						-0.25607234239578247
+					],
+					"spin": 7.318574905395508
+				},
+				{
+					"step": 7080,
+					"position": {
+						"x": 0.11016248166561127,
+						"y": -3.770599603652954
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.32926660776138306,
+						"y": -0.9455479979515076
+					},
+					"rotation": [
+						0.9764894843101501,
+						0.21556499600410461
+					],
+					"spin": -1.9057685136795044
+				},
+				{
+					"step": 7200,
+					"position": {
+						"x": -0.06302861124277115,
+						"y": -3.80192494392395
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": -0.34841686487197876,
+						"y": -0.42683157324790955
+					},
+					"rotation": [
+						-0.9783456325531006,
+						0.20697803795337677
+					],
+					"spin": 14.269163131713867
+				},
+				{
+					"step": 7320,
+					"position": {
+						"x": 0.031260907649993896,
+						"y": -3.833967924118042
+					},
+					"origin": {
+						"x": -0.10091832652688026,
+						"y": -0.12319197505712509
+					},
+					"velocity": {
+						"x": 0.19055423140525818,
+						"y": -0.4292305111885071
+					},
+					"rotation": [
+						-0.7465620636940002,
+						0.6653159260749817
+					],
+					"spin": 2.0788145065307617
+				}
+			]
+		},
+		{
+			"id": "marble-mw8dnia4eq1ej2yw",
+			"name": "Bass",
+			"labelColor": "#1f8f3a",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": 0.26,
+					"y": 0.6
+				},
+				"time": 0
+			},
+			"hits": [
+				{
+					"id": "hit-mw8dlten1cn1u4z0",
+					"time": 0.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten4txccwi7",
+					"time": 1,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten5vv4h5wz",
+					"time": 1.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltentu2q66mg",
+					"time": 2,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltentuy1zexu",
+					"time": 2.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenkgzbjx1u",
+					"time": 3,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenxvvlhlro",
+					"time": 3.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltencaeqhl4s",
+					"time": 4,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten61gi7new",
+					"time": 4.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenl7a6nyl1",
+					"time": 5,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlteng0mihz4z",
+					"time": 5.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltennkr6oluv",
+					"time": 6,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten75os2kcd",
+					"time": 6.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenk0lfogsg",
+					"time": 7,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenk0b1852g",
+					"time": 7.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenyo63gq4q",
+					"time": 8,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenqg3u8rei",
+					"time": 8.5,
+					"pitch": 48,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenbojf04uk",
+					"time": 9,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltencf8goq5q",
+					"time": 9.5,
+					"pitch": 48,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenhe8fa1q8",
+					"time": 10,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenadgi1whh",
+					"time": 10.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenwnitwz99",
+					"time": 11,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenqhynlzos",
+					"time": 11.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenx8k6q7g6",
+					"time": 12,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten40hgze6p",
+					"time": 12.5,
+					"pitch": 57,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten53y9fuw1",
+					"time": 13,
+					"pitch": 52,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltendnear8ni",
+					"time": 13.5,
+					"pitch": 57,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenkaqp8asr",
+					"time": 14,
+					"pitch": 52,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten74atfr3z",
+					"time": 14.5,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenw0us7is5",
+					"time": 15,
+					"pitch": 57,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenh3q4z99n",
+					"time": 15.5,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltendr18dcz1",
+					"time": 16,
+					"pitch": 57,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenn6pc296n",
+					"time": 16.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenzv6lgezz",
+					"time": 17,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenhnh62kwa",
+					"time": 17.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenu5v53wo3",
+					"time": 18,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten6m5anspj",
+					"time": 18.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenlqwe8gxv",
+					"time": 19,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenawustkrc",
+					"time": 19.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenzegra3yd",
+					"time": 20,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenvs0gsf7g",
+					"time": 20.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenx1j5z4o0",
+					"time": 21,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten3cwl54kr",
+					"time": 21.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenx07kw4po",
+					"time": 22,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenuolh10yk",
+					"time": 22.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenj50827qw",
+					"time": 23,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten24wbbsfl",
+					"time": 23.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenjwj7kml5",
+					"time": 24,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenk2rid1ok",
+					"time": 24.5,
+					"pitch": 48,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten85m11xf9",
+					"time": 25,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten659sc7aj",
+					"time": 25.5,
+					"pitch": 48,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltencknot2dt",
+					"time": 26,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltent11yip6o",
+					"time": 26.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenjqh075bj",
+					"time": 27,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenv3fsw1ko",
+					"time": 27.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten1a2fzndh",
+					"time": 28,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltendjf5xk0b",
+					"time": 28.5,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenwaxbjjbj",
+					"time": 29,
+					"pitch": 57,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten3yxlzzba",
+					"time": 29.5,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltenpwiwtth6",
+					"time": 30,
+					"pitch": 57,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten427p82rl",
+					"time": 30.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten2emng72g",
+					"time": 31,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dlten508esien",
+					"time": 31.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				},
+				{
+					"id": "hit-mw8dltendny5j56a",
+					"time": 32,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8dltenad5qzyfg"
+				}
+			],
+			"handOvers": [
+				{
+					"step": 120,
+					"position": {
+						"x": 0.25999999046325684,
+						"y": 0.41587167978286743
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0,
+						"y": -0.7357445359230042
+					},
+					"rotation": [
+						0,
+						1
+					],
+					"spin": 0
+				},
+				{
+					"step": 240,
+					"position": {
+						"x": 0.175787091255188,
+						"y": 0.3702287971973419
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.1690080463886261,
+						"y": -0.45614561438560486
+					},
+					"rotation": [
+						0.42963722348213196,
+						-0.9030015468597412
+					],
+					"spin": 10.789939880371094
+				},
+				{
+					"step": 360,
+					"position": {
+						"x": 0.2605178654193878,
+						"y": 0.29559049010276794
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.17073895037174225,
+						"y": -0.514752209186554
+					},
+					"rotation": [
+						0.991161584854126,
+						0.13265997171401978
+					],
+					"spin": -5.038196086883545
+				},
+				{
+					"step": 480,
+					"position": {
+						"x": 0.1755659580230713,
+						"y": 0.2504998445510864
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.17114795744419098,
+						"y": -0.45515176653862
+					},
+					"rotation": [
+						0.6358354687690735,
+						-0.7718245983123779
+					],
+					"spin": 4.0582122802734375
+				},
+				{
+					"step": 600,
+					"position": {
+						"x": 0.2595660090446472,
+						"y": 0.20537960529327393
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.16927510499954224,
+						"y": -0.45524704456329346
+					},
+					"rotation": [
+						0.9913142919540405,
+						-0.13151466846466064
+					],
+					"spin": -2.998345136642456
+				},
+				{
+					"step": 720,
+					"position": {
+						"x": 0.17536307871341705,
+						"y": 0.16039985418319702
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.1696287840604782,
+						"y": -0.4550400674343109
+					},
+					"rotation": [
+						0.6247774958610535,
+						-0.7808029651641846
+					],
+					"spin": 3.055396318435669
+				},
+				{
+					"step": 840,
+					"position": {
+						"x": 0.26020750403404236,
+						"y": 0.08884484320878983
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.1708248257637024,
+						"y": -0.5085722804069519
+					},
+					"rotation": [
+						0.9752622842788696,
+						0.22105106711387634
+					],
+					"spin": -4.474751949310303
+				},
+				{
+					"step": 960,
+					"position": {
+						"x": 0.17556072771549225,
+						"y": 0.043787598609924316
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.17048609256744385,
+						"y": -0.4551801085472107
+					},
+					"rotation": [
+						0.7220402359962463,
+						-0.6918510794639587
+					],
+					"spin": 3.947080612182617
+				},
+				{
+					"step": 1080,
+					"position": {
+						"x": 0.25955575704574585,
+						"y": -0.0012686514528468251
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.16921555995941162,
+						"y": -0.4552023410797119
+					},
+					"rotation": [
+						0.9999887943267822,
+						-0.004737650975584984
+					],
+					"spin": -3.036454439163208
+				},
+				{
+					"step": 1200,
+					"position": {
+						"x": 0.20482143759727478,
+						"y": -0.08246757090091705
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.11032309383153915,
+						"y": -0.5280471444129944
+					},
+					"rotation": [
+						0.894515335559845,
+						-0.4470372498035431
+					],
+					"spin": 1.8339488506317139
+				},
+				{
+					"step": 1320,
+					"position": {
+						"x": 0.2591591477394104,
+						"y": -0.16384397447109222
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10933354496955872,
+						"y": -0.5283400416374207
+					},
+					"rotation": [
+						0.8541049361228943,
+						0.5201006531715393
+					],
+					"spin": -4.041068077087402
+				},
+				{
+					"step": 1440,
+					"position": {
+						"x": 0.20509178936481476,
+						"y": -0.24519334733486176
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10881838947534561,
+						"y": -0.5282919406890869
+					},
+					"rotation": [
+						0.8735368847846985,
+						-0.48675796389579773
+					],
+					"spin": 4.220732688903809
+				},
+				{
+					"step": 1560,
+					"position": {
+						"x": 0.25897103548049927,
+						"y": -0.32664087414741516
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10842565447092056,
+						"y": -0.5284909009933472
+					},
+					"rotation": [
+						0.8529329895973206,
+						0.5220203399658203
+					],
+					"spin": -4.229724884033203
+				},
+				{
+					"step": 1680,
+					"position": {
+						"x": 0.20510339736938477,
+						"y": -0.4079941511154175
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10841487348079681,
+						"y": -0.528300940990448
+					},
+					"rotation": [
+						0.8725119233131409,
+						-0.48859283328056335
+					],
+					"spin": 4.238160133361816
+				},
+				{
+					"step": 1800,
+					"position": {
+						"x": 0.25897112488746643,
+						"y": -0.48944365978240967
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10840623080730438,
+						"y": -0.5284948348999023
+					},
+					"rotation": [
+						0.852581262588501,
+						0.5225947499275208
+					],
+					"spin": -4.24082088470459
+				},
+				{
+					"step": 1920,
+					"position": {
+						"x": 0.20510819554328918,
+						"y": -0.5707967877388
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10840319842100143,
+						"y": -0.5283002257347107
+					},
+					"rotation": [
+						0.8727672100067139,
+						-0.48813676834106445
+					],
+					"spin": 4.238724708557129
+				},
+				{
+					"step": 2040,
+					"position": {
+						"x": 0.32347115874290466,
+						"y": -0.6512064337730408
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.2380335032939911,
+						"y": -0.5260766744613647
+					},
+					"rotation": [
+						-0.6391990780830383,
+						0.7690412998199463
+					],
+					"spin": -11.096309661865234
+				},
+				{
+					"step": 2160,
+					"position": {
+						"x": 0.2690912187099457,
+						"y": -0.7123374938964844
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10984119027853012,
+						"y": -0.48768290877342224
+					},
+					"rotation": [
+						-0.5497696995735168,
+						0.8353163003921509
+					],
+					"spin": 0.4444769620895386
+				},
+				{
+					"step": 2280,
+					"position": {
+						"x": 0.32329630851745605,
+						"y": -0.7738453149795532
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.1090986579656601,
+						"y": -0.48830366134643555
+					},
+					"rotation": [
+						-0.9600838422775269,
+						0.2797124683856964
+					],
+					"spin": -2.8201897144317627
+				},
+				{
+					"step": 2400,
+					"position": {
+						"x": 0.2688358426094055,
+						"y": -0.8352875113487244
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10965538024902344,
+						"y": -0.4882712960243225
+					},
+					"rotation": [
+						-0.5028824806213379,
+						0.8643549084663391
+					],
+					"spin": 3.0408835411071777
+				},
+				{
+					"step": 2520,
+					"position": {
+						"x": 0.3231072723865509,
+						"y": -0.8968579173088074
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10927416384220123,
+						"y": -0.4884369671344757
+					},
+					"rotation": [
+						-0.9571430683135986,
+						0.2896154224872589
+					],
+					"spin": -2.999476194381714
+				},
+				{
+					"step": 2640,
+					"position": {
+						"x": 0.2688066363334656,
+						"y": -0.9583582282066345
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10932374000549316,
+						"y": -0.4882965087890625
+					},
+					"rotation": [
+						-0.5005910992622375,
+						0.8656838536262512
+					],
+					"spin": 3.0100927352905273
+				},
+				{
+					"step": 2760,
+					"position": {
+						"x": 0.32310721278190613,
+						"y": -1.0199289321899414
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10934029519557953,
+						"y": -0.48843738436698914
+					},
+					"rotation": [
+						-0.9572320580482483,
+						0.2893214821815491
+					],
+					"spin": -3.011303186416626
+				},
+				{
+					"step": 2880,
+					"position": {
+						"x": 0.26880672574043274,
+						"y": -1.081430435180664
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10934172570705414,
+						"y": -0.4882989525794983
+					},
+					"rotation": [
+						-0.5009265542030334,
+						0.8654898405075073
+					],
+					"spin": 3.0097837448120117
+				},
+				{
+					"step": 3000,
+					"position": {
+						"x": 0.32282209396362305,
+						"y": -1.1427828073501587
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10874947905540466,
+						"y": -0.4879979193210602
+					},
+					"rotation": [
+						-0.9543942809104919,
+						0.29854926466941833
+					],
+					"spin": -2.9711501598358154
+				},
+				{
+					"step": 3120,
+					"position": {
+						"x": 0.2681734263896942,
+						"y": -1.2083637714385986
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.11004073917865753,
+						"y": -0.49651825428009033
+					},
+					"rotation": [
+						-0.44847553968429565,
+						0.8937951922416687
+					],
+					"spin": 3.2096238136291504
+				},
+				{
+					"step": 3240,
+					"position": {
+						"x": 0.3224232494831085,
+						"y": -1.274017095565796
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10921964794397354,
+						"y": -0.49666455388069153
+					},
+					"rotation": [
+						-0.9559621214866638,
+						0.2934902608394623
+					],
+					"spin": -3.230783700942993
+				},
+				{
+					"step": 3360,
+					"position": {
+						"x": 0.2682010233402252,
+						"y": -1.339598536491394
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10919393599033356,
+						"y": -0.4965209364891052
+					},
+					"rotation": [
+						-0.4433901011943817,
+						0.8963287472724915
+					],
+					"spin": 3.2535247802734375
+				},
+				{
+					"step": 3480,
+					"position": {
+						"x": 0.32241061329841614,
+						"y": -1.4051964282989502
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10910062491893768,
+						"y": -0.49664831161499023
+					},
+					"rotation": [
+						-0.9572740197181702,
+						0.2891823351383209
+					],
+					"spin": -3.2715888023376465
+				},
+				{
+					"step": 3600,
+					"position": {
+						"x": 0.2682170867919922,
+						"y": -1.4707790613174438
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.1091432049870491,
+						"y": -0.4965214729309082
+					},
+					"rotation": [
+						-0.44673436880111694,
+						0.8946666717529297
+					],
+					"spin": 3.256587505340576
+				},
+				{
+					"step": 3720,
+					"position": {
+						"x": 0.3223983347415924,
+						"y": -1.5363770723342896
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10908193141222,
+						"y": -0.4966490566730499
+					},
+					"rotation": [
+						-0.9583815336227417,
+						0.28549063205718994
+					],
+					"spin": -3.272047758102417
+				},
+				{
+					"step": 3840,
+					"position": {
+						"x": 0.268176406621933,
+						"y": -1.6019600629806519
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10915026813745499,
+						"y": -0.4965227246284485
+					},
+					"rotation": [
+						-0.4499252140522003,
+						0.8930662274360657
+					],
+					"spin": 3.2577261924743652
+				},
+				{
+					"step": 3960,
+					"position": {
+						"x": 0.33916231989860535,
+						"y": -1.667052984237671
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.14282070100307465,
+						"y": -0.49556148052215576
+					},
+					"rotation": [
+						-0.9854637384414673,
+						-0.1698855757713318
+					],
+					"spin": -5.098848342895508
+				},
+				{
+					"step": 4080,
+					"position": {
+						"x": 0.2846238911151886,
+						"y": -1.731514573097229
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10994141548871994,
+						"y": -0.494290292263031
+					},
+					"rotation": [
+						-0.9105547070503235,
+						0.413388729095459
+					],
+					"spin": 2.386742115020752
+				},
+				{
+					"step": 4200,
+					"position": {
+						"x": 0.3388207256793976,
+						"y": -1.7960509061813354
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.1091449037194252,
+						"y": -0.49441224336624146
+					},
+					"rotation": [
+						-0.9386041760444641,
+						-0.3449961543083191
+					],
+					"spin": -3.1129677295684814
+				},
+				{
+					"step": 4320,
+					"position": {
+						"x": 0.28451448678970337,
+						"y": -1.8605360984802246
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10934413224458694,
+						"y": -0.4943096339702606
+					},
+					"rotation": [
+						-0.9021489024162292,
+						0.43142473697662354
+					],
+					"spin": 3.1925675868988037
+				},
+				{
+					"step": 4440,
+					"position": {
+						"x": 0.3387629985809326,
+						"y": -1.9251415729522705
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10921521484851837,
+						"y": -0.4945529103279114
+					},
+					"rotation": [
+						-0.9389746189117432,
+						-0.3439865708351135
+					],
+					"spin": -3.188246726989746
+				},
+				{
+					"step": 4560,
+					"position": {
+						"x": 0.2845427989959717,
+						"y": -1.9896732568740845
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10915212333202362,
+						"y": -0.49440518021583557
+					},
+					"rotation": [
+						-0.9021797776222229,
+						0.4313603639602661
+					],
+					"spin": 3.187960147857666
+				},
+				{
+					"step": 4680,
+					"position": {
+						"x": 0.33875060081481934,
+						"y": -2.054168224334717
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10909546166658401,
+						"y": -0.4944257438182831
+					},
+					"rotation": [
+						-0.936848521232605,
+						-0.3497355878353119
+					],
+					"spin": -3.2125895023345947
+				},
+				{
+					"step": 4800,
+					"position": {
+						"x": 0.28450196981430054,
+						"y": -2.118713855743408
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10922444611787796,
+						"y": -0.49443235993385315
+					},
+					"rotation": [
+						-0.9039324522018433,
+						0.42767542600631714
+					],
+					"spin": 3.1961638927459717
+				},
+				{
+					"step": 4920,
+					"position": {
+						"x": 0.3499317169189453,
+						"y": -2.1825060844421387
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.13169057667255402,
+						"y": -0.49296635389328003
+					},
+					"rotation": [
+						-0.7880512475967407,
+						-0.6156097650527954
+					],
+					"spin": -4.419774055480957
+				},
+				{
+					"step": 5040,
+					"position": {
+						"x": 0.29534801840782166,
+						"y": -2.2472357749938965
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10999216884374619,
+						"y": -0.49482160806655884
+					},
+					"rotation": [
+						-0.999999463558197,
+						-0.001095521030947566
+					],
+					"spin": 2.647490978240967
+				},
+				{
+					"step": 5160,
+					"position": {
+						"x": 0.3496161699295044,
+						"y": -2.3119750022888184
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10921916365623474,
+						"y": -0.49491631984710693
+					},
+					"rotation": [
+						-0.7060874700546265,
+						-0.7081247568130493
+					],
+					"spin": -3.1423118114471436
+				},
+				{
+					"step": 5280,
+					"position": {
+						"x": 0.29528123140335083,
+						"y": -2.3767006397247314
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10939717292785645,
+						"y": -0.49479466676712036
+					},
+					"rotation": [
+						-0.9998772144317627,
+						0.01567166857421398
+					],
+					"spin": 3.209416151046753
+				},
+				{
+					"step": 5400,
+					"position": {
+						"x": 0.3495301306247711,
+						"y": -2.4414987564086914
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10926223546266556,
+						"y": -0.4949418902397156
+					},
+					"rotation": [
+						-0.7072785496711731,
+						-0.7069350481033325
+					],
+					"spin": -3.202644109725952
+				},
+				{
+					"step": 5520,
+					"position": {
+						"x": 0.29530957341194153,
+						"y": -2.50622296333313
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10919487476348877,
+						"y": -0.4947933256626129
+					},
+					"rotation": [
+						-0.9998829960823059,
+						0.015302734449505806
+					],
+					"spin": 3.2011499404907227
+				},
+				{
+					"step": 5640,
+					"position": {
+						"x": 0.3495587706565857,
+						"y": -2.5710809230804443
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10924085229635239,
+						"y": -0.4950631856918335
+					},
+					"rotation": [
+						-0.7059332728385925,
+						-0.7082784175872803
+					],
+					"spin": -3.208792209625244
+				},
+				{
+					"step": 5760,
+					"position": {
+						"x": 0.295281320810318,
+						"y": -2.635805130004883
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10926516354084015,
+						"y": -0.49479326605796814
+					},
+					"rotation": [
+						-0.9998894333839417,
+						0.014874194748699665
+					],
+					"spin": 3.2070794105529785
+				},
+				{
+					"step": 5880,
+					"position": {
+						"x": 0.3624314069747925,
+						"y": -2.6999127864837646
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.1351458579301834,
+						"y": -0.49350202083587646
+					},
+					"rotation": [
+						-0.4296565353870392,
+						-0.9029924273490906
+					],
+					"spin": -4.565576553344727
+				},
+				{
+					"step": 6000,
+					"position": {
+						"x": 0.3079840838909149,
+						"y": -2.7891602516174316
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10963030904531479,
+						"y": -0.5442323684692383
+					},
+					"rotation": [
+						-0.9771916270256042,
+						-0.21235941350460052
+					],
+					"spin": 3.650024652481079
+				},
+				{
+					"step": 6120,
+					"position": {
+						"x": 0.36185306310653687,
+						"y": -2.8771655559539795
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10835369676351547,
+						"y": -0.5417003631591797
+					},
+					"rotation": [
+						-0.21059206128120422,
+						-0.9775741100311279
+					],
+					"spin": -4.577891826629639
+				},
+				{
+					"step": 6240,
+					"position": {
+						"x": 0.3080751895904541,
+						"y": -2.9650633335113525
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10820969194173813,
+						"y": -0.5414876341819763
+					},
+					"rotation": [
+						-0.9812508225440979,
+						-0.19273529946804047
+					],
+					"spin": 4.658052921295166
+				},
+				{
+					"step": 6360,
+					"position": {
+						"x": 0.3617387115955353,
+						"y": -3.0529885292053223
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10799234360456467,
+						"y": -0.5415420532226562
+					},
+					"rotation": [
+						-0.21134473383426666,
+						-0.9774115681648254
+					],
+					"spin": -4.654940605163574
+				},
+				{
+					"step": 6480,
+					"position": {
+						"x": 0.30804672837257385,
+						"y": -3.140787124633789
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.1080121248960495,
+						"y": -0.5412883162498474
+					},
+					"rotation": [
+						-0.9813188910484314,
+						-0.19238829612731934
+					],
+					"spin": 4.656352519989014
+				},
+				{
+					"step": 6600,
+					"position": {
+						"x": 0.3617672920227051,
+						"y": -3.228717803955078
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.10808222740888596,
+						"y": -0.5415542125701904
+					},
+					"rotation": [
+						-0.20952802896499634,
+						-0.9778026938438416
+					],
+					"spin": -4.663812160491943
+				},
+				{
+					"step": 6720,
+					"position": {
+						"x": 0.3080469071865082,
+						"y": -3.316528797149658
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": -0.10808774828910828,
+						"y": -0.5413129925727844
+					},
+					"rotation": [
+						-0.981143593788147,
+						-0.19328054785728455
+					],
+					"spin": 4.660136699676514
+				},
+				{
+					"step": 6840,
+					"position": {
+						"x": 0.3739156723022461,
+						"y": -3.456554651260376
+					},
+					"origin": {
+						"x": 0,
+						"y": 0
+					},
+					"velocity": {
+						"x": 0.1323120892047882,
+						"y": -0.6464337706565857
+					},
+					"rotation": [
+						0.7726351022720337,
+						-0.6348503828048706
+					],
+					"spin": -9.036563873291016
+				}
+			]
+		}
+	],
+	"track": {
+		"pieces": [
+			{
+				"id": "bar-hit-mw8dlten52qrjeva",
+				"name": "Platform 1",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3983108059389088,
+					"entryDelay": 0
+				},
+				"angle": 0.2201931068496819,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten52qrjeva",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenorsvttrx",
+				"name": "Platform 2",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6194702539506396,
+					"entryDelay": 0
+				},
+				"angle": -0.52062761887078,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenorsvttrx",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenkk2tdzlg",
+				"name": "Platform 3",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.43719838633406183,
+					"entryDelay": 0
+				},
+				"angle": 0.6186,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenkk2tdzlg",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten1cn1u4z0",
+				"name": "Platform 52",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.42192283796426105,
+					"entryDelay": 0
+				},
+				"angle": 0.2152748146807399,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten1cn1u4z0",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten4txccwi7",
+				"name": "Platform 53",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5736914136182878,
+					"entryDelay": 0
+				},
+				"angle": -0.5654866776461628,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten4txccwi7",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten5vv4h5wz",
+				"name": "Platform 54",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5989124983245646,
+					"entryDelay": 0
+				},
+				"angle": 0.4564323073603949,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten5vv4h5wz",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltentu2q66mg",
+				"name": "Platform 55",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.665425011507075,
+					"entryDelay": 0
+				},
+				"angle": -0.4752021953509426,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltentu2q66mg",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltentuy1zexu",
+				"name": "Platform 56",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6661794838847881,
+					"entryDelay": 0
+				},
+				"angle": 0.46741766500991494,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltentuy1zexu",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenkgzbjx1u",
+				"name": "Platform 57",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5757633275792661,
+					"entryDelay": 0
+				},
+				"angle": -0.5103018618929869,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenkgzbjx1u",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenxvvlhlro",
+				"name": "Platform 58",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6043540351298622,
+					"entryDelay": 0
+				},
+				"angle": 0.45524691374643633,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenxvvlhlro",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltencaeqhl4s",
+				"name": "Platform 59",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.665669173821695,
+					"entryDelay": 0
+				},
+				"angle": -0.4739354112222308,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltencaeqhl4s",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "switchback-1-1",
+				"name": "Rail 1",
+				"type": "rail",
+				"layout": "switchback",
+				"params": {
+					"turns": 1,
+					"width": 0.12,
+					"drop": 0.0525,
+					"opening": 0.048,
+					"lip": 0.06,
+					"bend": 0.04,
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.388
+				},
+				"angle": -0.08727,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenkk2tdzlg",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenn8k326fx",
+				"name": "Platform 4",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5808682886419587,
+					"entryDelay": 0
+				},
+				"angle": -0.19311124793736725,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenn8k326fx",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenkmla5zsr",
+				"name": "Platform 5",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.57624821417637,
+					"entryDelay": 0
+				},
+				"angle": 0.5576315418365685,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenkmla5zsr",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten8i4vngrg",
+				"name": "Platform 6",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.30011792520821395,
+					"entryDelay": 0
+				},
+				"angle": 0.0261,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten8i4vngrg",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "switchback-1-2",
+				"name": "Rail 2",
+				"type": "rail",
+				"layout": "switchback",
+				"params": {
+					"turns": 1,
+					"width": 0.12,
+					"drop": 0.0525,
+					"opening": 0.048,
+					"lip": 0.06,
+					"bend": 0.04,
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.375
+				},
+				"angle": -0.08727,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten8i4vngrg",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenhu8pbcx1",
+				"name": "Platform 7",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4660364869247873,
+					"entryDelay": 0
+				},
+				"angle": -0.1631111983310452,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenhu8pbcx1",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltendqppwu4d",
+				"name": "Platform 8",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4713995214401769,
+					"entryDelay": 0
+				},
+				"angle": 0.44455671295418925,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltendqppwu4d",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenpwmkf9tb",
+				"name": "Platform 9",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6526883366602811,
+					"entryDelay": 0
+				},
+				"angle": -0.2792526803190927,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenpwmkf9tb",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlteni85gw61e",
+				"name": "Platform 10",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3106436065986783,
+					"entryDelay": 0
+				},
+				"angle": 0.4991222867822505,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlteni85gw61e",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "piece-mw8dlten8wrc61hv",
+				"name": "Platform 11",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.95,
+					"entryDelay": 0
+				},
+				"angle": -0.2530727415391778,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten8wrc61hv",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "switchback-1-3",
+				"name": "Rail 3",
+				"type": "rail",
+				"layout": "switchback",
+				"params": {
+					"turns": 1,
+					"width": 0.12,
+					"drop": 0.0525,
+					"opening": 0.048,
+					"lip": 0.06,
+					"bend": 0.04,
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.575
+				},
+				"angle": -0.06981,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten8wrc61hv",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenq1qtqdzo",
+				"name": "Platform 12",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.40966134766396145,
+					"entryDelay": 0
+				},
+				"angle": 0.3406253729655046,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenq1qtqdzo",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenjj289qw4",
+				"name": "Platform 13",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5882636048269527,
+					"entryDelay": 0
+				},
+				"angle": -0.3969402238580776,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenjj289qw4",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenbumuoigk",
+				"name": "Platform 14",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4412397190278094,
+					"entryDelay": 0
+				},
+				"angle": 0.567,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenbumuoigk",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "long-rail-hit-mw8dltenbumuoigk",
+				"name": "Rail 4",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.375
+				},
+				"angle": 0.06981317007977318,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenbumuoigk"
+				},
+				"path": {
+					"points": [
+						{
+							"x": 0.030885869829795926,
+							"y": 0.02162651887898695
+						},
+						{
+							"x": 0.02607598214060205,
+							"y": 0.012859251321911874
+						},
+						{
+							"x": 0.018852342520004492,
+							"y": 0.00594412076408918
+						},
+						{
+							"x": 0.009883615104677607,
+							"y": 0.001521233861899167
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": -0.030073256942435164,
+							"y": 0
+						}
+					]
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten49sgc845",
+				"name": "Platform 15",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.46020878251264385,
+					"entryDelay": 0
+				},
+				"angle": -0.7127390098133275,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten49sgc845",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltentkuawi9k",
+				"name": "Platform 16",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6759751969567562,
+					"entryDelay": 0
+				},
+				"angle": 0.44553718508385354,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltentkuawi9k",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltengqjr6dx9",
+				"name": "Platform 17",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.49264304781535856,
+					"entryDelay": 0
+				},
+				"angle": -0.24870114507443616,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltengqjr6dx9",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenwne4uo96",
+				"name": "Platform 18",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4955895486402637,
+					"entryDelay": 0
+				},
+				"angle": 0.4312297003546099,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenwne4uo96",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenn3sq8x2c",
+				"name": "Platform 19",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4999187576725297,
+					"entryDelay": 0
+				},
+				"angle": -0.6832720874044084,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenn3sq8x2c",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "piece-mw8dlten7fvsvm0c",
+				"name": "Platform 20",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.95,
+					"entryDelay": 0
+				},
+				"angle": -0.20943951023931956,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten7fvsvm0c",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dltengctylakj",
+				"name": "Platform 21",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.36,
+					"entryDelay": 0
+				},
+				"angle": 0.8726646259971648,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltengctylakj",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dltenhx65443c",
+				"name": "Platform 22",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.48,
+					"entryDelay": 0
+				},
+				"angle": 0.30543261909900765,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenhx65443c",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dltenx7a8el4b",
+				"name": "Platform 23",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.68,
+					"entryDelay": 0
+				},
+				"angle": -0.6457718232379019,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenx7a8el4b",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dlten2l47zdkz",
+				"name": "Platform 24",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.57,
+					"entryDelay": 0
+				},
+				"angle": 0.6981317007977318,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten2l47zdkz",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dltenaee8e41x",
+				"name": "Platform 25",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.85,
+					"entryDelay": 0
+				},
+				"angle": -0.33161255787892263,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenaee8e41x",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "curve-1-4",
+				"name": "Rail 5",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.575
+				},
+				"angle": 0.05235987755982989,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenaee8e41x"
+				},
+				"path": {
+					"points": [
+						{
+							"x": 0.006,
+							"y": 0
+						},
+						{
+							"x": 0.0045000000000000005,
+							"y": 0
+						},
+						{
+							"x": 0.003,
+							"y": 0
+						},
+						{
+							"x": 0.0015,
+							"y": 0
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": -0.03004117037993763,
+							"y": 0
+						}
+					]
+				}
+			},
+			{
+				"id": "piece-mw8dltenl4o05sqv",
+				"name": "Platform 26",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.95,
+					"entryDelay": 0
+				},
+				"angle": -0.017453292519943295,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenl4o05sqv",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "switchback-1-4",
+				"name": "Rail 6",
+				"type": "rail",
+				"layout": "switchback",
+				"params": {
+					"turns": 1,
+					"width": 0.0975,
+					"drop": 0.0525,
+					"opening": 0.048,
+					"lip": 0.06,
+					"bend": 0.04,
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.546
+				},
+				"angle": 0.36652,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenl4o05sqv",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten55kyd3s4",
+				"name": "Platform 27",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5203547495468073,
+					"entryDelay": 0
+				},
+				"angle": 0.2374,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten55kyd3s4",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenjgqpow5q",
+				"name": "Platform 28",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6004422175444111,
+					"entryDelay": 0
+				},
+				"angle": -0.5506935793517421,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenjgqpow5q",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenfxy7ql9e",
+				"name": "Platform 29",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4544787944408915,
+					"entryDelay": 0
+				},
+				"angle": 0.5094488127809165,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenfxy7ql9e",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "curve-1-5",
+				"name": "Rail 7",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.375
+				},
+				"angle": 0.03490658503988659,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenfxy7ql9e"
+				},
+				"path": {
+					"points": [
+						{
+							"x": 0.030885869829795926,
+							"y": 0.02162651887898695
+						},
+						{
+							"x": 0.02607598214060205,
+							"y": 0.012859251321911874
+						},
+						{
+							"x": 0.018852342520004492,
+							"y": 0.00594412076408918
+						},
+						{
+							"x": 0.009883615104677607,
+							"y": 0.001521233861899167
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": -0.06497426335944675,
+							"y": 0
+						}
+					]
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten3pk4rmkm",
+				"name": "Platform 30",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5670788461496424,
+					"entryDelay": 0
+				},
+				"angle": -0.6981317007977318,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten3pk4rmkm",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenjnzbv0kn",
+				"name": "Platform 31",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3300139320475719,
+					"entryDelay": 0
+				},
+				"angle": -0.21439239253490694,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenjnzbv0kn",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenyolqtlci",
+				"name": "Platform 32",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.34317757876037824,
+					"entryDelay": 0
+				},
+				"angle": 0.5214,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenyolqtlci",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "curve-1-5-2",
+				"name": "Rail 8",
+				"type": "rail",
+				"params": {
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.342
+				},
+				"angle": 0.03490658503988659,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenyolqtlci"
+				},
+				"path": {
+					"points": [
+						{
+							"x": 0.006,
+							"y": 0
+						},
+						{
+							"x": 0.0045000000000000005,
+							"y": 0
+						},
+						{
+							"x": 0.003,
+							"y": 0
+						},
+						{
+							"x": 0.0015,
+							"y": 0
+						},
+						{
+							"x": 0,
+							"y": 0
+						},
+						{
+							"x": -0.035154892770962475,
+							"y": 0
+						}
+					]
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenl1yjnt6o",
+				"name": "Platform 33",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5321240393409449,
+					"entryDelay": 0
+				},
+				"angle": -0.40104339219569174,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenl1yjnt6o",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenjgtv081i",
+				"name": "Platform 34",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.473734838668846,
+					"entryDelay": 0
+				},
+				"angle": 0.40353339721195214,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenjgtv081i",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenj5bp44qa",
+				"name": "Platform 35",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.652613711706427,
+					"entryDelay": 0
+				},
+				"angle": -0.2792526803190927,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenj5bp44qa",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenhmvbi9dy",
+				"name": "Platform 36",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3273229338407475,
+					"entryDelay": 0
+				},
+				"angle": 0.5210641609867679,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenhmvbi9dy",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "piece-mw8dlten88annhqu",
+				"name": "Platform 37",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.95,
+					"entryDelay": 0
+				},
+				"angle": -0.27052603405912107,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten88annhqu",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "switchback-1-5",
+				"name": "Rail 9",
+				"type": "rail",
+				"layout": "switchback",
+				"params": {
+					"turns": 3,
+					"width": 0.0975,
+					"drop": 0.0525,
+					"opening": 0.048,
+					"lip": 0.06,
+					"bend": 0.04,
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.592
+				},
+				"angle": -0.08727,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten88annhqu",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltentomb0ip1",
+				"name": "Platform 38",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.2868118758723275,
+					"entryDelay": 0
+				},
+				"angle": -0.12458226636928411,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltentomb0ip1",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenee7jmcn5",
+				"name": "Platform 39",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4493460252569934,
+					"entryDelay": 0
+				},
+				"angle": 0.43846704154077404,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenee7jmcn5",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten11rqwo53",
+				"name": "Platform 40",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6526112478987152,
+					"entryDelay": 0
+				},
+				"angle": -0.2792526803190927,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten11rqwo53",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltend47eaf3b",
+				"name": "Platform 41",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3040220826889176,
+					"entryDelay": 0
+				},
+				"angle": 0.4904322418694613,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltend47eaf3b",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten78nl30oi",
+				"name": "Platform 42",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6725298675321936,
+					"entryDelay": 0
+				},
+				"angle": -0.6981317007977318,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten78nl30oi",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenws695sah",
+				"name": "Platform 43",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5546733435532084,
+					"entryDelay": 0
+				},
+				"angle": 0.20225927803097604,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenws695sah",
+					"contactAt": 0.05
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltennnoewu4l",
+				"name": "Platform 44",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.40639040988683545,
+					"entryDelay": 0
+				},
+				"angle": -0.39332447578948576,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltennnoewu4l",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenqoxhmb11",
+				"name": "Platform 45",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.45139096206641716,
+					"entryDelay": 0
+				},
+				"angle": 0.6616193621117518,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenqoxhmb11",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "piece-mw8dltenuk0iy8bi",
+				"name": "Platform 46",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.95,
+					"entryDelay": 0
+				},
+				"angle": 0.3490658503988659,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltenuk0iy8bi",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dlteniib89tvj",
+				"name": "Platform 47",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.65,
+					"entryDelay": 0
+				},
+				"angle": -0.6981317007977318,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlteniib89tvj",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dltennu275yj4",
+				"name": "Platform 48",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.95,
+					"entryDelay": 0
+				},
+				"angle": -0.9599310885968813,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltennu275yj4",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dltens2dsokvr",
+				"name": "Platform 49",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.45,
+					"entryDelay": 0
+				},
+				"angle": 0.5497787143782138,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltens2dsokvr",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dlten5qykj93s",
+				"name": "Platform 50",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.64,
+					"entryDelay": 0
+				},
+				"angle": -0.6981317007977318,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dlten5qykj93s",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "piece-mw8dltens7eujd27",
+				"name": "Platform 51",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.65,
+					"entryDelay": 0
+				},
+				"angle": 0.49741883681838395,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltens7eujd27",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "bowl-marble-mw8dltenuz83s68w",
+				"name": "Bowl 1",
+				"type": "bowl",
+				"params": {
+					"mirror": 1,
+					"size": 0.06,
+					"radius": 0.00375,
+					"entryDelay": 0.5292
+				},
+				"angle": 0,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dltenuz83s68w",
+					"hitId": "hit-mw8dltens7eujd27"
+				}
+			},
+			{
+				"id": "bowl-marble-mw8dnia4eq1ej2yw",
+				"name": "Bowl 2",
+				"type": "bowl",
+				"params": {
+					"mirror": 0,
+					"size": 0.06,
+					"radius": 0.00375,
+					"entryDelay": 0.5833
+				},
+				"angle": 0,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltendny5j56a"
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten61gi7new",
+				"name": "Platform 60",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4733839473458735,
+					"entryDelay": 0
+				},
+				"angle": 0.43156217660666757,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten61gi7new",
+					"contactAt": 0.05
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenl7a6nyl1",
+				"name": "Platform 61",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4215252471102698,
+					"entryDelay": 0
+				},
+				"angle": -0.3269803240571286,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenl7a6nyl1",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlteng0mihz4z",
+				"name": "Platform 62",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.42293731738329127,
+					"entryDelay": 0
+				},
+				"angle": 0.33992249562389293,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlteng0mihz4z",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltennkr6oluv",
+				"name": "Platform 63",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.42253443584179123,
+					"entryDelay": 0
+				},
+				"angle": -0.34009457783841307,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltennkr6oluv",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten75os2kcd",
+				"name": "Platform 64",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4227489277459849,
+					"entryDelay": 0
+				},
+				"angle": 0.33953710069614207,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten75os2kcd",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenk0lfogsg",
+				"name": "Platform 65",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4225722975393327,
+					"entryDelay": 0
+				},
+				"angle": -0.3397499132680127,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenk0lfogsg",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenk0b1852g",
+				"name": "Platform 66",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.42274931312934116,
+					"entryDelay": 0
+				},
+				"angle": 0.33957230660788856,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenk0b1852g",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenyo63gq4q",
+				"name": "Platform 67",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5793122102631453,
+					"entryDelay": 0
+				},
+				"angle": -0.52931361160603,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenyo63gq4q",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenqg3u8rei",
+				"name": "Platform 68",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4601874513437464,
+					"entryDelay": 0
+				},
+				"angle": 0.4876449633820074,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenqg3u8rei",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenbojf04uk",
+				"name": "Platform 69",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5283446631933758,
+					"entryDelay": 0
+				},
+				"angle": -0.3098910660598775,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenbojf04uk",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltencf8goq5q",
+				"name": "Platform 70",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5300895290292825,
+					"entryDelay": 0
+				},
+				"angle": 0.32564407968999465,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltencf8goq5q",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenhe8fa1q8",
+				"name": "Platform 71",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5295263007774743,
+					"entryDelay": 0
+				},
+				"angle": -0.3270625708468401,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenhe8fa1q8",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenadgi1whh",
+				"name": "Platform 72",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5297094418576539,
+					"entryDelay": 0
+				},
+				"angle": 0.3263340130722891,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenadgi1whh",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenwnitwz99",
+				"name": "Platform 73",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.529606395553534,
+					"entryDelay": 0
+				},
+				"angle": -0.32660692532198976,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenwnitwz99",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenqhynlzos",
+				"name": "Platform 74",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5297126732080084,
+					"entryDelay": 0
+				},
+				"angle": 0.32651233015303116,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenqhynlzos",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenx8k6q7g6",
+				"name": "Platform 75",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5299299576377036,
+					"entryDelay": 0
+				},
+				"angle": -0.32546179949985204,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenx8k6q7g6",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten40hgze6p",
+				"name": "Platform 76",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5156992359889673,
+					"entryDelay": 0
+				},
+				"angle": 0.33131446398776193,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten40hgze6p",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten53y9fuw1",
+				"name": "Platform 77",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5060947370721467,
+					"entryDelay": 0
+				},
+				"angle": -0.32996752562385623,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten53y9fuw1",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltendnear8ni",
+				"name": "Platform 78",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5063744591552289,
+					"entryDelay": 0
+				},
+				"angle": 0.3290751820096672,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltendnear8ni",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenkaqp8asr",
+				"name": "Platform 79",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5062460270402057,
+					"entryDelay": 0
+				},
+				"angle": -0.32930011605446446,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenkaqp8asr",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten74atfr3z",
+				"name": "Platform 80",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5064032813989,
+					"entryDelay": 0
+				},
+				"angle": 0.32914919722011915,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten74atfr3z",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenw0us7is5",
+				"name": "Platform 81",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5062412616462858,
+					"entryDelay": 0
+				},
+				"angle": -0.32923436323188976,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenw0us7is5",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenh3q4z99n",
+				"name": "Platform 82",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.506410322977851,
+					"entryDelay": 0
+				},
+				"angle": 0.32914394455078777,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenh3q4z99n",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltendr18dcz1",
+				"name": "Platform 83",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5391515257356706,
+					"entryDelay": 0
+				},
+				"angle": -0.3810897385969464,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltendr18dcz1",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenn6pc296n",
+				"name": "Platform 84",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5050360070258785,
+					"entryDelay": 0
+				},
+				"angle": 0.37651056901587376,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenn6pc296n",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenzv6lgezz",
+				"name": "Platform 85",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5117553807280921,
+					"entryDelay": 0
+				},
+				"angle": -0.32385608454643866,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenzv6lgezz",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenhnh62kwa",
+				"name": "Platform 86",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5126867506519673,
+					"entryDelay": 0
+				},
+				"angle": 0.32806900538250156,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenhnh62kwa",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenu5v53wo3",
+				"name": "Platform 87",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5122583821039385,
+					"entryDelay": 0
+				},
+				"angle": -0.32877178020798825,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenu5v53wo3",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten6m5anspj",
+				"name": "Platform 88",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5122558446215077,
+					"entryDelay": 0
+				},
+				"angle": 0.3283425930779136,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten6m5anspj",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenlqwe8gxv",
+				"name": "Platform 89",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5123521535726692,
+					"entryDelay": 0
+				},
+				"angle": -0.3284143288042088,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenlqwe8gxv",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenawustkrc",
+				"name": "Platform 90",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5124363604704972,
+					"entryDelay": 0
+				},
+				"angle": 0.32855254552754193,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenawustkrc",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenzegra3yd",
+				"name": "Platform 91",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5349146430546234,
+					"entryDelay": 0
+				},
+				"angle": -0.3630031730983882,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenzegra3yd",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenvs0gsf7g",
+				"name": "Platform 92",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5092708406087326,
+					"entryDelay": 0
+				},
+				"angle": 0.362050013351269,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenvs0gsf7g",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenx1j5z4o0",
+				"name": "Platform 93",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5105443761961469,
+					"entryDelay": 0
+				},
+				"angle": -0.3258163391081224,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenx1j5z4o0",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten3cwl54kr",
+				"name": "Platform 94",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5113479772779292,
+					"entryDelay": 0
+				},
+				"angle": 0.3285041813239753,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten3cwl54kr",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenx07kw4po",
+				"name": "Platform 95",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5111043165851588,
+					"entryDelay": 0
+				},
+				"angle": -0.32904744251644286,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenx07kw4po",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenuolh10yk",
+				"name": "Platform 96",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5111954313517323,
+					"entryDelay": 0
+				},
+				"angle": 0.32862208955289496,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenuolh10yk",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenj50827qw",
+				"name": "Platform 97",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5109037796994943,
+					"entryDelay": 0
+				},
+				"angle": -0.32881414283449734,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenj50827qw",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten24wbbsfl",
+				"name": "Platform 98",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5111407642428779,
+					"entryDelay": 0
+				},
+				"angle": 0.3287098166999846,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten24wbbsfl",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenjwj7kml5",
+				"name": "Platform 99",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.536847741211397,
+					"entryDelay": 0
+				},
+				"angle": -0.3682619967467084,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenjwj7kml5",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenk2rid1ok",
+				"name": "Platform 100",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4205545219661187,
+					"entryDelay": 0
+				},
+				"angle": 0.3974243687408022,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenk2rid1ok",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten85m11xf9",
+				"name": "Platform 101",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3878611464571717,
+					"entryDelay": 0
+				},
+				"angle": -0.3384292969662705,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten85m11xf9",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten659sc7aj",
+				"name": "Platform 102",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3908477104677668,
+					"entryDelay": 0
+				},
+				"angle": 0.3440010216311883,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten659sc7aj",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltencknot2dt",
+				"name": "Platform 103",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3908175089094884,
+					"entryDelay": 0
+				},
+				"angle": -0.34415528418304075,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltencknot2dt",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltent11yip6o",
+				"name": "Platform 104",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.3912332177410806,
+					"entryDelay": 0
+				},
+				"angle": 0.34376773161243473,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltent11yip6o",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenjqh075bj",
+				"name": "Platform 105",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.39103504570866954,
+					"entryDelay": 0
+				},
+				"angle": -0.34416149276409325,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenjqh075bj",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenv3fsw1ko",
+				"name": "Platform 106",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.39124435263225205,
+					"entryDelay": 0
+				},
+				"angle": 0.3440559424357582,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenv3fsw1ko",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten1a2fzndh",
+				"name": "Platform 107",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.2504202205061442,
+					"entryDelay": 0
+				},
+				"angle": -0.4617637239443147,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten1a2fzndh",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltendjf5xk0b",
+				"name": "Platform 108",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.38211776284361487,
+					"entryDelay": 0
+				},
+				"angle": 0.3397231320217952,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltendjf5xk0b",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenwaxbjjbj",
+				"name": "Platform 109",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.48762187091753023,
+					"entryDelay": 0
+				},
+				"angle": -0.3371141493890015,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenwaxbjjbj",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten3yxlzzba",
+				"name": "Platform 110",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4879713593623692,
+					"entryDelay": 0
+				},
+				"angle": 0.32985970732523295,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten3yxlzzba",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltenpwiwtth6",
+				"name": "Platform 111",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4878363690766316,
+					"entryDelay": 0
+				},
+				"angle": -0.3314347351540922,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltenpwiwtth6",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten427p82rl",
+				"name": "Platform 112",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4877166289031194,
+					"entryDelay": 0
+				},
+				"angle": 0.33134069937608734,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten427p82rl",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten2emng72g",
+				"name": "Platform 113",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.48770951751439756,
+					"entryDelay": 0
+				},
+				"angle": -0.33134534306413815,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten2emng72g",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8dlten508esien",
+				"name": "Platform 114",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5377344397007027,
+					"entryDelay": 0
+				},
+				"angle": 0.610429465424607,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dlten508esien",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8dltendny5j56a",
+				"name": "Platform 115",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5710383343449394,
+					"entryDelay": 0
+				},
+				"angle": -0.5440123722834151,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8dnia4eq1ej2yw",
+					"hitId": "hit-mw8dltendny5j56a",
+					"contactAt": 0.75
+				}
+			}
+		],
+		"groups": [
+			{
+				"id": "group-hit-mw8dlten52qrjeva",
+				"name": "Zigzag",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dlten52qrjeva",
+					"bar-hit-mw8dltenorsvttrx",
+					"bar-hit-mw8dltenkk2tdzlg"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dlten52qrjeva",
+						"hit-mw8dltenorsvttrx",
+						"hit-mw8dltenkk2tdzlg"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dlten1cn1u4z0",
+				"name": "Zigzag 2",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dlten1cn1u4z0",
+					"bar-hit-mw8dlten4txccwi7",
+					"bar-hit-mw8dlten5vv4h5wz",
+					"bar-hit-mw8dltentu2q66mg",
+					"bar-hit-mw8dltentuy1zexu",
+					"bar-hit-mw8dltenkgzbjx1u",
+					"bar-hit-mw8dltenxvvlhlro",
+					"bar-hit-mw8dltencaeqhl4s"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dlten1cn1u4z0",
+						"hit-mw8dlten4txccwi7",
+						"hit-mw8dlten5vv4h5wz",
+						"hit-mw8dltentu2q66mg",
+						"hit-mw8dltentuy1zexu",
+						"hit-mw8dltenkgzbjx1u",
+						"hit-mw8dltenxvvlhlro",
+						"hit-mw8dltencaeqhl4s"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dltenkk2tdzlg",
+				"name": "Switchback",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"switchback-1-1"
+				],
+				"pattern": {
+					"kind": "switchback",
+					"hitIds": [
+						"hit-mw8dltenkk2tdzlg",
+						"hit-mw8dltenn8k326fx"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenn8k326fx",
+				"name": "Zigzag 3",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dltenn8k326fx",
+					"bar-hit-mw8dltenkmla5zsr",
+					"bar-hit-mw8dlten8i4vngrg"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenn8k326fx",
+						"hit-mw8dltenkmla5zsr",
+						"hit-mw8dlten8i4vngrg"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dlten8i4vngrg",
+				"name": "Switchback 2",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"switchback-1-2"
+				],
+				"pattern": {
+					"kind": "switchback",
+					"hitIds": [
+						"hit-mw8dlten8i4vngrg",
+						"hit-mw8dltenhu8pbcx1"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenhu8pbcx1",
+				"name": "Zigzag 4",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dltenhu8pbcx1",
+					"bar-hit-mw8dltendqppwu4d",
+					"bar-hit-mw8dltenpwmkf9tb",
+					"bar-hit-mw8dlteni85gw61e"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenhu8pbcx1",
+						"hit-mw8dltendqppwu4d",
+						"hit-mw8dltenpwmkf9tb",
+						"hit-mw8dlteni85gw61e"
+					],
+					"width": 0.08,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dlten8wrc61hv",
+				"name": "Switchback 3",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"switchback-1-3"
+				],
+				"pattern": {
+					"kind": "switchback",
+					"hitIds": [
+						"hit-mw8dlten8wrc61hv",
+						"hit-mw8dltenq1qtqdzo"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenq1qtqdzo",
+				"name": "Zigzag 5",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dltenq1qtqdzo",
+					"bar-hit-mw8dltenjj289qw4",
+					"bar-hit-mw8dltenbumuoigk",
+					"long-rail-hit-mw8dltenbumuoigk",
+					"bar-hit-mw8dlten49sgc845",
+					"bar-hit-mw8dltentkuawi9k",
+					"bar-hit-mw8dltengqjr6dx9",
+					"bar-hit-mw8dltenwne4uo96",
+					"bar-hit-mw8dltenn3sq8x2c"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenq1qtqdzo",
+						"hit-mw8dltenjj289qw4",
+						"hit-mw8dltenbumuoigk",
+						"hit-mw8dlten49sgc845",
+						"hit-mw8dltentkuawi9k",
+						"hit-mw8dltengqjr6dx9",
+						"hit-mw8dltenwne4uo96",
+						"hit-mw8dltenn3sq8x2c"
+					],
+					"width": 0.08,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dltenaee8e41x",
+				"name": "Curved Rail",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"curve-1-4"
+				],
+				"pattern": {
+					"kind": "longRail",
+					"hitIds": [
+						"hit-mw8dltenaee8e41x",
+						"hit-mw8dltenl4o05sqv"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dltenl4o05sqv",
+				"name": "Switchback 4",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"switchback-1-4"
+				],
+				"pattern": {
+					"kind": "switchback",
+					"hitIds": [
+						"hit-mw8dltenl4o05sqv",
+						"hit-mw8dlten55kyd3s4"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dlten55kyd3s4",
+				"name": "Zigzag 6",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dlten55kyd3s4",
+					"bar-hit-mw8dltenjgqpow5q",
+					"bar-hit-mw8dltenfxy7ql9e"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dlten55kyd3s4",
+						"hit-mw8dltenjgqpow5q",
+						"hit-mw8dltenfxy7ql9e"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dltenfxy7ql9e",
+				"name": "Curved Rail 2",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"curve-1-5"
+				],
+				"pattern": {
+					"kind": "longRail",
+					"hitIds": [
+						"hit-mw8dltenfxy7ql9e",
+						"hit-mw8dlten3pk4rmkm"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dlten3pk4rmkm",
+				"name": "Staircase",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dlten3pk4rmkm",
+					"bar-hit-mw8dltenjnzbv0kn",
+					"bar-hit-mw8dltenyolqtlci"
+				],
+				"pattern": {
+					"kind": "staircase",
+					"hitIds": [
+						"hit-mw8dlten3pk4rmkm",
+						"hit-mw8dltenjnzbv0kn",
+						"hit-mw8dltenyolqtlci"
+					],
+					"width": 0.09,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dltenyolqtlci",
+				"name": "Curved Rail 3",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"curve-1-5-2"
+				],
+				"pattern": {
+					"kind": "longRail",
+					"hitIds": [
+						"hit-mw8dltenyolqtlci",
+						"hit-mw8dltenl1yjnt6o"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenl1yjnt6o",
+				"name": "Zigzag 7",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dltenl1yjnt6o",
+					"bar-hit-mw8dltenjgtv081i",
+					"bar-hit-mw8dltenj5bp44qa",
+					"bar-hit-mw8dltenhmvbi9dy"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenl1yjnt6o",
+						"hit-mw8dltenjgtv081i",
+						"hit-mw8dltenj5bp44qa",
+						"hit-mw8dltenhmvbi9dy"
+					],
+					"width": 0.08,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8dlten88annhqu",
+				"name": "Switchback 5",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"switchback-1-5"
+				],
+				"pattern": {
+					"kind": "switchback",
+					"hitIds": [
+						"hit-mw8dlten88annhqu",
+						"hit-mw8dltentomb0ip1"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltentomb0ip1",
+				"name": "Zigzag 8",
+				"marbleId": "marble-mw8dltenuz83s68w",
+				"pieceIds": [
+					"bar-hit-mw8dltentomb0ip1",
+					"bar-hit-mw8dltenee7jmcn5",
+					"bar-hit-mw8dlten11rqwo53",
+					"bar-hit-mw8dltend47eaf3b",
+					"bar-hit-mw8dlten78nl30oi",
+					"bar-hit-mw8dltenws695sah",
+					"bar-hit-mw8dltennnoewu4l",
+					"bar-hit-mw8dltenqoxhmb11"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltentomb0ip1",
+						"hit-mw8dltenee7jmcn5",
+						"hit-mw8dlten11rqwo53",
+						"hit-mw8dltend47eaf3b",
+						"hit-mw8dlten78nl30oi",
+						"hit-mw8dltenws695sah",
+						"hit-mw8dltennnoewu4l",
+						"hit-mw8dltenqoxhmb11"
+					],
+					"width": 0.08,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dlten61gi7new",
+				"name": "Zigzag 9",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dlten61gi7new",
+					"bar-hit-mw8dltenl7a6nyl1",
+					"bar-hit-mw8dlteng0mihz4z",
+					"bar-hit-mw8dltennkr6oluv",
+					"bar-hit-mw8dlten75os2kcd",
+					"bar-hit-mw8dltenk0lfogsg",
+					"bar-hit-mw8dltenk0b1852g",
+					"bar-hit-mw8dltenyo63gq4q"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dlten61gi7new",
+						"hit-mw8dltenl7a6nyl1",
+						"hit-mw8dlteng0mihz4z",
+						"hit-mw8dltennkr6oluv",
+						"hit-mw8dlten75os2kcd",
+						"hit-mw8dltenk0lfogsg",
+						"hit-mw8dltenk0b1852g",
+						"hit-mw8dltenyo63gq4q"
+					],
+					"width": 0.07,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenqg3u8rei",
+				"name": "Zigzag 10",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dltenqg3u8rei",
+					"bar-hit-mw8dltenbojf04uk",
+					"bar-hit-mw8dltencf8goq5q",
+					"bar-hit-mw8dltenhe8fa1q8",
+					"bar-hit-mw8dltenadgi1whh",
+					"bar-hit-mw8dltenwnitwz99",
+					"bar-hit-mw8dltenqhynlzos",
+					"bar-hit-mw8dltenx8k6q7g6"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenqg3u8rei",
+						"hit-mw8dltenbojf04uk",
+						"hit-mw8dltencf8goq5q",
+						"hit-mw8dltenhe8fa1q8",
+						"hit-mw8dltenadgi1whh",
+						"hit-mw8dltenwnitwz99",
+						"hit-mw8dltenqhynlzos",
+						"hit-mw8dltenx8k6q7g6"
+					],
+					"width": 0.07,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dlten40hgze6p",
+				"name": "Zigzag 11",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dlten40hgze6p",
+					"bar-hit-mw8dlten53y9fuw1",
+					"bar-hit-mw8dltendnear8ni",
+					"bar-hit-mw8dltenkaqp8asr",
+					"bar-hit-mw8dlten74atfr3z",
+					"bar-hit-mw8dltenw0us7is5",
+					"bar-hit-mw8dltenh3q4z99n",
+					"bar-hit-mw8dltendr18dcz1"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dlten40hgze6p",
+						"hit-mw8dlten53y9fuw1",
+						"hit-mw8dltendnear8ni",
+						"hit-mw8dltenkaqp8asr",
+						"hit-mw8dlten74atfr3z",
+						"hit-mw8dltenw0us7is5",
+						"hit-mw8dltenh3q4z99n",
+						"hit-mw8dltendr18dcz1"
+					],
+					"width": 0.07,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenn6pc296n",
+				"name": "Zigzag 12",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dltenn6pc296n",
+					"bar-hit-mw8dltenzv6lgezz",
+					"bar-hit-mw8dltenhnh62kwa",
+					"bar-hit-mw8dltenu5v53wo3",
+					"bar-hit-mw8dlten6m5anspj",
+					"bar-hit-mw8dltenlqwe8gxv",
+					"bar-hit-mw8dltenawustkrc",
+					"bar-hit-mw8dltenzegra3yd"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenn6pc296n",
+						"hit-mw8dltenzv6lgezz",
+						"hit-mw8dltenhnh62kwa",
+						"hit-mw8dltenu5v53wo3",
+						"hit-mw8dlten6m5anspj",
+						"hit-mw8dltenlqwe8gxv",
+						"hit-mw8dltenawustkrc",
+						"hit-mw8dltenzegra3yd"
+					],
+					"width": 0.07,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenvs0gsf7g",
+				"name": "Zigzag 13",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dltenvs0gsf7g",
+					"bar-hit-mw8dltenx1j5z4o0",
+					"bar-hit-mw8dlten3cwl54kr",
+					"bar-hit-mw8dltenx07kw4po",
+					"bar-hit-mw8dltenuolh10yk",
+					"bar-hit-mw8dltenj50827qw",
+					"bar-hit-mw8dlten24wbbsfl",
+					"bar-hit-mw8dltenjwj7kml5"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenvs0gsf7g",
+						"hit-mw8dltenx1j5z4o0",
+						"hit-mw8dlten3cwl54kr",
+						"hit-mw8dltenx07kw4po",
+						"hit-mw8dltenuolh10yk",
+						"hit-mw8dltenj50827qw",
+						"hit-mw8dlten24wbbsfl",
+						"hit-mw8dltenjwj7kml5"
+					],
+					"width": 0.07,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltenk2rid1ok",
+				"name": "Zigzag 14",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dltenk2rid1ok",
+					"bar-hit-mw8dlten85m11xf9",
+					"bar-hit-mw8dlten659sc7aj",
+					"bar-hit-mw8dltencknot2dt",
+					"bar-hit-mw8dltent11yip6o",
+					"bar-hit-mw8dltenjqh075bj",
+					"bar-hit-mw8dltenv3fsw1ko",
+					"bar-hit-mw8dlten1a2fzndh"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltenk2rid1ok",
+						"hit-mw8dlten85m11xf9",
+						"hit-mw8dlten659sc7aj",
+						"hit-mw8dltencknot2dt",
+						"hit-mw8dltent11yip6o",
+						"hit-mw8dltenjqh075bj",
+						"hit-mw8dltenv3fsw1ko",
+						"hit-mw8dlten1a2fzndh"
+					],
+					"width": 0.07,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8dltendjf5xk0b",
+				"name": "Zigzag 15",
+				"marbleId": "marble-mw8dnia4eq1ej2yw",
+				"pieceIds": [
+					"bar-hit-mw8dltendjf5xk0b",
+					"bar-hit-mw8dltenwaxbjjbj",
+					"bar-hit-mw8dlten3yxlzzba",
+					"bar-hit-mw8dltenpwiwtth6",
+					"bar-hit-mw8dlten427p82rl",
+					"bar-hit-mw8dlten2emng72g",
+					"bar-hit-mw8dlten508esien",
+					"bar-hit-mw8dltendny5j56a"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8dltendjf5xk0b",
+						"hit-mw8dltenwaxbjjbj",
+						"hit-mw8dlten3yxlzzba",
+						"hit-mw8dltenpwiwtth6",
+						"hit-mw8dlten427p82rl",
+						"hit-mw8dlten2emng72g",
+						"hit-mw8dlten508esien",
+						"hit-mw8dltendny5j56a"
+					],
+					"width": 0.07,
+					"bounce": 0.5
+				}
+			}
+		]
+	},
+	"film": {
+		"theme": {
+			"base": "brass",
+			"parts": {
+				"platform": {
+					"skin": "platform:gift"
+				},
+				"rail": {
+					"skin": "rail:candy"
+				},
+				"marble": {
+					"skin": "marble:deep",
+					"colorSource": "marble"
+				}
+			}
+		},
+		"wall": {
+			"color": "#d6d8d6",
+			"backgroundColor": "#c8cdd2",
+			"kind": "plain"
+		},
+		"lights": {
+			"key": {
+				"strength": 3,
+				"softness": 0.55,
+				"exposure": 1.25,
+				"pool": 1,
+				"color": "#fff8f0"
+			},
+			"added": []
+		},
+		"decor": [
+			{
+				"id": "decor-mw8e2alexaqh8e9z",
+				"name": "Particles",
+				"source": "decor:snowfall",
+				"position": {
+					"x": 0,
+					"y": 0
+				},
+				"scale": 1,
+				"rotation": 0,
+				"snowfall": {
+					"density": 0.5,
+					"size": 1,
+					"speed": 1,
+					"color": "#fff1d6"
+				}
+			},
+			{
+				"id": "decor-mw8e2alz5nvbs4qu",
+				"name": "Gold Snowflake",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.0938,
+					"y": 0.658
+				},
+				"scale": 1.0064,
+				"rotation": -0.1193
+			},
+			{
+				"id": "decor-mw8e2alz7owc9be5",
+				"name": "Gift Box",
+				"source": "decor:gift-box",
+				"position": {
+					"x": 0.2214,
+					"y": 0.6957
+				},
+				"scale": 1.093,
+				"rotation": 0.2191
+			},
+			{
+				"id": "decor-mw8e2alz707wahnw",
+				"name": "Fairy Light",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.1493,
+					"y": 0.5486
+				},
+				"scale": 1.1465,
+				"rotation": 0.277
+			},
+			{
+				"id": "decor-mw8e2alzlepdgosn",
+				"name": "Star",
+				"source": "decor:star",
+				"position": {
+					"x": -0.2093,
+					"y": 0.3702
+				},
+				"scale": 1.0765,
+				"rotation": -0.1075
+			},
+			{
+				"id": "decor-mw8e2alzutiucsg8",
+				"name": "Gold Bauble",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.1628,
+					"y": 0.2559
+				},
+				"scale": 1.0147,
+				"rotation": 0.0978
+			},
+			{
+				"id": "decor-mw8e2alzf0eqb93a",
+				"name": "Gold Snowflake 2",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.2182,
+					"y": 0.1571
+				},
+				"scale": 0.9458,
+				"rotation": 0.1064
+			},
+			{
+				"id": "decor-mw8e2alzveo666oi",
+				"name": "Gift Box 2",
+				"source": "decor:gift-box",
+				"position": {
+					"x": -0.1234,
+					"y": 0.0002
+				},
+				"scale": 1.1364,
+				"rotation": 0.2544
+			},
+			{
+				"id": "decor-mw8e2alzvcsgnhic",
+				"name": "Fairy Light 2",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.226,
+					"y": -0.1166
+				},
+				"scale": 1.0242,
+				"rotation": 0.2751
+			},
+			{
+				"id": "decor-mw8e2alz3j5lhvve",
+				"name": "Star 2",
+				"source": "decor:star",
+				"position": {
+					"x": -0.1449,
+					"y": -0.2645
+				},
+				"scale": 0.921,
+				"rotation": 0.1743
+			},
+			{
+				"id": "decor-mw8e2alzg3104k2f",
+				"name": "Gold Bauble 2",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.0746,
+					"y": -0.4
+				},
+				"scale": 1.0063,
+				"rotation": 0.2663
+			},
+			{
+				"id": "decor-mw8e2alzlgcpbi29",
+				"name": "Gold Snowflake 3",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.0788,
+					"y": -0.6732
+				},
+				"scale": 0.9794,
+				"rotation": 0.0851
+			},
+			{
+				"id": "decor-mw8e2alzqvelmets",
+				"name": "Gift Box 3",
+				"source": "decor:gift-box",
+				"position": {
+					"x": 0.2138,
+					"y": -0.7012
+				},
+				"scale": 0.9552,
+				"rotation": -0.2121
+			},
+			{
+				"id": "decor-mw8e2alzxai2j04a",
+				"name": "Fairy Light 3",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.1524,
+					"y": -0.7912
+				},
+				"scale": 0.9256,
+				"rotation": 0.2829
+			},
+			{
+				"id": "decor-mw8e2alz6jxdgmvb",
+				"name": "Star 3",
+				"source": "decor:star",
+				"position": {
+					"x": -0.2257,
+					"y": -0.9522
+				},
+				"scale": 0.9462,
+				"rotation": 0.0529
+			},
+			{
+				"id": "decor-mw8e2alzuv7kjhhe",
+				"name": "Gold Bauble 3",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.1883,
+					"y": -1.0327
+				},
+				"scale": 1.0635,
+				"rotation": 0.0961
+			},
+			{
+				"id": "decor-mw8e2alzru9e218u",
+				"name": "Gold Snowflake 4",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.2251,
+					"y": -1.1769
+				},
+				"scale": 0.964,
+				"rotation": -0.2571
+			},
+			{
+				"id": "decor-mw8e2alz33mbqj1i",
+				"name": "Gift Box 4",
+				"source": "decor:gift-box",
+				"position": {
+					"x": -0.0462,
+					"y": -1.1782
+				},
+				"scale": 1.0223,
+				"rotation": 0.1263
+			},
+			{
+				"id": "decor-mw8e2alz0c3mx5kl",
+				"name": "Fairy Light 4",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.1595,
+					"y": -1.3534
+				},
+				"scale": 1.1091,
+				"rotation": -0.0218
+			},
+			{
+				"id": "decor-mw8e2alzcusvhxlk",
+				"name": "Star 4",
+				"source": "decor:star",
+				"position": {
+					"x": -0.2032,
+					"y": -1.457
+				},
+				"scale": 1.0272,
+				"rotation": 0.168
+			},
+			{
+				"id": "decor-mw8e2alzvme5kze9",
+				"name": "Gold Bauble 4",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.1465,
+					"y": -1.6224
+				},
+				"scale": 1.0551,
+				"rotation": 0.2001
+			},
+			{
+				"id": "decor-mw8e2alzafvbd88o",
+				"name": "Gold Snowflake 5",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.2015,
+					"y": -1.7636
+				},
+				"scale": 0.982,
+				"rotation": -0.0761
+			},
+			{
+				"id": "decor-mw8e2alzbdr5xi7b",
+				"name": "Gift Box 5",
+				"source": "decor:gift-box",
+				"position": {
+					"x": -0.1084,
+					"y": -1.7503
+				},
+				"scale": 0.9231,
+				"rotation": -0.0152
+			},
+			{
+				"id": "decor-mw8e2alzzqdx5i6c",
+				"name": "Fairy Light 5",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.0435,
+					"y": -2.0094
+				},
+				"scale": 0.9337,
+				"rotation": -0.0557
+			},
+			{
+				"id": "decor-mw8e2alzd65mr027",
+				"name": "Star 5",
+				"source": "decor:star",
+				"position": {
+					"x": -0.1664,
+					"y": -2.1437
+				},
+				"scale": 1.0769,
+				"rotation": -0.0875
+			},
+			{
+				"id": "decor-mw8e2alzvbesgu95",
+				"name": "Gold Bauble 5",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.1293,
+					"y": -2.2439
+				},
+				"scale": 1.1172,
+				"rotation": 0.272
+			},
+			{
+				"id": "decor-mw8e2alz0ntdie1a",
+				"name": "Gold Snowflake 6",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.1512,
+					"y": -2.4377
+				},
+				"scale": 0.9339,
+				"rotation": -0.2128
+			},
+			{
+				"id": "decor-mw8e2alz2kvqrzx6",
+				"name": "Gift Box 6",
+				"source": "decor:gift-box",
+				"position": {
+					"x": -0.206,
+					"y": -2.5739
+				},
+				"scale": 1.0157,
+				"rotation": 0.2727
+			},
+			{
+				"id": "decor-mw8e2alzrmrgbsoc",
+				"name": "Fairy Light 6",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.2369,
+					"y": -2.6589
+				},
+				"scale": 1.0225,
+				"rotation": 0.0368
+			},
+			{
+				"id": "decor-mw8e2alzv9dn165z",
+				"name": "Star 6",
+				"source": "decor:star",
+				"position": {
+					"x": -0.2095,
+					"y": -2.7899
+				},
+				"scale": 1.1124,
+				"rotation": -0.0241
+			},
+			{
+				"id": "decor-mw8e2alz6qh3o1uj",
+				"name": "Gold Bauble 6",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.1568,
+					"y": -2.9249
+				},
+				"scale": 1.0353,
+				"rotation": -0.0931
+			},
+			{
+				"id": "decor-mw8e2alztlao2n7l",
+				"name": "Gold Snowflake 7",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.0372,
+					"y": -3.1057
+				},
+				"scale": 1.0434,
+				"rotation": -0.1344
+			},
+			{
+				"id": "decor-mw8e2alzf2ph8f3l",
+				"name": "Gift Box 7",
+				"source": "decor:gift-box",
+				"position": {
+					"x": -0.1361,
+					"y": -3.2172
+				},
+				"scale": 1.117,
+				"rotation": 0.2243
+			},
+			{
+				"id": "decor-mw8e2alz011c2k46",
+				"name": "Fairy Light 7",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.2307,
+					"y": -3.3679
+				},
+				"scale": 0.9003,
+				"rotation": 0.1908
+			},
+			{
+				"id": "decor-mw8e2alz11uq1ie3",
+				"name": "Star 7",
+				"source": "decor:star",
+				"position": {
+					"x": -0.1613,
+					"y": -3.3508
+				},
+				"scale": 1.1218,
+				"rotation": 0.1911
+			},
+			{
+				"id": "decor-mw8e2alzudaa3kp6",
+				"name": "Gold Bauble 7",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.2426,
+					"y": -3.6159
+				},
+				"scale": 0.9475,
+				"rotation": 0.138
+			},
+			{
+				"id": "decor-mw8e2alzs0vqwm8l",
+				"name": "Gold Snowflake 8",
+				"source": "decor:snowflake-gold",
+				"position": {
+					"x": -0.0734,
+					"y": -3.5997
+				},
+				"scale": 0.908,
+				"rotation": 0.2827
+			},
+			{
+				"id": "decor-mw8e2alze0mibktd",
+				"name": "Gift Box 8",
+				"source": "decor:gift-box",
+				"position": {
+					"x": -0.1739,
+					"y": -3.7642
+				},
+				"scale": 0.9892,
+				"rotation": -0.0345
+			},
+			{
+				"id": "decor-mw8e2alz7lkhcqd6",
+				"name": "Fairy Light 8",
+				"source": "decor:fairy-light",
+				"position": {
+					"x": -0.2046,
+					"y": -3.9748
+				},
+				"scale": 1.0602,
+				"rotation": 0.0298
+			},
+			{
+				"id": "decor-mw8e2alzjjwvo8zl",
+				"name": "Star 8",
+				"source": "decor:star",
+				"position": {
+					"x": 0.4575,
+					"y": -4.0067
+				},
+				"scale": 0.9972,
+				"rotation": -0.2985
+			},
+			{
+				"id": "decor-mw8e2alztug41wqz",
+				"name": "Gold Bauble 8",
+				"source": "decor:bauble-gold",
+				"position": {
+					"x": -0.0603,
+					"y": -4.1579
+				},
+				"scale": 1.0471,
+				"rotation": 0.267
+			}
+		],
+		"decorGroups": [
+			{
+				"id": "group-mw8e2alznffsaohi",
+				"name": "Scatter",
+				"decorIds": [
+					"decor-mw8e2alz5nvbs4qu",
+					"decor-mw8e2alz7owc9be5",
+					"decor-mw8e2alz707wahnw",
+					"decor-mw8e2alzlepdgosn",
+					"decor-mw8e2alzutiucsg8",
+					"decor-mw8e2alzf0eqb93a",
+					"decor-mw8e2alzveo666oi",
+					"decor-mw8e2alzvcsgnhic",
+					"decor-mw8e2alz3j5lhvve",
+					"decor-mw8e2alzg3104k2f",
+					"decor-mw8e2alzlgcpbi29",
+					"decor-mw8e2alzqvelmets",
+					"decor-mw8e2alzxai2j04a",
+					"decor-mw8e2alz6jxdgmvb",
+					"decor-mw8e2alzuv7kjhhe",
+					"decor-mw8e2alzru9e218u",
+					"decor-mw8e2alz33mbqj1i",
+					"decor-mw8e2alz0c3mx5kl",
+					"decor-mw8e2alzcusvhxlk",
+					"decor-mw8e2alzvme5kze9",
+					"decor-mw8e2alzafvbd88o",
+					"decor-mw8e2alzbdr5xi7b",
+					"decor-mw8e2alzzqdx5i6c",
+					"decor-mw8e2alzd65mr027",
+					"decor-mw8e2alzvbesgu95",
+					"decor-mw8e2alz0ntdie1a",
+					"decor-mw8e2alz2kvqrzx6",
+					"decor-mw8e2alzrmrgbsoc",
+					"decor-mw8e2alzv9dn165z",
+					"decor-mw8e2alz6qh3o1uj",
+					"decor-mw8e2alztlao2n7l",
+					"decor-mw8e2alzf2ph8f3l",
+					"decor-mw8e2alz011c2k46",
+					"decor-mw8e2alz11uq1ie3",
+					"decor-mw8e2alzudaa3kp6",
+					"decor-mw8e2alzs0vqwm8l",
+					"decor-mw8e2alze0mibktd",
+					"decor-mw8e2alz7lkhcqd6",
+					"decor-mw8e2alzjjwvo8zl",
+					"decor-mw8e2alztug41wqz"
+				],
+				"pattern": {
+					"kind": "scatter",
+					"sources": [
+						"decor:bauble-gold",
+						"decor:star",
+						"decor:snowflake-gold",
+						"decor:fairy-light",
+						"decor:gift-box"
+					],
+					"density": 0.35,
+					"seed": 7
+				}
+			}
+		],
+		"madeInBlender": [],
+		"titles": [
+			{
+				"id": "text-mw8e2hwmrgswh08s",
+				"name": "Jingle Bells",
+				"text": "Jingle Bells",
+				"font": "Bfont Regular",
+				"size": 0.047,
+				"out": 3,
+				"style": "songName"
+			},
+			{
+				"id": "text-mw8e2ibx5em0xakb",
+				"name": "Oh what fun it is to ride",
+				"text": "Oh what fun it is to ride",
+				"font": "Bfont Regular",
+				"size": 0.023,
+				"in": 7.3,
+				"out": 9.6,
+				"style": "caption"
+			},
+			{
+				"id": "text-mw8e2iwwxaq9inp3",
+				"name": "Jingle bells, jingle bells",
+				"text": "Jingle bells, jingle bells",
+				"font": "Bfont Regular",
+				"size": 0.022,
+				"in": 15.3,
+				"out": 17.6,
+				"style": "caption"
+			},
+			{
+				"id": "text-mw8e2jhr3swd7v6q",
+				"name": "In a one-horse open sleigh",
+				"text": "In a one-horse open sleigh",
+				"font": "Bfont Regular",
+				"size": 0.022,
+				"in": 23.3,
+				"out": 25.6,
+				"style": "caption"
+			},
+			{
+				"id": "text-mw8e2k2mb8yh9njj",
+				"name": "Merry Christmas!",
+				"text": "Merry Christmas!",
+				"font": "Bfont Regular",
+				"size": 0.035,
+				"in": 31,
+				"style": "endCard"
+			}
+		],
+		"quality": "final",
+		"camera": {
+			"auto": true,
+			"distance": 0.55,
+			"tilt": 0.56,
+			"sway": 0,
+			"shots": []
+		}
+	}
+}

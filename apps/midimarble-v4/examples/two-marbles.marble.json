@@ -1,0 +1,581 @@
+{
+	"$schema": "marble-project@6",
+	"id": "two-marbles",
+	"title": "Two Marbles",
+	"revision": 0,
+	"format": {
+		"width": 9,
+		"height": 16
+	},
+	"length": 5,
+	"gravity": 0.25,
+	"songs": [
+		{
+			"id": "song-mw8vodqdj2nbdomr",
+			"kind": "midi",
+			"path": "audio/jingle-bells.mid",
+			"name": "jingle-bells.mid",
+			"start": 0.5,
+			"backing": [],
+			"tempo": {
+				"bpm": 120,
+				"beatsPerBar": 4
+			}
+		}
+	],
+	"marbles": [
+		{
+			"id": "marble-mw8vodqdqki0r0w8",
+			"name": "Melody",
+			"labelColor": "#3478f6",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": 0,
+					"y": 0.6
+				},
+				"time": 0
+			},
+			"hits": [
+				{
+					"id": "hit-mw8vodqdvrufxhef",
+					"time": 0.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqd4gfegj7m",
+					"time": 1,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdytkyi1vm",
+					"time": 1.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdmwftns2p",
+					"time": 2.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdq8tmuvyb",
+					"time": 3,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdxgrpsgbj",
+					"time": 3.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8vodqdj2nbdomr"
+				}
+			]
+		},
+		{
+			"id": "marble-mw8vodqd6bn3yilh",
+			"name": "Bass",
+			"labelColor": "#ff9f0a",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": 0.26,
+					"y": 0.6
+				},
+				"time": 0
+			},
+			"hits": [
+				{
+					"id": "hit-mw8vodqdpn3q14z9",
+					"time": 0.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdk9cmpxap",
+					"time": 1,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdipnhmzrs",
+					"time": 1.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdc45vh7k9",
+					"time": 2,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdsfdwwijh",
+					"time": 2.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdkr286cm7",
+					"time": 3,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				},
+				{
+					"id": "hit-mw8vodqdfba8982r",
+					"time": 3.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475,
+					"songId": "song-mw8vodqdj2nbdomr"
+				}
+			]
+		}
+	],
+	"track": {
+		"pieces": [
+			{
+				"id": "bar-hit-mw8vodqdvrufxhef",
+				"name": "Platform 1",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4394138361452044,
+					"entryDelay": 0
+				},
+				"angle": 0.1247270011452859,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqdvrufxhef",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqd4gfegj7m",
+				"name": "Platform 2",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5314073864935445,
+					"entryDelay": 0
+				},
+				"angle": -0.38141374178437715,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqd4gfegj7m",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdytkyi1vm",
+				"name": "Platform 3",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.34760917572131916,
+					"entryDelay": 0
+				},
+				"angle": 0.288376151697021,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqdytkyi1vm",
+					"contactAt": 0.05
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdpn3q14z9",
+				"name": "Platform 7",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4394125484440592,
+					"entryDelay": 0
+				},
+				"angle": 0.12472141257227638,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdpn3q14z9",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdk9cmpxap",
+				"name": "Platform 8",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5314096529283359,
+					"entryDelay": 0
+				},
+				"angle": -0.3816135374637743,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdk9cmpxap",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdipnhmzrs",
+				"name": "Platform 9",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6114053228085532,
+					"entryDelay": 0
+				},
+				"angle": 0.2670903255469685,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdipnhmzrs",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdc45vh7k9",
+				"name": "Platform 10",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.5307399113716951,
+					"entryDelay": 0
+				},
+				"angle": -0.34976398209966364,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdc45vh7k9",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdsfdwwijh",
+				"name": "Platform 11",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.6128433562432584,
+					"entryDelay": 0
+				},
+				"angle": 0.26525369046922553,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdsfdwwijh",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdkr286cm7",
+				"name": "Platform 12",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.530842168931865,
+					"entryDelay": 0
+				},
+				"angle": -0.34976398209966364,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdkr286cm7",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdfba8982r",
+				"name": "Platform 13",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.34859779214478764,
+					"entryDelay": 0
+				},
+				"angle": 0.2892813644197727,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdfba8982r",
+					"contactAt": 0.05
+				}
+			},
+			{
+				"id": "switchback-1-1",
+				"name": "Rail 1",
+				"type": "rail",
+				"layout": "switchback",
+				"params": {
+					"turns": 1,
+					"width": 0.15,
+					"drop": 0.0525,
+					"opening": 0.048,
+					"lip": 0.06,
+					"bend": 0.04,
+					"radius": 0.00375,
+					"gap": 0.015,
+					"entryDelay": 0.342
+				},
+				"angle": -0.2618,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqdytkyi1vm",
+					"contactAt": 0.5
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdmwftns2p",
+				"name": "Platform 4",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.7962920360204786,
+					"entryDelay": 0
+				},
+				"angle": -0.334855533144593,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqdmwftns2p",
+					"contactAt": 0.75
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdq8tmuvyb",
+				"name": "Platform 5",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4437741314752925,
+					"entryDelay": 0
+				},
+				"angle": 0.1522615534194437,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqdq8tmuvyb",
+					"contactAt": 0.25
+				}
+			},
+			{
+				"id": "bar-hit-mw8vodqdxgrpsgbj",
+				"name": "Platform 6",
+				"type": "platform",
+				"params": {
+					"length": 0.03,
+					"thickness": 0.012,
+					"depth": 0.13,
+					"bounce": 0.4404340234172614,
+					"entryDelay": 0
+				},
+				"angle": -0.2991954460854834,
+				"place": {
+					"kind": "plays",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqdxgrpsgbj",
+					"contactAt": 0.95
+				}
+			},
+			{
+				"id": "bowl-marble-mw8vodqdqki0r0w8",
+				"name": "Bowl 1",
+				"type": "bowl",
+				"params": {
+					"mirror": 0,
+					"size": 0.06,
+					"radius": 0.00375,
+					"entryDelay": 0.3875
+				},
+				"angle": 0,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vodqdqki0r0w8",
+					"hitId": "hit-mw8vodqdxgrpsgbj"
+				}
+			},
+			{
+				"id": "bowl-marble-mw8vodqd6bn3yilh",
+				"name": "Bowl 2",
+				"type": "bowl",
+				"params": {
+					"mirror": 1,
+					"size": 0.06,
+					"radius": 0.00375,
+					"entryDelay": 0.3875
+				},
+				"angle": 0,
+				"place": {
+					"kind": "follows",
+					"marbleId": "marble-mw8vodqd6bn3yilh",
+					"hitId": "hit-mw8vodqdfba8982r"
+				}
+			}
+		],
+		"groups": [
+			{
+				"id": "group-hit-mw8vodqdvrufxhef",
+				"name": "Zigzag",
+				"marbleId": "marble-mw8vodqdqki0r0w8",
+				"pieceIds": [
+					"bar-hit-mw8vodqdvrufxhef",
+					"bar-hit-mw8vodqd4gfegj7m",
+					"bar-hit-mw8vodqdytkyi1vm"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8vodqdvrufxhef",
+						"hit-mw8vodqd4gfegj7m",
+						"hit-mw8vodqdytkyi1vm"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8vodqdpn3q14z9",
+				"name": "Zigzag 2",
+				"marbleId": "marble-mw8vodqd6bn3yilh",
+				"pieceIds": [
+					"bar-hit-mw8vodqdpn3q14z9",
+					"bar-hit-mw8vodqdk9cmpxap",
+					"bar-hit-mw8vodqdipnhmzrs",
+					"bar-hit-mw8vodqdc45vh7k9",
+					"bar-hit-mw8vodqdsfdwwijh",
+					"bar-hit-mw8vodqdkr286cm7",
+					"bar-hit-mw8vodqdfba8982r"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8vodqdpn3q14z9",
+						"hit-mw8vodqdk9cmpxap",
+						"hit-mw8vodqdipnhmzrs",
+						"hit-mw8vodqdc45vh7k9",
+						"hit-mw8vodqdsfdwwijh",
+						"hit-mw8vodqdkr286cm7",
+						"hit-mw8vodqdfba8982r"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-rail-hit-mw8vodqdytkyi1vm",
+				"name": "Switchback",
+				"marbleId": "marble-mw8vodqdqki0r0w8",
+				"pieceIds": [
+					"switchback-1-1"
+				],
+				"pattern": {
+					"kind": "switchback",
+					"hitIds": [
+						"hit-mw8vodqdytkyi1vm",
+						"hit-mw8vodqdmwftns2p"
+					],
+					"width": 0.14,
+					"bounce": 0.5
+				}
+			},
+			{
+				"id": "group-hit-mw8vodqdmwftns2p",
+				"name": "Zigzag 3",
+				"marbleId": "marble-mw8vodqdqki0r0w8",
+				"pieceIds": [
+					"bar-hit-mw8vodqdmwftns2p",
+					"bar-hit-mw8vodqdq8tmuvyb",
+					"bar-hit-mw8vodqdxgrpsgbj"
+				],
+				"pattern": {
+					"kind": "zigzag",
+					"hitIds": [
+						"hit-mw8vodqdmwftns2p",
+						"hit-mw8vodqdq8tmuvyb",
+						"hit-mw8vodqdxgrpsgbj"
+					],
+					"width": 0.1,
+					"bounce": 0.5
+				}
+			}
+		]
+	},
+	"film": {
+		"theme": {
+			"base": "brass"
+		},
+		"wall": {},
+		"lights": {
+			"added": []
+		},
+		"decor": [],
+		"decorGroups": [],
+		"madeInBlender": [],
+		"titles": [],
+		"quality": "final",
+		"camera": {
+			"auto": true,
+			"distance": 0.55,
+			"tilt": 0.56,
+			"sway": 0,
+			"shots": []
+		}
+	}
+}
