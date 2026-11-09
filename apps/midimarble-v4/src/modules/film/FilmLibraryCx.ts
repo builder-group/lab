@@ -2,8 +2,8 @@ import { createState } from 'feature-state';
 import type { StudioCx } from '@/modules/studio';
 import { host } from '@/environment';
 import { Err, Ok, type TResult } from 'tuple-result';
-import { addedPacks, isPackAdded, library } from '@/modules/library';
-import { packOriginOf, STARTER_PACK_ID, withStarterPack, type TLibraryItem, type TPack, packAddedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, packOriginLine, resolveTheme, skinnedOf } from '@/modules/scene';
+import { addedPacks, library } from '@/modules/library';
+import { packOriginOf, STARTER_PACK_ID, withStarterPack, type TLibraryItem, type TPack, packAddedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, resolveTheme, skinnedOf } from '@/modules/scene';
 import { type TPackOrigin, type TPackTheme } from '@/modules/project';
 import { skinCommands, type TSkinTarget } from './film-commands';
 import { packGroup, type TTileGroup } from './skin-tiles';
@@ -238,12 +238,6 @@ export function libraryEntries(projectItems: TLibraryItem[], packs: readonly TPa
 /** The key of a library tile: the same ID may be in the project and in several Packs */
 export function libraryItemKey(item: TLibraryItem): string {
 	return `${item.scope}:${item.packId ?? ''}:${item.id}`;
-}
-
-/** Where an item comes from in words, as a heading or a notice says it */
-export function libraryItemOrigin(item: TLibraryItem): string {
-	if (item.manifest?.pack != null) return packOriginLine(item.manifest.pack, isPackAdded);
-	return item.manifest?.origin === 'agent' ? 'Made by Agent' : 'Imported';
 }
 
 /** The heading an item sits under in Insert and the pickers: its Pack, else Made by Agent or Imported */

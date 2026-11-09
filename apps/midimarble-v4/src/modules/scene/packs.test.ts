@@ -8,7 +8,7 @@ import { createProject, type TPackTheme, type TProject } from '@/modules/project
 import { apply } from '@/modules/project/test-helpers';
 import { createHistory, pushHistory, undoHistory } from '@/modules/project/history';
 import { BUILT_IN_THEMES, packThemeCommands, themeCommands, themeOrigin } from './project-themes';
-import { libraryEntries, libraryItemOrigin, packContents } from '@/modules/film';
+import { libraryEntries, libraryItemGroup, packContents } from '@/modules/film';
 import { packExport, themeAssetIds, withThemeAssets } from './packs';
 
 function item(id: string, role: 'skin' | 'decoration', extra: Partial<TLibraryItem> = {}, pack?: string): TLibraryItem {
@@ -74,17 +74,17 @@ describe('Packs', () => {
 	it('should read Made by Agent for what add_asset adds, Imported for the rest', () => {
 		const made = item('a', 'skin');
 		const withOrigin = (origin: 'agent' | 'imported' | undefined): TLibraryItem => ({ ...made, manifest: { ...made.manifest, origin } as TLibraryItem['manifest'] });
-		expect(libraryItemOrigin(withOrigin('agent'))).toBe('Made by Agent');
-		expect(libraryItemOrigin(withOrigin(undefined))).toBe('Imported');
+		expect(libraryItemGroup(withOrigin('agent')).title).toBe('Made by Agent');
+		expect(libraryItemGroup(withOrigin(undefined)).title).toBe('Imported');
 	});
 
 	it('should say where an item comes from and what a Pack holds', () => {
 		expect(packOrigin('Christmas')).toBe('Christmas Pack');
 		expect(packOrigin('Starter Pack')).toBe('Starter Pack');
 		expect(packOrigin('Starter')).toBe('Starter');
-		expect(libraryItemOrigin(item('a', 'skin', {}, 'Christmas'))).toBe('Christmas Pack · Not Added');
+		expect(libraryItemGroup(item('a', 'skin', {}, 'Christmas')).title).toBe('Christmas Pack · Not Added');
 		addedPacks.set([pack([])]);
-		expect(libraryItemOrigin(item('a', 'skin', {}, 'Christmas'))).toBe('Christmas Pack');
+		expect(libraryItemGroup(item('a', 'skin', {}, 'Christmas')).title).toBe('Christmas Pack');
 		addedPacks.set([...DEFAULT_ADDED_PACKS]);
 		expect(packContents(pack([item('a', 'skin'), item('b', 'decoration')], { themes: [theme], builtInDecor: ['decor:star'] }))).toBe('1 theme, 1 skin, 2 decor items');
 		expect(packContents(pack([]))).toBe('Nothing yet');
