@@ -4,7 +4,7 @@ import { stepHints, type THintFacts, type THintState } from './HintsCx';
 const empty: THintState = { open: null, seen: [] };
 
 function facts(overrides: Partial<THintFacts> = {}): THintFacts {
-	return { hasSong: true, hasHits: true, workspace: 'track', editCount: 0, isAllOnTime: false, ...overrides };
+	return { hasSong: true, hasRecordingToSplit: false, hasParts: false, hasHits: true, workspace: 'track', editCount: 0, isAllOnTime: false, ...overrides };
 }
 
 describe('stepHints function', () => {
@@ -43,6 +43,33 @@ describe('stepHints function', () => {
 	it('should never open a hint again once seen', () => {
 		const state: THintState = { ...empty, seen: ['film'] };
 		expect(stepHints(state, facts({ isAllOnTime: true, editCount: 4 })).open).toBeNull();
+	});
+
+	it('should point a fresh recording to Split into Parts once and close it when the song is split', () => {
+		// Act
+		const fresh = facts({ hasHits: false, hasRecordingToSplit: true });
+		const opened = stepHints(empty, fresh);
+		const stillOpen = stepHints(opened, fresh);
+		const split = stepHints(opened, facts({ hasHits: false, hasParts: true }));
+
+		// Assert
+		expect(opened.open).toBe('split');
+		expect(stillOpen.open).toBe('split');
+		expect(split.open).toBeNull();
+		expect(split.seen).toContain('split');
+		// A split song's next step is handing notes over, not tapping
+		expect(stepHints(split, facts({ hasHits: false, hasParts: true })).open).toBeNull();
+	});
+
+	it('should not point to splitting again once seen, and leave it once notes are on a marble', () => {
+		const fresh = facts({ hasHits: false, hasRecordingToSplit: true });
+		// Seen in an earlier session: the tap hint comes instead, and goes once the song is split
+		const tapping = stepHints({ open: null, seen: ['split'] }, fresh);
+		expect(tapping.open).toBe('tap');
+		expect(stepHints(tapping, facts({ hasHits: false, hasParts: true })).open).toBeNull();
+		const tapped = stepHints(stepHints(empty, fresh), facts({ hasRecordingToSplit: true, editCount: 1 }));
+		expect(tapped.open).toBeNull();
+		expect(tapped.seen).toContain('split');
 	});
 
 	it('should not open hints in Film', () => {

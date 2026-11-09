@@ -1,5 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { useIsContextMenuOpen } from '@/components';
 import { hintTexts, type THintId } from './HintsCx';
 import type { StudioCx } from './StudioCx';
 import { useAnchorRects, type TAnchorRect } from './use-anchor-rects';
@@ -20,9 +21,11 @@ export const HintLayer: React.FC<THintLayerProps> = (props) => {
 	const isExporting = useFeatureState(cx.filmExport.$isSheetOpen);
 	const isImporting = useFeatureState(cx.sources.$midiImport) != null;
 	const isSearching = useFeatureState(cx.$paletteOpen);
+	// A menu the hint pointed to, such as the song's, is the step itself
+	const isMenuOpen = useIsContextMenuOpen();
 	// One thing at a time at the end of a build: its report first, then the next step once it's closed
 	const isNoticeBusy = notice != null;
-	const isActive = open != null && !isQuickHelpOn && !isNoticeBusy && !isClosing && !isConfirming && !isExporting && !isImporting && !isSearching;
+	const isActive = open != null && !isQuickHelpOn && !isNoticeBusy && !isClosing && !isConfirming && !isExporting && !isImporting && !isSearching && !isMenuOpen;
 	const anchor = useAnchorRects(isActive ? 'data-hint-anchor' : null, open ?? undefined)[0];
 
 	React.useEffect(() => {
@@ -72,7 +75,7 @@ const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect }> = (props) => {
 	);
 };
 
-const hintSides: Record<THintId, 'right' | 'above' | 'below'> = { tap: 'right', film: 'below' };
+const hintSides: Record<THintId, 'right' | 'above' | 'below'> = { split: 'right', tap: 'right', film: 'below' };
 
 /** The canvas's tool rail's left edge when it stands to the right of the anchor, which a hint keeps clear of */
 function toolRailLeft(anchor: TAnchorRect): number | null {

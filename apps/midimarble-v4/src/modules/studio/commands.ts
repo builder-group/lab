@@ -1,6 +1,6 @@
 import { hasPieceProblem, marblesWithoutBowl, canMakeBacking, isSuperseded } from '@/modules/building';
 import { onNextFrame } from './next-frame';
-import { fitsSong, lastHitTime } from '@/modules/music';
+import { canSplitSong, fitsSong, hasParts, lastHitTime } from '@/modules/music';
 import { FLATTEN_KEY, followKey, toolKeys, tunnelPathKey, type TTrackTool, removeSelectedHits, canGroup, canUngroup, groupSelected, selectedPattern, ungroupSelected, selectedPieceIds, armPlayNote, canFollow, canPlayNote, detachSelection, hasTiedSelection, openFollowMenu, handNotes } from '@/modules/track';
 import { $rollHasFocus } from './timeline/timeline-state';
 import type { TMenuItem } from '@/components';
@@ -351,6 +351,39 @@ export const commands: readonly TCommand[] = [
 			const song = currentSong(cx);
 			if (song != null) void cx.sources.deleteSong(song.id);
 		} },
+	// Logic's Stem Splitter: an action on the recording, whose parts then show as lanes under it
+	{
+		id: 'song.splitParts',
+		title: 'Split into Parts',
+		section: 'File',
+		keywords: 'stems stem splitter separate vocals drums bass guitar piano instruments recording',
+		isEnabled: (cx) => {
+			const song = currentSong(cx);
+			return song != null && canSplitSong(song) && !cx.sources.isSplitting();
+		},
+		whyDisabled: 'Split into Parts is for a recording not split yet, one song at a time',
+		run: (cx) => {
+			const song = currentSong(cx);
+			if (song != null) void cx.sources.splitSong(song.id);
+		}
+	},
+	{
+		id: 'song.removeParts',
+		title: 'Remove Parts',
+		section: 'File',
+		keywords: 'stems unsplit undo split parts lanes',
+		isEnabled: (cx) => {
+			const song = currentSong(cx);
+			return song != null && hasParts(song);
+		},
+		whyDisabled: 'The song has no parts',
+		run: (cx) => {
+			const song = currentSong(cx);
+			if (song != null) cx.sources.removeParts(song.id);
+		}
+	},
+	// A person gives a part a marble from its lane's menu; agents name the part
+	{ id: 'song.giveMarble', title: 'Give Part a Marble', section: 'File', isForAgents: true, keywords: 'part stem marble notes', isEnabled: (cx) => { const song = currentSong(cx); return song != null && hasParts(song); }, whyDisabled: 'The song has no parts', run: () => undefined },
 	{ id: 'file.export', title: 'Export Film…', section: 'File', shortcut: '⌘E', keywords: 'render video movie mp4 share', isEnabled: hasProject, run: (cx) => cx.filmExport.openSheet() },
 
 	// MARK: - Edit
@@ -863,6 +896,9 @@ export type TCommandId =
 	| 'file.importMidi'
 	| 'file.replaceSong'
 	| 'file.removeSong'
+	| 'song.splitParts'
+	| 'song.removeParts'
+	| 'song.giveMarble'
 	| 'file.export'
 	| 'film.editInBlender'
 	| 'film.restartBlender'

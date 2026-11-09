@@ -57,7 +57,8 @@ const CONTEXT = {
 	'Plain|No skin of its own': /\bPlain Skin\b/,
 	'copy|A copy of pieces': /^(Copy|Clone) (Platform|Piece|Rail|Tunnel|Windmill|Bowl)s?$/,
 	'part|One of them': /\b(track|marble[- ]run) parts?\b|\bparts? of the track\b/i,
-	'Part|What a marble': /\bPart\b(?! of)/,
+	// A split recording's Part is a Word (Give Part a Marble); the Sound row's name is what's banned
+	'Part|What a marble': /^Part$|\bPart:/,
 	'Zoom|A camera change': /\bZoom (shot|framing)\b|\bShot\b.*\bZoom\b/,
 	'Project|The film as a whole': /\bProject (inspector|settings)\b/i,
 	'Detach|Keeping a Pattern': /\bDetach (Zigzag|Staircase|Pattern|Curved Rail|Switchback)\b/,

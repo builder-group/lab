@@ -6,7 +6,7 @@ import { currentMix } from '@/modules/music';
 import type { THitResult } from '@/modules/simulation';
 import { addHit } from '../menus';
 import { TITLES_KEY } from '../outline';
-import { CAMERA_KEY, parseHitKey, parseShotKey, shownSongs, type TSong, toHitKey } from '@/modules/project';
+import { CAMERA_KEY, parseHitKey, parseShotKey, shownSongs, type TSong, type TSongPart, toHitKey } from '@/modules/project';
 import { songRowLabel } from '../song-layer';
 import { AddLayerButton } from '../add-layers';
 import type { StudioCx } from '../StudioCx';
@@ -14,10 +14,11 @@ import { songFitEnd } from '../world';
 import { CameraRow } from './CameraRow';
 import { auditionNote, handNotes, isNoteSelection, ownerForKey, selectedNotes } from '@/modules/track';
 import { MarbleTrack, type TDrag, type TDragStart } from './MarbleTrack';
+import { PartLane } from './PartLane';
 import { noteDragCommands, pitchDeltaFor, rowCount, songRollRange, type TPitchRange } from './piano-roll';
 import { PlayheadLine, Ruler, TimeGutter } from './Ruler';
 import { SongTrack, type TSongMove } from './SongTrack';
-import { CAMERA_ROW_HEIGHT, clampZoom, fittedHeight, HEADER_WIDTH, playheadScroll, TIME_DEAD_ZONE, TIME_ORIGIN, TRANSPORT_HEIGHT, MIN_HEIGHT, NOTE_ROW_HEIGHT, ROW_HEIGHT, RULER_HEIGHT, selectionSpan, SONG_ROLL_MAX_HEIGHT, SONG_ROW_HEIGHT, songTint, spanScroll } from './timeline-layout';
+import { CAMERA_ROW_HEIGHT, clampZoom, fittedHeight, HEADER_WIDTH, PART_LANE_HEIGHT, playheadScroll, TIME_DEAD_ZONE, TIME_ORIGIN, TRANSPORT_HEIGHT, MIN_HEIGHT, NOTE_ROW_HEIGHT, ROW_HEIGHT, RULER_HEIGHT, selectionSpan, SONG_ROLL_MAX_HEIGHT, SONG_ROW_HEIGHT, songTint, spanScroll } from './timeline-layout';
 import { $expandedSongs } from './timeline-state';
 import { TitlesRow } from './TitlesRow';
 import { TrackHeader } from './TrackHeader';
@@ -275,7 +276,9 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 		const roll = rollOf(songId);
 		return roll != null ? Math.min(rollRoom, SONG_ROLL_MAX_HEIGHT, Math.max(SONG_ROW_HEIGHT, rowCount(roll) * NOTE_ROW_HEIGHT)) : SONG_ROW_HEIGHT;
 	};
-	const rowsHeight = project.marbles.length * ROW_HEIGHT + songs.reduce((sum, song) => sum + songHeight(song.id), 0) + CAMERA_ROW_HEIGHT;
+	// A split recording opens into one lane per part, under its own row
+	const shownParts = (song: TSong): TSongPart[] => (expandedSongs.includes(song.id) ? (song.parts ?? []) : []);
+	const rowsHeight = project.marbles.length * ROW_HEIGHT + songs.reduce((sum, song) => sum + songHeight(song.id) + shownParts(song).length * PART_LANE_HEIGHT, 0) + CAMERA_ROW_HEIGHT;
 
 	// MARK: - UI
 
@@ -306,28 +309,32 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 					{/* The same layers as Layers, in the same order: the Camera, the songs, marbles, then in Film Titles */}
 					<CameraRow cx={cx} project={project} zoom={zoom} width={trackWidth} selection={selection} timeAt={timeAt} />
 					{songs.map((song, index) => (
-						<SongTrack
-							key={song.id}
-							cx={cx}
-							project={project}
-							song={song}
-							tint={songTints.get(song.id) ?? songTint(0)}
-							name={songRowLabel(project, song)}
-							analysis={analysis[song.id]}
-							zoom={zoom}
-							width={trackWidth}
-							range={songRows.get(song.id) ?? null}
-							isExpanded={rollOf(song.id) != null}
-							isFirst={index === 0}
-							height={songHeight(song.id)}
-							selection={selection}
-							drag={drag}
-							onDragStart={startDrag}
-							move={move}
-							onMove={setMove}
-							onAddHit={addSongHit}
-							timeAt={timeAt}
-						/>
+						<React.Fragment key={song.id}>
+							<SongTrack
+								cx={cx}
+								project={project}
+								song={song}
+								tint={songTints.get(song.id) ?? songTint(0)}
+								name={songRowLabel(project, song)}
+								analysis={analysis[song.id]}
+								zoom={zoom}
+								width={trackWidth}
+								range={songRows.get(song.id) ?? null}
+								isExpanded={rollOf(song.id) != null || shownParts(song).length > 0}
+								isFirst={index === 0}
+								height={songHeight(song.id)}
+								selection={selection}
+								drag={drag}
+								onDragStart={startDrag}
+								move={move}
+								onMove={setMove}
+								onAddHit={addSongHit}
+								timeAt={timeAt}
+							/>
+							{shownParts(song).map((part) => (
+								<PartLane key={part.id} cx={cx} project={project} song={song} part={part} zoom={zoom} width={trackWidth} selection={selection} />
+							))}
+						</React.Fragment>
 					))}
 					{project.marbles.map((marble) => (
 						<div key={marble.id} className="flex shrink-0" style={{ height: ROW_HEIGHT }}>

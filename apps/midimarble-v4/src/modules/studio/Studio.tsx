@@ -6,7 +6,6 @@ import { CommandPalette } from './CommandPalette';
 import { ConfirmAlert } from './ConfirmAlert';
 import { HintLayer } from './HintLayer';
 import { ImportMidiSheet } from './ImportMidiSheet';
-import { ImportRecordingSheet } from './ImportRecordingSheet';
 import { Inspector } from './Inspector';
 import { LabelColorSuggestions } from './LabelColorInput';
 import { FloatingBar, PatternMoveChip } from '@/modules/track';
@@ -53,7 +52,6 @@ export const Studio: React.FC<TStudioProps> = (props) => {
 				</div>
 			</div>
 			<ImportMidiSheet cx={cx} />
-			<ImportRecordingSheet cx={cx} />
 			<ExportSheet cx={cx} />
 			<PacksSheet cx={cx} />
 			<ExportPackSheet cx={cx} />

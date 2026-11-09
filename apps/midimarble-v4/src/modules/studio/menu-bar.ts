@@ -66,6 +66,8 @@ export const menuLayout: readonly TMenuSection[] = [
 			{ command: 'file.importMidi' },
 			{ command: 'file.replaceSong' },
 			{ command: 'file.removeSong' },
+			{ command: 'song.splitParts' },
+			{ command: 'song.removeParts' },
 			'separator',
 			{ command: 'film.packs' },
 			'separator',

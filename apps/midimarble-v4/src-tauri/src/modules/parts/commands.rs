@@ -15,12 +15,12 @@ pub struct PartsSplitPollDto {
     pub result_json: Option<String>,
     /// `{"kind": "download" | "engine" | "read" | "split" | "stopped", "message"}` once it failed or was stopped
     pub error_json: Option<String>,
-    /// Package-relative folder holding the parts' WAV files
+    /// Package-relative folder holding the parts' M4A files
     pub folder: String,
 }
 
-/// Splits a recording into parts in the split helper; answers with the job's id at once. A recording split before
-/// answers from the package's cache.
+/// Splits a recording into parts in the split helper; answers with the job's id at once. A recording split before in
+/// this package answers from its parts folder.
 #[tauri::command]
 #[specta::specta]
 pub async fn parts_split_start(app: AppHandle, state: State<'_, PartsState>, package_path: String, source_path: String) -> Result<String, String> {

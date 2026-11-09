@@ -13,6 +13,11 @@ export function openContextMenu(event: { clientX: number; clientY: number; preve
 	$contextMenu.set({ x: event.clientX, y: event.clientY, entries });
 }
 
+/** Whether a context menu is open, for what steps aside meanwhile, such as a first-run hint */
+export function useIsContextMenuOpen(): boolean {
+	return useFeatureState($contextMenu) != null;
+}
+
 /** Renders the open context menu; mount once near the root */
 export const ContextMenuHost: React.FC = () => {
 	const menu = useFeatureState($contextMenu);

@@ -361,7 +361,8 @@ function untied(marble: TMarble, songId: string): TMarble {
 		...marble,
 		hits: marble.hits.map((hit) => {
 			if (hit.songId !== songId) return hit;
-			const { songId: _songId, ...free } = hit;
+			// A part is the song's, so it goes with the tie
+			const { songId: _songId, part: _part, ...free } = hit;
 			return free;
 		})
 	};

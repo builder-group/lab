@@ -12,6 +12,8 @@ export const PATTERN_STRIP_HEIGHT = 16;
 export const SONG_ROW_HEIGHT = 40;
 // The expanded Song piano roll scrolls inside this height, so the canvas and the marble tracks stay in view
 export const SONG_ROLL_MAX_HEIGHT = 240;
+// One part's lane under an expanded recording, as tall as a marble's row
+export const PART_LANE_HEIGHT = 44;
 // Transport bar above the ruler
 export const TRANSPORT_HEIGHT = 40;
 // Camera track, the first row

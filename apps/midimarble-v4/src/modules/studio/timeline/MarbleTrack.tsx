@@ -175,7 +175,7 @@ const HitButton: React.FC<THitButtonProps> = (props) => {
 					cx.$selection.set(isSelected ? selection.filter((item) => item !== key) : [...selection, key]);
 					return;
 				}
-				cx.audition(marble.id, hit.pitch);
+				cx.audition(marble.id, hit.pitch, hit.songId);
 				onDragStart(event);
 			}}
 			onContextMenu={(event) => {
