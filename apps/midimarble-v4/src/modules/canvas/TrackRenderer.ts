@@ -640,7 +640,7 @@ function disposeOwned(object: TPieceObject): void {
 const PEG_MIP_FADES = [1, 1, 1, 1, 0.7, 0.35, 0.1, 0, 0];
 
 /** Pegboard holes for the wall, one hole per texture repeat, sharp up close and fading with distance through its mip levels */
-function createPegTexture(look: TWallLook = { color: '#efeae1', holes: null }): THREE.Texture {
+function createPegTexture(look: TWallLook = { color: '#e4e0da', holes: null }): THREE.Texture {
 	const size = 256;
 	const levels = PEG_MIP_FADES.map((fade, level) => {
 		const side = size >> level;

@@ -20,7 +20,7 @@ export function packOriginLine(origin: TPackOrigin, isPackAdded: (packId: string
 
 /** Built-in themes the Blender worker ships, in Library order */
 export const BUILT_IN_THEMES: readonly { id: string; label: string; description: string }[] = [
-	{ id: 'pegboard', label: 'Pegboard', description: 'Birch pegboard and toy colors' },
+	{ id: 'pegboard', label: 'Pegboard', description: 'Pale pegboard and soft toy colors' },
 	{ id: 'brass', label: 'Brass', description: 'Plaster wall, brass bars and warm studio light' },
 	{ id: 'neon', label: 'Neon', description: 'Dark navy wall, glossy pieces with glowing edges that flash when struck' }
 ];
@@ -152,9 +152,9 @@ export function themeDefaultColor(base: string, name: TThemeColorName): string |
 	return linearToHex(linear);
 }
 
-// Linear colors of `THEMES` in themes.py: the wall (Pegboard's hardboard tint), the sun and the world
+// Linear colors of `THEMES` in themes.py: the wall (Pegboard's `PEGBOARD_COLOR`), the sun and the world
 const BASE_COLORS: Record<string, { wall: readonly number[]; light: readonly number[]; background: readonly number[] }> = {
-	pegboard: { wall: [0.58, 0.42, 0.26], light: [1.0, 0.96, 0.9], background: [0.72, 0.74, 0.78] },
+	pegboard: { wall: [0.8, 0.75, 0.68], light: [1.0, 0.96, 0.9], background: [0.72, 0.74, 0.78] },
 	brass: { wall: [0.385, 0.34, 0.5], light: [1.0, 0.95, 0.88], background: [0.53, 0.5, 0.62] },
 	neon: { wall: [0.006, 0.008, 0.02], light: [0.86, 0.92, 1.0], background: [0.05, 0.06, 0.12] }
 };
@@ -166,7 +166,7 @@ function linearToHex(linear: readonly number[]): string {
 
 // MARK: - Commands
 
-/** The relative luminance above which a wall takes dark titles: Pegboard's birch does, Brass's lavender plaster doesn't */
+/** The relative luminance above which a wall takes dark titles: Pegboard's pale board does, Brass's lavender plaster doesn't */
 const LIGHT_WALL_LUMINANCE = 0.7;
 
 /** The title color that reads on a wall: white with its soft shadow, navy only on a wall too light for white */

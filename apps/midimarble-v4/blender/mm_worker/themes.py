@@ -15,13 +15,19 @@ DEFAULT_THEME = 'pegboard'
 
 THEMES = {
     'pegboard': {
+        # A clean toy-product render: a pale warm pegboard, matte pastel pieces, a bright even fill and one soft key from
+        # the upper right, the camera's side, so the faces the camera sees are lit and the shadows fall light and soft
+        # down and a little to the left. The fill and the key add up to about one, so a lit surface shows its own color,
+        # and the Standard view draws it as it is, pastels unbleached.
         'wall': {'kind': 'pegboard'},
         # Travel direction of the sunlight in wall terms: right, into the wall, down
-        'sun': {'energy': 3.2, 'angle': 12.0, 'color': (1.0, 0.96, 0.9), 'direction': (0.62, 0.62, -0.48)},
-        'world': {'color': (0.72, 0.74, 0.78), 'strength': 0.55},
-        'look': 'AgX - Base Contrast',
+        'sun': {'energy': 1.75, 'angle': 8.0, 'color': (1.0, 0.97, 0.93), 'direction': (-0.41, 0.82, -0.41)},
+        'world': {'color': (0.93, 0.94, 0.97), 'strength': 0.58},
+        'view': 'Standard',
+        'look': 'None',
         'exposure': 0.0,
-        'flat': {'exposure': 0.05, 'sheen': 0.025, 'wallSheen': 0.018},
+        # Flat Light's shadows fall down and a little to the left, as the sun's do
+        'flat': {'exposure': 0.0, 'sheen': 0.0, 'wallSheen': 0.0, 'light': (0.3, 0.45, 0.84)},
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
     },
@@ -267,6 +273,18 @@ def flat_material(color, roughness=0.5, coat=0.0, flash=True):
     return _shared('MM · flat ' + color + ' r%.2f c%.1f' % (roughness, coat), build)
 
 
+def toy_material(color):
+    """Pegboard's soft-plastic toy part: one flat matte color with a faint sheen, flashing on a hit"""
+    return flat_material(color, TOY_ROUGHNESS, 0.0)
+
+
+# Matte with a gentle sheen at most, like a clean toy-product render
+TOY_ROUGHNESS = 0.62
+
+# Pale birch for the pegs, hubs and posts of Pegboard and Wood skins: light enough to recede on the pale wall
+WOOD_GRAIN = ((0.64, 0.50, 0.34), (0.80, 0.66, 0.48))
+
+
 def wood_material():
     def build(material):
         tree = material.node_tree
@@ -276,14 +294,14 @@ def wood_material():
         wave.inputs['Scale'].default_value = 180.0
         wave.inputs['Distortion'].default_value = 6.0
         ramp = tree.nodes.new('ShaderNodeValToRGB')
-        ramp.color_ramp.elements[0].color = (0.42, 0.24, 0.10, 1.0)
-        ramp.color_ramp.elements[1].color = (0.62, 0.40, 0.20, 1.0)
+        ramp.color_ramp.elements[0].color = (*WOOD_GRAIN[0], 1.0)
+        ramp.color_ramp.elements[1].color = (*WOOD_GRAIN[1], 1.0)
         tree.links.new(coordinates.outputs['Object'], wave.inputs['Vector'])
         tree.links.new(wave.outputs['Fac'], ramp.inputs['Fac'])
         tree.links.new(ramp.outputs['Color'], principled.inputs['Base Color'])
-        _set(principled, 'Roughness', 0.55)
-        material.diffuse_color = (0.55, 0.35, 0.18, 1.0)
-    return _shared('MM · wood', build)
+        _set(principled, 'Roughness', 0.7)
+        material.diffuse_color = (*(sum(pair) / 2 for pair in zip(*WOOD_GRAIN)), 1.0)
+    return _shared('MM · birch', build)
 
 
 # Bar finishes: base color, metallic, roughness range and coat. Gold is the reference's brushed brass.
@@ -589,14 +607,18 @@ def deep_glass_marble_material(color):
 
 
 def glossy_marble_material(color):
+    """Pegboard's marble and the skin None: a smooth toy ball with a small crisp highlight, its thin clear coat kept
+    light so the bright room it mirrors doesn't pale its body toward the pieces it rolls over"""
     def build(material):
         linear = parse_color(color)
         material.diffuse_color = linear
         principled = _principled(material)
         _set(principled, 'Base Color', linear)
-        _set(principled, 'Roughness', 0.12)
-        _set(principled, 'Coat Weight', 0.6)
-    return _shared('MM · marble ' + color, build)
+        _set(principled, 'Roughness', 0.18)
+        _set(principled, 'Specular IOR Level', 0.35)
+        _set(principled, 'Coat Weight', 0.25)
+        _set(principled, 'Coat Roughness', 0.04)
+    return _shared('MM · toy marble ' + color, build)
 
 
 def _wall_name(name, color, default):
@@ -680,18 +702,22 @@ def plaster_wall_material(color):
     return _shared(_wall_name('MM · wall plaster', color, THEMES['brass']['wall']['color']), build)
 
 
-PEGBOARD_COLOR = (0.58, 0.42, 0.26)
+PEGBOARD_COLOR = (0.78, 0.74, 0.69)
+# Peg holes as shares of the pitch: small dimples with a soft rim, the hole a little darker than the board, so the grid
+# reads calm and low in contrast; the sun lights each dimple's lower rim and shades its upper one
+PEG_HOLE = (0.07, 0.14)
+PEG_HOLE_SHADE = 0.93
 
 
 def pegboard_wall_material(pitch, color=PEGBOARD_COLOR):
-    """Hardboard in `color` with recessed peg holes on a regular grid"""
+    """Matte painted pegboard in `color` with small debossed peg holes on a regular grid"""
     color = tuple(color[:3])
 
     def build(material):
         tree = material.node_tree
         nodes, links = tree.nodes, tree.links
         principled = _principled(material)
-        material.diffuse_color = (*(channel * 0.95 for channel in color), 1.0)
+        material.diffuse_color = (*color, 1.0)
         coordinates = nodes.new('ShaderNodeTexCoord')
         mapping = nodes.new('ShaderNodeMapping')
         mapping.inputs['Scale'].default_value = (1 / pitch, 1 / pitch, 1.0)
@@ -704,32 +730,23 @@ def pegboard_wall_material(pitch, color=PEGBOARD_COLOR):
         length.operation = 'LENGTH'
         ramp = nodes.new('ShaderNodeValToRGB')
         ramp.color_ramp.interpolation = 'EASE'
-        ramp.color_ramp.elements[0].position = 0.13
-        ramp.color_ramp.elements[0].color = (0.03, 0.02, 0.015, 1.0)
-        ramp.color_ramp.elements[1].position = 0.16
+        ramp.color_ramp.elements[0].position = PEG_HOLE[0]
+        ramp.color_ramp.elements[0].color = (*(channel * PEG_HOLE_SHADE for channel in color), 0.0)
+        ramp.color_ramp.elements[1].position = PEG_HOLE[1]
         ramp.color_ramp.elements[1].color = (*color, 1.0)
         links.new(coordinates.outputs['Object'], mapping.inputs['Vector'])
         links.new(mapping.outputs['Vector'], fraction.inputs[0])
         links.new(fraction.outputs['Vector'], center.inputs[0])
         links.new(center.outputs['Vector'], length.inputs[0])
         links.new(length.outputs['Value'], ramp.inputs['Fac'])
-        grain = nodes.new('ShaderNodeTexNoise')
-        grain.inputs['Scale'].default_value = 400.0
-        tint = nodes.new('ShaderNodeMix')
-        tint.data_type = 'RGBA'
-        tint.blend_type = 'MULTIPLY'
-        tint.inputs['Factor'].default_value = 0.15
-        links.new(coordinates.outputs['Object'], grain.inputs['Vector'])
-        links.new(ramp.outputs['Color'], tint.inputs['A'])
-        links.new(grain.outputs['Color'], tint.inputs['B'])
-        links.new(tint.outputs['Result'], principled.inputs['Base Color'])
+        links.new(ramp.outputs['Color'], principled.inputs['Base Color'])
         bump = nodes.new('ShaderNodeBump')
-        bump.inputs['Strength'].default_value = 0.6
-        bump.inputs['Distance'].default_value = 0.002
+        bump.inputs['Strength'].default_value = 1.0
+        bump.inputs['Distance'].default_value = 0.0015
         links.new(ramp.outputs['Alpha'], bump.inputs['Height'])
         links.new(bump.outputs['Normal'], principled.inputs['Normal'])
-        _set(principled, 'Roughness', 0.8)
-    return _shared(_wall_name('MM · pegboard', color, PEGBOARD_COLOR), build)
+        _set(principled, 'Roughness', 0.9)
+    return _shared(_wall_name('MM · pegboard wall', color, PEGBOARD_COLOR), build)
 
 
 def neon_wall_material(color, grid, spacing=0.05):
@@ -921,21 +938,24 @@ NEON_MARBLE_RIM = 3.5
 
 # Marble contrast: the marble is the film's subject, so it stays 3:1 apart from its wall and its own pieces in every
 # theme. Pearl white with its label color's hue on the rim on a dark wall (Neon), that hue made deep on a light one
-# (Pegboard's birch, Brass's lavender), whichever contrasts more with both. The rule works on the Draft Preview's
+# (Pegboard's pale board, Brass's lavender), whichever contrasts more with both. The rule works on the Draft Preview's
 # display colors so both previews choose alike: the same values and steps as `draftMarble` in draft-look.ts.
 
 MARBLE_CONTRAST = 3.0
 PEARL_WHITE = 0.8
 DEEP_LUMINANCE = 0.05
 # A deep body on a lighter wall can be lighter too, as long as it keeps MARBLE_CONTRAST against all it rolls over, so a
-# warm wall shows the marble's hue rather than a near-black ball. `deepBody` in draft-look.ts
-DEEP_LUMINANCE_LIGHTEST = 0.09
-# Darker still where its own Pegboard platform is a dark label color; `DEEP_LUMINANCE_DARKEST` in draft-look.ts
+# pale wall shows the marble's hue rather than a near-black ball: a blue marble is navy on Pegboard. Low enough that the
+# clear coat's sheen in the film still keeps it 3:1 from a lit orange piece. `DEEP_LUMINANCE_LIGHTEST` in draft-look.ts
+DEEP_LUMINANCE_LIGHTEST = 0.07
+# Darker still where what it rolls over is dark; `DEEP_LUMINANCE_DARKEST` in draft-look.ts
 DEEP_LUMINANCE_DARKEST = 0.03
 NEON_BODY_VALUE = 0.62
-PEGBOARD_TINT = 0.4
+# `TOY_PALETTE` in draft-look.ts: what Pegboard and Wood skins paint a marble's pieces in, display colors. The scene
+# description's `toyColor` names each piece's; a deep marble keeps MARBLE_CONTRAST against every one of them.
+TOY_PALETTE = ('#8ac6d6', '#ff9943', '#ffeead', '#f4978e', '#a8dcb6', '#bba7e0')
 # `draftWall` in draft-look.ts
-DRAFT_WALLS = {'pegboard': '#b3a38f', 'brass': '#888296', 'neon': '#141a2a'}
+DRAFT_WALLS = {'pegboard': '#e4e0da', 'brass': '#888296', 'neon': '#141a2a'}
 
 
 def _hex_channels(color):
@@ -997,8 +1017,8 @@ def marble_surfaces(theme, color):
         return []
     if theme == 'neon':
         return [display_saturate(color, NEON_BODY_VALUE)]
-    # The Draft Preview's lighter tint and the label color itself, which is what the film's Pegboard platform is painted
-    return [display_tint(color, PEGBOARD_TINT), color]
+    # Pegboard pieces wear the toy palette, whatever the marble's color
+    return list(TOY_PALETTE)
 
 
 def marble_look(name, color, overrides=None):
@@ -1028,7 +1048,7 @@ def apply_render_look(scene, theme):
     """Engine, color management and Eevee quality for a theme. Runs when the theme changes, not on every apply."""
     settings = theme_settings(theme)
     scene.render.engine = 'BLENDER_EEVEE'
-    scene.view_settings.view_transform = 'AgX'
+    scene.view_settings.view_transform = settings.get('view', 'AgX')
     try:
         scene.view_settings.look = settings['look']
     except TypeError:

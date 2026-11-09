@@ -265,6 +265,9 @@ def skin_key(kind, entity, context):
             None if frame.note_pitch is None else int(round(frame.note_pitch)) % 12,
             frame.look['colorSource'], frame.look['glowColor'], frame.look['variant'],
         ]
+        # Only a toy palette color joins the key, so skins built without one stay current
+        if entity.get('toyColor'):
+            values.append(['toy', entity['toyColor']])
         # Only set properties join the key, so skins built before they existed stay current
         if frame.look['properties']:
             values.append(sorted(frame.look['properties'].items()))
@@ -403,6 +406,8 @@ class PieceFrame:
         # A Rail's several paths, top first
         self.wires = [[(float(point['x']), float(point['y'])) for point in wire] for wire in (piece.get('paths') or [])]
         self.color = piece.get('color') or '#c8b89a'
+        # Pegboard's toy palette color the app chose for the piece (`toyColor` in draft-look.ts), its marble's color without one
+        self.toy_color = piece.get('toyColor') or self.color
         self.look = piece_look(piece, context)
         self.piece_id = str(piece.get('id') or '')
         self.skin = self.look['skin']
@@ -422,11 +427,14 @@ class PieceFrame:
             return themes.note_material(self.note_pitch)
         return skin_materials.tinted_metal_material(self.color) if self.color_source != 'skin' else fallback
 
-    def toy(self, roughness=0.35, coat=0.4):
-        """Material of a painted toy part: its note's or its marble's color, or bare wood with Color: Skin"""
+    def toy(self):
+        """Material of a matte soft-plastic toy part: its note's color, the toy palette's for Pegboard and Wood skins, the
+        marble's own for None, or bare wood with Color: Skin"""
         if self.note_pitch is not None:
             return themes.note_material(self.note_pitch)
-        return themes.wood_material() if self.color_source == 'skin' else themes.flat_material(self.color, roughness, coat)
+        if self.color_source == 'skin':
+            return themes.wood_material()
+        return themes.toy_material(self.toy_color if self.style in ('pegboard', 'wood') else self.color)
 
     def toy_wood(self, own):
         """Material of varnished wood: `own` with Color: Skin, painted in its note's or marble's color otherwise"""
@@ -922,7 +930,7 @@ def platform_spec(frame, piece):
     add_feet(peg, length, frame.wall_y, frame.wall_y - depth, -thickness / 2, frame.marble_radius / 0.008)
     return {
         'root': peg.to_mesh('MM peg', [wood]),
-        'parts': [{'role': 'bar', 'mesh': bar.to_mesh('MM bar', [frame.toy(0.42, 0.3)]), 'reactive': True}],
+        'parts': [{'role': 'bar', 'mesh': bar.to_mesh('MM bar', [frame.toy()]), 'reactive': True}],
     }
 
 
@@ -1263,7 +1271,7 @@ def tunnel_spec(frame, piece):
         body, trim = neon_colors(frame)
         materials = [themes.neon_body_material(body), themes.neon_trim_material(trim)]
     else:
-        materials = [frame.toy(0.4, 0.2), themes.wood_material()]
+        materials = [frame.toy(), themes.wood_material()]
     builder = MeshBuilder()
     if len(frame.path) >= 2:
         line = frame.offset_path(frame.marble_radius + support)
@@ -1296,7 +1304,7 @@ def windmill_spec(frame, piece):
         body, trim = neon_colors(frame)
         materials = [themes.neon_body_material(body), themes.neon_trim_material(trim)]
     else:
-        materials = [frame.toy(0.42, 0.3), themes.wood_material()]
+        materials = [frame.toy(), themes.wood_material()]
     builder = MeshBuilder()
     depth = frame.depth * 0.85
     center_y = frame.marble_y

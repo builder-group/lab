@@ -165,7 +165,7 @@ def check_skins_reach_blender():
 
 def check_default_marble_look():
     # The same numbers `draft-look.test.ts` holds, so the Draft Preview and the film agree
-    expected = {('brass', '#3478f6', None): '#103782', ('brass', '#ff1a2e', '#ffefc8'): '#a9111f', ('pegboard', '#34c759', None): '#0c6222'}
+    expected = {('brass', '#3478f6', None): '#103782', ('brass', '#ff1a2e', '#ffefc8'): '#960f1b', ('pegboard', '#34c759', None): '#0a571e'}
     for (theme, color, wall), body in expected.items():
         look = themes.marble_look(theme, color, {'wallColor': wall} if wall else {})
         check(look['tone'] == 'deep', '%s on %s is deep' % (color, theme))

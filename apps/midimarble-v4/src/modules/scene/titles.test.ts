@@ -92,7 +92,8 @@ describe('title color', () => {
 		const { color: _color, ...unset } = TEXT;
 		project.film.titles.push({ id: 'text-1', name: 'Fin', ...unset, style: 'caption' });
 		const build = buildSceneDescription(project, { revision: project.revision, duration: 1, marbles: [], pieces: [], hits: [] } as never, { fps: 30 });
-		expect(build.description.wallTexts?.[0]?.color).toBe(WHITE);
+		// Pegboard's pale board takes dark titles
+		expect(build.description.wallTexts?.[0]?.color).toBe(DARK);
 		expect(themeCommands(project, 'neon')).toHaveLength(1);
 	});
 });

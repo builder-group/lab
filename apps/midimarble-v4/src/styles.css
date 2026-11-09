@@ -16,9 +16,9 @@
 	--content: #ffffff;
 	--content-raised: #ffffff;
 	--canvas: #f2f1ee;
-	/* Track's wall, one surface in 2D, 3D and Camera */
-	--track-wall: #efeae1;
-	--track-wall-hole: rgb(72 56 40 / 0.38);
+	/* Track's wall, one surface in 2D, 3D and Camera: Pegboard's pale board, its holes soft */
+	--track-wall: #e4e0da;
+	--track-wall-hole: rgb(96 84 70 / 0.34);
 	/* Hitboxes, neutral like Blender's wireframe overlay, with the opposite halo */
 	--hitbox-line: #262626;
 	--hitbox-halo: rgb(255 255 255 / 0.75);
