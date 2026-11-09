@@ -330,6 +330,17 @@
 					"preview": "rail-chrome.png"
 				},
 				{
+					"id": "rail:silver",
+					"label": "Silver Rail",
+					"colorSource": "skin",
+					"colorSources": [
+						"skin",
+						"marble"
+					],
+					"reacts": "none",
+					"preview": "rail-silver.png"
+				},
+				{
 					"id": "rail:wood",
 					"label": "Wood Rail",
 					"colorSource": "marble",
@@ -651,7 +662,7 @@
 	"themes": {
 		"pegboard": {
 			"platform": "platform:pegboard",
-			"rail": "rail:wood",
+			"rail": "rail:silver",
 			"tunnel": "tunnel:wood",
 			"windmill": "windmill:wood",
 			"bowl": "bowl:wood",

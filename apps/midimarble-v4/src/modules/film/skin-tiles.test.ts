@@ -85,7 +85,7 @@ describe('Pack headings', () => {
 	it('should head the skins by Pack, Starter first, then the added Packs by name', () => {
 		const tiles = skinTiles(studioProject().film, 'rail', [], new Set(), (packId) => packId === 'studio' || packId === 'neon');
 		expect(headings(tiles)).toEqual([undefined, 'Starter', 'Neon Pack']);
-		expect(tiles.map((tile) => tile.label)).toEqual(['Theme: Chrome Rail', 'None', 'Wood Rail', 'Glow Rail']);
+		expect(tiles.map((tile) => tile.label)).toEqual(['Theme: Chrome Rail', 'None', 'Silver Rail', 'Wood Rail', 'Glow Rail']);
 		expect(tiles.every((tile) => tile.detail === '')).toBe(true);
 	});
 

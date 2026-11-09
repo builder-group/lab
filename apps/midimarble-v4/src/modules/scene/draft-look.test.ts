@@ -100,6 +100,8 @@ describe('draft look', () => {
 				if (theme === 'pegboard') expect(contrastRatio(marble.body, platform.bar)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 				// Pegboard paints a marble's pieces in any swatch of the toy palette
 				if (theme === 'pegboard') for (const swatch of TOY_PALETTE) expect(contrastRatio(marble.body, swatch)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
+				// and rolls between a Silver Rail's wires
+				if (theme === 'pegboard') expect(contrastRatio(marble.body, draftPieceColors(theme, { type: 'rail', color, skin: null }).bar)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 				expect(marbleContrast(theme, color)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 			}
 		}
@@ -108,6 +110,17 @@ describe('draft look', () => {
 		expect(draftMarble('studio', '#ff9f0a').tone).toBe('deep');
 		expect(draftMarble('neon', '#ff9f0a').tone).toBe('pearl');
 		expect(draftMarble('studio', '#3478f6').rim).toBeNull();
+	});
+
+	it("should draw Pegboard's rails and Bowl as the Silver Rail's satin silver wires and ties, whatever the marble", () => {
+		const silver = { bar: '#a9aeb6', nub: '#a9aeb6' };
+		for (const color of marbleColors) {
+			expect(draftPieceColors('pegboard', { type: 'rail', color, skin: null })).toEqual(silver);
+			expect(draftPieceColors('pegboard', { type: 'bowl', color, skin: null })).toEqual(silver);
+		}
+		// Color: Marble paints the wires in the marble's color
+		expect(draftPieceColors('pegboard', { type: 'rail', color: '#3478f6', skin: { assetId: 'rail:silver', colorSource: 'marble' } }).bar).toBe('#3478f6');
+		expect(draftPieceColors('studio', { type: 'rail', color: '#3478f6', skin: null }).bar).not.toBe(silver.bar);
 	});
 
 	it('should keep a Pegboard marble deep on a dark project wall, as its pale toy pieces would hide a pearl one', () => {

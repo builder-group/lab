@@ -240,7 +240,7 @@ The Theme row opens the Theme picker, and Background under it sets the room arou
 
 Marbles stay at least 3:1 in contrast from their wall and their pieces in every theme: the theme's default marble is pearl on a dark wall and the band's hue made deep on a light one, whichever contrasts more. Studio's marble is **Deep Glass**, the reference's deep blue hero in the marble's color.
 
-**Pegboard** is a clean toy render after [marblie](https://github.com/younghoonam/marblie): a pale warm pegboard with small soft peg holes, matte pastel pieces on pale birch pegs, and a bright even light whose soft shadows fall down and a little to the left. Its pieces wear the toy palette: one marble's pieces mix sky, orange and butter piece by piece, as Marblie's parts vary; with several marbles each marble's pieces wear the swatch nearest its color (sky, orange, butter, coral, mint, lilac), so the runs read apart. Its marble is a smooth toy ball in the marble's hue made deep, navy for blue, 3:1 from the wall and every swatch.
+**Pegboard** is a clean toy render after [marblie](https://github.com/younghoonam/marblie): a pale warm pegboard with small soft peg holes, matte pastel pieces on pale birch pegs, and a bright even light whose soft shadows fall down and a little to the left. Every part mounts to the board the same way, on birch posts that end in a small round foot on the wall: a platform floats just off the wall on the birch rod under it, and rails, Curved Rails, Switchbacks and the Bowl are one build, the **Silver Rail**: two soft satin silver wires tied across every 2.5 cm, held on posts every 8 cm. Its pieces wear the toy palette: one marble's pieces mix sky, orange and butter piece by piece, as Marblie's parts vary; with several marbles each marble's pieces wear the swatch nearest its color (sky, orange, butter, coral, mint, lilac), so the runs read apart. Its marble is a smooth toy ball in the marble's hue made deep, navy for blue, 3:1 from the wall and every swatch.
 
 The Jingle Bells example wears **Christmas** on Studio's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and a Scatter of Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
 
@@ -252,7 +252,7 @@ Skins and Decor are Blender assets: a `.blend` with packed textures and a manife
 
 | Pack | Holds | On a Mac |
 | --- | --- | --- |
-| **Starter** | Pegboard, the None skins, Pegboard, Wood Plate, Wood Rail, Wood Tunnel, Wood Windmill, Wood Bowl, Glass, the four wall skins, Sphere, Ring, Cube, Particles and Text | always, like Blender's Essentials: listed first, **Included**, no Remove |
+| **Starter** | Pegboard, the None skins, Pegboard, Wood Plate, Silver Rail, Wood Rail, Wood Tunnel, Wood Windmill, Wood Bowl, Glass, the four wall skins, Sphere, Ring, Cube, Particles and Text | always, like Blender's Essentials: listed first, **Included**, no Remove |
 | **Studio** | Studio ("Plaster wall, gold bars and warm studio light"), Gold, Copper, Silver, Gold Plate, Copper Plate, Chrome Device, Dark Housing, Chrome Rail, Frosted Tunnel, Gold Windmill, Chrome Bowl, Deep Glass, Metal | added on a fresh Mac, removable |
 | **Neon** | Neon, the Neon platform, Glow Rail, Glow Tunnel, Glow Windmill, Glow Bowl, Magic | ships with the app; one click Add |
 | **Christmas** | Red Bauble, Gold Bauble, Gold Snowflake, Fairy Light, Gift Box, Star | ships with the app; one click Add |

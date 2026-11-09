@@ -465,6 +465,23 @@ def wire_material():
     return _shared('MM · wire', build)
 
 
+# Display color of a Silver Rail, `SILVER` in draft-look.ts
+SATIN_SILVER = '#a9aeb6'
+
+
+def satin_silver_material():
+    """Silver Rail's wires and ties: a soft satin silver like a toy's painted metal, matte enough for Pegboard's look and
+    not a mirror. Under half metallic, so Flat Light shows its own color rather than a dark mirror"""
+    def build(material):
+        principled = _principled(material)
+        base = parse_color(SATIN_SILVER)
+        material.diffuse_color = base
+        _set(principled, 'Base Color', base)
+        _set(principled, 'Metallic', 0.45)
+        _set(principled, 'Roughness', 0.36)
+    return _shared('MM · satin silver', build)
+
+
 def frosted_material():
     """Satin frosted metal tube; opaque so the marble disappears inside it like in the film"""
     def build(material):
@@ -1018,8 +1035,8 @@ def marble_surfaces(theme, color):
         return []
     if theme == 'neon':
         return [display_saturate(color, NEON_BODY_VALUE)]
-    # Pegboard pieces wear the toy palette, whatever the marble's color
-    return list(TOY_PALETTE)
+    # Pegboard pieces wear the toy palette, whatever the marble's color, and its rails are satin silver
+    return [*TOY_PALETTE, SATIN_SILVER]
 
 
 def marble_look(name, color, overrides=None):

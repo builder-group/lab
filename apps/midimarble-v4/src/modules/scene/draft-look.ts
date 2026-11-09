@@ -121,6 +121,8 @@ const WOOD = '#d1b895';
 export const PLAIN_PIECE_COLOR = WOOD;
 /** Chrome brackets, rails and hubs in Studio */
 const CHROME = '#cfd2d8';
+/** A Silver Rail's satin silver wires and ties, Pegboard's rails, `SATIN_SILVER` in themes.py */
+const SILVER = '#a9aeb6';
 /** Gold bar finishes, after `FINISHES` in themes.py */
 const FINISHES: Record<string, string> = {
 	gold: '#885e2c',
@@ -157,11 +159,13 @@ export function draftPieceColors(
 	const accent = accentOf(look, piece);
 	// None is a plain piece in its label color, whatever the theme
 	if (style === 'none') return { bar: accent ?? WOOD, nub: WOOD };
+	// Two satin silver wires with silver ties, on birch pegs, built like the Bowl
+	if (style === 'silver' && piece.type === 'rail') return { bar: accent ?? SILVER, nub: accent ?? SILVER };
 	// Glowing skins: what reads is the glow, in their marble's or note's hue
 	if (style === 'neon' || style === 'glow') return neonColors(piece.type, accent ?? GLOW_SKIN, look.glowColor ?? overrides.glowColor ?? null);
 	if (style === 'pegboard' || style === 'wood') {
-		// A Wood Bowl is chrome wires on wooden pegs and plays no note
-		if (piece.type === 'bowl') return { bar: accent ?? CHROME, nub: WOOD };
+		// A Wood Bowl is a Silver Rail's satin silver wires on birch pegs and plays no note
+		if (piece.type === 'bowl') return { bar: accent ?? SILVER, nub: accent ?? SILVER };
 		// A marble's pieces wear the toy palette, which its deep marble stays readable on
 		const body = accent == null ? WOOD : accent === piece.color ? (piece.toyColor ?? toySwatch(piece.color)) : accent;
 		return piece.type === 'tunnel' ? { bar: body, nub: shade(body, 0.75) } : { bar: body, nub: WOOD };
@@ -318,14 +322,14 @@ function marbleLook(theme: string, color: string, overrides: Pick<TThemeColors, 
 }
 
 /**
- * Surfaces a marble must stand apart from in lightness, without Color by Note: every swatch of Pegboard's toy palette,
- * Neon's deep body in its hue. Studio has none: a glass marble reads by its color on dark gold, as in the reference.
+ * Surfaces a marble must stand apart from in lightness, without Color by Note: every swatch of Pegboard's toy palette and
+ * its Silver Rail, Neon's deep body in its hue. Studio has none: a glass marble reads by its color on dark gold, as in the reference.
  * `marble_surfaces` in themes.py.
  */
 function marbleSurfaces(theme: string, color: string): string[] {
 	if (theme === 'studio') return [];
 	if (theme === 'neon') return [saturate(color, NEON_BODY_VALUE)];
-	return [...TOY_PALETTE];
+	return [...TOY_PALETTE, SILVER];
 }
 
 /** `color` at full saturation, dark enough to reach `DEEP_LUMINANCE`, found by halving like `deep_color` in themes.py */

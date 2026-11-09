@@ -921,15 +921,32 @@ def platform_spec(frame, piece):
         return sheet_bar_spec(frame, length, thickness)
     if frame.style == 'neon':
         return neon_platform_spec(frame, length, thickness)
-    wood = themes.wood_material()
+    return pegboard_platform_spec(frame, length, thickness)
+
+
+# Air between a Pegboard platform's back edge and its wall foot, at the 8 mm marble
+FOOT_CLEARANCE = 0.0006
+
+
+def pegboard_platform_spec(frame, length, thickness):
+    """Pegboard's and None's platform: a matte toy bar floating just off the wall, held by the birch rod along its
+    underside, which runs on across the gap into a wall foot like a rail's posts (`wall_ball`). Its top face stays the
+    collider's contact surface; only the strip by the wall is left open."""
+    k = frame.marble_radius / 0.008
+    # The rails' foot; the bar stands off far enough that the foot sits beside its back edge, not under it
+    wire = CRADLE_WIRE * k
+    foot = max(wire * 1.9, 0.0028)
+    gap = min(foot * 1.55 + FOOT_CLEARANCE * k, frame.depth * 0.25)
+    depth = frame.depth - gap
     bar = MeshBuilder()
-    depth = frame.depth
-    bar.box((length, depth, thickness), (0.0, frame.wall_y - depth / 2, 0.0), bevel=min(thickness, depth) * 0.25)
-    peg = MeshBuilder()
-    peg.cylinder(0.0028, depth * 0.9, (0.0, frame.wall_y - depth * 0.45, -thickness / 2 - 0.0035), axis='Y', bevel=0.0006)
-    add_feet(peg, length, frame.wall_y, frame.wall_y - depth, -thickness / 2, frame.marble_radius / 0.008)
+    bar.box((length, depth, thickness), (0.0, frame.wall_y - gap - depth / 2, 0.0), bevel=min(thickness, depth) * 0.25)
+    rod = MeshBuilder()
+    under = -thickness / 2 - 0.003
+    reach = gap + depth * 0.9
+    rod.cylinder(0.0028, reach, (0.0, frame.wall_y - reach / 2, under), axis='Y', bevel=0.0006)
+    wall_ball(rod, frame, 0.0, under, wire, material=0)
     return {
-        'root': peg.to_mesh('MM peg', [wood]),
+        'root': rod.to_mesh('MM peg', [themes.wood_material()]),
         'parts': [{'role': 'bar', 'mesh': bar.to_mesh('MM bar', [frame.toy()]), 'reactive': True}],
     }
 
@@ -1038,8 +1055,11 @@ def rail_spec(frame, piece):
     params = frame.params
     physics_radius = params.get('radius', 0.0025)
     gap = params.get('gap', 0.01)
+    k = frame.marble_radius / 0.008
+    if frame.style == 'silver':
+        return silver_rail_spec(frame, [frame.path], physics_radius, gap)
     # As thick as a Rail's generated wires, and posts every `post_indices` spacing along a long straight run
-    radius = min(physics_radius, 0.0022 * frame.marble_radius / 0.008) if frame.style == 'chrome' else physics_radius * 0.8
+    radius = min(physics_radius, 0.0022 * k) if frame.style == 'chrome' else physics_radius * 0.8
     if frame.style == 'chrome':
         wire_material, post_material = frame.metal(themes.wire_material()), themes.wire_material()
     elif frame.style == 'candy':
@@ -1081,9 +1101,69 @@ def rail_spec(frame, piece):
 
 
 def wall_ball(builder, frame, x, z, radius, material=1):
-    """The ball a rail's post ends in where it meets the wall, as on the reference shorts' wire tracks"""
+    """The ball a rail's post ends in where it meets the wall, as on the reference shorts' wire tracks: the foot every
+    Pegboard part stands on the wall with"""
     ball = max(radius * 1.9, 0.0028)
     builder.sphere(ball, (x, frame.wall_y - ball * 0.55, z), material=material, segments=14, rings=8)
+
+
+# Wire radius of a Bowl and a Silver Rail at the 8 mm marble, and their ties' and posts' spacing
+CRADLE_WIRE = 0.0018
+CRADLE_TIES = 0.025
+CRADLE_POSTS = 0.08
+
+
+def wire_cradle(builder, frame, under, ties, half, radius, k, post=1):
+    """The wire build of a Bowl and a Silver Rail: two wires along `under`, `half` to each side of the marble's plane,
+    tied across every 2.5 cm at `ties` and held every 8 cm by a post straight back to the wall that ends in a wall foot.
+    Where the marble runs so close to the wall that a foot would reach into its path, each post drops from its tie under
+    the wires first and then runs back, as a Chrome Rail's do. Wires and ties are material 0, posts and feet `post`."""
+    for offset in (-half, half):
+        builder.tube([(x, frame.marble_y + offset, z) for x, z in under], radius, material=0, sides=10)
+    for tie in post_indices(under, CRADLE_TIES * k):
+        x, z = ties[tie]
+        builder.tube([(x, frame.marble_y - half, z), (x, frame.marble_y + half, z)], radius * 0.7, material=0, sides=8)
+    foot = max(radius * 1.9, 0.0028)
+    is_near = frame.wall_y - frame.marble_y < frame.marble_radius + 2 * foot
+    for index in post_indices(under, CRADLE_POSTS * k):
+        x, z = under[index]
+        if not is_near:
+            builder.tube([(x, frame.marble_y + half, z), (x, frame.wall_y, z)], radius * 0.75, material=post, sides=8)
+            wall_ball(builder, frame, x, z, radius, material=post)
+            continue
+        tx, tz = ties[index]
+        # Down, away from the marble: from the wire line toward its ties
+        length = math.hypot(tx - x, tz - z) or 1.0
+        bx, bz = x + (tx - x) / length * 0.006 * k, z + (tz - z) / length * 0.006 * k
+        builder.tube(rounded_polyline([(bx, frame.wall_y, bz), (bx, frame.marble_y, bz), (tx, frame.marble_y, tz)], 0.003), radius * 0.75,
+                     material=post, sides=8)
+        wall_ball(builder, frame, bx, bz, radius, material=post)
+
+
+def silver_rail_spec(frame, lines, physics_radius, gap):
+    """Silver Rail, Pegboard's rail: the end piece's build on every path of a rail, two satin silver wires tied across and
+    held on birch posts with wall feet (`wire_cradle`), moved toward the marble so it rests between the wires and touches
+    both where it touches the capsule. One path's wires keep its `gap`; a Curved Rail's or Switchback's bent wires turn
+    toward the marble as the Bowl's do."""
+    k = frame.marble_radius / 0.008
+    radius = min(physics_radius, CRADLE_WIRE * k)
+    reach = frame.marble_radius + radius
+    half = min(gap / 2, reach * 0.95)
+    setback = frame.marble_radius + physics_radius - math.sqrt(reach * reach - half * half)
+    builder = MeshBuilder()
+    paths = [line for line in lines if len(line) >= 2]
+    points = [point for line in paths for point in line]
+    center = (sum(x for x, _ in points) / len(points), sum(z for _, z in points) / len(points)) if points else (0.0, 0.0)
+    for line in paths:
+        if frame.wires:
+            toward = marble_side(line, center)
+            under, ties = offset_wire(line, setback * toward), offset_wire(line, (setback - radius) * toward)
+        else:
+            under, ties = frame.offset_path(setback), frame.offset_path(setback - radius)
+        wire_cradle(builder, frame, subdivided(under, 0.005), subdivided(ties, 0.005), half, radius, k)
+    if not paths:
+        builder.box((0.02, gap, radius * 2), (0.0, frame.marble_y, 0.0))
+    return {'root': builder.to_mesh('MM rail', [frame.metal(themes.satin_silver_material()), themes.wood_material()]), 'parts': []}
 
 
 def rail_paths_spec(frame):
@@ -1093,11 +1173,14 @@ def rail_paths_spec(frame):
 
     Chrome draws every wire as a pair of thin chrome wires like the rails, one on each side of the marble's plane and
     moved toward the marble so it rests between them and touches both where it touches the capsule, with ties at the
-    ends and posts to the wall at the ends and the bend. Wood draws each wire as one toy-colored rod on the
-    capsule line with wooden pegs to the wall at the same places, Glow as a tube light on dark posts."""
+    ends and posts to the wall at the ends and the bend. Silver is the Bowl's build on every wire (`silver_rail_spec`).
+    Wood draws each wire as one toy-colored rod on the capsule line with wooden pegs to the wall at the same places, Glow
+    as a tube light on dark posts."""
     wires = [wire for wire in frame.local_wires() if len(wire) >= 2]
     physics_radius = frame.params.get('radius', 0.0025)
     k = frame.marble_radius / 0.008
+    if frame.style == 'silver':
+        return silver_rail_spec(frame, wires, physics_radius, frame.params.get('gap', 1.25 * frame.marble_radius))
     builder = MeshBuilder()
     if not wires:
         builder.box((0.02, 0.01, 0.004), (0.0, frame.marble_y, 0.0))
@@ -1146,8 +1229,9 @@ def bowl_spec(frame, piece):
     """Bowl: the curved wire the marble lands in and settles in (`paths[0]`), a wire cradle like the reference short's
     catcher: two wires under the marble's path, one on each side of the marble's plane and moved toward the marble so
     it rests on both where it touches the capsule, tied across underneath every 2.5 cm and held by posts that end in a
-    ball at the wall. Chrome and Wood draw clear chrome wires; Wood's posts are wooden pegs. Glow draws the wires as glowing tube edges on
-    dark posts. Color: By Note never applies: a Bowl plays no note."""
+    ball at the wall (`wire_cradle`). Chrome draws clear chrome wires; Wood, Pegboard's, the Silver Rail's satin silver
+    wires on birch posts. Glow draws the wires as glowing tube edges on dark posts. Color: By Note never applies: a Bowl
+    plays no note."""
     wires = [wire for wire in frame.local_wires() if len(wire) >= 2]
     physics_radius = frame.params.get('radius', 0.0025)
     k = frame.marble_radius / 0.008
@@ -1158,9 +1242,11 @@ def bowl_spec(frame, piece):
     if frame.style == 'glow':
         # Brighter than a rail's trim: the Bowl is the film's last image
         materials = [themes.neon_trim_material(neon_colors(frame)[1], 2.4), themes.neon_mount_material()]
+    elif frame.style == 'chrome':
+        materials = [frame.metal(themes.chrome_material()), themes.chrome_material()]
     else:
-        materials = [frame.metal(themes.chrome_material()), themes.chrome_material() if frame.style == 'chrome' else themes.wood_material()]
-    radius = min(physics_radius, 0.0018 * k)
+        materials = [frame.metal(themes.satin_silver_material()), themes.wood_material()]
+    radius = min(physics_radius, CRADLE_WIRE * k)
     gap = 1.25 * frame.marble_radius
     reach = frame.marble_radius + radius
     half = min(gap / 2, reach * 0.95)
@@ -1171,15 +1257,7 @@ def bowl_spec(frame, piece):
         under = offset_wire(wire, setback * side)
         # Ties run one wire radius under the wire centers, clear of the marble rolling between the wires
         ties = offset_wire(wire, (setback - radius) * side)
-        for offset in (-half, half):
-            builder.tube([(x, frame.marble_y + offset, z) for x, z in under], radius, material=0, sides=10)
-        for tie in post_indices(under, 0.025 * k):
-            x, z = ties[tie]
-            builder.tube([(x, frame.marble_y - half, z), (x, frame.marble_y + half, z)], radius * 0.7, material=0, sides=8)
-        for post in post_indices(under, 0.08 * k):
-            x, z = under[post]
-            builder.tube([(x, frame.marble_y + half, z), (x, frame.wall_y, z)], radius * 0.75, material=1, sides=8)
-            wall_ball(builder, frame, x, z, radius)
+        wire_cradle(builder, frame, under, ties, half, radius, k)
     return {'root': builder.to_mesh('MM bowl', materials), 'parts': []}
 
 
