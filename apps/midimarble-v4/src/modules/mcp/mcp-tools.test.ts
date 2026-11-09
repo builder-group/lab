@@ -945,6 +945,20 @@ describe('MCP tools', () => {
 		expect(cx.$playing.get()).toBe(false);
 	});
 
+	it("should answer a dry run's refusal with offers, an empty list when nothing near fits", async () => {
+		// Prepare
+		const { cx, marbleId, hitId } = studio();
+		const refusal = { marbleId, hitId, words: "Zigzag doesn't fit at Note 1 of Marble 1. Nothing changed." };
+		const answer = { commands: [], groupId: null, name: 'Zigzag', problems: [], verdicts: [], blocking: [], later: [], laterLateHits: 0, otherMarbleTouches: [], notes: [], refusal, ending: null, offers: [], movedAfter: 0, measures: null, pieces: [] };
+		(cx.patterns as unknown as { client: unknown }).client = { run: () => Promise.resolve(answer), cancel: () => undefined, dispose: () => undefined };
+
+		// Act
+		const reply = await runTool(cx, 'run_command', { id: 'project.execute', args: { commands: [{ type: 'applyPattern', marbleId, from: 1, to: 1, kind: 'zigzag', dryRun: true }] } });
+
+		// Assert
+		expect(JSON.parse(textOf(reply))).toMatchObject({ changed: false, dryRun: true, fits: false, refusal, offers: [] });
+	});
+
 	it('should answer a landed Pattern as success when a later Group only sits off its column', async () => {
 		// Prepare
 		const { cx, marbleId, hitId } = studio();

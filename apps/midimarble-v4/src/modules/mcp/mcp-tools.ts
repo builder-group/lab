@@ -634,7 +634,8 @@ async function runApplyPattern(cx: StudioCx, command: unknown, label: string | u
 		if (answer == null) return { stopped: true };
 		// What a later Group fitted again says while its notes still play is a note, as the person reads it under Details
 		const notes = [...answer.notes, ...answer.later.flatMap((item) => item.problems.filter((problem) => !item.blocking.some((block) => block.hitId === problem.hitId && block.words === problem.words)).map((problem) => `${item.name}: ${problem.words}`))];
-		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.offers.length > 0 ? { offers: answer.offers } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
+		// A refusal always answers what fits instead, an empty list when nothing near does, as the guide says
+		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal, offers: answer.offers } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
 	};
 	if (dryRun === true) {
 		// A step that edits nothing, so Stop reaches it and no Undo step comes of it
