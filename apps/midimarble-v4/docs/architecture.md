@@ -278,7 +278,8 @@ apps/midimarble-v4/
 │       └── start/          # 9: start window and examples; the only module the start bundle holds
 ├── src-tauri/src/          # app/, environment/, modules/ (agents, blender, library, mcp, package)
 ├── blender/                # bundled Python worker and headless checks
-├── fixtures/               # example projects
+├── examples/               # the start window's examples and their song files
+├── fixtures/               # test projects
 ├── packs/                  # bundled Packs
 └── docs/
 ```
@@ -327,9 +328,22 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 
 `scripts/one-marble-measure.ts` and `pattern-measure.ts` measure placing and Patterns. Films are tested with Draft and stills, and a Final film only at milestones.
 
-## Fixtures
+## Examples and fixtures
 
-Example projects live in `fixtures/`; the JSON is their source of truth. Each isolates one behavior and states its expected hits. An example with a song ships the file beside its JSON, and the start window copies it into the new package.
+**Examples** are what the start window ships, in `examples/`: `<id>.marble.json` with the song files they point at beside them, loaded on demand by `start/examples.ts` (`import.meta.glob`), which lists them in order with their titles. Opening one copies its song files into the new package. Each is made through the app's own code, never placed by hand: the import sheet's code, then Build Entire Track, a Pattern, Fix or Move Clear through the agents' tools on a real `StudioCx`; a changed example is made again the same way. Its still is `public/examples/<id>.jpg`, a frame of its Draft 560 px wide.
+
+| Example | Content |
+| --- | --- |
+| `first-notes` | Jingle Bells' first line, 11 notes on one marble from `jingle-bells.mid`, Bass as Backing, nothing built |
+| `zigzag` | Twelve notes 0.35 s apart, of the marble's own, on one Zigzag |
+| `rest` | Five notes, a 1.6 s rest bridged by a Curved Rail, five notes |
+| `two-marbles` | Jingle Bells' first 3.6 s, Melody and Bass on two marbles, built |
+| `recording` | `tap-along.wav` and one marble with no notes |
+| `christmas` | The whole Jingle Bells, 115 notes on two marbles at Gravity 0.15, in a Christmas look with Decor and captions |
+
+`examples.test.ts` checks that the small ones open with every note on time, or none built yet, and no Problems or tips; `examples.e2e.test.ts` checks Christmas, and First Notes once Build Entire Track has built it. The one note they leave out is Film's opening-frame note that the marble is under 6 % of the frame's width, which every project at the default camera has.
+
+**Fixtures** are the tests' projects, in `fixtures/`; the JSON is their source of truth. Each isolates one behavior and states its expected hits. The start window never shows them, so a fixture changes with the test that needs it.
 
 | Fixture | Content |
 | --- | --- |
