@@ -341,7 +341,7 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 | `recording` | `tap-along.wav` and one marble with no notes |
 | `christmas` | The whole Jingle Bells, 115 notes on two marbles at Gravity 0.15, in a Christmas look with Decor and captions |
 
-`examples.test.ts` checks that the small ones open with every note on time, or none built yet, and no Problems or tips; `examples.e2e.test.ts` checks Christmas, and First Notes once Build Entire Track has built it. The one note they leave out is Film's opening-frame note that the marble is under 6 % of the frame's width, which every project at the default camera has.
+`examples.test.ts` checks that the small ones open with every note on time, or none built yet, and no Problems or tips; `examples.e2e.test.ts` checks Christmas, and First Notes once Build Entire Track has built it.
 
 **Fixtures** are the tests' projects, in `fixtures/`; the JSON is their source of truth. Each isolates one behavior and states its expected hits. The start window never shows them, so a fixture changes with the test that needs it.
 

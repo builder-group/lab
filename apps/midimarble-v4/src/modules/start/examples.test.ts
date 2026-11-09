@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { host } from '@/environment';
 import { NO_BLENDER_OBJECTS, checkRun } from '@/modules/building';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
-import { calmIssues } from './test-helpers';
 import { copyExampleFiles, examples, loadExample, type TExample } from './examples';
 
 function example(id: string): TExample {
@@ -31,7 +30,7 @@ describe('examples', () => {
 
 		expect(result.hits.length).toBeGreaterThan(0);
 		expect(result.hits.every((hit) => hit.status === 'onTime')).toBe(true);
-		expect(calmIssues(checkRun(loaded.project, result, NO_BLENDER_OBJECTS))).toEqual([]);
+		expect(checkRun(loaded.project, result, NO_BLENDER_OBJECTS).issues).toEqual([]);
 	});
 
 	it('should open First Notes with its song and nothing built, every note still open', async () => {
@@ -43,7 +42,7 @@ describe('examples', () => {
 		expect(loaded.project.track.pieces).toEqual([]);
 		expect(result.hits.every((hit) => hit.status === 'open')).toBe(true);
 		// The open notes are what the bar offers to build, the one issue a song with nothing built has
-		expect(calmIssues(preflight).map((issue) => issue.kind)).toEqual(['open']);
+		expect(preflight.issues.map((issue) => issue.kind)).toEqual(['open']);
 	});
 
 	it('should open From a Recording with its recording and a marble, before any note', async () => {
@@ -52,7 +51,7 @@ describe('examples', () => {
 
 		expect(loaded.project.songs.map((song) => song.kind)).toEqual(['audio']);
 		expect(loaded.project.marbles.map((marble) => marble.hits.length)).toEqual([0]);
-		expect(calmIssues(checkRun(loaded.project, simulator.simulate(loaded.project), NO_BLENDER_OBJECTS))).toEqual([]);
+		expect(checkRun(loaded.project, simulator.simulate(loaded.project), NO_BLENDER_OBJECTS).issues).toEqual([]);
 	});
 });
 

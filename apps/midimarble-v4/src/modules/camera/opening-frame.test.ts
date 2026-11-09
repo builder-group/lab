@@ -9,7 +9,7 @@ describe('openingFrameNotes function', () => {
 	});
 
 	it('should name a small marble with its measure', () => {
-		expect(openingFrameNotes({ ...GOOD, heroShare: 0.042 })).toEqual(["Melody is 4.2 % of the frame's width, and about 6 % reads on a phone."]);
+		expect(openingFrameNotes({ ...GOOD, heroShare: 0.042 })).toEqual(["Melody is 4.2 % of the frame's width, and about 5 % reads on a phone."]);
 	});
 
 	it('should say so when the marble is out of the frame', () => {

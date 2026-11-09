@@ -3,7 +3,6 @@ import { NO_BLENDER_OBJECTS, buildTrack, checkRun, localBuildDeps } from '@/modu
 import type { TProject } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
 import { examples, loadExample } from './examples';
-import { calmIssues } from './test-helpers';
 
 const MINUTES = 60_000;
 let simulator: TSimulator;
@@ -28,13 +27,13 @@ describe('examples', () => {
 
 		expect(result.hits).toHaveLength(115);
 		expect(result.hits.every((hit) => hit.status === 'onTime')).toBe(true);
-		expect(calmIssues(checkRun(project, result, NO_BLENDER_OBJECTS)).map((issue) => issue.title)).toEqual([]);
+		expect(checkRun(project, result, NO_BLENDER_OBJECTS).issues.map((issue) => issue.title)).toEqual([]);
 	}, 2 * MINUTES);
 
 	it('First Notes: Build Entire Track plays every note on time, with no Problems', async () => {
 		const project = await loaded('first-notes');
 		const outcome = await buildTrack(project, localBuildDeps(simulator));
-		const issues = calmIssues(checkRun(outcome.project, outcome.result, NO_BLENDER_OBJECTS));
+		const issues = checkRun(outcome.project, outcome.result, NO_BLENDER_OBJECTS).issues;
 
 		expect(outcome.attention).toEqual([]);
 		expect(outcome.result.hits).toHaveLength(11);

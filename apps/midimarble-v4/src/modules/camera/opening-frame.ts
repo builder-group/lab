@@ -10,8 +10,11 @@ import { marbleFrameShare, projectToFrame } from './framing';
 
 /** A marble released this soon after 0 counts as on the first frame */
 const RELEASED_WITHIN = 0.1;
-/** The marble's width as a share of the frame's width that still reads on a phone; top shorts show 6.5 to 8 % */
-const MARBLE_SHARE = 0.06;
+/**
+ * The marble's width as a share of the frame's width that still reads on a phone. Top shorts show 6.5 to 8 %; the
+ * default camera opens at 5.5 to 5.8 %, which reads, so only a marble smaller than that gets the note
+ */
+const MARBLE_SHARE = 0.05;
 /** Pieces a first frame shows, so it reads as a track rather than a marble on a wall */
 const OPENING_PIECES_IN_FRAME = 6;
 /** A song that strikes fewer pieces than `OPENING_PIECES_IN_FRAME` within this many seconds truly begins bare */
