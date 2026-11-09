@@ -2,48 +2,23 @@ import { Err, Ok, type TResult } from 'tuple-result';
 import { host } from '@/environment';
 import { createId, parseProject, type TProject } from '@/modules/project';
 
-// The sandbox fixtures double as examples; they load on demand so the start screen stays light
-const fixtures = import.meta.glob<unknown>('../../../fixtures/*.marble.json', { import: 'default' });
-// Song files an example ships next to its JSON, named like the file name in the source's package path
-const companions = import.meta.glob<string>(['../../../fixtures/*.mid', '../../../fixtures/*.wav'], {
+// The shipped examples, apart from the tests' fixtures; they load on demand so the start screen stays light
+const projects = import.meta.glob<unknown>('../../../examples/*.marble.json', { import: 'default' });
+// Song files an example ships next to its JSON, named like the file name in the song's package path
+const songFiles = import.meta.glob<string>(['../../../examples/*.mid', '../../../examples/*.wav'], {
 	query: '?url',
 	import: 'default'
 });
 
-/** Example projects in groups, each in the order it teaches the app */
-export const exampleGroups: TExampleGroup[] = [
-	{
-		title: 'Songs',
-		hasSong: true,
-		examples: [
-			{ id: 'jingle-bells', title: 'Jingle Bells', detail: 'Two marbles play a MIDI song' },
-			{ id: 'tap-along', title: 'Tap Along', detail: 'Beats found in a recording' }
-		]
-	},
-	{
-		title: 'Techniques',
-		hasSong: false,
-		examples: [
-			{ id: 'staircase', title: 'Staircase', detail: 'One marble, eight even notes' },
-			{ id: 'zigzag', title: 'Zigzag', detail: 'Platforms tilted each way in turn' },
-			{ id: 'long-gap', title: 'Rest', detail: 'A Rail and a Tunnel carry the marble through a rest' },
-			{ id: 'windmill', title: 'Windmill', detail: 'A spinning piece' },
-			{ id: 'two-marbles', title: 'Two Marbles', detail: 'Two marbles, one song' },
-			{ id: 'reference-20', title: 'Brass Sections', detail: 'Skins and titles per section' }
-		]
-	}
-]
-	.map((group) => ({ ...group, examples: group.examples.filter((example) => fixtures[fixturePath(example.id)] != null) }))
-	.filter((group) => group.examples.length > 0);
-
-export const examples: TExample[] = exampleGroups.flatMap((group) => group.examples);
-
-export interface TExampleGroup {
-	title: string;
-	// Its examples carry a song file, shown with a music icon
-	hasSong: boolean;
-	examples: TExample[];
-}
+/** The examples in the order they teach the app: small playgrounds that each show one thing, then one finished film */
+export const examples: TExample[] = [
+	{ id: 'first-notes', title: 'First Notes', detail: 'Nothing built yet: press Next (N) or Build Entire Track (⇧N)' },
+	{ id: 'zigzag', title: 'Zigzag', detail: 'Select the Zigzag to change its Width, or Flatten it' },
+	{ id: 'rest', title: 'A Rest', detail: 'A Curved Rail carries the marble through a rest' },
+	{ id: 'two-marbles', title: 'Two Marbles', detail: 'Melody and Bass, a marble each' },
+	{ id: 'recording', title: 'From a Recording', detail: 'Add the suggested notes, or tap along with T, then build' },
+	{ id: 'christmas', title: 'Christmas', detail: 'Jingle Bells, built and dressed for the film' }
+].filter((example) => projects[projectPath(example.id)] != null);
 
 export interface TExample {
 	id: string;
@@ -58,21 +33,21 @@ export interface TLoadedExample {
 }
 
 export interface TExampleFile {
-	// Package-relative path the project's source points at, such as `audio/jingle-bells.mid`
+	// Package-relative path the project's song points at, such as `audio/jingle-bells.mid`
 	path: string;
 	url: string;
 }
 
 /** A fresh, independent copy of an example with the song files it ships, ready to open as an unsaved project */
 export async function loadExample(example: TExample): Promise<TResult<TLoadedExample, Error>> {
-	const load = fixtures[fixturePath(example.id)];
+	const load = projects[projectPath(example.id)];
 	if (load == null) return Err(new Error(`${example.title} isn't included in this build. Choose another example.`));
 	const [isProjectOk, projectErr, project] = parseProject(JSON.stringify(await load()));
 	if (!isProjectOk) return Err(projectErr);
 	const files: TExampleFile[] = [];
 	for (const song of project.songs) {
 		if (song.path == null) continue;
-		const loadUrl = companions[`../../../fixtures/${song.path.split('/').pop() ?? ''}`];
+		const loadUrl = songFiles[`../../../examples/${song.path.split('/').pop() ?? ''}`];
 		if (loadUrl == null) return Err(new Error(`${example.title} is missing its song, ${song.name}. Choose another example.`));
 		files.push({ path: song.path, url: await loadUrl() });
 	}
@@ -88,6 +63,6 @@ export async function copyExampleFiles(packagePath: string, files: TExampleFile[
 	return Ok(undefined);
 }
 
-function fixturePath(id: string): string {
-	return `../../../fixtures/${id}.marble.json`;
+function projectPath(id: string): string {
+	return `../../../examples/${id}.marble.json`;
 }

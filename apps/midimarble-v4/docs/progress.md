@@ -14,7 +14,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Agents:** MCP only, connected from the Agent menu; no chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
 - **Defaults:** platforms 3 cm by 13 cm as one body, 30 mm lens, Turn 95°, Tilt 0.56, Distance 55 cm, Sway 0, Gravity 0.25, Brass with a Deep Glass marble, column-paired skins, bold outlined captions. Why: references.md.
 - **Data:** `marble-project@6`, no migrations, since the app hasn't shipped. A marble has one color.
-- **Timeline:** 0 is the film's first frame. An import releases the marble at 0 and starts the song at 0.5 s; Jingle Bells' example opens with its first sound at 1 s, from its long start rail.
+- **Timeline:** 0 is the film's first frame. An import releases the marble at 0 and starts the song at 0.5 s; the Christmas example opens with its first sound at 0.5 s.
 
 ## Verified
 
@@ -53,7 +53,9 @@ Each line names the commit it ran on; later commits may have changed what it che
 - The bar's Next lands what `propose` offers even with a fault, saying so in a notice; 2 of 26 on Jingle Bells' Melody.
 - With two marbles at Gravity 0.3 to 0.5 the camera frames a little wider (0.70 to 0.72 m against 0.62 to 0.66). At 3 s and 30 s of Jingle Bells the bass touches the frame's edge for a frame or two.
 - `long-gap` has a marble passing through a skin, a real Problem in that fixture.
-- Fixtures keep 15 cm deep bars, where new pieces stand 13 cm out, and all but Jingle Bells and `staircase` keep 9 cm long ones, reading as wide slabs; example stills aren't regenerated.
+- Fixtures keep 15 cm deep bars, where new pieces stand 13 cm out, and all but Jingle Bells and `staircase` keep 9 cm long ones, reading as wide slabs.
+- **The default camera trips its own note:** at distance 0.55 a marble is 5.5 to 5.8 % of the first frame's width, under the opening-frame note's 6 %, so every built project at the default camera opens with "1 tip" in the timeline header, the examples too. The default distance or the note's 6 % has to give.
+- Build Entire Track on First Notes leaves Melody back on its three Curved Rails (Back on Rail, above); Fix clears each, as it did on Christmas.
 - Applying a Pattern can still zoom the wall out a little (17 % to 11 % on Jingle Bells), from something other than the reveal.
 - A drag's chip can run past a narrow wall's edge at 1280 px. Dragging a platform on a fresh Pattern's flattened pieces named its Undo step Change Marble.
 - Dragging a platform off its dot lands through its own settle from the project as it was, so the drop's run comes 60 to 220 ms after release and can differ from the preview.

@@ -1,0 +1,263 @@
+{
+	"$schema": "marble-project@6",
+	"id": "first-notes",
+	"title": "First Notes",
+	"revision": 0,
+	"format": {
+		"width": 9,
+		"height": 16
+	},
+	"length": 6.9,
+	"gravity": 0.25,
+	"songs": [
+		{
+			"id": "song-mw8vi58q2h15vhip",
+			"kind": "midi",
+			"path": "audio/jingle-bells.mid",
+			"name": "jingle-bells.mid",
+			"start": 0.5,
+			"backing": [
+				{
+					"id": "hit-mw8vi58qlye0w20k",
+					"time": 0.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qgana32y1",
+					"time": 1,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qoxxyrlrh",
+					"time": 1.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qfsw601pa",
+					"time": 2,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58q0ifqp2lq",
+					"time": 2.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qyrgw1arm",
+					"time": 3,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qxei14u3m",
+					"time": 3.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qizm1rmw2",
+					"time": 4,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qqbo9t9fw",
+					"time": 4.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qum3finm7",
+					"time": 5,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qekmpebrr",
+					"time": 5.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58q80986j0e",
+					"time": 6,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qp85avz6b",
+					"time": 6.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qpv0lxwp6",
+					"time": 7,
+					"pitch": 50,
+					"velocity": 0.6929,
+					"duration": 0.475
+				},
+				{
+					"id": "hit-mw8vi58qsx0h6ort",
+					"time": 7.5,
+					"pitch": 55,
+					"velocity": 0.6929,
+					"duration": 0.475
+				}
+			],
+			"tempo": {
+				"bpm": 120,
+				"beatsPerBar": 4
+			}
+		}
+	],
+	"marbles": [
+		{
+			"id": "marble-mw8vi58q6d575lzr",
+			"name": "Melody",
+			"labelColor": "#3478f6",
+			"sound": 9,
+			"radius": 0.012,
+			"start": {
+				"position": {
+					"x": 0,
+					"y": 0.6
+				},
+				"time": 0
+			},
+			"hits": [
+				{
+					"id": "hit-mw8vi58qe48laqcg",
+					"time": 0.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58qtcghkmu1",
+					"time": 1,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58q7k3whpqb",
+					"time": 1.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58qjknd4bao",
+					"time": 2.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58qa2lt8m4c",
+					"time": 3,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58q564ni2ba",
+					"time": 3.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.95,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58qzonxygfp",
+					"time": 4.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58qq425xlvg",
+					"time": 5,
+					"pitch": 74,
+					"velocity": 0.8425,
+					"duration": 0.475,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58q7xmv7x0h",
+					"time": 5.5,
+					"pitch": 67,
+					"velocity": 0.8425,
+					"duration": 0.7125,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58q9k4jrtsy",
+					"time": 6.25,
+					"pitch": 69,
+					"velocity": 0.8425,
+					"duration": 0.2375,
+					"songId": "song-mw8vi58q2h15vhip"
+				},
+				{
+					"id": "hit-mw8vi58qjejse2w5",
+					"time": 6.5,
+					"pitch": 71,
+					"velocity": 0.8425,
+					"duration": 1.9,
+					"songId": "song-mw8vi58q2h15vhip"
+				}
+			]
+		}
+	],
+	"track": {
+		"pieces": [],
+		"groups": []
+	},
+	"film": {
+		"theme": {
+			"base": "brass"
+		},
+		"wall": {},
+		"lights": {
+			"added": []
+		},
+		"decor": [],
+		"decorGroups": [],
+		"madeInBlender": [],
+		"titles": [],
+		"quality": "final",
+		"camera": {
+			"auto": true,
+			"distance": 0.55,
+			"tilt": 0.56,
+			"sway": 0,
+			"shots": []
+		}
+	}
+}

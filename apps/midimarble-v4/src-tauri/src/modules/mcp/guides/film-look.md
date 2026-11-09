@@ -18,7 +18,7 @@ Film dresses the run without changing a single hit. Make the environment fit the
 
 ## A Christmas look
 
-The Christmas Pack brings Decor only, no theme, so the rest of a Christmas look is yours to set. The Jingle Bells example wears this, and one `project.execute` sets it all:
+The Christmas Pack brings Decor only, no theme, so the rest of a Christmas look is yours to set. The Christmas example wears this with Deep marbles, and one `project.execute` sets it all:
 
 - **Theme**: `{ type: 'applyTheme', theme: 'brass' }`, then `{ type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } }`: Gift platforms, Candy rails and Glass marbles in their own color. Gift, Candy Rail and Green Glass are the Christmas Pack's, under `from: 'Christmas Pack'` in `list_commands.skins`, and work whether the Pack is added or not.
 - **Wall and light**: a pale wall, `wall: { color: '#d6d8d6', backgroundColor: '#c8cdd2', kind: 'plain' }`, and a warm Key Light pooled around the view, `lights: { key: { color: '#fff8f0', strength: 3, exposure: 1.25, softness: 0.55, pool: 1 } }`.

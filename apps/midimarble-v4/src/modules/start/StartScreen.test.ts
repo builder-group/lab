@@ -31,6 +31,15 @@ describe('galleryLayout', () => {
 		expect(galleryLayout(8, 2200, 420).columns).toBe(8);
 	});
 
+	it('keeps six examples in two full rows of three at 1024 × 680, squares narrower than the width once Recent takes room', () => {
+		// 704 px across; about 509 px below Recent with no recent projects, about 420 with two rows of them
+		expect(galleryLayout(6, 704, 509)).toMatchObject({ columns: 3 });
+		const tight = galleryLayout(6, 704, 420);
+		expect(tight.columns).toBe(3);
+		expect(tight.stillHeight).toBe(tight.tileWidth != null ? tight.tileWidth - 8 : null);
+		expect(2 * ((tight.stillHeight ?? 0) + 26) + 12).toBeLessThanOrEqual(420);
+	});
+
 	it('takes as many columns as fit across at the smallest tile when no full rows fit', () => {
 		expect(galleryLayout(8, 600, 200)).toEqual({ columns: 4, stillHeight: null });
 	});

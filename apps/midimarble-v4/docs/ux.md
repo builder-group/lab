@@ -24,7 +24,16 @@ Names and strings are in [words.md](words.md), how the window looks and the keys
 
 A window holds one project; there are no document tabs. The title bar shows the project title, Home back to the start window, the Track and Film switch, the panel toggles, and the project's actions in both workspaces: the Blender button (Open in Blender, Restart, Show Log), Agent and Export Film….
 
-**Start window:** New Project, Import Song… and Open Project…, then recent projects and the examples as one gallery, like GarageBand's templates; a file dropped anywhere starts a project named after it. Songs come first: Jingle Bells (two marbles from a MIDI file) and Tap Along (one marble on notes suggested from a recording). Techniques each isolate one behavior: Staircase, Zigzag, Rest, Windmill, Two Marbles and Brass Sections.
+**Start window:** New Project, Import Song… and Open Project…, then recent projects and the examples as one gallery, like GarageBand's templates; a file dropped anywhere starts a project named after it. The examples are small playgrounds, each a few seconds that teach one thing, then one finished film:
+
+- **First Notes:** the first line of Jingle Bells on one marble, nothing built; Next (N) or Build Entire Track (⇧N) builds it, platform by platform or all at once.
+- **Zigzag:** twelve fast even notes on one Zigzag; select it to change its Width, or Flatten it.
+- **A Rest:** two runs of notes with a rest between, bridged by a Curved Rail.
+- **Two Marbles:** "Jingle bells, jingle bells", Melody and Bass each on a marble, built.
+- **From a Recording:** a recording and a marble with no notes; Add 16 Suggested Notes or tapping T makes them, then Build Entire Track.
+- **Christmas:** the whole Jingle Bells on two marbles, built, dressed with the Christmas Pack and captioned.
+
+Each opens unsaved in Track, calm: every note on time, or still open in First Notes and From a Recording, with no Problems. The built ones show one tip, the opening-frame note every project at the default camera has (progress.md). Its tooltip says what to try. A still of each, from a Draft, stands for it; First Notes and From a Recording show theirs built.
 
 Every command is in the macOS menu bar and ⌘K (design-language.md, Commands). Pieces are named per type in time order, marble after marble, and a new piece continues after the highest number in use. The frame is 9:16 by default and can be changed; Track's framing checks use the chosen frame.
 
