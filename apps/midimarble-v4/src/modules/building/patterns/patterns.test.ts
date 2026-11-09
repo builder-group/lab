@@ -205,7 +205,7 @@ describe('runGroupChange function', () => {
 		const overSilence = runGroupChange(project, { ...change, from: 1.6, to: 2.8 }, { sim });
 
 		expect(overNotes.commands).toEqual([]);
-		expect(overNotes.problems[0]?.words).toContain('Curved Rail fills silence');
+		expect(overNotes.problems[0]?.words).toContain('Curved Rail fills a rest');
 		expect(overSilence.commands).toEqual([]);
 		expect(overSilence.problems[0]?.words).toContain('Try Curved Rail');
 	});
@@ -241,7 +241,7 @@ describe('runGroupChange function', () => {
 		const outcome = runGroupChange(second, { ...change, groupId: earlier?.id, to: 1.8, width: 0.16 }, { sim });
 		const later = outcome.later.find((item) => item.groupId === 'late');
 
-		expect(later?.problems[0]?.words).toContain('fills silence');
+		expect(later?.problems[0]?.words).toContain('fills a rest');
 	});
 
 	it('should replace a Long Rail when one is made over it', () => {

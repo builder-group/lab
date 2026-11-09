@@ -140,7 +140,7 @@ describe('checkRun function', () => {
 		const open = hits.map((hit) => ({ ...hit, status: 'open' as const }));
 		expect(checkRun(project, { ...result, hits: open }, []).issues.some((issue) => issue.kind === 'fall')).toBe(false);
 
-		expect(tip?.title).toBe(`${marble?.name} falls 2.1 m at 0:09: a Curved Rail fills that gap`);
+		expect(tip?.title).toBe(`${marble?.name} falls 2.1 m at 0:09: a Curved Rail fills that rest`);
 		expect(tip?.severity).toBe('info');
 		expect(problemSummary(preflight).problems.some((issue) => issue.kind === 'fall')).toBe(false);
 	});
@@ -151,7 +151,7 @@ describe('checkRun function', () => {
 		const result = simulator.simulate(project);
 		const falling = (drop: number) => (marble?.hits ?? []).slice(0, 2).map((hit, index) => ({ marbleId: marble?.id ?? '', hitId: hit.id, targetTime: 16 + index, pieceId: null, dot: { x: 0, y: 0.4 - index * drop }, velocity: null, actualTime: null, error: null, status: 'onTime' as const }));
 		const tip = (drop: number) => checkRun(project, { ...result, hits: falling(drop) }, []).issues.find((issue) => issue.kind === 'fall');
-		expect(tip(0.69)?.title).toBe(`${marble?.name} falls 69 cm at 0:16: a Curved Rail fills that gap`);
+		expect(tip(0.69)?.title).toBe(`${marble?.name} falls 69 cm at 0:16: a Curved Rail fills that rest`);
 		expect(tip(0.69)?.target?.point).toEqual({ x: 0, y: 0.4 });
 		// The reference's drops between notes and a dense Zigzag's stay quiet
 		expect(tip(0.3)).toBeUndefined();

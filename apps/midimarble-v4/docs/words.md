@@ -55,7 +55,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The line a marble flies along | **Run**: "Melody's run", only this | path, trajectory (in the UI) | |
 | The piece that plays a note | **Platform** | bar, pad, peg | |
 | Other pieces | **Rail**, **Tunnel**, **Windmill** | scenery | each named for what the marble does on it; "scenery" is internal |
-| How a Rail gets its paths | **Layout**: **Drawn**, **Curve**, **C**, **Chain** (curved turns one under another), **Switchback** (straight runs one under another) | preset, shape, Style, Switchback as a piece | one Blender curve with several splines |
+| How a Rail gets its paths | **Layout**: **Drawn**, **Curve**, **C**, **Chain** (curved turns one under another), **Switchback** (straight rails one under another) | preset, shape, Style, Switchback as a piece | one Blender curve with several splines |
 | The piece that collects a marble | **Bowl**, one per marble; its status reads **Catches**, **Missed**, **Bounces Out** or **Blocked**; the problem reads "Melody misses the Bowl" | Finish, Cup, Chute, catcher, goal | what the marble does: it lands in a bowl |
 | The tool that draws a rail or tunnel | **Rail** (B; U draws a tunnel) | Path, spline, Bézier | one word for the piece and its tool, like Figma's pen |
 | Where pieces sit | **Wall** | canvas, board, pegboard (except as a skin name) | the 2.5D premise |
@@ -86,14 +86,14 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | An action that makes pieces for a range | **Pattern**: **Zigzag** and **Staircase** over notes, **Curved Rail** and **Switchback** on a rest. Switchback is a Pattern there, never a piece type; it makes a Rail with the Switchback layout. A refusal reads **Zigzag doesn't fit at Note 25 of Melody.** and why. A Pattern whose earlier notes have no pieces is **out of order** | Section, Array, template | Blender's operators |
 | Pieces or Decor kept together | **Group**, with a row in Layers and a block in the strip. A live Pattern's shows its shape (a zigzag line, steps, a C); a plain Group shows a folder, so Flatten visibly changes the icon. **Group Selection** ⌘G, **Ungroup** ⇧⌘G | Collection, cluster | Figma |
 | Keeping a Pattern's pieces or Decor and removing the Pattern | **Flatten** ("Flatten Zigzag", ⌥⌘B, in Track and Film); a locked piece says "Part of Zigzag." | Apply, Detach, Bake | |
-| A Group's settings | **Width** (bar centers apart in a Zigzag, sideways per note in a Staircase), **Hop Height** (how high the marble hops between bars, in % of its landing speed it keeps, 30 to 70 %; the agents' `bounce`, 0.3 to 0.7), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing, Bounce | Bounce is a piece's own, under Physics |
+| A Group's settings | **Width** (platform centers apart in a Zigzag, sideways per note in a Staircase), **Hop Height** (how high the marble hops between platforms, in % of its landing speed it keeps, 30 to 70 %; the agents' `bounce`, 0.3 to 0.7), **Tilt Limit** (40° unless asked, under **Limits**); under Shape **Depth**, or a Curved Rail's **Spread** | Offset, spacing, Bounce | Bounce is a piece's own, under Physics |
 
 ### Film
 
 | Concept | Word | Not | Why |
 | --- | --- | --- | --- |
 | The two workspaces | **Track** ("Track: shapes and timing, in 2D, 3D or Camera") and **Film** ("Film: skins, camera and titles", and export) | Compose, Design, Build, Look | Track is the skeleton; Film is what the viewer sees |
-| The film's one set of skins and lights | **Theme**: **Pegboard** (Starter), **Studio** ("Plaster wall, gold bars and warm studio light"), **Neon**, and a Pack's; it only restyles what is there. A new project wears Pegboard | style, material, look, custom theme | |
+| The film's one set of skins and lights | **Theme**: **Pegboard** (Starter), **Studio** ("Plaster wall, gold platforms and warm studio light"), **Neon**, and a Pack's; it only restyles what is there. A new project wears Pegboard | style, material, look, custom theme | |
 | Changes on top of a theme | made on the layer itself: **From Studio** with its reset. The Theme row counts them, **Studio · 3 changes**, with Reset. Every theme keeps them, built-in or a Pack's; Reset clears them | Edit Theme, overrides | a theme has nothing to edit |
 | Keeping a look | **Export This Look…** in **Packs…**, and the same title on the agents' `film.exportPack` | Save as Theme, Duplicate Theme, Save Look, Export Pack | one action, one name |
 | A piece's or marble's appearance | **Skin**, named by what it is: **Gold**, **Copper**, **Silver**, **Pegboard**, **Neon**, **Chrome Rail**, **Silver Rail** (Pegboard's: the Bowl's satin silver wires on birch posts), **Wood Rail**, **Glow Rail**, **Frosted Tunnel**, **Gold Windmill**, **Chrome Bowl**, the Christmas Pack's **Gift**, **Candy Rail** and **Green Glass**; hidden ones like **Device** show while a project uses them | asset, mesh, model, Studio Copper | free of themes |
@@ -118,7 +118,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | Decor of the frame | **Particles** (Density, Color, with Size and Speed in the **Motion** sub-panel); snow is one color of it | Snowfall, overlay, effect | |
 | Decor arranged as one thing | **Pattern**, as Track's: a row in Layers with its shape's icon (Zigzag's is Track's), its items under it, its own inspector: **Layout** (**Row**, **Zigzag**, **Scatter**), the items it repeats in turn, then a Row's or Zigzag's **Count**, **Width** (item centers apart), **Height** (a Zigzag's step to the side), **Scale** and Position, or a Scatter's **Density** and **Scatter Again**. **Add › Decor Pattern ▸ Row, Zigzag, Scatter** makes a new one, **Make Pattern** a Row of the selected Decor; **Flatten** keeps its items in a plain Group | Array, Repeat, Scatter as a tool | Blender's Array modifier, Track's Patterns |
 | Filling the free wall | **Scatter**, under Add › Decor Pattern (⌘K **Scatter Decor**): a Scatter Pattern of the selected Decor, else the items last scattered, selected so its inspector shows them | Auto Decorate, Populate | Illustrator's word |
-| Decor over a run | the tip **Overlaps Melody's path** ("Overlaps Melody's and Bass's paths"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
+| Decor over a run | the tip **Overlaps Melody's run** ("Overlaps Melody's and Bass's runs"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
 | An object added in Blender | its Blender name, origin **Made in Blender**; "Shows in the Blender preview" | External, Unmanaged | |
 | The Pack every Mac has | **Starter Pack**: Pegboard, the None and wooden skins, the Silver Rail, the walls, Sphere, Ring, Cube, Particles and Text. Listed first, reading **Included**, no Remove; heading **Starter** | built-in, default, core, Essentials | Blender's Essentials library |
 | The Pack a fresh Mac has added | **Studio Pack**: the Studio theme, its metal skins and Deep Glass. Removable | | |
@@ -236,7 +236,7 @@ What gives a piece its look stays on top of Shape; its fine values sit in sub-pa
 - A marble's row shows its name and note count; it never expands.
 - A note belongs to one place, a marble or Backing, and a platform goes with its note. Handed to Backing the platform is removed, with a notice and Undo, as one tied to nothing would stand in every marble's way.
 
-**Inspector headers:** the name, then a subtitle of one short line: the type or the tie, never an explanation or a state such as "Changed from Studio". "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right; the Wall with its Skin ("Plain Pegboard" in Track), the Key Light "Light".
+**Inspector headers:** the name, then a subtitle of one short line: the type or the tie, never an explanation or a state such as "Changed from Studio". "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Moves with Marble 1 at 0:03.2" or "None", and the status mark on the right; the Wall with its Skin ("Plain Pegboard" in Track), the Key Light "Light".
 
 ## Capitalization and punctuation
 

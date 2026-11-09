@@ -63,7 +63,10 @@ impl BlenderState {
             "Blender was not found. Install it in /Applications or set MIDIMARBLE_BLENDER.",
         )?;
         if !worker.is_file() {
-            return Err(format!("Blender worker not found at {}", worker.display()));
+            return Err(format!(
+                "MidiMarble's Blender script {} is missing. Reinstall MidiMarble.",
+                worker.file_name().unwrap_or_default().to_string_lossy()
+            ));
         }
         mailbox::ensure_bridge(package).map_err(|error| error.to_string())?;
         let status_path = mailbox::bridge_dir(package).join(mailbox::STATUS_FILE);

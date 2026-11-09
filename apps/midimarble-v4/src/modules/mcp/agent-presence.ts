@@ -104,7 +104,7 @@ export function presenceLabel(tool: string, args: unknown, titleOf: (id: string)
 		case 'preview_frame':
 			return typeof given['time'] === 'number' ? `Looking at ${formatTime(given['time'])}` : 'Looking at a frame';
 		case 'add_asset':
-			return typeof given['name'] === 'string' ? `Adding ${given['name']}` : 'Adding an Asset';
+			return typeof given['name'] === 'string' ? `Adding ${given['name']}` : 'Adding a Skin or Decor';
 		default:
 			return null;
 	}

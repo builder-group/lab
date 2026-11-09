@@ -208,7 +208,7 @@ describe('barRows', () => {
 	it('says a one-sentence reason without its period, and keeps longer ones as they are', () => {
 		expect(oneLine('Note 12 of Melody lies outside the frame.')).toBe('Note 12 of Melody lies outside the frame');
 		expect(oneLine('The rail lets go 0.70 s early for the note at 0:09.')).toBe('The rail lets go 0.70 s early for the note at 0:09');
-		expect(oneLine('Zigzag doesn\'t fit. Try a higher Bounce.')).toBe('Zigzag doesn\'t fit. Try a higher Bounce.');
+		expect(oneLine('Zigzag doesn\'t fit. Try a higher Hop Height.')).toBe('Zigzag doesn\'t fit. Try a higher Hop Height.');
 	});
 
 	it('has no dropdown past the built notes, where the bar offers only Build Up to Here', () => {

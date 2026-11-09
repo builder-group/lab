@@ -11,7 +11,7 @@ import { catalogSkin, skinElementOf, resolveSkinLook, SKIN_ELEMENTS, skinnedOf, 
 /** Built-in themes the Blender worker ships, in Library order */
 export const BUILT_IN_THEMES: readonly { id: string; label: string; description: string }[] = [
 	{ id: 'pegboard', label: 'Pegboard', description: 'Pale pegboard and soft toy colors' },
-	{ id: 'studio', label: 'Studio', description: 'Plaster wall, gold bars and warm studio light' },
+	{ id: 'studio', label: 'Studio', description: 'Plaster wall, gold platforms and warm studio light' },
 	{ id: 'neon', label: 'Neon', description: 'Dark navy wall, glossy pieces with glowing edges that flash when struck' }
 ];
 

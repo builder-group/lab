@@ -50,7 +50,7 @@ export const CameraRow: React.FC<TCameraRowProps> = (props) => {
 			<div
 				className="relative flex-1 border-b border-[var(--separator)]"
 				style={{ minWidth: width, background: isSelected ? 'color-mix(in srgb, var(--text) 3%, transparent)' : undefined }}
-				aria-label="Camera shot markers"
+				aria-label="Camera shots"
 				onDoubleClick={(event) => {
 					if (event.target !== event.currentTarget) return;
 					const { commands: shotCommands, shotId } = addShotCommands(project, timeAt(event.clientX));

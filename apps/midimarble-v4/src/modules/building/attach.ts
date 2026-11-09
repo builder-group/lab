@@ -93,7 +93,7 @@ export function linkPieceToHit(
 	if (!isFound) return Err(findErr);
 	const { piece, resolved } = found;
 	const type = piece.type ?? '';
-	if (!isMusicalPiece(type)) return Err(new Error(`A ${type} is scenery; anchor it instead`));
+	if (!isMusicalPiece(type)) return Err(new Error(`A ${type} plays no note; have it move with a marble instead`));
 	const marble = project.marbles.find((item) => item.id === marbleId);
 	const hit = marble?.hits.find((item) => item.id === hitId);
 	if (marble == null || hit == null) return Err(new Error(`Note ${hitId} not found`));
@@ -173,8 +173,8 @@ function detach(
 	const tie = tieOf(piece);
 	if (tie == null) return Err(new Error(`${piece.name ?? pieceId} plays no note and moves with no marble`));
 	const isLinked = soundsHit(piece.type, tie);
-	if (from === 'linked' && !isLinked) return Err(new Error(`${piece.name ?? pieceId} is anchored, not linked`));
-	if (from === 'anchored' && isLinked) return Err(new Error(`${piece.name ?? pieceId} is linked, not anchored`));
+	if (from === 'linked' && !isLinked) return Err(new Error(`${piece.name ?? pieceId} moves with a marble and plays no note`));
+	if (from === 'anchored' && isLinked) return Err(new Error(`${piece.name ?? pieceId} plays a note rather than moving with a marble`));
 	if (resolved.status === 'unreached')
 		return Err(new Error(`${piece.name ?? pieceId} has no pose in this run`));
 	const radius = result.marbles.find((marble) => marble.marbleId === tie.marbleId)?.radius;

@@ -382,7 +382,7 @@ function placementContext(
 	if (marble == null || hit == null)
 		return Err(new Error(`Note ${hitId} does not exist in marble ${marbleId}`));
 	if (!isMusicalPiece(type))
-		return Err(new Error(`${getPieceDefinition(type)?.label ?? type} is scenery and never sounds a note`));
+		return Err(new Error(`${getPieceDefinition(type)?.label ?? type} never plays a note`));
 	const hitResult = findHitResult(result, marbleId, hitId);
 	const dot = hitResult?.dot;
 	if (dot == null) return Err(new Error('The marble does not reach this note'));
