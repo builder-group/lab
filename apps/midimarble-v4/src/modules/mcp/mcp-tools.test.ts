@@ -859,6 +859,55 @@ describe('MCP tools', () => {
 		expect(cx.project?.revision).toBe(0);
 	});
 
+	describe('MIDI parts', () => {
+		/** A studio with no notes yet whose host reads Jingle Bells, Melody and Bass, from the fixtures */
+		function importing(): StudioCx {
+			const { cx } = studio();
+			cx.$history.set(createHistory(createProject({ title: 'Song' })));
+			const bytes = readFileSync(new URL('../../../fixtures/jingle-bells.mid', import.meta.url));
+			vi.spyOn(host, 'pickedFileUrl').mockReturnValue('file:///x/jingle-bells.mid');
+			vi.spyOn(host, 'readFile').mockResolvedValue(Ok(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+			vi.spyOn(host, 'importSource').mockResolvedValue(Ok('audio/jingle-bells.mid'));
+			return cx;
+		}
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('should give each part args.parts names a marble of its own, as checking it on the import sheet does', async () => {
+			// Prepare
+			const cx = importing();
+
+			// Act
+			const reply = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid', parts: ['melody', 'Bass'] } });
+
+			// Assert
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.marbles.map((marble) => [marble.name, marble.hits.length])).toEqual([['Melody', 51], ['Bass', 64]]);
+			expect(JSON.parse(textOf(reply))).toMatchObject({ changed: true, parts: [{ name: 'Melody', notes: 51, as: 'marble' }, { name: 'Bass', notes: 64, as: 'marble' }] });
+			expect(textOf(reply)).not.toContain('partsNote');
+		});
+
+		it('should say which parts play as Backing and how to give them a marble', async () => {
+			const cx = importing();
+			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid' } }))) as { parts: unknown[]; partsNote: string };
+			expect(cx.project?.marbles.map((marble) => marble.name)).toEqual(['Melody']);
+			expect(reply.parts).toEqual([{ name: 'Melody', notes: 51, as: 'marble' }, { name: 'Bass', notes: 64, as: 'backing' }]);
+			expect(reply.partsNote).toContain("args.parts: ['Melody', 'Bass']");
+		});
+
+		it('should refuse a part the file does not have, naming the ones it has, and import nothing', async () => {
+			const cx = importing();
+			const reply = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid', parts: ['Drums'] } });
+			expect(reply.isError).toBe(true);
+			expect(textOf(reply)).toContain('no part called Drums. Its parts are Melody (51 notes), Bass (64 notes)');
+			expect(cx.project?.songs).toEqual([]);
+			expect(cx.sources.$midiImport.get()).toBeNull();
+			expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/take.wav', parts: ['Melody'] } }))).toContain('has no parts');
+		});
+	});
+
 	it('should list the agents\' own commands with what they take', async () => {
 		const { cx } = studio();
 		const { commands } = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { commands: { id: string; title: string; canRun?: boolean; needs?: string }[] };
