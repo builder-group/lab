@@ -57,7 +57,9 @@ const BarBody: React.FC<{ cx: StudioCx; trackCx: TrackCx; project: TProject; tar
 					<ChevronLeft size={14} strokeWidth={1.8} />
 				</button>
 				<span className="mm-bar-where mm-tabular" aria-label={whereTitle(target)} title={whereTitle(target)}>
-					{whereWords(target)}
+					<span>{whereWords(target)}</span>
+					{/* The widest a marble's note number gets, unseen, so the bar holds its width from note to note */}
+					{target.kind === 'note' ? <span aria-hidden>{`${target.total} / ${target.total}`}</span> : null}
 				</span>
 				<button className="mm-bar-arrow" aria-label="Next Stop" disabled={!hasStopBeside(project, target, 1)} onClick={() => cx.bar.move(1)} title="Go to the next note or rest (→)" type="button">
 					<ChevronRight size={14} strokeWidth={1.8} />
@@ -212,11 +214,6 @@ const BarWhat: React.FC<{ cx: StudioCx; project: TProject; target: TBarTarget }>
 			</span>
 		);
 	}
-	const toggle = (
-		<button className="mm-bar-chevron" aria-label="Choose" aria-haspopup="menu" aria-expanded={isOpen} data-open={isOpen} onClick={() => cx.bar.toggleMenu()} title="Choose what goes here (⇥)" type="button">
-			<ChevronDown size={13} strokeWidth={1.8} />
-		</button>
-	);
 	if (choice != null) {
 		const answer = answers[choice];
 		const proposal = answer?.proposal ?? null;
@@ -224,17 +221,23 @@ const BarWhat: React.FC<{ cx: StudioCx; project: TProject; target: TBarTarget }>
 		const isProblem = proposal != null && isBadProposal(proposal);
 		const label = acceptWords(project, target, choice, isProblem);
 		const isChecking = choice !== BUILD_UP_TO && proposal == null;
+		const tone = isRefused ? 'none' : isProblem ? 'bad' : 'go';
 		return (
-			<span className="mm-bar-split">
-				<button className="mm-bar-accept" data-tone={isRefused ? 'none' : isProblem ? 'bad' : 'go'} aria-busy={isChecking} disabled={isRefused && target.kind !== 'rest'} onClick={() => cx.bar.enter()} title={isChecking ? 'Checking it. A press takes it once it plays' : `${label} and go on (⏎)`} type="button">
+			<span className="mm-bar-split" data-tone={tone}>
+				<button className="mm-bar-accept" data-tone={tone} aria-busy={isChecking} disabled={isRefused && target.kind !== 'rest'} onClick={() => cx.bar.enter()} title={isChecking ? 'Checking it. A press takes it once it plays' : `${label} and go on (⏎)`} type="button">
 					<span className="mm-bar-label">{queued > 0 ? `${label} ×${queued}` : label}</span>
 					{/* The Return key's own ⏎, drawn so no font turns it into Undo's ↩ */}
 					<kbd className="mm-keycap" aria-label="Return">
 						<CornerDownLeft size={11} strokeWidth={2} aria-hidden />
 					</kbd>
 				</button>
-				{/* Past what's built, building up to it is all there is to choose */}
-				{choice === BUILD_UP_TO ? null : toggle}
+				{/* The split button's second segment, in the accept's own color a step darker, as a macOS pull-down's arrow is.
+				    Past what's built, building up to it is all there is to choose */}
+				{choice === BUILD_UP_TO ? null : (
+					<button className="mm-bar-chevron" data-tone={tone} aria-label="Choose" aria-haspopup="menu" aria-expanded={isOpen} data-open={isOpen} onClick={() => cx.bar.toggleMenu()} title="Choose what goes here (⇥)" type="button">
+						<ChevronDown size={13} strokeWidth={2} />
+					</button>
+				)}
 			</span>
 		);
 	}
@@ -396,9 +399,8 @@ const NextDot: React.FC<{ position: TVec2; color: string }> = (props) => {
 	return <circle className="mm-hint-flight" style={{ '--flight': color } as React.CSSProperties} cx={position.x} cy={position.y} r={4} fill="var(--canvas)" fillOpacity={0.7} strokeWidth={1.25} strokeDasharray="2 2" />;
 };
 
-/** A note past what's built, on the wall: a quiet mark on the guide line where it would be, saying what the bar offers */
-export const PastBuiltMarkLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
-	const { trackCx } = props;
+/** Where a note past what's built would be, while the wall shows it: null while playing or building, or for anything else */
+function usePastBuiltMark(trackCx: TrackCx): { at: TVec2; words: string; color: string } | null {
 	const cx = trackCx.studio;
 	const { target } = useFeatureState(cx.bar.$state);
 	const result = useFeatureState(cx.simulation.$result);
@@ -411,14 +413,33 @@ export const PastBuiltMarkLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
 	if (mark == null || project == null || target == null) return null;
 	const color = project.marbles.find((marble) => marble.id === target.marbleId)?.labelColor ?? 'var(--text)';
 	// Only ever where the note would be, which the wall frames on selecting it, so it never reads as where building stops
-	const at = trackCx.toScreen(mark.point);
+	return { at: trackCx.toScreen(mark.point), words: mark.words, color };
+}
+
+/** A note past what's built, on the wall: a dashed dot on the guide line where it would be */
+export const PastBuiltMarkLayer: React.FC<{ trackCx: TrackCx }> = (props) => {
+	const mark = usePastBuiltMark(props.trackCx);
+	if (mark == null) return null;
 	return (
 		<g className="mm-ghost-in" data-past-built>
 			{/* Dashed, as nothing stands there yet, but bold enough to find at a glance */}
-			<circle cx={at.x} cy={at.y} r={5.5} fill="var(--track-wall)" stroke={color} strokeWidth={1.75} strokeDasharray="3 2" />
-			<text className="mm-wall-mark" x={at.x + 11} y={at.y} dominantBaseline="central">
-				{mark.words}
-			</text>
+			<circle cx={mark.at.x} cy={mark.at.y} r={5.5} fill="var(--track-wall)" stroke={mark.color} strokeWidth={1.75} strokeDasharray="3 2" />
 		</g>
+	);
+};
+
+/**
+ * What the bar offers there, in a chip beside the dashed dot like the drag chips, so it reads as the app talking rather than
+ * something on the wall: "Note 31 · build up to here". Clear of the dot and the guide line through it
+ */
+export const PastBuiltChip: React.FC<{ trackCx: TrackCx }> = (props) => {
+	const mark = usePastBuiltMark(props.trackCx);
+	if (mark == null) return null;
+	const [where, offer] = mark.words.split(' · ');
+	return (
+		<div className="mm-snap-chip mm-wall-chip mm-ghost-in" data-past-built-chip style={{ left: mark.at.x + 13, top: mark.at.y }}>
+			<span className="font-medium">{where}</span>
+			{offer != null ? <span className="mm-wall-chip-detail">· {offer}</span> : null}
+		</div>
 	);
 };

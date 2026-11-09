@@ -24,16 +24,16 @@ Names and strings are in [words.md](words.md), how the window looks and the keys
 
 A window holds one project; there are no document tabs. The title bar shows the project title, Home back to the start window, the Track and Film switch, the panel toggles, and the project's actions in both workspaces: the Blender button (Open in Blender, Restart, Show Log), Agent and Export Film….
 
-**Start window:** New Project, Import Song… and Open Project…, then recent projects and the examples as one gallery, like GarageBand's templates; a file dropped anywhere starts a project named after it. The examples are small playgrounds, each a few seconds that teach one thing, then one finished film:
+**Start window:** New Project, Import Song… and Open Project…, then recent projects and the examples as one gallery, like GarageBand's templates; a file dropped anywhere starts a project named after it. The examples are finished projects to play and pull apart, like Logic's demo songs: small playgrounds, each a few seconds that teach one thing, then one finished film:
 
-- **First Notes:** the first line of Jingle Bells on one marble, nothing built; Next (N) or Build Entire Track (⇧N) builds it, platform by platform or all at once.
+- **First Notes:** the first line of Jingle Bells on one marble, built; a selected note shows what the bar offers there.
 - **Zigzag:** twelve fast even notes on one Zigzag; select it to change its Width, or Flatten it.
 - **A Rest:** two runs of notes with a rest between, bridged by a Curved Rail.
 - **Two Marbles:** "Jingle bells, jingle bells", Melody and Bass each on a marble, built, in Studio: the example that teaches the look, its tooltip pointing to the Theme row in Film.
-- **From a Recording:** a recording and a marble with no notes; Add 16 Suggested Notes or tapping T makes them, then Build Entire Track.
+- **From a Recording:** a recording and a marble with the 16 notes it suggests, built; tapping T adds notes of your own.
 - **Christmas:** the whole Jingle Bells on two marbles, built, dressed with the Christmas Pack and captioned.
 
-The playgrounds wear Pegboard, as a new project does; Two Marbles and Christmas wear Studio's look. Each opens unsaved in Track, calm: every note on time, or still open in First Notes and From a Recording, with no Problems or tips. Its tooltip says what to try. A still of each, from a Draft, stands for it; First Notes and From a Recording show theirs built.
+The playgrounds wear Pegboard, as a new project does; Two Marbles and Christmas wear Studio's look. Each opens unsaved in Track, built and calm: every note on time, with no Problems or tips. Its tooltip says what to try. A still of each, from a Draft, stands for it.
 
 Every command is in the macOS menu bar and ⌘K (design-language.md, Commands). Pieces are named per type in time order, marble after marble, and a new piece continues after the highest number in use. The frame is 9:16 by default and can be changed; Track's framing checks use the chosen frame.
 
@@ -161,7 +161,7 @@ A track is built note by note in the floating bar at the bottom of the wall. It 
 - **The dropdown** (▾ or Tab) offers only what fits: on an open note Platform, Zigzag and Staircase; on a rest Curved Rail, Switchback, then Platform; on something built Change to each, Rebuild From Here and Remove; Build Entire Track last while notes are open. Changing a built note says first what happens to later notes ("2 later pieces change to keep notes on time."), and one that breaks notes reads Remove Anyway, never a plain accept.
 - **An empty rest falls through a fixed order:** Curved Rail, Switchback, then a Platform at the next note. The first that fits is shown, never the best, and the popover says why the earlier ones were refused. A Curved Rail is one stroke where one holds the marble, up to 1.55 s of silence, kept once it lets go within 0.05 s of its time. When nothing fits, Enter opens the dropdown and ▶ goes on.
 - **A Problem may be caused earlier.** When nothing placed here fits, the popover names the piece that sends the marble here and offers **Go to Platform 15**.
-- **Past the built notes** the bar offers only **Build Up to Here**, which builds up to that note as Build Entire Track does in one Undo step. The guide line runs on to where the note would be, marked "Note 31 · build up to here".
+- **Past the built notes** the bar offers only **Build Up to Here**, which builds up to that note as Build Entire Track does in one Undo step. The guide line runs on to a dashed dot where the note would be, with a chip beside it: "Note 31 · build up to here".
 - **Messages never grow the bar.** What's about the note lands in its popover; accepting something with a Problem ("Add Zigzag Anyway") turns the mark red and pulses it once. Everything else is a notice above the bar.
 - **The view keeps the work readable:** the note, its piece and the hint stay whole above the bar at a zoom where a platform reads, then as much of the track around as fits (design-language.md, Canvas).
 - **The guide line** shows each marble's line as a quiet dashed line in its color, straight down from its release unless an agent set points. Nothing edits it in the window yet.

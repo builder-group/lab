@@ -334,14 +334,14 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 
 | Example | Content |
 | --- | --- |
-| `first-notes` | Jingle Bells' first line, 11 notes on one marble from `jingle-bells.mid`, Bass as Backing, nothing built; Pegboard |
+| `first-notes` | Jingle Bells' first line, 11 notes on one marble from `jingle-bells.mid`, Bass as Backing, built by Build Entire Track, then Fix on each Back on Rail tip; Pegboard |
 | `zigzag` | Twelve notes 0.35 s apart, of the marble's own, on one Zigzag; Pegboard |
 | `rest` | Five notes, a 1.6 s rest bridged by a Curved Rail, five notes; Pegboard |
 | `two-marbles` | Jingle Bells' first 3.6 s, Melody and Bass on two marbles, built; Studio, the example that teaches the look |
-| `recording` | `tap-along.wav` and one marble with no notes; Pegboard |
+| `recording` | `tap-along.wav` and one marble with its 16 suggested notes (the `tap-along` fixture's), built by Build Entire Track at Gravity 0.15, which keeps six pieces in the first frame at its slower pace; Pegboard |
 | `christmas` | The whole Jingle Bells, 115 notes on two marbles at Gravity 0.15, in a Christmas look with Decor and captions |
 
-A theme is set the same way, with `applyTheme` through `project.execute`. `examples.test.ts` checks each one's theme and that the small ones open with every note on time, or none built yet, and no Problems or tips; `examples.e2e.test.ts` checks Christmas, and First Notes once Build Entire Track has built it.
+A theme is set the same way, with `applyTheme` through `project.execute`. `examples.test.ts` checks each one's theme and that the small ones open built, with every note on time and no Problems or tips; `examples.e2e.test.ts` checks every example the same way, Christmas included.
 
 **Fixtures** are the tests' projects, in `fixtures/`; the JSON is their source of truth. Each isolates one behavior and states its expected hits. The start window never shows them, so a fixture changes with the test that needs it.
 

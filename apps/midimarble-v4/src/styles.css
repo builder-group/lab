@@ -1485,17 +1485,6 @@ button.mm-hit-summary:hover,
 	animation: mm-ghost-in 0.12s ease-out;
 }
 
-/* Quiet words on the wall, such as a note past what's built: secondary text with a halo of the wall so dots never cut it */
-.mm-wall-mark {
-	fill: var(--text);
-	font-size: 11px;
-	font-weight: 500;
-	paint-order: stroke;
-	stroke: var(--track-wall);
-	stroke-width: 3px;
-	stroke-linejoin: round;
-}
-
 @keyframes mm-ghost-in {
 	from {
 		opacity: 0;
@@ -2890,6 +2879,18 @@ button.mm-lcd-length:hover {
 	color: var(--on-accent);
 }
 
+/* What the bar offers at a note past what's built, beside its dashed dot: a chip like the drag chips, centered on the
+   dot's height to its right, under the bar and its menus */
+.mm-wall-chip {
+	z-index: 10;
+	gap: 4px;
+	transform: translateY(-50%);
+}
+
+.mm-wall-chip-detail {
+	color: var(--text-secondary);
+}
+
 /* What dropping a dragged Pattern would do, by the pointer on the wall or in the strip */
 .mm-move-chip {
 	position: fixed;
@@ -2982,19 +2983,15 @@ button.mm-lcd-length:hover {
 	line-height: 16px;
 }
 
-/* Contextual build bar under the piece or dot it acts on, like Figma's selection toolbar */
-/* It hugs what it holds, like Figma's, yet holds steady: its left edge stays put, a fixed half-width left of the wall's
-   middle, so ◀ never moves between notes and only the right end follows what What says. Where has a fixed width and
-   What a stable minimum. No animation, which is calmer than a moving edge. The half-width is about half the bar on a
-   Pattern with Flatten, so at 1024 its name still shows whole */
+/* The build bar, centered at the bottom of the wall like Figma's floating toolbars: it hugs what it holds with one even
+   padding and changes width at once, as a macOS toolbar does, never easing. It holds steady from note to note: Where
+   keeps room for the marble's widest note number, so ◀ and ▶ stay put while stepping, and only a change of What moves
+   its ends, by half the change each */
 .mm-bar {
-	--bar-lead: max(0px, calc(50% - 200px));
 	position: relative;
-	align-self: flex-start;
-	margin-left: var(--bar-lead);
 	pointer-events: auto;
 	width: max-content;
-	max-width: calc(100% - var(--bar-lead));
+	max-width: 100%;
 	border-radius: 10px;
 	background: var(--content-raised);
 	box-shadow:
@@ -3014,9 +3011,10 @@ button.mm-lcd-length:hover {
 
 .mm-bar-arrow {
 	display: inline-flex;
+	flex: none;
 	align-items: center;
 	justify-content: center;
-	width: 24px;
+	width: 22px;
 	height: 26px;
 	border-radius: 6px;
 	color: var(--text);
@@ -3032,13 +3030,22 @@ button.mm-lcd-length:hover {
 	opacity: 0.5;
 }
 
+/* "‹ 2 / 12 ›" as tight as Figma's page counter: the words hug, centered over an unseen copy of the widest note number
+   in the same cell, so 1 / 12 and 12 / 12 take the same room and the figures never jitter */
 .mm-bar-where {
+	display: inline-grid;
 	flex: none;
-	width: 84px;
-	overflow: hidden;
+	justify-items: center;
+	padding: 0 2px;
 	font-weight: 500;
-	text-align: center;
-	text-overflow: ellipsis;
+}
+
+.mm-bar-where > span {
+	grid-area: 1 / 1;
+}
+
+.mm-bar-where > span + span {
+	visibility: hidden;
 }
 
 .mm-bar-what {
@@ -3046,7 +3053,7 @@ button.mm-lcd-length:hover {
 	flex: 0 1 auto;
 	align-items: center;
 	gap: 2px;
-	min-width: 116px;
+	min-width: 0;
 	max-width: 240px;
 }
 
@@ -3059,7 +3066,7 @@ button.mm-lcd-length:hover {
 	flex: none;
 	width: 1px;
 	height: 18px;
-	margin: 0 5px;
+	margin: 0 4px;
 	background: var(--separator);
 }
 
@@ -3078,11 +3085,24 @@ button.mm-lcd-length:hover {
 	flex: none;
 }
 
+/* A split button like macOS's pull-down with an action and Figma's: one rounded shape, the accept and its ▾ segment
+   joined by a hairline, the ▾ in the accept's own color a step darker, so it reads as more of the same button */
 .mm-bar-split {
+	--split-fill: var(--accent);
+	--split-ink: var(--on-accent);
 	display: inline-flex;
 	align-items: center;
-	gap: 1px;
 	min-width: 0;
+}
+
+.mm-bar-split[data-tone='bad'] {
+	--split-fill: transparent;
+	--split-ink: var(--bad);
+}
+
+.mm-bar-split[data-tone='none'] {
+	--split-fill: var(--field-fill);
+	--split-ink: var(--text-secondary);
 }
 
 .mm-bar-accept {
@@ -3092,13 +3112,25 @@ button.mm-lcd-length:hover {
 	min-width: 0;
 	height: 26px;
 	padding: 0 6px 0 9px;
-	border-radius: 7px 0 0 7px;
+	border-radius: 7px;
 	font-weight: 500;
+}
+
+.mm-bar-split > .mm-bar-accept:not(:only-child) {
+	border-radius: 7px 0 0 7px;
 }
 
 .mm-bar-accept[data-tone='go'] {
 	background: var(--accent);
 	color: var(--on-accent);
+}
+
+.mm-bar-accept[data-tone='go']:hover:not(:disabled) {
+	background: color-mix(in srgb, var(--accent) 93%, black);
+}
+
+.mm-bar-accept[data-tone='go']:active:not(:disabled) {
+	background: color-mix(in srgb, var(--accent) 86%, black);
 }
 
 .mm-bar-accept[data-tone='go'] .mm-keycap {
@@ -3127,14 +3159,49 @@ button.mm-lcd-length:hover {
 	align-items: center;
 	gap: 5px;
 	height: 26px;
-	border-radius: 0 7px 7px 0;
 }
 
+/* The ▾ segment: the accept's fill a step darker behind a hairline of its ink, darker again on hover and while its menu
+   is open, as a pressed segment stays */
 .mm-bar-chevron {
-	gap: 3px;
-	padding: 0 4px 0 5px;
+	flex: none;
 	justify-content: center;
-	background: var(--field-fill);
+	width: 22px;
+	border-radius: 0 7px 7px 0;
+	background: color-mix(in srgb, var(--split-fill) 90%, black);
+	box-shadow: inset 1px 0 0 color-mix(in srgb, var(--split-ink) 22%, transparent);
+	color: var(--split-ink);
+}
+
+.mm-bar-chevron:hover {
+	background: color-mix(in srgb, var(--split-fill) 84%, black);
+}
+
+.mm-bar-chevron:active,
+.mm-bar-chevron[data-open='true'] {
+	background: color-mix(in srgb, var(--split-fill) 78%, black);
+}
+
+/* A Problem's accept is outlined in red: its ▾ continues the outline, with the hairline between them in the same red */
+.mm-bar-chevron[data-tone='bad'] {
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--bad);
+}
+
+.mm-bar-chevron[data-tone='bad']:hover,
+.mm-bar-chevron[data-tone='bad'][data-open='true'] {
+	background: color-mix(in srgb, var(--bad) 12%, transparent);
+}
+
+.mm-bar-split[data-tone='bad'] > .mm-bar-accept {
+	box-shadow:
+		inset 1px 0 0 var(--bad),
+		inset 0 1px 0 var(--bad),
+		inset 0 -1px 0 var(--bad);
+}
+
+.mm-bar-split[data-tone='bad'] > .mm-bar-accept:only-child {
+	box-shadow: inset 0 0 0 1px var(--bad);
 }
 
 .mm-bar-type {
@@ -3144,8 +3211,6 @@ button.mm-lcd-length:hover {
 	font-weight: 500;
 }
 
-.mm-bar-chevron:hover,
-.mm-bar-chevron[data-open='true'],
 .mm-bar-type:hover,
 .mm-bar-type[data-open='true'] {
 	background: var(--hover);

@@ -14,7 +14,7 @@ import { pieceWarnings, touchingPieces } from './warnings';
 import { Track3DView, TrackViewSwitch } from './Track3DView';
 import { timingStatus } from './timing-status';
 import { followKey, overlaysKey, snapKey } from './keys';
-import { BarHint, PastBuiltMarkLayer } from './FloatingBar';
+import { BarHint, PastBuiltChip, PastBuiltMarkLayer } from './FloatingBar';
 import { GuideLayer } from './GuideLayer';
 import { HitFlashLayer } from './HitFlashLayer';
 import { longestSide } from './GhostLayer';
@@ -84,6 +84,7 @@ export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 				onContextMenu={(event) => openCanvasMenu(trackCx, event)}
 			/>
 			<TrackOverlay trackCx={trackCx} />
+			<PastBuiltChip trackCx={trackCx} />
 			<PenOverlay trackCx={trackCx} />
 			<PlayNoteHint trackCx={trackCx} />
 			<EmptyWall cx={cx} />
