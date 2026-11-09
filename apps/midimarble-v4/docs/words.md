@@ -28,19 +28,19 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | --- | --- | --- | --- |
 | The document, as a file | **Project**: New Project, Save, Close Project | session | GarageBand, Logic, Final Cut |
 | The film as a whole, selectable | **Scene**: the first row of Layers and its inspector | Project (in the inspector), World, Settings | Blender's Scene Collection |
-| The music | **Song**: a MIDI file or a recording; a project has any number, or none | source, music, audio file, track | "track" means only what the marbles run on; a MIDI file has instruments |
+| The music | **Song**: a MIDI file or a recording; a project has any number, or none | source, music, audio file, track (as the song itself) | "track" is what the marbles run on; a MIDI file's own tracks keep the word, as in Logic: an unnamed one reads **Track 3** on the import sheet |
 | One musical event | **Note**, shown by name: "C4"; one of a marble's: "Note 12 of 51", "Notes 12 to 19" | event, MIDI note, hit object, Hit (as a noun) | keeps notes (music) apart from pieces (things on the wall). The verb stays: a marble hits a platform, **On Hit**; a label says **Struck Twice**; code and agent keys say `hit` |
 | An event found in a recording | **Beat**: a note without a pitch | onset, transient, marker | "onset" is engine language |
 | A note without a pitch | no Pitch row at all: timing alone, no sound | None, No Pitch, Add Pitch | a note has a pitch only from a MIDI note |
 | Where a marble is at a note's time, on its run | **Dot** | ghost (in the UI), marker, landing point | a note is a dot on the wall and a diamond in the timeline |
-| What a marble's notes play with | **Sound**, in the marble's inspector, with **Mute** and **Solo** on its row once it has notes that play | voice, channel, Instrument, Part | Backing has its own Sound in the Song's inspector |
+| What a marble's notes play with | **Sound**, in the marble's inspector, with **Mute** and **Solo** on its row once it has notes that play | voice, channel, Instrument (as the row's name), Part | Backing has its own Sound in the Song's inspector |
 | How loud a marble or Backing plays | **Level** under its Sound: **Auto** or a chosen level in dB; Auto reads **Auto · Melody** on top and **Auto · −10 dB** for the rest | Volume, Gain, Fader, Mix | Volume is the Mac's |
 | Notes no marble plays | **Backing**: heard in the film, no piece needed, per song | dropped, unassigned, left out | musicians know a backing track |
 | A note that moves with a song | **tied** to it: its **Song** in the note's inspector, a line under it on the marble's row. **None** is the marble's own | linked, synced, attached | "Moves with Song.mid" in its tooltip |
 | When a song begins in the film | **Starts At** in the Song's inspector, or by dragging its clip | Start, Offset | Start would mean a marble's release too |
 | What a marble's notes move with | **Song** under the marble's Timing › **Song Tie**: a song, **None** or **Mixed**. **Detach from Song** is its None | Unlink, Link, group | Final Cut's connected clips: a mark where a link is, none where it isn't |
 | Notes from a recording's beats | **Add 193 Suggested Notes** | Add Beats, Auto Hits | says what lands on the row |
-| A long silence on a marble's row | **Rest**: "Rest · 2.0 s" | gap (in the UI), silence | musicians' word |
+| A long silence on a marble's row | **Rest**: "Rest · 2.0 s" | gap, silence (as the bar's label) | musicians' word; in a sentence gap and silence read as well, as a long fall's tip "a Curved Rail fills that gap" |
 | A note during a rail ride | **Still Riding**: "Melody is still on the Rail at note 14" | | no platform can play it there |
 | A range played again while editing | **Repeat Range** (C); a preview, never in the film | Cycle, Loop Playback, region | the Loop button of video editors |
 | Hearing the song while dragging the playhead | **Audio Scrubbing**, on by default | Skimming, Scrub | Logic's Scrub, Final Cut's skimming |
@@ -52,7 +52,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The ball | **Marble** | ball, lane | |
 | Everything built for the marbles | **Track**: Platform, Rail, Tunnel, Windmill and Bowl | run, course, object, prop, asset | marble-run kits |
 | One of them, when the kind doesn't matter | **Track Piece**; after the first mention, piece | object, element, part | |
-| The line a marble flies along | **Run**: "Melody's run", only this | path, trajectory (in the UI) | |
+| The line a marble flies along | **Run**: "Melody's run", and the **Runs** overlay; "path" reads as well in a sentence, as in "Overlaps Melody's path" | trajectory (in the UI) | |
 | The piece that plays a note | **Platform** | bar, pad, peg | |
 | Other pieces | **Rail**, **Tunnel**, **Windmill** | scenery | each named for what the marble does on it; "scenery" is internal |
 | How a Rail gets its paths | **Layout**: **Drawn**, **Curve**, **C**, **Chain** (curved turns one under another), **Switchback** (straight rails one under another) | preset, shape, Style, Switchback as a piece | one Blender curve with several splines |
@@ -66,7 +66,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | A piece's size | **Shape** (Length, Thickness, Depth, Arms…); skins follow it | Dimensions, Size, Geometry | Depth is part of it, not of the Hitbox |
 | What a marble touches | **Hitbox** | collider, physics shape | Unity's collider; the Skin is the mesh |
 | How a piece behaves | **Physics** (Bounce, Brake, Spin) | Advanced, material, restitution | |
-| A copy of pieces | **Duplicate** (⌘D); without a free spot nearby the notice ends ", beside the run: no free spot near it"; when every spot breaks notes, "Every spot for a copy of Platform 1 would break 3 notes, so nothing changed" | clone, copy | Figma and Finder |
+| A copy of pieces | **Duplicate** (⌘D); without a free spot nearby the notice ends ", beside the run: no free spot near it"; when every spot breaks notes, "Every spot for a copy of Platform 1 would break 3 notes, so nothing changed" | clone, copy (as the command's name) | Figma and Finder; what it makes is a copy |
 | How fast marbles fall | **Gravity**, tooltip "How fast all marbles fall. Lower gives smaller hops and a denser track; notes stay on time."; ⌘K finds it by "marble speed" | Marble Speed, physics scale | what it is |
 | What the 2D wall draws over the work | **Overlays**: **Guide Lines**, **Runs**, **Hitboxes**; **Show Guide Lines** and so on in menus | Gizmos, Show Colliders, Debug | Blender's viewport Overlays |
 | Track's views | **2D**, **3D** (D), **Camera** (**Camera View** in menus) | Wall, Orbit, viewport | Blender's front, free and Camera views |
@@ -118,7 +118,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | Decor of the frame | **Particles** (Density, Color, with Size and Speed in the **Motion** sub-panel); snow is one color of it | Snowfall, overlay, effect | |
 | Decor arranged as one thing | **Pattern**, as Track's: a row in Layers with its shape's icon (Zigzag's is Track's), its items under it, its own inspector: **Layout** (**Row**, **Zigzag**, **Scatter**), the items it repeats in turn, then a Row's or Zigzag's **Count**, **Width** (item centers apart), **Height** (a Zigzag's step to the side), **Scale** and Position, or a Scatter's **Density** and **Scatter Again**. **Add › Decor Pattern ▸ Row, Zigzag, Scatter** makes a new one, **Make Pattern** a Row of the selected Decor; **Flatten** keeps its items in a plain Group | Array, Repeat, Scatter as a tool | Blender's Array modifier, Track's Patterns |
 | Filling the free wall | **Scatter**, under Add › Decor Pattern (⌘K **Scatter Decor**): a Scatter Pattern of the selected Decor, else the items last scattered, selected so its inspector shows them | Auto Decorate, Populate | Illustrator's word |
-| Decor over a run | the tip **Overlaps Melody's run** ("Overlaps Melody's and Bass's runs"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
+| Decor over a run | the tip **Overlaps Melody's path** ("Overlaps Melody's and Bass's paths"), with **Move Clear** | Collision, Blocked, Warning | it can't change a note, so it isn't a problem |
 | An object added in Blender | its Blender name, origin **Made in Blender**; "Shows in the Blender preview" | External, Unmanaged | |
 | The Pack every Mac has | **Starter Pack**: Pegboard, the None and wooden skins, the Silver Rail, the walls, Sphere, Ring, Cube, Particles and Text. Listed first, reading **Included**, no Remove; heading **Starter** | built-in, default, core, Essentials | Blender's Essentials library |
 | The Pack a fresh Mac has added | **Studio Pack**: the Studio theme, its metal skins and Deep Glass. Removable | | |

@@ -17,7 +17,7 @@ export function parseMidiFile(bytes: ArrayBuffer | Uint8Array, name = 'This file
 		if (!track.notes.length) continue;
 		tracks.push({
 			id: `track-${index}`,
-			name: track.name.trim() || track.instrument.name || `Instrument ${index + 1}`,
+			name: track.name.trim() || track.instrument.name || `Track ${index + 1}`,
 			hasName: track.name.trim() !== '',
 			channel: track.channel,
 			program: track.instrument.number,
