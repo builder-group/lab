@@ -6,7 +6,8 @@
 // guides outside code spans and their word table. Which Not words are checked where:
 // - A Not word that is also a **Word** in words.md ("track", "run", "Build") is right in that other meaning, so it is
 //   checked only where `CONTEXT` gives a phrase that carries the banned meaning ("MIDI track")
-// - `CONTEXT` does the same for a Not word with an everyday meaning ("path", "gap", "copy"); null skips it
+// - `CONTEXT` does the same for a Not word with an everyday meaning ("gap", "copy", "Instrument"), so it is flagged only
+//   in the use its row names ("Rest" as the bar's label, "Duplicate" as the command's name); null skips it
 // - A Not word marked "(in the UI)" may appear in what only agents read: the guides, tool descriptions and replies
 // - A Piece settings Not word ("Hub") is checked as a whole field label only
 // `--every-meaning` ignores all of that and lists every Not word in shown text, for a review by hand.
@@ -17,17 +18,16 @@ import ts from 'typescript';
 
 /** Not words with a meaning that is right, keyed by word and the start of its concept: the phrase that carries the banned meaning */
 const CONTEXT = {
-	'track|The music': /\b(midi|audio|music|instrument|backing|melodic|song'?s?) tracks?\b|\btracks? (of|in) (the|a|this) (song|midi)|^Track (\{\}|\d+)$/i,
+	'track|The music': /\b(music|audio) tracks?\b|\bimport (a |the |this |another )?tracks?\b/i,
 	'track|A thing with its own row': /\btracks? (row|header|lane|list)s?\b|\btimeline tracks?\b|\badd track\b/i,
 	'run|Everything built for the marbles': /\bmarble[- ]runs? (piece|kit)|\b(build|builds|built|dresses|behind) the run\b|\bonly the run\b|\brun pieces?\b/i,
-	'gap|A long silence': /\blong gaps?\b|\bgaps? (between|in) (the |its )?notes\b|\bgap ·|\bfills? (that|the|a) gap\b/i,
-	'silence|A long silence': /\b(long|a|the) silence\b|\bsilence ·|\bfills? silence\b/i,
+	'gap|A long silence': /\bgaps? ·|^Gap$/i,
+	'silence|A long silence': /\bsilence ·|^Silence$/i,
 	'label|Words on the wall': /\b(wall|text) labels?\b|\blabels? on the wall\b/i,
 	'sign|Words on the wall': /\bsigns? on the wall\b/i,
 	'length|A camera change': /\bshot'?s? length\b|\blength of (the|a|this) shot\b/i,
 	'Length row|How long a film is': null,
 	'group|What a marble': /\bsong group\b|\bgroup(ed)? with (the |its )?song\b/i,
-	'path|The line a marble': /\b(marble|melody|bass|another|other marble)['’]?s? (flight )?paths?\b|\bflight paths?\b|\bpath of the marble\b/i,
 	'look|The film': /\b(custom|preset) looks?\b/i,
 	'Look|The inspector': /\bLook (section|tab)\b/,
 	'Look|The two workspaces': /\bLook (tab|workspace)\b|\bin Look\b/,

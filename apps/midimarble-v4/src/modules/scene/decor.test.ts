@@ -157,14 +157,14 @@ describe('Decor', () => {
 	});
 
 	describe('path awareness', () => {
-		it('should tip decor over a marble\'s run, through the problem model, as a tip and not a problem', () => {
+		it('should tip decor over a marble\'s path, through the problem model, as a tip and not a problem', () => {
 			const { commands, decorId } = addDecorCommands(project, builtInSource('decor:star'), onTheRun());
 			const over = apply(project, commands);
 			const run = { ...result, revision: over.revision };
 			const preflight = checkRun(over, run, NO_BLENDER_OBJECTS);
 			const tip = decorTips(preflight).get(toDecorKey(decorId));
 			expect(tip?.severity).toBe('info');
-			expect(tip?.label).toMatch(/^Overlaps .+'s run/);
+			expect(tip?.label).toMatch(/^Overlaps .+'s path/);
 			expect(tip?.target?.workspace).toBe('film');
 			const warnings = checkRun(project, result, NO_BLENDER_OBJECTS).warnings;
 			expect(preflight.warnings).toBe(warnings);
@@ -189,8 +189,8 @@ describe('Decor', () => {
 		});
 
 		it('should word several marbles', () => {
-			expect(overlapLabel(['Melody'])).toBe("Overlaps Melody's run");
-			expect(overlapLabel(['Melody', 'Bass'])).toBe("Overlaps Melody's and Bass's runs");
+			expect(overlapLabel(['Melody'])).toBe("Overlaps Melody's path");
+			expect(overlapLabel(['Melody', 'Bass'])).toBe("Overlaps Melody's and Bass's paths");
 		});
 
 		it('should Move Clear to a spot clear of every run, and the tip should go', () => {

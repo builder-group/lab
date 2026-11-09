@@ -185,7 +185,7 @@ export function* gapSearch(plan: TGapSearchPlan): Generator<TGapTry[], TResult<T
 	reduce(plan.candidates, yield plan.candidates);
 	const found = current();
 	if (found == null)
-		return Err(new Error(hasTurns ? "Every candidate crosses the marble's earlier run or another marble, or holds the marble" : "Every candidate crosses the marble's earlier run or another marble"));
+		return Err(new Error(hasTurns ? "Every candidate crosses the marble's earlier path or another marble, or holds the marble" : "Every candidate crosses the marble's earlier path or another marble"));
 	// Steeper legs hold shorter and drop the marble lower; one round of neighboring slopes
 	const neighbors = plan.isRefined ? slopeNeighbors(found.candidate) : [];
 	if (neighbors.length) reduce(neighbors, yield neighbors);

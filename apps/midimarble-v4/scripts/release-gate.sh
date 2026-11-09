@@ -28,6 +28,7 @@ run() {
 
 run typecheck pnpm --filter @lab/midimarble-v4 typecheck
 run lint pnpm --filter @lab/midimarble-v4 lint
+run words node scripts/words-check.mjs
 run unit npx vitest run --maxWorkers=2
 # Before the e2e files: follow-camera.e2e compares with the Blender dumps this writes to .local/camera/
 run camera pnpm --filter @lab/midimarble-v4 camera:check

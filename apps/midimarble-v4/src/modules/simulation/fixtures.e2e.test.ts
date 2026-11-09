@@ -55,10 +55,10 @@ describe('fixtures', () => {
 			windmill: ['Platform 2 touches Windmill 1', 'Windmill 1 touches Platform 4'],
 			'two-marbles': ['Marble 1 collides with Marble 2'],
 			// Falls of more than half the frame's height, which are tips: every note still plays. reference-20's is its 0.7 s rest
-			staircase: ['Marble 1 falls 57 cm at 0:01: a Curved Rail fills that rest', 'Marble 1 falls 34 cm at 0:02: a Curved Rail fills that rest'],
+			staircase: ['Marble 1 falls 57 cm at 0:01: a Curved Rail fills that gap', 'Marble 1 falls 34 cm at 0:02: a Curved Rail fills that gap'],
 			// Jingle Bells, built by Build Entire Track, is clean: its marble comes near six of its rails again after later notes,
 			// but never lands back on one
-			'reference-20': ['Marble 1 falls 33 cm at 0:10: a Curved Rail fills that rest']
+			'reference-20': ['Marble 1 falls 33 cm at 0:10: a Curved Rail fills that gap']
 		};
 		for (const name of ['zigzag', 'staircase', 'long-gap', 'windmill', 'two-marbles', 'tap-along', 'reference-20', 'jingle-bells']) {
 			const project = loadFixture(name);

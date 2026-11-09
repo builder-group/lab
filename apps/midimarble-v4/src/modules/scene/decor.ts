@@ -198,10 +198,10 @@ export function decorOverlaps(project: TProject, result: TSimulationResult, blen
 	return overlaps;
 }
 
-/** The amber words on the layer: "Overlaps Melody's run", or with several marbles "Overlaps Melody's and Bass's runs" */
+/** The amber words on the layer: "Overlaps Melody's path", or with several marbles "Overlaps Melody's and Bass's paths" */
 export function overlapLabel(marbleNames: readonly string[]): string {
 	const names = marbleNames.map((name) => `${name}'s`);
-	return names.length < 2 ? `Overlaps ${names[0] ?? 'a marble\'s'} run` : `Overlaps ${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''} runs`;
+	return names.length < 2 ? `Overlaps ${names[0] ?? 'a marble\'s'} path` : `Overlaps ${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''} paths`;
 }
 
 // MARK: - Move Clear
