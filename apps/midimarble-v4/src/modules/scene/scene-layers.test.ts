@@ -14,8 +14,8 @@ function withTheme(base: string): TProject {
 describe('wall layer', () => {
 	it('should show plain Pegboard in its color under the skin None, whatever the theme, and leave it out of a theme\'s changes', () => {
 		const project = createStaircaseProject();
-		const brass = apply(project, themeCommands(project, 'brass'));
-		const colored = apply(brass, [{ type: 'updateFilm', film: { wall: { labelColor: '#2f6f8f' } } }]);
+		const studio = apply(project, themeCommands(project, 'studio'));
+		const colored = apply(studio, [{ type: 'updateFilm', film: { wall: { labelColor: '#2f6f8f' } } }]);
 		// Under any other skin the theme's wall stays
 		expect(appliedColors(colored.film).wallColor).toBeUndefined();
 
@@ -26,14 +26,14 @@ describe('wall layer', () => {
 	});
 
 	it('should override a built-in theme per project and return to the theme on reset', () => {
-		const project = withTheme('brass');
+		const project = withTheme('studio');
 		expect(wallLayer(project.film)).toMatchObject({ color: '#a79ebc', kind: 'plaster', own: {} });
 
 		const colored = apply(project, wallCommands(project, { color: '#336699', backgroundColor: '#112233', kind: 'grid' }));
 		expect(wallLayer(colored.film)).toMatchObject({ color: '#336699', backgroundColor: '#112233', kind: 'grid' });
 		expect(sceneThemeOverrides(colored.film)).toEqual({ wallColor: '#336699', backgroundColor: '#112233' });
 		expect(sceneLayers(colored.film)).toEqual({ wallKind: 'grid' });
-		expect(draftWall('brass', appliedColors(colored.film), wallKindOverride(colored.film))).toEqual({ color: '#336699', holes: null });
+		expect(draftWall('studio', appliedColors(colored.film), wallKindOverride(colored.film))).toEqual({ color: '#336699', holes: null });
 
 		const reset = apply(colored, wallCommands(colored, { color: null, backgroundColor: null, kind: null }));
 		expect(reset.film.wall).toEqual({});
@@ -48,21 +48,21 @@ describe('wall layer', () => {
 	});
 
 	it('should keep the override through a theme switch, like a piece skin', () => {
-		const project = withTheme('brass');
+		const project = withTheme('studio');
 		const colored = apply(project, wallCommands(project, { color: '#336699' }));
 		const neon = apply(colored, themeCommands(colored, 'neon'));
 		expect(wallLayer(neon.film).color).toBe('#336699');
 	});
 
 	it('should change nothing when the value is already set', () => {
-		const colored = apply(withTheme('brass'), wallCommands(withTheme('brass'), { color: '#336699' }));
+		const colored = apply(withTheme('studio'), wallCommands(withTheme('studio'), { color: '#336699' }));
 		expect(wallCommands(colored, { color: '#336699' })).toEqual([]);
 	});
 });
 
 describe('key light layer', () => {
 	it('should read the theme until the project changes it, then reset to the theme', () => {
-		const project = withTheme('brass');
+		const project = withTheme('studio');
 		const themed = keyLightLayer(project.film);
 		expect(themed).toMatchObject({ color: '#fff9f1', strength: 5.2, own: {} });
 		expect(themed.side).toBeLessThan(0);
@@ -93,7 +93,7 @@ describe('key light layer', () => {
 
 describe('added lights', () => {
 	it('should add, edit and delete a light, each as one undo step', () => {
-		const project = withTheme('brass');
+		const project = withTheme('studio');
 		let history = createHistory(project);
 		const edit = (current: TProject, commands: TProjectCommand[]): TProject => {
 			const next = apply(current, commands);
@@ -103,7 +103,7 @@ describe('added lights', () => {
 		const { commands, lightId } = addLightCommands(project);
 		const added = edit(project, commands);
 		expect(added.film.lights.added).toMatchObject([{ id: lightId, name: 'Light 1', color: '#ffffff' }]);
-		// The first light fills from the other side of the wall than Brass's Key Light on the left
+		// The first light fills from the other side of the wall than Studio's Key Light on the left
 		expect(added.film.lights.added[0]?.side).toBeGreaterThan(0);
 
 		const changed = edit(added, updateLightCommands(added, lightId, { color: '#00FF88', strength: 4, side: -0.2, height: 0.6 }));
@@ -134,7 +134,7 @@ describe('added lights', () => {
 
 describe('project file', () => {
 	it('should round-trip the layers', () => {
-		const project = withTheme('brass');
+		const project = withTheme('studio');
 		const plain = serializeProject(project);
 		expect(JSON.parse(plain).film.wall).toEqual({});
 		expect(parseProject(plain)[2]).toEqual(project);

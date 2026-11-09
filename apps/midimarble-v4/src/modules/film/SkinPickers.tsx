@@ -8,7 +8,7 @@ import type { TProject, TWallSkin } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { builtInSkinCommands, itemFitsPieceType, resetToThemeCommands, skinAppliedMessage, skinTargetIds, type TSkinTarget } from './film-commands';
-import { libraryEntries, libraryItemKey, libraryItemLabel, libraryItemOrigin, notAddedPackAction } from './FilmLibraryCx';
+import { libraryEntries, libraryItemGroup, libraryItemKey, libraryItemLabel } from './FilmLibraryCx';
 import { LIBRARY_DRAG_TYPE } from './FilmInsert';
 import { skinTiles, THEME_DEFAULT_TILE, usedSkinIds, wallTiles } from './skin-tiles';
 import { TilePicker, type TPickerTile } from './TilePicker';
@@ -16,7 +16,7 @@ import { TilePicker, type TPickerTile } from './TilePicker';
 // The inspector's Skin row, opening a picker. Each pick is one undo step.
 
 /**
- * The Skin row as every layer reads it, like its other values: the theme's skin by name, "Glass · From Brass", a skin of
+ * The Skin row as every layer reads it, like its other values: the theme's skin by name, "Glass · From Studio", a skin of
  * its own by name, or Mixed
  */
 function currentOf(tiles: readonly TPickerTile[], fallback: string, theme: { skinLabel: string | undefined; origin: string }): React.ComponentProps<typeof TilePicker>['current'] {
@@ -34,8 +34,9 @@ const SkinReset: React.FC<{ themeName: string; onReset: () => void }> = ({ theme
 );
 
 /**
- * The skin of the selected marbles or pieces of one type: the theme's, the Starter skins, then skins from added Packs,
- * made by an agent or imported. A click applies to the selection, ⌥-click to every one of the type.
+ * The skin of the selected marbles or pieces of one type: the theme's, then under a heading per Pack the Starter skins,
+ * the added Packs' and what an agent made or was imported. A click applies to the selection, ⌥-click to every one of
+ * the type.
  */
 export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TSkinElement; pieceType: string; pieces: TSkinned[]; selected?: TSkinned[] }> = (props) => {
 	const { cx, project, element, pieceType, pieces, selected = pieces } = props;
@@ -78,10 +79,11 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			key: tile.id,
 			label: tile.label,
 			detail: tile.detail,
+			group: tile.group,
 			previewUrl: tile.previewUrl,
 			...(tile.label === 'None' ? { thumb: <NoneThumb isMarble={element === 'marble'} color={noneColor(project, pieces[0])} /> } : {}),
 			isCurrent: tile.isCurrent,
-			title: tile.id === THEME_DEFAULT_TILE ? `Back to the theme, with its colors and properties: click for the selection, ⌥-click for all ${plural.toLowerCase()}` : tileTitle(`${tile.label} (${tile.detail})`),
+			title: tile.id === THEME_DEFAULT_TILE ? `Back to the theme, with its colors and properties: click for the selection, ⌥-click for all ${plural.toLowerCase()}` : tileTitle(tile.group != null ? `${tile.label} (${tile.group.title})` : tile.label),
 			onApply: (toAll: boolean) => apply(tile.id, tile.label, toAll),
 			onMenu: () => menu((toAll) => apply(tile.id, tile.label, toAll))
 		})),
@@ -99,6 +101,7 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 			current={currentOf(tiles, fallback, { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
 			title={`Choose the ${typeLabel.toLowerCase()}'s skin`}
 			tiles={tiles}
+			onAddPack={(group) => (group.missing != null ? void cx.library.addPackOf(group.missing) : undefined)}
 			accessory={isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, skinTargetIds(project, targetOf(false))))} /> : null}
 		/>
 	);
@@ -112,8 +115,8 @@ function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, pieces
 	return {
 		key: libraryItemKey(item),
 		label: libraryItemLabel(item),
-		detail: item.manifestError != null ? "Can't be read" : libraryItemOrigin(item),
-		onDetail: notAddedPackAction(cx, item),
+		...(item.manifestError != null ? { detail: "Can't be read" } : {}),
+		group: libraryItemGroup(item),
 		previewUrl: item.previewUrl,
 		isCurrent: pieces.length > 0 && pieces.every((piece) => piece.skin?.assetId === item.id),
 		title,
@@ -143,6 +146,7 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 		key: tile.id,
 		label: tile.label,
 		detail: tile.detail,
+		group: tile.group,
 		previewUrl: null,
 		thumb: <WallThumb kind={tile.shownKind} color={tile.kind === 'none' ? noneWallColor(project.film.wall.labelColor) : color} />,
 		isCurrent: tile.isCurrent,

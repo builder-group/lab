@@ -39,7 +39,7 @@ export function hitReport(preflight: TExportPreflight): THitReport {
 }
 
 /** The project in short. Hit keys in `openHits` work for `select` and `placePiece`. */
-export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; packThemes?: { id: string; name: string; pack: string }[]; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }): Record<string, unknown> {
+export function projectState(project: TProject, result: TSimulationResult | null, view: { path: string | null; workspace: string; selection: readonly TSelectedItem[]; playhead: number; isPlaying: boolean; agentFolder: string | null; agentFolderNote?: string; packThemes?: { id: string; name: string; pack: string }[]; packs?: { added: string[]; available: string[] }; references: { images: number; text: string }; building?: unknown; lastBuild?: unknown; problems: TExportPreflight }): Record<string, unknown> {
 	const film = project.film;
 	const theme = resolveTheme(film);
 	const wall = wallLayer(film);
@@ -129,6 +129,8 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		lights: { key: { color: light.color, strength: light.strength, side: light.side, height: light.height, softness: light.softness, exposure: light.exposure, bloom: light.bloom }, own: film.lights ?? {} },
 		theme: { id: theme.id, name: theme.name, base: theme.base, ...(theme.glowColor != null ? { glowColor: theme.glowColor } : {}), ...(theme.pack != null ? { pack: theme.pack.packName } : {}), parts: Object.fromEntries(Object.entries(theme.parts).map(([element, part]) => [element, part.skin])) },
 		...(view.packThemes != null && view.packThemes.length > 0 ? { packThemes: view.packThemes } : {}),
+		// The Packs on this Mac, whose themes and skins wear as they are, and the ones that come with the app, which wearing one of theirs adds
+		...(view.packs != null ? { packs: view.packs } : {}),
 		decor: {
 			count: film.decor.length,
 			sources: countBy(film.decor.map((item) => item.source)),

@@ -88,7 +88,7 @@ export const commands = {
 	 *  beside it, with the manifest the app validated
 	 */
 	libraryAddAsset: (packagePath: string, path: string, itemId: string, manifestJson: string) => typedError<LibraryItemDto, string>(__TAURI_INVOKE("library_add_asset", { packagePath, path, itemId, manifestJson })),
-	/**  The added Packs, kept in the app's support folder */
+	/**  The added Packs, kept in the app's support folder; a fresh Mac adds the default bundled ones first */
 	libraryListPacks: () => typedError<PackDto[], string>(__TAURI_INVOKE("library_list_packs")),
 	/**
 	 *  The Packs that ship in the app bundle, for the Add Pack sheet

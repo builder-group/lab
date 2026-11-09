@@ -754,7 +754,7 @@ export const commands: readonly TCommand[] = [
 		id: 'film.theme',
 		title: 'Theme',
 		section: 'Film',
-		keywords: 'look style dress brass neon pegboard',
+		keywords: 'look style dress studio neon pegboard',
 		isEnabled: hasProject,
 		run: (cx) => focusSceneField(cx, 'scene-theme')
 	},

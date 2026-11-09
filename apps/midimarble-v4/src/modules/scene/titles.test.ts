@@ -81,9 +81,9 @@ describe('title color', () => {
 
 	it('should follow the wall the project shows: its own color, then its theme', () => {
 		const project = createProject({ id: 'p', title: 'T' });
-		expect(defaultTitleColor({ ...project.film, theme: { base: 'brass' } })).toBe(WHITE);
-		expect(defaultTitleColor({ ...project.film, theme: { base: 'brass' }, wall: { color: '#f7f5f0' } })).toBe(DARK);
-		expect(defaultTitleColor({ ...project.film, theme: { base: 'brass' }, wall: { color: '#101010' } })).toBe(WHITE);
+		expect(defaultTitleColor({ ...project.film, theme: { base: 'studio' } })).toBe(WHITE);
+		expect(defaultTitleColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#f7f5f0' } })).toBe(DARK);
+		expect(defaultTitleColor({ ...project.film, theme: { base: 'studio' }, wall: { color: '#101010' } })).toBe(WHITE);
 	});
 
 	it('should give an unset title the default in the scene, and leave one out of a theme switch', () => {

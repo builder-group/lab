@@ -22,7 +22,7 @@ export interface TSceneDescription {
 	duration: number;
 	frame: { width: number; height: number };
 	/**
-	 * Built-in theme the look starts from: `pegboard`, `brass` or `neon`; unknown themes fall back to `pegboard`. A
+	 * Built-in theme the look starts from: `pegboard`, `studio` or `neon`; unknown themes fall back to `pegboard`. A
 	 * project theme sends its base here and its colors in `themeOverrides`.
 	 */
 	theme: string;

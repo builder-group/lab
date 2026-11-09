@@ -1,6 +1,6 @@
 import type { TAssetProperty } from './asset-manifest';
-import type { TMarble, TPiece, TProject, TProjectCommand, TSkin, TThemeParts } from '@/modules/project';
-import { STARTER_ORIGIN } from './pack-data';
+import type { TMarble, TPackOrigin, TPiece, TProject, TProjectCommand, TSkin, TThemeParts } from '@/modules/project';
+import { bundledPackOf, packOrigin, STARTER_ORIGIN } from './pack-data';
 import catalog from '../../../blender/mm_worker/skin_catalog.json';
 
 // Every built-in skin per element, free of themes, and what each theme dresses an element with. The Blender worker reads
@@ -32,6 +32,8 @@ export interface TCatalogSkin {
 	isHidden: boolean;
 	/** Quiet origin line, the Pack or example project it belongs to */
 	origin: string;
+	/** The bundled Pack that holds it, which Insert and the pickers offer it with once added; null for a skin a project brings */
+	pack: TPackOrigin | null;
 	/** The skin a Zigzag's second column wears beside this one, as the reference pairs gold bars with chrome devices */
 	partner: string | null;
 }
@@ -41,6 +43,7 @@ export const SKIN_ELEMENTS = Object.keys(catalog.elements) as TSkinElement[];
 const ALL_SKINS: readonly TCatalogSkin[] = SKIN_ELEMENTS.flatMap((element) =>
 	catalog.elements[element].skins.map((skin): TCatalogSkin => {
 		const raw = skin as typeof skin & { hidden?: boolean; origin?: string; glows?: boolean; preview?: string; variants?: { id: string; label: string }[]; variant?: string; properties?: TAssetProperty[]; partner?: string };
+		const pack = bundledPackOf(raw.id);
 		return {
 			id: raw.id,
 			label: raw.label,
@@ -54,7 +57,8 @@ const ALL_SKINS: readonly TCatalogSkin[] = SKIN_ELEMENTS.flatMap((element) =>
 			properties: raw.properties ?? [],
 			previewUrl: raw.preview != null ? `/skins/${raw.preview}` : null,
 			isHidden: raw.hidden === true,
-			origin: raw.origin ?? STARTER_ORIGIN,
+			origin: pack != null ? packOrigin(pack.packName) : (raw.origin ?? STARTER_ORIGIN),
+			pack,
 			partner: raw.partner ?? null
 		};
 	})

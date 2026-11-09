@@ -4,15 +4,15 @@ import { z } from 'zod';
 import { host, songFileKind, specta } from '@/environment';
 import { addTextDecorCommands, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
 import type { TReadyPackTheme } from './project-commands';
-import { packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
+import { BUNDLED_PACKS, packOrigin, packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
 import { framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
-import { addedPacks, library } from '@/modules/library';
+import { addedPacks, isPackAdded, library } from '@/modules/library';
 import type { TMidiFile } from '@/modules/music';
 import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
-import { builtInSkins, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
+import { builtInSkins, expandCommands, packsToAdd, titleOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
 
@@ -106,6 +106,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				playhead: cx.$playhead.get(),
 				isPlaying: cx.$playing.get(),
 				...(await agentFolder(cx)),
+				packs: packsState(),
 				packThemes: addedPacks.get().flatMap((pack) => pack.themes.map((theme) => ({ id: theme.id, name: theme.name, pack: pack.name }))),
 				references: { images: references.images.length, text: references.text }
 			})
@@ -150,7 +151,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				...listed
 			],
 			// What applySkin and a theme's parts take: built-in skins by part with the Pack each comes from, and the project's own
-			skins: { builtIn: builtInSkins(), library: libraryItems }
+			skins: { builtIn: builtInSkins(), library: libraryItems },
+			packs: packsState()
 		});
 	},
 
@@ -519,6 +521,27 @@ function addText(cx: StudioCx, args: Record<string, unknown>): void {
 	if (cx.execute([{ type: 'updateFilm', film: { decor: [...project.film.decor, added] } }])) cx.$selection.set([toDecorKey(added.id)]);
 }
 
+/**
+ * The Packs added on this Mac, Starter first, and the ones that come with the app and aren't added, by name. Wearing a
+ * theme or skin of an available one adds it
+ */
+function packsState(): { added: string[]; available: string[] } {
+	const added = addedPacks.get();
+	return { added: added.map((pack) => pack.name), available: BUNDLED_PACKS.flatMap((pack) => (added.some((item) => item.id === pack.id) ? [] : [pack.name])) };
+}
+
+/** Adds the bundled Packs whose themes or skins the commands wear and this Mac doesn't have, with a notice for each */
+async function addPacksFor(cx: StudioCx, commands: readonly { type: string }[]): Promise<string[]> {
+	const notices: string[] = [];
+	for (const { origin, label } of packsToAdd(commands, isPackAdded)) {
+		const pack = await cx.library.bundledPack(origin.packId);
+		if (pack == null) continue;
+		const [isAddedOk] = await cx.library.addPack(pack.path);
+		if (isAddedOk) notices.push(`${packOrigin(pack.name)} added on this Mac, since ${label} comes from it.`);
+	}
+	return notices;
+}
+
 /** Remove Pack by name, which the Packs… sheet does for a person */
 async function removePack(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
 	const { name } = z.object({ name: z.string() }).parse(args);
@@ -675,6 +698,7 @@ async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): 
 	const stopEpoch = cx.mcp.presence.stopEpoch;
 	await settled(cx);
 	const items = cx.library.$projectItems.get();
+	const addedNotices = await addPacksFor(cx, commands);
 	const packThemes = await packThemesToApply(cx, commands);
 	const noFile = await missingSongFile(cx, commands);
 	if (noFile != null) return fail(cx, noFile);
@@ -687,7 +711,7 @@ async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): 
 	if (!isExpandedOk) return fail(cx, expandedErr.message);
 	if (!expanded.isChange) {
 		applySelection(cx, args);
-		return text(cx, { changed: false, selection: cx.$selection.get(), ...hitReport(cx.simulation.$problems.get()), notices: ['Those commands leave the project as it was, so there is no Undo step.'] });
+		return text(cx, { changed: false, selection: cx.$selection.get(), ...hitReport(cx.simulation.$problems.get()), notices: [...addedNotices, 'Those commands leave the project as it was, so there is no Undo step.'] });
 	}
 	const created = expanded.createdIds.length === 1 ? expanded.commands.find((command) => command.type === 'addPiece' && command.piece.id === expanded.createdIds[0]) : undefined;
 	cx.mcp.presence.relabel(editPresenceLabel(label, expanded.summary, created?.type === 'addPiece' ? (created.piece.name ?? null) : null));
@@ -695,7 +719,7 @@ async function runProjectCommands(cx: StudioCx, args: Record<string, unknown>): 
 		if (!cx.execute(expanded.commands)) return;
 		if (expanded.createdIds.length > 0) cx.$selection.set(expanded.createdIds);
 		applySelection(cx, args);
-	}, { notices: expanded.notices });
+	}, { notices: [...addedNotices, ...expanded.notices] });
 }
 
 /** Runs `work` as one Undo step named "Agent: …", waits for the run to catch up and answers with the hit summary */

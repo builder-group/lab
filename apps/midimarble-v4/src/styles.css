@@ -2465,6 +2465,22 @@ button.mm-layer-disclosure:hover {
 	color: var(--text-secondary);
 }
 
+/* A Pack's tiles under its quiet heading, as Figma heads a picker's components by library */
+.mm-library-grid + .mm-library-group,
+.mm-library-group + .mm-library-group {
+	margin-top: 10px;
+}
+
+.mm-library-group-title {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 0 4px 4px;
+	font-size: var(--text-small);
+	color: var(--text-tertiary);
+}
+
 .mm-library-grid {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));

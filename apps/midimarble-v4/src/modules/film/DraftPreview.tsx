@@ -251,7 +251,7 @@ const SelectionOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 				.filter((piece) => selection.includes(piece.pieceId))
 				.map((piece) => {
 					const points = toPoints(draft.selectionOutline(piece));
-					// A white halo and a light fill under the accent stroke keep the outline readable on Brass's gold bars
+					// A white halo and a light fill under the accent stroke keep the outline readable on Studio's gold bars
 					return (
 						<g key={piece.pieceId}>
 							<polygon points={points} fill="none" stroke="white" strokeOpacity={0.9} strokeWidth={3.75} strokeLinejoin="round" />

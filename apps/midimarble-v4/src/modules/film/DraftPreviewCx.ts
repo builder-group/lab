@@ -108,7 +108,7 @@ export class DraftPreviewCx {
 
 	/**
 	 * A platform's skin marks on its front face in CSS pixels, each a quad with its color: the chrome caps, key, lens
-	 * or grille that tell a Brass skin apart
+	 * or grille that tell a Studio skin apart
 	 */
 	skinMarks(piece: TResolvedPiece): { id: string; points: TVec2[]; color: string }[] {
 		const project = this.studio.project;

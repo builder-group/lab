@@ -51,7 +51,8 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 		marbles: [createMarble(0, { x: 0, y: 0.6 })],
 		track: { pieces: [], groups: [] },
 		film: {
-			theme: { base: 'brass' },
+			// The Starter Pack's theme, which every Mac has
+			theme: { base: 'pegboard' },
 			wall: {},
 			lights: { added: [] },
 			decor: [],

@@ -1,7 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit } from '@/modules/building';
 import { deleteHitCommands } from '@/modules/track/hand-notes';
-import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
+import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, bundledPackOf, STARTER_PACK_ID, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
 import { DEFAULT_SCATTER_DENSITY } from '@/modules/film/decor-scatter';
 import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, lineWidth } from '@/modules/film/decor-patterns';
@@ -71,7 +71,7 @@ export const AGENT_COMMAND_EXAMPLES: Record<TAgentCommand['type'], string> = {
 	...PROJECT_COMMAND_EXAMPLES,
 	placePiece: "{ type: 'placePiece', pieceType: 'platform', hit: { marbleId, hitId }, angle }",
 	applySkin: "{ type: 'applySkin', assetId, pieceType }",
-	applyTheme: "{ type: 'applyTheme', theme: 'brass' }",
+	applyTheme: "{ type: 'applyTheme', theme: 'studio' }",
 	placeDecor: "{ type: 'placeDecor', source: 'decor:snowfall', at: { x, y } }",
 	decorPattern: "{ type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x, y }, count: 5 }",
 	flattenPattern: "{ type: 'flattenPattern', groupId: 'group-h1' }"
@@ -97,7 +97,7 @@ export interface TExpandedCommands {
 
 /** What `updateFilm` takes, field by field: an error shows the field that went wrong, not the same line every time */
 const FILM_EXAMPLES: Record<string, string> = {
-	theme: "To wear a theme use { type: 'applyTheme', theme: 'brass' }. updateFilm's theme changes the one worn: { type: 'updateFilm', film: { theme: { base: 'brass', parts: { platform: { skin: 'platform:copper' } }, glowColor: '#00ff88' } } }",
+	theme: "To wear a theme use { type: 'applyTheme', theme: 'studio' }. updateFilm's theme changes the one worn: { type: 'updateFilm', film: { theme: { base: 'studio', parts: { platform: { skin: 'platform:copper' } }, glowColor: '#00ff88' } } }",
 	wall: "{ type: 'updateFilm', film: { wall: { color: '#f6e3b8', backgroundColor: '#fff2d2', kind: 'plain' } } }, with kind plain, plaster, pegboard, grid or none, the plain Pegboard wall in wall.labelColor, the color it has in Track",
 	lights: "{ type: 'updateFilm', film: { lights: { key: { color: '#ffd08a', strength: 4, side: 0.4, height: 0.3, softness: 0.2, exposure: 0, bloom: 0.2, pool: 0.5 } } } }; lights has key and added, a film has one Key Light, and pool puts its light in a soft spot around the camera's view",
 	camera: "{ type: 'updateFilm', film: { camera: { distance: 0.55, tilt: 0.56, turn: 1.66, sway: 0, auto: true } } }; name only what changes. A shot looks like { id, time, distance: 1.1, hold: 2 }",
@@ -198,6 +198,41 @@ function isObject(value: unknown): value is Record<string, unknown> {
  */
 export function builtInSkins(): Record<TSkinElement, { id: string; label: string; from: string }[]> {
 	return Object.fromEntries(SKIN_ELEMENTS.map((element) => [element, namedSkins(element).map((skin) => ({ id: skin.id, label: skin.label, from: skin.origin }))])) as Record<TSkinElement, { id: string; label: string; from: string }[]>;
+}
+
+/**
+ * The bundled Packs the commands wear a theme or skin of while this Mac doesn't have them, each once, with the first
+ * theme or skin that needs it, such as `{ origin: Neon, label: 'Neon theme' }`. Wearing one adds its Pack, as Blender
+ * appends an asset dragged in from a library.
+ */
+export function packsToAdd(commands: readonly { type: string }[], isPackAdded: (packId: string) => boolean): { origin: TPackOrigin; label: string }[] {
+	const sources: { source: string; label: string }[] = [];
+	const theme = (base: unknown): void => {
+		if (typeof base === 'string' && isBuiltInTheme(base)) sources.push({ source: `theme:${base}`, label: `the ${BUILT_IN_THEMES.find((item) => item.id === base)?.label ?? base} theme` });
+	};
+	const skin = (id: unknown): void => {
+		const found = typeof id === 'string' ? catalogSkin(id) : null;
+		if (found != null) sources.push({ source: found.id, label: `the ${found.label} skin` });
+	};
+	for (const command of commands as readonly Record<string, unknown>[]) {
+		if (command['type'] === 'applyTheme') theme(command['theme']);
+		if (command['type'] === 'applySkin') skin(command['assetId']);
+		const film = command['type'] === 'updateFilm' ? command['film'] : null;
+		const filmTheme = isObject(film) ? film['theme'] : null;
+		if (isObject(filmTheme)) {
+			theme(filmTheme['base']);
+			const parts = filmTheme['parts'];
+			if (isObject(parts)) for (const part of Object.values(parts)) if (isObject(part)) skin(part['skin']);
+		}
+		const patch = command['type'] === 'updatePiece' || command['type'] === 'updateMarble' ? command['patch'] : null;
+		if (isObject(patch) && isObject(patch['skin'])) skin(patch['skin']['assetId']);
+	}
+	const packs = new Map<string, { origin: TPackOrigin; label: string }>();
+	for (const { source, label } of sources) {
+		const origin = bundledPackOf(source);
+		if (origin != null && origin.packId !== STARTER_PACK_ID && !isPackAdded(origin.packId) && !packs.has(origin.packId)) packs.set(origin.packId, { origin, label });
+	}
+	return [...packs.values()];
 }
 
 /** Why a skin can't dress an element, or null: an unknown built-in id, another element's, or something not in the library */
@@ -369,7 +404,7 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 
 function filmProblem(project: TProject, items: readonly TLibraryItem[], film: Partial<Omit<TProject['film'], 'start'>>): string | null {
 	if (film.theme != null) {
-		if (!isBuiltInTheme(film.theme.base)) return `A theme's base is pegboard, brass or neon, not ${film.theme.base}.`;
+		if (!isBuiltInTheme(film.theme.base)) return `A theme's base is pegboard, studio or neon, not ${film.theme.base}.`;
 		for (const [element, part] of Object.entries(film.theme.parts ?? {})) {
 			const problem = part.skin != null ? skinProblem(part.skin, element as TSkinElement, items) : null;
 			if (problem != null) return problem;

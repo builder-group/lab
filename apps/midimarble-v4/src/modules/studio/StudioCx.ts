@@ -26,7 +26,7 @@ import { McpCx } from '@/modules/mcp/McpCx';
 import { commandItem, commands, commandWorkspace, isCommandEnabled, type TCommand, type TCommandId } from './commands';
 import { filmMenu, filmObjectMenu, hitMenu, marbleMenu, pieceMenu } from './menus';
 import { addTextDecorCommands, FilmCx, FilmLibraryCx, FilmExportCx, frameHeightOnWall, newTitle, previewPointToWall, type TTitleStyle } from '@/modules/film';
-import { songDisplayName } from '@/modules/scene';
+import { missingThemeNotice, songDisplayName } from '@/modules/scene';
 
 export interface TAgentStepNotice {
 	message: string;
@@ -710,6 +710,9 @@ export class StudioCx {
 		this.sources.ensureAnalysis(project);
 		void this.sources.checkRecordings();
 		void this.refreshRecent();
+		// A theme this app can't draw shows as Pegboard, and says which Pack it needs
+		const missingTheme = missingThemeNotice(project.film);
+		if (missingTheme != null) this.notify(missingTheme);
 	}
 
 	// MARK: - Editing

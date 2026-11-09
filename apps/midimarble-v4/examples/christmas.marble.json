@@ -6226,7 +6226,7 @@
 	},
 	"film": {
 		"theme": {
-			"base": "brass",
+			"base": "studio",
 			"parts": {
 				"platform": {
 					"skin": "platform:gift"

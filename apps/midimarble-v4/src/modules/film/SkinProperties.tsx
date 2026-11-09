@@ -47,7 +47,7 @@ export const SkinPropertyRows: React.FC<{ cx: StudioCx; project: TProject; piece
 	];
 	const first = looks[0];
 	const firstSkin = first != null ? catalogSkin(first.look.skin) : null;
-	// Showing the theme's skin, a value not set here comes from the theme: "From Brass"; on a skin of its own, it is that skin's
+	// Showing the theme's skin, a value not set here comes from the theme: "From Studio"; on a skin of its own, it is that skin's
 	const origin = first?.look.isThemeSkin === false ? 'Default' : themeOriginLabel(project.film);
 	// On a marble, Marble means a color of its own, set in the row below
 

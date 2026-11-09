@@ -9,10 +9,10 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Track:** marbles, songs, notes and Backing; Platform, Rail with its Layouts, Tunnel, Windmill and Bowl. Next, Build Entire Track, Rebuild From Here and one Fix. A run is hops from stored hand-overs, so edits stay local. Problems are physics only.
 - **Patterns:** Zigzag and Staircase over notes, Curved Rail and Switchback on a rest, checked before they're applied; Groups and Flatten. Build Entire Track places them where they fit and keep the marble near its line.
 - **The bar** builds note by note on `propose` and `acceptProposal`; agents use `build.propose` and `build.accept`. Guide lines show on the wall (an agent sets them; no editing UI yet), with the runs and hitboxes as Overlays.
-- **Film:** themes, skins, Lights, Wall, Camera with shots, titles on the screen, Decor with Text and Patterns (Row, Zigzag, Scatter), Packs, Draft Preview and background Blender frames. Film's Problems are clear output mistakes only.
+- **Film:** themes, skins, Lights, Wall, Camera with shots, titles on the screen, Decor with Text and Patterns (Row, Zigzag, Scatter), Packs per Mac (Starter, Studio added on a fresh Mac, Neon and Christmas to add) with pickers and Insert headed by Pack, Draft Preview and background Blender frames. Film's Problems are clear output mistakes only.
 - **Export:** Draft and Final at −14 LUFS, true peak −1 dB, the melody 10 dB over the rest by default.
 - **Agents:** MCP only, connected from the Agent menu; no chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
-- **Defaults:** platforms 3 cm by 13 cm as one body, 30 mm lens, Turn 95°, Tilt 0.56, Distance 55 cm, Sway 0, Gravity 0.25, Brass with a Deep Glass marble, column-paired skins, bold outlined captions. Why: references.md.
+- **Defaults:** platforms 3 cm by 13 cm as one body, 30 mm lens, Turn 95°, Tilt 0.56, Distance 55 cm, Sway 0, Gravity 0.25, Studio with a Deep Glass marble, column-paired skins, bold outlined captions. Why: references.md.
 - **Data:** `marble-project@6`, no migrations, since the app hasn't shipped. A marble has one color.
 - **Timeline:** 0 is the film's first frame. An import releases the marble at 0 and starts the song at 0.5 s; the Christmas example opens with its first sound at 0.5 s.
 
@@ -26,7 +26,7 @@ Each line names the commit it ran on; later commits may have changed what it che
 - `scripts/build-table.ts`, all 16 rows at `3293cae0` against `82624bc6`, 8 Nov 2026: every row plays every note with 0 Problems and builds the same track on both, 327 s against 296 s. `build-track`, `patterns`, `gap-pieces`, `fixtures`, `performance`, `resume` and `mcp-patterns` e2e pass at `3293cae0`.
 - Editing speed at `63e3ce6c` on two-marble Jingle Bells, against every budget in [ux-review.md](ux-review.md). A press soon after opening now waits 60 to 100 ms, not 340 to 380 ms, for the soundtrack's warm-up.
 - Fix on Jingle Bells at `b1d40421`: 4 Melody notes handed to Backing recover fully in about 5 s; with 6, Fix cuts 44 broken notes to 33 in about 17 s and says what's left.
-- Titles and `blender:design` with the chosen look at `9aaa4500`; the film's look on Brass's defaults near the reference's numbers at `5b4cecbe`.
+- Titles and `blender:design` with the chosen look at `9aaa4500`; the film's look on Studio's defaults near the reference's numbers at `5b4cecbe`.
 - Patterns on the reference's note times at `d8d9316f`: 58 of 58 on time at Gravity 0.5, nothing struck twice. On 638 ranges of the fixtures at `f26c7f7a`, none left a track worse (references.md).
 
 ## Not verified

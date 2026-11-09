@@ -44,7 +44,7 @@ def write_package(root):
 def description(samples, decor_layers, made_in_blender=None):
     return {
         'version': 1, 'projectId': 'decor', 'revision': 1, 'fps': FPS, 'duration': DURATION,
-        'frame': {'width': 1080, 'height': 1920}, 'theme': 'brass',
+        'frame': {'width': 1080, 'height': 1920}, 'theme': 'studio',
         'marbles': [{'id': 'marble', 'name': 'Melody', 'radius': 0.008, 'color': '#d04040', 'motionPath': '.cache/motion/marble.bin', 'sampleCount': samples}],
         'pieces': [],
         'decor': decor_layers,

@@ -194,31 +194,31 @@ mod tests {
         let target = copy_item(
             &source,
             &assets,
-            "brass-bar",
-            Some("{\"id\":\"brass-bar\"}"),
+            "gold-bar",
+            Some("{\"id\":\"gold-bar\"}"),
         )
         .unwrap();
         assert_eq!(fs::read(target.join(ASSET_FILE)).unwrap(), b"BLENDER");
         assert_eq!(
             fs::read_to_string(target.join(MANIFEST_FILE)).unwrap(),
-            "{\"id\":\"brass-bar\"}"
+            "{\"id\":\"gold-bar\"}"
         );
         assert!(!target.join("build_asset.py").exists());
 
         let items = list(&assets, LibraryScope::Project);
         assert_eq!(items.len(), 1);
-        assert_eq!(items[0].id, "brass-bar");
+        assert_eq!(items[0].id, "gold-bar");
         assert!(items[0].has_asset);
         assert!(items[0].preview_path.is_some());
 
         let added = root.join("Pack");
-        copy_item(&target, &added, "brass-bar", None).unwrap();
+        copy_item(&target, &added, "gold-bar", None).unwrap();
         assert_eq!(
             list(&added, LibraryScope::Pack)[0].scope,
             LibraryScope::Pack
         );
 
-        remove(&assets, "brass-bar").unwrap();
+        remove(&assets, "gold-bar").unwrap();
         assert!(list(&assets, LibraryScope::Project).is_empty());
         assert!(fs::read_dir(&assets).unwrap().next().is_none());
         fs::remove_dir_all(root).unwrap();

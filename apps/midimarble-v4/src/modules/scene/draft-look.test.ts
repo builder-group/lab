@@ -14,11 +14,11 @@ describe('draft look', () => {
 
 	it('should keep a default marble in its hue on a warm wall, not near-black, with the numbers the film has', () => {
 		// `check_marble_look.py` holds the same numbers
-		expect(draftMarble('brass', '#3478f6').body).toBe('#103782');
+		expect(draftMarble('studio', '#3478f6').body).toBe('#103782');
 		// A light wall's deep marble stops at luminance 0.07, so Pegboard's stays 3:1 from a lit orange piece in the film too
-		expect(draftMarble('brass', '#ff1a2e', { wallColor: '#ffefc8' }).body).toBe('#960f1b');
+		expect(draftMarble('studio', '#ff1a2e', { wallColor: '#ffefc8' }).body).toBe('#960f1b');
 		expect(draftMarble('pegboard', '#34c759').body).toBe('#0a571e');
-		for (const color of ['#3478f6', '#ff1a2e', '#22ff66']) expect(marbleContrast('brass', color, { wallColor: '#ffefc8' })).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
+		for (const color of ['#3478f6', '#ff1a2e', '#22ff66']) expect(marbleContrast('studio', color, { wallColor: '#ffefc8' })).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 	});
 
 	it('should draw a Plain wall with no holes on any theme', () => {
@@ -39,11 +39,11 @@ describe('draft look', () => {
 
 	it('should dress a piece by its skin and Color, whatever the theme', () => {
 		const platform = { type: 'platform', color: '#3478f6', notePitch: 60 };
-		expect(draftPieceColors('brass', { ...platform, skin: { colorSource: 'note' } }).bar).toBe(noteColor(60));
-		expect(draftPieceColors('brass', { ...platform, skin: { colorSource: 'marble' } }).bar).toBe('#3478f6');
+		expect(draftPieceColors('studio', { ...platform, skin: { colorSource: 'note' } }).bar).toBe(noteColor(60));
+		expect(draftPieceColors('studio', { ...platform, skin: { colorSource: 'marble' } }).bar).toBe('#3478f6');
 		expect(draftPieceColors('neon', { ...platform, skin: { glowColor: '#00ff88' } }).bar).toBe('#00ff88');
-		expect(draftPieceColors('brass', { type: 'rail', color: '#3478f6', skin: { assetId: 'rail:glow' } })).toEqual(draftPieceColors('neon', { type: 'rail', color: '#3478f6', skin: null }));
-		expect(draftPieceColors('neon', { ...platform, skin: null }, {}, { platform: { skin: 'platform:copper' } }).bar).toBe(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:copper' } }).bar);
+		expect(draftPieceColors('studio', { type: 'rail', color: '#3478f6', skin: { assetId: 'rail:glow' } })).toEqual(draftPieceColors('neon', { type: 'rail', color: '#3478f6', skin: null }));
+		expect(draftPieceColors('neon', { ...platform, skin: null }, {}, { platform: { skin: 'platform:copper' } }).bar).toBe(draftPieceColors('studio', { ...platform, skin: { assetId: 'platform:copper' } }).bar);
 		expect(draftSkinMarks('neon', { type: 'platform', skin: { assetId: 'platform:device', variant: 'copper' } })[0]?.color).toBe(draftSkinMarks('neon', { type: 'platform', skin: { assetId: 'platform:device-copper' } })[0]?.color);
 	});
 
@@ -53,13 +53,13 @@ describe('draft look', () => {
 		expect(draftPieceColors('pegboard', platform).bar).toBe('#8ac6d6');
 		expect(draftPieceColors('pegboard', { ...platform, toyColor: '#ffeead' }).bar).toBe('#ffeead');
 		expect(draftPieceColors('pegboard', platform, {}, { platform: { colorSource: 'note' } }).bar).toBe(noteColor(60));
-		expect(draftPieceColors('brass', platform).bar).toBe(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:gold' } }).bar);
-		expect(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:copper' } }).bar).not.toBe(draftPieceColors('brass', platform).bar);
-		// A chosen skin keeps its color under Color by Note; Brass's Gold spelled out is still its default
-		expect(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:copper' } }, {}, { platform: { colorSource: 'note' } }).bar).toBe(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:copper' } }).bar);
-		expect(draftPieceColors('brass', { ...platform, skin: { assetId: 'platform:gold' } }, {}, { platform: { colorSource: 'note' } }).bar).toBe(noteColor(60));
-		expect(draftPieceColors('pegboard', { ...platform, skin: { assetId: 'platform:gold' } }, {}, { platform: { colorSource: 'note' } }).bar).toBe(draftPieceColors('brass', platform).bar);
-		expect(draftPieceColors('brass', { type: 'rail', color: '#3478f6', skin: null }, {}, { platform: { colorSource: 'note' } }).bar).not.toBe('#3478f6');
+		expect(draftPieceColors('studio', platform).bar).toBe(draftPieceColors('studio', { ...platform, skin: { assetId: 'platform:gold' } }).bar);
+		expect(draftPieceColors('studio', { ...platform, skin: { assetId: 'platform:copper' } }).bar).not.toBe(draftPieceColors('studio', platform).bar);
+		// A chosen skin keeps its color under Color by Note; Studio's Gold spelled out is still its default
+		expect(draftPieceColors('studio', { ...platform, skin: { assetId: 'platform:copper' } }, {}, { platform: { colorSource: 'note' } }).bar).toBe(draftPieceColors('studio', { ...platform, skin: { assetId: 'platform:copper' } }).bar);
+		expect(draftPieceColors('studio', { ...platform, skin: { assetId: 'platform:gold' } }, {}, { platform: { colorSource: 'note' } }).bar).toBe(noteColor(60));
+		expect(draftPieceColors('pegboard', { ...platform, skin: { assetId: 'platform:gold' } }, {}, { platform: { colorSource: 'note' } }).bar).toBe(draftPieceColors('studio', platform).bar);
+		expect(draftPieceColors('studio', { type: 'rail', color: '#3478f6', skin: null }, {}, { platform: { colorSource: 'note' } }).bar).not.toBe('#3478f6');
 	});
 
 	it('should dress Neon pieces in their saturated hue, with the note color under Color by Note', () => {
@@ -91,23 +91,23 @@ describe('draft look', () => {
 	});
 
 	it('should keep every marble 3:1 apart from its wall and its own pieces in every theme', () => {
-		for (const theme of ['pegboard', 'brass', 'neon']) {
+		for (const theme of ['pegboard', 'studio', 'neon']) {
 			for (const color of [...marbleColors, '#808080']) {
 				const marble = draftMarble(theme, color);
 				const platform = draftPieceColors(theme, { type: 'platform', color, skin: null });
 				expect(contrastRatio(marble.body, draftWall(theme).color)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
-				// Pegboard marbles sit on the bar; Neon's on its deep body inside the glowing edge; Brass's read by color on dark gold
+				// Pegboard marbles sit on the bar; Neon's on its deep body inside the glowing edge; Studio's read by color on dark gold
 				if (theme === 'pegboard') expect(contrastRatio(marble.body, platform.bar)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 				// Pegboard paints a marble's pieces in any swatch of the toy palette
 				if (theme === 'pegboard') for (const swatch of TOY_PALETTE) expect(contrastRatio(marble.body, swatch)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 				expect(marbleContrast(theme, color)).toBeGreaterThanOrEqual(MARBLE_CONTRAST);
 			}
 		}
-		// Light walls get deep marbles in the marble's hue, Brass Deep Glass in every color, the dark Neon wall pearl ones with a rim
+		// Light walls get deep marbles in the marble's hue, Studio Deep Glass in every color, the dark Neon wall pearl ones with a rim
 		expect(draftMarble('pegboard', '#3478f6').tone).toBe('deep');
-		expect(draftMarble('brass', '#ff9f0a').tone).toBe('deep');
+		expect(draftMarble('studio', '#ff9f0a').tone).toBe('deep');
 		expect(draftMarble('neon', '#ff9f0a').tone).toBe('pearl');
-		expect(draftMarble('brass', '#3478f6').rim).toBeNull();
+		expect(draftMarble('studio', '#3478f6').rim).toBeNull();
 	});
 
 	it('should keep a Pegboard marble deep on a dark project wall, as its pale toy pieces would hide a pearl one', () => {
@@ -123,11 +123,11 @@ describe('draft look', () => {
 		expect(['#3478f6', '#ff9f0a', '#30d158', '#bf5af2', '#ff375f', '#808080'].map((color) => toyColor(color, 'piece-1', 2))).toEqual(['#8ac6d6', '#ff9943', '#a8dcb6', '#bba7e0', '#f4978e', '#ffeead']);
 	});
 
-	it('should draw each Brass skin with its own shape cue in the Draft Preview', () => {
+	it('should draw each Studio skin with its own shape cue in the Draft Preview', () => {
 		const skin = (id: string) => ({ type: 'platform', skin: { assetId: `platform:${id}` } });
 		const colors = (id: string) => draftSkinMarks('pegboard', skin(id)).map((mark) => mark.color);
 		// Plain bars get chrome end caps, Device its trim-colored ends and a grille, Key its white key, Knob its red lens
-		expect(draftSkinMarks('brass', { type: 'platform', skin: null })).toHaveLength(2);
+		expect(draftSkinMarks('studio', { type: 'platform', skin: null })).toHaveLength(2);
 		expect(colors('copper')).toEqual(colors('gold'));
 		expect(draftPieceColors('pegboard', { ...skin('copper'), color: '#3478f6' }).bar).not.toBe(draftPieceColors('pegboard', { ...skin('gold'), color: '#3478f6' }).bar);
 		expect(colors('device-copper')[0]).not.toBe(colors('device')[0]);
@@ -135,18 +135,18 @@ describe('draft look', () => {
 		expect(colors('key')).toEqual(['#dcdee0']);
 		expect(colors('knob')).toEqual(['#e0261c']);
 		// The lens sits at the low end of the bar
-		const left = draftSkinMarks('brass', { ...skin('knob'), angle: 0.3 })[0];
-		const right = draftSkinMarks('brass', { ...skin('knob'), angle: -0.3 })[0];
+		const left = draftSkinMarks('studio', { ...skin('knob'), angle: 0.3 })[0];
+		const right = draftSkinMarks('studio', { ...skin('knob'), angle: -0.3 })[0];
 		expect(left?.x1).toBeLessThan(0);
 		expect(right?.x0).toBeGreaterThan(0);
-		// Pegboard and Neon pieces without a Brass skin draw no marks, and only platforms carry them
+		// Pegboard and Neon pieces without a Studio skin draw no marks, and only platforms carry them
 		expect(draftSkinMarks('pegboard', { type: 'platform', skin: null })).toEqual([]);
-		expect(draftSkinMarks('brass', { type: 'rail', skin: null })).toEqual([]);
+		expect(draftSkinMarks('studio', { type: 'rail', skin: null })).toEqual([]);
 	});
 
-	it('should give Pegboard peg holes, Brass a plain wall and Neon a dark navy one', () => {
+	it('should give Pegboard peg holes, Studio a plain wall and Neon a dark navy one', () => {
 		expect(draftWall('pegboard').holes).not.toBeNull();
-		expect(draftWall('brass').holes).toBeNull();
+		expect(draftWall('studio').holes).toBeNull();
 		expect(draftWall('neon')).toEqual({ color: '#141a2a', holes: null });
 		expect(draftWall('unknown')).toEqual(draftWall('pegboard'));
 	});
@@ -243,17 +243,17 @@ describe('Gift and Green Glass in the Draft Preview', () => {
 	it('should draw Gift in its paper with a ribbon cross, in any theme', () => {
 		expect(draftPieceColors('neon', piece).bar).toBe('#a01522');
 		expect(draftSkinMarks('neon', piece)).toHaveLength(2);
-		expect(draftPieceColors('brass', { type: 'platform', color: '#3478f6', skin: null }, {}, { platform: { skin: 'platform:gift' } }).bar).toBe('#a01522');
+		expect(draftPieceColors('studio', { type: 'platform', color: '#3478f6', skin: null }, {}, { platform: { skin: 'platform:gift' } }).bar).toBe('#a01522');
 	});
 
 	it('should take Color: Marble and By Note like every skin', () => {
 		const look = { ...piece, skin: { ...piece.skin, colorSource: 'marble' as const } };
-		expect(draftPieceColors('brass', look).bar).toBe('#3478f6');
-		expect(draftPieceColors('brass', { ...piece, skin: { ...piece.skin, colorSource: 'note' as const }, notePitch: 60 }).bar).toBe(noteColor(60));
+		expect(draftPieceColors('studio', look).bar).toBe('#3478f6');
+		expect(draftPieceColors('studio', { ...piece, skin: { ...piece.skin, colorSource: 'note' as const }, notePitch: 60 }).bar).toBe(noteColor(60));
 	});
 
 	it('should draw a Green Glass marble with green vanes', () => {
-		const marble = draftMarble('brass', '#3478f6', {}, resolveSkinLook('brass', { marble: { skin: 'marble:glass-green' } }, 'marble'));
+		const marble = draftMarble('studio', '#3478f6', {}, resolveSkinLook('studio', { marble: { skin: 'marble:glass-green' } }, 'marble'));
 		expect(marble.finish?.kind).toBe('glass');
 		expect(saturation(marble.finish?.color ?? '#000000')).toBeGreaterThan(0.8);
 	});

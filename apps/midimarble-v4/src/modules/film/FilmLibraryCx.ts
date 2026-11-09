@@ -6,6 +6,7 @@ import { addedPacks, isPackAdded, library } from '@/modules/library';
 import { packOriginOf, STARTER_PACK_ID, withStarterPack, type TLibraryItem, type TPack, packAddedNotice, packExport, packThemeCommands, themeAssetIds, withThemeAssets, type TPackExportOptions, packOrigin, packOriginLine, resolveTheme, skinnedOf } from '@/modules/scene';
 import { type TPackOrigin, type TPackTheme } from '@/modules/project';
 import { skinCommands, type TSkinTarget } from './film-commands';
+import { packGroup, type TTileGroup } from './skin-tiles';
 
 /**
  * The library behind Film's Library tab and the inspector's skin pickers. An item lives in the project's library or in an
@@ -36,6 +37,11 @@ export class FilmLibraryCx {
 	/** Loads the project's library and the Packs; `force` reloads even when the package did not change */
 	async refresh(force = true): Promise<void> {
 		if (!library.isAvailable()) {
+			// The browser surface still lists the Packs a fresh Mac has, so Insert, the pickers and Packs… read as on one
+			const [, , packs] = await library.listPacks();
+			const [, , bundled] = await library.listBundledPacks();
+			addedPacks.set(withStarterPack(packs ?? []));
+			this.$bundledPacks.set(bundled ?? []);
 			this.$status.set('unavailable');
 			return;
 		}
@@ -116,9 +122,27 @@ export class FilmLibraryCx {
 			return Err(addedErr);
 		}
 		await this.refresh();
-		const skins = pack.items.filter((item) => item.manifest?.role === 'skin').length;
-		this.studio.notify(packAddedNotice(pack.name, { themes: pack.themes.length, skins, decor: pack.items.length - skins + pack.builtInDecor.length }));
+		this.studio.notify(packAddedNotice(pack.name, packCounts(pack)));
 		return Ok(pack);
+	}
+
+	/**
+	 * Add beside "Studio Pack · Not Added": a Pack that ships with the app is added at once; any other has only its card,
+	 * which says where it comes from
+	 */
+	async addPackOf(origin: TPackOrigin): Promise<void> {
+		const bundled = await this.bundledPack(origin.packId);
+		if (bundled == null) {
+			this.openPackCard(origin);
+			return;
+		}
+		await this.addPack(bundled.path);
+	}
+
+	/** The Pack of this ID that ships with the app, listing them first if nothing has yet */
+	async bundledPack(packId: string): Promise<TPack | null> {
+		if (this.$bundledPacks.get().length === 0) await this.refresh();
+		return this.$bundledPacks.get().find((pack) => pack.id === packId) ?? null;
 	}
 
 	/** Export This Look…'s sheet for the current look, with the library skins the project wears already ticked */
@@ -216,25 +240,31 @@ export function libraryItemKey(item: TLibraryItem): string {
 	return `${item.scope}:${item.packId ?? ''}:${item.id}`;
 }
 
-/** What clicking an item's origin line does: opens its Pack's card when this Mac doesn't have the Pack */
-export function notAddedPackAction(cx: { library: FilmLibraryCx }, item: TLibraryItem): (() => void) | undefined {
-	const origin = item.manifest?.pack;
-	return origin != null && !isPackAdded(origin.packId) ? () => cx.library.openPackCard(origin) : undefined;
-}
-
-/** Where an item comes from, as its quiet second line */
+/** Where an item comes from in words, as a heading or a notice says it */
 export function libraryItemOrigin(item: TLibraryItem): string {
 	if (item.manifest?.pack != null) return packOriginLine(item.manifest.pack, isPackAdded);
 	return item.manifest?.origin === 'agent' ? 'Made by Agent' : 'Imported';
 }
 
+/** The heading an item sits under in Insert and the pickers: its Pack, else Made by Agent or Imported */
+export function libraryItemGroup(item: TLibraryItem): TTileGroup {
+	return packGroup(item.manifest?.pack, item.manifest?.origin === 'agent' ? 'Made by Agent' : 'Imported');
+}
+
+
+/** How many themes, skins and decor items a Pack holds, its own and the ones the app draws */
+function packCounts(pack: Pick<TPack, 'themes' | 'items' | 'builtInDecor' | 'builtIn'>): { themes: number; skins: number; decor: number } {
+	const builtIn = pack.builtIn ?? [];
+	return {
+		themes: pack.themes.length + builtIn.filter((item) => item.kind === 'theme').length,
+		skins: pack.items.filter((item) => item.manifest?.role === 'skin').length + builtIn.filter((item) => item.kind === 'skin').length,
+		decor: pack.items.filter((item) => item.manifest?.role !== 'skin').length + pack.builtInDecor.length
+	};
+}
 
 /** What a Pack holds, in words: "1 theme, 4 skins, 8 decor items" */
 export function packContents(pack: Pick<TPack, 'themes' | 'items' | 'builtInDecor' | 'builtIn'>): string {
-	const builtIn = pack.builtIn ?? [];
-	const skins = pack.items.filter((item) => item.manifest?.role === 'skin').length + builtIn.filter((item) => item.kind === 'skin').length;
-	const decor = pack.items.filter((item) => item.manifest?.role !== 'skin').length + pack.builtInDecor.length;
-	const themes = pack.themes.length + builtIn.filter((item) => item.kind === 'theme').length;
+	const { themes, skins, decor } = packCounts(pack);
 	const counted = (count: number, one: string, many: string): string => (count > 0 ? `${count} ${count === 1 ? one : many}` : '');
 	const parts = [counted(themes, 'theme', 'themes'), counted(skins, 'skin', 'skins'), counted(decor, 'decor item', 'decor items')];
 	return parts.filter(Boolean).join(', ') || 'Nothing yet';

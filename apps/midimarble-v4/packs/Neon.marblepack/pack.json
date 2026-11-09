@@ -1,0 +1,52 @@
+{
+	"$schema": "marble-pack@1",
+	"id": "neon",
+	"name": "Neon",
+	"version": "1.0",
+	"description": "Dark navy wall and glossy pieces with glowing edges that flash when struck, with the Magic marble.",
+	"author": "MidiMarble",
+	"items": [
+		{
+			"kind": "theme",
+			"id": "theme-neon",
+			"label": "Neon",
+			"source": "theme:neon"
+		},
+		{
+			"kind": "skin",
+			"id": "platform-neon",
+			"label": "Neon",
+			"source": "platform:neon"
+		},
+		{
+			"kind": "skin",
+			"id": "rail-glow",
+			"label": "Glow Rail",
+			"source": "rail:glow"
+		},
+		{
+			"kind": "skin",
+			"id": "tunnel-glow",
+			"label": "Glow Tunnel",
+			"source": "tunnel:glow"
+		},
+		{
+			"kind": "skin",
+			"id": "windmill-glow",
+			"label": "Glow Windmill",
+			"source": "windmill:glow"
+		},
+		{
+			"kind": "skin",
+			"id": "bowl-glow",
+			"label": "Glow Bowl",
+			"source": "bowl:glow"
+		},
+		{
+			"kind": "skin",
+			"id": "marble-magic",
+			"label": "Magic",
+			"source": "marble:magic"
+		}
+	]
+}

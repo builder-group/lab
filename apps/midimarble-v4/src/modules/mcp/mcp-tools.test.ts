@@ -4,13 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Ok } from 'tuple-result';
 import { host } from '@/environment';
 import { addedPacks, library } from '@/modules/library';
-import { type TLibraryItem, type TPack } from '@/modules/scene';
+import { BUNDLED_PACKS, DEFAULT_ADDED_PACKS, type TLibraryItem, type TPack } from '@/modules/scene';
 import { createHistory, createMarble, createProject, type TMarble, type TPiece, type TProject, type TTitle } from '@/modules/project';
 import { apply, loadFixture } from '@/modules/project/test-helpers';
 import { createSimulator, type TSimulationResult } from '@/modules/simulation';
 import { readMenuItem } from '@/modules/studio/menu-bar';
 import { StudioCx } from '@/modules/studio';
-import { expandCommands, type TAgentCommand } from './project-commands';
+import { expandCommands, packsToAdd, type TAgentCommand } from './project-commands';
 import { busyReason, runTool } from './mcp-tools';
 
 function projectWithHit(): { project: TProject; marbleId: string; hitId: string } {
@@ -515,7 +515,7 @@ describe('MCP tools', () => {
 		it("should change the theme's parts it names and keep the others", async () => {
 			// Prepare
 			const { cx } = studio();
-			await execute(cx, { type: 'applyTheme', theme: 'brass' }, { type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } });
+			await execute(cx, { type: 'applyTheme', theme: 'studio' }, { type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } });
 
 			// Act
 			const reply = await execute(cx, { type: 'updateFilm', film: { theme: { parts: { marble: { skin: 'marble:deep' } } } } });
@@ -533,21 +533,21 @@ describe('MCP tools', () => {
 			expect(textOf(await execute(cx, { type: 'updateFilm', film: { wall: { paint: '#fff' } } }))).toContain('kind plain');
 			const unknown = textOf(await execute(cx, { type: 'updateFilm', film: { sky: {} } }));
 			expect(unknown).toContain('film takes theme, wall, lights, camera');
-			expect(unknown).not.toContain("theme: 'brass' } }.");
+			expect(unknown).not.toContain("theme: 'studio' } }.");
 		});
 
 		it("should apply an added Pack's theme by its id", async () => {
 			const { cx } = studio();
-			const theme = { id: 'theme-pack', name: 'Golden', base: 'brass', wall: { color: '#ffefc8' } };
+			const theme = { id: 'theme-pack', name: 'Golden', base: 'studio', wall: { color: '#ffefc8' } };
 			addedPacks.set([{ id: 'xmas', name: 'Christmas', version: '1.0', themes: [theme], items: [], builtInDecor: [] } as unknown as TPack]);
 			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { packThemes: { id: string; pack: string }[] };
 			expect(state.packThemes).toEqual([{ id: 'theme-pack', name: 'Golden', pack: 'Christmas' }]);
 			expect((await execute(cx, { type: 'applyTheme', theme: 'theme-pack' })).isError).toBe(false);
-			expect(cx.project?.film.theme).toMatchObject({ base: 'brass', pack: { packName: 'Christmas', themeId: 'theme-pack', themeName: 'Golden' } });
+			expect(cx.project?.film.theme).toMatchObject({ base: 'studio', pack: { packName: 'Christmas', themeId: 'theme-pack', themeName: 'Golden' } });
 			// The Pack theme's wall is its own look, under any change the project makes on the Wall
 			expect(cx.project?.film.theme.wall?.color).toBe('#ffefc8');
 			expect(cx.project?.film.wall.color).toBeUndefined();
-			addedPacks.set([]);
+			addedPacks.set([...DEFAULT_ADDED_PACKS]);
 		});
 	});
 
@@ -803,8 +803,41 @@ describe('MCP tools', () => {
 			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'starter' } }))).toContain("can't be removed");
 			expect(removed).toHaveBeenCalledTimes(1);
 			expect(textOf(await runTool(cx, 'run_command', { id: 'film.removePack', args: { name: 'Nope' } }))).toContain('No Pack called Nope');
-			addedPacks.set([]);
+			addedPacks.set([...DEFAULT_ADDED_PACKS]);
 			vi.restoreAllMocks();
+		});
+
+		it('should list the Packs, and add the bundled Pack of a theme an agent wears and say so', async () => {
+			const { cx } = studio();
+			const neon = BUNDLED_PACKS.find((pack) => pack.id === 'neon') as TPack;
+			cx.library.$bundledPacks.set([...BUNDLED_PACKS]);
+			const added = vi.spyOn(cx.library, 'addPack').mockImplementation(async () => {
+				addedPacks.set([...DEFAULT_ADDED_PACKS, neon]);
+				return Ok(neon);
+			});
+			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { packs: { added: string[]; available: string[] } };
+			expect(state.packs).toEqual({ added: ['Starter', 'Studio'], available: ['Neon', 'Christmas'] });
+			const reply = await execute(cx, { type: 'applyTheme', theme: 'neon' });
+			expect(reply.isError).toBe(false);
+			expect(textOf(reply)).toContain('Neon Pack added on this Mac, since the Neon theme comes from it.');
+			expect(cx.project?.film.theme.base).toBe('neon');
+			expect(added).toHaveBeenCalledTimes(1);
+			addedPacks.set([...DEFAULT_ADDED_PACKS]);
+			vi.restoreAllMocks();
+		});
+
+		it('should find the bundled Packs a theme or skin needs, each once, and none this Mac has', () => {
+			const isAdded = (packId: string): boolean => packId === 'studio';
+			const needed = packsToAdd(
+				[
+					{ type: 'applySkin', assetId: 'rail:glow', pieceType: 'rail' },
+					{ type: 'updateFilm', film: { theme: { base: 'neon', parts: { platform: { skin: 'platform:gold' } } } } },
+					{ type: 'updatePiece', pieceId: 'p', patch: { skin: { assetId: 'platform:pegboard' } } }
+				] as unknown as { type: string }[],
+				isAdded
+			);
+			expect(needed.map(({ origin, label }) => [origin.packId, label])).toEqual([['neon', 'the Glow Rail skin']]);
+			expect(packsToAdd([{ type: 'applyTheme', theme: 'studio' } as { type: string }], () => false).map(({ origin }) => origin.packId)).toEqual(['studio']);
 		});
 	});
 
@@ -916,8 +949,13 @@ describe('MCP tools', () => {
 		expect(commands.find((command) => command.id === 'file.importMidi')).toMatchObject({ canRun: true, needs: expect.stringContaining('args.path') });
 		expect(commands.find((command) => command.id === 'file.export')?.needs).toContain('args.quality');
 		expect(commands.find((command) => command.id === 'project.execute')?.canRun).toBe(true);
-		expect(commands.find((command) => command.id === 'film.removePack')).toMatchObject({ canRun: false, why: expect.stringContaining('Starter Pack') });
+		// A fresh Mac has the Studio Pack to remove; with the Starter Pack alone there is nothing
+		expect(commands.find((command) => command.id === 'film.removePack')?.canRun).toBe(true);
 		expect(commands.filter((command) => command.canRun == null)).toEqual([]);
+		addedPacks.set(DEFAULT_ADDED_PACKS.filter((pack) => pack.id === 'starter'));
+		const alone = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { commands: { id: string; canRun?: boolean }[] };
+		expect(alone.commands.find((command) => command.id === 'film.removePack')).toMatchObject({ canRun: false, why: expect.stringContaining('Starter Pack') });
+		addedPacks.set([...DEFAULT_ADDED_PACKS]);
 	});
 
 	it("should have every marble field the guides name in get_state's marbles", async () => {

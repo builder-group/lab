@@ -173,6 +173,27 @@ pub fn list_bundled(root: &Path) -> Vec<PackDto> {
     return packs;
 }
 
+/// The bundled Packs a fresh Mac has added besides the Starter Pack, `DEFAULT_PACK_IDS` in pack-data.ts
+pub const DEFAULT_PACKS: [&str; 1] = ["studio"];
+/// Left in the Packs folder once the default Packs are added, so one a person removes stays removed
+const DEFAULTS_MARKER: &str = ".defaults-added";
+
+/// Adds the default bundled Packs once per Mac, like an app's preinstalled asset library: a Pack already added stays as
+/// it is, and after the first time nothing is added again.
+pub fn add_default_packs(bundled: &Path, root: &Path) -> Result<(), String> {
+    let marker = root.join(DEFAULTS_MARKER);
+    if marker.exists() {
+        return Ok(());
+    }
+    fs::create_dir_all(root).map_err(|error| error.to_string())?;
+    for pack in list_bundled(bundled) {
+        if DEFAULT_PACKS.contains(&pack.id.as_str()) && !root.join(&pack.id).exists() {
+            import_pack(Path::new(&pack.path), root)?;
+        }
+    }
+    return fs::write(&marker, "").map_err(|error| error.to_string());
+}
+
 pub fn remove_pack(root: &Path, id: &str) -> Result<(), String> {
     if !store::is_valid_id(id) {
         return Err(format!("Invalid Pack ID {}", id));
@@ -469,6 +490,25 @@ mod tests {
         let added = import_pack(Path::new(&starter.path), &library).unwrap();
         assert_eq!(added.id, "starter");
         assert_eq!(added.built_in_decor.len(), 4);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_fresh_mac_adds_the_studio_pack_once() {
+        let bundled = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../packs");
+        let names: Vec<String> = list_bundled(&bundled).into_iter().map(|pack| pack.name).collect();
+        assert_eq!(names, ["Christmas", "Neon", "Starter", "Studio"]);
+
+        let root = temporary_root("defaults");
+        let library = root.join(PACKS_FOLDER);
+        add_default_packs(&bundled, &library).unwrap();
+        let added: Vec<String> = list_packs(&library).into_iter().map(|pack| pack.id).collect();
+        assert_eq!(added, ["studio"]);
+
+        // Removed by the person, it stays removed
+        remove_pack(&library, "studio").unwrap();
+        add_default_packs(&bundled, &library).unwrap();
+        assert!(list_packs(&library).is_empty());
         fs::remove_dir_all(root).unwrap();
     }
 

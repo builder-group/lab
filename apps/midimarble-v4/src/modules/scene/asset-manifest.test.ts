@@ -3,8 +3,8 @@ import { parseAssetManifest, parseCandidateManifest, serializeAssetManifest, toI
 
 const valid = {
 	$schema: 'marble-asset@1',
-	id: 'brass-bar',
-	label: 'Brass bar',
+	id: 'gold-bar',
+	label: 'Gold bar',
 	role: 'skin',
 	pieceType: 'platform',
 	fittedParams: { length: 0.06 },
@@ -28,7 +28,7 @@ describe('parseAssetManifest function', () => {
 			{ ...valid, $schema: 'marble-asset@2' },
 			{ ...valid, $schema: undefined },
 			{ ...valid, role: 'theme' },
-			{ ...valid, id: '../brass' },
+			{ ...valid, id: '../studio' },
 			{ ...valid, label: '' }
 		]) {
 			const [isManifestOk] = parseAssetManifest(JSON.stringify(manifest));
@@ -37,10 +37,10 @@ describe('parseAssetManifest function', () => {
 	});
 
 	it('should turn an agent-chosen ID into a valid item ID for candidates', () => {
-		const json = JSON.stringify({ ...valid, id: 'Brass Bar' });
+		const json = JSON.stringify({ ...valid, id: 'Gold Bar' });
 
 		expect(parseAssetManifest(json)[0]).toBe(false);
-		expect(parseCandidateManifest(json)[2]?.id).toBe('brass-bar');
+		expect(parseCandidateManifest(json)[2]?.id).toBe('gold-bar');
 	});
 
 	it('should reject invalid JSON with a readable error', () => {
@@ -53,9 +53,9 @@ describe('parseAssetManifest function', () => {
 
 describe('uniqueItemId function', () => {
 	it('should slugify and append a free suffix', () => {
-		expect(toItemId('Brass Bar (Chrome cap)')).toBe('brass-bar-chrome-cap');
+		expect(toItemId('Gold Bar (Chrome cap)')).toBe('gold-bar-chrome-cap');
 		expect(toItemId('***')).toBe('asset');
-		expect(uniqueItemId('brass-bar', ['brass-bar', 'brass-bar-2'])).toBe('brass-bar-3');
-		expect(uniqueItemId('Brass bar', [])).toBe('brass-bar');
+		expect(uniqueItemId('gold-bar', ['gold-bar', 'gold-bar-2'])).toBe('gold-bar-3');
+		expect(uniqueItemId('Gold bar', [])).toBe('gold-bar');
 	});
 });

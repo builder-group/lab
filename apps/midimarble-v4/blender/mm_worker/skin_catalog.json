@@ -657,7 +657,7 @@
 			"bowl": "bowl:wood",
 			"marble": "marble:contrast"
 		},
-		"brass": {
+		"studio": {
 			"platform": "platform:gold",
 			"rail": "rail:chrome",
 			"tunnel": "tunnel:frosted",

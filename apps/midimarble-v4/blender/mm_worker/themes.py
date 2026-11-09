@@ -31,7 +31,7 @@ THEMES = {
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
     },
-    'brass': {
+    'studio': {
         'wall': {'kind': 'plaster', 'color': (0.385, 0.34, 0.50)},
         # A wide sun from the upper right, mostly into the wall, and a stronger fill: short soft shadows to the lower
         # left of each piece like the reference's, not long streaks from the posts
@@ -557,7 +557,7 @@ DEEP_GLASS_LUMINANCE = 0.075
 
 
 def deep_glass_marble_material(color):
-    """Deep glass marble, Brass's marble and the Deep skin, the film's hero like the reference's: a body of the marble's
+    """Deep glass marble, Studio's marble and the Deep skin, the film's hero like the reference's: a body of the marble's
     hue made deep (L* about 33) under a clear coat, a lighter swirl of the same hue inside, light gathered low in the ball
     and the painted window on top. At about 7 % of the frame it reads as a saturated ball apart from the pale wall and
     the gold, where nearly clear glass took the wall's lightness and read pale."""
@@ -699,7 +699,7 @@ def plaster_wall_material(color):
         links.new(grain.outputs['Fac'], bump.inputs['Height'])
         links.new(bump.outputs['Normal'], principled.inputs['Normal'])
         _set(principled, 'Roughness', 0.88)
-    return _shared(_wall_name('MM · wall plaster', color, THEMES['brass']['wall']['color']), build)
+    return _shared(_wall_name('MM · wall plaster', color, THEMES['studio']['wall']['color']), build)
 
 
 PEGBOARD_COLOR = (0.78, 0.74, 0.69)
@@ -938,7 +938,7 @@ NEON_MARBLE_RIM = 3.5
 
 # Marble contrast: the marble is the film's subject, so it stays 3:1 apart from its wall and its own pieces in every
 # theme. Pearl white with its label color's hue on the rim on a dark wall (Neon), that hue made deep on a light one
-# (Pegboard's pale board, Brass's lavender), whichever contrasts more with both. The rule works on the Draft Preview's
+# (Pegboard's pale board, Studio's lavender), whichever contrasts more with both. The rule works on the Draft Preview's
 # display colors so both previews choose alike: the same values and steps as `draftMarble` in draft-look.ts.
 
 MARBLE_CONTRAST = 3.0
@@ -955,7 +955,7 @@ NEON_BODY_VALUE = 0.62
 # description's `toyColor` names each piece's; a deep marble keeps MARBLE_CONTRAST against every one of them.
 TOY_PALETTE = ('#8ac6d6', '#ff9943', '#ffeead', '#f4978e', '#a8dcb6', '#bba7e0')
 # `draftWall` in draft-look.ts
-DRAFT_WALLS = {'pegboard': '#e4e0da', 'brass': '#888296', 'neon': '#141a2a'}
+DRAFT_WALLS = {'pegboard': '#e4e0da', 'studio': '#888296', 'neon': '#141a2a'}
 
 
 def _hex_channels(color):
@@ -1012,8 +1012,8 @@ def deep_luminance(around):
 
 def marble_surfaces(theme, color):
     """Display colors a marble must stand apart from in lightness, without Color by Note, `marbleSurfaces` in draft-look.ts.
-    Brass has none: a glass marble reads by its color on dark gold, as in the reference."""
-    if theme == 'brass':
+    Studio has none: a glass marble reads by its color on dark gold, as in the reference."""
+    if theme == 'studio':
         return []
     if theme == 'neon':
         return [display_saturate(color, NEON_BODY_VALUE)]
