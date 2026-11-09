@@ -142,11 +142,14 @@ describe("A part's note menu and inspector", () => {
 		const goTo = played.find((entry) => entry !== 'separator' && 'label' in entry && entry.label === 'Go to Note');
 		if (goTo != null && goTo !== 'separator' && 'onSelect' in goTo) goTo.onSelect?.();
 		expect(cx.$playhead.get()).toBe(1.5);
-		// A marble's note keeps Backing and Delete Note
-		expect(labels(noteMenu(cx, toHitKey('marble-1', 'midi-1')))).toContain('Delete Note');
+		// A marble's note has the same None, which makes it Backing, and keeps Delete Note
+		const marbleNote = labels(noteMenu(cx, toHitKey('marble-1', 'midi-1')));
+		expect(marbleNote).toContain('None');
+		expect(marbleNote).not.toContain('Backing');
+		expect(marbleNote).toContain('Delete Note');
 	});
 
-	it('should show a part note in the note inspector, read-only, with its part and the marble that plays it', () => {
+	it('should show a part note in the note inspector, read-only but for the Marble field a song note has too', () => {
 		// Prepare
 		const cx = studio();
 		const keys = partNoteKeys(song, bass);
@@ -167,11 +170,13 @@ describe("A part's note menu and inspector", () => {
 		expect(one).toContain('E2');
 		expect(one).toContain('0.30 s');
 		expect(one).toContain('Marble 2');
+		expect(one).toContain('Part');
+		expect(one).toContain('id="hit-played-by"');
+		// Pitch, Time and Length are readouts: nothing to type into
 		expect(one).not.toContain('<input');
-		expect(one).not.toContain('<select');
 		expect(several).toContain('3 notes');
 		expect(several).toContain('Bass · Notes 1 to 3');
-		expect(several).toContain('None, Marble 2');
+		expect(several).toContain('Several');
 		expect(several).not.toContain('<input');
 	});
 });

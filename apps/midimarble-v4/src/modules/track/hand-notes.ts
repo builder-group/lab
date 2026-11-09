@@ -34,8 +34,10 @@ export function handNotes(cx: StudioCx, keys: string[], target: string | 'new'):
 	const name = (id: string): string => project.track.pieces.find((piece) => piece.id === id)?.name ?? 'Platform';
 	const owner = project.marbles.find((marble) => marble.id === marbleId)?.name ?? 'the new marble';
 	// Each notice offers Undo; when the edit breaks later hits, Track adds Fix to it once the run is simulated
-	if (removed.length === 1) cx.notifyEdit(`${name(removed[0] ?? '')} removed: Backing needs no platform`);
-	else if (removed.length > 1) cx.notifyEdit(`${removed.length} platforms removed: Backing needs no platform`);
+	const backing = hitIds.length === 1 ? 'The note is Backing now' : `${hitIds.length} notes are Backing now`;
+	if (target === BACKING_ID && removed.length === 1) cx.notifyEdit(`${backing}. ${name(removed[0] ?? '')} removed: Backing needs no platform`);
+	else if (target === BACKING_ID && removed.length > 1) cx.notifyEdit(`${backing}. ${removed.length} platforms removed: Backing needs no platform`);
+	else if (target === BACKING_ID) cx.notifyEdit(backing);
 	else if (moved === 1) cx.notifyEdit(`Its platform now plays in ${owner}'s run`);
 	else if (moved > 1) cx.notifyEdit(`${moved} platforms now play in ${owner}'s run`);
 	return true;
@@ -118,8 +120,8 @@ export function deleteHitCommands(project: TProject, result: TSimulationResult |
 }
 
 /**
- * Context menu entries that hand the selected notes over: each marble with its number key, New Marble, Backing, with a
- * check on the one that has them all. A part's notes have None in Backing's place, which frees them.
+ * Context menu entries that hand the selected notes over: each marble with its number key, New Marble and None, with a
+ * check on the one that has them all. None makes a song's notes Backing and frees a part's.
  */
 export function playedByMenu(cx: StudioCx, keys: string[]): TMenuEntry[] {
 	const project = cx.project;
@@ -128,10 +130,11 @@ export function playedByMenu(cx: StudioCx, keys: string[]): TMenuEntry[] {
 	const takenBy = fromPart != null ? partNotesTakenBy(project, fromPart.song, fromPart.part) : [];
 	const owners = new Set(fromPart != null ? fromPart.notes.map((item) => takenBy[item.index]?.id ?? null) : selectedNotes(project, keys).map((item) => item.ownerId));
 	const only = owners.size === 1 ? [...owners][0] : undefined;
+	// None for both: a song's note then plays as Backing, a part's is free again
 	const last: TMenuEntry =
 		fromPart != null
 			? { label: 'None', shortcut: '0', checked: only === null, onSelect: () => void handNotes(cx, keys, BACKING_ID) }
-			: { label: 'Backing', shortcut: '0', checked: only === BACKING_ID, disabled: !canMakeBacking(project), onSelect: () => void handNotes(cx, keys, BACKING_ID) };
+			: { label: 'None', shortcut: '0', checked: only === BACKING_ID, disabled: !canMakeBacking(project), onSelect: () => void handNotes(cx, keys, BACKING_ID) };
 	return [
 		{ section: 'Played By' },
 		...project.marbles.map((marble, index) => ({

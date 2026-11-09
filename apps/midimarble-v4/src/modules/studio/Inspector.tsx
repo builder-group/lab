@@ -319,24 +319,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 	});
 	const single = hits.length === 1 ? hits[0] : undefined;
 	const ownerIds = new Set(hits.map((item) => item.marble.id));
-	const playedBy = (
-		<SelectField
-			id="hit-played-by"
-			label="Marble"
-			value={ownerIds.size === 1 ? ([...ownerIds][0] ?? '') : ''}
-			options={[
-				...(ownerIds.size === 1 ? [] : [{ value: '', label: 'Several' }]),
-				...owners.map((owner, index) => ({
-					value: owner.id,
-					label: owner.id === BACKING_ID ? 'Backing' : owner.name,
-					shortcut: owner.id === BACKING_ID ? '0' : index < 9 ? String(index + 1) : undefined
-				}))
-			]}
-			onChange={(value) => {
-				if (value !== '') handNotes(cx, hitKeys, value);
-			}}
-		/>
-	);
+	const playedBy = <MarbleField cx={cx} project={project} keys={hitKeys} owner={ownerIds.size === 1 ? [...ownerIds][0] : undefined} hasNone={owners.includes(backing)} />;
 
 	if (single == null) {
 		// Each note with what stands on it and how it plays, the worst status in the header, as the bar's mark says it
@@ -457,7 +440,7 @@ const HitInspector: React.FC<{ cx: StudioCx; project: TProject; hitKeys: string[
 					onCommit={(time) => setHit({ time })}
 				/>
 			</Panel>
-			<Panel id="hit.playedBy" title="Played By" accessory={<HelpTip text="Backing is heard in the film, no platform needed. Handing a note to another marble takes its platform along; handing it to Backing removes the platform." />}>
+			<Panel id="hit.playedBy" title="Played By" accessory={<HelpTip text={NOTE_PLAYED_BY_HELP} />}>
 				{playedBy}
 				<HitSongField cx={cx} project={project} hits={hits} />
 				{!isBacking && piece != null ? (
@@ -510,23 +493,26 @@ const PitchField: React.FC<{ pitch: number | undefined; onChange: (pitch: number
 const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: TSelectedPartNotes }> = (props) => {
 	const { cx, project, selected } = props;
 	const { song, part, notes } = selected;
+	const keys = useFeatureState(cx.$selection);
 	const takenBy = React.useMemo(() => partNotePlayers(project, song, part).map((players) => players[0] ?? null), [project, song, part]);
-	const help = <HelpTip text="A part's notes are read-only: they stay the part's. Each is played by one marble at most; handing it to another marble moves it there, and None frees it." />;
+	const help = <HelpTip text="A part's notes are read-only: they stay the part's. Each is played by one marble at most; choosing another marble moves it there, and None frees it." />;
+	const ownerIds = new Set(notes.map((item) => takenBy[item.index]?.marble.id ?? BACKING_ID));
+	const marbleField = <MarbleField cx={cx} project={project} keys={keys} owner={ownerIds.size === 1 ? [...ownerIds][0] : undefined} hasNone />;
+	const partField = (
+		<ReadoutField label="Part" name="The part the notes come from" span={2}>
+			{part.name}
+		</ReadoutField>
+	);
 	const single = notes.length === 1 ? notes[0] : undefined;
 	if (single == null) {
-		const owners = [...new Set(notes.map((item) => takenBy[item.index]?.marble.name ?? 'None'))];
 		const numbers = notes.map((item) => item.index + 1);
 		const isOneRun = Math.max(...numbers) - Math.min(...numbers) + 1 === notes.length;
 		return (
 			<>
 				<InspectorHeader icon={<HitGlyph />} title={partCountWords(part, notes.length)} subtitle={isOneRun ? `${part.name} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : part.name} />
 				<Panel id="hit.playedBy" title="Played By" accessory={help}>
-					<ReadoutField label="Part" name="The part these notes come from" span={2}>
-						{part.name}
-					</ReadoutField>
-					<ReadoutField label="Marble" name="The marbles that play these notes" span={2}>
-						{owners.length > 2 ? 'Several' : owners.join(', ')}
-					</ReadoutField>
+					{marbleField}
+					{partField}
 				</Panel>
 			</>
 		);
@@ -553,20 +539,41 @@ const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: T
 				) : null}
 			</Panel>
 			<Panel id="hit.playedBy" title="Played By" accessory={help}>
-				<ReadoutField label="Part" name="The part this note comes from" span={2}>
-					{part.name}
-				</ReadoutField>
+				{marbleField}
+				{partField}
 				{owner != null ? (
 					<LinkRow icon={<HitGlyph color={owner.marble.labelColor} />} title={`Select ${owner.marble.name}'s Note ${owner.marble.hits.indexOf(owner.hit) + 1}`} onOpen={() => cx.$selection.set([toHitKey(owner.marble.id, owner.hit.id)])}>
-						{owner.marble.name}
+						{`${owner.marble.name}'s Note ${owner.marble.hits.indexOf(owner.hit) + 1}`}
 					</LinkRow>
-				) : (
-					<ReadoutField label="Marble" name="No marble plays this note" span={2}>
-						None
-					</ReadoutField>
-				)}
+				) : null}
 			</Panel>
 		</>
+	);
+};
+
+const NOTE_PLAYED_BY_HELP = 'The marble that plays the note. With None, a MIDI song’s note is Backing, heard in the film with no platform. Choosing another marble takes its platform along; None removes it.';
+
+/**
+ * Which marble plays the selected notes, the same for a song's notes and a part's: every marble with its number key and
+ * None (0), Several while they differ. Choosing one is the hand-over, as Played By on the right-click menu and 1 to 9.
+ * `owner` is a marble's id or BACKING_ID for None.
+ */
+const MarbleField: React.FC<{ cx: StudioCx; project: TProject; keys: string[]; owner: string | undefined; hasNone: boolean }> = (props) => {
+	const { cx, project, keys, owner, hasNone } = props;
+	return (
+		<SelectField
+			id="hit-played-by"
+			label="Marble"
+			value={owner ?? ''}
+			options={[
+				...(owner == null ? [{ value: '', label: 'Several' }] : []),
+				...project.marbles.map((marble, index) => ({ value: marble.id, label: marble.name, shortcut: index < 9 ? String(index + 1) : undefined })),
+				...(hasNone ? [{ value: BACKING_ID, label: 'None', shortcut: '0' }] : [])
+			]}
+			onChange={(value) => {
+				if (value !== '') handNotes(cx, keys, value);
+			}}
+		/>
 	);
 };
 
