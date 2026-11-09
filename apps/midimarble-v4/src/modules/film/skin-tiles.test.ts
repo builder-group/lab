@@ -85,7 +85,7 @@ describe('Pack headings', () => {
 	it('should head the skins by Pack, Starter first, then the added Packs by name', () => {
 		const tiles = skinTiles(studioProject().film, 'rail', [], new Set(), (packId) => packId === 'studio' || packId === 'neon');
 		expect(headings(tiles)).toEqual([undefined, 'Starter', 'Neon Pack']);
-		expect(tiles.map((tile) => tile.label)).toEqual(['Theme: Chrome Rail', 'None', 'Wood Rail', 'Glow Rail']);
+		expect(tiles.map((tile) => tile.label)).toEqual(['Theme: Chrome Rail', 'None', 'Silver Rail', 'Wood Rail', 'Glow Rail']);
 		expect(tiles.every((tile) => tile.detail === '')).toBe(true);
 	});
 
@@ -97,6 +97,17 @@ describe('Pack headings', () => {
 		const withoutStudio = skinTiles(studioProject().film, 'platform', [], new Set(['platform:copper']), () => false);
 		expect(withoutStudio.map((tile) => tile.label)).toEqual(['Theme: Gold', 'None', 'Wood Plate', 'Pegboard', 'Copper']);
 		expect(headings(withoutStudio)).toEqual([undefined, 'Starter', 'Studio Pack · Not Added']);
+	});
+
+	it("should hold Gift, Candy Rail and Green Glass in the Christmas Pack: under its heading once added, else only while worn", () => {
+		const withChristmas = (packId: string): boolean => packId === 'studio' || packId === 'christmas';
+		const gift = (tiles: ReturnType<typeof skinTiles>) => tiles.find((tile) => tile.id === 'platform:gift');
+		expect(gift(skinTiles(studioProject().film, 'platform', [], new Set(), withChristmas))?.group?.title).toBe('Christmas Pack');
+		expect(skinTiles(studioProject().film, 'rail', [], new Set(), withChristmas).find((tile) => tile.id === 'rail:candy')?.group?.title).toBe('Christmas Pack');
+		expect(skinTiles(studioProject().film, 'marble', [], new Set(), withChristmas).find((tile) => tile.id === 'marble:glass-green')?.group?.title).toBe('Christmas Pack');
+		expect(gift(skinTiles(studioProject().film, 'platform', [], new Set(), (packId) => packId === 'studio'))).toBeUndefined();
+		const worn = usedSkinIds(studioProject([platform('a', 'platform:gift')]));
+		expect(gift(skinTiles(studioProject().film, 'platform', [], worn, (packId) => packId === 'studio'))?.group).toMatchObject({ title: 'Christmas Pack · Not Added', isBundled: true });
 	});
 });
 

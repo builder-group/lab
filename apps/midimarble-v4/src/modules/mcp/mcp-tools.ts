@@ -523,14 +523,14 @@ function addText(cx: StudioCx, args: Record<string, unknown>): void {
 
 /**
  * The Packs added on this Mac, Starter first, and the ones that come with the app and aren't added, by name. Wearing a
- * theme or skin of an available one adds it
+ * theme or skin of an available one, or placing its Decor, adds it
  */
 function packsState(): { added: string[]; available: string[] } {
 	const added = addedPacks.get();
 	return { added: added.map((pack) => pack.name), available: BUNDLED_PACKS.flatMap((pack) => (added.some((item) => item.id === pack.id) ? [] : [pack.name])) };
 }
 
-/** Adds the bundled Packs whose themes or skins the commands wear and this Mac doesn't have, with a notice for each */
+/** Adds the bundled Packs whose themes or skins the commands wear, or whose Decor they place, and this Mac doesn't have, with a notice for each */
 async function addPacksFor(cx: StudioCx, commands: readonly { type: string }[]): Promise<string[]> {
 	const notices: string[] = [];
 	for (const { origin, label } of packsToAdd(commands, isPackAdded)) {

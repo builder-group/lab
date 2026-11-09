@@ -26,8 +26,9 @@ THEMES = {
         'view': 'Standard',
         'look': 'None',
         'exposure': 0.0,
-        # Flat Light's shadows fall down and a little to the left, as the sun's do
-        'flat': {'exposure': 0.0, 'sheen': 0.0, 'wallSheen': 0.0, 'light': (0.3, 0.45, 0.84)},
+        # Flat Light's shadows fall down and a little to the left, as the sun's do. The pale world the wall reflects lifts a
+        # dark project wall's channels in Fast, which the wall sheen makes up for
+        'flat': {'exposure': 0.0, 'sheen': 0.0, 'wallSheen': 0.012, 'light': (0.3, 0.45, 0.84)},
         'fstop': 32.0,
         'reactions': {'dip': 3.0, 'press': 0.0012, 'flash': 0.0},
     },
@@ -462,6 +463,23 @@ def wire_material():
         _set(principled, 'Metallic', 1.0)
         _set(principled, 'Roughness', 0.05)
     return _shared('MM · wire', build)
+
+
+# Display color of a Silver Rail, `SILVER` in draft-look.ts
+SATIN_SILVER = '#a9aeb6'
+
+
+def satin_silver_material():
+    """Silver Rail's wires and ties: a soft satin silver like a toy's painted metal, matte enough for Pegboard's look and
+    not a mirror. Under half metallic, so Flat Light shows its own color rather than a dark mirror"""
+    def build(material):
+        principled = _principled(material)
+        base = parse_color(SATIN_SILVER)
+        material.diffuse_color = base
+        _set(principled, 'Base Color', base)
+        _set(principled, 'Metallic', 0.45)
+        _set(principled, 'Roughness', 0.36)
+    return _shared('MM · satin silver', build)
 
 
 def frosted_material():
@@ -1017,8 +1035,8 @@ def marble_surfaces(theme, color):
         return []
     if theme == 'neon':
         return [display_saturate(color, NEON_BODY_VALUE)]
-    # Pegboard pieces wear the toy palette, whatever the marble's color
-    return list(TOY_PALETTE)
+    # Pegboard pieces wear the toy palette, whatever the marble's color, and its rails are satin silver
+    return [*TOY_PALETTE, SATIN_SILVER]
 
 
 def marble_look(name, color, overrides=None):

@@ -15,7 +15,7 @@ export const examples: TExample[] = [
 	{ id: 'first-notes', title: 'First Notes', detail: 'Nothing built yet: press Next (N) or Build Entire Track (⇧N)' },
 	{ id: 'zigzag', title: 'Zigzag', detail: 'Select the Zigzag to change its Width, or Flatten it' },
 	{ id: 'rest', title: 'A Rest', detail: 'A Curved Rail carries the marble through a rest' },
-	{ id: 'two-marbles', title: 'Two Marbles', detail: 'Melody and Bass, a marble each' },
+	{ id: 'two-marbles', title: 'Two Marbles', detail: 'Melody and Bass, a marble each, in Studio: the Theme row in Film swaps the look' },
 	{ id: 'recording', title: 'From a Recording', detail: 'Add the suggested notes, or tap along with T, then build' },
 	{ id: 'christmas', title: 'Christmas', detail: 'Jingle Bells, built and dressed for the film' }
 ].filter((example) => projects[projectPath(example.id)] != null);

@@ -308,6 +308,7 @@ def main():
     check_marble_contrast()
     check_switchback_skins()
     check_wires_hold_marble()
+    check_pegboard_platform_mount()
     check_readable_camera_and_wall()
     print('\n'.join(summary))
     print('CHECK PASSED: %d assertions' % sum(1 for line in summary if line.startswith('ok')))
@@ -552,6 +553,9 @@ def check_marble_contrast():
             toys = themes.TOY_PALETTE if theme == 'pegboard' else (None,)
             pieces = [{'type': 'platform', 'params': PLATFORM, 'angle': 0.2, 'position': {'x': 0, 'y': 0}, 'color': color, **({'toyColor': toy} if toy else {})} for toy in toys]
             surfaces = [material.diffuse_color for piece in pieces for material in skins.build_spec('piece', piece, context)['parts'][0]['mesh'].materials]
+            # and Pegboard's Silver Rail it rolls between
+            if theme == 'pegboard':
+                surfaces.append(themes.satin_silver_material().diffuse_color)
             lowest.append(min(ratio(marble.diffuse_color, other) for other in [wall, *surfaces]))
         check(min(lowest) >= themes.MARBLE_CONTRAST,
               '%s: every marble is at least 3:1 apart from its wall and its platform (lowest %.1f:1)' % (theme, min(lowest)))
@@ -650,17 +654,51 @@ def check_wires_hold_marble():
         ('several paths', {'type': 'rail', 'paths': [points(rail_line), points(stop)]}, along_rail),
         ('bowl', {'type': 'bowl', 'paths': [points(arc)]}, around_bowl),
     )
-    context = skins.skin_context('studio', RADIUS)
-    for label, shape, centers in cases:
-        piece = {'id': 'wires-' + label, 'params': {'radius': physics_radius, 'gap': 0.0125}, 'angle': 0.0,
-                 'position': {'x': 0.0, 'y': 0.0}, **shape}
-        mesh = skins.build_spec('piece', piece, context)['root']
-        tree = BVHTree.FromPolygons([vertex.co.copy() for vertex in mesh.vertices], [tuple(polygon.vertices) for polygon in mesh.polygons])
-        marble_y = skins.PieceFrame(piece, context).marble_y
-        gaps = [tree.find_nearest(Vector((x, marble_y, z)))[3] - RADIUS for x, z in centers]
-        check(-0.0004 < min(gaps) and max(gaps) < 0.0004,
-              'a marble rolling on a %s touches its wires (%+.2f to %+.2f mm)' % (label, min(gaps) * 1000, max(gaps) * 1000))
-        bpy.data.meshes.remove(mesh)
+    # Studio's Chrome Rail, and Pegboard's Silver Rail and Wood Bowl, which share the Bowl's build
+    for theme in ('studio', 'pegboard'):
+        context = skins.skin_context(theme, RADIUS)
+        for label, shape, centers in cases:
+            piece = {'id': 'wires-' + label, 'params': {'radius': physics_radius, 'gap': 0.0125}, 'angle': 0.0,
+                     'position': {'x': 0.0, 'y': 0.0}, **shape}
+            mesh = skins.build_spec('piece', piece, context)['root']
+            tree = BVHTree.FromPolygons([vertex.co.copy() for vertex in mesh.vertices], [tuple(polygon.vertices) for polygon in mesh.polygons])
+            marble_y = skins.PieceFrame(piece, context).marble_y
+            gaps = [tree.find_nearest(Vector((x, marble_y, z)))[3] - RADIUS for x, z in centers]
+            check(-0.0004 < min(gaps) and max(gaps) < 0.0004,
+                  '%s: a marble rolling on a %s touches its wires (%+.2f to %+.2f mm)' % (theme, label, min(gaps) * 1000, max(gaps) * 1000))
+            if theme == 'pegboard':
+                names = [material.name for material in mesh.materials]
+                check(names == ['MM · satin silver', 'MM · birch'], 'pegboard: a %s is satin silver wires on birch posts (%s)' % (label, names))
+            bpy.data.meshes.remove(mesh)
+
+
+def check_pegboard_platform_mount():
+    """A Pegboard platform floats just off the wall on the birch rod under it, which runs on into a wall foot: no feet
+    at its corners, its top face where the collider's is, and nothing of the mount above its underside"""
+    from mm_worker import skins
+    thickness = 0.012
+    piece = {'id': 'mount', 'type': 'platform', 'params': {'length': 0.03, 'thickness': thickness, 'depth': 0.13}, 'angle': 0.0,
+             'position': {'x': 0.0, 'y': 0.0}, 'color': '#3478f6'}
+    context = skins.skin_context('pegboard', RADIUS)
+    spec = skins.build_spec('piece', piece, context)
+    wall_y = skins.PieceFrame(piece, context).wall_y
+    bar, rod = spec['parts'][0]['mesh'], spec['root']
+    # The wall is toward +y: the bar's back edge and the rod's far end are its largest y
+    gap = wall_y - max(vertex.co.y for vertex in bar.vertices)
+    top = max(vertex.co.z for vertex in bar.vertices)
+    check(abs(top - thickness / 2) < 1e-5, 'pegboard platform keeps its top face at the collider (%.4f m)' % top)
+    check(gap >= 0.003, 'pegboard platform floats %.1f mm off the wall' % (gap * 1000))
+    check(max(vertex.co.y for vertex in rod.vertices) > wall_y - 0.0005, 'its birch rod reaches the wall into a foot')
+    back = max(vertex.co.y for vertex in bar.vertices)
+    under_bar = [vertex.co.z for vertex in rod.vertices if vertex.co.y <= back]
+    check(max(under_bar) <= -thickness / 2 + 1e-5, 'nothing of the mount under the bar rises into it')
+    check(max(vertex.co.z for vertex in rod.vertices) < thickness / 2, 'nothing of the mount reaches the top face')
+    # A rod and one foot, no corner feet
+    corners = [vertex for vertex in rod.vertices if abs(vertex.co.x) > 0.008]
+    check(not corners, 'pegboard platform has no feet at its corners (%d vertices out there)' % len(corners))
+    check([material.name for material in rod.materials] == ['MM · birch'], 'its mount is birch')
+    bpy.data.meshes.remove(bar)
+    bpy.data.meshes.remove(rod)
 
 
 def check_readable_camera_and_wall():

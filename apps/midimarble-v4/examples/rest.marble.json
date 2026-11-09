@@ -2,7 +2,7 @@
 	"$schema": "marble-project@6",
 	"id": "rest",
 	"title": "A Rest",
-	"revision": 0,
+	"revision": 1,
 	"format": {
 		"width": 9,
 		"height": 16
@@ -456,7 +456,7 @@
 	},
 	"film": {
 		"theme": {
-			"base": "studio"
+			"base": "pegboard"
 		},
 		"wall": {},
 		"lights": {

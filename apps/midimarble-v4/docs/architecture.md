@@ -321,8 +321,8 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 | `pnpm test:rust` | `cargo test` in `src-tauri`; the real-Blender round trip is `--lib background_worker_round_trip -- --ignored` | When Rust changes; the round trip when the Blender session or mailbox changes |
 | `pnpm bindings:check` | Fails if `src/environment/specta/bindings.gen.ts` is stale | When a Tauri command or DTO changes |
 | `pnpm camera:check` | Bakes the follow camera for `zigzag`, `reference-20` and `jingle-bells` in headless Blender and compares it with `follow-camera.ts`, into `.local/camera/`; `follow-camera.e2e` skips its comparison until these exist | When the follow camera changes, in either language |
-| `pnpm blender:check` | `blender/tests/check_apply_scene.py`, the worker's scene operations, and `check_discard.py`, that a film ending without a film leaves no frames behind | When the worker changes |
-| `pnpm blender:design`, `blender:film`, `blender:preview` | Skins, Decor and marble looks; a film render; preview frames and Flat Light's colors | When skins, the film render or the preview job change |
+| `pnpm blender:check` | `blender/tests/check_apply_scene.py`, the worker's scene operations; `check_discard.py`, that a film ending without a film leaves no frames behind; `check_flat_colors.py`, that Flat Light's wall is within 12 of Fast's per channel in every theme, as a new project wears it and with a changed Wall color. About 20 s in all | When the worker or a theme changes |
+| `pnpm blender:design`, `blender:film`, `blender:preview` | Skins, Decor and marble looks; a film render; preview frames | When skins, the film render or the preview job change |
 | `tsx scripts/build-table.ts <out.json> [songs] [gravities] [marbles]` | Builds Jingle Bells, `reference-20` and Ode to Joy at several Gravities with one and two marbles: notes on time, Problems, time, camera | Before merging a builder change: run on both commits and compare |
 | `zsh scripts/release-gate.sh <out dir>` | The release gate: every check above but the `blender:design`, `film` and `preview` renders, one at a time under a limit, then the build table against `scripts/build-table-baseline.json` (`compare-build-table.ts` fails a row with fewer notes on time or more Problems). About 25 minutes; `summary.txt` in the out dir | Before every merge to the release branch. A deliberate builder improvement updates the baseline in the same commit, saying why |
 
@@ -334,14 +334,14 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 
 | Example | Content |
 | --- | --- |
-| `first-notes` | Jingle Bells' first line, 11 notes on one marble from `jingle-bells.mid`, Bass as Backing, nothing built |
-| `zigzag` | Twelve notes 0.35 s apart, of the marble's own, on one Zigzag |
-| `rest` | Five notes, a 1.6 s rest bridged by a Curved Rail, five notes |
-| `two-marbles` | Jingle Bells' first 3.6 s, Melody and Bass on two marbles, built |
-| `recording` | `tap-along.wav` and one marble with no notes |
+| `first-notes` | Jingle Bells' first line, 11 notes on one marble from `jingle-bells.mid`, Bass as Backing, nothing built; Pegboard |
+| `zigzag` | Twelve notes 0.35 s apart, of the marble's own, on one Zigzag; Pegboard |
+| `rest` | Five notes, a 1.6 s rest bridged by a Curved Rail, five notes; Pegboard |
+| `two-marbles` | Jingle Bells' first 3.6 s, Melody and Bass on two marbles, built; Studio, the example that teaches the look |
+| `recording` | `tap-along.wav` and one marble with no notes; Pegboard |
 | `christmas` | The whole Jingle Bells, 115 notes on two marbles at Gravity 0.15, in a Christmas look with Decor and captions |
 
-`examples.test.ts` checks that the small ones open with every note on time, or none built yet, and no Problems or tips; `examples.e2e.test.ts` checks Christmas, and First Notes once Build Entire Track has built it.
+A theme is set the same way, with `applyTheme` through `project.execute`. `examples.test.ts` checks each one's theme and that the small ones open with every note on time, or none built yet, and no Problems or tips; `examples.e2e.test.ts` checks Christmas, and First Notes once Build Entire Track has built it.
 
 **Fixtures** are the tests' projects, in `fixtures/`; the JSON is their source of truth. Each isolates one behavior and states its expected hits. The start window never shows them, so a fixture changes with the test that needs it.
 

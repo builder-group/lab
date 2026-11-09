@@ -38,6 +38,12 @@
 		},
 		{
 			"kind": "skin",
+			"id": "rail-silver",
+			"label": "Silver Rail",
+			"source": "rail:silver"
+		},
+		{
+			"kind": "skin",
 			"id": "rail-wood",
 			"label": "Wood Rail",
 			"source": "rail:wood"
