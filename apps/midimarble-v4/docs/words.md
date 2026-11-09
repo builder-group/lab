@@ -18,7 +18,7 @@ One word per concept, used everywhere: in labels, menus, tooltips, errors and do
 - **Decor**: extras you add to the scene; marbles pass through them.
 - **Pack**: a file that brings more themes, skins and decor.
 
-No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for what a Title does. **From Brass** with its reset, and the picker's **Theme: Gold Plate**, read the same on every layer.
+No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for what a Title does. **From Brass** with its reset, the Skin row's **Gold Plate · From Brass** (a skin of its own reads its name, with the same reset), and the picker's **Theme: Gold Plate**, read the same on every layer, the Wall's and a marble's alike.
 
 Every skin tile, Decor item and theme shows where it comes from as its quiet origin line: **Starter**, **Christmas Pack**, **Made by Agent**, **Imported**, **Based on Neon**. Everything comes from a Pack; nothing is called built-in.
 
@@ -101,7 +101,7 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | No skin of its own | **None**: the plain Pegboard shape in its marble's color, plain wood without one | Plain, Default, No Skin | |
 | A skin's settings | **Color** (**Skin**, **Marble**, **By Note**), **On Hit** (**None**, **Press**, **Wobble**, **Glow**), **Variant**, **Glow Color** in the **Glow** sub-panel, and a skin's own such as Gift's **Ribbon Color**; at most about five | Reaction, Tint, Emission | the same names on every skin |
 | What a skin does on a hit, in prose | **Reaction** (the row reads On Hit) | animation, driver | |
-| Back to the theme | the picker's first tile, **Theme: Gold Plate** | Clear Skin, Reset to Theme | |
+| Back to the theme | the picker's first tile, **Theme: Gold Plate**, or the reset beside a Skin row | Clear Skin, Reset to Theme | |
 | The inspector's sections, in this order | **Position**, **Shape**, **Appearance** (the **Skin** row and its properties), then the rest such as **Physics** and **Plays** | Look | Figma's sections |
 | Choosing a skin or theme | a floating **picker**, the same panel as Insert | tile grid in the inspector, drawer | Figma's pickers |
 | The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) in Film, each **From Brass** until changed | Backdrop, Environment, World | |

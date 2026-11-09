@@ -12,6 +12,8 @@ export interface TLookTile {
 	label: string;
 	/** Quiet second line: where the item comes from */
 	detail: string;
+	/** The skin's own name, which the theme's tile shows after "Theme: " */
+	skinLabel?: string;
 	previewUrl: string | null;
 	isCurrent: boolean;
 }
@@ -31,7 +33,7 @@ export function skinTiles(film: Parameters<typeof appliedColors>[0], element: TS
 	const shown = themeSkinShown(film, theme, element, pieces[0]);
 	const hasPieces = pieces.length > 0;
 	return [
-		{ id: THEME_DEFAULT_TILE, label: themeTileLabel(shown?.label), detail: '', previewUrl: shown?.previewUrl ?? null, isCurrent: hasPieces && owns.every((own) => own == null || own === part) },
+		{ id: THEME_DEFAULT_TILE, label: themeTileLabel(shown?.label), ...(shown != null ? { skinLabel: shown.label } : {}), detail: '', previewUrl: shown?.previewUrl ?? null, isCurrent: hasPieces && owns.every((own) => own == null || own === part) },
 		...catalogSkins(element, usedSkins)
 			.filter((skin) => skin.id !== part)
 			.map((skin) => ({ id: skin.id, label: skin.label, detail: skin.origin, previewUrl: skin.previewUrl, isCurrent: hasPieces && owns.every((own) => own === skin.id) }))
@@ -66,7 +68,7 @@ export function wallTiles(film: Parameters<typeof wallLayer>[0]): TWallTile[] {
 	const wall = wallLayer(film);
 	const themeKind = wall.theme.kind;
 	return [
-		{ id: THEME_DEFAULT_TILE, kind: null, shownKind: themeKind, label: themeTileLabel(wallKindLabel(themeKind)), detail: '', previewUrl: null, isCurrent: wall.own.kind == null || wall.own.kind === themeKind },
+		{ id: THEME_DEFAULT_TILE, kind: null, shownKind: themeKind, label: themeTileLabel(wallKindLabel(themeKind)), skinLabel: wallKindLabel(themeKind), detail: '', previewUrl: null, isCurrent: wall.own.kind == null || wall.own.kind === themeKind },
 		{ id: 'none', kind: 'none', shownKind: 'none', label: 'None', detail: STARTER_ORIGIN, previewUrl: null, isCurrent: wall.own.kind === 'none' },
 		...WALL_KINDS.filter((item) => item.kind !== themeKind).map((item) => ({ id: item.kind, kind: item.kind, shownKind: item.kind, label: item.label, detail: STARTER_ORIGIN, previewUrl: null, isCurrent: wall.own.kind === item.kind }))
 	];

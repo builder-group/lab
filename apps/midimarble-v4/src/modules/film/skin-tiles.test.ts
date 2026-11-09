@@ -17,7 +17,8 @@ function brassProject(pieces: TPiece[] = []): TProject {
 describe('skinTiles function', () => {
 	it('should list the skin of the theme first, by name, then the other skins with previews', () => {
 		const tiles = skinTiles(brassProject().film, 'platform', [platform('a')]);
-		expect(tiles[0]).toMatchObject({ id: THEME_DEFAULT_TILE, label: 'Theme: Gold', isCurrent: true });
+		// The Skin row reads the skin's own name, "Gold · From Brass", as the Wall's does (owner, 9 Nov)
+		expect(tiles[0]).toMatchObject({ id: THEME_DEFAULT_TILE, label: 'Theme: Gold', skinLabel: 'Gold', isCurrent: true });
 		expect(tiles[0]?.previewUrl).toBe('/skins/platform-gold.png');
 		expect(tiles.some((tile) => tile.id === 'platform:gold')).toBe(false);
 		expect(tiles.length).toBe(catalogSkins('platform').length);

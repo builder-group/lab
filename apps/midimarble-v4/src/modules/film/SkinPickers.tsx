@@ -1,8 +1,9 @@
 import { useFeatureState } from 'feature-react/state';
+import { RotateCcw } from 'lucide-react';
 import React from 'react';
 import type { TMenuEntry } from '@/components';
 import { addedPacks } from '@/modules/library';
-import { type TLibraryItem, isThemeColorByNote, noneWallColor, resolveElementLook, PLAIN_PIECE_COLOR, pieceMarbleColor, skinnedOf, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
+import { type TLibraryItem, isThemeColorByNote, noneWallColor, resolveElementLook, resolveTheme, themeOriginLabel, PLAIN_PIECE_COLOR, pieceMarbleColor, skinnedOf, wallCommands, wallLayer, catalogSkin, elementLabel, elementPlural, type TSkinElement, type TSkinned } from '@/modules/scene';
 import type { TProject, TWallSkin } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
@@ -14,12 +15,23 @@ import { TilePicker, type TPickerTile } from './TilePicker';
 
 // The inspector's Skin row, opening a picker. Each pick is one undo step.
 
-/** The row for a set of tiles: the current tile, or Mixed */
-function currentOf(tiles: readonly TPickerTile[], fallback: string): React.ComponentProps<typeof TilePicker>['current'] {
+/**
+ * The Skin row as every layer reads it, like its other values: the theme's skin by name, "Glass · From Brass", a skin of
+ * its own by name, or Mixed
+ */
+function currentOf(tiles: readonly TPickerTile[], fallback: string, theme: { skinLabel: string | undefined; origin: string }): React.ComponentProps<typeof TilePicker>['current'] {
 	const tile = tiles.find((item) => item.isCurrent);
 	if (tile == null) return { label: fallback, previewUrl: null };
-	return { label: tile.label, previewUrl: tile.previewUrl, ...(tile.thumb != null ? { thumb: tile.thumb } : {}) };
+	const isTheme = tile.key === THEME_DEFAULT_TILE;
+	return { label: isTheme ? (theme.skinLabel ?? tile.label) : tile.label, ...(isTheme ? { detail: theme.origin } : {}), previewUrl: tile.previewUrl, ...(tile.thumb != null ? { thumb: tile.thumb } : {}) };
 }
+
+/** Beside a skin of its own, as beside every value set on a layer: back to the theme's skin, with its colors and properties */
+const SkinReset: React.FC<{ themeName: string; onReset: () => void }> = ({ themeName, onReset }) => (
+	<button className="mm-icon-button shrink-0" onClick={onReset} title={`Use ${themeName}'s skin again, with its colors and properties`} aria-label="Reset Skin" type="button">
+		<RotateCcw size={12} strokeWidth={1.9} />
+	</button>
+);
 
 /**
  * The skin of the selected marbles or pieces of one type: the theme's, the Starter skins, then skins from added Packs,
@@ -58,8 +70,11 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 		];
 	}
 
+	const lookTiles = skinTiles(project.film, element, pieces, usedSkinIds(project));
+	const themeTile = lookTiles.find((tile) => tile.id === THEME_DEFAULT_TILE);
+	const isOwn = themeTile?.isCurrent === false && pieces.some((piece) => piece.skin?.assetId != null);
 	const tiles: TPickerTile[] = [
-		...skinTiles(project.film, element, pieces, usedSkinIds(project)).map((tile) => ({
+		...lookTiles.map((tile) => ({
 			key: tile.id,
 			label: tile.label,
 			detail: tile.detail,
@@ -77,7 +92,16 @@ export const SkinPicker: React.FC<{ cx: StudioCx; project: TProject; element: TS
 	const only = worn.size === 1 ? [...worn][0] : undefined;
 	const fallback = only != null ? (catalogSkin(only)?.label ?? only) : 'Mixed';
 
-	return <TilePicker heading="Skin" label={`${typeLabel} skins`} current={currentOf(tiles, fallback)} title={`Choose the ${typeLabel.toLowerCase()}'s skin`} tiles={tiles} />;
+	return (
+		<TilePicker
+			heading="Skin"
+			label={`${typeLabel} skins`}
+			current={currentOf(tiles, fallback, { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
+			title={`Choose the ${typeLabel.toLowerCase()}'s skin`}
+			tiles={tiles}
+			accessory={isOwn ? <SkinReset themeName={resolveTheme(project.film).name} onReset={() => void cx.execute(resetToThemeCommands(project, skinTargetIds(project, targetOf(false))))} /> : null}
+		/>
+	);
 };
 
 /** A skin from a Pack, made by an agent or imported, with where it comes from and its star */
@@ -112,7 +136,10 @@ function libraryTile(cx: StudioCx, project: TProject, item: TLibraryItem, pieces
 export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props) => {
 	const { cx, project } = props;
 	const color = wallLayer(project.film).color;
-	const tiles: TPickerTile[] = wallTiles(project.film).map((tile) => ({
+	const lookTiles = wallTiles(project.film);
+	const themeTile = lookTiles.find((tile) => tile.kind == null);
+	const reset = (): void => void cx.execute(wallCommands(project, { kind: null, color: null }));
+	const tiles: TPickerTile[] = lookTiles.map((tile) => ({
 		key: tile.id,
 		label: tile.label,
 		detail: tile.detail,
@@ -121,12 +148,21 @@ export const WallPicker: React.FC<{ cx: StudioCx; project: TProject }> = (props)
 		isCurrent: tile.isCurrent,
 		title: tile.kind == null ? "Back to the theme's wall, with its colors" : tile.kind === 'none' ? 'The plain Pegboard wall in the color Track gives it' : `A ${tile.label} wall`,
 		onApply: () => {
-			// The Background is the Scene's, under its Theme, so the wall's own tile leaves it be
-			const commands = wallCommands(project, tile.kind == null ? { kind: null, color: null } : { kind: tile.kind });
-			if (commands.length > 0) cx.execute(commands);
+			// The Background is the Scene's, under its Theme, so the theme's tile leaves it be
+			if (tile.kind == null) reset();
+			else cx.execute(wallCommands(project, { kind: tile.kind }));
 		}
 	}));
-	return <TilePicker heading="Skin" label="Wall skins" current={currentOf(tiles, 'Mixed')} title="Choose the wall's skin" tiles={tiles} />;
+	return (
+		<TilePicker
+			heading="Skin"
+			label="Wall skins"
+			current={currentOf(tiles, 'Mixed', { skinLabel: themeTile?.skinLabel, origin: themeOriginLabel(project.film) })}
+			title="Choose the wall's skin"
+			tiles={tiles}
+			accessory={themeTile?.isCurrent === false ? <SkinReset themeName={resolveTheme(project.film).name} onReset={reset} /> : null}
+		/>
+	);
 };
 
 /** What the skin None shows on the first of a selection: its marble's color, or plain wood */
