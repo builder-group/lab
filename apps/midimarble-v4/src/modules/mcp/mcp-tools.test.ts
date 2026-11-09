@@ -414,9 +414,13 @@ describe('MCP tools', () => {
 		it('should list every built-in skin and the library in list_commands', async () => {
 			const { cx } = studio();
 			cx.library.$projectItems.set([skinItem('green-glass', 'marble')]);
-			const listed = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { skins: { builtIn: Record<string, string[]>; library: { id: string; fits: string }[] } };
-			expect(listed.skins.builtIn['marble']).toContain('marble:glass');
-			expect(listed.skins.builtIn['rail']).toContain('rail:chrome');
+			const listed = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { skins: { builtIn: Record<string, { id: string; label: string; from: string }[]>; library: { id: string; fits: string }[] } };
+			const ids = (part: string): string[] => listed.skins.builtIn[part]?.map((skin) => skin.id) ?? [];
+			expect(ids('marble')).toEqual(expect.arrayContaining(['marble:glass', 'marble:contrast', 'marble:glass-green']));
+			expect(ids('rail')).toEqual(expect.arrayContaining(['rail:chrome', 'rail:candy']));
+			expect(listed.skins.builtIn['platform']).toContainEqual({ id: 'platform:gift', label: 'Gift', from: 'Christmas Pack' });
+			// Old ids are only read from older projects
+			expect(ids('platform')).not.toContain('platform:device-dark');
 			expect(listed.skins.library).toEqual([expect.objectContaining({ id: 'green-glass', fits: 'marble' })]);
 		});
 	});
@@ -506,6 +510,20 @@ describe('MCP tools', () => {
 			expect(cx.project?.film.camera.distance).toBe(before);
 			expect(cx.project?.film.wall).toEqual({ color: '#f6e3b8', kind: 'plain' });
 			expect(cx.project?.film.lights.key).toEqual({ color: '#ffd08a', strength: 3 });
+		});
+
+		it("should change the theme's parts it names and keep the others", async () => {
+			// Prepare
+			const { cx } = studio();
+			await execute(cx, { type: 'applyTheme', theme: 'brass' }, { type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } });
+
+			// Act
+			const reply = await execute(cx, { type: 'updateFilm', film: { theme: { parts: { marble: { skin: 'marble:deep' } } } } });
+			await execute(cx, { type: 'updateFilm', film: { theme: { parts: { rail: null } } } });
+
+			// Assert
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.film.theme.parts).toEqual({ platform: { skin: 'platform:gift' }, marble: { skin: 'marble:deep', colorSource: 'marble' } });
 		});
 
 		it('should say what is wrong with the field that is wrong', async () => {
@@ -841,6 +859,55 @@ describe('MCP tools', () => {
 		expect(cx.project?.revision).toBe(0);
 	});
 
+	describe('MIDI parts', () => {
+		/** A studio with no notes yet whose host reads Jingle Bells, Melody and Bass, from the fixtures */
+		function importing(): StudioCx {
+			const { cx } = studio();
+			cx.$history.set(createHistory(createProject({ title: 'Song' })));
+			const bytes = readFileSync(new URL('../../../fixtures/jingle-bells.mid', import.meta.url));
+			vi.spyOn(host, 'pickedFileUrl').mockReturnValue('file:///x/jingle-bells.mid');
+			vi.spyOn(host, 'readFile').mockResolvedValue(Ok(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+			vi.spyOn(host, 'importSource').mockResolvedValue(Ok('audio/jingle-bells.mid'));
+			return cx;
+		}
+
+		afterEach(() => {
+			vi.restoreAllMocks();
+		});
+
+		it('should give each part args.parts names a marble of its own, as checking it on the import sheet does', async () => {
+			// Prepare
+			const cx = importing();
+
+			// Act
+			const reply = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid', parts: ['melody', 'Bass'] } });
+
+			// Assert
+			expect(reply.isError).toBe(false);
+			expect(cx.project?.marbles.map((marble) => [marble.name, marble.hits.length])).toEqual([['Melody', 51], ['Bass', 64]]);
+			expect(JSON.parse(textOf(reply))).toMatchObject({ changed: true, parts: [{ name: 'Melody', notes: 51, as: 'marble' }, { name: 'Bass', notes: 64, as: 'marble' }] });
+			expect(textOf(reply)).not.toContain('partsNote');
+		});
+
+		it('should say which parts play as Backing and how to give them a marble', async () => {
+			const cx = importing();
+			const reply = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid' } }))) as { parts: unknown[]; partsNote: string };
+			expect(cx.project?.marbles.map((marble) => marble.name)).toEqual(['Melody']);
+			expect(reply.parts).toEqual([{ name: 'Melody', notes: 51, as: 'marble' }, { name: 'Bass', notes: 64, as: 'backing' }]);
+			expect(reply.partsNote).toContain("args.parts: ['Melody', 'Bass']");
+		});
+
+		it('should refuse a part the file does not have, naming the ones it has, and import nothing', async () => {
+			const cx = importing();
+			const reply = await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/jingle-bells.mid', parts: ['Drums'] } });
+			expect(reply.isError).toBe(true);
+			expect(textOf(reply)).toContain('no part called Drums. Its parts are Melody (51 notes), Bass (64 notes)');
+			expect(cx.project?.songs).toEqual([]);
+			expect(cx.sources.$midiImport.get()).toBeNull();
+			expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/take.wav', parts: ['Melody'] } }))).toContain('has no parts');
+		});
+	});
+
 	it('should list the agents\' own commands with what they take', async () => {
 		const { cx } = studio();
 		const { commands } = JSON.parse(textOf(await runTool(cx, 'list_commands', {}))) as { commands: { id: string; title: string; canRun?: boolean; needs?: string }[] };
@@ -876,6 +943,20 @@ describe('MCP tools', () => {
 		expect(cx.$playhead.get()).toBe(1);
 		cx.$playhead.set(2.1);
 		expect(cx.$playing.get()).toBe(false);
+	});
+
+	it("should answer a dry run's refusal with offers, an empty list when nothing near fits", async () => {
+		// Prepare
+		const { cx, marbleId, hitId } = studio();
+		const refusal = { marbleId, hitId, words: "Zigzag doesn't fit at Note 1 of Marble 1. Nothing changed." };
+		const answer = { commands: [], groupId: null, name: 'Zigzag', problems: [], verdicts: [], blocking: [], later: [], laterLateHits: 0, otherMarbleTouches: [], notes: [], refusal, ending: null, offers: [], movedAfter: 0, measures: null, pieces: [] };
+		(cx.patterns as unknown as { client: unknown }).client = { run: () => Promise.resolve(answer), cancel: () => undefined, dispose: () => undefined };
+
+		// Act
+		const reply = await runTool(cx, 'run_command', { id: 'project.execute', args: { commands: [{ type: 'applyPattern', marbleId, from: 1, to: 1, kind: 'zigzag', dryRun: true }] } });
+
+		// Assert
+		expect(JSON.parse(textOf(reply))).toMatchObject({ changed: false, dryRun: true, fits: false, refusal, offers: [] });
 	});
 
 	it('should answer a landed Pattern as success when a later Group only sits off its column', async () => {

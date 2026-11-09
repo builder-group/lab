@@ -60,6 +60,12 @@ export class SourcesCx {
 		if (current != null) this.$midiImport.set({ ...current, ...patch });
 	}
 
+	/** The instruments checked on the import sheet: each has a marble of its own, so a second marble is one check */
+	chooseMidiTracks(trackIds: string[]): void {
+		const current = this.$midiImport.get();
+		if (current != null) this.updateMidiImport({ trackIds, options: { ...current.options, maxMarbles: Math.max(1, trackIds.length) } });
+	}
+
 	cancelMidiImport(): void {
 		this.$midiImport.set(null);
 	}

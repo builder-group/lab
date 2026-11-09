@@ -1,7 +1,7 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { assignNotesCommands, createFreePiece, flattenCommands, moveSongCommands, patternLockWords, patternOfPiece, pieceForHit } from '@/modules/building';
 import { deleteHitCommands } from '@/modules/track/hand-notes';
-import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, catalogSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
+import { addDecorCommands, assetDecorSource, BUILT_IN_THEMES, builtInSource, type TBlenderObject, decorItem, packThemeCommands, isBuiltInTheme, themeCommands, catalogSkin, namedSkins, elementLabel, skinElementOf, SKIN_ELEMENTS, skinElement, type TSkinElement } from '@/modules/scene';
 import { readScatterChoice } from '@/modules/film/decor-actions';
 import { DEFAULT_SCATTER_DENSITY } from '@/modules/film/decor-scatter';
 import { applyDecorPatternCommands, decorPatternPlacements, flattenDecorPatternCommands, lineWidth } from '@/modules/film/decor-patterns';
@@ -133,15 +133,20 @@ export function commandProblem(command: { type: string }): string | null {
 }
 
 /**
- * What an agent means by a part of a value: `updateFilm` changes only the named fields of the camera, wall and lights, and an
- * update only those of a skin or a marble's start, so nothing has to be read back first or guessed. `null` clears a field.
+ * What an agent means by a part of a value: `updateFilm` changes only the named fields of the camera, wall, lights and
+ * theme, down to one part of a theme and one field of that part, and an update only those of a skin or a marble's start,
+ * so nothing has to be read back first or guessed. `null` clears a field.
  */
 function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCommand {
 	if (command.type === 'updateFilm') {
 		const { film } = project;
 		const patch = command.film as Record<string, unknown>;
 		const merged = { ...patch };
-		if (isObject(patch['theme'])) merged['theme'] = withoutNulls({ ...film.theme, ...patch['theme'] });
+		const theme = patch['theme'];
+		if (isObject(theme)) {
+			const parts = theme['parts'];
+			merged['theme'] = withoutNulls({ ...film.theme, ...theme, ...(isObject(parts) ? { parts: withNamedParts(film.theme.parts ?? {}, parts) } : {}) });
+		}
 		if (isObject(patch['camera'])) merged['camera'] = withoutNulls({ ...film.camera, ...patch['camera'] });
 		if (isObject(patch['wall'])) merged['wall'] = withoutNulls({ ...film.wall, ...patch['wall'] });
 		if (isObject(patch['lights'])) {
@@ -163,6 +168,16 @@ function withCurrentValues(project: TProject, command: TAgentCommand): TAgentCom
 	return command;
 }
 
+/** A theme's parts with the ones `given` names changed field by field; the parts it doesn't name keep their skins */
+function withNamedParts(current: Record<string, unknown>, given: Record<string, unknown>): Record<string, unknown> {
+	const parts = { ...current };
+	for (const [element, part] of Object.entries(given)) {
+		const was = parts[element];
+		parts[element] = isObject(part) && isObject(was) ? { ...was, ...part } : part;
+	}
+	return parts;
+}
+
 function withCurrentSkin<GCommand extends { patch: object }>(command: GCommand, current: TSkin | undefined): GCommand {
 	const skin = (command.patch as Record<string, unknown>)['skin'];
 	return isObject(skin) ? { ...command, patch: { ...command.patch, skin: withoutNulls({ ...current, ...skin }) } } : command;
@@ -177,19 +192,22 @@ function isObject(value: unknown): value is Record<string, unknown> {
 	return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-/** Every built-in skin's id, by element, as `list_commands` gives them; theme-only ones such as `marble:contrast` too */
-export function builtInSkinIds(): Record<TSkinElement, string[]> {
-	return Object.fromEntries(SKIN_ELEMENTS.map((element) => [element, catalogSkins(element).map((skin) => skin.id)])) as Record<TSkinElement, string[]>;
+/**
+ * Every built-in skin by part, as `list_commands` gives them: its id, its name and the Pack it comes from, Gift and Candy
+ * Rail and the theme-only `marble:contrast` too
+ */
+export function builtInSkins(): Record<TSkinElement, { id: string; label: string; from: string }[]> {
+	return Object.fromEntries(SKIN_ELEMENTS.map((element) => [element, namedSkins(element).map((skin) => ({ id: skin.id, label: skin.label, from: skin.origin }))])) as Record<TSkinElement, { id: string; label: string; from: string }[]>;
 }
 
 /** Why a skin can't dress an element, or null: an unknown built-in id, another element's, or something not in the library */
 function skinProblem(assetId: string, element: TSkinElement, items: readonly TLibraryItem[]): string | null {
 	const label = elementLabel(element);
 	if (assetId.includes(':')) {
-		const id = assetId;
-		const skin = catalogSkin(id);
-		if (skin == null) return `There is no skin called ${assetId}. ${label} skins are ${catalogSkins(element).map((item) => item.id).join(', ')}; list_commands lists them all.`;
-		if (skin.element !== element) return `${assetId} is a ${elementLabel(skin.element)} skin, so it can't dress a ${label}. ${label} skins are ${catalogSkins(element).map((item) => item.id).join(', ')}.`;
+		const skin = catalogSkin(assetId);
+		const named = namedSkins(element).map((item) => item.id).join(', ');
+		if (skin == null) return `There is no skin called ${assetId}. ${label} skins are ${named}; list_commands.skins lists every part's.`;
+		if (skin.element !== element) return `${assetId} is a ${elementLabel(skin.element)} skin, so it can't dress a ${label}. ${label} skins are ${named}.`;
 		return null;
 	}
 	const item = items.find((candidate) => candidate.id === assetId);

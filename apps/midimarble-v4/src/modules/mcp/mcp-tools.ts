@@ -1,4 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core';
+import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
 import { host, songFileKind, specta } from '@/environment';
 import { addTextDecorCommands, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
@@ -6,11 +7,12 @@ import type { TReadyPackTheme } from './project-commands';
 import { packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
 import { framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { addedPacks, library } from '@/modules/library';
+import type { TMidiFile } from '@/modules/music';
 import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
-import { builtInSkinIds, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
+import { builtInSkins, expandCommands, titleOverlapNotes, type TAgentCommand } from './project-commands';
 
 // What each MCP tool does in the app. Edits go through the same `execute` a person's do, inside one named Undo step.
 
@@ -43,7 +45,7 @@ const NO_PROJECT = 'No project is open. Run file.importMidi with args.path, or f
 const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.open': 'args.path, the .marble package to open',
 	'file.saveAs': 'args.path, where to save',
-	'file.importMidi': 'args.path, the absolute path of a MIDI file or a recording; it makes a project when none is open',
+	'file.importMidi': "args.path, the absolute path of a MIDI file or a recording, and for a MIDI file args.parts if wanted, the parts that each get a marble such as ['Melody', 'Bass']; it makes a project when none is open",
 	'file.replaceSong': 'removeSong, then file.importMidi with args.path',
 	'file.export': 'args.quality, draft or final, and args.path, an absolute .mp4 path, if wanted; with no quality it says how the running export is going',
 	'film.exportPack': 'args.path, plus name and either theme or items',
@@ -147,8 +149,8 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 				].filter((command) => words.every((word) => `${command.id} ${command.title}`.toLowerCase().includes(word))),
 				...listed
 			],
-			// What applySkin takes: built-in skins by element, and the project's own
-			skins: { builtIn: builtInSkinIds(), library: libraryItems }
+			// What applySkin and a theme's parts take: built-in skins by part with the Pack each comes from, and the project's own
+			skins: { builtIn: builtInSkins(), library: libraryItems }
 		});
 	},
 
@@ -256,13 +258,19 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 	}
 };
 
-/** `file.importMidi` with `args.path`: a song file as a Song of the project, as the import sheet opens for a person: one marble for the melody, the rest Backing */
+/**
+ * `file.importMidi` with `args.path`: a song file as a Song of the project, as the import sheet does for a person. A MIDI
+ * file gets one marble for the melody and the rest as Backing, as the sheet opens, or a marble for each part `args.parts`
+ * names, as checking them on the sheet does. The reply lists the file's parts and what each became
+ */
 async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
-	const parsed = z.object({ path: SPath }).safeParse(args);
+	const parsed = z.object({ path: SPath, parts: z.array(z.string().regex(/\S/)).min(1).optional() }).safeParse(args);
 	if (!parsed.success) return fail(cx, `Import Song needs ${PANEL_COMMANDS[IMPORT_SONG] ?? 'args.path'}.`);
-	const { path } = parsed.data;
+	const { path, parts } = parsed.data;
 	const name = path.split('/').pop() ?? path;
-	if (songFileKind(name) == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
+	const kind = songFileKind(name);
+	if (kind == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
+	if (parts != null && kind !== 'midi') return fail(cx, `${name} is a recording, which has no parts: args.parts is for a MIDI file.`);
 	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
 	// The import stops without a word at either of these, so the reply says it
 	if (cx.$path.get() == null) return fail(cx, `${name} wasn't imported: the project has no package to copy it into. Run file.save with args.path first.`);
@@ -270,17 +278,55 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 	const revision = cx.project?.revision;
 	// A file in a protected folder can wait on a macOS dialog, and nothing else says so
 	const stalled = setTimeout(() => cx.notify(`Still reading ${name}. macOS may be asking for permission; check for a dialog.`), PERMISSION_WAIT_MS);
-	const reply = await editStep(cx, 'Import Song', async () => {
-		try {
-			await cx.importSongFile({ name, path });
-		} finally {
-			clearTimeout(stalled);
-		}
-		// The import sheet's choices stay at what it opens with, as a person's do: one marble for the melody, the rest Backing
-		if (cx.sources.$midiImport.get() != null) await cx.sources.confirmMidiImport();
-	});
+	let imported: { tracks: TMidiFile['tracks']; trackIds: string[] } | null = null;
+	const reply = await editStep(
+		cx,
+		'Import Song',
+		async () => {
+			try {
+				await cx.importSongFile({ name, path });
+			} finally {
+				clearTimeout(stalled);
+			}
+			const pending = cx.sources.$midiImport.get();
+			if (pending == null) return;
+			if (parts != null) {
+				const [isPartsOk, partsErr, trackIds] = partTrackIds(pending.midi, parts);
+				if (!isPartsOk) {
+					cx.sources.cancelMidiImport();
+					throw partsErr;
+				}
+				cx.sources.chooseMidiTracks(trackIds);
+			}
+			// Without parts the sheet's choices stay at what it opens with, as a person's do
+			const chosen = cx.sources.$midiImport.get() ?? pending;
+			imported = { tracks: chosen.midi.tracks, trackIds: chosen.trackIds };
+			await cx.sources.confirmMidiImport();
+		},
+		{},
+		() => (imported != null ? partsReply(imported.tracks, imported.trackIds) : {})
+	);
 	if (reply.isError || cx.project?.revision !== revision) return reply;
 	return fail(cx, `${name} wasn't imported and the project is as it was: it brought in no song. Check that ${path} is a MIDI file with notes or a recording.`);
+}
+
+/** The tracks of a MIDI file that `parts` names, by name or id, or why one isn't there with the parts there are */
+function partTrackIds(midi: TMidiFile, parts: readonly string[]): TResult<string[], Error> {
+	const named = (part: string): TMidiFile['tracks'] => midi.tracks.filter((track) => track.id === part || track.name.toLowerCase() === part.trim().toLowerCase());
+	const missing = parts.find((part) => named(part).length === 0);
+	if (missing != null) return Err(new Error(`${midi.name} has no part called ${missing}. Its parts are ${midi.tracks.map((track) => `${track.name} (${track.notes.length} notes${track.isDrums ? ', drums' : ''})`).join(', ')}.`));
+	return Ok([...new Set(parts.flatMap((part) => named(part).map((track) => track.id)))]);
+}
+
+/** What each part of an imported MIDI file became, and how to give a Backing part a marble of its own */
+function partsReply(tracks: TMidiFile['tracks'], trackIds: readonly string[]): Record<string, unknown> {
+	const became = (track: TMidiFile['tracks'][number]): 'marble' | 'backing' | 'left out' => (trackIds.includes(track.id) ? 'marble' : track.isDrums ? 'left out' : 'backing');
+	const backing = tracks.filter((track) => became(track) === 'backing' && track.notes.length > 0);
+	const asMarbles = [...tracks.filter((track) => trackIds.includes(track.id)), ...backing].map((track) => `'${track.name}'`).join(', ');
+	return {
+		parts: tracks.map((track) => ({ name: track.name, notes: track.notes.length, as: became(track) })),
+		...(backing.length > 0 ? { partsNote: `${backing.map((track) => track.name).join(' and ')} ${backing.length === 1 ? 'plays' : 'play'} as Backing. For a marble each: edit.undo, then file.importMidi with args.parts: [${asMarbles}].` } : {})
+	};
 }
 
 /** `agent.setReferences`: the images and words for the film's look, copied into `agent/references` */
@@ -588,7 +634,8 @@ async function runApplyPattern(cx: StudioCx, command: unknown, label: string | u
 		if (answer == null) return { stopped: true };
 		// What a later Group fitted again says while its notes still play is a note, as the person reads it under Details
 		const notes = [...answer.notes, ...answer.later.flatMap((item) => item.problems.filter((problem) => !item.blocking.some((block) => block.hitId === problem.hitId && block.words === problem.words)).map((problem) => `${item.name}: ${problem.words}`))];
-		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.offers.length > 0 ? { offers: answer.offers } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
+		// A refusal always answers what fits instead, an empty list when nothing near does, as the guide says
+		return { group: answer.groupId != null ? { id: answer.groupId, name: answer.name } : null, fits: answer.refusal == null, verdicts: answer.verdicts, problems: answer.problems, ...(answer.refusal != null ? { refusal: answer.refusal, offers: answer.offers } : {}), ...(answer.ending != null ? { ending: answer.ending } : {}), ...(answer.movedAfter > 0 ? { movedAfter: answer.movedAfter } : {}), later: answer.later, ...(notes.length > 0 ? { notes } : {}), laterLateHits: answer.laterLateHits, otherMarbleTouches: answer.otherMarbleTouches, measures: answer.measures };
 	};
 	if (dryRun === true) {
 		// A step that edits nothing, so Stop reaches it and no Undo step comes of it

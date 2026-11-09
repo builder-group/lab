@@ -5,7 +5,7 @@ A song plays; marbles play its notes; you build the run they fall through; then 
 ## The work, in order
 
 1. `get_state`. It also tells you this project's **agent folder**: read its `AGENTS.md` for the goal and rules, and `references/` for the look. Keep what you decide in `notes/`.
-2. `run_command('file.importMidi', { path })` if there is no Song, and again for another: a project has any number, and a marble needs none. A project is made if none is open. A MIDI file gets one marble for its melody, the melodic track whose notes sit highest, and every other note plays as Backing, as the import sheet opens for a person.
+2. `run_command('file.importMidi', { path })` if there is no Song, and again for another: a project has any number, and a marble needs none. A project is made if none is open. A MIDI file gets one marble for its melody, the melodic track whose notes sit highest, and every other note plays as Backing, as the import sheet opens for a person. `args.parts`, such as `['Melody', 'Bass']`, gives each part it names a marble of its own instead, as checking that instrument on the sheet does. The reply's `parts` lists the file's parts by name with what each became: `marble`, `backing` or, for drums, `left out`.
 3. Build the run: `run_command('build.track')` builds it all, then adjust; see the `building-a-track` guide. Read the hit summary in every reply and fix problems before going on.
 4. Make it look right: see `film-look`. `run_command('agent.setReferences', { paths, text })` stores images and words the person gave you in `agent/references`, for this and every later agent; there is no panel for them, so tell the person what you stored.
 5. Look with `preview_frame`, show the person with `run_command('play.range', { from, to })`.
@@ -16,8 +16,8 @@ A song plays; marbles play its notes; you build the run they fall through; then 
 Six tools: `get_guide`, `get_state`, `list_commands`, `run_command`, `preview_frame` and `add_asset`. Everything else is a command `run_command` runs.
 
 - `run_command(id, args?)` runs any command of the ⌘K palette and the agents' own; `list_commands(filter?)` lists them with `canRun` and, for one that takes arguments, `needs`. `args.select` sets the selection first, using keys from `get_state`. A command needing a panel takes `args.path`; `list_commands` says what it needs.
-- `list_commands` also answers with `skins`, every skin `applySkin` takes.
-- Songs, playback, references and export are commands too: `file.importMidi` `{ path }` adds a MIDI file or a recording as a Song, at the playhead beside other songs; `play.range` `{ from, to }` plays seconds `from` to `to` for the person and answers at once; `agent.setReferences` `{ paths, text }` stores the look's images and words; `file.export` `{ quality, path? }` starts the film (see `film-look`).
+- `list_commands` also answers with `skins`, every skin `applySkin` and a theme's `parts` take, by part, each with the Pack it comes from.
+- Songs, playback, references and export are commands too: `file.importMidi` `{ path, parts? }` adds a MIDI file or a recording as a Song, at the playhead beside other songs; `play.range` `{ from, to }` plays seconds `from` to `to` for the person and answers at once; `agent.setReferences` `{ paths, text }` stores the look's images and words; `file.export` `{ quality, path? }` starts the film (see `film-look`).
 - `run_command('project.execute', { commands, label? })` places track pieces and sets values with parameters: see `building-a-track`. Every command checks its ids and fields, and a wrong one changes nothing and says why.
 - `file.open`, `file.new` and `file.close` leave a project with unsaved changes open and say so: `file.save` with a `path` first, or ask the person.
 - `run_command('file.saveAs', { path })` saves under a new name; the project takes the file's name and the reply says `saved` and `title`. `{ type: 'updateProject', patch: { title } }` renames it without moving it.

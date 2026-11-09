@@ -44,11 +44,7 @@ export const ImportMidiSheet: React.FC<TImportMidiSheetProps> = (props) => {
 
 	function toggleTrack(id: string): void {
 		if (pending == null) return;
-		const trackIds = pending.trackIds.includes(id)
-			? pending.trackIds.filter((item) => item !== id)
-			: [...pending.trackIds, id];
-		// Each checked instrument has a marble of its own, so a second marble is one click
-		cx.sources.updateMidiImport({ trackIds, options: { ...pending.options, maxMarbles: Math.max(1, trackIds.length) } });
+		cx.sources.chooseMidiTracks(pending.trackIds.includes(id) ? pending.trackIds.filter((item) => item !== id) : [...pending.trackIds, id]);
 	}
 
 	return (
