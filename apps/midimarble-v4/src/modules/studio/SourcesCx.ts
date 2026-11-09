@@ -1,8 +1,9 @@
 import { createState } from 'feature-state';
 import { host, type THostPickedFile } from '@/environment';
-import { moveSongCommands } from '@/modules/building';
-import { computePeaks, createImportCommands, IMPORT_RELEASE_LEAD, decodeAudioFile, detectOnsets, instruments, missingRecordings, mixToMono, parseMidiFile, marbleNamesFromTracks, proposeMarbles, type TMidiFile, type TMidiNote, type TProposeMarblesOptions } from '@/modules/music';
+import { createEstimate, moveSongCommands, type TEstimate } from '@/modules/building';
+import { computePeaks, createImportCommands, IMPORT_RELEASE_LEAD, decodeAudioFile, detectOnsets, instruments, missingRecordings, mixToMono, parseMidiFile, parseSplitProgress, parseSplitResult, marbleNamesFromTracks, proposeMarbles, splitDoneNotice, splitFailureKind, splitFraction, splitPartDefaults, splitPartMarbles, type TMidiFile, type TMidiNote, type TProposeMarblesOptions } from '@/modules/music';
 import { createId, earliestSongStart, formatTime, shownSongs, type TProject, type TSong, toSongKey } from '@/modules/project';
+import type { TRecordingImport, TSplitState } from './recording-import';
 import { deleteSongCommands, deleteSongNotice, deleteSongQuestion } from './song-layer';
 import type { StudioCx } from './StudioCx';
 
@@ -12,16 +13,24 @@ const IMPORT_START = IMPORT_RELEASE_LEAD;
 const KEPT_OF_RECORDING = 1;
 // How often a missing recording is looked for again, so one put back counts without a restart
 export const RECORDING_RECHECK_MS = 2000;
+// How often a running split is asked how far it is
+const SPLIT_POLL_MS = 250;
 
 /** Owns MIDI and audio import and the derived analysis of audio sources: waveform peaks and onsets */
 export class SourcesCx {
 	readonly $midiImport = createState<TMidiImport | null>(null);
+	/** The import sheet of a recording, with Split into Parts */
+	readonly $recordingImport = createState<TRecordingImport | null>(null);
 	readonly $analysis = createState<Record<string, TSourceAnalysis>>({});
 	/** IDs of the open project's songs whose recording doesn't load, which `$problems` names */
 	readonly $missingRecordings = createState<readonly string[]>([]);
 	private readonly loading = new Set<string>();
 	private recordingCheck = 0;
 	private recordingTimer: ReturnType<typeof setTimeout> | undefined;
+	private splitTimer: ReturnType<typeof setTimeout> | undefined;
+	private splitEstimate: TEstimate | null = null;
+	/** Who waits for the running split to end: an agent's import */
+	private splitWaiters: ((state: TSplitState) => void)[] = [];
 
 	constructor(private readonly studio: StudioCx) {}
 
@@ -114,6 +123,147 @@ export class SourcesCx {
 		// The sheet said what it imports and the wall shows it, so no notice repeats it; only a song added beside another
 		// starts where it can't be seen, at the playhead
 		if (shownSongs(project).length > 0 && pending.replaces == null && this.studio.$playhead.get() > 0) this.studio.notify(`The song starts at the playhead, ${formatTime(this.studio.$playhead.get())}.`);
+	}
+
+	// MARK: - Recording import and Split into Parts
+
+	/** Opens the import sheet for a new recording, where Split into Parts is offered */
+	openRecording(file: THostPickedFile): void {
+		this.cancelRecordingImport();
+		this.$recordingImport.set({ file, split: { status: 'idle' }, chosen: [] });
+	}
+
+	/**
+	 * Splits the sheet's recording into parts in the host's split helper, downloading the splitter on first use. Answers
+	 * once it is done, has failed or was stopped. Film's background render holds meanwhile, as for any heavy work.
+	 */
+	async splitRecording(): Promise<TSplitState> {
+		const pending = this.$recordingImport.get();
+		const packagePath = this.studio.$path.get();
+		if (pending == null || packagePath == null) return { status: 'idle' };
+		if (pending.split.status === 'running' || pending.split.status === 'done') return this.waitForSplit(pending.split);
+		const [isStartedOk, startedErr, jobId] = await host.startSplit(packagePath, pending.file.path);
+		if (!isStartedOk) return this.endSplit(pending.file.path, { status: 'failed', kind: 'start', details: startedErr.message });
+		this.splitEstimate = createEstimate();
+		this.updateRecordingImport(pending.file.path, { split: { status: 'running', jobId, startedAt: Date.now(), progress: null, left: '' } });
+		const ended = new Promise<TSplitState>((resolve) => this.splitWaiters.push(resolve));
+		void this.pollSplit(pending.file.path, jobId);
+		return ended;
+	}
+
+	/** Stop: the helper ends at once and the sheet is as before the split */
+	stopSplit(): void {
+		const pending = this.$recordingImport.get();
+		if (pending?.split.status !== 'running') return;
+		void host.stopSplit(pending.split.jobId);
+		this.endSplit(pending.file.path, { status: 'idle' });
+	}
+
+	/** The parts that each get a marble */
+	chooseParts(ids: string[]): void {
+		const pending = this.$recordingImport.get();
+		if (pending != null) this.updateRecordingImport(pending.file.path, { chosen: ids });
+	}
+
+	cancelRecordingImport(): void {
+		this.stopSplit();
+		this.$recordingImport.set(null);
+	}
+
+	/**
+	 * Import: the recording as a song, and each chosen part as a marble whose notes are the part's strikes, tied to the
+	 * recording as suggested notes are; the recording plays the music. Without a split, or with no part chosen, the song alone.
+	 */
+	async confirmRecordingImport(): Promise<void> {
+		const pending = this.$recordingImport.get();
+		if (pending == null || pending.split.status === 'running') return;
+		const split = pending.split.status === 'done' ? pending.split.result : null;
+		if (split == null || pending.chosen.length === 0) {
+			this.$recordingImport.set(null);
+			await this.importAudio(pending.file);
+			return;
+		}
+		const before = this.studio.project;
+		const packagePath = this.studio.$path.get();
+		if (before == null || packagePath == null) return;
+		const [isImportedOk, importedErr, relativePath] = await host.importSource(packagePath, pending.file);
+		if (!isImportedOk) {
+			this.studio.notifyFailed(`${pending.file.name} couldn't be copied into the project. Check there's room on the disk, then import it again.`, importedErr);
+			return;
+		}
+		if (this.stillOpen(before.id, packagePath, pending.file.name) == null) return;
+		const opened: TSong = { id: createId('song'), kind: 'audio', path: relativePath, name: pending.file.name, start: 0, backing: [] };
+		if ((await this.analyze(opened)) == null) return;
+		const project = this.stillOpen(before.id, packagePath, pending.file.name);
+		if (project == null) return;
+		const chosenNotes = split.parts.filter((part) => pending.chosen.includes(part.id)).flatMap((part) => part.notes);
+		const firstBeat = chosenNotes.reduce((min, note) => Math.min(min, note.time), Number.POSITIVE_INFINITY);
+		const source: TSong = { ...opened, start: this.nextStart(Number.isFinite(firstBeat) ? firstBeat : undefined) };
+		const { marbles, names } = splitPartMarbles(split.parts, pending.chosen, source.start);
+		const applied = this.studio.execute(createImportCommands(project, { marbles, names, source, keepsBacking: shownSongs(project).length > 0, asBeats: true }));
+		if (!applied) return;
+		this.$recordingImport.set(null);
+		this.studio.$fitFirstHits.set(true);
+		if (shownSongs(project).length > 0 && this.studio.$playhead.get() > 0) this.studio.notify(`The song starts at the playhead, ${formatTime(source.start)}.`);
+	}
+
+	private async pollSplit(filePath: string, jobId: string): Promise<void> {
+		const pending = this.$recordingImport.get();
+		if (pending?.file.path !== filePath || pending.split.status !== 'running' || pending.split.jobId !== jobId) return;
+		// Heavy work: Film's background render holds until the split is done
+		this.studio.film.live.pauseForWork();
+		const [isPollOk, pollErr, poll] = await host.pollSplit(jobId);
+		if (!isPollOk) {
+			this.endSplit(filePath, { status: 'failed', kind: 'split', details: pollErr.message });
+			return;
+		}
+		if (poll.resultJson != null) {
+			const [isResultOk, resultErr, result] = parseSplitResult(poll.resultJson);
+			if (!isResultOk) {
+				this.endSplit(filePath, { status: 'failed', kind: 'split', details: resultErr.message });
+				return;
+			}
+			this.updateRecordingImport(filePath, { chosen: splitPartDefaults(result.parts) });
+			this.endSplit(filePath, { status: 'done', result, folder: poll.folder });
+			this.studio.notify(splitDoneNotice(result));
+			return;
+		}
+		if (poll.errorJson != null) {
+			const error = parseObject(poll.errorJson);
+			const kind = splitFailureKind(typeof error['kind'] === 'string' ? error['kind'] : 'split');
+			this.endSplit(filePath, kind === 'stopped' ? { status: 'idle' } : { status: 'failed', kind, details: typeof error['message'] === 'string' ? error['message'] : '' });
+			return;
+		}
+		const current = this.$recordingImport.get();
+		if (current?.split.status !== 'running' || current.split.jobId !== jobId) return;
+		const progress = poll.progressJson != null ? parseSplitProgress(poll.progressJson) : current.split.progress;
+		const isSplitting = progress != null && progress.phase !== 'download';
+		// Time left counts from when splitting began, so a download doesn't make it guess
+		const startedAt = isSplitting && current.split.progress?.phase === 'download' ? Date.now() : current.split.startedAt;
+		const left = isSplitting ? (this.splitEstimate?.update(Date.now() - startedAt, splitFraction(progress), progress.done, progress.total) ?? '') : '';
+		this.updateRecordingImport(filePath, { split: { ...current.split, progress, left, startedAt } });
+		this.splitTimer = setTimeout(() => void this.pollSplit(filePath, jobId), SPLIT_POLL_MS);
+	}
+
+	/** The split as it ended, said to whoever waits for it */
+	private endSplit(filePath: string, state: TSplitState): TSplitState {
+		clearTimeout(this.splitTimer);
+		this.splitEstimate = null;
+		this.updateRecordingImport(filePath, { split: state });
+		const waiters = this.splitWaiters;
+		this.splitWaiters = [];
+		for (const resolve of waiters) resolve(state);
+		return state;
+	}
+
+	private waitForSplit(state: TSplitState): Promise<TSplitState> {
+		if (state.status !== 'running') return Promise.resolve(state);
+		return new Promise((resolve) => this.splitWaiters.push(resolve));
+	}
+
+	private updateRecordingImport(filePath: string, patch: Partial<Omit<TRecordingImport, 'file'>>): void {
+		const current = this.$recordingImport.get();
+		if (current?.file.path === filePath) this.$recordingImport.set({ ...current, ...patch });
 	}
 
 	// MARK: - Audio
@@ -355,6 +505,15 @@ export interface TMidiImportPreview {
 	backing: TMidiNote[];
 	// Seconds added to every note time of the file
 	offset: number;
+}
+
+function parseObject(json: string): Record<string, unknown> {
+	try {
+		const parsed: unknown = JSON.parse(json);
+		return typeof parsed === 'object' && parsed != null ? (parsed as Record<string, unknown>) : {};
+	} catch {
+		return {};
+	}
 }
 
 /** The song's first melodic MIDI program when the instrument bank has it, otherwise piano */

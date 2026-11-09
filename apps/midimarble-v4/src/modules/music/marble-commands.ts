@@ -11,7 +11,7 @@ export function createImportCommands(
 	project: TProject,
 	options: TImportCommandsOptions
 ): TProjectCommand[] {
-	const { marbles, names = [], backing = [], backingInstrument, source, keepsBacking = false, instrument } = options;
+	const { marbles, names = [], backing = [], backingInstrument, source, keepsBacking = false, instrument, asBeats = false } = options;
 	const hasHits = project.marbles.some((marble) => marble.hits.length > 0);
 	const commands: TProjectCommand[] = [];
 	let index = project.marbles.length;
@@ -31,7 +31,7 @@ export function createImportCommands(
 	for (const [marbleIndex, notes] of marbles.entries()) {
 		const named = names[marbleIndex];
 		const created = createMarble(index, { x: index * MARBLE_SPACING, y: 0.6 });
-		const hits = notes.map((note) => noteToHit(note, source?.id));
+		const hits = notes.map((note) => (asBeats ? beatToHit(note, source?.id) : noteToHit(note, source?.id)));
 		// Released a short drop before its first note, so the film does not open on a long empty fall
 		const first = hits.reduce((min, hit) => Math.min(min, hit.time), Infinity);
 		const marble: TMarble = {
@@ -195,6 +195,8 @@ export interface TImportCommandsOptions {
 	instrument?: number;
 	// Another song stays, so its Backing does too
 	keepsBacking?: boolean;
+	// The marbles' notes are beats of a recording: their timing alone, as the recording plays the music
+	asBeats?: boolean;
 }
 
 function noteToHit(note: TMidiNote, songId?: string): THit {
@@ -206,6 +208,11 @@ function noteToHit(note: TMidiNote, songId?: string): THit {
 		...(note.duration > 0 ? { duration: roundStored(note.duration) } : {}),
 		...(songId != null ? { songId } : {})
 	};
+}
+
+/** A beat of a recording: a note without a pitch, tied to the recording, as a suggested note is */
+function beatToHit(note: TMidiNote, songId?: string): THit {
+	return { id: createId('hit'), time: roundStored(note.time), ...(songId != null ? { songId } : {}) };
 }
 
 /** Hits that follow their predecessor too closely for one marble */

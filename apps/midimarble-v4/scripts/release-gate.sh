@@ -36,6 +36,7 @@ for f in $(find src -name "*.e2e.test.ts" | sort); do
 	run "e2e-$(basename $f .e2e.test.ts)" npx vitest run --config vitest.e2e.config.ts --maxWorkers=2 $f
 done
 run rust pnpm --filter @lab/midimarble-v4 test:rust
+run split pnpm --filter @lab/midimarble-v4 test:split
 run bindings pnpm --filter @lab/midimarble-v4 bindings:check
 [[ " $* " != *" --no-blender "* ]] && run blender pnpm --filter @lab/midimarble-v4 blender:check
 if [[ " $* " != *" --no-table "* ]]; then

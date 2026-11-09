@@ -7,5 +7,6 @@ export * from './marble-proposal';
 export * from './midi';
 export * from './onsets';
 export * from './mix';
+export * from './split-parts';
 export * from './synthesize';
 export * from './waveform';

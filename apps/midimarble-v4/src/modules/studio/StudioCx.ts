@@ -477,7 +477,7 @@ export class StudioCx {
 	async importSongFile(file: THostPickedFile): Promise<void> {
 		const kind = songFileKind(file.name);
 		if (kind === 'midi') await this.sources.openMidi(file);
-		else if (kind === 'audio') await this.sources.importAudio(file);
+		else if (kind === 'audio') this.sources.openRecording(file);
 		else this.notify(notSongFileMessage(file.name), 'error');
 	}
 

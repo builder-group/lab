@@ -11,3 +11,8 @@ pub fn run() {
 pub fn run_mcp() -> i32 {
     return modules::mcp::stdio::run();
 }
+
+/// `midimarble split …`: the split helper, which Split into Parts runs in a process of its own. Returns the exit code.
+pub fn run_split(args: &[String]) -> i32 {
+    return modules::parts::split::run_cli(args);
+}

@@ -6,7 +6,7 @@
 	"build": {
 		"beforeDevCommand": "pnpm ui:start:dev",
 		"devUrl": "http://localhost:1436",
-		"beforeBuildCommand": "pnpm ui:build",
+		"beforeBuildCommand": "zsh scripts/splitter/fetch-onnxruntime.sh && pnpm ui:build",
 		"frontendDist": "../dist"
 	},
 	"app": {
@@ -55,10 +55,17 @@
 			"../packs/Starter.marblepack/pack.json": "packs/Starter.marblepack/pack.json",
 			"../packs/Studio.marblepack/pack.json": "packs/Studio.marblepack/pack.json",
 			"../packs/Neon.marblepack/pack.json": "packs/Neon.marblepack/pack.json",
-			"../packs/Christmas.marblepack/pack.json": "packs/Christmas.marblepack/pack.json"
+			"../packs/Christmas.marblepack/pack.json": "packs/Christmas.marblepack/pack.json",
+			"resources/ATTRIBUTION.txt": "ATTRIBUTION.txt",
+			"resources/basic-pitch/nmp.onnx": "basic-pitch/nmp.onnx",
+			"resources/basic-pitch/LICENSE": "basic-pitch/LICENSE",
+			"resources/basic-pitch/NOTICE": "basic-pitch/NOTICE",
+			"resources/onnxruntime/LICENSE": "onnxruntime/LICENSE",
+			"resources/onnxruntime/ThirdPartyNotices.txt": "onnxruntime/ThirdPartyNotices.txt"
 		},
 		"macOS": {
-			"minimumSystemVersion": "12.0"
+			"minimumSystemVersion": "12.0",
+			"frameworks": ["resources/onnxruntime/libonnxruntime.dylib"]
 		},
 		"icon": [
 			"icons/32x32.png",

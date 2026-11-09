@@ -37,3 +37,11 @@ tauri-specta = { version = "2.0.0-rc.25", features = ["derive", "typescript"] }
 specta-typescript = "0.0.12"
 
 desktop-tauri-macos = { path = "../crates/macos" }
+
+# Split into Parts: ONNX Runtime loaded at run time from the dylib the app bundles, so a build downloads nothing
+ort = { version = "=2.0.0-rc.15", default-features = false, features = ["std", "load-dynamic", "api-31"] }
+realfft = "3.5"
+sha2 = "0.10"
+symphonia = { version = "0.5.5", default-features = false, features = ["mp3", "aac", "isomp4", "wav", "pcm", "flac", "ogg", "vorbis", "aiff", "alac"] }
+ureq = "3.5"
+libc = "0.2"

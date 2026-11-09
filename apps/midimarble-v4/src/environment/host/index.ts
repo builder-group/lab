@@ -4,7 +4,8 @@ import { Err, Ok, type TResult } from 'tuple-result';
 import { specta } from '@/environment/specta';
 
 const midiExtensions = ['mid', 'midi'];
-const audioExtensions = ['wav', 'mp3', 'm4a', 'aac', 'aiff', 'aif', 'flac', 'ogg'];
+// A video counts as a recording: its sound is the song
+const audioExtensions = ['wav', 'mp3', 'm4a', 'aac', 'aiff', 'aif', 'flac', 'ogg', 'mp4'];
 
 /**
  * Native project storage. In the browser UI development surface, packages live in localStorage
@@ -156,6 +157,27 @@ export const host = {
 		return result.status === 'ok' ? Ok(relativePath) : Err(new Error(result.error));
 	},
 
+	/**
+	 * Split into Parts: starts splitting a recording in the host's split helper and answers with the job's id. A recording
+	 * split before answers from the project's cache at once.
+	 */
+	async startSplit(packagePath: string, sourcePath: string): Promise<TResult<string, Error>> {
+		if (!isTauri()) return Err(new Error('Split into Parts works in the desktop app. Open MidiMarble on your Mac.'));
+		const result = await specta.commands.partsSplitStart(packagePath, sourcePath);
+		return result.status === 'ok' ? Ok(result.data) : Err(new Error(result.error));
+	},
+
+	/** How a split is going: its latest progress line, then `parts.json` or an error */
+	async pollSplit(jobId: string): Promise<TResult<THostSplitPoll, Error>> {
+		if (!isTauri()) return Err(new Error('Split into Parts works in the desktop app. Open MidiMarble on your Mac.'));
+		const result = await specta.commands.partsSplitPoll(jobId);
+		return result.status === 'ok' ? Ok(result.data) : Err(new Error(result.error));
+	},
+
+	async stopSplit(jobId: string): Promise<void> {
+		if (isTauri()) await specta.commands.partsSplitStop(jobId);
+	},
+
 	sourceUrl(packagePath: string, relativePath: string): string | null {
 		const path = `${packagePath}/${relativePath}`;
 		if (!isTauri()) return browserFiles.get(path) ?? null;
@@ -238,6 +260,8 @@ export const host = {
 		}));
 	}
 };
+
+export type THostSplitPoll = specta.PartsSplitPollDto;
 
 /** Name of New Project: it opens at once, unsaved, and the first Save asks where to keep it, so no ellipsis */
 export function newProjectTitle(): string {
