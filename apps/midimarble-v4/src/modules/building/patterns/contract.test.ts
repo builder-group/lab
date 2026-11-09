@@ -1,7 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { applyProjectCommands, createProject, parseProject, type TProject, type TProjectCommand } from '@/modules/project';
-import convert from '../../../../scripts/convert-project-5-to-6';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
 import { checkRun, NO_BLENDER_OBJECTS, problemSummary } from '../export-preflight';
 import { checkPattern } from './check-pattern';
@@ -245,18 +244,14 @@ describe('Project files', () => {
 		}
 	});
 
-	it('should open a project that stored what its Pattern could not do, once converted', () => {
+	it('should refuse a project that stored what its Pattern could not do, which is worked out, never stored', () => {
 		const project = smallProject([1, 1.4]);
 		const pattern = { kind: 'zigzag', hitIds: ['h1'], width: 0.1, bounce: 0.5, problems: [{ hitId: 'h1', words: 'Old words.' }] };
 		const stored = { ...project, track: { ...project.track, groups: [{ id: 'g', name: 'Zigzag', marbleId: MARBLE, pieceIds: [], pattern }] } };
 
-		const [isOkBefore] = parseProject(JSON.stringify(stored));
-		const [isOk, err, opened] = parseProject(JSON.stringify(convert(stored)));
+		const [isOk] = parseProject(JSON.stringify(stored));
 
-		expect(isOkBefore).toBe(false);
-		expect(err).toBeUndefined();
-		expect(isOk).toBe(true);
-		expect(opened?.track.groups[0]?.pattern).toEqual({ kind: 'zigzag', hitIds: ['h1'], width: 0.1, bounce: 0.5 });
+		expect(isOk).toBe(false);
 	});
 });
 

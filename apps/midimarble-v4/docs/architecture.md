@@ -32,7 +32,7 @@ Film    { theme, themes, wall, lights, decor, decorGroups, madeInBlender, titles
 
 **Nothing in `film` can change how a marble runs.** `createPlan` and `simulate` take `TRunInput`, which leaves `film` out, so the compiler proves it; lint refuses a read of `film` in `simulation`, and a test with randomized `film` values checks the result stays identical. The builder reads the camera by decision: its bands (`frameBand`, `stageBand`) are a share of the film frame.
 
-**No migrations.** The app hasn't shipped, so `parseProject` refuses any version but `marble-project@6` in plain words; `scripts/convert-project-5-to-6.ts` converts local projects once: a @5 one, and a @6 one from before Text and Decor Patterns, whose wall titles become Text and whose scattered Decor a Scatter Pattern (`tsx scripts/convert-project-5-to-6.ts <project.json>…`, keeping the old file as `.before-convert`).
+**No migrations.** The app hasn't shipped, so `parseProject` refuses any version but `marble-project@6` in plain words, and there are no converters: a change to the data model changes the fixtures with it.
 
 **Edits are commands** on an immutable document with undo and redo: `project/commands.ts` is one Zod union with an example beside each command, for agents too. `add` replaces what has the same ID, `update` patches fields and deletes one with `null`, `remove` also takes what can't stand without it. Commands copy on write, so an unchanged section keeps its identity. Each batch increments `revision`, so asynchronous work can detect intervening edits.
 
@@ -324,7 +324,7 @@ Tests are exempt from the layer and engine rules. Lint skips `src-tauri/`, `targ
 | `tsx scripts/build-table.ts <out.json> [songs] [gravities] [marbles]` | Builds Jingle Bells, `reference-20` and Ode to Joy at several Gravities with one and two marbles: notes on time, Problems, time, camera | Before merging a builder change: run on both commits and compare |
 | `zsh scripts/release-gate.sh <out dir>` | The release gate: every check above but the `blender:design`, `film` and `preview` renders, one at a time under a limit, then the build table against `scripts/build-table-baseline.json` (`compare-build-table.ts` fails a row with fewer notes on time or more Problems). About 25 minutes; `summary.txt` in the out dir | Before every merge to the release branch. A deliberate builder improvement updates the baseline in the same commit, saying why |
 
-`scripts/one-marble-measure.ts` and `pattern-measure.ts` measure placing and Patterns; `golden-dump.ts` and `golden-compare.ts` compare what a project does across a schema change. Films are tested with Draft and stills, and a Final film only at milestones.
+`scripts/one-marble-measure.ts` and `pattern-measure.ts` measure placing and Patterns. Films are tested with Draft and stills, and a Final film only at milestones.
 
 ## Fixtures
 
