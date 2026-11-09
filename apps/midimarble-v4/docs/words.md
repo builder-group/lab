@@ -8,7 +8,7 @@ How MidiMarble names things and talks to people. Every string in the app follows
 
 ## Concepts
 
-One word per concept, used everywhere: in labels, menus, tooltips, errors and docs.
+One word per concept, used everywhere: in labels, menus, tooltips, errors and docs. The word is the one people already know from Blender, Final Cut, Logic or Figma, even when it has another meaning elsewhere in the app: a double meaning is fine where the place it stands makes it clear, as Blender's "Object" or Final Cut's "clip" are. A "Not" word below is ruled out only in the meaning its row names.
 
 **The five one-liners**, shown where people meet the concept, in ? tooltips and short helps (`concept-words.ts`), never as a new panel. A ? is kept for a concept that needs explaining; a self-evident panel has none. Track has the Track; Film has the rest.
 
