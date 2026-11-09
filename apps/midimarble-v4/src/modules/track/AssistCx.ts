@@ -105,13 +105,13 @@ export class AssistCx {
 		if (answer.status === 'problems' && answer.words != null) this.studio.notifyEdit(`Placed. ${answer.words}`);
 	}
 
-	/** `propose` for an agent: its answer, and what it offers instead, stay to be accepted */
+	/** `propose` for an agent: its answer stays to be accepted */
 	async proposeFor(ask: TProposeAsk): Promise<TProposal | null> {
 		const project = this.studio.project;
 		const deps = this.proposeDeps();
 		if (project == null || deps == null) return null;
 		const proposal = await propose(project, ask, deps, this.currentResult() != null ? { result: this.currentResult() as TSimulationResult } : {});
-		for (const kept of [proposal, ...(proposal.instead ?? [])]) this.proposals.set(kept.id, kept);
+		this.proposals.set(proposal.id, proposal);
 		// The newest are what an agent is comparing
 		for (const id of [...this.proposals.keys()].slice(0, Math.max(0, this.proposals.size - KEPT_PROPOSALS))) this.proposals.delete(id);
 		return proposal;
@@ -141,7 +141,7 @@ export class AssistCx {
 		// A Pattern asked of another track or of a Group already there, as moving one asks, fits on that track
 		const pattern: TProposeDeps['pattern'] = (project, ask) =>
 			project !== this.studio.project || ask.groupId != null ? this.studio.patterns.fitOn(project, ask) : this.studio.patterns.dryRun({ marbleId: ask.marbleId, from: ask.from, to: ask.to }, ask.kind as TPatternKind, { ...(ask.width != null ? { width: ask.width } : {}), ...(ask.bounce != null ? { bounce: ask.bounce } : {}), ...(ask.maxTilt != null ? { maxTilt: ask.maxTilt } : {}) });
-		return { simulate: (project) => client.simulateAssist(project, line), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request, 'propose') };
+		return { simulate: (project) => client.simulateAssist(project, line), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request, 'propose'), continueRun: (request) => client.continueRun(request), ...(options.isCanceled != null ? { isCanceled: options.isCanceled } : {}) };
 	}
 
 	/** No tilt plays this note, so placing leaves the track as it is, says why and offers what to do */

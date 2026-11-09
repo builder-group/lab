@@ -1,5 +1,5 @@
 import { isPatternGroup, parseGroupKey, parseHitKey, parseRangeKey, tieOf, toHitKey, toRangeKey, type TGroup, type TPatternGroup, type TPiece, type TProject } from '@/modules/project';
-import { findLongGaps, hitOwners, patternOfPiece, restOffers, type TLongGap, type TProposal, type TProposeAsk } from '@/modules/building';
+import { BUILD_STEP, findLongGaps, hitOwners, patternOfPiece, restOffers, type TLongGap, type TProposal, type TProposeAsk } from '@/modules/building';
 import { getPieceDefinition, type TSimulationResult } from '@/modules/simulation';
 import { groupSelection, patternPhrase } from './PatternsCx';
 
@@ -390,39 +390,21 @@ function stretchOf(project: TProject, target: TBarTarget): string[] {
 	return patternPhrase(project, target.marbleId, target.hitId).flatMap((key) => parseHitKey(key)?.hitId ?? []);
 }
 
-/** What an empty rest offers by default, in the order Build fills one (`restOffers`): a refused one gives way to the next, a rule and not a judgment. The plain piece comes last */
+/** What the dropdown offers at an empty rest, in the order Build fills one (`restOffers`), the plain piece last */
 const REST_ORDER: readonly TBarChoice[] = restOffers();
 
 /**
- * What a press does when nothing was chosen: the plain piece here, what comes first past the built notes, nothing on
- * what's built. At an empty rest it's the first kind of `REST_ORDER` not yet `passed` over
+ * What a press does when nothing was chosen: Build Entire Track's step on an open note or rest (`BUILD_STEP`), what
+ * comes first past the built notes, nothing on what's built
  */
-export function defaultChoice(target: TBarTarget, passed: readonly TBarChoice[] = []): TBarChoice | null {
+export function defaultChoice(target: TBarTarget): TBarChoice | null {
 	if (target.kind === 'notes') return null;
 	if (target.stage === 'built') return null;
 	if (target.stage === 'pastBuilt') return BUILD_UP_TO;
-	return target.kind === 'rest' ? (REST_ORDER[Math.min(passed.length, REST_ORDER.length - 1)] ?? null) : 'platform';
+	return BUILD_STEP;
 }
 
-/** What the default gives way to when `kind` is refused at an empty rest, or null */
-export function fallbackOf(target: TBarTarget, kind: TBarChoice): TBarChoice | null {
-	if (target.kind !== 'rest' || target.stage !== 'open') return null;
-	const index = REST_ORDER.indexOf(kind);
-	return index < 0 ? null : (REST_ORDER[index + 1] ?? null);
-}
-
-/** Why the bar shows `shown` at a rest: each kind passed over with its reason, then what it shows instead */
-export function passedWords(passed: readonly { kind: TBarChoice; proposal: TProposal | null | undefined }[], shown: TBarChoice): string | null {
-	if (!passed.length) return null;
-	const reasons = passed.map(({ kind, proposal }) => {
-		const name = KIND_NAMES[kind] ?? kind;
-		const words = proposal != null ? withNoteNames(proposal, proposal.words?.replace(/ Nothing changed\.$/, '') ?? '') : '';
-		return words.includes("doesn't fit") ? words : `${name} doesn't fit.${words !== '' ? ` ${words}` : ''}`;
-	});
-	return `${reasons.join(' ')} ${KIND_NAMES[shown] ?? shown} instead.`;
-}
-
-const KIND_NAMES: Record<string, string> = { platform: 'Platform', zigzag: 'Zigzag', staircase: 'Staircase', longRail: 'Curved Rail', switchback: 'Switchback' };
+const KIND_NAMES: Record<string, string> = { platform: 'Platform', zigzag: 'Zigzag', staircase: 'Staircase', longRail: 'Curved Rail', switchback: 'Switchback', rail: 'Rail', chain: 'Chain' };
 
 /** What `propose` is asked for a kind on this target */
 export function askOf(project: TProject, target: TBarTarget, kind: string): TProposeAsk {
@@ -511,16 +493,21 @@ export function plainGroupOf(project: TProject, target: TBarTarget): TGroup | nu
 	return group != null && target.pieces.every((piece) => group.pieceIds.includes(piece.id)) ? group : null;
 }
 
-/** The accept button's words for a choice */
-export function acceptWords(project: TProject, target: TBarTarget, choice: TBarChoice, isProblem: boolean): string {
+/**
+ * The accept button's words for a choice. Build Entire Track's step is named by what it chose once `proposal` says,
+ * and until then by what it most often is: a Platform on a note, a Curved Rail at a rest
+ */
+export function acceptWords(project: TProject, target: TBarTarget, choice: TBarChoice, isProblem: boolean, proposal?: TProposal | null): string {
 	const anyway = isProblem ? ' Anyway' : '';
 	if (choice === BUILD_UP_TO) return 'Build Up to Here';
 	if (choice === 'remove') return `Remove${anyway}`;
 	if (choice === 'flip') return `Flip${anyway}`;
 	if (choice === 'fix') return `Fix${anyway}`;
-	const name = KIND_NAMES[choice] ?? choice;
+	const step = choice === BUILD_STEP ? proposal?.step : undefined;
+	const kind = choice === BUILD_STEP ? (step?.kind ?? (target.kind === 'rest' ? 'longRail' : 'platform')) : choice;
+	const name = KIND_NAMES[kind] ?? kind;
 	const isBuilt = target.kind === 'notes' ? target.pieces.length > 0 : target.stage === 'built';
-	const stretch = choice === 'zigzag' || choice === 'staircase' ? stretchOf(project, target).length : 0;
+	const stretch = step != null ? step.notes : choice === 'zigzag' || choice === 'staircase' ? stretchOf(project, target).length : 0;
 	return `${isBuilt ? 'Change to' : 'Add'} ${name}${stretch > 1 ? ` · ${stretch} notes` : ''}${anyway}`;
 }
 

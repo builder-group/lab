@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { applyProjectCommands, createMarble, createProject, tieOf, type TProject } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
 import { withEditAnswer } from './edit-rule';
-import { acceptProposal, localProposeDeps, MOVE_PATTERN, propose, type TProposal, type TProposeDeps } from './propose';
+import { buildTrack, localBuildDeps } from './build-track';
+import { acceptProposal, BUILD_STEP, localProposeDeps, MOVE_PATTERN, propose, type TProposal, type TProposeDeps } from './propose';
 
 let simulator: TSimulator;
 let deps: TProposeDeps;
@@ -310,17 +311,87 @@ describe('propose a Pattern', () => {
 		expect(proposal.notes[0]?.words).toBe('The marble misses this note.');
 	});
 
-	it('answers a note after a rest with what fills the rest, kept apart from a plain platform', async () => {
+	it('places a plain platform asked for after a rest, the marble falling through the silence', async () => {
 		const project = fourNotes();
 		const marble = project.marbles[0];
 		if (marble == null) throw new Error('No marble');
 		const gapped: TProject = { ...project, length: 6, marbles: [{ ...marble, hits: [{ id: 'hit-0', time: 0.5 }, { id: 'hit-1', time: 3 }] }] };
-		const placed = landed(gapped, await asked(gapped, 'hit-0'));
-		const noLongRail: TProposeDeps = { ...deps, pattern: () => ({ commands: [], refusal: { marbleId: 'marble', hitId: 'hit-1', words: 'No rail holds the marble.' }, verdicts: [], ending: null }) };
-		const proposal = await propose(placed, { marbleId: 'marble', hitIds: ['hit-1'], kind: 'platform' }, noLongRail);
-		expect(proposal.status).toBe('refused');
-		expect(proposal.words).toBe('A rest comes before this note.');
-		expect(proposal.instead?.slice(0, 2).map((item) => item.ask.kind)).toEqual(['longRail', 'switchback']);
-		for (const item of proposal.instead ?? []) expect(item.base).toBe(placed);
+		const placed = landed(gapped, await asked(gapped, 'hit-0', 'platform'));
+		const proposal = await propose(placed, { marbleId: 'marble', hitIds: ['hit-1'], kind: 'platform' }, deps);
+		expect(proposal.ask.kind).toBe('platform');
+		expect(proposal.base).toBe(placed);
+		expect(proposal.status).not.toBe('buildUpTo');
+	});
+});
+
+describe("propose: Next, Build Entire Track's step", () => {
+	/** Every open note in time order, each taking what Next shows first */
+	async function stepThrough(project: TProject, onStep?: (before: TProject, after: TProject) => void): Promise<TProject> {
+		let current = project;
+		for (let step = 0; step < 20; step++) {
+			const open = simulator.simulate(current).hits.filter((hit) => hit.status === 'open').sort((a, b) => a.targetTime - b.targetTime)[0];
+			if (open == null) break;
+			const proposal = await propose(current, { marbleId: open.marbleId, hitIds: [open.hitId], kind: BUILD_STEP }, deps, { isAnyDot: true });
+			expect(proposal.status, `Note ${open.hitId}: ${proposal.words ?? ''}`).not.toBe('refused');
+			const next = landed(current, proposal);
+			onStep?.(current, next);
+			current = next;
+		}
+		return current;
+	}
+
+	/** Pieces as they stand, without the IDs and names a build numbers by its own counts */
+	function shapes(project: TProject): string[] {
+		return project.track.pieces.filter((piece) => piece.type !== 'bowl').map(({ id: _id, name: _name, ...rest }) => JSON.stringify(rest)).sort();
+	}
+
+	/** Two short phrases with a rest between, the second a stretch a Pattern takes */
+	function phrases(): TProject {
+		const marble = createMarble(0, { x: 0, y: 0.6 }, 'marble');
+		const hits = [0.6, 1.0, 1.4, 3.0, 3.35, 3.7, 4.05].map((time, index) => ({ id: `hit-${index}`, time }));
+		return { ...createProject({ title: 'Next' }), marbles: [{ ...marble, hits }], length: 5 };
+	}
+
+	it('names what it chose, and never changes a piece before the note', async () => {
+		const kinds: string[] = [];
+		await stepThrough(phrases(), (before, after) => {
+			for (const piece of before.track.pieces) expect(after.track.pieces.find((item) => item.id === piece.id)).toEqual(piece);
+			kinds.push(after.track.pieces.length > before.track.pieces.length ? 'placed' : 'none');
+		});
+		expect(kinds.length).toBeGreaterThan(0);
+		expect(kinds.every((kind) => kind === 'placed')).toBe(true);
+	});
+
+	it('goes on after a Curved Rail with what the build places there, where plain platforms break a note', async () => {
+		// A phrase, a 1.3 s rest and a quicker phrase
+		const marble = createMarble(0, { x: 0, y: 0.6 }, 'marble');
+		const hits = [0.6, 0.9, 1.2, 2.5, 2.7, 2.9, 3.1].map((time, index) => ({ id: `hit-${index}`, time }));
+		let railed: TProject = { ...createProject({ title: 'Rest' }), gravity: 0.25, marbles: [{ ...marble, hits }], length: 4.5 };
+		const take = async (from: TProject, hitId: string, kind: string): Promise<[TProposal, TProject]> => {
+			const proposal = await propose(from, { marbleId: 'marble', hitIds: [hitId], kind }, deps, { isAnyDot: true });
+			return [proposal, landed(from, proposal)];
+		};
+		[, railed] = await take(railed, 'hit-0', BUILD_STEP);
+		const [rest, afterRest] = await take(railed, 'hit-3', BUILD_STEP);
+		expect(rest.step?.kind).toBe('longRail');
+		// What the bar offered after the rest before, a plain Platform on each note, sends the marble through the second
+		const [first, onePlatform] = await take(afterRest, 'hit-3', 'platform');
+		const [second] = await take(onePlatform, 'hit-4', 'platform');
+		expect([first.status, second.status]).toEqual(['fits', 'problems']);
+		// Next is the build's Staircase there, and every note it plays is on time
+		const [next] = await take(afterRest, 'hit-3', BUILD_STEP);
+		expect(next.step?.kind).toBe('staircase');
+		expect(next.status).toBe('fits');
+		expect(next.facts?.lost).toBe(0);
+	});
+
+	it('places what Build Entire Track places, where the build never backs up', async () => {
+		const project = phrases();
+		const built = await buildTrack(project, localBuildDeps(simulator));
+		// The build took every first choice: no back-up, no turn of an earlier piece, no second release
+		expect(built.attempts).toBe(1);
+		expect([built.counts.backtrack, built.counts.unblock, built.counts.rewind, built.counts.frame, built.counts.lean, built.counts.failed]).toEqual([0, 0, 0, 0, 0, 0]);
+		const stepped = await stepThrough(project);
+		expect(shapes(stepped)).toEqual(shapes(built.project));
 	});
 });

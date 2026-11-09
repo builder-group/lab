@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toGroupKey, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import { acceptWords, askOf, barRows, causeWords, rowWords, barTargetOf, defaultChoice, fallbackOf, frontierStop, moveReason, moveVerdict, oneLine, plainWords, passedWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
+import { acceptWords, askOf, barRows, causeWords, rowWords, barTargetOf, defaultChoice, frontierStop, moveReason, moveVerdict, oneLine, plainWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
 import { moveGhost, withLivePatterns } from './PatternsCx';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
@@ -139,25 +139,22 @@ describe('barRows', () => {
 		expect(ids(track(EVEN, 1), [hit('h2')])).toEqual(['platform', 'zigzag', 'staircase', 'buildEntire']);
 	});
 
-	it('offers a rest what fills a rest, then the plain piece, in the order a refused default falls through', () => {
+	it('offers a rest what fills a rest, then the plain piece, in the order Build fills one', () => {
 		const project = track(WITH_REST, 2);
-		const rest = targetOf(project, [toRangeKey('m', 1.5, 5)]);
 		expect(ids(project, [toRangeKey('m', 1.5, 5)])).toEqual(['longRail', 'switchback', 'platform', 'buildEntire']);
-		expect(defaultChoice(rest)).toBe('longRail');
-		expect(fallbackOf(rest, 'longRail')).toBe('switchback');
-		expect(fallbackOf(rest, 'switchback')).toBe('platform');
-		expect(fallbackOf(rest, 'platform')).toBeNull();
-		expect(defaultChoice(rest, ['longRail'])).toBe('switchback');
-		expect(defaultChoice(rest, ['longRail', 'switchback'])).toBe('platform');
-		// A note's default doesn't fall through
-		expect(fallbackOf(targetOf(project, [hit('h3')]), 'platform')).toBeNull();
 	});
 
-	it('says which kind it shows and why the ones before it were passed over', () => {
-		const refusal = { words: "Curved Rail doesn't fit at Note 3 of Melody. The rail lets go 0.40 s early for the note at 0:05. Nothing changed." } as TProposal;
-		expect(passedWords([{ kind: 'longRail', proposal: refusal }], 'switchback')).toBe("Curved Rail doesn't fit at Note 3 of Melody. The rail lets go 0.40 s early for the note at 0:05. Switchback instead.");
-		expect(passedWords([{ kind: 'switchback', proposal: { words: 'No switchback holds the marble.' } as TProposal }], 'platform')).toBe("Switchback doesn't fit. No switchback holds the marble. Platform instead.");
-		expect(passedWords([], 'longRail')).toBeNull();
+	it("takes Build Entire Track's step by default on an open note and an open rest, named by what it chose", () => {
+		const project = track(WITH_REST, 2);
+		const rest = targetOf(project, [toRangeKey('m', 1.5, 5)]);
+		const note = targetOf(track(EVEN, 1), [hit('h2')]);
+		expect(defaultChoice(rest)).toBe('step');
+		expect(defaultChoice(note)).toBe('step');
+		// Until it answers, what it most often is
+		expect(acceptWords(project, rest, 'step', false)).toBe('Add Curved Rail');
+		expect(acceptWords(project, note, 'step', false)).toBe('Add Platform');
+		expect(acceptWords(project, note, 'step', false, { step: { kind: 'zigzag', notes: 3 } } as TProposal)).toBe('Add Zigzag · 3 notes');
+		expect(acceptWords(project, rest, 'step', true, { step: { kind: 'switchback', notes: 1 } } as TProposal)).toBe('Add Switchback Anyway');
 	});
 
 	it('offers a built note Change to, Rebuild From Here and Remove', () => {

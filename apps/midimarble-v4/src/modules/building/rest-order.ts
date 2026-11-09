@@ -1,10 +1,11 @@
 import type { TBuildGapPreference } from './build-track';
 import type { TGapPieceType } from './worker-protocol';
 
-// What fills an empty rest, one order for Build Entire Track, the bar and `propose`: a single Curved Rail, then the gap
-// pieces, the plain Rail and the Switchback layout, then a Platform at the note after the rest. An order, not a
-// judgment: a kind that doesn't fit gives way to the next. Build compares the plain Rail and the Switchback layout by
-// building on from each when both fit, the Switchback's hooks costing more; the bar and `propose` offer no plain Rail.
+// What fills an empty rest, the order Build Entire Track tries (and so Next, its step): a single Curved Rail, then the
+// gap pieces, the plain Rail and the Switchback layout, then a Platform at the note after the rest. A kind that doesn't
+// fit gives way to the next; Build compares the plain Rail and the Switchback layout by building on from each when both
+// fit, the Switchback's hooks costing more (`fillRest`). The bar's dropdown lists the same kinds in this order, with no
+// plain Rail.
 
 /** A kind that fills a rest, as `propose` names it: `longRail` is the Curved Rail, `platform` a Platform at the note after */
 export type TRestKind = 'longRail' | TGapPieceType | 'platform';
@@ -17,7 +18,7 @@ export function restOrder(preferred?: TBuildGapPreference | null): TRestKind[] {
 	return ['longRail', 'rail', 'switchback', 'platform'];
 }
 
-/** What the bar and `propose` offer at an empty rest, in the same order: a plain Rail across a rest is Build's own */
+/** What the bar's dropdown offers at an empty rest, in the same order: a plain Rail across a rest is Build's own */
 export function restOffers(): TRestKind[] {
 	return restOrder().filter((kind) => kind !== 'rail');
 }

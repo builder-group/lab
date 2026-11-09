@@ -21,9 +21,9 @@ import { PATTERNS, patternOfKind } from './patterns/registry';
 import { hitOwners } from './trials';
 import type { TProposedPattern } from './propose';
 
-// Build Track: the app's own way of building a whole track from a song, one implementation for the command, Next's
-// fallback and the fixture script. Marbles are built together in time order, so each keeps clear of what the others
-// have built so far. Each step takes the first of these that keeps every placed hit on time, every marble on its own
+// Build Track: the app's own way of building a whole track from a song, one implementation for the command, Next
+// (`nextBuildStep`, one step with what's before it held) and the fixture script. Marbles are built together in time
+// order, so each keeps clear of what the others have built so far. Each step takes the first of these that keeps every placed hit on time, every marble on its own
 // pieces and striking each platform once, every piece clear of the others on the wall, the next dot in
 // frame and near the shared pace: what fills a rest, in the order of `restOrder` (`fillRest`), a Zigzag or Staircase
 // over the stretch of notes that starts here when it stays close to the line (`placePattern`), Continue and Mirror when the rhythm repeats and
@@ -693,7 +693,7 @@ function patternOrder(variety: number, hitId: string): readonly (typeof NOTE_PAT
 	return hash % 2 === 1 ? [...NOTE_PATTERNS].reverse() : NOTE_PATTERNS;
 }
 
-/** A marble's settings: what its Auto Build says, the build's own for the rest */
+/** A marble's settings: what its Build section says, the build's own for the rest */
 function settingsOf(state: TBuildState, project: TProject, marbleId: string): TBuildSettings {
 	const own = project.marbles.find((marble) => marble.id === marbleId)?.autoBuild ?? {};
 	return { ...state.settings, ...Object.fromEntries(Object.entries(own).filter(([, value]) => value != null)) };
@@ -936,6 +936,51 @@ async function solveHitPlainly(state: TBuildState, current: TProject, target: TH
 	);
 }
 
+/** What a step placed, by the name the bar gives it: a Platform, a note Pattern, or what fills the rest before the note */
+export type TBuildStepKind = 'platform' | 'zigzag' | 'staircase' | 'longRail' | 'switchback' | 'rail' | 'chain';
+
+/** Build Entire Track's step at one note, from the track as it stands */
+export interface TBuildStep {
+	project: TProject;
+	kind: TBuildStepKind;
+}
+
+/**
+ * Build Entire Track's step at this note with everything before it held as it stands: what fills the rest before it,
+ * a Zigzag or Staircase where a stretch starts, Continue, Mirror, Auto place, a wider search and a lean by hand, the
+ * same `buildStep` with the marble's own settings and look-ahead. A marble with no piece yet gets its start rail first,
+ * as the build gives one. What the build does when that fails, turning or rebuilding earlier pieces and backing up, isn't
+ * part of it, nor is what it does across the whole song, moving releases and the Bowls: the step is null then.
+ */
+export async function nextBuildStep(project: TProject, at: { marbleId: string; hitId: string }, deps: TBuildTrackDeps): Promise<TBuildStep | null> {
+	const bare = new Set(project.track.pieces.some((piece) => tieOf(piece)?.marbleId === at.marbleId) ? [] : [at.marbleId]);
+	const start = withStartRails(project, bare);
+	const state = createState(deps, start, false, null, { used: 0, limit: NOTE_SEARCHES });
+	await tolerate(state, start);
+	const target = (await run(state, start)).hits.find((hit) => hit.marbleId === at.marbleId && hit.hitId === at.hitId);
+	if (target == null || isCanceled(state)) return null;
+	const before = { ...state.counts };
+	// As `solveHit` goes, without its turns of earlier pieces
+	let solved = await buildStep(state, start, target, false);
+	if (solved == null && !shouldStopLooking(state)) {
+		state.isPlain = true;
+		solved = (await buildStep(state, start, target, true)) ?? (!shouldStopLooking(state) ? await stepLeavingPace(state, start, target) : null);
+	}
+	if (solved == null || isCanceled(state) || changesEarlier(project, solved)) return null;
+	const made = (key: keyof TBuildCounts): boolean => state.counts[key] > before[key];
+	const kind: TBuildStepKind = made('zigzag') ? 'zigzag' : made('staircase') ? 'staircase' : made('curve') ? 'longRail' : made('switchback') ? 'switchback' : made('chain') ? 'chain' : made('rail') ? 'rail' : 'platform';
+	return { project: solved, kind };
+}
+
+/** Whether a piece already there is changed or gone */
+function changesEarlier(project: TProject, after: TProject): boolean {
+	const now = new Map(after.track.pieces.map((piece) => [piece.id, piece]));
+	return project.track.pieces.some((piece) => {
+		const later = now.get(piece.id);
+		return later == null || (later !== piece && JSON.stringify(later) !== JSON.stringify(piece));
+	});
+}
+
 /**
  * A hit nothing solved, so the rest can still be built: the flattest tilt that plays it on time whatever else it does,
  * or no piece at all when none does. What it breaks stays for Fix, and later steps are not judged by it.
@@ -1045,8 +1090,8 @@ function bowlTrouble(project: TProject): { marbleId: string; from: number } | nu
 	return marble != null ? { marbleId: marble.id, from: marble.hits.at(-1)?.time ?? 0 } : null;
 }
 
-/** The commands that turn `from` into `to`: marbles added or released elsewhere, pieces changed, added and removed, their Patterns, the length and the camera */
-function diffCommands(from: TProject, to: TProject): TProjectCommand[] {
+/** The commands that turn `from` into `to`: marbles added or released elsewhere, pieces changed, added and removed, their Patterns, the length and the camera. What a step shows and Next lands */
+export function diffCommands(from: TProject, to: TProject): TProjectCommand[] {
 	const commands: TProjectCommand[] = [];
 	const kept = new Set(to.track.pieces.map((piece) => piece.id));
 	const gone = from.track.pieces.filter((piece) => !kept.has(piece.id)).map((piece) => piece.id);

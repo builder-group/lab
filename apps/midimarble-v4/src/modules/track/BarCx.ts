@@ -1,9 +1,9 @@
 import { createState } from 'feature-state';
-import { acceptProposal, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, refusedProposal, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
+import { acceptProposal, BUILD_STEP, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, refusedProposal, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
-import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, fallbackOf, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetContextKeys, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
+import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetContextKeys, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
 import { pastBuiltMark } from './past-built';
 
 /** What a kind answered for the target and the track on show */
@@ -27,8 +27,6 @@ export interface TBarState {
 	menu: { rows: TBarRow[]; index: number } | null;
 	/** Presses made while the answer was on its way */
 	queued: number;
-	/** At an empty rest, the defaults refused before the one chosen, in their fixed order */
-	passed: TBarChoice[];
 	/** The status mark's popover is open: what's wrong, why, and what to do */
 	isDetailsOpen: boolean;
 }
@@ -36,11 +34,13 @@ export interface TBarState {
 /** Choices that change what stands here and are over once landed: the bar goes back to its default */
 const DONE_ONCE: ReadonlySet<TBarChoice> = new Set(['flip', 'fix', 'remove']);
 
-const EMPTY: TBarState = { target: null, choice: null, answers: {}, menu: null, queued: 0, passed: [], isDetailsOpen: false };
+const EMPTY: TBarState = { target: null, choice: null, answers: {}, menu: null, queued: 0, isDetailsOpen: false };
 
 /**
  * Where a kind is asked: a Pattern in the Pattern worker, which takes one at a time, everything else in the assists
- * workers. The lanes ask side by side, so a Platform never waits for a Curved Rail
+ * workers. The lanes ask side by side, so a Platform never waits for a Curved Rail. Build Entire Track's step asks
+ * the assists workers' Auto place and gap searches, whose newest question of a kind replaces a waiting one, so it
+ * goes one at a time with the Platform
  */
 type TBarLane = 'pattern' | 'quick';
 const LANES: readonly TBarLane[] = ['quick', 'pattern'];
@@ -242,7 +242,7 @@ export class BarCx {
 		}
 		const [isAccepted, , commands] = acceptProposal(project, proposal);
 		if (!isAccepted) return;
-		const label = acceptWords(project, target, choice, false).replace(/ · .*$/, '');
+		const label = acceptWords(project, target, choice, false, proposal).replace(/ · .*$/, '');
 		const stood = this.studio.$selection.get();
 		const before = problemCount(this.studio.simulation.$problems.get());
 		if (!this.studio.simulation.landWorkedOut(commands, { label })) return;
@@ -398,7 +398,7 @@ export class BarCx {
 			this.$state.set({ ...state, queued: 0 });
 			return true;
 		}
-		const fallback = state.target != null ? defaultChoice(state.target, state.passed) : null;
+		const fallback = state.target != null ? defaultChoice(state.target) : null;
 		if (state.choice === fallback) return false;
 		this.$state.set({ ...state, choice: fallback });
 		return true;
@@ -532,9 +532,9 @@ export class BarCx {
 		this.session = next;
 		// What was chosen by hand stays through an edit; the default follows the track, so past the built notes it's no more
 		// once they're built. Flip, Fix and Remove are done once landed
-		const isChosenByHand = state.target != null && state.choice !== defaultChoice(state.target, state.passed) && !DONE_ONCE.has(state.choice ?? '');
+		const isChosenByHand = state.target != null && state.choice !== defaultChoice(state.target) && !DONE_ONCE.has(state.choice ?? '');
 		const choice = isSameTarget && isChosenByHand ? state.choice : defaultChoice(target);
-		this.$state.set({ target, choice, answers: {}, menu: null, queued: isSameTarget ? state.queued : 0, passed: [], isDetailsOpen: isSameTarget && state.isDetailsOpen });
+		this.$state.set({ target, choice, answers: {}, menu: null, queued: isSameTarget ? state.queued : 0, isDetailsOpen: isSameTarget && state.isDetailsOpen });
 		this.revealOnce(next, target);
 		this.askChoice();
 	}
@@ -640,24 +640,11 @@ export class BarCx {
 		write({ proposal, answerMs: performance.now() - startedAt, ...(proposal.shown.length > 0 ? { shape: proposal.shown } : {}) });
 		// The hint whole and where it sends the marble stay above the bar with the note
 		if (session === this.session && this.$state.get().choice === kind && (proposal.nextDot != null || proposal.shown.length > 0)) this.studio.$reveal.set({ ids: targetRevealIds(target), ...(proposal.nextDot != null ? { point: proposal.nextDot } : {}), shape: proposal.shown, alsoIds: targetContextKeys(session.project, target), isReadable: true, isWhole: target.kind === 'notes', isPattern: isWholePattern(target) });
-		if (session === this.session && proposal.status === 'refused' && this.fallThrough(target, kind)) return;
 		const state = this.$state.get();
 		if (session !== this.session || state.choice !== kind || state.queued === 0) return;
 		// A press made before the answer takes it only if there's nothing it should have read first
 		this.$state.set({ ...state, queued: proposal.status === 'fits' ? state.queued - 1 : 0 });
 		if (proposal.status === 'fits') this.acceptAnswer(proposal);
-	}
-
-	/** A refused default at an empty rest gives way to the next kind in the fixed order, and says why. Presses made meanwhile are dropped, as there's something to read first */
-	private fallThrough(target: TBarTarget, kind: TBarChoice): boolean {
-		const state = this.$state.get();
-		const next = fallbackOf(target, kind);
-		if (next == null || state.choice !== kind || kind !== defaultChoice(target, state.passed)) return false;
-		this.$state.set({ ...state, choice: next, passed: [...state.passed, kind], queued: 0 });
-		// The dropdown may have had it answered already
-		if (state.answers[next]?.proposal?.status === 'refused') this.fallThrough(target, next);
-		else this.ask(next, true);
-		return true;
 	}
 
 	private async answerOf(session: TBarSession, kind: TBarChoice, target: TBarTarget, result: TSimulationResult, onShape: (pieces: TResolvedPiece[]) => void): Promise<TProposal | null> {
@@ -669,7 +656,7 @@ export class BarCx {
 		const ask = { ...askOf(project, target, kind) };
 		// A note with an empty rest before it gets what a note gets: the rest was its own stop, with its own answer. So
 		// does the plain piece at an empty rest, the marble falling through the silence
-		const isAnyDot = (target.kind === 'note' && target.stage === 'open') || (target.kind === 'rest' && kind === 'platform');
+		const isAnyDot = (target.kind === 'note' && target.stage === 'open') || (target.kind === 'rest' && (kind === 'platform' || kind === BUILD_STEP));
 		const options = { result, ...(isAnyDot ? { isAnyDot: true } : {}) };
 		for (let isRetry = false; ; isRetry = true) {
 			try {
@@ -717,7 +704,8 @@ function selectionOfLast(project: TProject, proposal: TProposal): string[] {
 
 /** A platform's shape from the note alone, before any answer */
 function shapeNow(project: TProject, result: TSimulationResult, target: TBarTarget, kind: TBarChoice): TResolvedPiece[] {
-	if (kind !== 'platform' || target.kind !== 'note') return [];
+	// Build Entire Track's step on a note is most often a Platform, whose shape shows until its answer says
+	if ((kind !== 'platform' && kind !== BUILD_STEP) || target.kind !== 'note') return [];
 	const hit: THitResult | undefined = result.hits.find((item) => item.marbleId === target.marbleId && item.hitId === target.hitId);
 	if (hit?.dot == null) return [];
 	const guess = pieceForHit(project, hit, kind, 'bar-shape');
