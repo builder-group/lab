@@ -1,0 +1,121 @@
+{
+	"seconds": 6.5,
+	"melody": [
+		{
+			"pitch": 71,
+			"start": 0
+		},
+		{
+			"pitch": 71,
+			"start": 0.5
+		},
+		{
+			"pitch": 71,
+			"start": 1
+		},
+		{
+			"pitch": 71,
+			"start": 2
+		},
+		{
+			"pitch": 71,
+			"start": 2.5
+		},
+		{
+			"pitch": 71,
+			"start": 3
+		},
+		{
+			"pitch": 71,
+			"start": 4
+		},
+		{
+			"pitch": 74,
+			"start": 4.5
+		},
+		{
+			"pitch": 67,
+			"start": 5
+		},
+		{
+			"pitch": 69,
+			"start": 5.75
+		}
+	],
+	"bass": [
+		{
+			"pitch": 43,
+			"start": 0
+		},
+		{
+			"pitch": 38,
+			"start": 0.5
+		},
+		{
+			"pitch": 43,
+			"start": 1
+		},
+		{
+			"pitch": 38,
+			"start": 1.5
+		},
+		{
+			"pitch": 43,
+			"start": 2
+		},
+		{
+			"pitch": 38,
+			"start": 2.5
+		},
+		{
+			"pitch": 43,
+			"start": 3
+		},
+		{
+			"pitch": 38,
+			"start": 3.5
+		},
+		{
+			"pitch": 43,
+			"start": 4
+		},
+		{
+			"pitch": 38,
+			"start": 4.5
+		},
+		{
+			"pitch": 43,
+			"start": 5
+		},
+		{
+			"pitch": 38,
+			"start": 5.5
+		}
+	],
+	"drums": [
+		0,
+		0.25,
+		0.5,
+		0.75,
+		1,
+		1.25,
+		1.5,
+		1.75,
+		2,
+		2.25,
+		2.5,
+		2.75,
+		3,
+		3.25,
+		3.5,
+		3.75,
+		4,
+		4.25,
+		4.5,
+		4.75,
+		5,
+		5.25,
+		5.5,
+		5.75
+	]
+}

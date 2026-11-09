@@ -7,3 +7,5 @@ target/
 __pycache__/
 *.pyc
 *.blend1
+src-tauri/resources/onnxruntime/libonnxruntime.dylib
+src-tauri/resources/onnxruntime/VERSION_NUMBER

@@ -1,7 +1,7 @@
 pub mod menu;
 pub mod window;
 
-use crate::modules::{agents, blender, library, mcp, package};
+use crate::modules::{agents, blender, library, mcp, package, parts};
 use specta_typescript::Typescript;
 use tauri_specta::{collect_commands, collect_events, Builder as SpectaBuilder};
 
@@ -55,6 +55,9 @@ fn specta_builder() -> SpectaBuilder<tauri::Wry> {
             library::commands::library_import_pack,
             library::commands::library_export_pack,
             library::commands::library_remove_pack,
+            parts::commands::parts_split_start,
+            parts::commands::parts_split_poll,
+            parts::commands::parts_split_stop,
         ]);
 }
 
@@ -76,6 +79,7 @@ pub fn run() {
         .manage(blender::BlenderState::default())
         .manage(menu::MenuState::default())
         .manage(mcp::McpState::default())
+        .manage(parts::PartsState::default())
         .menu(menu::initial_menu)
         .on_menu_event(|app, event| menu::on_menu_event(app, event.id().as_ref()))
         .invoke_handler(specta_builder.invoke_handler())
