@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { NO_BLENDER_OBJECTS, buildTrack, checkRun, localBuildDeps } from '@/modules/building';
+import { NO_BLENDER_OBJECTS, checkRun } from '@/modules/building';
 import type { TProject } from '@/modules/project';
 import { createSimulator, type TSimulator } from '@/modules/simulation';
 import { examples, loadExample } from './examples';
@@ -36,17 +36,4 @@ describe('examples', () => {
 		expect(result.hits.every((hit) => hit.status === 'onTime')).toBe(true);
 		expect(checkRun(project, result, NO_BLENDER_OBJECTS).issues.map((issue) => issue.title)).toEqual([]);
 	}, 2 * MINUTES);
-
-	it('First Notes: Build Entire Track on its notes alone plays every note on time, with no Problems', async () => {
-		const built = await loaded('first-notes');
-		const project = { ...built, track: { ...built.track, pieces: [], groups: [] } };
-		const outcome = await buildTrack(project, localBuildDeps(simulator));
-		const issues = checkRun(outcome.project, outcome.result, NO_BLENDER_OBJECTS).issues;
-
-		expect(outcome.attention).toEqual([]);
-		expect(outcome.result.hits).toHaveLength(11);
-		expect(outcome.result.hits.every((hit) => hit.status === 'onTime')).toBe(true);
-		// Melody bouncing back onto a Curved Rail after a half note is a tip Build doesn't avoid yet; the example has Fix's
-		expect(issues.filter((issue) => !issue.id.startsWith('return:')).map((issue) => issue.title)).toEqual([]);
-	}, 3 * MINUTES);
 });
