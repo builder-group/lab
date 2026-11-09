@@ -18,7 +18,7 @@ export const HitboxOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 	if (!pieces.length) return null;
 
 	return (
-		<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-hitboxes>
+		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-hitboxes>
 			<HitboxPaths outlines={pieces.map((piece) => ({ key: piece.pieceId, outlines: draft.hitboxOutline(piece) }))} />
 		</svg>
 	);

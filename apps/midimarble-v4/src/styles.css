@@ -16,10 +16,11 @@
 	--content: #ffffff;
 	--content-raised: #ffffff;
 	--canvas: #f2f1ee;
-	/* Track's wall, one surface in 2D, 3D and Camera: Pegboard's pale board, its holes soft */
+	/* Track's wall, one surface in 2D, 3D and Camera: Pegboard's pale board, its holes soft. The scene looks the same in
+	   light and dark, as Film and the render do, so these have no dark value (design-language.md, Canvas) */
 	--track-wall: #e4e0da;
 	--track-wall-hole: rgb(96 84 70 / 0.34);
-	/* Hitboxes, neutral like Blender's wireframe overlay, with the opposite halo */
+	/* Hitboxes, neutral like Blender's wireframe overlay, with the opposite halo, so they read on a pale wall and Neon's dark one */
 	--hitbox-line: #262626;
 	--hitbox-halo: rgb(255 255 255 / 0.75);
 	--separator: rgb(0 0 0 / 0.1);
@@ -74,15 +75,6 @@
 		--content: #1e1e1f;
 		--content-raised: #2a2a2c;
 		--canvas: #19191a;
-		/* Dark birch, lighter than the chrome like Blender's viewport, its holes darker as real holes are */
-		/* A step lighter than the chrome, like Blender's viewport, so the wall and the popovers on it read apart */
-		--track-wall: #36332f;
-		/* Near black, so the holes still read at low zoom, where the wall's mip levels fade them */
-		--track-wall-hole: rgb(0 0 0 / 0.85);
-		/* The run still to come goes gray toward this, as fading toward a dark wall would only darken it */
-		--track-run-ahead: #77746f;
-		--hitbox-line: #ececec;
-		--hitbox-halo: rgb(0 0 0 / 0.6);
 		--separator: rgb(255 255 255 / 0.1);
 		--hover: rgb(255 255 255 / 0.06);
 		--pressed: rgb(255 255 255 / 0.11);
@@ -1222,6 +1214,17 @@ button.mm-hit-summary:hover,
 	background-color: var(--canvas);
 }
 
+/* What is drawn on the scene, in Track and over Film's Draft Preview: selection, grips, handles, hints, dots and labels.
+   The scene looks the same in light and dark, so what's drawn on it keeps the light look's values in both, like the
+   overlays in Blender's viewport. The chrome around it, chips and popovers included, follows the system appearance. */
+.mm-scene {
+	--accent: #f5c400;
+	--accent-strong: #c99c00;
+	--text: rgb(0 0 0 / 0.85);
+	--text-secondary: rgb(0 0 0 / 0.5);
+	--text-tertiary: rgb(0 0 0 / 0.26);
+}
+
 /* A newly opened project shows its wall once the first run has framed it, so the zoom never jumps */
 .mm-pegboard[data-opening='true'] > * {
 	visibility: hidden;
@@ -1298,7 +1301,7 @@ button.mm-hit-summary:hover,
 }
 
 @media (prefers-color-scheme: dark) {
-	/* On the dark wall the tooltip is a step lighter than the wall, with an edge and a shadow, so it never blends in */
+	/* On the dark chrome the tooltip is a step lighter, with an edge and a shadow, so it never blends in */
 	.mm-tooltip {
 		background: rgb(80 80 84 / 0.98);
 		box-shadow:
@@ -1448,37 +1451,12 @@ button.mm-hit-summary:hover,
 	stroke-width: 1.5px;
 }
 
-@media (prefers-color-scheme: dark) {
-	/* On the dark wall beside a light piece, a brighter red and a wider dash read as strongly as in light */
-	.mm-cause-outline {
-		stroke: color-mix(in srgb, var(--bad) 80%, white);
-		stroke-width: 2px;
-	}
-}
-
 /* A rail's hint in its marble's color, as the way into and out of it is: its dashes, not a paler shade, keep it a suggestion */
 .mm-ghost-line {
 	stroke: var(--ghost-stroke);
 }
 
 @media (prefers-color-scheme: dark) {
-	/* On a dark wall a low fill and the darker shade read as a solid dark bar; a light outline and more fill keep it a suggestion */
-	.mm-ghost-piece {
-		fill: color-mix(in srgb, var(--ghost-fill) 60%, white);
-		fill-opacity: 0.4;
-		stroke: color-mix(in srgb, var(--ghost-fill) 50%, white);
-	}
-
-	.mm-ghost-piece[data-ok='false'] {
-		fill-opacity: 0.18;
-		stroke: var(--ghost-stroke);
-	}
-
-	/* A rail's hint, one dashed line in the marble's color a touch lighter, as the hint's flight is, never a pale gray */
-	.mm-ghost-line {
-		stroke: color-mix(in srgb, var(--ghost-stroke) 85%, white);
-	}
-
 	/* The chosen segment, as Track and Film in the title bar, stands off the dark bar it sits on */
 	.mm-segmented button[data-active='true'] {
 		background: rgb(255 255 255 / 0.16);
@@ -3643,7 +3621,7 @@ button.mm-bar-mark:hover,
 	pointer-events: none;
 }
 
-/* The hint's flight in the marble's color; on a dark wall mixed toward white, where a dark marble color sank in */
+/* The hint's flight in the marble's color */
 .mm-hint-flight {
 	stroke: var(--flight);
 	opacity: 0.7;
@@ -3652,12 +3630,4 @@ button.mm-bar-mark:hover,
 /* The way over a rest continues the rail's hint, so it matches it */
 .mm-hint-flight[data-way] {
 	opacity: 0.75;
-}
-
-/* The marble's own color in dark too, a touch lighter so the dashes read on the dark wall, never a pale gray */
-@media (prefers-color-scheme: dark) {
-	.mm-hint-flight {
-		stroke: color-mix(in srgb, var(--flight) 85%, white);
-		opacity: 1;
-	}
 }

@@ -65,7 +65,7 @@ export const TrackCanvas: React.FC<TTrackCanvasProps> = (props) => {
 	return (
 		<div ref={containerRef} className="mm-pegboard relative h-full w-full overflow-hidden">
 			<canvas ref={canvasRef} className="absolute inset-0 h-full w-full" />
-			<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+			<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 				<GuideLayer trackCx={trackCx} />
 				<PieceLayer trackCx={trackCx} />
 				<TrackHitboxes trackCx={trackCx} />
@@ -258,7 +258,7 @@ const TrackOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 
 	return (
 		<>
-			<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+			<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 				{pieces.map((piece) => {
 					const isSelected = selection.includes(piece.pieceId) || noteSelected.has(piece.pieceId);
 					const isHovered = hoveredPiece === piece.pieceId && !isSelected;
@@ -683,7 +683,7 @@ const PenOverlay: React.FC<{ trackCx: TrackCx }> = (props) => {
 	const end = nodes[nodes.length - 1];
 	return (
 		<>
-			<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+			<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 				<path d={nodesPathData(pen.nodes, map)} fill="none" stroke="var(--accent-strong)" strokeWidth={1.5} />
 				{preview != null ? <path d={preview} fill="none" stroke="var(--accent-strong)" strokeWidth={1} strokeDasharray="4 3" /> : null}
 				{nodes.map((node, index) => (

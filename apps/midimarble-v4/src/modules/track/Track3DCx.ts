@@ -62,15 +62,7 @@ export class Track3DCx {
 		});
 		observer.observe(container);
 		const studio = this.trackCx.studio;
-		// The wall's tokens change with the appearance, as in the flat view
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		const repaint = (): void => {
-			this.paintWall(renderer);
-			this.draw();
-		};
-		scheme.addEventListener('change', repaint);
 		const cleanups = [
-			() => scheme.removeEventListener('change', repaint),
 			studio.$history.listen(() => this.draw()),
 			studio.simulation.$result.listen(() => this.draw()),
 			studio.$playhead.listen(() => this.draw()),
@@ -151,7 +143,7 @@ export class Track3DCx {
 		return pickPiece(this.pieces(), point, (at, z) => this.toScreen(at, z), this.pathZ);
 	}
 
-	/** The same plain Pegboard wall as the flat view */
+	/** The same plain Pegboard wall as the flat view, in light and dark alike */
 	private paintWall(renderer: TrackRenderer): void {
 		if (this.container == null) return;
 		renderer.setWallLook(trackWall(this.container, undefined));

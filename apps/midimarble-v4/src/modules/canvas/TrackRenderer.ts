@@ -67,16 +67,16 @@ export interface TRenderTrack {
 }
 
 /**
- * How far the run still to come fades toward the wall in light: clearly quieter than what has played, but still the
- * marble's solid track, so a whole built track at 0:00 doesn't read as the bar's pale hints
+ * How far the run still to come fades toward the wall: clearly quieter than what has played, but still the marble's
+ * solid track, so a whole built track at 0:00 doesn't read as the bar's pale hints
  */
 export const AHEAD_AMOUNT = 0.45;
 
 export interface TTrackTheme {
 	canvas: string;
-	/** What the run still to come fades toward: the wall in light, a gray on a dark wall */
+	/** What the run still to come fades toward, the wall's color */
 	ahead: string;
-	/** How far it goes there, 0 to 1: far enough on a dark wall that it reads gray, not a muted marble color */
+	/** How far it goes there, 0 to 1 */
 	aheadAmount: number;
 	guide: string;
 }
