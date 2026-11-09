@@ -143,7 +143,7 @@ const DraftOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 	const playhead = draft.studio.$playhead.get();
 
 	return (
-		<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 			{/* Decor sits on the wall, so it comes first; the outlines of Blender's own objects say they show only there */}
 			{draft.decor().map((decor) => (
 				<DraftDecorShape key={decor.key} decor={decor} />
@@ -245,7 +245,7 @@ const SelectionOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 	const boxes = titleBoxes(titles);
 
 	return (
-		<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-selection-outlines>
+		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-selection-outlines>
 			{draft
 				.pieces()
 				.filter((piece) => selection.includes(piece.pieceId))
@@ -288,7 +288,7 @@ const AgentTouchedOutlines: React.FC<{ draft: DraftPreviewCx; touched: readonly 
 	useFeatureState(draft.$frame);
 	const pieces = draft.pieces();
 	return (
-		<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
+		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
 			{touched.map((item) => {
 				const piece = pieces.find((candidate) => candidate.pieceId === item.key);
 				const outline = piece != null ? draft.selectionOutline(piece) : item.key.startsWith('decor:') ? draft.decorOutline(item.key) : null;

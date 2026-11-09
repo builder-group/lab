@@ -97,7 +97,16 @@ def create_wall(collection):
     wall.rotation_euler = (math.pi / 2, 0.0, 0.0)
     collection.objects.link(wall)
     tag(wall, 'studio.wall', 'studio.wall')
+    receive_only(wall)
     return wall
+
+
+def receive_only(wall):
+    """The wall takes the pieces' shadows and casts none: nothing stands behind it. In Flat Light a casting wall's
+    shadow volume ends in a small gray copy of the wall where the light's direction meets the frame, the same spot in
+    every film."""
+    wall.visible_shadow = False
+    wall.display.show_shadows = False
 
 
 def wall_signature(wall):
@@ -148,6 +157,7 @@ def update_wall(wall, bounds, theme):
     mesh.update()
     wall.location = ((min_x + max_x) / 2, 0.0, (min_y + max_y) / 2)
     wall.rotation_euler = (math.pi / 2, 0.0, 0.0)
+    receive_only(wall)
     material = themes.wall_material(theme, PEG_PITCH)
     if len(mesh.materials):
         mesh.materials[0] = material

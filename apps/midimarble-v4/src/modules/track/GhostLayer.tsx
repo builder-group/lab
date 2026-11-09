@@ -18,7 +18,7 @@ export const GhostPiece: React.FC<{ trackCx: TrackCx; piece: TResolvedPiece; sca
 	const drawSolid = (): React.ReactNode => {
 		const outline = trackCx.screenOutline(piece);
 		const longest = longestSide(outline);
-		// Colors come in as variables so dark mode can lighten the outline and raise the fill (styles.css)
+		// Colors come in as variables, so the styles can set the fill and outline apart (styles.css)
 		const style = { '--ghost-fill': tint, '--ghost-stroke': tint } as React.CSSProperties;
 		return <polygon className="mm-ghost-piece" data-ok={isOk} points={toPoints(outline)} style={style} strokeWidth={1.25} strokeDasharray={longest >= DASHED_FROM_PX ? '4 3' : '2.5 2'} strokeLinejoin="round" />;
 	};

@@ -107,22 +107,13 @@ export class TrackCx {
 		this.container = container;
 		const cleanups: (() => void)[] = [];
 
-		const scheme = window.matchMedia('(prefers-color-scheme: dark)');
-		// Track's wall is always the plain Pegboard in the window's light or dark: its one color is Film's, set with its Skin
-		const applyTheme = (): void => {
-			const style = getComputedStyle(container);
-			const canvasColor = style.getPropertyValue('--track-wall').trim();
-			renderer.setWallLook(trackWall(container, undefined));
-			renderer.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
-			const guide = new THREE.Color(canvasColor).lerp(new THREE.Color(scheme.matches ? '#ffffff' : '#000000'), 0.13);
-			// The run still to come fades toward the wall in light; on a dark wall that only darkens it, so it goes gray instead
-			const gray = style.getPropertyValue('--track-run-ahead').trim();
-			// Most of the way to gray on a dark wall, as a lighter share left the marble's blue reading lavender
-			renderer.setTheme({ canvas: canvasColor, ahead: gray || canvasColor, aheadAmount: gray ? DARK_AHEAD_AMOUNT : AHEAD_AMOUNT, guide: `#${guide.getHexString()}` });
-		};
-		applyTheme();
-		scheme.addEventListener('change', applyTheme);
-		cleanups.push(() => scheme.removeEventListener('change', applyTheme));
+		// Track's wall is always the plain Pegboard, the same in light and dark like Film's: its one color is Film's, set with its Skin
+		const canvasColor = getComputedStyle(container).getPropertyValue('--track-wall').trim();
+		renderer.setWallLook(trackWall(container, undefined));
+		renderer.setWallHidden(this.studio.$hidden.get().includes(WALL_KEY));
+		const guide = new THREE.Color(canvasColor).lerp(new THREE.Color('#000000'), 0.13);
+		// The run still to come fades toward the wall
+		renderer.setTheme({ canvas: canvasColor, ahead: canvasColor, aheadAmount: AHEAD_AMOUNT, guide: `#${guide.getHexString()}` });
 
 		// Their listeners run only while the canvas is up, so Film does none of their work
 		cleanups.push(this.studio.assist.mount());
@@ -2763,9 +2754,6 @@ interface TRevealOptions {
 
 /** Longest time a newly opened project's wall stays hidden while its first run frames it */
 const OPENING_WAIT_MS = 400;
-
-/** How far the run still to come goes toward gray on a dark wall */
-const DARK_AHEAD_AMOUNT = 0.85;
 
 /** CSS pixels kept between a popover and what it's about */
 const POPOVER_CLEARANCE = 24;

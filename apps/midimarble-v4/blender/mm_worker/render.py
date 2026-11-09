@@ -277,7 +277,22 @@ def engine_settings(scene, engine, samples, width, height):
         settings += [(scene.render, 'engine', 'BLENDER_EEVEE')]
         if samples:
             settings += [(scene.eevee, 'taa_render_samples', samples)]
+    settings += no_unseen_shadows(scene, engine)
     return settings
+
+
+def shadowless(scene):
+    """What must cast no shadow in a film: the wall, which only receives them, and anything the camera doesn't see or
+    that casts none in Eevee, such as a title's stand-in parented to the camera, so no shadow shows without its caster"""
+    return [obj for obj in scene.objects if obj.get('mm_role') == 'studio.wall' or not obj.visible_camera or not obj.visible_shadow]
+
+
+def no_unseen_shadows(scene, engine):
+    """Workbench ignores an object's Ray Visibility and casts shadows by its viewport Shadow flag; Eevee and Cycles go
+    by Ray Visibility"""
+    if engine == 'workbench':
+        return [(obj.display, 'show_shadows', False) for obj in shadowless(scene)]
+    return [(obj, 'visible_shadow', False) for obj in shadowless(scene)]
 
 
 WORKBENCH_AA = ((0, 'OFF'), (1, 'FXAA'), (5, '5'), (8, '8'), (11, '11'), (16, '16'), (32, '32'))

@@ -194,7 +194,7 @@ const Outlines: React.FC<{ track: Track3DCx; hover: string | null }> = (props) =
 	const selection = useFeatureState(track.trackCx.studio.$selection);
 	const pieces = track.pieces();
 	return (
-		<svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-selection-outlines>
+		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden data-selection-outlines>
 			{pieces
 				.filter((piece) => piece.pieceId === hover && !selection.includes(piece.pieceId))
 				.map((piece) => (
