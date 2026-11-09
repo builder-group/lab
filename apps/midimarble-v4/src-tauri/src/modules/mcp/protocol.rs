@@ -197,7 +197,7 @@ pub fn tool_definitions() -> Vec<Value> {
         ),
         tool(
             "get_state",
-            "The open project in short: layers with each piece's angle and params, marbles with every hit and its dot, physics, wall, lights, hit summary, problems, selection, playhead, theme, parts, decor counts, song, Build Track's progress and result, and the agent folder's path.",
+            "The open project in short: layers with each piece's angle and params, marbles with every hit and its dot, physics, wall, lights, hit summary, problems, selection, playhead, theme, parts, decor counts, song, Build Entire Track's progress and result, and the agent folder's path.",
             json!({}),
             &[],
         ),

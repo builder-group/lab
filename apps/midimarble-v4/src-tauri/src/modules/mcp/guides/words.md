@@ -21,7 +21,7 @@ Use these with the person. One word per thing.
 | Track Piece | object, prop, asset | One of any kind of thing the marbles run on, when the kind doesn't matter; after the first mention, piece |
 | Platform | bar, pad, peg | The piece that plays a note |
 | Plays, Moves With | linked, anchored, follows | A piece's tie: a platform **Plays** its note (`place.kind: 'plays'`); any piece **Moves With** a moment of a marble's run (`place.kind: 'follows'`). **Follow** is only the camera's Follow Marbles |
-| Hop Height | Bounce (for a Pattern) | A Zigzag's or Staircase's `bounce`: how high the marble hops between bars. **Bounce** is a piece's own, under Physics |
+| Hop Height | Bounce (for a Pattern) | A Zigzag's or Staircase's `bounce`: how high the marble hops between platforms. **Bounce** is a piece's own, under Physics |
 | Rail, Tunnel, Windmill, Bowl | scenery | The other pieces. A Rail's Layout is Drawn, Curve, C, Chain or Switchback |
 | On Time, 12 ms Early, 12 ms Late, Missed, Rolls, Blocked, Waiting, Open, Can't Reach | | A note's status. Early and Late carry the milliseconds |
 | Track, Film | Compose, Design | The two workspaces |

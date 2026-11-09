@@ -672,7 +672,7 @@ async function runApplyPattern(cx: StudioCx, command: unknown, label: string | u
 	if (cx.mcp.presence.stopEpoch !== stop) return text(cx, { changed: false, selection: cx.$selection.get() });
 	cx.mcp.presence.relabel(label ?? `Fitting ${PATTERNS[kind].label}`);
 	let reply: Record<string, unknown> = {};
-	return editStep(cx, label ?? 'Apply Pattern', async () => {
+	return editStep(cx, label ?? PATTERNS[kind].label, async () => {
 		reply = report(await cx.patterns.apply(target, kind, settings));
 	}, {}, () => reply);
 }

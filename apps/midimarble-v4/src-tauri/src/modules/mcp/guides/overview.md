@@ -1,12 +1,12 @@
 # MidiMarble
 
-A song plays; marbles play its notes; you build the run they fall through; then you make the film. You work in the person's open app: every edit shows live in the window and is one Undo step named "Agent: …", so they can step in at any time.
+A song plays; marbles play its notes; you build the track they fall through; then you make the film. You work in the person's open app: every edit shows live in the window and is one Undo step named "Agent: …", so they can step in at any time.
 
 ## The work, in order
 
 1. `get_state`. It also tells you this project's **agent folder**: read its `AGENTS.md` for the goal and rules, and `references/` for the look. Keep what you decide in `notes/`.
-2. `run_command('file.importMidi', { path })` if there is no Song, and again for another: a project has any number, and a marble needs none. A project is made if none is open. A MIDI file gets one marble for its melody, the melodic track whose notes sit highest, and every other note plays as Backing, as the import sheet opens for a person. `args.parts`, such as `['Melody', 'Bass']`, gives each part it names a marble of its own instead, as checking that instrument on the sheet does. The reply's `parts` lists the file's parts by name with what each became: `marble`, `backing` or, for drums, `left out`.
-3. Build the run: `run_command('build.track')` builds it all, then adjust; see the `building-a-track` guide. Read the hit summary in every reply and fix problems before going on.
+2. `run_command('file.importMidi', { path })` if there is no Song, and again for another: a project has any number, and a marble needs none. A project is made if none is open. A MIDI file gets one marble for its melody, the melodic instrument whose notes sit highest, and every other note plays as Backing, as the import sheet opens for a person. `args.parts`, such as `['Melody', 'Bass']`, gives each part it names a marble of its own instead, as checking that instrument on the sheet does. The reply's `parts` lists the file's parts by name with what each became: `marble`, `backing` or, for drums, `left out`.
+3. Build the track: `run_command('build.track')` builds it all, then adjust; see the `building-a-track` guide. Read the hit summary in every reply and fix problems before going on.
 4. Make it look right: see `film-look`. `run_command('agent.setReferences', { paths, text })` stores images and words the person gave you in `agent/references`, for this and every later agent; there is no panel for them, so tell the person what you stored.
 5. Look with `preview_frame`, show the person with `run_command('play.range', { from, to })`.
 6. `run_command('file.export', { quality: 'draft' })` first, then `final`.
@@ -36,5 +36,5 @@ They chat with you in their own app and watch the same window. You are a collabo
 - Files you own go in the project's `agent/` folder: `notes/`, `references/`, `scratch/`. The film itself changes only through these tools, never by editing `project.json`: the app holds it in memory and saves over your edit.
 - One step at a time. A reply gives `changed`, `hits`, `problems` and `errors`; an edit that broke a hit shows there. `changed: false` means the project stayed as it was, and `edit.undo` names what it took back in `undid`.
 - If you are told the person is busy, wait a moment and try again. Don't undo their edits.
-- Track (`view.track`) builds the run. Film (`view.film`) dresses it. The camera can be set in either. Commands open their workspace themselves.
-- Only the run affects hits. A skin, a theme, decor, light or a shot never changes the physics.
+- Track (`view.track`) builds the track. Film (`view.film`) dresses it. The camera can be set in either. Commands open their workspace themselves.
+- Only the track affects hits. A skin, a theme, decor, light or a shot never changes the physics.

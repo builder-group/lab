@@ -173,7 +173,7 @@ function targetOf(marble: TMarble, change: Pick<TGroupChange, 'from' | 'to' | 'k
 	const label = patternLabel(kind);
 	const refuse = (hitId: string, words: string): TGroupTarget => ({ hitIds: [], from, to, problem: { hitId, words } });
 	if (takesSilence(kind)) {
-		if (hits.length > 0) return refuse(hits[0]?.id ?? '', `A ${label} fills silence, and this range holds ${hits.length} ${hits.length === 1 ? 'note' : 'notes'}. Try ${labelsFor('notes')}.`);
+		if (hits.length > 0) return refuse(hits[0]?.id ?? '', `A ${label} fills a rest, and this range holds ${hits.length} ${hits.length === 1 ? 'note' : 'notes'}. Try ${labelsFor('notes')}.`);
 		const before = [...marble.hits].reverse().find((hit) => hit.time < from);
 		const after = marble.hits.find((hit) => hit.time > to);
 		if (after == null) return refuse(before?.id ?? '', `A ${label} ends at a note, and none comes after this range.`);

@@ -35,7 +35,7 @@ export function copyLinkedPiece(
 ): TPiece {
 	const { pieces: pieces = [], id = createId('piece') } = options;
 	const tie = tieOf(source);
-	if (tie == null) throw new Error(`Piece ${source.id} is not a linked piece`);
+	if (tie == null) throw new Error(`Piece ${source.id} plays no note and moves with no marble`);
 	let { angle } = source;
 	let contactAt = tie.contactAt ?? 0.5;
 	let points = source.path?.points.map((point) => ({ ...point }));

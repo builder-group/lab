@@ -18,7 +18,7 @@ describe('rowWarnings', () => {
 
 	it('marks every tip the summary counts: a bounce back on the rail it names, a long fall on the note it starts at', () => {
 		const back = issue('Melody bounces back onto Curved Rail', ['p4', 'r1'], 'strike', 'info');
-		const fall = issue('Melody falls 70 cm at 0:04: a Curved Rail fills that gap', ['p6', 'melody'], 'fall', 'info');
+		const fall = issue('Melody falls 70 cm at 0:04: a Curved Rail fills that rest', ['p6', 'melody'], 'fall', 'info');
 		const rows = rowWarnings(pieceWarnings(preflight([back, { ...fall, marbleId: 'melody' }])), nameOf);
 		expect([...rows.keys()].sort()).toEqual(['p6', 'r1']);
 	});

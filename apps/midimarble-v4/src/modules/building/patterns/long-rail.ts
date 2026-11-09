@@ -59,7 +59,7 @@ function fitRailPattern(input: TPatternInput, world: TPatternWorld): TPatternFit
 
 export const longRail: TPatternDefinition = {
 	label: 'Curved Rail',
-	title: 'A rail that holds the marble through the silence and lets go in time for the next note',
+	title: 'A rail that holds the marble through the rest and lets go in time for the next note',
 	takes: 'silence',
 	defaults: { width: 0.14, bounce: 0.5 },
 	widthRange: null,

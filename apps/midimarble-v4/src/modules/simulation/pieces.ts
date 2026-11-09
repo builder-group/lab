@@ -87,7 +87,7 @@ export const railLayoutInfo: Record<TRailLayout, { label: string; title: string;
 	curve: { label: 'Curve', title: 'One smooth curve down to the side', params: ['width', 'drop', 'radius', 'gap'], defaults: { width: kit(0.1), drop: 0.06 } },
 	c: { label: 'C', title: 'One wall that curves round and sends the marble back the way it came', params: ['width', 'arc', 'sweep', 'radius', 'gap'], defaults: { width: 0.12, arc: 0.05, sweep: 100 } },
 	chain: { label: 'Chain', title: 'Curved turns one under the other, with gaps the marble drops through. Tried by simulating it.', params: ['turns', 'width', 'drop', 'arc', 'sweep', 'radius', 'gap'], defaults: { turns: 3, width: 0.12, drop: 0.07, arc: 0.05, sweep: 100 } },
-	switchback: { label: 'Switchback', title: 'Straight runs one under the other, sloping left and right, for the steadiest timing', params: ['turns', 'width', 'drop', 'opening', 'lip', 'bend', 'radius', 'gap'], defaults: {} }
+	switchback: { label: 'Switchback', title: 'Straight rails one under the other, sloping left and right, for the steadiest timing', params: ['turns', 'width', 'drop', 'opening', 'lip', 'bend', 'radius', 'gap'], defaults: {} }
 };
 
 /** A Rail's parameters for a layout: its own and the delay, the rest being the definition's */

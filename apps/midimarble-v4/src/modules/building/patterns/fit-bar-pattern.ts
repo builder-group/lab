@@ -216,8 +216,8 @@ function problemsOf(fit: TScoredFit, hits: readonly THit[]): THitVerdict[] {
 	for (const hitId of fit.late) add(hitId, "The marble can't reach this note on time.");
 	for (const bar of fit.bars) for (const issue of bar.why) add(bar.hitId, issueWords(issue, fit.width));
 	for (const hitId of fit.strikes) add(hitId, 'The marble strikes this platform twice.');
-	for (const hitId of fit.rolls) add(hitId, 'The marble rolls along this platform instead of bouncing. Try a higher Bounce.');
-	for (const hitId of fit.touching) add(hitId, 'Two pieces touch on the wall here. Try another Width or Bounce.');
+	for (const hitId of fit.rolls) add(hitId, 'The marble rolls along this platform instead of bouncing. Try a higher Hop Height.');
+	for (const hitId of fit.touching) add(hitId, 'Two pieces touch on the wall here. Try another Width or Hop Height.');
 	return problems;
 }
 
@@ -243,7 +243,7 @@ function issueWords(issue: TBarIssue, width: number): string {
 		case 'stray':
 			return `The marble strikes another platform on the way at Width ${formatCm(width)}.`;
 		case 'rolls':
-			return 'The marble rolls along this platform instead of bouncing. Try a higher Bounce.';
+			return 'The marble rolls along this platform instead of bouncing. Try a higher Hop Height.';
 	}
 }
 
@@ -254,7 +254,7 @@ function longFalls(result: TSimulationResult, ids: readonly string[], hits: read
 		const here = result.hits.find((hit) => hit.hitId === hitId)?.dot;
 		const after = result.hits.find((hit) => hit.hitId === ids[index + 1])?.dot;
 		if (here == null || after == null || here.y - after.y < LONG_FALL) return;
-		problems.push({ hitId, fits: false, words: `The marble falls ${(here.y - after.y).toFixed(2)} m after the note at ${formatClock(hits.find((hit) => hit.id === hitId)?.time ?? 0)}. A Curved Rail fills that gap.` });
+		problems.push({ hitId, fits: false, words: `The marble falls ${(here.y - after.y).toFixed(2)} m after the note at ${formatClock(hits.find((hit) => hit.id === hitId)?.time ?? 0)}. A Curved Rail fills that rest.` });
 	});
 	return problems;
 }

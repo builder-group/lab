@@ -272,7 +272,7 @@ export interface TPreflightIssue {
 	detail?: string;
 	/** Run time the issue happens at, if it has one */
 	time?: number;
-	/** A tip's or problem's words on its own layer, without its name: "Overlaps Melody's path", "Struck Twice", "Rolls", "Touching" */
+	/** A tip's or problem's words on its own layer, without its name: "Overlaps Melody's run", "Struck Twice", "Rolls", "Touching" */
 	label?: string;
 	/** The stretch of the run a framing issue lasts, for the Camera track */
 	span?: { from: number; to: number };
@@ -671,7 +671,7 @@ function fallIssues(project: TProject, result: TSimulationResult, names: TNames)
 				kind: 'fall',
 				severity: 'info',
 				marbleId: marble.id,
-				title: `${names.marble(marble.id)} falls ${fall < 1 ? `${Math.round(fall * 100)} cm` : `${fall.toFixed(1)} m`} at ${formatClock(from.targetTime)}: a Curved Rail fills that gap`,
+				title: `${names.marble(marble.id)} falls ${fall < 1 ? `${Math.round(fall * 100)} cm` : `${fall.toFixed(1)} m`} at ${formatClock(from.targetTime)}: a Curved Rail fills that rest`,
 				label: 'Long fall',
 				time: from.targetTime,
 				target: { ids: [from.pieceId ?? '', marble.id].filter(Boolean), point: from.dot, time: from.targetTime }

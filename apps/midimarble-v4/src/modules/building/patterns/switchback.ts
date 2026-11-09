@@ -25,7 +25,7 @@ function fitSwitchbackPattern(input: TPatternInput, world: TPatternWorld): TPatt
 
 export const switchback: TPatternDefinition = {
 	label: 'Switchback',
-	title: 'A rail that turns back and forth through the silence and drops the marble in time for the next note',
+	title: 'A rail that turns back and forth through the rest and drops the marble in time for the next note',
 	takes: 'silence',
 	defaults: { width: 0.14, bounce: 0.5 },
 	widthRange: null,

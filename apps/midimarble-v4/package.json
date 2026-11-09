@@ -34,7 +34,8 @@
 		"typecheck": "tsc --noEmit",
 		"ui:build": "pnpm typecheck && vite build",
 		"ui:start:dev": "vite dev",
-		"update:latest": "pnpm update --latest"
+		"update:latest": "pnpm update --latest",
+		"words:check": "node scripts/words-check.mjs"
 	},
 	"dependencies": {
 		"@dimforge/rapier3d-deterministic-compat": "^0.21.0",
