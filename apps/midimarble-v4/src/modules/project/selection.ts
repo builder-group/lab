@@ -1,7 +1,7 @@
-import { tieOf, type TProject } from './schema';
+import { tieOf, type TPartNote, type TProject } from './schema';
 
-// Selection holds marble, piece and title IDs, hit keys, shot marker keys, song keys, the Camera track key and the Wall and light
-// layer keys. Hit keys carry their marble so one list can mix them.
+// Selection holds marble, piece and title IDs, hit keys, part note keys, shot marker keys, song keys, the Camera track key and
+// the Wall and light layer keys. Hit keys carry their marble so one list can mix them.
 
 /**
  * The Scene row in Layers, like Blender's Scene Collection. An empty selection is the Scene, so this key never enters
@@ -118,4 +118,19 @@ export function parseHitKey(key: string): { marbleId: string; hitId: string } | 
 	const [kind, marbleId, hitId] = key.split(':');
 	if (kind !== 'hit' || marbleId == null || hitId == null) return null;
 	return { marbleId, hitId };
+}
+
+/**
+ * A note a split recording's part suggests, beside hit keys: its song, its part and the note's time in the recording and
+ * pitch, which name one note as the splitter makes one strike of notes within 60 ms. The time is the recording's, so the
+ * key holds when the song moves.
+ */
+export function toPartNoteKey(songId: string, partId: string, note: Pick<TPartNote, 'time' | 'pitch'>): string {
+	return `partnote:${songId}:${partId}:${note.time}:${note.pitch ?? ''}`;
+}
+
+export function parsePartNoteKey(key: string): { songId: string; partId: string; time: number; pitch?: number } | null {
+	const [kind, songId, partId, time, pitch] = key.split(':');
+	if (kind !== 'partnote' || songId == null || partId == null || time == null || pitch == null) return null;
+	return { songId, partId, time: Number(time), ...(pitch !== '' ? { pitch: Number(pitch) } : {}) };
 }

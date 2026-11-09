@@ -1,17 +1,19 @@
 import type { TMenuEntry } from '@/components';
 import { canMakeBacking, assignNotesCommands, newMarbleCommands } from '@/modules/building';
-import { BACKING_COLOR, DEFAULT_BACKING_INSTRUMENT } from '@/modules/music';
-import { BACKING_ID, createMarble, type THit, type TProject, type TProjectCommand, parseHitKey, toHitKey, tieOf, backingOf, backingSong } from '@/modules/project';
+import { BACKING_COLOR, DEFAULT_BACKING_INSTRUMENT, partHandOverNotice, partMarbleName, partNoteHandOver, partNotesTakenBy, selectedPartNotes } from '@/modules/music';
+import { BACKING_ID, createMarble, type THit, type TProject, type TProjectCommand, parseHitKey, parsePartNoteKey, toHitKey, tieOf, backingOf, backingSong } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 
 /**
- * Hands the notes of `keys` to a marble, to a new marble or to Backing as one undo step and keeps them selected.
- * Their platforms go with them to the other marble, or are removed for Backing.
+ * Hands the notes of `keys` to a marble, to a new marble or to Backing as one undo step and keeps them selected. Their
+ * platforms go with them to the other marble, or are removed for Backing. A part's notes are never Backing: for them
+ * Backing is None, which frees them (handPartNotes).
  */
 export function handNotes(cx: StudioCx, keys: string[], target: string | 'new'): boolean {
 	const project = cx.project;
 	if (project == null) return false;
+	if (selectedPartNotes(project, keys) != null) return handPartNotes(cx, keys, target === BACKING_ID ? null : target) != null;
 	const notes = selectedNotes(project, keys);
 	if (!notes.length) return false;
 	// Backing notes live in the Song track; without a song they could not be seen or selected again
@@ -37,6 +39,45 @@ export function handNotes(cx: StudioCx, keys: string[], target: string | 'new'):
 	else if (moved === 1) cx.notifyEdit(`Its platform now plays in ${owner}'s run`);
 	else if (moved > 1) cx.notifyEdit(`${moved} platforms now play in ${owner}'s run`);
 	return true;
+}
+
+/**
+ * Hands a part's notes to a marble, to a new one named after the part, or with `target` null to None (partNoteHandOver).
+ * A part's note belongs to one marble at most and stays the part's, never Backing: the note that plays it moves from its
+ * marble, with its platform, a free one gets a new note, and one too close to the marble's notes stays where it was; None
+ * takes it off its marble with its platform. One undo step with a notice; the part's notes stay selected. Notes already
+ * where they are sent are left alone. Answers with where they went, or null when nothing changed.
+ */
+export function handPartNotes(cx: StudioCx, keys: string[], target: string | 'new' | null, label?: string): { marbleId: string | null } | null {
+	const project = cx.project;
+	const selected = project == null ? null : selectedPartNotes(project, keys);
+	if (project == null || selected == null) return null;
+	const { song, part } = selected;
+	const marble = target == null || target === 'new' ? null : project.marbles.find((item) => item.id === target);
+	if (target != null && target !== 'new' && marble == null) return null;
+	const isNone = target == null;
+	const name = isNone ? null : (marble?.name ?? partMarbleName(project, part));
+	const plan = partNoteHandOver(project, song, part, selected.notes.map((item) => item.index), isNone ? null : (marble ?? { id: '', hits: [] }));
+	const marbleName = (marbleId: string): string => project.marbles.find((item) => item.id === marbleId)?.name ?? '';
+	const notice = partHandOverNotice(part, name, { played: plan.copies.length + plan.moving.length, movedFrom: plan.moving.map((item) => marbleName(item.marbleId)), tooClose: plan.tooClose, removedFrom: plan.dropping.map((item) => marbleName(item.marbleId)) });
+	if (!plan.copies.length && !plan.moving.length && !plan.dropping.length) {
+		if (plan.tooClose > 0) cx.notify(notice);
+		else if (target === 'new') cx.notify(`${part.name} has no notes to play.`);
+		return null;
+	}
+	const result = cx.simulation.$result.get();
+	const times = [...plan.copies.map((hit) => hit.time), ...plan.moving.flatMap((item) => project.marbles.find((owner) => owner.id === item.marbleId)?.hits.find((hit) => hit.id === item.hitId)?.time ?? [])];
+	const created = !isNone && marble == null ? newMarbleCommands(project, Math.min(...times)) : null;
+	const marbleId = created?.marbleId ?? marble?.id ?? null;
+	const commands: TProjectCommand[] = [
+		...(created?.commands.map((command) => (command.type === 'addMarble' && name != null ? { ...command, marble: { ...command.marble, name, hits: plan.copies } } : command)) ?? []),
+		...(created == null && marbleId != null && plan.copies.length ? [{ type: 'upsertHits' as const, marbleId, hits: plan.copies }] : []),
+		...(marbleId != null && plan.moving.length ? assignNotesCommands(project, result, plan.moving.map((item) => item.hitId), marbleId) : []),
+		...(plan.dropping.length ? deleteHitCommands(project, result, plan.dropping.map((item) => toHitKey(item.marbleId, item.hitId))) : [])
+	];
+	if (!cx.execute(commands, label != null ? { label } : {})) return null;
+	cx.notifyEdit(notice);
+	return { marbleId };
 }
 
 /**
@@ -76,12 +117,21 @@ export function deleteHitCommands(project: TProject, result: TSimulationResult |
 	return [...(onMarbles.length ? assignNotesCommands(project, result, onMarbles, BACKING_ID) : []), { type: 'removeHits', marbleId: BACKING_ID, hitIds }];
 }
 
-/** Context menu entries that hand the selected notes over: each marble with its number key, New Marble, Backing */
+/**
+ * Context menu entries that hand the selected notes over: each marble with its number key, New Marble, Backing, with a
+ * check on the one that has them all. A part's notes have None in Backing's place, which frees them.
+ */
 export function playedByMenu(cx: StudioCx, keys: string[]): TMenuEntry[] {
 	const project = cx.project;
 	if (project == null) return [];
-	const owners = new Set(selectedNotes(project, keys).map((item) => item.ownerId));
+	const fromPart = selectedPartNotes(project, keys);
+	const takenBy = fromPart != null ? partNotesTakenBy(project, fromPart.song, fromPart.part) : [];
+	const owners = new Set(fromPart != null ? fromPart.notes.map((item) => takenBy[item.index]?.id ?? null) : selectedNotes(project, keys).map((item) => item.ownerId));
 	const only = owners.size === 1 ? [...owners][0] : undefined;
+	const last: TMenuEntry =
+		fromPart != null
+			? { label: 'None', shortcut: '0', checked: only === null, onSelect: () => void handNotes(cx, keys, BACKING_ID) }
+			: { label: 'Backing', shortcut: '0', checked: only === BACKING_ID, disabled: !canMakeBacking(project), onSelect: () => void handNotes(cx, keys, BACKING_ID) };
 	return [
 		{ section: 'Played By' },
 		...project.marbles.map((marble, index) => ({
@@ -91,7 +141,7 @@ export function playedByMenu(cx: StudioCx, keys: string[]): TMenuEntry[] {
 			onSelect: () => void handNotes(cx, keys, marble.id)
 		})),
 		{ label: 'New Marble', onSelect: () => void handNotes(cx, keys, 'new') },
-		{ label: 'Backing', shortcut: '0', checked: only === BACKING_ID, disabled: !canMakeBacking(project), onSelect: () => void handNotes(cx, keys, BACKING_ID) }
+		last
 	];
 }
 
@@ -115,9 +165,9 @@ export interface TOwnedNote {
 	hit: THit;
 }
 
-/** Whether every key of a non-empty selection is a hit key */
+/** Whether every key of a non-empty selection is a note's, a marble's, Backing's or a part's */
 export function isNoteSelection(keys: string[]): boolean {
-	return keys.length > 0 && keys.every((key) => parseHitKey(key) != null);
+	return keys.length > 0 && keys.every((key) => parseHitKey(key) != null || parsePartNoteKey(key) != null);
 }
 
 /** Plays a note as feedback, with its marble's Sound; a hit without a pitch plays nothing, nor does a recording's note */

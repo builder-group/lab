@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { host, type THostPickedFile } from '@/environment';
-import { createEstimate, moveSongCommands, newMarbleCommands, type TEstimate } from '@/modules/building';
+import { createEstimate, moveSongCommands, type TEstimate } from '@/modules/building';
 import {
 	canSplitSong,
 	computePeaks,
@@ -16,9 +16,7 @@ import {
 	parseSplitProgress,
 	parseSplitResult,
 	marbleNamesFromTracks,
-	givePartMarbleNotice,
-	partMarbleHits,
-	playablePartNotes,
+	partNoteKeys,
 	proposeMarbles,
 	removePartsCommands,
 	removePartsNotice,
@@ -37,6 +35,7 @@ import {
 	type TSplitResult
 } from '@/modules/music';
 import { createId, earliestSongStart, formatTime, shownSongs, type TProject, type TSong, type TSongPart, toSongKey } from '@/modules/project';
+import { handPartNotes } from '@/modules/track';
 import { deleteSongCommands, deleteSongNotice, deleteSongQuestion } from './song-layer';
 import type { StudioCx, TNoticeAction } from './StudioCx';
 import { $expandedSongs } from './timeline/timeline-state';
@@ -293,30 +292,19 @@ export class SourcesCx {
 	}
 
 	/**
-	 * Give Part a Marble: a new marble named after the part plays copies of its notes, one at a time at least 180 ms apart,
-	 * as checking an instrument on the MIDI import sheet does. The part keeps its notes, so it can be given another marble
-	 * later. One undo step. Answers with the new marble's ID, or null when there was nothing to give.
+	 * Give Part a Marble: all the part's notes handed to a new marble, as checking an instrument on the MIDI import sheet
+	 * does, moving them off the marbles that played them (handPartNotes); the part keeps its notes. An agent may name a
+	 * stretch of the timeline, `from` to `to` in seconds, and an existing marble, or null for None. One undo step, the
+	 * marble selected. Answers with where the notes went, or null when nothing changed.
 	 */
-	givePartMarble(songId: string, partId: string): string | null {
-		const project = this.studio.project;
-		const song = project?.songs.find((item) => item.id === songId);
+	givePartMarble(songId: string, partId: string, options: { from?: number; to?: number; marbleId?: string | null } = {}): { marbleId: string | null } | null {
+		const song = this.studio.project?.songs.find((item) => item.id === songId);
 		const part = song?.parts?.find((item) => item.id === partId);
-		if (project == null || song == null || part == null) return null;
-		const hits = partMarbleHits(song, part);
-		const [first] = hits;
-		if (first == null) {
-			this.studio.notify(`${part.name} has no notes to play.`);
-			return null;
-		}
-		const created = newMarbleCommands(project, first.time);
-		const names = new Set(project.marbles.map((marble) => marble.name));
-		// Given again, the part's next marble is "Bass 2"
-		const name = [part.name, ...Array.from({ length: names.size }, (_, index) => `${part.name} ${index + 2}`)].find((candidate) => !names.has(candidate)) ?? part.name;
-		const named = created.commands.map((command) => (command.type === 'addMarble' ? { ...command, marble: { ...command.marble, name, hits } } : command));
-		if (!this.studio.execute(named, { label: 'Give Part a Marble' })) return null;
-		this.studio.$selection.set([created.marbleId]);
-		this.studio.notifyEdit(givePartMarbleNotice(part, hits.length, playablePartNotes(song, part)));
-		return created.marbleId;
+		if (song == null || part == null) return null;
+		const isNew = options.marbleId === undefined;
+		const given = handPartNotes(this.studio, partNoteKeys(song, part, options.from, options.to), isNew ? 'new' : (options.marbleId ?? null), isNew ? 'Give Part a Marble' : undefined);
+		if (given?.marbleId != null) this.studio.$selection.set([given.marbleId]);
+		return given;
 	}
 
 	/**

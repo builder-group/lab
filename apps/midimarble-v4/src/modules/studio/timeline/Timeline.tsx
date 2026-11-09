@@ -90,8 +90,8 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 		[cx]
 	);
 
-	// With notes selected, 1 to 9 hand them to that marble in track order and 0 makes them Backing. Captured
-	// before the canvas, whose 0 previews the film camera.
+	// With notes selected, 1 to 9 hand them to that marble in track order and 0 makes them Backing; a part's notes are
+	// copied and never Backing, so 0 does nothing for them. Captured before the canvas, whose 0 previews the film camera.
 	React.useEffect(() => {
 		function onKeyDown(event: KeyboardEvent): void {
 			if (event.metaKey || event.ctrlKey || event.altKey || isEditingTarget(event) || !/^[0-9]$/.test(event.key)) return;
@@ -332,7 +332,7 @@ export const Timeline: React.FC<TTimelineProps> = (props) => {
 								timeAt={timeAt}
 							/>
 							{shownParts(song).map((part) => (
-								<PartLane key={part.id} cx={cx} project={project} song={song} part={part} zoom={zoom} width={trackWidth} />
+								<PartLane key={part.id} cx={cx} project={project} song={song} part={part} zoom={zoom} width={trackWidth} selection={selection} timeAt={timeAt} />
 							))}
 						</React.Fragment>
 					))}

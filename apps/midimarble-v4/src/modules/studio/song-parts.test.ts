@@ -127,13 +127,13 @@ describe('Split into Parts on a song', () => {
 		expect(cx.$notice.get()?.message).toBe('The project has no package to keep the parts in. Save it first.');
 	});
 
-	it('should give a part a marble named after it with copies of its notes, one at a time at least 180 ms apart, and again later', async () => {
+	it('should give a part a marble named after it with its notes, one at a time at least 180 ms apart, and move them to a marble given later', async () => {
 		// Prepare
 		const cx = studio();
 		await split(cx);
 
 		// Act
-		const marbleId = cx.sources.givePartMarble(song.id, 'piano');
+		const marbleId = cx.sources.givePartMarble(song.id, 'piano')?.marbleId;
 
 		// Assert
 		const project = cx.project;
@@ -148,13 +148,19 @@ describe('Split into Parts on a song', () => {
 		expect(project?.songs[0]?.parts?.[2]?.notes).toHaveLength(5);
 		expect(project?.songs[0]?.backing).toEqual([]);
 		expect(cx.undoLabel).toBe('Give Part a Marble');
-		expect(cx.$notice.get()?.message).toBe('Piano plays 4 of its 5 notes on a marble of its own: a marble plays one note at a time, 180 ms apart at least.');
-		// Again, another marble gets copies of the same notes
-		const again = cx.sources.givePartMarble(song.id, 'piano');
-		expect(cx.project?.marbles.find((item) => item.id === again)?.hits.map((hit) => hit.time)).toEqual([1, 1.5, 2, 2.5]);
-		// Undo takes the new marble away and leaves the part as it was
+		expect(cx.$notice.get()?.message).toBe('Piano plays 4 notes · 1 skipped, too close to its notes');
+		expect(cx.$selection.get()).toEqual([marbleId]);
+		// Again, a new marble takes the notes: a part's note is one marble's at most
+		const again = cx.sources.givePartMarble(song.id, 'piano')?.marbleId;
+		const second = cx.project?.marbles.find((item) => item.id === again);
+		expect(second?.name).toBe('Piano 2');
+		expect(second?.hits.map((hit) => hit.id)).toEqual(marble?.hits.map((hit) => hit.id));
+		expect(cx.project?.marbles.find((item) => item.id === marbleId)?.hits).toEqual([]);
+		expect(cx.$notice.get()?.message).toBe('Piano 2 plays 4 notes · 4 moved from Piano · 1 skipped, too close to its notes');
+		// Undo takes the new marble away in one step and gives the first its notes back
 		cx.undo();
 		expect(cx.project?.marbles.some((item) => item.id === again)).toBe(false);
+		expect(cx.project?.marbles.find((item) => item.id === marbleId)?.hits).toHaveLength(4);
 		expect(cx.project?.songs[0]?.parts?.[2]?.notes).toHaveLength(5);
 	});
 

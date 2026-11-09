@@ -123,7 +123,7 @@ function openCanvasMenu(trackCx: TrackCx, event: React.MouseEvent<HTMLElement>):
 			const hit = trackCx.result?.hits.find((item) => item.marbleId === target.marbleId && item.hitId === target.hitId);
 			if (marble != null && hit != null) {
 				cx.$selection.set([toHitKey(target.marbleId, target.hitId)]);
-				openContextMenu(event, cx.menus.hit(marble, target.hitId));
+				openContextMenu(event, cx.menus.note(toHitKey(target.marbleId, target.hitId)));
 				return;
 			}
 			return;

@@ -10,8 +10,8 @@ Use these with the person. One word per thing.
 | Note | hit (as a noun), MIDI event, contact | One of a marble's notes: "Note 12 of 51", or by pitch, C4. Your keys say `hit` (`hitId`, `hitList`); the person reads Note |
 | Beat | onset, transient | An event found in a recording |
 | Split into Parts | stems, separate, Stem Splitter | A recording split into Vocals, Drums, Bass, Guitar, Piano and Other, each with the notes it plays, on the song's right-click menu (`song.splitParts`) |
-| Part | stem, track, layer | What one player of a split recording plays: a lane under the song with the notes it suggests, read-only and never Backing; a note is drawn in a marble's color once that marble plays it (`get_state.song.songs[].parts`: `notes`, `taken`, `takenBy`) |
-| Give Part a Marble | assign, new marble from part | A new marble playing copies of a part's notes one at a time; the part keeps them, so it can be done again (`song.giveMarble`) |
+| Part | stem, track, layer | What one player of a split recording plays: a lane under the song with the notes it suggests, read-only and never Backing; a note is drawn in the color of the one marble that plays it (`get_state.song.songs[].parts`: `notes`, `taken`, `takenBy`) |
+| Give Part a Marble | assign, new marble from part | A part's notes handed to a new marble, one at a time; a part's note is one marble's at most, so they move off the marbles that played them, and the part keeps them (`song.giveMarble`, with `from`, `to` and `marbleId` for a stretch or a marble, `marbleId: null` to free them) |
 | Remove Parts | unsplit, delete parts | Takes a song's parts and their notes away; marbles keep theirs (`song.removeParts`) |
 | Marble | ball, lane | The ball |
 | Rest | gap, silence | A long pause on a marble's row, "Rest · 2.0 s"; a Curved Rail or a Switchback fills it |
