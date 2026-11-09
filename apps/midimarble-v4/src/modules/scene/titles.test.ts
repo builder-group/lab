@@ -3,7 +3,7 @@ import { buildSceneDescription } from './scene-builder';
 import { applyProjectCommands, createProject, type TProject } from '@/modules/project';
 import { newTitle } from '@/modules/film';
 import { defaultTitleColor, themeCommands, titleColorOnWall } from './project-themes';
-import { songDisplayName, titleClips, titleSpan, withTitleTime } from './titles';
+import { previewScreenTitleLayout, screenTitleLayout, songDisplayName, titleClips, titleOpacity, titleSpan, TITLE_FADE, withTitleTime } from './titles';
 
 const TEXT = { text: 'Fin', font: 'Bfont Regular', size: 0.03, color: '#1d1d1f' };
 
@@ -95,5 +95,57 @@ describe('title color', () => {
 		// Pegboard's pale board takes dark titles
 		expect(build.description.wallTexts?.[0]?.color).toBe(DARK);
 		expect(themeCommands(project, 'neon')).toHaveLength(1);
+	});
+});
+
+describe('titleOpacity function', () => {
+	it('should show a title without timing for the whole film', () => {
+		expect(titleOpacity(0, {})).toBe(1);
+		expect(titleOpacity(30, {})).toBe(1);
+	});
+
+	it('should fade in after In and out before Out, hidden outside the range', () => {
+		const range = { in: 2, out: 6 };
+		expect(titleOpacity(1.9, range)).toBe(0);
+		expect(titleOpacity(2 + TITLE_FADE / 2, range)).toBeCloseTo(0.5);
+		expect(titleOpacity(4, range)).toBe(1);
+		expect(titleOpacity(6 - TITLE_FADE / 2, range)).toBeCloseTo(0.5);
+		expect(titleOpacity(6, range)).toBe(0);
+	});
+});
+
+describe('screenTitleLayout function', () => {
+	it('should place and size screen titles like the film encoder, scaled to the preview', () => {
+		const film = screenTitleLayout('caption', 0.06, { width: 1080, height: 1920 }, 1920);
+		expect(film.center.x).toBe(540);
+		expect(film.center.y).toBeCloseTo(192);
+		expect(film.fontSize).toBeCloseTo(161.28);
+		expect(film.padding).toBeCloseTo(53.76);
+		expect(film.shadow).toBeCloseTo(6.72);
+		const preview = screenTitleLayout('caption', 0.06, { width: 270, height: 480 }, 1920);
+		expect(preview.fontSize).toBeCloseTo(film.fontSize / 4);
+		expect(preview.padding).toBeCloseTo(film.padding / 4);
+		expect(screenTitleLayout('endCard', 0.08, { width: 270, height: 480 }, 1920).center.y).toBe(240);
+		expect(screenTitleLayout('songName', 0.07, { width: 270, height: 480 }, 1920).center.y).toBeCloseTo(168);
+	});
+});
+
+describe('previewScreenTitleLayout function', () => {
+	it('should draw a 4.7 % Song Name under 6 % of the preview frame for a 9 by 16 project', () => {
+		// The project frame is an aspect, not pixels: a 4.7 % title must not grow to the encoder's 8 px minimum of a 16 px film
+		const frame = { width: 318, height: 566 };
+		for (const preset of ['draft', 'final'] as const) {
+			const layout = previewScreenTitleLayout(
+				'songName',
+				0.047,
+				frame,
+				{ width: 9, height: 16 },
+				preset
+			);
+			const capHeight = layout.fontSize / 1.4;
+			expect(capHeight / frame.height).toBeCloseTo(0.047, 3);
+			expect(capHeight / frame.height).toBeLessThan(0.06);
+			expect(layout.padding).toBeLessThan(frame.height * 0.05);
+		}
 	});
 });

@@ -195,7 +195,7 @@ export interface TScenePiece {
 	assetPath?: string | null;
 	color: string;
 	/**
-	 * The toy palette color Pegboard and Wood skins paint a marble's piece in (`toyColor` in draft-look.ts); absent for a
+	 * The toy palette color Pegboard and Wood skins paint a marble's piece in (`toyColor` in display-colors.ts); absent for a
 	 * piece of no marble. Optional and additive.
 	 */
 	toyColor?: string;

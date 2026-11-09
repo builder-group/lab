@@ -3,6 +3,7 @@ export * from './HitboxPaths';
 export * from './InsertPopover';
 export * from './PieceShapes';
 export * from './TrackRenderer';
+export * from './app-look';
 export * from './camera-orbit';
 export * from './draft-outline';
 export * from './hit-flash';

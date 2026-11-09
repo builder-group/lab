@@ -2,8 +2,8 @@ import { useFeatureState } from 'feature-react/state';
 import { LoaderCircle } from 'lucide-react';
 import React from 'react';
 import { openContextMenu } from '@/components';
-import { PieceBody, toPoints } from '@/modules/canvas';
-import { pieceKind, SCREEN_TITLE_BACKING, SCREEN_TITLE_FONT, SCREEN_TITLE_OUTLINE_COLOR, SCREEN_TITLE_SHADOW, type TDraftMarble, type TScreenTitleLayout } from '@/modules/scene';
+import { toPoints } from '@/modules/canvas';
+import { SCREEN_TITLE_BACKING, SCREEN_TITLE_FONT, SCREEN_TITLE_OUTLINE_COLOR, SCREEN_TITLE_SHADOW, type TScreenTitleLayout } from '@/modules/scene';
 import type { TVec2 } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { startDecorDrag, withDecorGroupItems } from './decor-actions';
@@ -14,7 +14,7 @@ import { DraftPreviewCx, type TDraftTitle } from './DraftPreviewCx';
 import { HitboxOverlay } from './HitboxOverlay';
 
 /**
- * The film frame drawn in the app through the film camera, standing in for Blender's preview while it is not
+ * The film frame in the app's look through the film camera, standing in for Blender's frames while they are not
  * there. Clicks pick pieces and titles or place a title, library drops skin the piece under the pointer.
  */
 export const DraftPreview: React.FC<TDraftPreviewProps> = (props) => {
@@ -132,15 +132,11 @@ interface TDraftPreviewProps {
 	onDropAsset: (id: string, asset: { id: string; scope: string }) => void;
 }
 
-/** Rails, tunnels and Bowls as lines in the theme's colors and titles as text */
+/** Film's own layers over the app's look, plainly: Decor on the wall, Blender's own objects as outlines, titles as text */
 const DraftOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 	const { draft } = props;
 	useFeatureState(draft.$frame);
-	const scale = draft.screenScale();
 	const titles = draft.titles();
-	const pieces = draft.shownPieces();
-	const glows = draft.glows();
-	const playhead = draft.studio.$playhead.get();
 
 	return (
 		<svg className="mm-scene pointer-events-none absolute inset-0 h-full w-full overflow-visible" aria-hidden>
@@ -151,84 +147,10 @@ const DraftOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 			{draft.blenderOutlines().map((outline) => (
 				<polygon key={outline.key} points={toPoints(outline.points)} fill="none" stroke="currentColor" strokeOpacity={0.35 * outline.opacity} strokeWidth={1} strokeDasharray="4 3" />
 			))}
-			{glows ? (
-				// Neon's bloom, cheaply: every piece's outline in its glow color, blurred once as a group and added onto the frame
-				<g style={{ filter: `blur(${Math.max(2, Math.min(8, scale * 0.012))}px)`, mixBlendMode: 'screen' }} opacity={0.85}>
-					{pieces.map((piece) => {
-						const palette = draft.colorsOf(piece);
-						const glow = pieceKind(piece) === 'tube' || pieceKind(piece) === 'rotor' ? palette.nub : palette.bar;
-						return <polygon key={piece.pieceId} points={toPoints(draft.selectionOutline(piece))} fill={glow} fillOpacity={0.35} stroke={glow} strokeWidth={Math.max(2, scale * 0.006)} strokeLinejoin="round" />;
-					})}
-				</g>
-			) : null}
-			{pieces.map((piece) => <PieceBody key={piece.pieceId} projection={draft} piece={piece} scale={scale} opacity={1} palette={draft.colorsOf(piece)} />)}
-			{/* A skin's shape cue on its platform: chrome caps, a key, a lens or a grille, so a skin shows before Blender renders it */}
-			{pieces.map((piece) =>
-				draft.skinMarks(piece).map((mark) => <polygon key={`${piece.pieceId}:${mark.id}`} points={toPoints(mark.points)} fill={mark.color} stroke={mark.color} strokeWidth={0.5} strokeLinejoin="round" />)
-			)}
-			{draft.marbles().map((marble) => {
-				const center = draft.toScreen(marble.position);
-				const radius = marble.radius * scale;
-				if (!Number.isFinite(center.x) || !Number.isFinite(radius)) return null;
-				if (marble.finish != null) {
-					// A rolling marble's turn stands in for its angle, close enough for a preview
-					const turn = (marble.position.x / marble.radius) * (180 / Math.PI);
-					return <MarbleFinish key={marble.marbleId} finish={marble.finish} center={center} radius={radius} turn={turn} time={playhead} />;
-				}
-				if (marble.rim == null) return null;
-				// Pearl marbles are near white; a ring in their hue says which marble each one is
-				return (
-					<g key={marble.marbleId}>
-						<circle cx={center.x} cy={center.y} r={radius * 1.35} fill="none" stroke={marble.rim} strokeOpacity={0.45} strokeWidth={Math.max(2, radius * 0.5)} style={{ filter: 'blur(2px)' }} />
-						<circle cx={center.x} cy={center.y} r={radius * 1.04} fill="none" stroke={marble.rim} strokeWidth={Math.max(1.25, radius * 0.18)} />
-					</g>
-				);
-			})}
 			{titles.map((title) => (title.screen != null ? <ScreenTitle key={title.titleId} title={title} screen={title.screen} /> : <WallTitle key={title.titleId} title={title} />))}
 		</svg>
 	);
 };
-
-/**
- * A marble skin over its body circle, in the spirit of `skin_materials.py`: Glass's winding vanes and pale ribbon, Metal's
- * dark band under a bright sky, Magic's two clouds drifting slowly in a dark orb. All with a highlight.
- */
-const MarbleFinish: React.FC<{ finish: NonNullable<TDraftMarble['finish']>; center: TVec2; radius: number; turn: number; time: number }> = (props) => {
-	const { finish, center, radius, turn, time } = props;
-	const clipId = React.useId();
-	const r = radius;
-	const highlight = <circle cx={center.x - r * 0.34} cy={center.y - r * 0.4} r={r * 0.15} fill="#ffffff" fillOpacity={0.9} />;
-	return (
-		<g>
-			<clipPath id={clipId}>
-				<circle cx={center.x} cy={center.y} r={r} />
-			</clipPath>
-			<g clipPath={`url(#${clipId})`}>
-				{finish.kind === 'glass' ? (
-					<g transform={`rotate(${turn} ${center.x} ${center.y})`} fill="none" strokeLinecap="round">
-						<path d={swirl(center, r, 1)} stroke={finish.color} strokeWidth={r * 0.42} />
-						<path d={swirl(center, r, -1)} stroke={finish.second} strokeWidth={r * 0.18} />
-					</g>
-				) : null}
-				{finish.kind === 'metal' ? <path d={`M ${center.x - r} ${center.y + r * 0.08} Q ${center.x} ${center.y + r * 0.26} ${center.x + r} ${center.y + r * 0.08} V ${center.y + r} H ${center.x - r} Z`} fill={finish.second} fillOpacity={0.72} /> : null}
-				{finish.kind === 'magic' ? (
-					<g style={{ filter: `blur(${Math.max(1, r * 0.2)}px)` }}>
-						<circle cx={center.x + Math.sin(time * 0.5) * r * 0.4} cy={center.y + Math.cos(time * 0.37) * r * 0.35} r={r * 0.55} fill={finish.color} />
-						<circle cx={center.x - Math.cos(time * 0.43) * r * 0.42} cy={center.y - Math.sin(time * 0.31) * r * 0.38} r={r * 0.42} fill={finish.second} />
-					</g>
-				) : null}
-			</g>
-			<circle cx={center.x} cy={center.y} r={r} fill="none" stroke={finish.kind === 'magic' ? finish.color : 'rgb(0 0 0 / 0.35)'} strokeWidth={Math.max(0.75, r * 0.07)} />
-			{highlight}
-		</g>
-	);
-};
-
-/** One S-shaped vane through the marble's center */
-function swirl(center: TVec2, r: number, side: 1 | -1): string {
-	const [x, y] = [center.x, center.y];
-	return `M ${x - side * r * 0.72} ${y - r * 0.4} C ${x - side * r * 0.2} ${y - r * 0.85} ${x + side * r * 0.2} ${y + r * 0.85} ${x + side * r * 0.72} ${y + r * 0.4}`;
-}
 
 /**
  * The selection's outlines, through the film camera. They lie above the cover too, so a selected piece stays marked
@@ -251,7 +173,7 @@ const SelectionOverlay: React.FC<{ draft: DraftPreviewCx }> = (props) => {
 				.filter((piece) => selection.includes(piece.pieceId))
 				.map((piece) => {
 					const points = toPoints(draft.selectionOutline(piece));
-					// A white halo and a light fill under the accent stroke keep the outline readable on Studio's gold bars
+					// A white halo and a light fill under the accent stroke keep the outline readable on Blender's frames too
 					return (
 						<g key={piece.pieceId}>
 							<polygon points={points} fill="none" stroke="white" strokeOpacity={0.9} strokeWidth={3.75} strokeLinejoin="round" />

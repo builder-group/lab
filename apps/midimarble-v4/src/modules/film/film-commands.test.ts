@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSceneDescription, catalogSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, draftPieceColors } from '@/modules/scene';
+import { buildSceneDescription, catalogSkin, resolveElementLook, skinAssetPath, themeCommands, defaultTitleColor, themePlatformColor } from '@/modules/scene';
 import type { TLibraryItem } from '@/modules/scene';
 import { toDecorKey, type TProject } from '@/modules/project';
 import { createStaircaseProject } from '@/modules/simulation/fixture-projects';
@@ -13,9 +13,9 @@ function pieceIds(project: TProject): string[] {
 
 describe('film commands', () => {
 	it('should dress a skin the same in every theme', () => {
-		// The Draft Preview dresses a skin the same in every theme, like the Blender worker
-		const copper = { type: 'platform', color: '#3478f6', skin: { assetId: 'platform:copper' } };
-		expect(draftPieceColors('neon', copper)).toEqual(draftPieceColors('studio', copper));
+		// A skin looks the same in every theme, as the Blender worker dresses it
+		const copper = { color: '#3478f6', skin: { assetId: 'platform:copper' } };
+		expect(themePlatformColor('neon', copper)).toBe(themePlatformColor('studio', copper));
 	});
 
 	it('should link a built-in skin, and follow the theme again with the theme\'s own skin', () => {

@@ -40,11 +40,11 @@ export interface TRenderPiece {
 	piece: TResolvedPiece;
 	/** Current rotation, which differs from the resolved angle for moving pieces such as windmills */
 	angle: number;
-	/** Overrides the piece type's flat colors, for the Film Draft Preview's theme look */
+	/** The piece's colors in the app's look (`trackPieceColors`); without them, its type's palette */
 	colors?: { bar: string; nub: string };
-	/** The film's marble path depth, in the Draft Preview: a Windmill turns around it */
+	/** The marble path depth: a Windmill turns around it */
 	pathZ?: number;
-	/** Rails, Tunnels and Bowls as real meshes at `pathZ`, in Track's 3D view; elsewhere they are overlay lines */
+	/** Rails, Tunnels and Bowls as real meshes at `pathZ`, in Track's 3D and Camera views and Film's Draft Preview; on the flat view they are overlay lines */
 	hasSolidPaths?: boolean;
 }
 
@@ -183,7 +183,7 @@ export class TrackRenderer {
 		this.invalidate();
 	}
 
-	/** Repaints the wall texture: Track's wall, or a theme's in the Film Draft Preview */
+	/** Repaints the wall texture, the app's wall (`trackWall`) */
 	setWallLook(look: TWallLook): void {
 		const material = this.wall.material;
 		const previous = material.map;
@@ -204,7 +204,7 @@ export class TrackRenderer {
 		this.invalidate();
 	}
 
-	/** Track's 3D view, like Blender's Solid mode: a stronger light from above, so a bar's top, front and sides read apart */
+	/** The app's look in depth, like Blender's Solid mode: a stronger light from above, so a bar's top, front and sides read apart */
 	setSolidLight(): void {
 		this.ambient.intensity = 0.55 * Math.PI;
 		this.key.intensity = 0.75 * Math.PI;

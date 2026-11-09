@@ -1,12 +1,10 @@
 import { createState } from 'feature-state';
-import { trackWall, trackPieceColors, marblePositionAt, pieceAngleAt } from '@/modules/scene';
-import { pickPiece, pieceScreenOutline, TrackRenderer, MARBLE_Z } from '@/modules/canvas';
-import type { TProject, TVec2 } from '@/modules/project';
+import { AppLookScene, pickPiece, pieceScreenOutline, TrackRenderer, MARBLE_Z } from '@/modules/canvas';
+import type { TVec2 } from '@/modules/project';
 import type { TResolvedPiece, TSimulationResult } from '@/modules/simulation';
 import { pathDepth } from '@/modules/simulation';
 import { createCameraPose, sampleCameraTrack, FilmCameraCache } from '@/modules/camera';
 import type { TrackCx } from './TrackCx';
-import { WALL_KEY } from '@/modules/project';
 
 /** The field of view of the free look, wide enough for depth to read */
 const ORBIT_FOV = 30;
@@ -31,16 +29,14 @@ export class Track3DCx {
 	/** 0 flat to 1 fully in 3D */
 	readonly $amount = createState(0);
 	private renderer: TrackRenderer | null = null;
+	private look: AppLookScene | null = null;
 	private animation: number | null = null;
 	private pathZ = MARBLE_Z;
 	private size = { width: 1, height: 1 };
 	private view: 'orbit' | 'camera' = 'orbit';
-	private container: HTMLElement | null = null;
 	private readonly cameras = new FilmCameraCache();
 	private readonly scratchPose = createCameraPose();
 	private shown: { result: TSimulationResult | null; hidden: string[]; pieces: readonly TResolvedPiece[] } | null = null;
-	/** What the renderer was last given; only the pieces in `moving` change while all of it stays the same */
-	private synced: { pieces: readonly TResolvedPiece[]; project: TProject; pathZ: number; moving: TResolvedPiece[] } | null = null;
 	/** The film frame in the Camera view, in CSS pixels; null in 3D */
 	filmFrame: { x: number; y: number; width: number; height: number } | null = null;
 
@@ -49,11 +45,7 @@ export class Track3DCx {
 	mount(container: HTMLElement, canvas: HTMLCanvasElement): () => void {
 		const renderer = new TrackRenderer(canvas);
 		this.renderer = renderer;
-		// A new renderer holds no pieces, whatever the last one was given
-		this.synced = null;
-		renderer.setSolidLight();
-		this.container = container;
-		this.paintWall(renderer);
+		this.look = new AppLookScene(renderer, container);
 		const observer = new ResizeObserver(() => {
 			const rect = container.getBoundingClientRect();
 			this.size = { width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
@@ -80,6 +72,7 @@ export class Track3DCx {
 			this.animation = null;
 			renderer.dispose();
 			this.renderer = null;
+			this.look = null;
 		};
 	}
 
@@ -143,17 +136,11 @@ export class Track3DCx {
 		return pickPiece(this.pieces(), point, (at, z) => this.toScreen(at, z), this.pathZ);
 	}
 
-	/** The same plain Pegboard wall as the flat view, in light and dark alike */
-	private paintWall(renderer: TrackRenderer): void {
-		if (this.container == null) return;
-		renderer.setWallLook(trackWall(this.container, undefined));
-	}
-
 	private draw(): void {
 		const renderer = this.renderer;
 		const studio = this.trackCx.studio;
 		const project = studio.project;
-		if (renderer == null || project == null) return;
+		if (renderer == null || this.look == null || project == null) return;
 		const pieces = this.pieces();
 		const playhead = studio.$playhead.get();
 		const radius = project.marbles[0]?.radius ?? 0.012;
@@ -176,29 +163,7 @@ export class Track3DCx {
 			renderer.setOrbit({ yaw: yaw * amount, pitch: pitch * amount, fov: FLAT_FOV + (ORBIT_FOV - FLAT_FOV) * amount, z: this.pathZ });
 			renderer.setCamera({ mode: 'orbit', view });
 		}
-		if (this.synced?.pieces !== pieces || this.synced.project !== project || this.synced.pathZ !== this.pathZ) {
-			renderer.setPieces(
-				pieces.map((piece) => ({
-					piece,
-					angle: pieceAngleAt(piece, playhead),
-					colors: trackPieceColors(project, piece.pieceId, piece.type),
-					pathZ: this.pathZ,
-					hasSolidPaths: true
-				}))
-			);
-			this.synced = { pieces, project, pathZ: this.pathZ, moving: pieces.filter((piece) => piece.motion != null) };
-		} else {
-			for (const piece of this.synced.moving) renderer.setPieceAngle(piece.pieceId, pieceAngleAt(piece, playhead));
-		}
-		const hidden = studio.$hidden.get();
-		renderer.setWallHidden(hidden.includes(WALL_KEY));
-		renderer.setMarbles(
-			project.marbles.flatMap((marble) => {
-				if (hidden.includes(marble.id)) return [];
-				const motion = result?.marbles.find((item) => item.marbleId === marble.id);
-				return [{ marbleId: marble.id, color: marble.labelColor, radius: marble.radius, position: marblePositionAt(motion, playhead, marble.start.position), z: this.pathZ }];
-			})
-		);
+		this.look.update({ project, result, pieces, hidden: studio.$hidden.get(), playhead, pathZ: this.pathZ });
 		renderer.render();
 		this.$frame.set((value) => value + 1);
 	}

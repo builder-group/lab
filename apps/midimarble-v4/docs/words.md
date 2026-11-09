@@ -109,7 +109,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The theme's main light | **Key Light**, in **Lights**, with Color, Strength, Side and Height; **Reset to Theme**; it can't be deleted | Sun, main light | film lighting's word |
 | A light added | **Light** ("Light 1"), **Add Light** | lamp, sun, fill | "Sun" is Blender's, in tooltips at most |
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |
-| Lights in the Draft Preview | the ? says "Shows in the Blender preview" | | the Draft Preview draws no light |
+| Lights in the Draft Preview | the ? says "Shows in the Blender preview" | | the Draft Preview is the app's look and draws no light |
 | Colors on layers | color wells: **Wall**, **Background**, **Color**, **Glow Color**; an unset well shows the theme's color and reads **From Neon** in gray; every well is named for screen readers | override, tint, emission | |
 | A layer's color | **Label Color**, from the layer's icon or dot (tooltip **Color**); **Clear Label Color**. One color per object: a marble's label color is its color, everywhere; a piece, title or Decor shows its label color only on its icon, and takes its look from its skin, a piece under None its marble's color, in Track and under Pegboard skins the toy swatch its marble gives it | Marble Color, Custom | Blender's color tags, Logic's track colors |
 | What dresses the film and never collides | **Decor**: one layer per item with Position, Scale, Rotation (in its **Rotation** sub-panel), In and Out, no Item choice (swap is delete and insert) | decoration (in the UI), prop, ornament, sticker | |
@@ -135,8 +135,8 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The shape of the film | **Format**: 9:16 Portrait, 1:1 Square, 4:5 Portrait, 16:9 Landscape | Frame, Aspect, Resolution | Blender's Output › Format |
 | The output | **Film**; **Export Film…** | render, video, encode | "render" only in progress text |
 | Render quality | **Draft** and **Final**, with "Draft · 720p · Flat Light", "Final · 1080p" | Eevee, Workbench, samples | Blender names only in tooltips |
-| The preview | the real look, rendered in the background; **View › Draft Preview** turns it off; the ruler's **render bar** says "Rendered in Blender" and "Rendering in Blender…" | cache, proxy frames | Final Cut's render bar |
-| The in-app stand-in | **Draft Preview**, help "Blender draws the real look. This preview follows the same camera." | proxy, fallback, mock | |
+| The preview | Blender's look, rendered in the background; **View › Draft Preview** turns it off; the ruler's **render bar** says "Rendered in Blender" and "Rendering in Blender…" | cache, proxy frames | Final Cut's render bar |
+| The in-app stand-in | **Draft Preview**: the app's look (Track's) through the film's camera until Blender's frames are there; the View menu item that shows only it keeps the name | proxy, fallback, mock, Solid | the app's look and Blender's look, never a third |
 | Where the film opens | **0:00** on the timeline, always | Starts, Trim, Lead-In, Offset | a film is its timeline |
 | How long a film is | minutes and seconds ("0:35"), never frames except in render progress; **Fit to Song** | frames, Length row | Logic's end marker |
 | Where an exported film goes | **In the Project**, or the folder chosen with Choose… | Renders folder | Show in Finder finds it |

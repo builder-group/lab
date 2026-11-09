@@ -4,8 +4,8 @@ import type { TVec2 } from '@/modules/project';
 import type { TResolvedPiece } from '@/modules/simulation';
 import { pieceKind, tubeCeiling } from '@/modules/scene';
 
-// Rails, Tunnels and Bowls as real geometry at the marble's depth, for Track's 3D view: plain tubes standing on thin
-// posts from the wall. The flat wall and the Draft Preview keep drawing them as lines.
+// Rails, Tunnels and Bowls as real geometry at the marble's depth, for the app's look in depth (Track's 3D and Camera
+// views, Film's Draft Preview): plain tubes standing on thin posts from the wall. The flat wall draws them as lines.
 
 /** Meters between a path's posts */
 const POST_SPACING = 0.08;

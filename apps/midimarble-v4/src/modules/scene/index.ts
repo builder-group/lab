@@ -5,7 +5,7 @@ export * from './decor-catalog';
 export * from './decor-clearance';
 export * from './decor-effects';
 export * from './decor';
-export * from './draft-look';
+export * from './display-colors';
 export * from './export-estimate';
 export * from './label-colors';
 export * from './pack-data';
