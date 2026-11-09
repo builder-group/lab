@@ -107,6 +107,8 @@ export class StudioCx {
 	readonly $overlays = createState<TOverlays>(readOverlays());
 	/** Dragging the playhead on the ruler plays the song where it is, like Logic's Scrub. Remembered on this Mac. */
 	readonly $audioScrubbing = createState(readText(AUDIO_SCRUBBING_KEY) !== 'off');
+	/** Part lanes draw the notes their parts suggest over the waveform, like Logic's notes in a region. Remembered on this Mac. */
+	readonly $partNotes = createState(readText(PART_NOTES_KEY) !== 'off');
 	readonly sources = new SourcesCx(this);
 	readonly hints = new HintsCx(this);
 	readonly simulation = new SimulationCx(this);
@@ -271,6 +273,12 @@ export class StudioCx {
 		const isOn = !this.$audioScrubbing.get();
 		this.$audioScrubbing.set(isOn);
 		writeText(AUDIO_SCRUBBING_KEY, isOn ? 'on' : 'off');
+	}
+
+	togglePartNotes(): void {
+		const isOn = !this.$partNotes.get();
+		this.$partNotes.set(isOn);
+		writeText(PART_NOTES_KEY, isOn ? 'on' : 'off');
 	}
 
 	toggleOverlay(name: keyof TOverlays): void {
@@ -1261,6 +1269,7 @@ export type TStudioPanel = 'sidebar' | 'inspector' | 'timeline';
 const TIMELINE_HEIGHT_KEY = 'midimarble-v4:timeline-height';
 const OPEN_PROJECT_KEY = 'midimarble-v4:open-project';
 const AUDIO_SCRUBBING_KEY = 'midimarble-v4:audio-scrubbing';
+const PART_NOTES_KEY = 'midimarble-v4:part-notes';
 
 function projectName(path: string): string {
 	return path.split('/').pop()?.replace(/\.marble$/, '') ?? path;

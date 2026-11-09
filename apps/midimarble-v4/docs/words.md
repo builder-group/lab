@@ -51,6 +51,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | A note during a rail ride | **Still Riding**: "Melody is still on the Rail at note 14" | | no platform can play it there |
 | A range played again while editing | **Repeat Range** (C); a preview, never in the film | Cycle, Loop Playback, region | the Loop button of video editors |
 | Hearing the song while dragging the playhead | **Audio Scrubbing**, on by default | Skimming, Scrub | Logic's Scrub, Final Cut's skimming |
+| Drawing a part's notes on its lane | **Show Part Notes**, on by default, in the timeline's ⋯ menu and the View menu | Show Ticks, Note Overlay | as the wall's Show Guide Lines |
 
 ### Track
 

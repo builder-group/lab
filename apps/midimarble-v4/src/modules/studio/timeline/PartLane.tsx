@@ -15,12 +15,14 @@ import { HEADER_WIDTH, PART_LANE_HEIGHT } from './timeline-layout';
  * One part of a split recording, a lane under its song as Logic shows a Stem Splitter's parts: the part's waveform with
  * the notes it suggests on top as ticks, by pitch within the part's range like a small piano roll, the drums as hits.
  * The ticks are read-only: faint, or in a marble's color once that marble plays the same note. Mute and Solo listen to the
- * part alone or without it; the right-click menu offers Give Part a Marble.
+ * part alone or without it; the right-click menu offers Give Part a Marble. Show Part Notes in the timeline's menu hides
+ * the ticks, leaving the waveforms.
  */
 export const PartLane: React.FC<TPartLaneProps> = (props) => {
 	const { cx, project, song, part, zoom, width } = props;
 	const peaks = useFeatureState(cx.sources.$partPeaks)[part.audio];
 	const isMuted = useFeatureState(cx.$mix).muted.includes(partMixId(song.id, part.id));
+	const isShowingNotes = useFeatureState(cx.$partNotes);
 	const takenBy = React.useMemo(() => partNotesTakenBy(project, song, part), [project, song, part]);
 	const range = React.useMemo(() => pitchRange(part), [part]);
 	const noteHeight = part.kind === 'drums' ? DRUM_HEIGHT : NOTE_HEIGHT;
@@ -59,7 +61,7 @@ export const PartLane: React.FC<TPartLaneProps> = (props) => {
 			<TimeGutter />
 			<div className="mm-song-row relative flex-1 overflow-hidden border-b border-[var(--separator)]" style={{ minWidth: width }} aria-label={`${part.name} notes`} onContextMenu={openMenu}>
 				{peaks != null ? <Waveform analysis={peaks} offset={song.start} zoom={zoom} height={PART_LANE_HEIGHT - 1} isFaint /> : null}
-				{part.notes.map((note, index) => {
+				{(isShowingNotes ? part.notes : []).map((note, index) => {
 					const marble = takenBy[index];
 					return (
 						<span

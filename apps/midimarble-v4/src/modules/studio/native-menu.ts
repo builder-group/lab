@@ -108,6 +108,7 @@ export function mountNativeMenu(cx: StudioCx): () => void {
 		cx.$overlays.listen(schedule),
 		cx.$trackView.listen(schedule),
 		cx.$audioScrubbing.listen(schedule),
+		cx.$partNotes.listen(schedule),
 		cx.$save.listen(schedule),
 		cx.$isTemporary.listen(schedule),
 		cx.film.$status.listen(schedule),

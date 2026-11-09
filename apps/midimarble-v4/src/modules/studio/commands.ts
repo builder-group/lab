@@ -566,6 +566,14 @@ export const commands: readonly TCommand[] = [
 		isChecked: (cx) => cx.$audioScrubbing.get(),
 		run: (cx) => cx.toggleAudioScrubbing()
 	},
+	{
+		id: 'view.partNotes',
+		title: 'Show Part Notes',
+		section: 'View',
+		keywords: 'part parts lane lanes notes ticks split stem hide show timeline',
+		isChecked: (cx) => cx.$partNotes.get(),
+		run: (cx) => cx.togglePartNotes()
+	},
 
 	// MARK: - Playback
 	{ id: 'play.toggle', title: 'Play', section: 'Playback', shortcut: 'Space', keywords: 'pause stop', isEnabled: hasProject, run: (cx) => cx.$playing.set(!cx.$playing.get()) },
@@ -937,6 +945,7 @@ export type TCommandId =
 	| 'view.showHitboxes'
 	| 'view.follow'
 	| 'view.audioScrubbing'
+	| 'view.partNotes'
 	| 'play.toggle'
 	| 'play.start'
 	| 'play.previousHit'

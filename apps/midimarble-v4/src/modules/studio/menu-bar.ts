@@ -131,6 +131,7 @@ export const menuLayout: readonly TMenuSection[] = [
 			{ command: 'view.renderedPreview' },
 			{ command: 'view.follow' },
 			{ command: 'view.audioScrubbing' },
+			{ command: 'view.partNotes' },
 			'separator',
 			{ standard: 'fullScreen' }
 		]

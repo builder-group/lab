@@ -269,7 +269,7 @@ const ZoomControl: React.FC<{ cx: StudioCx; zoom: number; onZoom: (zoom: number)
 			</span>
 			<button
 				className="mm-icon-button !h-6 !w-6"
-				onClick={(event) => openContextMenu(event, [{ ...commandItem(cx, 'view.timelineFit'), label: 'Zoom to Fit' }, commandItem(cx, 'film.fitToSong'), commandItem(cx, 'view.audioScrubbing')])}
+				onClick={(event) => openContextMenu(event, [{ ...commandItem(cx, 'view.timelineFit'), label: 'Zoom to Fit' }, commandItem(cx, 'film.fitToSong'), commandItem(cx, 'view.audioScrubbing'), commandItem(cx, 'view.partNotes')])}
 				title="Timeline Options"
 				aria-label="Timeline Options"
 				aria-haspopup="menu"
