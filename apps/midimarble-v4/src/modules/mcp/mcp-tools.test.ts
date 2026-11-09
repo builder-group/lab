@@ -826,6 +826,23 @@ describe('MCP tools', () => {
 			vi.restoreAllMocks();
 		});
 
+		it('should add the Christmas Pack when an agent places its Decor, and say so', async () => {
+			const { cx } = studio();
+			const christmas = BUNDLED_PACKS.find((pack) => pack.id === 'christmas') as TPack;
+			cx.library.$bundledPacks.set([...BUNDLED_PACKS]);
+			const added = vi.spyOn(cx.library, 'addPack').mockImplementation(async () => {
+				addedPacks.set([...DEFAULT_ADDED_PACKS, christmas]);
+				return Ok(christmas);
+			});
+			const reply = await execute(cx, { type: 'placeDecor', source: 'decor:star', at: { x: 0.05, y: 0.3 } });
+			expect(reply.isError).toBe(false);
+			expect(textOf(reply)).toContain('Christmas Pack added on this Mac, since the Star comes from it.');
+			expect(cx.project?.film.decor.map((decor) => decor.source)).toContain('decor:star');
+			expect(added).toHaveBeenCalledTimes(1);
+			addedPacks.set([...DEFAULT_ADDED_PACKS]);
+			vi.restoreAllMocks();
+		});
+
 		it('should find the bundled Packs a theme or skin needs, each once, and none this Mac has', () => {
 			const isAdded = (packId: string): boolean => packId === 'studio';
 			const needed = packsToAdd(
@@ -838,6 +855,18 @@ describe('MCP tools', () => {
 			);
 			expect(needed.map(({ origin, label }) => [origin.packId, label])).toEqual([['neon', 'the Glow Rail skin']]);
 			expect(packsToAdd([{ type: 'applyTheme', theme: 'studio' } as { type: string }], () => false).map(({ origin }) => origin.packId)).toEqual(['studio']);
+		});
+
+		it("should add the Christmas Pack for its own skins and for Decor placed from it, and none for Starter's Decor", () => {
+			const isAdded = (packId: string): boolean => packId === 'studio';
+			const needs = (commands: unknown[]): string[][] => packsToAdd(commands as { type: string }[], isAdded).map(({ origin, label }) => [origin.packId, label]);
+			expect(needs([{ type: 'applySkin', assetId: 'platform:gift', pieceType: 'platform' }])).toEqual([['christmas', 'the Gift skin']]);
+			expect(needs([{ type: 'updateMarble', marbleId: 'm', patch: { skin: { assetId: 'marble:glass-green' } } }])).toEqual([['christmas', 'the Green Glass skin']]);
+			expect(needs([{ type: 'placeDecor', source: 'decor:star', at: { x: 0, y: 0 } }])).toEqual([['christmas', 'the Star']]);
+			expect(needs([{ type: 'decorPattern', layout: 'scatter', sources: ['decor:sphere', 'decor:bauble-red'] }])).toEqual([['christmas', 'the Red Bauble']]);
+			expect(needs([{ type: 'updateFilm', film: { decor: [{ source: 'decor:gift-box' }] } }])).toEqual([['christmas', 'the Gift Box']]);
+			expect(needs([{ type: 'placeDecor', source: 'decor:sphere', at: { x: 0, y: 0 } }])).toEqual([]);
+			expect(packsToAdd([{ type: 'placeDecor', source: 'decor:star', at: { x: 0, y: 0 } } as { type: string }], () => true)).toEqual([]);
 		});
 	});
 

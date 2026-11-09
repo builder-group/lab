@@ -242,7 +242,7 @@ Marbles stay at least 3:1 in contrast from their wall and their pieces in every 
 
 **Pegboard** is a clean toy render after [marblie](https://github.com/younghoonam/marblie): a pale warm pegboard with small soft peg holes, matte pastel pieces on pale birch pegs, and a bright even light whose soft shadows fall down and a little to the left. Every part mounts to the board the same way, on birch posts that end in a small round foot on the wall: a platform floats just off the wall on the birch rod under it, and rails, Curved Rails, Switchbacks and the Bowl are one build, the **Silver Rail**: two soft satin silver wires tied across every 2.5 cm, held on posts every 8 cm. Its pieces wear the toy palette: one marble's pieces mix sky, orange and butter piece by piece, as Marblie's parts vary; with several marbles each marble's pieces wear the swatch nearest its color (sky, orange, butter, coral, mint, lilac), so the runs read apart. Its marble is a smooth toy ball in the marble's hue made deep, navy for blue, 3:1 from the wall and every swatch.
 
-The Jingle Bells example wears **Christmas** on Studio's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and a Scatter of Decor. Gift, Candy Rail and Green Glass are hidden catalog skins, shown while a project uses them.
+The Jingle Bells example wears **Christmas** on Studio's render look: a pale wall with the light pooled around the view, Gift platforms, Candy rails, Green Glass marbles in red and green, Particles and a Scatter of Decor. Gift, Candy Rail and Green Glass are the Christmas Pack's skins.
 
 ### Packs
 
@@ -255,9 +255,9 @@ Skins and Decor are Blender assets: a `.blend` with packed textures and a manife
 | **Starter** | Pegboard, the None skins, Pegboard, Wood Plate, Silver Rail, Wood Rail, Wood Tunnel, Wood Windmill, Wood Bowl, Glass, the four wall skins, Sphere, Ring, Cube, Particles and Text | always, like Blender's Essentials: listed first, **Included**, no Remove |
 | **Studio** | Studio ("Plaster wall, gold bars and warm studio light"), Gold, Copper, Silver, Gold Plate, Copper Plate, Chrome Device, Dark Housing, Chrome Rail, Frosted Tunnel, Gold Windmill, Chrome Bowl, Deep Glass, Metal | added on a fresh Mac, removable |
 | **Neon** | Neon, the Neon platform, Glow Rail, Glow Tunnel, Glow Windmill, Glow Bowl, Magic | ships with the app; one click Add |
-| **Christmas** | Red Bauble, Gold Bauble, Gold Snowflake, Fairy Light, Gift Box, Star | ships with the app; one click Add |
+| **Christmas** | Gift, Candy Rail, Green Glass, Red Bauble, Gold Bauble, Gold Snowflake, Fairy Light, Gift Box, Star | ships with the app; one click Add |
 
-  Each theme wears its own Pack's skins and Starter's: the split follows which theme uses what. Gift, Candy Rail and Green Glass, which Jingle Bells wears, are hidden skins that show while a project uses them.
+  Each theme wears its own Pack's skins and Starter's: the split follows which theme uses what. The Christmas Pack has no theme; its skins dress the Christmas example over Studio's.
 - **A new project wears Pegboard,** Starter's theme, so it opens the same on every Mac. Pegboard is also Track's look.
 - **Packs…** (Insert's foot in Film, File menu, ⌘K), like Figma's Libraries, is the one place: **Added**, Starter first reading **Included**, then the other added Packs with **Remove**; **Available**, the Packs that ship with the app and aren't added, with **Add**; then **Import from File…** and **Export This Look…**. A card opens its detail. Adding changes nothing visible; its items appear in Insert and the pickers under its heading.
 - **A project copies what it uses,** so it stays portable: **Export This Look…** writes the current look as a Pack, always with the look as a theme, and Import from File… adds it on another Mac. A project wearing a Pack this Mac doesn't have keeps rendering from what it copied, and its items sit under "Studio Pack · Not Added" with **Add**: at once for a Pack that ships with the app, else its card. Built-in themes and skins are drawn by the app, so they always render; only a theme the app can't draw at all, such as one a newer version made, shows Pegboard, with a notice naming its Pack.
@@ -328,7 +328,7 @@ There is no chat in the window. The person chats in their own Claude Code, Codex
 - **What an edit changed flashes:** an accent outline on the piece and its row in Layers, fading in about a second.
 - **"This" is the selection:** `get_state.selection` resolves it, including a note's platform and a piece's note.
 - **References** are images and words for the film's look in `agent/references`, stored with the agents' `agent.setReferences` command, with no panel. Show Agent Folder opens the project's `agent/` folder.
-- **Packs:** `get_state` and `list_commands` say which Packs are added and which ship with the app and aren't. An agent that wears a theme or skin of one that isn't added adds it, as Blender appends an asset dragged in from a library, and the reply says "Neon Pack added on this Mac, since the Neon theme comes from it."
+- **Packs:** `get_state` and `list_commands` say which Packs are added and which ship with the app and aren't. An agent that wears a theme or skin of one that isn't added, or places its Decor, adds it, as Blender appends an asset dragged in from a library, and the reply says "Neon Pack added on this Mac, since the Neon theme comes from it." or "Christmas Pack added on this Mac, since the Star comes from it."
 
 ## Ownership
 

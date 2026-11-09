@@ -201,9 +201,9 @@ export function builtInSkins(): Record<TSkinElement, { id: string; label: string
 }
 
 /**
- * The bundled Packs the commands wear a theme or skin of while this Mac doesn't have them, each once, with the first
- * theme or skin that needs it, such as `{ origin: Neon, label: 'Neon theme' }`. Wearing one adds its Pack, as Blender
- * appends an asset dragged in from a library.
+ * The bundled Packs the commands wear a theme or skin of, or place Decor from, while this Mac doesn't have them, each
+ * once, with the first item that needs it, such as `{ origin: Neon, label: 'the Neon theme' }`. Using one adds its Pack,
+ * as Blender appends an asset dragged in from a library.
  */
 export function packsToAdd(commands: readonly { type: string }[], isPackAdded: (packId: string) => boolean): { origin: TPackOrigin; label: string }[] {
 	const sources: { source: string; label: string }[] = [];
@@ -213,6 +213,10 @@ export function packsToAdd(commands: readonly { type: string }[], isPackAdded: (
 	const skin = (id: unknown): void => {
 		const found = typeof id === 'string' ? catalogSkin(id) : null;
 		if (found != null) sources.push({ source: found.id, label: `the ${found.label} skin` });
+	};
+	const decor = (source: unknown): void => {
+		const found = typeof source === 'string' ? decorItem(source) : null;
+		if (found != null) sources.push({ source: found.id, label: `the ${found.label}` });
 	};
 	for (const command of commands as readonly Record<string, unknown>[]) {
 		if (command['type'] === 'applyTheme') theme(command['theme']);
@@ -226,6 +230,10 @@ export function packsToAdd(commands: readonly { type: string }[], isPackAdded: (
 		}
 		const patch = command['type'] === 'updatePiece' || command['type'] === 'updateMarble' ? command['patch'] : null;
 		if (isObject(patch) && isObject(patch['skin'])) skin(patch['skin']['assetId']);
+		if (command['type'] === 'placeDecor') decor(command['source']);
+		if (command['type'] === 'decorPattern' && Array.isArray(command['sources'])) for (const source of command['sources']) decor(source);
+		const decorList = isObject(film) ? film['decor'] : null;
+		if (Array.isArray(decorList)) for (const item of decorList) if (isObject(item)) decor(item['source']);
 	}
 	const packs = new Map<string, { origin: TPackOrigin; label: string }>();
 	for (const { source, label } of sources) {

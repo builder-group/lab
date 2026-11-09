@@ -244,8 +244,6 @@
 				{
 					"id": "platform:gift",
 					"label": "Gift",
-					"hidden": true,
-					"origin": "Christmas Pack",
 					"colorSource": "skin",
 					"colorSources": [
 						"skin",
@@ -354,8 +352,6 @@
 				{
 					"id": "rail:candy",
 					"label": "Candy Rail",
-					"hidden": true,
-					"origin": "Christmas Pack",
 					"colorSource": "skin",
 					"colorSources": [
 						"skin",
@@ -590,8 +586,6 @@
 				{
 					"id": "marble:glass-green",
 					"label": "Green Glass",
-					"hidden": true,
-					"origin": "Christmas Pack",
 					"colorSource": "skin",
 					"colorSources": [
 						"skin",

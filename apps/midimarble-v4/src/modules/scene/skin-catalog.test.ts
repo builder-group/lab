@@ -22,8 +22,8 @@ describe('skin catalog', () => {
 				expect(skin.id.startsWith(`${element}:`)).toBe(true);
 			}
 		}
-		expect(catalogSkins('platform').map((skin) => skin.label)).toEqual(['None', 'Gold', 'Copper', 'Silver', 'Gold Plate', 'Copper Plate', 'Wood Plate', 'Chrome Device', 'Dark Housing', 'Pegboard', 'Neon']);
-		expect(catalogSkins('marble').map((skin) => skin.label)).toEqual(['None', 'Glass', 'Metal', 'Magic', 'Deep Glass']);
+		expect(catalogSkins('platform').map((skin) => skin.label)).toEqual(['None', 'Gold', 'Copper', 'Silver', 'Gold Plate', 'Copper Plate', 'Wood Plate', 'Chrome Device', 'Dark Housing', 'Pegboard', 'Neon', 'Gift']);
+		expect(catalogSkins('marble').map((skin) => skin.label)).toEqual(['None', 'Glass', 'Green Glass', 'Metal', 'Magic', 'Deep Glass']);
 		expect(themeDefaultSkin('studio', 'rail')).toBe('rail:chrome');
 		expect(skinElement('unknown')).toBe('platform');
 	});
