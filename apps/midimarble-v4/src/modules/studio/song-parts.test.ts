@@ -152,6 +152,30 @@ describe('Split into Parts on a song', () => {
 		expect(cx.$notice.get()?.message).toBe('Every note of Piano is on a marble already.');
 	});
 
+	it("should leave a split recording's parts behind when the song's file is replaced", async () => {
+		// Prepare
+		const cx = studio();
+		await split(cx);
+		cx.sources.givePartMarble(song.id, 'bass');
+		const samples = new Float32Array(48000).fill(0.25);
+		vi.stubGlobal('fetch', vi.fn(async () => new Response(new Uint8Array(4))));
+		vi.stubGlobal('OfflineAudioContext', class {
+			decodeAudioData = async (): Promise<unknown> => ({ numberOfChannels: 1, length: samples.length, sampleRate: 12000, duration: 4, getChannelData: () => samples });
+		});
+		vi.spyOn(host, 'importSource').mockResolvedValue(Ok('audio/take-2.mp3'));
+		vi.spyOn(host, 'readFile').mockResolvedValue(Ok(new ArrayBuffer(4)));
+
+		// Act
+		await cx.sources.importAudio({ name: 'take-2.mp3', path: '/songs/take-2.mp3' }, song.id);
+
+		// Assert
+		const replaced = cx.project?.songs[0];
+		expect(replaced).toMatchObject({ id: song.id, path: 'audio/take-2.mp3' });
+		expect(replaced?.parts).toBeUndefined();
+		expect(replaced?.backing).toEqual([]);
+		expect(cx.project?.marbles.find((marble) => marble.name === 'Bass')?.hits.every((hit) => hit.part == null && hit.songId === song.id)).toBe(true);
+	});
+
 	it('should remove the parts as one undo step, marbles keeping their notes, and bring them back with Undo', async () => {
 		// Prepare
 		const cx = studio();

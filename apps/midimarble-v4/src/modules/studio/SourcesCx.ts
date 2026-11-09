@@ -394,6 +394,8 @@ export class SourcesCx {
 		if (project == null) return;
 		const source = replaced != null ? opened : { ...opened, start: this.nextStart(analysis.onsets[0]) };
 		this.studio.execute([
+			// The old recording's parts don't fit the new one: its marbles keep their notes without them
+			...(replaced != null ? removePartsCommands(project, replaced.id) : []),
 			{ type: 'addSong', song: source },
 			{ type: 'updateProject', patch: { length: Math.max(project.length, Math.ceil(source.start + analysis.duration)) } }
 		]);
@@ -571,11 +573,14 @@ export interface TRunningSplit {
 /** How a split ended; `start` is the host refusing to begin, in its own words */
 export type TSplitOutcome = { status: 'done'; result: TSplitResult } | { status: 'stopped' } | { status: 'failed'; kind: TSplitFailure; details: string };
 
-/** What a new file takes over from the songs it replaces, which outlives their files: Backing, its sound and the tempo */
+/**
+ * What a new file takes over from the songs it replaces, which outlives their files: Backing, its sound and the tempo.
+ * Notes of a split recording's parts stay behind, as the parts were the old file's.
+ */
 function carriedOver(replaced: readonly TSong[]): Pick<TSong, 'backing' | 'backingSound' | 'tempo'> {
 	const backingSound = replaced.find((song) => song.backingSound != null)?.backingSound;
 	const tempo = replaced.find((song) => song.tempo != null)?.tempo;
-	return { backing: replaced.flatMap((song) => song.backing), ...(backingSound != null ? { backingSound } : {}), ...(tempo != null ? { tempo } : {}) };
+	return { backing: replaced.flatMap((song) => song.backing.filter((hit) => hit.part == null)), ...(backingSound != null ? { backingSound } : {}), ...(tempo != null ? { tempo } : {}) };
 }
 
 /**
