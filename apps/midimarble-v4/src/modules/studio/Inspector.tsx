@@ -7,7 +7,7 @@ import { causeActions, unreachableActions, GroupInspector, PatternRangeInspector
 import { BUILD_DEFAULTS, canMakeBacking, hitReach, isUnreachable, releaseFixFor, unreachableStatus, type TBuildSettings } from '@/modules/building';
 import { CameraInspector, FormatField, PieceSkin, ShotInspector, TitleInspector, MarbleSkin, ThemeBackground, ThemeRow, DecorInspector, DecorGroupInspector,MadeInBlenderInspector, KeyLightInspector, LightInspector, WallInspector } from '@/modules/film';
 import { THEME_HELP } from '@/modules/scene';
-import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR } from '@/modules/music';
+import { autoLevelLabel, DEFAULT_BACKING_INSTRUMENT, DEFAULT_HIT_VELOCITY, findMarbleConflicts, formatLevel, instruments, LEVEL_CHOICES, marbleSounds, melodyMarbleId, MIN_HIT_GAP, BACKING_COLOR, partCountWords, partNotePlayers, partNoteTime, selectedPartNotes, type TSelectedPartNotes } from '@/modules/music';
 import { BACKING_ID, type THit, type TMarble, type TMarbleSong, type TProject, type TVec2, formatSignedTime, formatTime, parseSignedTime, noteName, parseNoteName, stepPitch, KEY_LIGHT_ID, parseHitKey, toHitKey, parseTime, backingSong, backingOf, marbleSong, shownSongs, tiedToSong, tieLabel, tieOf } from '@/modules/project';
 import { getPieceDefinition } from '@/modules/simulation';
 import { inspectorTarget, type TInspectorTarget } from './inspector-target';
@@ -47,8 +47,10 @@ const TargetInspector: React.FC<{ cx: StudioCx; project: TProject; target: TInsp
 			const pieces = project.track.pieces.filter((piece) => target.ids.includes(piece.id));
 			return <PieceSkin cx={cx} project={project} pieces={pieces} />;
 		}
-		case 'hits':
-			return <HitInspector cx={cx} project={project} hitKeys={target.keys} />;
+		case 'hits': {
+			const fromPart = selectedPartNotes(project, target.keys);
+			return fromPart != null ? <PartNoteInspector cx={cx} project={project} selected={fromPart} /> : <HitInspector cx={cx} project={project} hitKeys={target.keys} />;
+		}
 		case 'group':
 			return <GroupInspector cx={cx} project={project} groupId={target.id} />;
 		case 'patternRange':
@@ -497,6 +499,74 @@ const PitchField: React.FC<{ pitch: number | undefined; onChange: (pitch: number
 				</button>
 			</span>
 		</TextField>
+	);
+};
+
+/**
+ * The note inspector, read-only, for a part's notes: they are the part's suggestions, so nothing here edits them. Where a
+ * note is and how long, its part, and the one marble that plays it as a link to that marble's note, or None. Handing
+ * notes over is Played By on their right-click menu and 1 to 9.
+ */
+const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: TSelectedPartNotes }> = (props) => {
+	const { cx, project, selected } = props;
+	const { song, part, notes } = selected;
+	const takenBy = React.useMemo(() => partNotePlayers(project, song, part).map((players) => players[0] ?? null), [project, song, part]);
+	const help = <HelpTip text="A part's notes are read-only: they stay the part's. Each is played by one marble at most; handing it to another marble moves it there, and None frees it." />;
+	const single = notes.length === 1 ? notes[0] : undefined;
+	if (single == null) {
+		const owners = [...new Set(notes.map((item) => takenBy[item.index]?.marble.name ?? 'None'))];
+		const numbers = notes.map((item) => item.index + 1);
+		const isOneRun = Math.max(...numbers) - Math.min(...numbers) + 1 === notes.length;
+		return (
+			<>
+				<InspectorHeader icon={<HitGlyph />} title={partCountWords(part, notes.length)} subtitle={isOneRun ? `${part.name} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : part.name} />
+				<Panel id="hit.playedBy" title="Played By" accessory={help}>
+					<ReadoutField label="Suggested By" name="The part that suggests these notes" span={2}>
+						{part.name}
+					</ReadoutField>
+					<ReadoutField label="Marble" name="The marbles that play these notes" span={2}>
+						{owners.length > 2 ? 'Several' : owners.join(', ')}
+					</ReadoutField>
+				</Panel>
+			</>
+		);
+	}
+	const { note, index } = single;
+	const time = partNoteTime(song, note);
+	const owner = takenBy[index];
+	return (
+		<>
+			<InspectorHeader icon={<HitGlyph color={owner?.marble.labelColor} />} title={`Note ${index + 1}`} subtitle={`${part.name} · ${formatTime(time)}`} />
+			<Panel id="hit.note" title="Note">
+				{note.pitch != null ? (
+					<ReadoutField label="Pitch" name="Pitch">
+						{noteName(note.pitch)}
+					</ReadoutField>
+				) : null}
+				<ReadoutField label="Time" name="Time: where the note is in the song">
+					{formatTime(time)}
+				</ReadoutField>
+				{note.duration != null ? (
+					<ReadoutField label="Length" name="Length: how long the note lasts">
+						{`${note.duration.toFixed(2)} s`}
+					</ReadoutField>
+				) : null}
+			</Panel>
+			<Panel id="hit.playedBy" title="Played By" accessory={help}>
+				<ReadoutField label="Suggested By" name="The part that suggests this note" span={2}>
+					{part.name}
+				</ReadoutField>
+				{owner != null ? (
+					<LinkRow icon={<HitGlyph color={owner.marble.labelColor} />} title={`Select ${owner.marble.name}'s Note ${owner.marble.hits.indexOf(owner.hit) + 1}`} onOpen={() => cx.$selection.set([toHitKey(owner.marble.id, owner.hit.id)])}>
+						{owner.marble.name}
+					</LinkRow>
+				) : (
+					<ReadoutField label="Marble" name="No marble plays this note" span={2}>
+						None
+					</ReadoutField>
+				)}
+			</Panel>
+		</>
 	);
 };
 

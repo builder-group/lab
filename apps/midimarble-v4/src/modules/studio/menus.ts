@@ -1,8 +1,8 @@
 import React from 'react';
 import { StatusGlyph, tidyMenu, type TMenuEntry } from '@/components';
 import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
-import { canSplitSong, hasParts } from '@/modules/music';
-import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TSongPart, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
+import { canSplitSong, hasParts, partNoteTime, selectedPartNotes } from '@/modules/music';
+import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TSongPart, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, parseHitKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
 import { problemSummary, problemWorkspace, type TPreflightIssue } from '@/modules/building';
 import { selectedDecorIds, updateDecorCommands } from '@/modules/scene';
 import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
@@ -186,32 +186,40 @@ export function filmMenu(cx: StudioCx): TMenuEntry[] {
 	return tidyMenu([working('edit.paste'), 'separator', working('decor.add'), pattern.disabled === true ? null : pattern, working('film.addText'), working('film.addTitle'), working('light.add'), working('camera.addShot'), 'separator', working('film.editInBlender'), 'separator', working('file.export')]);
 }
 
-/** Right-click on a hit in the timeline */
-export function hitMenu(cx: StudioCx, marble: TMarble, hitId: string): TMenuEntry[] {
+/**
+ * Right-click on a note in the timeline or on the wall, a marble's or a part's: where it is, then Played By. A marble's note
+ * also selects its platform, rebuilds from it and deletes; a part's note is read-only, so it has none of those.
+ */
+export function noteMenu(cx: StudioCx, key: string): TMenuEntry[] {
 	const project = cx.project;
-	const hit = marble.hits.find((item) => item.id === hitId);
-	if (project == null || hit == null) return [];
-	const piece = project.track.pieces.find((piece) => tieOf(piece)?.marbleId === marble.id && tieOf(piece)?.hitId === hitId);
+	if (project == null) return [];
 	const selected = cx.$selection.get();
-	const key = toHitKey(marble.id, hitId);
-	const moving = selected.includes(key) ? selected : [key];
+	const keys = selected.includes(key) ? selected : [key];
+	const fromPart = selectedPartNotes(project, [key]);
+	const partNote = fromPart?.notes[0];
+	const parsed = parseHitKey(key);
+	const marble = project.marbles.find((item) => item.id === parsed?.marbleId);
+	const hit = marble?.hits.find((item) => item.id === parsed?.hitId);
+	const at = fromPart != null && partNote != null ? { name: fromPart.part.name, index: partNote.index, time: partNoteTime(fromPart.song, partNote.note) } : marble != null && hit != null ? { name: marble.name, index: marble.hits.indexOf(hit), time: hit.time } : null;
+	if (at == null) return [];
+	const piece = marble != null && hit != null ? project.track.pieces.find((item) => tieOf(item)?.marbleId === marble.id && tieOf(item)?.hitId === hit.id) : undefined;
 
 	return tidyMenu([
-		{ section: `${marble.name} · Note ${marble.hits.indexOf(hit) + 1} · ${formatTime(hit.time)}` },
-		{ label: 'Go to Note', onSelect: () => cx.$playhead.set(hit.time) },
+		{ section: `${at.name} · Note ${at.index + 1} · ${formatTime(at.time)}` },
+		{ label: 'Go to Note', onSelect: () => cx.$playhead.set(at.time) },
 		{
 			label: 'Play from Note',
 			onSelect: () => {
-				cx.$playhead.set(hit.time);
+				cx.$playhead.set(at.time);
 				cx.$playing.set(true);
 			}
 		},
 		piece != null ? { label: `Select ${piece.name ?? 'Piece'}`, onSelect: () => cx.reveal([piece.id]) } : null,
-		{ label: 'Rebuild From Here', disabled: cx.$trackCx.get() == null || cx.assist.isBuilding === true, onSelect: () => void cx.assist.buildTrack({ marbleId: marble.id, hitId }) },
+		marble != null && hit != null ? { label: 'Rebuild From Here', disabled: cx.$trackCx.get() == null || cx.assist.isBuilding === true, onSelect: () => void cx.assist.buildTrack({ marbleId: marble.id, hitId: hit.id }) } : null,
 		'separator',
-		...playedByMenu(cx, moving),
+		...playedByMenu(cx, keys),
 		'separator',
-		{ label: 'Delete Note', onSelect: () => void deleteHits(cx, moving) }
+		hit != null ? { label: 'Delete Note', onSelect: () => void deleteHits(cx, keys) } : null
 	]);
 }
 

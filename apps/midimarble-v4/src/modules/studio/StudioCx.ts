@@ -3,7 +3,7 @@ import type { TResult } from 'tuple-result';
 import { isTauri } from '@tauri-apps/api/core';
 import { host, notSongFileMessage, songFileKind, specta, type THostPickedFile, type THostRecentProject } from '@/environment';
 import { audibleProject, createAudioEngine, DEFAULT_PROJECT_END, EMPTY_MIX, endsOnBowl, isAutoEnd, projectSongEnd, type TAudioEngine, type TMix } from '@/modules/music';
-import { amendHistory, applyProjectCommands, createHistory, createId, createMarble, createProject, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, toDecorKey, parseHitKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
+import { amendHistory, applyProjectCommands, createHistory, createId, createMarble, createProject, MARBLE_SPACING, isPatternGroup, parseProject, pushHistory, redoHistory, serializeProject, undoHistory, type TMarble, type TPiece, type TProject, type TProjectCommand, type TProjectHistory, type TSong, type TVec2, KEY_LIGHT_KEY, isFilmLayerKey, parseGroupKey, toDecorKey, parseHitKey, parsePartNoteKey, stepHitTarget, toHitKey, tieOf, songPlayingAt } from '@/modules/project';
 import type { TClipboard } from './clipboard';
 import { editLabel } from './edit-label';
 import { hasUnsavedChanges, saveChangesQuestion, savePanelTitle } from './document';
@@ -24,7 +24,7 @@ import { earliestHitTime, releaseFollowsFirstHit, problemSummary, type TPrefligh
 import type { TView } from '@/modules/scene';
 import { McpCx } from '@/modules/mcp/McpCx';
 import { commandItem, commands, commandWorkspace, isCommandEnabled, type TCommand, type TCommandId } from './commands';
-import { filmMenu, filmObjectMenu, hitMenu, marbleMenu, pieceMenu } from './menus';
+import { filmMenu, filmObjectMenu, marbleMenu, noteMenu, pieceMenu } from './menus';
 import { addTextDecorCommands, FilmCx, FilmLibraryCx, FilmExportCx, frameHeightOnWall, newTitle, previewPointToWall, type TTitleStyle } from '@/modules/film';
 import { missingThemeNotice, songDisplayName } from '@/modules/scene';
 
@@ -130,7 +130,7 @@ export class StudioCx {
 	/** The context menus the canvases open */
 	readonly menus = {
 		piece: (pieceId?: string) => pieceMenu(this, pieceId),
-		hit: (marble: TMarble, hitId: string) => hitMenu(this, marble, hitId),
+		note: (key: string) => noteMenu(this, key),
 		marble: (marble: TMarble) => marbleMenu(this, marble),
 		film: () => filmMenu(this),
 		filmObject: (id: string) => filmObjectMenu(this, id)
@@ -279,6 +279,8 @@ export class StudioCx {
 		const isOn = !this.$partNotes.get();
 		this.$partNotes.set(isOn);
 		writeText(PART_NOTES_KEY, isOn ? 'on' : 'off');
+		// Hidden part notes can't stay selected, as nothing shows them
+		if (!isOn) this.$selection.set(this.$selection.get().filter((key) => parsePartNoteKey(key) == null));
 	}
 
 	toggleOverlay(name: keyof TOverlays): void {

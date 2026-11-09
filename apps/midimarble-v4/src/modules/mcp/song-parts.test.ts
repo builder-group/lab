@@ -95,10 +95,8 @@ describe('Agents and Split into Parts', () => {
 		expect(textOf(missing)).toContain('take.mp3 has no part called Piano');
 		const vocals = cx.project?.marbles.filter((marble) => marble.name.startsWith('Vocals'));
 		expect(vocals?.map((marble) => marble.name)).toEqual(['Vocals', 'Vocals 2']);
-		expect(vocals?.map((marble) => marble.hits.map((hit) => hit.time))).toEqual([
-			[0.5, 1, 1.5],
-			[0.5, 1, 1.5]
-		]);
+		// A part's note is one marble's at most: the second marble takes them from the first
+		expect(vocals?.map((marble) => marble.hits.map((hit) => hit.time))).toEqual([[], [0.5, 1, 1.5]]);
 		expect(state.song.songs[0]?.parts.map((part) => [part.name, part.notes, part.taken])).toEqual([
 			['Vocals', 3, 3],
 			['Drums', 1, 0],
@@ -107,7 +105,33 @@ describe('Agents and Split into Parts', () => {
 		expect(Object.values(state.song.songs[0]?.parts[0]?.takenBy ?? {})).toEqual([3]);
 		expect(removed.isError).toBe(false);
 		expect(cx.project?.songs[0]?.parts).toBeUndefined();
-		expect(cx.project?.marbles.filter((marble) => marble.hits.length > 0)).toHaveLength(2);
+		expect(cx.project?.marbles.filter((marble) => marble.hits.length > 0)).toHaveLength(1);
+	});
+
+	it("should hand a stretch of a part's notes to a marble it names, free them with marbleId null, and say when nothing changes", async () => {
+		// Prepare
+		const cx = studio();
+		await runTool(cx, 'run_command', { id: 'song.splitParts', args: { songId: song.id } });
+
+		// Act
+		const given = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'Vocals', from: 0.9, to: 2, marbleId: 'Marble 1' } });
+		const again = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'Vocals', from: 0.9, to: 2, marbleId: 'Marble 1' } });
+		const marble = cx.project?.marbles[0];
+		const freed = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'Vocals', from: 1.2, marbleId: null } });
+		const empty = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'Vocals', from: 3, to: 4 } });
+		const unknown = await runTool(cx, 'run_command', { id: 'song.giveMarble', args: { part: 'Vocals', marbleId: 'Marble 9' } });
+
+		// Assert
+		expect(given.isError).toBe(false);
+		expect(textOf(given)).toContain('Marble 1 plays 2 notes');
+		expect(marble?.hits.map((hit) => hit.time)).toEqual([1, 1.5]);
+		expect(again.isError).toBe(true);
+		expect(textOf(again)).toContain("Marble 1 plays Vocals's notes from 0:00.90 to 0:02.00 already");
+		expect(freed.isError).toBe(false);
+		expect(cx.project?.marbles[0]?.hits.map((hit) => hit.time)).toEqual([1]);
+		expect(textOf(empty)).toContain('Vocals has no notes from 0:03.00 to 0:04.00.');
+		expect(textOf(unknown)).toContain('There is no marble Marble 9');
+		expect(cx.project?.marbles).toHaveLength(1);
 	});
 
 	it('should import a recording whole and point to song.splitParts, refusing split and parts for it', async () => {

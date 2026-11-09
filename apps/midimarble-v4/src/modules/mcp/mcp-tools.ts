@@ -7,8 +7,8 @@ import type { TReadyPackTheme } from './project-commands';
 import { BUNDLED_PACKS, packOrigin, packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
 import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { addedPacks, isPackAdded, library } from '@/modules/library';
-import { canSplitSong, hasParts, namedPart, partCountWords, partNotesTakenBy, splitFailureWords, takenCount, type TMidiFile } from '@/modules/music';
-import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
+import { canSplitSong, hasParts, namedPart, partCountWords, partNoteKeys, partNotesTakenBy, splitFailureWords, takenCount, type TMidiFile } from '@/modules/music';
+import { createProject, formatTime, isPatternGroup, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
@@ -50,7 +50,7 @@ const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.replaceSong': 'removeSong, then file.importMidi with args.path',
 	'song.splitParts': "args.songId, a recording's, or the selected or only song. It answers once the split is done, about 15 s a minute of song",
 	'song.removeParts': 'args.songId, or the selected or only song',
-	'song.giveMarble': "args.part, such as 'Bass', and args.songId, or the selected or only song. A new marble plays copies of the part's notes, which stay on the part, so it can run again",
+	'song.giveMarble': "args.part, such as 'Bass', and args.songId, or the selected or only song; args.from and args.to in seconds for a stretch of it. A new marble plays the part's notes, or args.marbleId's marble does; a part's note belongs to one marble at most, so it moves off the marble that played it, and a note too close to the marble's notes stays. args.marbleId null frees the notes. The part keeps its notes",
 	'file.export': 'args.quality, draft or final, and args.path, an absolute .mp4 path, if wanted; with no quality it says how the running export is going',
 	'film.exportPack': 'args.path, plus name and either theme or items',
 	'film.addPack': 'args.name, a Pack that comes with the app such as Christmas, or args.path to a .marblepack',
@@ -348,7 +348,7 @@ function partsWords(cx: StudioCx, songId: string): string {
 	const song = project?.songs.find((item) => item.id === songId);
 	if (project == null || song == null || !hasParts(song)) return '';
 	const counts = song.parts.map((part) => `${part.name} (${partCountWords(part, part.notes.length)}, ${takenCount(partNotesTakenBy(project, song, part))} played by marbles)`);
-	return `${song.name}'s parts: ${counts.join(', ')}. A part's notes are suggestions that stay on the part, read-only; song.giveMarble with args.part gives a new marble copies of them, and can run again. The recording plays the music, so part notes never sound on their own.`;
+	return `${song.name}'s parts: ${counts.join(', ')}. A part's notes are suggestions that stay on the part, read-only, each played by one marble at most; song.giveMarble with args.part moves them to a new marble, or with args.marbleId to that one, and args.marbleId null frees them. The recording plays the music, so part notes never sound on their own.`;
 }
 
 /** What each part of an imported MIDI file became, and how to give a Backing part a marble of its own */
@@ -452,12 +452,17 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		cx.sources.removeParts(song.id);
 	},
 	'song.giveMarble': async (cx, args) => {
-		const { part } = z.object({ part: z.string().regex(/\S/) }).parse(args);
+		const { part, from, to, marbleId } = z.object({ part: z.string().regex(/\S/), from: z.number().optional(), to: z.number().optional(), marbleId: z.string().nullable().optional() }).parse(args);
 		const song = songOfArgs(cx, args);
 		if (!hasParts(song)) throw new Error(`${song.name} has no parts yet. Run ${SPLIT_PARTS} first.`);
 		const found = namedPart(song.parts, part);
 		if (found == null) throw new Error(`${song.name} has no part called ${part}. ${partsWords(cx, song.id)}`);
-		if (cx.sources.givePartMarble(song.id, found.id) == null) throw new Error(`${found.name} has no notes to give a marble.`);
+		const marble = marbleId == null ? null : cx.project?.marbles.find((item) => item.id === marbleId || item.name.toLowerCase() === marbleId.toLowerCase());
+		if (marbleId != null && marble == null) throw new Error(`There is no marble ${marbleId}. Marbles: ${cx.project?.marbles.map((item) => `${item.name} (${item.id})`).join(', ') ?? 'none'}.`);
+		const stretch = from != null || to != null ? ` from ${formatTime(from ?? 0)} to ${to != null ? formatTime(to) : 'the end'}` : '';
+		if (partNoteKeys(song, found, from, to).length === 0) throw new Error(`${found.name} has no notes${stretch}.`);
+		const given = cx.sources.givePartMarble(song.id, found.id, { ...(from != null ? { from } : {}), ...(to != null ? { to } : {}), ...(marbleId !== undefined ? { marbleId: marble?.id ?? null } : {}) });
+		if (given == null) throw new Error(marbleId === null ? `No marble plays ${found.name}'s notes${stretch}.` : `${marble?.name ?? 'The marble'} plays ${found.name}'s notes${stretch} already, or they are too close to its notes.`);
 	},
 	'film.addText': async (cx, args) => {
 		addText(cx, args);

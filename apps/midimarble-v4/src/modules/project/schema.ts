@@ -34,7 +34,7 @@ const STempo = z.strictObject({
 });
 
 // What one instrument of a recording plays, from Split into Parts: its sound, kept in the package, and the notes it suggests,
-// which Give Part a Marble copies onto a new marble and which stay the part's. A part the recording doesn't have isn't kept.
+// which marbles play with notes of their own and which stay the part's. A part the recording doesn't have isn't kept.
 export const SSongPart = z.strictObject({
 	// `vocals`, `drums`, `bass`, `guitar`, `piano` or `other`
 	id: SId,

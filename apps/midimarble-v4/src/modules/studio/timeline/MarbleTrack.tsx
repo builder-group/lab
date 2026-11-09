@@ -7,7 +7,7 @@ import { findMarbleConflicts, isHitAudible, MIN_HIT_GAP, type TMix } from '@/mod
 import { playsOnlySong, type THit, type TMarble, toSongKey } from '@/modules/project';
 import type { THitResult } from '@/modules/simulation';
 import { formatTime, noteName, toHitKey } from '@/modules/project';
-import { hitMenu, marbleMenu } from '../menus';
+import { marbleMenu, noteMenu } from '../menus';
 import type { StudioCx } from '../StudioCx';
 import { addSuggestedHits, suggestedHits, suggestedHitsLabel } from '../suggested-hits';
 import { PatternStrip } from './PatternStrip';
@@ -181,7 +181,7 @@ const HitButton: React.FC<THitButtonProps> = (props) => {
 			onContextMenu={(event) => {
 				event.stopPropagation();
 				if (!isSelected) cx.$selection.set([key]);
-				openContextMenu(event, hitMenu(cx, marble, hit.id));
+				openContextMenu(event, noteMenu(cx, key));
 			}}
 			type="button"
 		>

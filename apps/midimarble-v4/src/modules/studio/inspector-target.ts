@@ -1,4 +1,4 @@
-import { isPatternGroup, type TProject, CAMERA_KEY, KEY_LIGHT_ID, parseDecorKey, parseGroupKey, parseHitKey, parseLightKey, parseMadeInBlenderKey, parseRangeKey, parseShotKey, parseSongKey, shownSongs, WALL_KEY } from '@/modules/project';
+import { isPatternGroup, type TProject, CAMERA_KEY, KEY_LIGHT_ID, parseDecorKey, parseGroupKey, parseHitKey, parseLightKey, parseMadeInBlenderKey, parsePartNoteKey, parseRangeKey, parseShotKey, parseSongKey, shownSongs, WALL_KEY } from '@/modules/project';
 import { findLongGaps } from '@/modules/building';
 import type { TWorkspace } from './StudioCx';
 
@@ -39,7 +39,7 @@ const FILM_ONLY_TARGETS: readonly TInspectorTarget['kind'][] = ['light', 'decor'
  */
 export function selectionEnteringFilm(project: TProject, selection: readonly string[]): string[] {
 	const pieces = new Set(project.track.pieces.map((piece) => piece.id));
-	return selection.filter((key) => !pieces.has(key) && parseHitKey(key) == null && parseGroupKey(key) == null && parseRangeKey(key) == null);
+	return selection.filter((key) => !pieces.has(key) && parseHitKey(key) == null && parsePartNoteKey(key) == null && parseGroupKey(key) == null && parseRangeKey(key) == null);
 }
 
 function selectedTarget(project: TProject, selection: readonly string[]): TInspectorTarget {
@@ -48,7 +48,8 @@ function selectedTarget(project: TProject, selection: readonly string[]): TInspe
 	const pieceIds = project.track.pieces.filter((piece) => selected.has(piece.id)).map((piece) => piece.id);
 	if (pieceIds.length > 0) return { kind: 'pieces', ids: pieceIds };
 
-	const hitKeys = selection.filter((key) => parseHitKey(key) != null);
+	// A part's notes show in the note inspector too, read-only
+	const hitKeys = selection.filter((key) => parseHitKey(key) != null || parsePartNoteKey(key) != null);
 	if (hitKeys.length > 0) return { kind: 'hits', keys: hitKeys };
 
 	const titleIds = project.film.titles.filter((title) => selected.has(title.id)).map((title) => title.id);
