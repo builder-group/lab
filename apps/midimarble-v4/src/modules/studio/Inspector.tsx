@@ -521,7 +521,7 @@ const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: T
 			<>
 				<InspectorHeader icon={<HitGlyph />} title={partCountWords(part, notes.length)} subtitle={isOneRun ? `${part.name} · Notes ${Math.min(...numbers)} to ${Math.max(...numbers)}` : part.name} />
 				<Panel id="hit.playedBy" title="Played By" accessory={help}>
-					<ReadoutField label="Suggested By" name="The part that suggests these notes" span={2}>
+					<ReadoutField label="Part" name="The part these notes come from" span={2}>
 						{part.name}
 					</ReadoutField>
 					<ReadoutField label="Marble" name="The marbles that play these notes" span={2}>
@@ -553,7 +553,7 @@ const PartNoteInspector: React.FC<{ cx: StudioCx; project: TProject; selected: T
 				) : null}
 			</Panel>
 			<Panel id="hit.playedBy" title="Played By" accessory={help}>
-				<ReadoutField label="Suggested By" name="The part that suggests this note" span={2}>
+				<ReadoutField label="Part" name="The part this note comes from" span={2}>
 					{part.name}
 				</ReadoutField>
 				{owner != null ? (
