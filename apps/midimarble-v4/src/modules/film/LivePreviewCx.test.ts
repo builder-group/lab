@@ -111,7 +111,7 @@ describe('LivePreviewCx class', () => {
 		live.close();
 	});
 
-	it('should render nothing with Draft Preview on', async () => {
+	it('should render nothing with Rendered Preview off', async () => {
 		const live = open();
 		live.setEnabled(false);
 		live.sceneApplied('/p', 's1', SCENE);

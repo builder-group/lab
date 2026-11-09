@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { convexHull, selectionHull } from './draft-outline';
+import { convexHull, selectionHull } from './selection-hull';
 
-describe('draft outline', () => {
+describe('selection hull', () => {
 	it('should hull the corners at the wall and the front of a piece', () => {
 		const back = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 2 }, { x: 0, y: 2 }];
 		const front = back.map((point) => ({ x: point.x, y: point.y + 4 }));

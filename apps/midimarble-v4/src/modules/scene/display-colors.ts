@@ -3,7 +3,7 @@ import type { TThemeParts, TWallKind } from '@/modules/project';
 import type { TThemeColors } from './project-themes';
 import { resolveSkinLook, type TSkinLook } from './skin-catalog';
 
-// Display colors the app works out itself: the app's look (Track's Pegboard toy palette, which Film's Draft Preview
+// Display colors the app works out itself: the app's look (Track's Pegboard toy palette, which Film's preview in the app's look
 // draws too), the toy color and marble rules the Blender worker shares, and a Pack theme's sketch. The values follow
 // `blender/mm_worker/themes.py` and `skins.py`, converted from Blender's linear colors to display sRGB.
 
@@ -89,7 +89,7 @@ export interface TWallLook {
 }
 
 /**
- * The app's wall in Track's 2D, 3D and Camera views and Film's Draft Preview, whatever the theme: Pegboard's pale board
+ * The app's wall in Track's 2D, 3D and Camera views and Film's preview in the app's look, whatever the theme: Pegboard's pale board
  * from the app's tokens, or the Wall layer's Label Color
  */
 export function trackWall(element: Element, labelColor: string | undefined): TWallLook {

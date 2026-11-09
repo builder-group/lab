@@ -109,7 +109,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The theme's main light | **Key Light**, in **Lights**, with Color, Strength, Side and Height; **Reset to Theme**; it can't be deleted | Sun, main light | film lighting's word |
 | A light added | **Light** ("Light 1"), **Add Light** | lamp, sun, fill | "Sun" is Blender's, in tooltips at most |
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |
-| Lights in the Draft Preview | the ? says "Shows in the Blender preview" | | the Draft Preview is the app's look and draws no light |
+| Lights in the app's look | the ? says "Shows in the Blender preview" | | the app's look draws no light |
 | Colors on layers | color wells: **Wall**, **Background**, **Color**, **Glow Color**; an unset well shows the theme's color and reads **From Neon** in gray; every well is named for screen readers | override, tint, emission | |
 | A layer's color | **Label Color**, from the layer's icon or dot (tooltip **Color**); **Clear Label Color**. One color per object: a marble's label color is its color, everywhere; a piece, title or Decor shows its label color only on its icon, and takes its look from its skin, a piece under None its marble's color, in Track and under Pegboard skins the toy swatch its marble gives it | Marble Color, Custom | Blender's color tags, Logic's track colors |
 | What dresses the film and never collides | **Decor**: one layer per item with Position, Scale, Rotation (in its **Rotation** sub-panel), In and Out, no Item choice (swap is delete and insert) | decoration (in the UI), prop, ornament, sticker | |
@@ -135,8 +135,8 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The shape of the film | **Format**: 9:16 Portrait, 1:1 Square, 4:5 Portrait, 16:9 Landscape | Frame, Aspect, Resolution | Blender's Output › Format |
 | The output | **Film**; **Export Film…** | render, video, encode | "render" only in progress text |
 | Render quality | **Draft** and **Final**, with "Draft · 720p · Flat Light", "Final · 1080p" | Eevee, Workbench, samples | Blender names only in tooltips |
-| The preview | Blender's look, rendered in the background; **View › Draft Preview** turns it off; the ruler's **render bar** says "Rendered in Blender" and "Rendering in Blender…" | cache, proxy frames | Final Cut's render bar |
-| The in-app stand-in | **Draft Preview**: the app's look (Track's) through the film's camera until Blender's frames are there; the View menu item that shows only it keeps the name | proxy, fallback, mock, Solid | the app's look and Blender's look, never a third |
+| The preview | Blender's look, rendered in the background; **View › Rendered Preview**, on by default, shows it, and off Film shows only the app's look, like Blender's Rendered and Solid shading; the ruler's **render bar** says "Rendered in Blender" and "Rendering in Blender…" | cache, proxy frames | Final Cut's render bar |
+| The in-app stand-in | **the app's look** (Track's) through the film's camera until Blender's frames are there, and all of Film with Rendered Preview off | Draft Preview (Draft is only an export quality), proxy, fallback, mock, Solid | the app's look and Blender's look, never a third |
 | Where the film opens | **0:00** on the timeline, always | Starts, Trim, Lead-In, Offset | a film is its timeline |
 | How long a film is | minutes and seconds ("0:35"), never frames except in render progress; **Fit to Song** | frames, Length row | Logic's end marker |
 | Where an exported film goes | **In the Project**, or the folder chosen with Choose… | Renders folder | Show in Finder finds it |
@@ -201,7 +201,7 @@ A dropped platform that can't reach its spot says so in the chip, **Stays: the m
 | Action | Shortcut | Meaning |
 | --- | --- | --- |
 | **Add Platform** | the bar's dropdown on an open note | places a platform tilted so the marble lands on time; a rest offers **Add Curved Rail** and **Add Switchback** the same way |
-| **Next** | N, the bar's ↩ | Build Entire Track's next step at the note or rest, named by what it places (**Add Platform**, **Add Zigzag · 6 notes**, **Add Curved Rail**), and moves on. It never touches what's behind: where only changing earlier pieces reaches the note it places nothing and its popover says "Nothing reaches this note without changing the pieces before it." with **Go to Platform 15**. An agent uses `build.propose` without a kind and `build.accept` |
+| **Next** | N, the bar's ↩ | Build Entire Track's next step at the note or rest, named only by what it places (**Add Platform**, **Add Zigzag · 6 notes**, **Add Curved Rail**), and moves on to the next open note after it. Until Build has chosen it reads **Checking…** with a spinner, never a guess. It never touches what's behind: where only changing earlier pieces reaches the note it reads **Nothing Fits**, places nothing, and its popover says "Nothing reaches this note without changing the pieces before it." with **Go to Platform 15**. An agent uses `build.propose` without a kind and `build.accept` |
 | **Build Entire Track** | ⇧N | builds every open note, starting each marble on a short Rail and ending it in a Bowl. "Building track · 42 of 115 notes · about 40 s left" with Stop, then "Built the track: 115 of 115 notes on time, 129 pieces." or "Built what fits: …" |
 | **Flip** | M, on the last platform built | the platform's tilt mirrored, as a hint to accept |
 | **Add Bowl** | Insert's Bowl tile while a marble that plays last has none, the Track menu, ⌘K | places a Bowl that catches the marble, breaks no note and touches nothing else |

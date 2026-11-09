@@ -182,7 +182,7 @@ const SGuideLine = z.strictObject({
 });
 
 // How Next and Build Entire Track place a marble's pieces, from its Build section; an absent field is the builder's default
-const SAutoBuild = z.strictObject({
+const SMarbleBuild = z.strictObject({
 	// How close a Pattern keeps the marble to its line, in meters, to be placed
 	tolerance: z.number().positive().optional(),
 	// How many notes past a Pattern are built on trial before it's placed
@@ -206,7 +206,7 @@ export const SMarble = z.strictObject({
 	start: SMarbleStart,
 	// The line its run stays near; absent is straight down from where it starts. Only the builder reads it, never a run.
 	guide: SGuideLine.optional(),
-	autoBuild: SAutoBuild.optional(),
+	build: SMarbleBuild.optional(),
 	skin: SSkin.optional(),
 	hits: z.array(SHit),
 	handOvers: z.array(SHandOver).optional(),

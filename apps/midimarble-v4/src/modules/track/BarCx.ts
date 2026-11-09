@@ -1,9 +1,9 @@
 import { createState } from 'feature-state';
-import { acceptProposal, BUILD_STEP, displayPiece, hitOwners, PatternCanceledError, patternOfKind, patternOfPiece, propose, refusedProposal, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
+import { acceptProposal, BUILD_STEP, displayPiece, PatternCanceledError, patternOfKind, patternOfPiece, propose, refusedProposal, workspaceProblems, type TExportPreflight, type TProposal, type TProposeDeps, isSuperseded, pieceForHit } from '@/modules/building';
 import { type TProject, tieOf, toHitKey } from '@/modules/project';
 import { type THitResult, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TNotice } from '@/modules/studio';
-import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterNote, stopBeside, stopsOf, targetContextKeys, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
+import { acceptWords, askOf, barRows, barTargetOf, BUILD_ENTIRE, BUILD_UP_TO, defaultChoice, effectWords, frontierStop, isBadProposal, isOverBuilt, REBUILD, selectionOfStop, stopAfterAccept, stopBeside, targetContextKeys, targetHitKeys, targetKey, targetPatternIds, targetRevealIds, type TBarChoice, type TBarRow, type TBarStop, type TBarTarget } from './bar';
 import { pastBuiltMark } from './past-built';
 
 /** What a kind answered for the target and the track on show */
@@ -38,15 +38,15 @@ const EMPTY: TBarState = { target: null, choice: null, answers: {}, menu: null, 
 
 /**
  * Where a kind is asked: a Pattern in the Pattern worker, which takes one at a time, everything else in the assists
- * workers. The lanes ask side by side, so a Platform never waits for a Curved Rail. Build Entire Track's step asks
- * the assists workers' Auto place and gap searches, whose newest question of a kind replaces a waiting one, so it
- * goes one at a time with the Platform
+ * workers. The lanes ask side by side, so a Platform never waits for a Curved Rail, and the dropdown's rows never wait
+ * for Build Entire Track's step, which can take seconds. Each lane is its own line in the assists workers, whose newest
+ * question of a kind replaces only a waiting one of the same line
  */
-type TBarLane = 'pattern' | 'quick';
-const LANES: readonly TBarLane[] = ['quick', 'pattern'];
+type TBarLane = 'step' | 'pattern' | 'quick';
+const LANES: readonly TBarLane[] = ['step', 'quick', 'pattern'];
 
 function laneOf(kind: TBarChoice): TBarLane {
-	return patternOfKind(kind) != null ? 'pattern' : 'quick';
+	return kind === BUILD_STEP ? 'step' : patternOfKind(kind) != null ? 'pattern' : 'quick';
 }
 
 /**
@@ -294,15 +294,15 @@ export class BarCx {
 			}
 			return;
 		}
-		const last = proposal.ask.hitIds.at(-1);
-		// A rest's rail leaves the note after it open, and the plain piece plays it
-		const isLastPlayed = last != null && hitOwners(now, target.marbleId).has(last);
-		const stop = target.kind === 'rest' && !isLastPlayed ? stopBeside(now, target, 1) : last != null ? stopAfterNote(now, target.marbleId, last) : null;
+		const stop = stopAfterAccept(now, target, proposal);
 		if (stop != null) this.goTo(now, stop);
 		else this.studio.$selection.set(selectionOfLast(now, proposal));
 	}
 
-	/** Build Up to Here: everything up to this note, and to the note before this rest, as one Undo step, and the bar stays on it */
+	/**
+	 * Build Up to Here: everything up to this note, and to the note before this rest, as one Undo step. The bar goes on
+	 * to the next open note, past a Pattern that runs on beyond this one, or stays where building stopped
+	 */
 	private async buildUpToHere(): Promise<void> {
 		const { target } = this.$state.get();
 		const project = this.studio.project;
@@ -311,15 +311,25 @@ export class BarCx {
 		await this.studio.assist.buildUpTo(time);
 		const now = this.studio.project;
 		if (now == null) return;
-		const stop = target.kind === 'note' ? stopsOf(now, target.marbleId).find((item) => item.kind === 'note' && item.hitId === target.hitId) : null;
+		const stop = frontierStop(now, target.marbleId);
 		if (stop != null) this.goTo(now, stop);
 		else this.sync();
 	}
 
-	/** Chooses a kind: its hint shows, and the next press lands it */
+	/**
+	 * Chooses a kind: its hint shows, and the next press lands it. Build Entire Track's step, still being worked out when
+	 * another kind is chosen, stops, so what was chosen never waits for it, and is asked again if it's chosen again
+	 */
 	choose(kind: TBarChoice): void {
 		const state = this.$state.get();
-		this.$state.set({ ...state, choice: kind, menu: null, queued: 0 });
+		const step = state.answers[BUILD_STEP];
+		const isStepDropped = kind !== BUILD_STEP && step != null && step.proposal == null;
+		const answers = isStepDropped ? Object.fromEntries(Object.entries(state.answers).filter(([asked]) => asked !== BUILD_STEP)) : state.answers;
+		this.$state.set({ ...state, choice: kind, answers, menu: null, queued: 0 });
+		if (isStepDropped && this.session != null) {
+			this.session.waiting = this.session.waiting.filter((asked) => asked !== BUILD_STEP);
+			this.session.stopped.add(BUILD_STEP);
+		}
 		this.ask(kind, true);
 	}
 
@@ -401,6 +411,8 @@ export class BarCx {
 		const fallback = state.target != null ? defaultChoice(state.target) : null;
 		if (state.choice === fallback) return false;
 		this.$state.set({ ...state, choice: fallback });
+		// Build Entire Track's step stopped when another kind was chosen, and is asked again
+		if (fallback != null) this.ask(fallback, true);
 		return true;
 	}
 
@@ -619,7 +631,8 @@ export class BarCx {
 		const startedAt = performance.now();
 		if (target == null) return;
 		const write = (patch: Partial<TBarAnswer>): void => {
-			if (session !== this.session) return;
+			// A question given up on writes nothing, so it's asked afresh when it's wanted again
+			if (session !== this.session || session.stopped.has(kind)) return;
 			const state = this.$state.get();
 			const answer: TBarAnswer = { kind, shape: [], proposal: null, shapeMs: null, answerMs: null, ...state.answers[kind], ...patch };
 			this.$state.set({ ...state, answers: { ...state.answers, [kind]: answer } });
@@ -650,7 +663,7 @@ export class BarCx {
 	private async answerOf(session: TBarSession, kind: TBarChoice, target: TBarTarget, result: TSimulationResult, onShape: (pieces: TResolvedPiece[]) => void): Promise<TProposal | null> {
 		const { project } = session;
 		// Each lane has its own line in the assists worker, so one lane's run never takes the place of the other's
-		const base = this.studio.assist.proposeDeps({ isCanceled: () => session !== this.session, line: `bar-${laneOf(kind)}` });
+		const base = this.studio.assist.proposeDeps({ isCanceled: () => session !== this.session || session.stopped.has(kind), line: `bar-${laneOf(kind)}` });
 		if (base == null) return null;
 		const deps: TProposeDeps = { ...base, pattern: (asked, ask) => this.studio.patterns.ask(asked, ask, onShape) };
 		const ask = { ...askOf(project, target, kind) };
@@ -702,10 +715,12 @@ function selectionOfLast(project: TProject, proposal: TProposal): string[] {
 	return ids.length > 0 ? ids.slice(-1) : [];
 }
 
-/** A platform's shape from the note alone, before any answer */
+/**
+ * A platform's shape from the note alone, before any answer. Build Entire Track's step shows nothing until it says what
+ * it chose, as its button reads Checking… until then
+ */
 function shapeNow(project: TProject, result: TSimulationResult, target: TBarTarget, kind: TBarChoice): TResolvedPiece[] {
-	// Build Entire Track's step on a note is most often a Platform, whose shape shows until its answer says
-	if ((kind !== 'platform' && kind !== BUILD_STEP) || target.kind !== 'note') return [];
+	if (kind !== 'platform' || target.kind !== 'note') return [];
 	const hit: THitResult | undefined = result.hits.find((item) => item.marbleId === target.marbleId && item.hitId === target.hitId);
 	if (hit?.dot == null) return [];
 	const guess = pieceForHit(project, hit, kind, 'bar-shape');

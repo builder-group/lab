@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TProposal } from '@/modules/building';
 import { createProject, toGroupKey, toHitKey, toRangeKey, type TProject } from '@/modules/project';
 import { createLinkedPiece, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
-import { acceptWords, askOf, barRows, causeWords, rowWords, barTargetOf, defaultChoice, frontierStop, moveReason, moveVerdict, oneLine, plainWords, selectionOfStop, senderOf, standingWords, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
+import { acceptWords, askOf, barRows, causeWords, rowWords, barTargetOf, defaultChoice, frontierStop, moveReason, moveVerdict, oneLine, plainWords, selectionOfStop, senderOf, standingWords, stopAfterAccept, stopBeside, stopsOf, targetContextKeys, targetRevealIds, whereTitle, whereWords, withNoteNames, type TBarTarget } from './bar';
 import { moveGhost, withLivePatterns } from './PatternsCx';
 
 /** Notes at these times on one marble, the first `built` with a platform each */
@@ -132,6 +132,41 @@ describe('stops', () => {
 	});
 });
 
+describe('stopAfterAccept', () => {
+	const SIX = [1, 1.5, 2, 2.5, 3, 3.5];
+
+	/** What an accept on `asked` landed: the pieces `after` has that `before` hadn't */
+	function landed(before: TProject, after: TProject, asked: string[]): Pick<TProposal, 'ask' | 'base' | 'pieces'> {
+		return { ask: { marbleId: 'm', hitIds: asked, kind: 'step' }, base: before, pieces: after.track.pieces.filter((piece) => !before.track.pieces.some((item) => item.id === piece.id)) };
+	}
+
+	it('goes past every note a step placed, such as a Zigzag over three notes, to the next open note', () => {
+		const before = track(SIX, 1);
+		expect(stopAfterAccept(track(SIX, 4), targetOf(before, [hit('h2')]), landed(before, track(SIX, 4), ['h2']))).toMatchObject({ kind: 'note', number: 5 });
+	});
+
+	it('goes on to the next note after a single note', () => {
+		const before = track(SIX, 1);
+		expect(stopAfterAccept(track(SIX, 2), targetOf(before, [hit('h2')]), landed(before, track(SIX, 2), ['h2']))).toMatchObject({ kind: 'note', number: 3 });
+	});
+
+	it('goes to the empty rest before the next open note', () => {
+		const before = track(WITH_REST, 0);
+		expect(stopAfterAccept(track(WITH_REST, 2), targetOf(before, [hit('h1')]), landed(before, track(WITH_REST, 2), ['h1']))?.kind).toBe('rest');
+	});
+
+	it("goes from a rest's rail to the note after it, which it leaves open", () => {
+		const before = track(WITH_REST, 2);
+		const after: TProject = { ...before, track: { ...before.track, pieces: [...before.track.pieces, { ...createLinkedPiece('rail', 'm', 'h2', 0, { id: 'r1' }), layout: 'curve' }] } };
+		expect(stopAfterAccept(after, targetOf(before, [toRangeKey('m', 1.5, 5)]), landed(before, after, ['h3']))).toMatchObject({ kind: 'note', number: 3 });
+	});
+
+	it('goes to the stop after the notes asked when it changed what was built', () => {
+		const built = track(SIX, 6);
+		expect(stopAfterAccept(built, targetOf(built, ['p2']), landed(built, built, ['h2', 'h3', 'h4']))).toMatchObject({ kind: 'note', number: 5 });
+	});
+});
+
 describe('barRows', () => {
 	const ids = (project: TProject, selection: string[], open = 2): string[] => barRows(project, targetOf(project, selection), open).map((row) => row.id);
 
@@ -144,15 +179,16 @@ describe('barRows', () => {
 		expect(ids(project, [toRangeKey('m', 1.5, 5)])).toEqual(['longRail', 'switchback', 'platform', 'buildEntire']);
 	});
 
-	it("takes Build Entire Track's step by default on an open note and an open rest, named by what it chose", () => {
+	it("takes Build Entire Track's step by default on an open note and an open rest, named only by what it chose", () => {
 		const project = track(WITH_REST, 2);
 		const rest = targetOf(project, [toRangeKey('m', 1.5, 5)]);
 		const note = targetOf(track(EVEN, 1), [hit('h2')]);
 		expect(defaultChoice(rest)).toBe('step');
 		expect(defaultChoice(note)).toBe('step');
-		// Until it answers, what it most often is
-		expect(acceptWords(project, rest, 'step', false)).toBe('Add Curved Rail');
-		expect(acceptWords(project, note, 'step', false)).toBe('Add Platform');
+		// Until it answers it guesses nothing, and where it places nothing it says so
+		expect(acceptWords(project, rest, 'step', false)).toBe('Checking…');
+		expect(acceptWords(project, note, 'step', false, null)).toBe('Checking…');
+		expect(acceptWords(project, note, 'step', false, { status: 'refused' } as TProposal)).toBe('Nothing Fits');
 		expect(acceptWords(project, note, 'step', false, { step: { kind: 'zigzag', notes: 3 } } as TProposal)).toBe('Add Zigzag · 3 notes');
 		expect(acceptWords(project, rest, 'step', true, { step: { kind: 'switchback', notes: 1 } } as TProposal)).toBe('Add Switchback Anyway');
 	});

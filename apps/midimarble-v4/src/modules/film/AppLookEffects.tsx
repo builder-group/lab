@@ -1,28 +1,28 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { flakeAt, type TFlake } from '@/modules/scene';
-import type { DraftPreviewCx, TDraftEffect } from './DraftPreviewCx';
+import type { AppLookPreviewCx, TAppLookEffect } from './AppLookPreviewCx';
 
-// Particles in the Draft Preview: a cheap stand-in for what Blender builds, over the frame. One canvas, a soft
+// Particles in the app's look: a cheap stand-in for what Blender builds, over the frame. One canvas, a soft
 // sprite per flake, redrawn when the playhead moves. Reduce Motion stops the snow where it is.
 
 function reducesMotion(): boolean {
 	return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export const DraftEffects: React.FC<{ draft: DraftPreviewCx }> = (props) => {
-	const { draft } = props;
-	useFeatureState(draft.$frame);
+export const AppLookEffects: React.FC<{ look: AppLookPreviewCx }> = (props) => {
+	const { look } = props;
+	useFeatureState(look.$frame);
 	const canvasRef = React.useRef<HTMLCanvasElement>(null);
-	const effects = draft.frameEffects();
+	const effects = look.frameEffects();
 	React.useEffect(() => {
 		const element = canvasRef.current;
-		if (element != null) draw(element, effects, draft.studio.$playhead.get());
+		if (element != null) draw(element, effects, look.studio.$playhead.get());
 	});
 	return effects.length > 0 ? <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden /> : null;
 };
 
-function draw(canvas: HTMLCanvasElement, effects: readonly TDraftEffect[], time: number): void {
+function draw(canvas: HTMLCanvasElement, effects: readonly TAppLookEffect[], time: number): void {
 	const ratio = Math.min(2, window.devicePixelRatio || 1);
 	const [width, height] = [Math.round(canvas.clientWidth * ratio), Math.round(canvas.clientHeight * ratio)];
 	if (canvas.width !== width || canvas.height !== height) {

@@ -2,7 +2,7 @@ import type { TDecor, TSnowfall } from '@/modules/project';
 import { decorItem } from './decor-catalog';
 
 // Particles belong to the frame: they hang from the film camera, as `decor_effects.py` builds them. This file
-// holds their settings and the numbers the Draft Preview draws its flakes from. Same layer, same time, same picture.
+// holds their settings and the numbers the app's look draws its flakes from. Same layer, same time, same picture.
 
 export const SNOWFALL_DEFAULTS: TSnowfall = { density: 0.5, size: 1, speed: 1, color: '#fff1d6' };
 

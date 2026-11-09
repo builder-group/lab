@@ -5,7 +5,7 @@ import type { TResolvedPiece } from '@/modules/simulation';
 import { pieceKind, tubeCeiling } from '@/modules/scene';
 
 // Rails, Tunnels and Bowls as real geometry at the marble's depth, for the app's look in depth (Track's 3D and Camera
-// views, Film's Draft Preview): plain tubes standing on thin posts from the wall. The flat wall draws them as lines.
+// views, Film's preview in the app's look): plain tubes standing on thin posts from the wall. The flat wall draws them as lines.
 
 /** Meters between a path's posts */
 const POST_SPACING = 0.08;

@@ -9,7 +9,7 @@ The app is trimmed and waiting for the owner's test against a to-do list.
 - **Track:** marbles, songs, notes and Backing; Platform, Rail with its Layouts, Tunnel, Windmill and Bowl. Next, Build Entire Track, Rebuild From Here and one Fix. A run is hops from stored hand-overs, so edits stay local. Problems are physics only.
 - **Patterns:** Zigzag and Staircase over notes, Curved Rail and Switchback on a rest, checked before they're applied; Groups and Flatten. Build Entire Track places them where they fit and keep the marble near its line.
 - **The bar** builds note by note on `propose` and `acceptProposal`: Next is Build Entire Track's step at the note with what's behind held (`nextBuildStep`); agents use `build.propose` without a kind and `build.accept`. Guide lines show on the wall (an agent sets them; no editing UI yet), with the runs and hitboxes as Overlays.
-- **Film:** themes, skins, Lights, Wall, Camera with shots, titles on the screen, Decor with Text and Patterns (Row, Zigzag, Scatter), Packs per Mac (Starter, Studio added on a fresh Mac, Neon and Christmas to add) with pickers and Insert headed by Pack, Draft Preview and background Blender frames. Film's Problems are clear output mistakes only.
+- **Film:** themes, skins, Lights, Wall, Camera with shots, titles on the screen, Decor with Text and Patterns (Row, Zigzag, Scatter), Packs per Mac (Starter, Studio added on a fresh Mac, Neon and Christmas to add) with pickers and Insert headed by Pack, the app's look and Blender's background frames (View › Rendered Preview). Film's Problems are clear output mistakes only.
 - **Export:** Draft and Final at −14 LUFS, true peak −1 dB, the melody 10 dB over the rest by default.
 - **Agents:** MCP only, connected from the Agent menu; no chat in the window. A small film over MCP takes 7 calls and about 2 min, Draft included.
 - **Defaults:** platforms 3 cm by 13 cm as one body, 30 mm lens, Turn 95°, Tilt 0.56, Distance 55 cm, Sway 0, Gravity 0.25, Pegboard for a new project and the playground examples (Studio, with a Deep Glass marble, for Two Marbles and Christmas), column-paired skins, bold outlined captions. Why: references.md.
@@ -46,7 +46,7 @@ Each line names the commit it ran on; later commits may have changed what it che
 - **Pattern checks are slow when they don't fit:** 5 to 20 s on built Jingle Bells for 8 notes, over 90 % of it short physics runs searching tilts. A stretch that plays first time takes 0.2 s. The dropdown's Pattern rows can take 16 s to answer.
 - **Hints for a rest miss their 300 ms:** at the open rests of two-marble Jingle Bells, in Node, a Curved Rail answers in 0.55 to 0.85 s (2.8 s when it refuses) and a Switchback in 0.25 to 0.5 s (1.8 s at a 2 s rest), 85 to 90 % of it the fit's 100 to 660 short trial runs; a Platform takes 40 to 240 ms. The dropdown asked them one after another, so Platform read Checking… for about 1.4 s; it now asks Platform beside the Patterns, the Patterns cheapest first, and a note keeps its answers while the track stays the same. A Switchback still waits for the Curved Rail asked first, about 1 s in all. Not measured in the app.
 - **Patterns at the default Gravity 0.25** refuse more on a built track and on fast uneven rhythm; Staircases fit 11 of 42 on built two-marble Jingle Bells and a Curved Rail about half the time (references.md). Bounce sets a drop aim, so bars still vary; median tilt is about 29° at Gravity 0.5. Dense and flat Zigzags don't come together (references.md, Measured limits). A recreation of the reference scores about 7.5 of 10, with fewer pieces per frame, a spacing limit.
-- **Back on Rail:** a marble bouncing off a note's platform back onto the rail it left shows on both pieces as a tip outside the Problems count, 1 to 9 per Jingle Bells build, and in Jingle Bells' fixture on six rails. Refusing it in the verdict lost a note or left a second strike, and took twice as long.
+- **Back on Rail:** a marble bouncing off a note's platform back onto the rail it left and rolling on it shows on both pieces as a tip outside the Problems count. It reads the marble's path rather than Rapier's contact reports, which counted 5 to 9 per Jingle Bells build, nearly all a pass within 2 cm of a rail or a graze of its end; the build table's 16 builds now leave 1, a Switchback at Gravity 0.3, and Jingle Bells' fixture none. Refusing it in the verdict lost a note or left a second strike, and took twice as long.
 - Build Entire Track and Patterns land without the edit rule's chain (`landWorkedOut`); nothing in Next steps changes that.
 - Build Entire Track on Jingle Bells passes on its first release position at Gravity 0.25, where other settings needed the second: one song's luck, not a fix.
 - Build Entire Track on Jingle Bells' melody alone at Gravity 0.3 gets 41 of 51, where plain placement gets 51 (references.md).
@@ -56,15 +56,14 @@ Each line names the commit it ran on; later commits may have changed what it che
 - With two marbles at Gravity 0.3 to 0.5 the camera frames a little wider (0.70 to 0.72 m against 0.62 to 0.66). At 3 s and 30 s of Jingle Bells the bass touches the frame's edge for a frame or two.
 - `long-gap` has a marble passing through a skin, a real Problem in that fixture.
 - Fixtures keep 15 cm deep bars, where new pieces stand 13 cm out, and all but Jingle Bells and `staircase` keep 9 cm long ones, reading as wide slabs.
-- Build Entire Track on First Notes leaves Melody back on its three Curved Rails (Back on Rail, above); Fix clears each, as it did on Christmas.
 - Applying a Pattern can still zoom the wall out a little (17 % to 11 % on Jingle Bells), from something other than the reveal.
 - A drag's chip can run past a narrow wall's edge at 1280 px. Dragging a platform on a fresh Pattern's flattened pieces named its Undo step Change Marble.
 - Dragging a platform off its dot lands through its own settle from the project as it was, so the drop's run comes 60 to 220 ms after release and can differ from the preview.
 - A 7-Group run takes 24 s with nothing moving on the wall.
 - No Problem for a missing asset: only Blender knows, and only while open.
 - The 204 s, 776 piece performance song was built on capsules and doesn't open under `marble-project@6`; it needs building again before its numbers mean anything.
-- Switching Track and Film rebuilds the Draft Preview or the wall each time, 50 to 80 ms in the bundle.
-- Flat Light reads paler than Fast on the Christmas look. The Draft Preview is the app's look, so a film's theme shows only once Blender's frames are rendered. Cat's-Eye reads weakly on a platform of its hue.
+- Switching Track and Film rebuilds Film's app look or the wall each time, 50 to 80 ms in the bundle.
+- Flat Light reads paler than Fast on the Christmas look. The app's look shows no theme, so a film's theme shows only once Blender's frames are rendered. Cat's-Eye reads weakly on a platform of its hue.
 
 ## Next steps
 

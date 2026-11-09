@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, CornerDownLeft, LoaderCircle } from 'lucide-react';
 import React from 'react';
 import { hitReach, isUnreachable, patternOfPiece, releaseFixFor } from '@/modules/building';
 import { toHitKey, type TPatternGroup, type TProject, type TVec2 } from '@/modules/project';
@@ -7,7 +7,7 @@ import type { TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
 import { distanceToSegment, pieceOutline } from '@/modules/scene';
-import { acceptWords, barTargetOf, causeWords, effectWords, hasStopBeside, isBadProposal, isOverBuilt, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
+import { acceptWords, barTargetOf, causeWords, CHECKING_WORDS, effectWords, hasStopBeside, isBadProposal, isOverBuilt, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
 import { GroupIcon, KindIcon } from '@/modules/canvas';
@@ -220,9 +220,12 @@ const BarWhat: React.FC<{ cx: StudioCx; project: TProject; target: TBarTarget }>
 		const label = acceptWords(project, target, choice, isProblem, proposal);
 		const isChecking = choice !== BUILD_UP_TO && proposal == null;
 		const tone = isRefused ? 'none' : isProblem ? 'bad' : 'go';
+		// Next names only what Build chose, so until then it reads Checking… with the app's spinner, as the summary does
+		const isWorkingOut = isChecking && label === CHECKING_WORDS;
 		return (
 			<span className="mm-bar-split" data-tone={tone}>
-				<button className="mm-bar-accept" data-tone={tone} aria-busy={isChecking} disabled={isRefused && target.kind !== 'rest'} onClick={() => cx.bar.enter()} title={isChecking ? 'Checking it. A press takes it once it plays' : `${label} and go on (⏎)`} type="button">
+				<button className="mm-bar-accept" data-tone={tone} aria-busy={isChecking} disabled={isRefused && target.kind !== 'rest'} onClick={() => cx.bar.enter()} title={isWorkingOut ? 'Working out what Build Entire Track places here. A press takes it once it plays, or choose another with ▾' : isChecking ? 'Checking it. A press takes it once it plays' : `${label} and go on (⏎)`} type="button">
+					{isWorkingOut ? <LoaderCircle className="mm-bar-spinner animate-spin" size={12} strokeWidth={2} aria-hidden /> : null}
 					<span className="mm-bar-label">{queued > 0 ? `${label} ×${queued}` : label}</span>
 					{/* The Return key's own ⏎, drawn so no font turns it into Undo's ↩ */}
 					<kbd className="mm-keycap" aria-label="Return">

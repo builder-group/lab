@@ -6,7 +6,7 @@ import type { TrackRenderer } from './TrackRenderer';
 /**
  * The app's look in a `TrackRenderer`, like Blender's Solid shading beside its Rendered: Track's pale Pegboard board,
  * the pieces in their toy colors with rails, Tunnels and Bowls as meshes, the marbles in their color, under a light from
- * above. Track's 3D and Camera views and Film's Draft Preview draw through it, so the app has one look and Blender the
+ * above. Track's 3D and Camera views and Film's preview in the app's look draw through it, so the app has one look and Blender the
  * other.
  */
 export class AppLookScene {

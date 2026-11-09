@@ -58,7 +58,7 @@ export function frameIndexAt(time: number, fps: number, startTime = 0): number {
 	return Math.round((time - startTime) * fps);
 }
 
-/** The rendered frame closest to a time, or null when none is within `tolerance` frames: then the Draft Preview draws it */
+/** The rendered frame closest to a time, or null when none is within `tolerance` frames: then the app's look draws it */
 export function lookupFrame(frames: TLivePreviewFrames, time: number, tolerance = LIVE_PREVIEW_TOLERANCE): number | null {
 	const exact = frameIndexAt(time, frames.fps, frames.startTime);
 	for (let distance = 0; distance <= tolerance; distance++) {

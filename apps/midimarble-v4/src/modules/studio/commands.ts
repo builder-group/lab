@@ -632,7 +632,7 @@ export const commands: readonly TCommand[] = [
 		isEnabled: inFilm,
 		isChecked: (cx) => cx.film.$placing.get() === 'text',
 		run: (cx) => {
-			// The next click on the Blender preview or the Draft Preview places the Text, a Decor on the wall
+			// The next click on the Blender preview or the app's look places the Text, a Decor on the wall
 			cx.film.$placing.set(cx.film.$placing.get() === 'text' ? null : 'text');
 		}
 	},
@@ -759,12 +759,12 @@ export const commands: readonly TCommand[] = [
 		run: (cx) => focusSceneField(cx, 'scene-theme')
 	},
 	{
-		id: 'view.draftPreview',
-		title: 'Draft Preview',
+		id: 'view.renderedPreview',
+		title: 'Rendered Preview',
 		section: 'View',
-		keywords: 'fast shading solid render real look blender background battery',
+		keywords: 'draft app look shading solid render real blender background battery',
 		isEnabled: canRunBlender,
-		isChecked: (cx) => !cx.film.live.$enabled.get(),
+		isChecked: (cx) => cx.film.live.$enabled.get(),
 		run: (cx) => cx.film.live.setEnabled(!cx.film.live.$enabled.get())
 	},
 	{
@@ -931,7 +931,7 @@ export type TCommandId =
 	| 'film.fitToSong'
 	| 'film.format'
 	| 'film.theme'
-	| 'view.draftPreview'
+	| 'view.renderedPreview'
 	| 'layer.wall'
 	| 'layer.keyLight'
 	| 'layer.camera'

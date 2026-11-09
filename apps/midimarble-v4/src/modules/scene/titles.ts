@@ -112,7 +112,7 @@ export function screenTitleLayout(style: keyof typeof SCREEN_TITLE_HEIGHT, size:
 }
 
 /**
- * A screen title in the Draft Preview frame of `frame` CSS pixels. The project frame is only an aspect (9 by 16), so
+ * A screen title in the app's look frame of `frame` CSS pixels. The project frame is only an aspect (9 by 16), so
  * the encoder's whole-pixel rounding and minimum sizes use the pixel height of the film the preset exports
  */
 export function previewScreenTitleLayout(

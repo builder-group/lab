@@ -10,16 +10,16 @@ import type { FilmCx } from './FilmCx';
 import { decorAtWall } from '@/modules/scene';
 import { placeDecor, startDecorDrag, withDecorGroupItems } from './decor-actions';
 import { insertDropHandlers } from './FilmInsert';
-import { DraftPreview } from './DraftPreview';
+import { AppLookPreview } from './AppLookPreview';
 import { lookupFrame } from './live-preview';
 import { LivePreviewFrame } from './LivePreviewFrame';
 
 /**
  * Viewer for the Blender scene at the playhead, like the viewer of Final Cut Pro. While Blender's picture is not
- * there (the browser, Blender not installed, starting or failed), or the View menu's Draft Preview is on, the Draft
- * Preview draws the scene in the app's look through the same camera, like Blender's Solid shading beside its
- * Rendered. Playback and scrubbing show Blender's background frames over the Draft Preview where they are rendered.
- * With the Camera selected, a drag orbits it, drawn by the Draft Preview until Blender catches up.
+ * there (the browser, Blender not installed, starting or failed), or the View menu's Rendered Preview is off, Film draws the
+ * scene in the app's look through the same camera, like Blender's Solid shading beside its
+ * Rendered. Playback and scrubbing show Blender's background frames over the app's look where they are rendered.
+ * With the Camera selected, a drag orbits it, drawn by the app's look until Blender catches up.
  */
 export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	const { cx, studio, frame, onPick, onPlace, onDropAsset } = props;
@@ -64,9 +64,9 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 	}, [studio]);
 
 	const canRunBlender = status !== 'unavailable' && status !== 'missing';
-	// Blender's frames hold every layer, so with a layer hidden the view is the Draft, which leaves it out
+	// Blender's frames hold every layer, so with a layer hidden the view is the app's look, which leaves it out
 	const hasHiddenLayer = useFeatureState(studio.$hidden).length > 0;
-	const isDraft = preview == null || !canRunBlender || status === 'error' || !isLiveEnabled || isLiveMode || orbit != null || hasHiddenLayer;
+	const isAppLook = preview == null || !canRunBlender || status === 'error' || !isLiveEnabled || isLiveMode || orbit != null || hasHiddenLayer;
 	const canShowLive = isLiveEnabled && canRunBlender && !hasHiddenLayer;
 
 	function toImage(event: React.MouseEvent<HTMLElement>): { u: number; v: number } {
@@ -112,8 +112,8 @@ export const FilmView: React.FC<TFilmViewProps> = (props) => {
 				if (event.target === event.currentTarget && !event.shiftKey && placing == null) studio.$selection.set([]);
 			}}
 		>
-			{isDraft ? (
-				<DraftPreview
+			{isAppLook ? (
+				<AppLookPreview
 					studio={studio}
 					frame={frame}
 					isPlacing={placing != null}

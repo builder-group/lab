@@ -1,5 +1,5 @@
 import type { TProject } from '@/modules/project';
-import { assistPoolSize, createAssistPool, type TAssistPool, type TSearchRunOptions, type TPoolWorker } from './assist-pool';
+import { assistPoolSize, createAssistPool, searchChannel, type TAssistPool, type TSearchRunOptions, type TPoolWorker } from './assist-pool';
 import { isPackedResult, unpackResult, type TSimulationResult } from '@/modules/simulation';
 import { type TEditAnswer, type TEditRequest } from './edit-rule';
 import type { TSimulationWorkerRequest, TSimulationWorkerResponse } from './simulation.worker';
@@ -29,7 +29,7 @@ export interface TSimulationClient {
 	reconnect: (project: TProject) => Promise<Pick<TEditAnswer, 'pieces' | 'marbles'> | null>;
 	/**
 	 * Assists run in a second worker so a slow search never holds up the live trajectory. Each kind keeps
-	 * only its newest waiting request; replaced requests reject with a `SupersededError`. Auto place spreads its
+	 * only its newest waiting request, per asker's `line` when it gives one; replaced requests reject with a `SupersededError`. Auto place spreads its
 	 * tries over a pool of assists workers, started on its first use, when the machine has the cores for it;
 	 * the pool picks the angle the single worker would. `isCanceled` stops a pool search between its stages.
 	 */
@@ -63,7 +63,7 @@ export function createSimulationClient(): TSimulationClient {
 		},
 		autoPlace(request, options) {
 			if (poolSize < 2)
-				return assists.queue.enqueue<TAutoPlaceAnswer>('autoPlace', { kind: 'autoPlace', ...request });
+				return assists.queue.enqueue<TAutoPlaceAnswer>(searchChannel('autoPlace', options), { kind: 'autoPlace', ...request });
 			return startPool().autoPlace(request, options);
 		},
 		settle(request, line) {
@@ -77,7 +77,7 @@ export function createSimulationClient(): TSimulationClient {
 		},
 		gapPiece(request, options) {
 			// A single Curved Rail is one fit, not a search the pool shares out
-			if (poolSize < 2 || request.type === 'curve') return assists.queue.enqueue<TGapAnswer>('gapPiece', { kind: 'gapPiece', ...request });
+			if (poolSize < 2 || request.type === 'curve') return assists.queue.enqueue<TGapAnswer>(searchChannel('gapPiece', options), { kind: 'gapPiece', ...request });
 			return startPool().gapPiece(request, options);
 		},
 		dispose() {

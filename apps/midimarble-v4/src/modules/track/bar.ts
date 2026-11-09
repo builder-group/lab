@@ -44,12 +44,44 @@ export function stopsOf(project: TProject, marbleId: string): TBarStop[] {
 
 /** The first note of the marble with no piece, or the rest before it when nothing fills that */
 export function frontierStop(project: TProject, marbleId: string): TBarStop | null {
+	return openStopAfter(project, marbleId, null);
+}
+
+/** The first note with no piece after this one, or the empty rest just before it; from the marble's start for null */
+function openStopAfter(project: TProject, marbleId: string, hitId: string | null): TBarStop | null {
 	const owners = hitOwners(project, marbleId);
 	const stops = stopsOf(project, marbleId);
-	const index = stops.findIndex((stop) => stop.kind === 'note' && !owners.has(stop.hitId));
+	const from = hitId != null ? stops.findIndex((stop) => stop.kind === 'note' && stop.hitId === hitId) : -1;
+	const index = stops.findIndex((stop, at) => at > from && stop.kind === 'note' && !owners.has(stop.hitId));
 	if (index < 0) return null;
 	const before = stops[index - 1];
-	return (before?.kind === 'rest' && before.gap.bridgedBy == null ? before : stops[index]) ?? null;
+	return (index - 1 > from && before?.kind === 'rest' && before.gap.bridgedBy == null ? before : stops[index]) ?? null;
+}
+
+/**
+ * Where the bar goes once a proposal landed. Building on, it's the next open note after the last note it placed,
+ * past every note of a Zigzag or of whatever else Build Entire Track's step covered, or the empty rest before that
+ * note. A change of what's built goes to the stop after the notes asked. A rest's rail leaves the note after it open,
+ * and the bar goes to that note. Null when there's nothing after it
+ */
+export function stopAfterAccept(project: TProject, target: TBarTarget, proposal: Pick<TProposal, 'ask' | 'base' | 'pieces'>): TBarStop | null {
+	const { marbleId } = target;
+	const marble = project.marbles.find((item) => item.id === marbleId);
+	if (marble == null) return null;
+	if (isOverBuilt(target)) {
+		const last = proposal.ask.hitIds.at(-1);
+		return last != null ? stopAfterNote(project, marbleId, last) : null;
+	}
+	// What it placed: the notes its pieces play that had none before
+	const before = hitOwners(proposal.base, marbleId);
+	const placed = new Set(proposal.pieces.flatMap((piece) => {
+		const tie = tieOf(piece);
+		return tie?.kind === 'plays' && tie.marbleId === marbleId && !before.has(tie.hitId) ? [tie.hitId] : [];
+	}));
+	const last = marble.hits.filter((hit) => placed.has(hit.id)).at(-1)?.id;
+	if (last == null && target.kind === 'rest') return stopBeside(project, target, 1);
+	const after = last ?? proposal.ask.hitIds.at(-1);
+	return after != null ? (openStopAfter(project, marbleId, after) ?? stopAfterNote(project, marbleId, after)) : null;
 }
 
 export function barTargetOf(project: TProject, selection: readonly string[]): TBarTarget | null {
@@ -493,9 +525,13 @@ export function plainGroupOf(project: TProject, target: TBarTarget): TGroup | nu
 	return group != null && target.pieces.every((piece) => group.pieceIds.includes(piece.id)) ? group : null;
 }
 
+/** The accept button's words while Build Entire Track's step is worked out, and where it places nothing */
+export const CHECKING_WORDS = 'Checking…';
+const NOTHING_FITS_WORDS = 'Nothing Fits';
+
 /**
- * The accept button's words for a choice. Build Entire Track's step is named by what it chose once `proposal` says,
- * and until then by what it most often is: a Platform on a note, a Curved Rail at a rest
+ * The accept button's words for a choice. Build Entire Track's step is named only by what it chose: Checking… until
+ * `proposal` says, Nothing Fits where it places nothing
  */
 export function acceptWords(project: TProject, target: TBarTarget, choice: TBarChoice, isProblem: boolean, proposal?: TProposal | null): string {
 	const anyway = isProblem ? ' Anyway' : '';
@@ -504,7 +540,8 @@ export function acceptWords(project: TProject, target: TBarTarget, choice: TBarC
 	if (choice === 'flip') return `Flip${anyway}`;
 	if (choice === 'fix') return `Fix${anyway}`;
 	const step = choice === BUILD_STEP ? proposal?.step : undefined;
-	const kind = choice === BUILD_STEP ? (step?.kind ?? (target.kind === 'rest' ? 'longRail' : 'platform')) : choice;
+	if (choice === BUILD_STEP && step == null) return proposal == null ? CHECKING_WORDS : NOTHING_FITS_WORDS;
+	const kind = step?.kind ?? choice;
 	const name = KIND_NAMES[kind] ?? kind;
 	const isBuilt = target.kind === 'notes' ? target.pieces.length > 0 : target.stage === 'built';
 	const stretch = step != null ? step.notes : choice === 'zigzag' || choice === 'staircase' ? stretchOf(project, target).length : 0;

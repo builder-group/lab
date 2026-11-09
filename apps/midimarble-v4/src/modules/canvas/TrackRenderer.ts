@@ -44,7 +44,7 @@ export interface TRenderPiece {
 	colors?: { bar: string; nub: string };
 	/** The marble path depth: a Windmill turns around it */
 	pathZ?: number;
-	/** Rails, Tunnels and Bowls as real meshes at `pathZ`, in Track's 3D and Camera views and Film's Draft Preview; on the flat view they are overlay lines */
+	/** Rails, Tunnels and Bowls as real meshes at `pathZ`, in Track's 3D and Camera views and Film's preview in the app's look; on the flat view they are overlay lines */
 	hasSolidPaths?: boolean;
 }
 

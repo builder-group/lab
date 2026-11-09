@@ -32,7 +32,7 @@ export class FilmCx {
 	readonly $placing = createState<'text' | TDecorSource | null>(null);
 	/** A title just placed, whose Text field takes focus with its contents selected; the inspector clears it */
 	readonly $editingTitle = createState<string | null>(null);
-	/** Turn and Tilt of a camera drag in the preview, drawn by the Draft Preview until Blender's still has caught up */
+	/** Turn and Tilt of a camera drag in the preview, drawn by the app's look until Blender's still has caught up */
 	readonly $orbit = createState<TCameraAngles | null>(null);
 	/** What the worker reported last; empty until the app talks to Blender */
 	readonly $blenderObjects = createState<TBlenderObject[]>([]);
@@ -50,7 +50,7 @@ export class FilmCx {
 	/** Applies that changed the Blender scene without changing the description (discarded Blender changes, a reset camera) */
 	private forcedApplies = 0;
 	private inspectedAt = 0;
-	/** The render generation when a camera drag ended; the first still rendered after it ends the drag's draft */
+	/** The render generation when a camera drag ended; the first still rendered after it ends the drag's app look */
 	private orbitEndedAt: number | null = null;
 
 	constructor(private readonly studio: StudioCx) {
@@ -120,7 +120,7 @@ export class FilmCx {
 		}, delay);
 	}
 
-	/** A camera drag ended: Blender renders the new angle, and the Draft Preview holds until that still is there */
+	/** A camera drag ended: Blender renders the new angle, and the app's look holds until that still is there */
 	endOrbit(): void {
 		this.orbitEndedAt = this.generation;
 		const status = this.$status.get();

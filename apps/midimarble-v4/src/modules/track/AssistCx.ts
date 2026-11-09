@@ -141,7 +141,8 @@ export class AssistCx {
 		// A Pattern asked of another track or of a Group already there, as moving one asks, fits on that track
 		const pattern: TProposeDeps['pattern'] = (project, ask) =>
 			project !== this.studio.project || ask.groupId != null ? this.studio.patterns.fitOn(project, ask) : this.studio.patterns.dryRun({ marbleId: ask.marbleId, from: ask.from, to: ask.to }, ask.kind as TPatternKind, { ...(ask.width != null ? { width: ask.width } : {}), ...(ask.bounce != null ? { bounce: ask.bounce } : {}), ...(ask.maxTilt != null ? { maxTilt: ask.maxTilt } : {}) });
-		return { simulate: (project) => client.simulateAssist(project, line), autoPlace: (request) => client.autoPlace(request, options), gapPiece: (request) => client.gapPiece(request, options), pattern, settle: (request) => client.settle(request, 'propose'), continueRun: (request) => client.continueRun(request), ...(options.isCanceled != null ? { isCanceled: options.isCanceled } : {}) };
+		const search = { ...options, ...(line != null ? { line } : {}) };
+		return { simulate: (project) => client.simulateAssist(project, line), autoPlace: (request) => client.autoPlace(request, search), gapPiece: (request) => client.gapPiece(request, search), pattern, settle: (request) => client.settle(request, 'propose'), continueRun: (request) => client.continueRun(request), ...(options.isCanceled != null ? { isCanceled: options.isCanceled } : {}) };
 	}
 
 	/** No tilt plays this note, so placing leaves the track as it is, says why and offers what to do */
