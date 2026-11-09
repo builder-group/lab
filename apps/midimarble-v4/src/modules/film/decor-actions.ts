@@ -125,24 +125,45 @@ function selectedPatternItems(cx: StudioCx): TDecor[] {
 	return project.film.decor.filter((item) => ids.includes(item.id) && item.text == null && !isFrameEffect(item) && !project.film.decorGroups.some((group) => group.pattern != null && group.decorIds.includes(item.id)));
 }
 
-/**
- * Scatter Decor: a new Scatter Pattern of the selected items, else of the items last scattered, else of the Starter Pack's,
- * selected so its inspector shows its items, Density and Scatter Again
- */
-export function scatterDecor(cx: StudioCx): void {
+/** A new Pattern's items: the selected ones, else the items last scattered, else the Starter Pack's; none opens Packs… */
+function newPatternSources(cx: StudioCx): string[] | null {
 	const offered = scatterItems(cx).map((item) => item.id);
 	const selected = [...new Set(selectedPatternItems(cx).map((item) => item.source))];
 	const remembered = readScatterChoice().filter((source) => offered.includes(source));
 	const sources = selected.length > 0 ? selected : remembered.length > 0 ? remembered : offered;
-	if (!sources.length) {
-		cx.library.$isPacksOpen.set(true);
-		return;
-	}
-	applyDecorPattern(cx, { id: createId('group') }, { kind: 'scatter', sources, density: DEFAULT_SCATTER_DENSITY, seed: 1 });
+	if (sources.length > 0) return sources;
+	cx.library.$isPacksOpen.set(true);
+	return null;
 }
 
+/** Scatter Decor: a new Scatter Pattern, selected so its inspector shows its items, Density and Scatter Again */
+export function scatterDecor(cx: StudioCx): void {
+	const sources = newPatternSources(cx);
+	if (sources != null) applyDecorPattern(cx, { id: createId('group') }, { kind: 'scatter', sources, density: DEFAULT_SCATTER_DENSITY, seed: 1 });
+}
+
+/**
+ * Add › Decor Pattern › Row or Zigzag. Selected Decor becomes the Pattern, as Make Pattern does; with none selected, a new
+ * one of the items a Scatter would take starts left of the frame's middle at the playhead, where the person is looking.
+ */
+export function addDecorLine(cx: StudioCx, kind: 'row' | 'zigzag'): void {
+	const project = cx.project;
+	if (project == null) return;
+	if (selectedPatternItems(cx).length > 0) {
+		makeDecorPattern(cx, kind);
+		return;
+	}
+	const sources = newPatternSources(cx)?.flatMap((source) => resolveDecorSource(cx, source) ?? []) ?? [];
+	if (!sources.length) return;
+	const position = previewPointToWall(project, cx.simulation.$result.get(), cx.$playhead.get(), LINE_START.u, LINE_START.v);
+	applyDecorPattern(cx, { id: createId('group') }, newLinePattern(kind, sources, { position, scale: 1 }));
+}
+
+/** Where a new Row or Zigzag starts in the frame, in 0..1 image coordinates: left of center, a third down */
+export const LINE_START = { u: 0.15, v: 0.35 };
+
 /** Make Pattern: the selected items become a Row of them from the first one's spot, its Layout one click from Zigzag or Scatter */
-export function makeDecorPattern(cx: StudioCx): void {
+export function makeDecorPattern(cx: StudioCx, kind: 'row' | 'zigzag' = 'row'): void {
 	const project = cx.project;
 	const items = selectedPatternItems(cx);
 	const [first] = items;
@@ -155,7 +176,7 @@ export function makeDecorPattern(cx: StudioCx): void {
 		...project,
 		film: { ...project.film, decor: project.film.decor.filter((item) => !ids.includes(item.id)), decorGroups: project.film.decorGroups.flatMap((group) => (group.decorIds.every((id) => ids.includes(id)) ? [] : [{ ...group, decorIds: group.decorIds.filter((id) => !ids.includes(id)) }])) }
 	};
-	applyDecorPattern(cx, { id: createId('group') }, newLinePattern('row', sources, { position: first.position, scale: first.scale }), { project: without });
+	applyDecorPattern(cx, { id: createId('group') }, newLinePattern(kind, sources, { position: first.position, scale: first.scale }), { project: without });
 }
 
 export function canMakeDecorPattern(cx: StudioCx): boolean {

@@ -15,7 +15,8 @@ import { inspectorTarget } from './inspector-target';
 import { LabelColorInput } from './LabelColorInput';
 import { decorGroupMenu, decorLabelCommands, decorMenu, layerLabelCommands, marbleMenu, pieceMenu, songMenu, titleMenu } from './menus';
 import { buildOutline, collapsedGroups, DECOR_KEY, groupsOfSelection, isFilmRow, isSelectableRow, pieceOfNoteKey, type TOutlineRow } from './outline';
-import { AddLayerButton } from './add-layers';
+import { AddLayerButton, addEntry } from './add-layers';
+import { DECOR_PATTERN_ITEM } from './add-menu';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
 /** Full-height sidebar after Paper and Figma, and only Layers, with its + */
@@ -246,8 +247,9 @@ const Layers: React.FC<{ cx: StudioCx; project: TProject; workspace: TWorkspace 
 		else if (row.kind === 'title') openContextMenu(event, titleMenu(cx, row.title));
 		else if (row.kind === 'decor') openContextMenu(event, decorMenu(cx, tips?.has(row.id) === true));
 		else if (row.kind === 'decorGroup') openContextMenu(event, decorGroupMenu(cx, row.group));
-		else if (row.kind === 'madeInBlender') openContextMenu(event, [{ label: 'Open in Blender', onSelect: () => revealMadeInBlender(cx, row.name) }, commandItem(cx, 'decor.scatter')]);
-		else if (row.kind === 'group' && row.id === DECOR_KEY) openContextMenu(event, [commandItem(cx, 'decor.scatter')]);
+		else if (row.kind === 'madeInBlender') openContextMenu(event, [{ label: 'Open in Blender', onSelect: () => revealMadeInBlender(cx, row.name) }]);
+		// What the Add menu adds here, as the Lights and Camera rows offer theirs
+		else if (row.kind === 'group' && row.id === DECOR_KEY) openContextMenu(event, [commandItem(cx, 'decor.add'), addEntry(cx, DECOR_PATTERN_ITEM)]);
 		else if (row.kind === 'camera' || row.kind === 'shot') openContextMenu(event, [commandItem(cx, 'camera.addShot'), ...(row.kind === 'shot' ? [commandItem(cx, 'edit.delete')] : [])]);
 		else event.preventDefault();
 	}

@@ -9,19 +9,43 @@ import type { TWorkspace } from './StudioCx';
 /** Where an Add menu opens: a + beside the Layers heading, the timeline column's + or the menu bar's Insert */
 export type TAddPlace = 'layers' | 'timeline' | 'menuBar';
 
-export interface TAddItem {
+/** One command of the Add menu, by the plain noun the menus read */
+export interface TAddChoice {
 	command: TCommandId;
+	title: string;
+}
+
+export type TAddItem = {
 	/** The plain noun the menus read */
 	title: string;
 	workspaces: readonly TWorkspace[];
 	places: readonly TAddPlace[];
 	/** Items of one kind stand together, with a separator between kinds: songs, the track, the film, the camera */
 	group: 'song' | 'track' | 'film' | 'camera';
-	/** Shows its single key after the title in the menu bar */
-	showsKey?: boolean;
-}
+} & (
+	| {
+			command: TCommandId;
+			/** Shows its single key after the title in the menu bar */
+			showsKey?: boolean;
+	  }
+	// A submenu of kinds of one thing, like Blender's Mesh ▸
+	| { submenu: readonly TAddChoice[] }
+);
 
 const EVERYWHERE: readonly TAddPlace[] = ['layers', 'timeline', 'menuBar'];
+
+/** Decor Pattern ▸ Row, Zigzag, Scatter: a new Pattern of each Layout. Make Pattern, on selected Decor, turns it into one */
+export const DECOR_PATTERN_ITEM: TAddItem = {
+	title: 'Decor Pattern',
+	submenu: [
+		{ command: 'decor.row', title: 'Row' },
+		{ command: 'decor.zigzag', title: 'Zigzag' },
+		{ command: 'decor.scatter', title: 'Scatter' }
+	],
+	workspaces: ['film'],
+	places: ['layers', 'menuBar'],
+	group: 'film'
+};
 
 /** In the order Layers lists what they add, so a new layer lands where the menu put it */
 const ADD_ITEMS: readonly TAddItem[] = [
@@ -31,6 +55,7 @@ const ADD_ITEMS: readonly TAddItem[] = [
 	// Pieces have no timeline row, so the timeline's + leaves them out
 	...PIECE_TYPES.map((type): TAddItem => ({ command: pieceToolId(type), title: pieceDefinitions[type].label, workspaces: ['track'], places: ['layers', 'menuBar'], group: 'track', showsKey: true })),
 	{ command: 'decor.add', title: 'Decor…', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film' },
+	DECOR_PATTERN_ITEM,
 	{ command: 'film.addText', title: 'Text', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film', showsKey: true },
 	{ command: 'film.addTitle', title: 'Title', workspaces: ['film'], places: EVERYWHERE, group: 'film' },
 	{ command: 'light.add', title: 'Light', workspaces: ['film'], places: ['layers', 'menuBar'], group: 'film' },
