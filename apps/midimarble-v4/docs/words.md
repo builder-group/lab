@@ -234,7 +234,7 @@ What gives a piece its look stays on top of Shape; its fine values sit in sub-pa
 - A marble's row shows its name and note count; it never expands.
 - A note belongs to one place, a marble or Backing, and a platform goes with its note. Handed to Backing the platform is removed, with a notice and Undo, as one tied to nothing would stand in every marble's way.
 
-**Inspector headers:** "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right.
+**Inspector headers:** the name, then a subtitle of one short line: the type or the tie, never an explanation or a state such as "Changed from Brass". "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right; the Wall with its Skin ("Plain Pegboard" in Track), the Key Light "Light".
 
 ## Capitalization and punctuation
 

@@ -5,6 +5,10 @@ import type { TLight, TProject, TProjectCommand } from '@/modules/project';
 import type { StudioCx } from '@/modules/studio';
 import { parseHexColor } from '@/modules/project';
 import { WallPicker } from './SkinPickers';
+import { wallSkinLabel } from './skin-tiles';
+
+/** What Track draws as the wall, and what the Skin None shows in Film */
+const PLAIN_PEGBOARD = 'Plain Pegboard';
 import { noneWallColor, resolveTheme, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, resetKeyLightCommands, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
 
 // Inspectors of the Wall and Lights layers of Film. Values the theme sets read "From Brass"; a value the project sets
@@ -20,7 +24,6 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 	const wall = wallLayer(film);
 	const origin = themeOriginLabel(film);
 	const themeName = resolveTheme(film).name;
-	const isOwn = Object.keys(wall.own).some((name) => name !== 'labelColor');
 	const labelWell = (
 		<ColorWell
 			cx={cx}
@@ -36,11 +39,12 @@ export const WallInspector: React.FC<{ cx: StudioCx; project: TProject; isFilm: 
 	);
 
 	// Track draws the plain Pegboard: the wall has one color, Film's, so there is nothing of its look to set here
-	if (!isFilm) return <InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} />} title="Wall" subtitle="Plain Pegboard · its Skin and color are in Film" />;
+	if (!isFilm) return <InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} />} title="Wall" subtitle={PLAIN_PEGBOARD} subtitleHelp="Track draws the plain Pegboard. The Wall's Skin and color are in Film." />;
 
 	return (
 		<>
-			<InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} />} title="Wall" subtitle={isOwn ? `Changed from ${themeName}` : origin} />
+			{/* Its skin, as Track's header says what Track draws; where it comes from reads on the Skin row */}
+			<InspectorHeader icon={<BrickWall size={16} strokeWidth={1.7} />} title="Wall" subtitle={wall.kind === 'none' ? PLAIN_PEGBOARD : wallSkinLabel(wall.kind)} />
 			<Panel id="film.wall" title="Appearance" accessory={<HelpTip text="The wall always fills the frame. The Background under Surroundings is the room around it: it never shows, but it tints the fill light and reflections." />}>
 				<WallPicker cx={cx} project={project} />
 				{wall.own.kind === 'none' ? (
@@ -88,7 +92,7 @@ export const KeyLightInspector: React.FC<{ cx: StudioCx; project: TProject }> = 
 
 	return (
 		<>
-			<InspectorHeader icon={<Sun size={16} strokeWidth={1.7} />} title="Key Light" subtitle={isOwn ? `Changed from ${themeName}` : origin} />
+			<InspectorHeader icon={<Sun size={16} strokeWidth={1.7} />} title="Key Light" subtitle="Light" />
 			<Panel
 				id="film.keyLight.position"
 				title="Position"

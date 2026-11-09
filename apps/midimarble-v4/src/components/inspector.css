@@ -155,11 +155,11 @@ input.mm-insp-name {
 	box-shadow: inset 0 0 0 1px var(--accent-strong);
 }
 
+/* The type under the name, one line like Figma's and Blender's: a longer one ends in "…" and reads whole in its tooltip */
 .mm-insp-subtitle {
-	display: -webkit-box;
 	overflow: hidden;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 2;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	font-size: var(--text-small);
 	line-height: 16px;
 	color: var(--text-secondary);

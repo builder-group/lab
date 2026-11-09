@@ -76,6 +76,11 @@ function wallKindLabel(kind: TWallKind): string {
 	return WALL_KINDS.find((item) => item.kind === kind)?.label ?? kind.charAt(0).toUpperCase() + kind.slice(1);
 }
 
+/** A wall skin's name as its tile reads it */
+export function wallSkinLabel(kind: TWallSkin): string {
+	return kind === 'none' ? 'None' : wallKindLabel(kind);
+}
+
 /** A picker's choices are searched from this many on */
 const TILE_SEARCH_FROM = 13;
 
