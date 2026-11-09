@@ -9,12 +9,15 @@ Use these with the person. One word per thing.
 | Song | source, audio, music | A MIDI file or recording; a project has any number |
 | Note | hit (as a noun), MIDI event, contact | One of a marble's notes: "Note 12 of 51", or by pitch, C4. Your keys say `hit` (`hitId`, `hitList`); the person reads Note |
 | Beat | onset, transient | An event found in a recording |
-| Split into Parts | stems, separate, Stem Splitter | A recording split into Vocals, Drums, Bass, Guitar, Piano and Other, each with the notes it plays (`file.importMidi` with `split`). A part's notes become a marble's beats |
+| Split into Parts | stems, separate, Stem Splitter | A recording split into Vocals, Drums, Bass, Guitar, Piano and Other, each with the notes it plays, on the song's right-click menu (`song.splitParts`) |
+| Part | stem, track, layer | What one player of a split recording plays: a lane under the song with its notes, which are Backing until handed over (`song.parts`, a hit's `part`) |
+| Give Part a Marble | assign, new marble from part | A new marble playing a part's notes one at a time (`song.giveMarble`) |
+| Remove Parts | unsplit, delete parts | Takes a song's parts and their Backing notes away; marbles keep theirs (`song.removeParts`) |
 | Marble | ball, lane | The ball |
 | Rest | gap, silence | A long pause on a marble's row, "Rest · 2.0 s"; a Curved Rail or a Switchback fills it |
 | Dot | ghost, marker | Where a marble is at a note's time |
 | Hint | preview, suggestion | What the bar would place, dashed on the wall until it's accepted |
-| Sound | instrument, voice, Part | The General MIDI program a marble's notes play with: `marble.sound`, and `song.backingSound` for Backing |
+| Sound | instrument, voice, Part (as its name) | The General MIDI program a marble's notes play with: `marble.sound`, and `song.backingSound` for Backing |
 | Level | Volume, Gain | How loud a marble or Backing plays, in dB: `marble.level`, `song.backingLevel`. Absent is automatic: the marble whose notes sit highest as it is, the rest 10 dB under it with nothing under 150 Hz |
 | Backing | dropped, unassigned | Notes no marble plays; heard in the film |
 | Release | Start, Fall | When a marble is let go, `marble.start.time`; where, its **Position**, is `marble.start.position`. The fixes read Move Release Earlier and Later |
