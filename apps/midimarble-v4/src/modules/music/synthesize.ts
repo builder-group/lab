@@ -88,8 +88,8 @@ export interface TBackingVoice {
 }
 
 /**
- * Each song's Backing for rendering, for the songs that have notes. A recording's Backing, such as its parts' notes,
- * stays silent: the recording already plays it, as it does the marbles' notes tied to it.
+ * Each song's Backing for rendering, for the songs that have notes. A recording's Backing, such as copies of a part's
+ * notes handed there, stays silent: the recording already plays it, as it does the marbles' notes tied to it.
  */
 export function backingVoices(project: Pick<TProject, 'songs'>): TBackingVoice[] {
 	return project.songs.flatMap((song) => (song.backing.length > 0 && !isRecording(song) ? [{ instrument: song.backingSound ?? DEFAULT_BACKING_INSTRUMENT, hits: song.backing, ...(song.backingLevel != null ? { level: song.backingLevel } : {}) }] : []));

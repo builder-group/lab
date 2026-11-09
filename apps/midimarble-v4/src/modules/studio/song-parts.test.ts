@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Err, Ok } from 'tuple-result';
 import { host, type THostSplitPoll } from '@/environment';
-import { MIN_HIT_GAP, partNotes, type TSplitResult } from '@/modules/music';
-import { BACKING_ID, createHistory, createProject, toSongKey, type TSong } from '@/modules/project';
+import { MIN_HIT_GAP, type TSplitResult } from '@/modules/music';
+import { createHistory, createProject, toSongKey, type TSong } from '@/modules/project';
 import { StudioCx } from './StudioCx';
 import { $expandedSongs } from './timeline/timeline-state';
 
@@ -76,7 +76,8 @@ describe('Split into Parts on a song', () => {
 		const split = cx.project?.songs[0];
 		expect(split?.parts?.map((part) => part.name)).toEqual(['Drums', 'Bass', 'Piano']);
 		expect(split?.parts?.[2]?.audio).toBe('audio/parts/abc/piano.m4a');
-		expect(split?.backing).toHaveLength(2 + 4 + 5);
+		expect(split?.parts?.map((part) => part.notes.length)).toEqual([2, 4, 5]);
+		expect(split?.backing).toEqual([]);
 		expect(cx.undoLabel).toBe('Split into Parts');
 		expect($expandedSongs.get()).toContain(song.id);
 		expect(cx.$notice.get()?.message).toBe('Split into 3 parts · 0:12');
@@ -126,7 +127,7 @@ describe('Split into Parts on a song', () => {
 		expect(cx.$notice.get()?.message).toBe('The project has no package to keep the parts in. Save it first.');
 	});
 
-	it('should give a part a marble named after it, its notes one at a time at least 180 ms apart, the rest in Backing', async () => {
+	it('should give a part a marble named after it with copies of its notes, one at a time at least 180 ms apart, and again later', async () => {
 		// Prepare
 		const cx = studio();
 		await split(cx);
@@ -139,17 +140,22 @@ describe('Split into Parts on a song', () => {
 		const marble = project?.marbles.find((item) => item.id === marbleId);
 		expect(marble?.name).toBe('Piano');
 		expect(marble?.hits.map((hit) => hit.time)).toEqual([1, 1.5, 2, 2.5]);
-		expect(marble?.hits.every((hit) => hit.songId === song.id && hit.part === 'piano' && hit.pitch === 72)).toBe(true);
+		expect(marble?.hits.every((hit) => hit.songId === song.id && hit.pitch === 72)).toBe(true);
 		for (let index = 1; index < (marble?.hits.length ?? 0); index++) expect((marble?.hits[index]?.time ?? 0) - (marble?.hits[index - 1]?.time ?? 0)).toBeGreaterThanOrEqual(MIN_HIT_GAP - 1e-9);
 		// Released a short drop before its first note
 		expect(marble?.start.time).toBeCloseTo(0.5);
-		expect(project == null ? [] : partNotes(project, song.id, 'piano').filter((note) => note.ownerId === BACKING_ID)).toHaveLength(1);
+		// The part keeps its notes and Backing stays empty
+		expect(project?.songs[0]?.parts?.[2]?.notes).toHaveLength(5);
+		expect(project?.songs[0]?.backing).toEqual([]);
 		expect(cx.undoLabel).toBe('Give Part a Marble');
-		expect(cx.$notice.get()?.message).toBe('Piano plays 4 notes on a marble of its own. 1 more stay in Backing: a marble plays one note at a time, 180 ms apart at least.');
-		// Again, the note left gets a marble of its own; then there is nothing left to give
-		expect(cx.sources.givePartMarble(song.id, 'piano')).not.toBeNull();
-		expect(cx.sources.givePartMarble(song.id, 'piano')).toBeNull();
-		expect(cx.$notice.get()?.message).toBe('Every note of Piano is on a marble already.');
+		expect(cx.$notice.get()?.message).toBe('Piano plays 4 of its 5 notes on a marble of its own: a marble plays one note at a time, 180 ms apart at least.');
+		// Again, another marble gets copies of the same notes
+		const again = cx.sources.givePartMarble(song.id, 'piano');
+		expect(cx.project?.marbles.find((item) => item.id === again)?.hits.map((hit) => hit.time)).toEqual([1, 1.5, 2, 2.5]);
+		// Undo takes the new marble away and leaves the part as it was
+		cx.undo();
+		expect(cx.project?.marbles.some((item) => item.id === again)).toBe(false);
+		expect(cx.project?.songs[0]?.parts?.[2]?.notes).toHaveLength(5);
 	});
 
 	it("should leave a split recording's parts behind when the song's file is replaced", async () => {
@@ -173,7 +179,7 @@ describe('Split into Parts on a song', () => {
 		expect(replaced).toMatchObject({ id: song.id, path: 'audio/take-2.mp3' });
 		expect(replaced?.parts).toBeUndefined();
 		expect(replaced?.backing).toEqual([]);
-		expect(cx.project?.marbles.find((marble) => marble.name === 'Bass')?.hits.every((hit) => hit.part == null && hit.songId === song.id)).toBe(true);
+		expect(cx.project?.marbles.find((marble) => marble.name === 'Bass')?.hits.every((hit) => hit.songId === song.id)).toBe(true);
 	});
 
 	it('should remove the parts as one undo step, marbles keeping their notes, and bring them back with Undo', async () => {
@@ -192,14 +198,14 @@ describe('Split into Parts on a song', () => {
 		expect(cx.project?.songs[0]?.backing).toEqual([]);
 		const bass = cx.project?.marbles.find((marble) => marble.name === 'Bass');
 		expect(bass?.hits).toHaveLength(4);
-		expect(bass?.hits.every((hit) => hit.part == null && hit.songId === song.id)).toBe(true);
-		expect(cx.$notice.get()?.message).toBe('Removed 3 parts and their 7 Backing notes. Marbles keep their 4 notes.');
+		expect(bass?.hits.every((hit) => hit.songId === song.id)).toBe(true);
+		expect(cx.$notice.get()?.message).toBe('Removed 3 parts. Marbles keep their 4 notes.');
 
 		// Act
 		cx.undo();
 
 		// Assert
 		expect(cx.project?.songs[0]?.parts).toHaveLength(3);
-		expect(cx.project?.songs[0]?.backing).toHaveLength(7);
+		expect(cx.project?.songs[0]?.parts?.[1]?.notes).toHaveLength(4);
 	});
 });

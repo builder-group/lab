@@ -176,6 +176,33 @@ describe('commands', () => {
 		expect(edited.track.pieces.map((item) => item.id)).toEqual(['c', 'd']);
 		expect(edited.track.groups).toEqual([group('mixed', ['d'])]);
 	});
+
+	it("should give a MIDI song's notes of a deleted marble back to its Backing, keeping their IDs, and take the rest with it", () => {
+		// Prepare: a MIDI song and a recording, and a marble with notes of both and one of its own
+		const midi: TSong = { id: 'midi', name: 'tune.mid', kind: 'midi', path: 'audio/tune.mid', start: 0.5, backing: [{ id: 'b1', time: 0.7, pitch: 48 }] };
+		const recording: TSong = { id: 'take', name: 'take.wav', kind: 'audio', path: 'audio/take.wav', start: 0, backing: [] };
+		const hits = [
+			{ id: 'm1', time: 0.5, pitch: 60, duration: 0.4, songId: 'midi' },
+			{ id: 'm2', time: 1, pitch: 62, songId: 'midi' },
+			{ id: 'r1', time: 1.2, pitch: 64, songId: 'take' },
+			{ id: 'r2', time: 1.4, songId: 'take' },
+			{ id: 'own', time: 1.6, pitch: 65 }
+		];
+		const project = apply({ ...createProject({ id: 'p', title: 'T' }), songs: [midi, recording] }, [
+			{ type: 'addMarble', marble: { ...createMarble(1, { x: 0, y: 0 }, 'gone'), hits } },
+			{ type: 'addPiece', piece: { ...piece('a'), place: { kind: 'plays', marbleId: 'gone', hitId: 'm1', contactAt: 0.5 } } }
+		]);
+
+		// Act
+		const edited = apply(project, [{ type: 'removeMarble', marbleId: 'gone' }]);
+
+		// Assert
+		expect(edited.marbles.some((marble) => marble.id === 'gone')).toBe(false);
+		expect(edited.songs[0]?.backing).toEqual([{ id: 'b1', time: 0.7, pitch: 48 }, { id: 'm1', time: 0.5, pitch: 60, duration: 0.4 }, { id: 'm2', time: 1, pitch: 62 }].sort((a, b) => a.time - b.time));
+		expect(edited.songs[1]?.backing).toEqual([]);
+		expect(backingOf(edited).map((hit) => hit.id)).not.toContain('r1');
+		expect(edited.track.pieces).toEqual([]);
+	});
 });
 
 describe('askedFilmLength function', () => {

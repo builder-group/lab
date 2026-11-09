@@ -1,4 +1,4 @@
-import { roundStored, BACKING_ID, createId, createMarble, MARBLE_SPACING, type THit, type TMarble, type TProject, type TProjectCommand, type TSong, backingOf, backingSong, tieOf } from '@/modules/project';
+import { roundStored, BACKING_ID, createId, createMarble, MARBLE_SPACING, type THit, type TMarble, type TProject, type TProjectCommand, type TSong, backingOf, backingOnDelete, backingSong, tieOf } from '@/modules/project';
 import { MIN_HIT_GAP } from './marble-proposal';
 import type { TMidiNote } from './midi';
 
@@ -60,6 +60,22 @@ export function createImportCommands(
 		if (!hasHits ? Math.abs(end - project.length) > 1e-6 : end > project.length) commands.push({ type: 'updateProject', patch: { length: end } });
 	}
 	return commands;
+}
+
+/**
+ * Delete Marble's notice, saying where a MIDI song's notes went (`backingOnDelete`): "Deleted Marble 2. Its 51 notes are
+ * Backing now." Several marbles at once: "Deleted 2 marbles. 80 of their notes are Backing now."
+ */
+export function deleteMarblesNotice(project: Pick<TProject, 'songs'>, marbles: readonly Pick<TMarble, 'name' | 'hits'>[]): string {
+	const [only] = marbles;
+	const deleted = marbles.length === 1 && only != null ? `Deleted ${only.name}.` : `Deleted ${marbles.length} marbles.`;
+	const total = marbles.reduce((sum, marble) => sum + marble.hits.length, 0);
+	const returned = marbles.reduce((sum, marble) => sum + backingOnDelete(project, marble).length, 0);
+	if (returned === 0) return deleted;
+	const whose = marbles.length === 1 ? 'its' : 'their';
+	if (returned < total) return `${deleted} ${returned} of ${whose} notes ${returned === 1 ? 'is' : 'are'} Backing now.`;
+	if (returned === 1) return `${deleted} ${marbles.length === 1 ? 'Its note is' : 'Their note is'} Backing now.`;
+	return `${deleted} ${marbles.length === 1 ? 'Its' : 'Their'} ${returned} notes are Backing now.`;
 }
 
 /**
