@@ -5,7 +5,7 @@ import { host, songFileKind, specta } from '@/environment';
 import { addTextDecorCommands, frameHeightOnWall, newTitle, previewPointToWall, titleStyles, type TTitleStyle } from '@/modules/film';
 import type { TReadyPackTheme } from './project-commands';
 import { BUNDLED_PACKS, packOrigin, packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
-import { framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
+import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { addedPacks, isPackAdded, library } from '@/modules/library';
 import type { TMidiFile } from '@/modules/music';
 import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
@@ -69,7 +69,7 @@ const PERSON_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'help.connectCodex': 'is for the person, in the Agent menu.',
 	'help.copyMcpCommand': 'is for the person, in the Agent menu.',
 	'help.enableMcp': 'is for the person, in the Agent menu: an agent never switches its own connection off.',
-	'build.next': "is the person's bar. Use build.propose for what the bar would place, then build.accept."
+	'build.next': "is the person's bar. Use build.propose without a kind for what Next would place, then build.accept."
 };
 
 /** Commands an agent can start while nothing else may run */
@@ -141,7 +141,7 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
 			commands: [
 				...[
 					agentCommand(PROJECT_EXECUTE, 'Project commands with parameters: see the building-a-track guide', withoutProject),
-					agentCommand(BUILD_PROPOSE, 'What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind', withoutProject ?? withoutNotes),
+					agentCommand(BUILD_PROPOSE, "What would be placed for a note or notes, changing nothing: args.marbleId, args.hitIds, args.kind. Without a kind it's Next, Build Entire Track's step there", withoutProject ?? withoutNotes),
 					agentCommand(BUILD_ACCEPT, 'Lands a proposal exactly as proposed, as one Undo step: args.proposalId', withoutProject ?? withoutNotes),
 					agentCommand(EDIT_SELECT, 'Select by keys: args.select, such as hit keys, piece IDs, wall or light:key', withoutProject),
 					agentCommand(REMOVE_PACK, 'Remove an added Pack: args.name. Projects keep what they use from it', withoutPack),
@@ -582,7 +582,8 @@ const SPropose = z.strictObject({
 	marbleId: z.string(),
 	/** The note, or the notes of a stretch */
 	hitIds: z.array(z.string()).min(1),
-	kind: z.string(),
+	/** Left out, Next: Build Entire Track's step there (`BUILD_STEP`) */
+	kind: z.string().default(BUILD_STEP),
 	width: z.number().positive().optional(),
 	bounce: z.number().min(0).max(1).optional(),
 	maxTilt: z.number().positive().optional(),
@@ -594,10 +595,11 @@ const SPropose = z.strictObject({
 
 /** What an agent reads of a proposal: everything but the track it's about */
 function proposalReply(proposal: TProposal): Record<string, unknown> {
-	const { id, ask, status, words, notes, changes, facts, reasons, pieces, instead, measures } = proposal;
+	const { id, ask, status, words, notes, changes, facts, reasons, pieces, measures, step } = proposal;
 	return {
 		proposalId: id,
 		kind: ask.kind,
+		...(step != null ? { chose: step.kind } : {}),
 		status,
 		...(words != null ? { words } : {}),
 		notes,
@@ -605,7 +607,6 @@ function proposalReply(proposal: TProposal): Record<string, unknown> {
 		facts,
 		reasons: reasons.map((reason) => reasonWords(proposal.base, reason)),
 		pieces: pieces.map((piece) => ({ id: piece.id, name: piece.name, type: piece.type, ...(piece.layout != null ? { layout: piece.layout } : {}), angle: piece.angle, ...(tieOf(piece) != null ? { hitId: tieOf(piece)?.hitId } : {}) })),
-		...(instead != null ? { instead: instead.map(proposalReply) } : {}),
 		...(measures != null ? { measures } : {})
 	};
 }

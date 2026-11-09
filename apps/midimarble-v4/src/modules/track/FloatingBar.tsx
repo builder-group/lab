@@ -7,7 +7,7 @@ import type { TSimulationResult } from '@/modules/simulation';
 import type { StudioCx } from '@/modules/studio';
 import { toPoints, useRunPreflight } from '@/modules/canvas';
 import { distanceToSegment, pieceOutline } from '@/modules/scene';
-import { acceptWords, barTargetOf, causeWords, defaultChoice, effectWords, hasStopBeside, isBadProposal, isOverBuilt, passedWords, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
+import { acceptWords, barTargetOf, causeWords, effectWords, hasStopBeside, isBadProposal, isOverBuilt, plainGroupOf, rowWords, senderOf, standingWords, targetKey, targetRevealIds, whereTitle, whereWords, BUILD_UP_TO, type TBarRow, type TBarTarget } from './bar';
 import { isRowRefused } from './BarCx';
 import { GhostPiece } from './GhostLayer';
 import { GroupIcon, KindIcon } from '@/modules/canvas';
@@ -126,9 +126,7 @@ function useBarStatus(cx: StudioCx, project: TProject, target: TBarTarget): TMar
 	}
 	const proposal = state.choice != null ? state.answers[state.choice]?.proposal : undefined;
 	if (state.choice != null && proposal != null) {
-		const isPassed = state.passed.length > 0 && state.choice === defaultChoice(target, state.passed);
-		const passed = isPassed ? passedWords(state.passed.map((kind) => ({ kind, proposal: state.answers[kind]?.proposal })), state.choice) : null;
-		const words = [passed, effectWords(target, proposal)].filter((part) => part != null).join(' ') || null;
+		const words = effectWords(target, proposal);
 		const isRefused = proposal.status === 'refused';
 		const isBad = isRefused || isBadProposal(proposal);
 		const hit = target.kind === 'note' && isRefused ? result?.hits.find((item) => item.marbleId === target.marbleId && item.hitId === target.hitId) : undefined;
@@ -219,7 +217,7 @@ const BarWhat: React.FC<{ cx: StudioCx; project: TProject; target: TBarTarget }>
 		const proposal = answer?.proposal ?? null;
 		const isRefused = proposal?.status === 'refused' || proposal?.status === 'buildUpTo';
 		const isProblem = proposal != null && isBadProposal(proposal);
-		const label = acceptWords(project, target, choice, isProblem);
+		const label = acceptWords(project, target, choice, isProblem, proposal);
 		const isChecking = choice !== BUILD_UP_TO && proposal == null;
 		const tone = isRefused ? 'none' : isProblem ? 'bad' : 'go';
 		return (

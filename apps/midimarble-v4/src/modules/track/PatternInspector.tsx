@@ -27,7 +27,7 @@ export const PatternRangeInspector: React.FC<{ cx: StudioCx; project: TProject; 
 	const fillerGroup = filler != null ? patternOfPiece(project, filler.id) : null;
 	const isBarHere = bar.target?.kind === 'rest' && bar.target.marbleId === target.marbleId && Math.abs(bar.target.gap.to - target.to) < 1e-3;
 	const proposal = bar.choice != null ? bar.answers[bar.choice]?.proposal : undefined;
-	const add = isBarHere && bar.target != null && bar.choice != null && filler == null ? acceptWords(project, bar.target, bar.choice, proposal != null && isBadProposal(proposal)) : null;
+	const add = isBarHere && bar.target != null && bar.choice != null && filler == null ? acceptWords(project, bar.target, bar.choice, proposal != null && isBadProposal(proposal), proposal) : null;
 	return (
 		<>
 			<InspectorHeader icon={<Spline size={16} strokeWidth={1.7} />} title={restWords(target.to - target.from)} subtitle={restSubtitle(marble, target.to)} />

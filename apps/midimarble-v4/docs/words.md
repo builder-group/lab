@@ -74,7 +74,7 @@ Every skin tile, Decor item and theme sits under a quiet heading that says where
 | The wall keeping the marble in sight | **Keep in View** (F); in menus and ⌘K **Keep Marble in View** | Follow, Catch Playhead, autoscroll, lock | says what it does; **Follow** is only the camera's **Follow Marbles**, so one word has one meaning |
 | When a marble is released | **Release**, in its Timing and as a ring on its row; **Move Release** in Undo; **Move Release Earlier** and **Later** as fixes | Start, Fall, Lead-In | Start had three meanings; the marble is let go, and Release says so |
 | Where a marble is released | its **Position**: **X**, **Y**, as a piece's | Start Position, Start X | the marble is a thing on the wall like a piece |
-| How Build Entire Track places a marble's pieces | **Auto Build**, closed until opened: **Tolerance** (how close a Pattern keeps the marble to its line, 10 cm), **Look Ahead** (notes built on trial past a Pattern, 2), **Variety** (Off, or a seed) | Quality, Effort, Quick, Thorough | the defaults are what measured best |
+| How Next and Build Entire Track place a marble's pieces | **Build**, closed until opened, its help starting "How Next and Build Entire Track place this marble's pieces.": **Tolerance** (how close a Pattern keeps the marble to its line, 10 cm), **Look Ahead** (notes built on trial past a Pattern, 2), **Variety** (Off, or a seed); **Build Settings** in Undo | Auto Build, Quality, Effort, Quick, Thorough | the one builder behind both verbs; the defaults are what measured best |
 
 ### Building
 
@@ -191,7 +191,7 @@ Fix sits next to the problem.
 | **Undo** | every notice that reports an edit, like Mail's and Finder's toasts | takes back that edit while it is still the latest |
 | **Fix** | A, the bar's popover, the Track menu, ⌘K, the inspector's status mark's popover. Never in a notice: an edit that breaks notes pulses the bar's mark and the summary's | with a piece selected, that piece; otherwise the whole run, in one undo step. Its notice says what it did: "Fixed 37 notes · placed 13 platforms again · moved the release · 108 of 108 notes on time", or why nothing changed: "Fix would leave 159 problems, where there are now 6, so nothing changed." A label never names the fix beforehand |
 | **Struck Twice** (**Struck 3 Times** and on), **Rolls**, **Back on Rail**, **Touching**, **Passes Through** | the status mark and the Layers badge of the piece | Fix tries a shorter length, a strike further along, a small turn, then placing again, each kept only when it clears the piece and breaks no note; when a change moves later notes its notice offers **Rebuild From Here** |
-| **Rebuild From Here** | the Track menu, a note's or piece's menu, ⌘K | keeps everything up to that note and builds the rest again, in one undo step |
+| **Rebuild From Here** | the Track menu, a note's or piece's menu, ⌘K | keeps everything up to that note and builds the rest again with Build Entire Track, in one undo step: "Rebuilt after Note 12 of Melody: 51 of 51 notes on time, 40 pieces." |
 | **Stop** | Fix's progress notice | keeps the notes fixed so far |
 
 A dropped platform that can't reach its spot says so in the chip, **Stays: the marble leaves Rail 2 here**, and its notice names what to move. A fix that changes your tilt names it: "Platform 8 went from 22.9° to 40°. The marble is back on its run".
@@ -200,8 +200,8 @@ A dropped platform that can't reach its spot says so in the chip, **Stays: the m
 
 | Action | Shortcut | Meaning |
 | --- | --- | --- |
-| **Add Platform** | the bar on an open note, ↩ | places a platform tilted so the marble lands on time; a rest offers **Add Curved Rail** and **Add Switchback** the same way |
-| **Next** | N, the bar's ↩ | accepts what the bar shows and moves on; an agent uses `build.propose` and `build.accept` |
+| **Add Platform** | the bar's dropdown on an open note | places a platform tilted so the marble lands on time; a rest offers **Add Curved Rail** and **Add Switchback** the same way |
+| **Next** | N, the bar's ↩ | Build Entire Track's next step at the note or rest, named by what it places (**Add Platform**, **Add Zigzag · 6 notes**, **Add Curved Rail**), and moves on. It never touches what's behind: where only changing earlier pieces reaches the note it places nothing and its popover says "Nothing reaches this note without changing the pieces before it." with **Go to Platform 15**. An agent uses `build.propose` without a kind and `build.accept` |
 | **Build Entire Track** | ⇧N | builds every open note, starting each marble on a short Rail and ending it in a Bowl. "Building track · 42 of 115 notes · about 40 s left" with Stop, then "Built the track: 115 of 115 notes on time, 129 pieces." or "Built what fits: …" |
 | **Flip** | M, on the last platform built | the platform's tilt mirrored, as a hint to accept |
 | **Add Bowl** | Insert's Bowl tile while a marble that plays last has none, the Track menu, ⌘K | places a Bowl that catches the marble, breaks no note and touches nothing else |

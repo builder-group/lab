@@ -181,7 +181,7 @@ const SGuideLine = z.strictObject({
 	points: z.array(SVec2).min(2).refine((points) => points.every((point, index) => index === 0 || point.y < (points[index - 1]?.y ?? Infinity)), 'A guide line goes down: each point lower than the one before.')
 });
 
-// How Build Entire Track places a marble's pieces, from its Auto Build section; an absent field is the builder's default
+// How Next and Build Entire Track place a marble's pieces, from its Build section; an absent field is the builder's default
 const SAutoBuild = z.strictObject({
 	// How close a Pattern keeps the marble to its line, in meters, to be placed
 	tolerance: z.number().positive().optional(),

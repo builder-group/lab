@@ -195,19 +195,19 @@ const MarbleInspector: React.FC<{ cx: StudioCx; project: TProject; marble: TMarb
 	);
 };
 
-/** How Build Entire Track places this marble's pieces, for someone who wants to steer it; the defaults measure best */
+/** How Next and Build Entire Track place this marble's pieces, for someone who wants to steer them; the defaults measure best */
 const AutoBuildPanel: React.FC<{ cx: StudioCx; marble: TMarble }> = (props) => {
 	const { cx, marble } = props;
 	const settings = { ...BUILD_DEFAULTS, ...marble.autoBuild };
 	function commit(patch: Partial<TBuildSettings>): void {
-		cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { autoBuild: { ...marble.autoBuild, ...patch } } }], { label: 'Auto Build' });
+		cx.execute([{ type: 'updateMarble', marbleId: marble.id, patch: { autoBuild: { ...marble.autoBuild, ...patch } } }], { label: 'Build Settings' });
 	}
 	return (
 		<Panel
 			id="marble.autoBuild"
-			title="Auto Build"
+			title="Build"
 			defaultCollapsed
-			accessory={<HelpTip text="How Build Entire Track places this marble's pieces. Tolerance: how close a Zigzag or Staircase keeps the marble to its line to be placed. Look Ahead: notes built on trial past a Pattern, so one that leaves no way on isn't placed. Variety: 0 places a Zigzag before a Staircase; another number picks between them by that seed." />}
+			accessory={<HelpTip text="How Next and Build Entire Track place this marble's pieces. Tolerance: how close a Zigzag or Staircase keeps the marble to its line to be placed. Look Ahead: notes built on trial past a Pattern, so one that leaves no way on isn't placed. Variety: 0 places a Zigzag before a Staircase; another number picks between them by that seed." />}
 		>
 			<ScrubField id="auto-build-tolerance" label="Tolerance" name="Line Tolerance" value={round1(settings.tolerance * 100)} unit="cm" step={0.1} precision={1} min={1} max={30} onCommit={(value) => commit({ tolerance: value / 100 })} />
 			<ScrubField id="auto-build-ahead" label="Look Ahead" name="Look Ahead" value={settings.lookAhead} unit={settings.lookAhead === 1 ? 'note' : 'notes'} step={0.05} precision={0} min={0} max={8} onCommit={(value) => commit({ lookAhead: Math.round(value) })} />

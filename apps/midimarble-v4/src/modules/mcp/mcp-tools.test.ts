@@ -94,6 +94,13 @@ describe('MCP tools', () => {
 			expect(cx.project?.track.pieces.map((piece) => piece.id)).toEqual(['proposed']);
 		});
 
+		it("should take a propose without a kind as Next, Build Entire Track's step, and say what it chose", async () => {
+			const { cx, marbleId, hitId } = proposing();
+			const asked = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'build.propose', args: { marbleId, hitIds: [hitId] } }))) as { kind: string; chose?: string; status: string; words?: string };
+			expect(asked.kind).toBe('step');
+			expect(asked.status === 'refused' ? asked.words : asked.chose).toBeTypeOf('string');
+		});
+
 		it('should refuse a proposal once the track has changed, and one it never made', async () => {
 			const { cx, marbleId, hitId } = proposing();
 			const asked = JSON.parse(textOf(await runTool(cx, 'run_command', { id: 'build.propose', args: { marbleId, hitIds: [hitId], kind: 'platform' } }))) as { proposalId: string };

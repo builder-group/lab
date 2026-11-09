@@ -8,11 +8,11 @@ import { checkPattern, type TPatternAsk, type TPatternCheck } from './patterns/c
 import type { TPatternMeasures } from './patterns/measures';
 import { patternOfKind } from './patterns/registry';
 import { hitsInRange, patternSpan } from './patterns/run-group';
-import { restOffers } from './rest-order';
 import { noKnownFaults, addKnownFaults, reasonWords, verdictWithRoom, type TVerdictReason } from './verdict';
-import { answerWorkerRequest, type TAutoPlaceAnswer, type TGapAnswer, type TGapPieceType } from './worker-protocol';
+import { answerWorkerRequest, type TAutoPlaceAnswer, type TContinueAnswer, type TGapAnswer, type TGapPieceType } from './worker-protocol';
+import { diffCommands, nextBuildStep, type TBuildStepKind, type TBuildTrackDeps } from './build-track';
 import { isSuperseded } from './request-queue';
-import { findLongGaps, openLongGaps } from './long-gap';
+import { findLongGaps } from './long-gap';
 import { hitOwners } from './trials';
 
 // `propose` says what would be placed for these notes and what would come of it, and changes nothing. A person or an agent
@@ -95,10 +95,10 @@ export interface TProposal {
 	words: string | null;
 	/** For a gap piece, what the search said of it: its ghost and how it reads */
 	gap?: TGapAnswer;
-	/** A rest comes before this note: what fills it, and the plain piece with its reason when nothing does */
-	instead?: TProposal[];
 	/** For a Pattern, how its stretch comes out on the wall (`measurePattern`): spacing, drop, tilt, as references.md measures them */
 	measures?: TPatternMeasures;
+	/** For Build Entire Track's step (`BUILD_STEP`), what it chose and how many notes that plays */
+	step?: { kind: TBuildStepKind; notes: number };
 }
 
 /** What a Pattern's check says, in a worker or in this thread. Null when it was stopped */
@@ -111,12 +111,16 @@ export interface TProposeDeps {
 	pattern: (project: TProject, ask: TPatternAsk) => Promise<TProposedPattern> | TProposedPattern;
 	/** What later pieces do about it, asked only when later pieces exist */
 	settle: (request: TEditRequest) => Promise<TEditAnswer> | TEditAnswer;
+	/** Continue, which Build Entire Track's step tries before Auto place; without it the step goes on to Auto place */
+	continueRun?: (request: { project: TProject; marbleId: string }) => Promise<TContinueAnswer | null> | TContinueAnswer | null;
+	/** Ends a step's search nobody waits for any more */
+	isCanceled?: () => boolean;
 }
 
 export interface TProposeOptions {
 	/** The run of `project`, when the caller has it */
 	result?: TSimulationResult;
-	/** A place at any dot, past notes still open, or past a rest nothing fills: Next does this, and the bar on such a note */
+	/** A place at any dot, past notes still open: the bar on an open note does this */
 	isAnyDot?: boolean;
 }
 
@@ -127,7 +131,8 @@ export function localProposeDeps(simulator: TSimulator): TProposeDeps {
 		autoPlace: (request) => answerWorkerRequest(simulator, { kind: 'autoPlace', ...request }) as TAutoPlaceAnswer,
 		gapPiece: (request) => answerWorkerRequest(simulator, { kind: 'gapPiece', ...request }) as TGapAnswer,
 		pattern: (project, ask) => checkPattern(project, ask, { sim: simulator }),
-		settle: (request) => answerEdit(simulator, request)
+		settle: (request) => answerEdit(simulator, request),
+		continueRun: (request) => answerWorkerRequest(simulator, { kind: 'continue', ...request }) as TContinueAnswer | null
 	};
 }
 
@@ -150,9 +155,9 @@ export async function propose(project: TProject, ask: TProposeAsk, deps: TPropos
 	const index = marble.hits.findIndex((item) => item.id === hitId);
 	const firstOpen = marble.hits.findIndex((item) => !owners.has(item.id));
 	if (options.isAnyDot !== true && firstOpen >= 0 && index > firstOpen) return { ...refusedProposal(project, before, ask, `Build up to here: Note ${firstOpen + 1} has no piece yet.`), status: 'buildUpTo' };
+	if (kind === BUILD_STEP) return proposeStep(project, before, ask, deps);
 	if (isGapKind(kind)) return proposeGapPiece(project, before, ask, kind, marble.hits[index - 1]?.id, deps);
 	if (patternOfKind(kind) != null) return proposePattern(project, before, ask, deps);
-	if (options.isAnyDot !== true && openLongGaps(project, marbleId).some((gap) => gap.toHitId === hitId)) return proposeRest(project, before, ask, deps);
 	const reach = hitReach(project, before, hit);
 	if (isUnreachable(reach)) return refusedProposal(project, before, ask, reachMessage(reach, { hit: `Note ${index + 1}`, marble: marble.name }, null, false) ?? "The marble can't reach this note.");
 	if (hit.dot == null) return refusedProposal(project, before, ask, 'The marble does not reach this note.');
@@ -302,12 +307,40 @@ async function proposeMovePattern(project: TProject, before: TSimulationResult, 
 	return landed(project, before, ask, changedPieces(project, after), commands, { checksNext: true, showsGroup: group.id }, deps);
 }
 
-/** What a rest offers instead of a plain piece, in the order Build fills one (`restOffers`): a Curved Rail and a Switchback, each with its own answer, and the plain piece only when neither fits */
-async function proposeRest(project: TProject, before: TSimulationResult, ask: TProposeAsk, deps: TProposeDeps): Promise<TProposal> {
-	const instead: TProposal[] = [];
-	for (const kind of restOffers()) if (kind !== 'platform') instead.push(await propose(project, { ...ask, kind }, deps, { result: before }));
-	if (!instead.some((proposal) => proposal.status === 'fits')) instead.push(await propose(project, ask, deps, { result: before, isAnyDot: true }));
-	return { ...refusedProposal(project, before, ask, 'A rest comes before this note.'), instead };
+/** The kind that asks for Build Entire Track's step at a note or the rest before it (`nextBuildStep`): what Next shows first */
+export const BUILD_STEP = 'step';
+
+/**
+ * Build Entire Track's step here with everything before it held, through the build's own code and the marble's own
+ * settings, so Next and the build choose alike. `step` names what it chose
+ */
+async function proposeStep(project: TProject, before: TSimulationResult, ask: TProposeAsk, deps: TProposeDeps): Promise<TProposal> {
+	const hitId = ask.hitIds[0] ?? '';
+	// The build takes a search nobody answered as a refusal, so one a newer request took the place of is asked again instead
+	let superseded: unknown = null;
+	const watched = <T>(answer: Promise<T> | T): Promise<T> =>
+		Promise.resolve(answer).catch((error: unknown) => {
+			if (isSuperseded(error)) superseded = error;
+			throw error;
+		});
+	const buildDeps: TBuildTrackDeps = {
+		simulate: deps.simulate,
+		autoPlace: (request) => watched(deps.autoPlace(request)),
+		gapPiece: (request) => watched(deps.gapPiece(request)),
+		continueRun: (request) => watched(deps.continueRun?.(request) ?? null),
+		pattern: deps.pattern,
+		isCanceled: () => superseded != null || deps.isCanceled?.() === true
+	};
+	const step = await nextBuildStep(project, { marbleId: ask.marbleId, hitId }, buildDeps);
+	if (superseded != null) throw superseded;
+	// Build Entire Track would turn or build again the pieces before it here, which is Fix's to do or Rebuild From Here's
+	if (step == null) return refusedProposal(project, before, ask, 'Nothing reaches this note without changing the pieces before it.');
+	const pieces = changedPieces(project, step.project);
+	// What fills a rest leaves the note after it to the next step, as the build's own check of it does
+	const isRest = step.kind !== 'platform' && step.kind !== 'zigzag' && step.kind !== 'staircase';
+	const proposal = await landed(project, before, ask, pieces, diffCommands(project, step.project), { checksNext: !isRest, isSettled: true }, deps);
+	const notes = new Set(pieces.flatMap((piece) => { const tie = tieOf(piece); return tie?.kind === 'plays' ? [tie.hitId] : []; })).size;
+	return { ...proposal, step: { kind: step.kind, notes: Math.max(1, notes) } };
 }
 
 /** A Pattern over these notes, or over the rest before this note, asked of the whole song by its own check */

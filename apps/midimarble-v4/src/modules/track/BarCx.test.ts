@@ -127,7 +127,7 @@ describe('BarCx', () => {
 	it('opens on the first note of a track with nothing built', () => {
 		const { cx, bar } = studio(notes());
 		expect(cx.$selection.get()).toEqual([toHitKey('marble', 'hit-0')]);
-		expect(bar.$state.get()).toMatchObject({ choice: 'platform', target: { kind: 'note', number: 1, stage: 'open' } });
+		expect(bar.$state.get()).toMatchObject({ choice: 'step', target: { kind: 'note', number: 1, stage: 'open' } });
 	});
 
 	it('changes nothing by moving', async () => {
@@ -274,10 +274,10 @@ describe('BarCx', () => {
 		expect(lands()).toBe(2);
 		expect(cx.project?.track.pieces).toHaveLength(0);
 		// Remove is over once landed: the open note offers its Platform again
-		expect(bar.$state.get().choice).toBe('platform');
+		expect(bar.$state.get().choice).toBe('step');
 	});
 
-	it('at an empty rest falls through a refused Curved Rail to the next kind in the fixed order', async () => {
+	it("at an empty rest shows Build Entire Track's step, named by what fills the rest", async () => {
 		const { bar } = studio(notes([0.5, 1, 2.5, 3]));
 		await flush();
 		bar.enter();
@@ -287,11 +287,9 @@ describe('BarCx', () => {
 		await flush();
 		const state = bar.$state.get();
 		expect(state.target).toMatchObject({ kind: 'rest', stage: 'open' });
-		// The stand-in's Patterns answer nothing, so Curved Rail is refused
-		expect(state.answers['longRail']?.proposal?.status).toBe('refused');
-		expect(state.passed[0]).toBe('longRail');
-		expect(state.choice).toBe(state.target != null ? defaultChoice(state.target, state.passed) : null);
-		expect(state.choice).not.toBe('longRail');
+		expect(state.choice).toBe(state.target != null ? defaultChoice(state.target) : null);
+		expect(state.choice).toBe('step');
+		expect(state.answers['step']?.proposal?.step?.kind).toMatch(/^(longRail|rail|switchback|platform)$/);
 		// Esc has nothing to take back: the choice is the default
 		expect(bar.escape()).toBe(false);
 	});
@@ -307,7 +305,9 @@ describe('BarCx', () => {
 		bar.openMenu();
 		await flush();
 		const asked = bar.$state.get().answers;
-		expect(asked['longRail']?.proposal).toBeNull();
+		// The Switchback goes first among the Patterns and waits; the Curved Rail waits behind it
+		expect(asked['switchback']?.proposal).toBeNull();
+		expect(asked['longRail']?.proposal ?? null).toBeNull();
 		const platform = asked['platform']?.proposal;
 		expect(platform).not.toBeNull();
 		releasePatterns();
