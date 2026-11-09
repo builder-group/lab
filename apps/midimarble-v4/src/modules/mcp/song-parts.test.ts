@@ -101,7 +101,7 @@ describe('Agents and Split into Parts', () => {
 		]);
 		expect(state.song.songs[0]?.parts.map((part) => [part.name, part.notes, part.taken])).toEqual([
 			['Vocals', 3, 3],
-			['Drums', 1, 1],
+			['Drums', 1, 0],
 			['Bass', 2, 0]
 		]);
 		expect(Object.values(state.song.songs[0]?.parts[0]?.takenBy ?? {})).toEqual([3]);

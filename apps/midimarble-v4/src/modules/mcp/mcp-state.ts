@@ -150,7 +150,7 @@ const BAR_LEEWAY = 0.05;
 
 /**
  * A split recording's parts: each with how many notes it suggests, how many of them a marble plays (`taken`, a marble's
- * note tied to the song within 20 ms, of the same pitch but for the drums) and which marbles. None for a song not split.
+ * note tied to the song within 20 ms, of the same pitch, or none for the drums) and which marbles. None for a song not split.
  */
 export function songParts(project: Pick<TProject, 'marbles'>, song: TSong): { parts: { id: string; name: string; kind: string; notes: number; taken: number; takenBy: Record<string, number> }[] } | Record<string, never> {
 	if (song.parts == null || !song.parts.length) return {};

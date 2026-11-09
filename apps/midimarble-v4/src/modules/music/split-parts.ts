@@ -114,16 +114,17 @@ const TAKEN_TOLERANCE = 0.02;
 
 /**
  * Which marble plays each of a part's notes, in the part's order: one with a note tied to the song within 20 ms of it, of
- * the same pitch unless it's the drums; null for a note no marble plays. Derived each time, so it follows every edit.
+ * the same pitch, or without a pitch for the drums, whose notes have none: another part's notes struck at the same time
+ * don't count. Null for a note no marble plays. Derived each time, so it follows every edit.
  */
-export function partNotesTakenBy(project: Pick<TProject, 'marbles'>, song: Pick<TSong, 'id' | 'start'>, part: Pick<TSongPart, 'kind' | 'notes'>): (TMarble | null)[] {
+export function partNotesTakenBy(project: Pick<TProject, 'marbles'>, song: Pick<TSong, 'id' | 'start'>, part: Pick<TSongPart, 'notes'>): (TMarble | null)[] {
 	const tied = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === song.id).map((hit) => ({ marble, hit }))).sort((a, b) => a.hit.time - b.hit.time);
 	return part.notes.map((note) => {
 		const time = partNoteTime(song, note);
 		for (let index = firstAtOrAfter(tied, time - TAKEN_TOLERANCE); index < tied.length; index++) {
 			const candidate = tied[index];
 			if (candidate == null || candidate.hit.time > time + TAKEN_TOLERANCE) break;
-			if (part.kind === 'drums' || candidate.hit.pitch === note.pitch) return candidate.marble;
+			if (candidate.hit.pitch === note.pitch) return candidate.marble;
 		}
 		return null;
 	});

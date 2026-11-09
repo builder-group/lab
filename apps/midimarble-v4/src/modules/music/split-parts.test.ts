@@ -139,10 +139,12 @@ describe('Split into Parts on a song', () => {
 		// Assert
 		expect(takenBy.map((marble) => marble?.id ?? null)).toEqual(['marble-1', null, null, null, null]);
 		expect(takenCount(takenBy)).toBe(1);
-		// The drums take any pitch
+		// The drums' notes have no pitch: Marble 1's pitched notes at their times are another part's
 		const drums = song.parts?.[0];
 		if (drums == null) throw new Error('No drums');
-		expect(takenCount(partNotesTakenBy(playing, song, drums))).toBe(2);
+		expect(takenCount(partNotesTakenBy(playing, song, drums))).toBe(0);
+		const beating = apply(playing, [{ type: 'upsertHits', marbleId: 'marble-1', hits: [{ id: 'hit-e', time: 1.25, songId: song.id }] }]);
+		expect(partNotesTakenBy(beating, song, drums).map((marble) => marble?.id ?? null).slice(0, 3)).toEqual([null, 'marble-1', null]);
 	});
 
 	it('should remove the parts with their notes in one edit, leaving marbles and Backing as they are', () => {
