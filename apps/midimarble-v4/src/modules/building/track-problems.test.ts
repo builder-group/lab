@@ -120,17 +120,36 @@ describe('rollingHits function', () => {
 });
 
 describe('railReturns function', () => {
-	/** Notes a and b on platforms, and a rail across the rest after a, ridden from 1.1 s to 1.6 s; b plays at 2 s */
-	function railed(contacts: { time: number; other: string; speed?: number }[]): { project: TProject; result: TSimulationResult } {
+	/** A rail 20 cm long at 10 cm, and where a marble's center rolls along it */
+	const RAIL = { kind: 'capsule', a: { x: -0.2, y: 0.1 }, b: { x: 0, y: 0.1 }, radius: 0.00375 } as const;
+	const ON_TOP = 0.1 + 0.00375 + 0.012;
+
+	/**
+	 * Notes a and b on platforms, and a rail across the rest after a, ridden from 1.1 s to 1.6 s; b plays at 2 s. The marble
+	 * is on the rail in those times and the ones given, `above` it by that much when it's near, and far off otherwise
+	 */
+	function railed(contacts: { time: number; other: string; speed?: number }[], onRail: [number, number][] = [], above = 0): { project: TProject; result: TSimulationResult } {
 		const base = project(['a', 'b']);
 		base.track.pieces.push({ id: 'rail', type: 'rail', params: {}, angle: 0, place: { kind: 'follows', marbleId: 'marble', hitId: 'a' } } as unknown as TProject['track']['pieces'][number]);
 		const ride = [{ time: 1, other: 'piece-a' }, { time: 1.1, other: 'rail' }, { time: 1.6, other: 'rail', speed: 0.1 }, { time: 2, other: 'piece-b' }];
-		return { project: base, result: run([platform('piece-a', 0, 0), platform('piece-b', 0, -0.2, 2)], [...ride, ...contacts], { a: 1, b: 2 }) };
+		const rail = { pieceId: 'rail', type: 'rail', position: { x: -0.1, y: 0.1 }, angle: 0, params: {}, status: 'free', shapes: [RAIL] } as unknown as TResolvedPiece;
+		const result = run([platform('piece-a', 0, 0), platform('piece-b', 0, -0.2, 2), rail], [...ride, ...contacts], { a: 1, b: 2 });
+		const near = [...onRail];
+		const samples = Array.from({ length: 3 * 240 }, (_, step) => {
+			const time = step / 240;
+			const isRiding = time >= 1.1 && time <= 1.6;
+			const isNear = near.some(([from, to]) => time >= from && time <= to);
+			const position = isRiding ? { x: -0.19 + (time - 1.1) * 0.3, y: ON_TOP } : isNear ? { x: -0.1, y: ON_TOP + above } : { x: 0.5, y: -0.5 };
+			return { time, position, angle: 0, velocity: { x: 0, y: 0 } };
+		});
+		return { project: base, result: { ...result, marbles: [{ marbleId: 'marble', radius: 0.012, samples }] } as unknown as TSimulationResult };
 	}
 
-	it('should name a marble that bounces off the next note back onto the rail it left', () => {
-		const { project: back, result } = railed([{ time: 2.15, other: 'rail' }]);
-		expect(railReturns(back, result)).toMatchObject([{ pieceId: 'rail', hitId: 'b', notePieceId: 'piece-b', time: 2.15 }]);
+	it('should name a marble that bounces off the next note back onto the rail it left and rolls on it', () => {
+		const { project: back, result } = railed([{ time: 2.15, other: 'rail' }], [[2.15, 2.5]]);
+		expect(railReturns(back, result)).toMatchObject([{ pieceId: 'rail', hitId: 'b', notePieceId: 'piece-b' }]);
+		expect(railReturns(back, result)[0]?.time).toBeCloseTo(2.15, 2);
+		expect(railReturns(back, result)[0]?.position.y).toBeCloseTo(0.1 + RAIL.radius, 6);
 	});
 
 	it('should leave the ride along the rail before the next note alone', () => {
@@ -138,8 +157,15 @@ describe('railReturns function', () => {
 		expect(railReturns(ridden, result)).toEqual([]);
 	});
 
-	it('should leave a touch reported with the note and a contact that never comes alone', () => {
-		const { project: grazed, result } = railed([{ time: 2.005, other: 'rail' }, { time: 2.3, other: 'rail', speed: 0.01 }]);
+	it('should leave a contact that never comes alone, as Rapier reports one 2 cm early', () => {
+		// The marble comes 1.8 cm over the rail and goes on, and Rapier reports a contact with an approach speed
+		const { project: passed, result } = railed([{ time: 2.3, other: 'rail', speed: 0.23 }], [[2.3, 2.6]], 0.018);
+		expect(railReturns(passed, result)).toEqual([]);
+	});
+
+	it('should leave a graze of the rail alone', () => {
+		// A bounce that clips the rail's end at the top of its arc is on it for 0.04 s
+		const { project: grazed, result } = railed([{ time: 2.3, other: 'rail', speed: 0.3 }], [[2.3, 2.34]]);
 		expect(railReturns(grazed, result)).toEqual([]);
 	});
 });

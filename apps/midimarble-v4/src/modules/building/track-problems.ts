@@ -1,5 +1,5 @@
 import { type TProject, type TVec2, tieOf } from '@/modules/project';
-import { shapesBounds, resolvedPieceShapes, shapesGap, layoutOf, isPathPieceType, soundsHit, shapeDistance, type TBounds2, type TPieceShape, HIT_TOLERANCE, IMPACT_SPEED, type TContact, type THitResult, type TMarbleSample, type TMarbleTrack, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
+import { shapesBounds, resolvedPieceShapes, shapesGap, layoutOf, isPathPieceType, soundsHit, shapeDistance, shapeClosestPoint, type TBounds2, type TPieceShape, HIT_TOLERANCE, IMPACT_SPEED, type TContact, type THitResult, type TMarbleSample, type TMarbleTrack, type TResolvedPiece, type TSimulationResult } from '@/modules/simulation';
 import { sampleIndexFrom } from './trials';
 
 // What's physically wrong with a run beyond its timing: pieces touching in the wall plane, a platform struck outside its
@@ -367,25 +367,89 @@ export interface TRailReturn {
 }
 
 /**
+ * A marble whose surface is this close to a rail is on it, in meters: one rolling along a rail's capsules rises up to
+ * 1.5 mm off them at the joints
+ */
+const ON_RAIL = 0.0015;
+/**
+ * Rolling or resting on a rail keeps the marble on it at least this long, in seconds. A bounce that clips a rail's end
+ * at the top of its arc is on it for 0.04 s, which the film doesn't show as a landing
+ */
+const LANDED_FOR = 0.08;
+
+/**
  * Rails and tunnels a marble lands on again after the note that follows them: it bounces off that note's platform back
- * into the rail it just left, which reads as a mistake, as a second strike of a platform does. A ride along the rail
- * before that note is the rail's job and doesn't count. A Bowl is no rail.
+ * onto the rail it just left and rolls or rests on it, which reads as a mistake, as a second strike of a platform does.
+ * A ride along the rail before that note is the rail's job and doesn't count. Rapier reports a contact up to 2 cm
+ * before a touch that may never come, and a graze is no landing, so the marble's own path decides. A Bowl is no rail.
  */
 export function railReturns(project: TProject, result: TSimulationResult): TRailReturn[] {
 	const returns: TRailReturn[] = [];
+	const resolvedPieces = new Map(result.pieces.map((piece) => [piece.pieceId, piece]));
+	const paths = new Map<string, TMarblePath>();
 	for (const piece of project.track.pieces) {
 		const marbleId = tieOf(piece)?.marbleId;
-		if (marbleId == null || !isPathPieceType(piece.type)) continue;
-		const touches = result.contacts.filter((contact) => contact.marbleId === marbleId && contact.otherId === piece.id && contact.time <= result.duration && (contact.speed ?? 1) >= NO_TOUCH_SPEED).sort((a, b) => a.time - b.time);
-		const entry = touches[0]?.time;
+		const resolvedPiece = resolvedPieces.get(piece.id);
+		const marble = result.marbles.find((item) => item.marbleId === marbleId);
+		if (marbleId == null || !isPathPieceType(piece.type) || resolvedPiece == null || marble == null) continue;
+		// Every touch starts with a contact report, so the first one is where the path can first be on the rail
+		const reported = result.contacts.reduce((first, contact) => (contact.marbleId === marbleId && contact.otherId === piece.id ? Math.min(first, contact.time) : first), Infinity);
+		if (reported > result.duration) continue;
+		const path = paths.get(marbleId) ?? { samples: marble.samples, chunks: sampleChunks(marble.samples), radius: marble.radius };
+		paths.set(marbleId, path);
+		const shapes = resolvedPieceShapes(resolvedPiece);
+		const entry = railLanding(path, shapes, reported, result.duration, 0)?.time;
 		if (entry == null) continue;
 		const note = result.hits
 			.filter((hit) => hit.marbleId === marbleId && hit.pieceId != null && hit.pieceId !== piece.id && hit.actualTime != null && hit.actualTime > entry && (hit.status === 'onTime' || hit.status === 'drifting'))
 			.reduce<THitResult | null>((first, hit) => (first == null || (hit.actualTime ?? Infinity) < (first.actualTime ?? Infinity) ? hit : first), null);
 		if (note?.actualTime == null || note.pieceId == null) continue;
-		const noteTime = note.actualTime;
-		const back = touches.find((contact) => contact.time > noteTime + SAME_STRIKE);
+		const back = railLanding(path, shapes, note.actualTime + SAME_STRIKE, result.duration, LANDED_FOR);
 		if (back != null) returns.push({ pieceId: piece.id, marbleId, hitId: note.hitId, notePieceId: note.pieceId, time: back.time, position: back.position });
 	}
 	return returns.sort((a, b) => a.time - b.time);
+}
+
+/** A marble's path with the bounds of its runs of samples, to pass over the stretches far from a piece */
+interface TMarblePath {
+	samples: readonly TMarbleSample[];
+	chunks: ReturnType<typeof sampleChunks>;
+	radius: number;
+}
+
+/**
+ * The first sample between two times where the marble comes onto a rail's shapes and stays on them at least `staying`
+ * seconds, with the point of the rail it touches. Zero takes any real touch
+ */
+function railLanding(path: TMarblePath, shapes: TPieceShape[], from: number, until: number, staying: number): { time: number; position: TVec2 } | null {
+	const { samples, chunks } = path;
+	const reach = path.radius + ON_RAIL;
+	const bounds = shapesBounds(shapes);
+	const [minX, maxX, minY, maxY] = [bounds.minX - reach, bounds.maxX + reach, bounds.minY - reach, bounds.maxY + reach];
+	const first = sampleIndexFrom(samples, from);
+	let landing: TMarbleSample | null = null;
+	for (const chunk of chunks) {
+		if (chunk.to <= first) continue;
+		if ((samples[chunk.from] as TMarbleSample).time > until) break;
+		// A run of samples that never comes near the rail breaks any landing
+		if (chunk.maxX <= minX || chunk.minX >= maxX || chunk.maxY <= minY || chunk.minY >= maxY) {
+			landing = null;
+			continue;
+		}
+		for (let index = Math.max(first, chunk.from); index < chunk.to; index++) {
+			const sample = samples[index] as TMarbleSample;
+			if (sample.time > until) return null;
+			const { x, y } = sample.position;
+			if (!(x > minX && x < maxX && y > minY && y < maxY && shapes.some((shape) => shapeDistance(shape, x, y) <= reach))) {
+				landing = null;
+				continue;
+			}
+			const start = (landing ??= sample);
+			if (sample.time - start.time < staying) continue;
+			const at = start.position;
+			const nearest = shapes.reduce((best, shape) => (shapeDistance(shape, at.x, at.y) < shapeDistance(best, at.x, at.y) ? shape : best));
+			return { time: start.time, position: shapeClosestPoint(nearest, at.x, at.y) };
+		}
+	}
+	return null;
 }
