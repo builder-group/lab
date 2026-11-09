@@ -28,13 +28,20 @@ export type TGapPieceRequest = Omit<Extract<TWorkerRequest, { kind: 'gapPiece' }
 export interface TSearchRunOptions {
 	/** Checked between the search's stages; a stopped search rejects */
 	isCanceled?: () => boolean;
+	/** Who asks, such as one lane of the bar: a newer search replaces only a waiting one of the same kind and line */
+	line?: string;
+}
+
+/** Where a search waits: its kind, and the asker's line when it has one */
+export function searchChannel(kind: 'autoPlace' | 'gapPiece', options: TSearchRunOptions = {}): string {
+	return options.line != null ? `${kind}:${options.line}` : kind;
 }
 
 export interface TAssistPool {
 	readonly size: number;
 	/**
 	 * Like the assists worker's Auto place and gap pieces. One search runs at a time; a request waiting behind it
-	 * is replaced by a newer one of its kind and rejects with a `SupersededError`.
+	 * is replaced by a newer one of its kind and line and rejects with a `SupersededError`.
 	 */
 	autoPlace: (request: TAutoPlaceRequest, options?: TSearchRunOptions) => Promise<TAutoPlaceAnswer>;
 	gapPiece: (request: TGapPieceRequest, options?: TSearchRunOptions) => Promise<TGapAnswer>;
@@ -232,16 +239,16 @@ export function createAssistPool(options: TAssistPoolOptions): TAssistPool {
 				(error: unknown) => queue.receive({ id, ok: false, error: error instanceof Error ? error.message : String(error) })
 			);
 		},
-		priority: (channel) => (channel === 'autoPlace' ? 0 : 1)
+		priority: (channel) => (channel.startsWith('autoPlace') ? 0 : 1)
 	});
 
 	return {
 		size,
 		autoPlace(request, runOptions = {}) {
-			return queue.enqueue<TAutoPlaceAnswer>('autoPlace', { assist: 'autoPlace', request, options: runOptions });
+			return queue.enqueue<TAutoPlaceAnswer>(searchChannel('autoPlace', runOptions), { assist: 'autoPlace', request, options: runOptions });
 		},
 		gapPiece(request, runOptions = {}) {
-			return queue.enqueue<TGapAnswer>('gapPiece', { assist: 'gapPiece', request, options: runOptions });
+			return queue.enqueue<TGapAnswer>(searchChannel('gapPiece', runOptions), { assist: 'gapPiece', request, options: runOptions });
 		},
 		dispose() {
 			isDisposed = true;

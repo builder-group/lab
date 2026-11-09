@@ -3153,6 +3153,12 @@ button.mm-lcd-length:hover {
 	opacity: 0.5;
 }
 
+/* Checking…'s spinner, as close to its word as the timeline summary's */
+.mm-bar-spinner {
+	flex: none;
+	margin-right: -2px;
+}
+
 .mm-bar-chevron,
 .mm-bar-type {
 	display: inline-flex;
