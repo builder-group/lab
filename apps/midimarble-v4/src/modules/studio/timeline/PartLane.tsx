@@ -123,7 +123,7 @@ export const PartLane: React.FC<TPartLaneProps> = (props) => {
 				{...handlers}
 				onContextMenu={openLaneMenu}
 			>
-				{peaks != null ? <Waveform analysis={peaks} offset={song.start} zoom={zoom} height={PART_LANE_HEIGHT - 1} /> : null}
+				{peaks != null ? <Waveform analysis={peaks} offset={song.start} zoom={zoom} height={PART_LANE_HEIGHT - 1} isFaint /> : null}
 				{notes.map((note) => {
 					const isSelected = selected.has(note.key);
 					const label = `${note.hit.pitch != null && part.kind !== 'drums' ? `${noteName(note.hit.pitch)} at ` : ''}${formatTime(note.hit.time)}, ${note.ownerName}`;

@@ -988,7 +988,7 @@ textarea {
 	cursor: ew-resize;
 }
 
-/* A part's note in its lane, by pitch over the part's waveform; Backing's lighter, a marble's in its color */
+/* A part's note in its lane, by pitch over the part's faint waveform: Backing's gray, a marble's in its color */
 .mm-part-note {
 	position: absolute;
 	z-index: 1;
@@ -998,7 +998,6 @@ textarea {
 }
 
 .mm-part-note[data-backing='true'] {
-	background: color-mix(in srgb, var(--row-color) 70%, var(--content));
 	box-shadow: none;
 }
 

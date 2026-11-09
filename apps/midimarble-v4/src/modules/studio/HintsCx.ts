@@ -106,7 +106,7 @@ function hintFacts(project: TProject, editCount: number, result: TSimulationResu
 
 /**
  * The next hint state. The open hint closes when its step is done: splitting once a song has parts or a marble has a hit,
- * tapping once a marble has a hit, Film once Film is open. Then the next unseen hint whose step is possible opens:
+ * tapping once a marble has a hit or a song is split, Film once Film is open. Then the next unseen hint whose step is possible opens:
  * splitting while a fresh recording has no notes on a marble yet, tapping while a song has no hits yet and isn't split,
  * Film after the first edit that leaves every hit on time. An imported MIDI file needs none: its first note opens
  * selected, and the bar says the next step.
@@ -127,8 +127,9 @@ function isStepDone(id: THintId, facts: THintFacts): boolean {
 	switch (id) {
 		case 'split':
 			return facts.hasParts || facts.hasHits;
+		// A split song's next step is handing its notes over
 		case 'tap':
-			return facts.hasHits;
+			return facts.hasHits || facts.hasParts;
 		case 'film':
 			return facts.workspace === 'film';
 	}

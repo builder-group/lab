@@ -38,7 +38,7 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 		song.path == null
 			? ['Backing', backingCount === 1 ? '1 note' : `${backingCount} notes`]
 			: isAudio
-				? [file, analysis == null ? null : formatTime(analysis.duration), partCount > 0 ? `${partCount} ${partCount === 1 ? 'part' : 'parts'}` : null]
+				? [file, analysis == null ? null : formatTime(analysis.duration)]
 				: [file, song.tempo == null ? null : `${Math.round(song.tempo.bpm)} BPM`];
 	const span = songSpan(project, song, analysis?.duration);
 	const moved = move?.songId === song.id ? move.delta : 0;
@@ -72,7 +72,9 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 		onClick: (event: React.MouseEvent) => event.stopPropagation()
 	};
 
+	// Right-click selects what is under the pointer, so what the menu does reads against the song
 	function openMenu(event: React.MouseEvent): void {
+		cx.$selection.set([songKey]);
 		openContextMenu(event, songMenu(cx, song));
 	}
 
@@ -277,8 +279,8 @@ const NoteOverview: React.FC<{ project: TProject; song: TSong; zoom: number; wid
 };
 
 /** Waveform of a recording or one of its parts, drawn once per zoom on a canvas and redrawn when the appearance changes */
-export const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoom: number; height: number }> = (props) => {
-	const { analysis, offset, zoom, height } = props;
+export const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoom: number; height: number; isFaint?: boolean }> = (props) => {
+	const { analysis, offset, zoom, height, isFaint = false } = props;
 	const canvasRef = React.useRef<HTMLCanvasElement>(null);
 	const width = Math.ceil(analysis.duration * zoom);
 	const scheme = useColorScheme();
@@ -308,7 +310,7 @@ export const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoo
 	return (
 		<canvas
 			ref={canvasRef}
-			className="pointer-events-none absolute top-0 text-[var(--text-secondary)] opacity-70"
+			className={`pointer-events-none absolute top-0 text-[var(--text-secondary)] ${isFaint ? 'opacity-25' : 'opacity-70'}`}
 			style={{ left: offset * zoom, width, height }}
 		/>
 	);

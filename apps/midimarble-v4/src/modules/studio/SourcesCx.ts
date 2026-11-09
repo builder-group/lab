@@ -37,7 +37,7 @@ import {
 	type TSplitProgress,
 	type TSplitResult
 } from '@/modules/music';
-import { BACKING_ID, createId, earliestSongStart, formatTime, parseHitKey, shownSongs, type TProject, type TSong, type TSongPart, toSongKey } from '@/modules/project';
+import { BACKING_ID, createId, earliestSongStart, formatTime, shownSongs, type TProject, type TSong, type TSongPart, toSongKey } from '@/modules/project';
 import { deleteSongCommands, deleteSongNotice, deleteSongQuestion } from './song-layer';
 import type { StudioCx, TNoticeAction } from './StudioCx';
 import { $expandedSongs } from './timeline/timeline-state';
@@ -267,6 +267,8 @@ export class SourcesCx {
 			return;
 		}
 		$expandedSongs.set([...new Set([...$expandedSongs.get(), song.id])]);
+		// The song is what changed, and a note left selected would take the notice into its bar
+		this.studio.$selection.set([toSongKey(song.id)]);
 		this.studio.notifyEdit(splitDoneNotice(result));
 		this.endSplit({ status: 'done', result });
 	}
@@ -332,7 +334,8 @@ export class SourcesCx {
 		const counts = removePartsCounts(project, songId);
 		const commands = removePartsCommands(project, songId);
 		if (!commands.length || !this.studio.execute(commands, { label: 'Remove Parts' })) return false;
-		this.studio.$selection.set(this.studio.$selection.get().filter((key) => !isPartNoteKey(project, songId, key)));
+		// The song is what changed, and a note left selected would take the notice into its bar
+		this.studio.$selection.set([toSongKey(songId)]);
 		this.studio.notifyEdit(removePartsNotice(counts));
 		return true;
 	}
@@ -567,13 +570,6 @@ export interface TRunningSplit {
 
 /** How a split ended; `start` is the host refusing to begin, in its own words */
 export type TSplitOutcome = { status: 'done'; result: TSplitResult } | { status: 'stopped' } | { status: 'failed'; kind: TSplitFailure; details: string };
-
-/** Whether a selection key is a note of the song's parts in its Backing */
-function isPartNoteKey(project: TProject, songId: string, key: string): boolean {
-	const note = parseHitKey(key);
-	if (note?.marbleId !== BACKING_ID) return false;
-	return project.songs.some((song) => song.id === songId && song.backing.some((hit) => hit.id === note.hitId && hit.part != null));
-}
 
 /** What a new file takes over from the songs it replaces, which outlives their files: Backing, its sound and the tempo */
 function carriedOver(replaced: readonly TSong[]): Pick<TSong, 'backing' | 'backingSound' | 'tempo'> {

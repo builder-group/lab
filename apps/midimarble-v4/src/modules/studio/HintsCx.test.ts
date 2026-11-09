@@ -63,8 +63,10 @@ describe('stepHints function', () => {
 
 	it('should not point to splitting again once seen, and leave it once notes are on a marble', () => {
 		const fresh = facts({ hasHits: false, hasRecordingToSplit: true });
-		// Seen in an earlier session: the tap hint comes instead
-		expect(stepHints({ open: null, seen: ['split'] }, fresh).open).toBe('tap');
+		// Seen in an earlier session: the tap hint comes instead, and goes once the song is split
+		const tapping = stepHints({ open: null, seen: ['split'] }, fresh);
+		expect(tapping.open).toBe('tap');
+		expect(stepHints(tapping, facts({ hasHits: false, hasParts: true })).open).toBeNull();
 		const tapped = stepHints(stepHints(empty, fresh), facts({ hasRecordingToSplit: true, editCount: 1 }));
 		expect(tapped.open).toBeNull();
 		expect(tapped.seen).toContain('split');
