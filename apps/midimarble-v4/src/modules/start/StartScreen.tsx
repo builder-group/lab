@@ -118,7 +118,7 @@ export const StartScreen: React.FC<TStartScreenProps> = (props) => {
 				) : null}
 				<div className="mm-section-title mt-4">Examples</div>
 				{/* One gallery of stills like GarageBand's project templates, in full rows as large as the window lets them */}
-				<div ref={galleryRef} className="grid shrink-0 gap-x-2 gap-y-3 pt-1" style={{ gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))` }}>
+				<div ref={galleryRef} className="grid shrink-0 gap-x-2 gap-y-3 pt-1" style={{ gridTemplateColumns: layout.tileWidth != null ? `repeat(${layout.columns}, ${layout.tileWidth}px)` : `repeat(${layout.columns}, minmax(0, 1fr))` }}>
 					{examples.map((example) => (
 						<button
 							key={example.id}
@@ -162,16 +162,20 @@ export interface TGalleryLayout {
 	columns: number;
 	/** The still's height in CSS pixels, or null for the film's 9:16 at the tile's width */
 	stillHeight: number | null;
+	/** A tile's width in CSS pixels when full rows would be too tall to show; absent, the tiles share the width */
+	tileWidth?: number;
 }
 
 /**
  * How the examples fill the room below Recent, as Logic's Project Chooser fills its window: full rows across the whole
  * width, as large as the height lets every row show, a still cropped from 9:16 toward square to fill both; of the
- * column counts that leave no half-empty row, the one with the largest tiles. With too little room, as many as fit across
- * at the smallest tile at 9:16
+ * column counts that leave no half-empty row, the one with the largest tiles. When even square stills across the width
+ * are too tall, full rows of squares as large as the height lets them, narrower than the width. With too little room
+ * for those, as many as fit across at the smallest tile at 9:16
  */
 export function galleryLayout(count: number, width: number, height: number): TGalleryLayout {
 	let best: (TGalleryLayout & { area: number }) | null = null;
+	let bestSquare: { columns: number; side: number } | null = null;
 	for (let columns = 1; columns <= count; columns++) {
 		if (count % columns !== 0) continue;
 		const tile = (width - GALLERY_GAP.x * (columns - 1)) / columns;
@@ -180,11 +184,16 @@ export function galleryLayout(count: number, width: number, height: number): TGa
 		const still = tile - TILE_PAD;
 		const room = (height - (rows - 1) * GALLERY_GAP.y) / rows - TILE_EXTRA;
 		const stillHeight = Math.min(still * STILL_ASPECT.tallest, room);
-		if (stillHeight < still * STILL_ASPECT.squarest) continue;
+		if (stillHeight < still * STILL_ASPECT.squarest) {
+			const side = room / STILL_ASPECT.squarest;
+			if (side + TILE_PAD >= GALLERY_TILE_MIN && (bestSquare == null || side > bestSquare.side)) bestSquare = { columns, side };
+			continue;
+		}
 		const area = still * stillHeight;
 		if (best == null || area > best.area) best = { columns, stillHeight: Math.floor(stillHeight), area };
 	}
 	if (best != null) return { columns: best.columns, stillHeight: best.stillHeight };
+	if (bestSquare != null) return { columns: bestSquare.columns, stillHeight: Math.floor(bestSquare.side * STILL_ASPECT.squarest), tileWidth: Math.floor(bestSquare.side + TILE_PAD) };
 	return { columns: Math.max(1, Math.min(count, Math.floor((width + GALLERY_GAP.x) / (GALLERY_TILE_MIN + GALLERY_GAP.x)))), stillHeight: null };
 }
 
@@ -197,8 +206,9 @@ function useGalleryLayout(mainRef: React.RefObject<HTMLElement | null>, galleryR
 		if (main == null || gallery == null || typeof ResizeObserver === 'undefined') return undefined;
 		const measure = (): void => {
 			const height = main.clientHeight - (gallery.offsetTop - main.offsetTop) - MAIN_BOTTOM;
-			const next = galleryLayout(count, gallery.parentElement?.clientWidth ?? gallery.clientWidth, height);
-			setLayout((last) => (last.columns === next.columns && last.stillHeight === next.stillHeight ? last : next));
+			// The gallery's own width: the main area's less its padding
+			const next = galleryLayout(count, gallery.clientWidth, height);
+			setLayout((last) => (last.columns === next.columns && last.stillHeight === next.stillHeight && last.tileWidth === next.tileWidth ? last : next));
 		};
 		measure();
 		const observer = new ResizeObserver(measure);
