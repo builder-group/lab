@@ -695,7 +695,7 @@ function patternOrder(variety: number, hitId: string): readonly (typeof NOTE_PAT
 
 /** A marble's settings: what its Build section says, the build's own for the rest */
 function settingsOf(state: TBuildState, project: TProject, marbleId: string): TBuildSettings {
-	const own = project.marbles.find((marble) => marble.id === marbleId)?.autoBuild ?? {};
+	const own = project.marbles.find((marble) => marble.id === marbleId)?.build ?? {};
 	return { ...state.settings, ...Object.fromEntries(Object.entries(own).filter(([, value]) => value != null)) };
 }
 /**
