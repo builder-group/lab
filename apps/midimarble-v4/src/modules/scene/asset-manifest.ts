@@ -60,7 +60,7 @@ export function parseAssetManifest(json: string): TResult<TAssetManifest, Error>
 	return parseManifest(json, (value) => value);
 }
 
-/** Parses an agent's manifest, turning its `id` into a valid item ID such as `BrassBar` into `brassbar` */
+/** Parses an agent's manifest, turning its `id` into a valid item ID such as `GoldBar` into `goldbar` */
 export function parseCandidateManifest(json: string): TResult<TAssetManifest, Error> {
 	return parseManifest(json, (value) => {
 		return typeof value['id'] === 'string' ? { ...value, id: toItemId(value['id']) } : value;

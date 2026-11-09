@@ -3,7 +3,7 @@
 Builds a test `assets/test-key/asset.blend` with bpy (a piano key with an `MM_REACT_Key` press part), applies it to
 a platform and checks orientation, fitted scale, reaction drivers, swapping back to the default skin and the
 user's skin offset; then On Hit per piece, wall text ownership and a short `render_film`. Renders a
-brass still with the asset skin and a wall title to `.local/design/` (or `MM_CHECK_OUT`).
+studio still with the asset skin and a wall title to `.local/design/` (or `MM_CHECK_OUT`).
 
 Run: Blender --background --factory-startup --python-exit-code 1 --python blender/tests/check_design.py
 """
@@ -76,7 +76,7 @@ def ballistic():
     return np.stack([times, x, y, angle], axis=1).astype('<f4'), hit
 
 
-def write_package(root, records, hit, theme='brass', asset=False, on_hit=None, texts=None, duration=DURATION, overrides=None, skin=None, layers=None):
+def write_package(root, records, hit, theme='studio', asset=False, on_hit=None, texts=None, duration=DURATION, overrides=None, skin=None, layers=None):
     motion = root / '.cache' / 'motion'
     motion.mkdir(parents=True, exist_ok=True)
     records.tofile(motion / 'marble-1.bin')
@@ -367,7 +367,7 @@ def main():
     check(text_object('text-1') is None, 'a removed unedited text is deleted')
     check(any(obj.type == 'FONT' and obj.get('mm_id') == 'text-2' for obj in detached.objects), 'a removed edited text moves to detached')
 
-    # Brass still with the asset skin and a wall title, on the contact frame
+    # Studio still with the asset skin and a wall title, on the contact frame
     for obj in list(detached.objects):
         bpy.data.objects.remove(obj)
     # Title timing: a title with In and Out shows only inside its range and fades at both ends
@@ -571,12 +571,12 @@ def main():
     check(platform_glows and all(saturation(glow) > 0.8 for glow in platform_glows), 'Neon platforms glow in their label color (%d trims)' % len(platform_glows))
     contrast = min((luminance(marble_body) + 0.05) / (luminance(body) + 0.05) for body in platform_bodies) if platform_bodies else 0.0
     check(contrast >= 3.0, 'a Neon marble is at least 3:1 lighter than every surface of its own platform (%.1f:1)' % contrast)
-    # More Skins: a Brass skin dresses a platform as Brass in Neon too
+    # More Skins: a Studio skin dresses a platform as Studio in Neon too
     write_package(root, records, hit, theme='neon', skin='platform:copper')
     apply(worker)
     names = [slot.material.name for obj in holder('platform-1').children_recursive if obj.type == 'MESH' for slot in obj.material_slots if slot.material is not None]
     check(any('copper' in name.lower() for name in names) and not any(name.startswith('MM · neon trim') for name in names),
-          'a Brass skin from More Skins dresses a Neon platform as copper Brass (%s)' % sorted(set(names)))
+          'a Studio skin from More Skins dresses a Neon platform as copper Studio (%s)' % sorted(set(names)))
     write_package(root, records, hit, asset=True)
     report = apply(worker)
     check(report['themed'] and studio('studio.wall').data.materials[0].name == 'MM · wall plaster', 'the built-in theme brings its own wall back')
@@ -586,8 +586,8 @@ def main():
     apply(worker)
     out = Path(os.environ.get('MM_CHECK_OUT') or APP_DIR / '.local' / 'design')
     out.mkdir(parents=True, exist_ok=True)
-    still = render.render_still(scene, out / 'design-brass.png', round(hit * FPS) / FPS, 720)
-    check(Path(still).is_file(), 'brass still renders with the asset skin and wall title')
+    still = render.render_still(scene, out / 'design-studio.png', round(hit * FPS) / FPS, 720)
+    check(Path(still).is_file(), 'studio still renders with the asset skin and wall title')
     summary.append('still: ' + str(still))
     preview = worker.handle('preview_frame', {'time': 0.0, 'width': 360})
     check('text-1' in preview['ids'].values(), 'the ID pass picks wall text')

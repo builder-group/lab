@@ -14,9 +14,9 @@
 		},
 		{
 			"kind": "theme",
-			"id": "theme-brass",
-			"label": "Brass",
-			"source": "theme:brass"
+			"id": "theme-studio",
+			"label": "Studio",
+			"source": "theme:studio"
 		},
 		{
 			"kind": "theme",

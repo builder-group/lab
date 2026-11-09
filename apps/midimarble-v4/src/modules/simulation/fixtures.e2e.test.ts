@@ -190,7 +190,7 @@ describe('fixtures', () => {
 		expect(counts).toEqual([51, 64]);
 		expectAllOnTime(result, 115);
 		expect(project.marbles.map((marble) => marble.sound)).toEqual([9, 8]);
-		expect(project.film.theme).toMatchObject({ base: 'brass', pack: { packId: 'christmas', themeName: 'Christmas' } });
+		expect(project.film.theme).toMatchObject({ base: 'studio', pack: { packId: 'christmas', themeName: 'Christmas' } });
 		expect(project.film.decor.length).toBeGreaterThan(50);
 		// A theme carries no side dressing
 		expect(project.film.wall.kind).toBeUndefined();

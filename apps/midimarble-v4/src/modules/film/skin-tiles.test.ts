@@ -7,17 +7,17 @@ function platform(id: string, assetId?: string): TPiece {
 	return { id, type: 'platform', params: {}, angle: 0, place: { kind: 'free', position: { x: 0, y: 0 } }, ...(assetId != null ? { skin: { assetId } } : {}) };
 }
 
-function brassProject(pieces: TPiece[] = []): TProject {
+function studioProject(pieces: TPiece[] = []): TProject {
 	const project = createProject({ id: 'p', title: 'T' });
-	project.film.theme = { base: 'brass' };
+	project.film.theme = { base: 'studio' };
 	project.track.pieces.push(...pieces);
 	return project;
 }
 
 describe('skinTiles function', () => {
 	it('should list the skin of the theme first, by name, then the other skins with previews', () => {
-		const tiles = skinTiles(brassProject().film, 'platform', [platform('a')]);
-		// The Skin row reads the skin's own name, "Gold · From Brass", as the Wall's does (owner, 9 Nov)
+		const tiles = skinTiles(studioProject().film, 'platform', [platform('a')]);
+		// The Skin row reads the skin's own name, "Gold · From Studio", as the Wall's does (owner, 9 Nov)
 		expect(tiles[0]).toMatchObject({ id: THEME_DEFAULT_TILE, label: 'Theme: Gold', skinLabel: 'Gold', isCurrent: true });
 		expect(tiles[0]?.previewUrl).toBe('/skins/platform-gold.png');
 		expect(tiles.some((tile) => tile.id === 'platform:gold')).toBe(false);
@@ -26,7 +26,7 @@ describe('skinTiles function', () => {
 	});
 
 	it('should ring the skin the selection wears, and nothing for a mixed selection', () => {
-		const film = brassProject().film;
+		const film = studioProject().film;
 		const current = (pieces: TPiece[]): string[] => skinTiles(film, 'platform', pieces).filter((tile) => tile.isCurrent).map((tile) => tile.id);
 		expect(current([platform('a', 'platform:copper')])).toEqual(['platform:copper']);
 		expect(current([platform('a', 'platform:copper'), platform('b', 'platform:copper')])).toEqual(['platform:copper']);
@@ -40,7 +40,7 @@ describe('skinTiles function', () => {
 
 	it("should picture a theme's contrast marble as the skin it resolves to", () => {
 		const marble = { ...createMarble(0, { x: 0, y: 0 }, 'm'), labelColor: '#e0533d' };
-		const [first] = skinTiles(brassProject().film, 'marble', [marble]);
+		const [first] = skinTiles(studioProject().film, 'marble', [marble]);
 		expect(first?.id).toBe(THEME_DEFAULT_TILE);
 		expect(first?.previewUrl).not.toBeNull();
 	});
@@ -48,7 +48,7 @@ describe('skinTiles function', () => {
 
 describe('wallTiles function', () => {
 	it('should follow the theme until the project chooses another wall', () => {
-		const project = brassProject();
+		const project = studioProject();
 		const tiles = wallTiles(project.film);
 		expect(tiles[0]).toMatchObject({ id: THEME_DEFAULT_TILE, kind: null, isCurrent: true });
 		expect(tiles.filter((tile) => tile.kind === tiles[0]?.shownKind)).toEqual([]);
@@ -59,21 +59,21 @@ describe('wallTiles function', () => {
 
 describe('hidden skins', () => {
 	it('should stay off the tiles until the project uses them, and show their origin then', () => {
-		const labels = (skins?: ReadonlySet<string>): string[] => skinTiles(brassProject().film, 'platform', [], skins).map((tile) => tile.label);
+		const labels = (skins?: ReadonlySet<string>): string[] => skinTiles(studioProject().film, 'platform', [], skins).map((tile) => tile.label);
 		expect(labels()).toEqual(['Theme: Gold', 'None', 'Copper', 'Silver', 'Gold Plate', 'Copper Plate', 'Wood Plate', 'Chrome Device', 'Dark Housing', 'Pegboard', 'Neon']);
-		const used = usedSkinIds(brassProject([platform('a', 'platform:knob')]));
+		const used = usedSkinIds(studioProject([platform('a', 'platform:knob')]));
 		expect(labels(used)).toContain('Knob');
-		expect(skinTiles(brassProject().film, 'platform', [], used).find((tile) => tile.label === 'Knob')?.detail).toBe('Brass Sections');
+		expect(skinTiles(studioProject().film, 'platform', [], used).find((tile) => tile.label === 'Knob')?.detail).toBe('Brass Sections');
 	});
 
 	it('should count what the theme names as used', () => {
-		const project = brassProject();
-		const used = usedSkinIds({ ...project, film: { ...project.film, theme: { base: 'brass', parts: { rail: { skin: 'rail:candy' } } } } });
+		const project = studioProject();
+		const used = usedSkinIds({ ...project, film: { ...project.film, theme: { base: 'studio', parts: { rail: { skin: 'rail:candy' } } } } });
 		expect(used.has('rail:candy')).toBe(true);
 	});
 
-	it('should offer Glass, Metal, Magic and Deep Glass for marbles, with the theme\'s first: Deep Glass on Brass', () => {
-		expect(skinTiles(brassProject().film, 'marble', []).map((tile) => tile.label)).toEqual(['Theme: Deep Glass', 'None', 'Glass', 'Metal', 'Magic', 'Deep Glass']);
+	it('should offer Glass, Metal, Magic and Deep Glass for marbles, with the theme\'s first: Deep Glass on Studio', () => {
+		expect(skinTiles(studioProject().film, 'marble', []).map((tile) => tile.label)).toEqual(['Theme: Deep Glass', 'None', 'Glass', 'Metal', 'Magic', 'Deep Glass']);
 	});
 });
 

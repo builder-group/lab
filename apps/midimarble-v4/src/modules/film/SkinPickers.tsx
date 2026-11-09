@@ -16,7 +16,7 @@ import { TilePicker, type TPickerTile } from './TilePicker';
 // The inspector's Skin row, opening a picker. Each pick is one undo step.
 
 /**
- * The Skin row as every layer reads it, like its other values: the theme's skin by name, "Glass · From Brass", a skin of
+ * The Skin row as every layer reads it, like its other values: the theme's skin by name, "Glass · From Studio", a skin of
  * its own by name, or Mixed
  */
 function currentOf(tiles: readonly TPickerTile[], fallback: string, theme: { skinLabel: string | undefined; origin: string }): React.ComponentProps<typeof TilePicker>['current'] {

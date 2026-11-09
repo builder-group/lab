@@ -127,7 +127,7 @@ def check_skins_reach_blender():
     apply('default')
     first, second = holders()
     default = marble_material(first)
-    check(default.startswith('MM · deep glass marble'), "a marble without a skin wears the Brass theme's Deep Glass marble (%s)" % default)
+    check(default.startswith('MM · deep glass marble'), "a marble without a skin wears the Studio theme's Deep Glass marble (%s)" % default)
     before = marble_pixels()
     # Applied in the running scene, one after another, as the window does
     for name in ('agent-glass-metal', 'tiles-glass-metal'):
@@ -165,7 +165,7 @@ def check_skins_reach_blender():
 
 def check_default_marble_look():
     # The same numbers `draft-look.test.ts` holds, so the Draft Preview and the film agree
-    expected = {('brass', '#3478f6', None): '#103782', ('brass', '#ff1a2e', '#ffefc8'): '#a9111f', ('pegboard', '#34c759', None): '#0c6222'}
+    expected = {('studio', '#3478f6', None): '#103782', ('studio', '#ff1a2e', '#ffefc8'): '#a9111f', ('pegboard', '#34c759', None): '#0c6222'}
     for (theme, color, wall), body in expected.items():
         look = themes.marble_look(theme, color, {'wallColor': wall} if wall else {})
         check(look['tone'] == 'deep', '%s on %s is deep' % (color, theme))

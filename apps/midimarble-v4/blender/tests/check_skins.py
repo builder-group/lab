@@ -73,7 +73,7 @@ def check_every_skin_in_every_theme():
                 names[theme] = materials(spec)
             check(len({json.dumps(value) for value in names.values()}) <= 1, '%s looks the same in every theme (%s)' % (skin['id'], names))
     # And each theme's default is its part
-    for theme, element, skin in (('brass', 'rail', 'rail:chrome'), ('pegboard', 'tunnel', 'tunnel:wood'), ('neon', 'windmill', 'windmill:glow')):
+    for theme, element, skin in (('studio', 'rail', 'rail:chrome'), ('pegboard', 'tunnel', 'tunnel:wood'), ('neon', 'windmill', 'windmill:glow')):
         context = skins.skin_context(theme, RADIUS)
         check(materials(skins.build_spec('piece', piece(None, element), context)) == materials(skins.build_spec('piece', piece(linked_skin(skin), element), context)),
               "%s's default %s is %s" % (theme, element, skin))
@@ -87,7 +87,7 @@ def check_long_posts():
     # Past the body's depth a skin keeps the bar's size and stands it out on a post; its body still reaches the marble's path
     for skin in ('platform:plate-gold', 'platform:chrome-device', 'platform:dark-housing', 'platform:gold', 'platform:device'):
         def back_and_reach(depth):
-            context = {**skins.skin_context('brass', RADIUS), 'pathDepth': depth / 2}
+            context = {**skins.skin_context('studio', RADIUS), 'pathDepth': depth / 2}
             part = piece(linked_skin(skin))
             part['params'] = {**part['params'], 'depth': depth}
             spec = skins.build_spec('piece', part, context)
@@ -134,28 +134,28 @@ def check_marbles():
 
 
 def check_properties():
-    brass = skins.skin_context('brass', RADIUS)
-    names = materials(skins.build_spec('piece', dict(piece(None), notePitch=69), brass))
-    check('MM · bar' not in ' '.join(names) and 'MM · brass' in names, 'Brass dresses a platform in Gold (%s)' % names)
-    names = materials(skins.build_spec('piece', dict(piece({'colorSource': 'note'}), notePitch=69), brass))
+    studio = skins.skin_context('studio', RADIUS)
+    names = materials(skins.build_spec('piece', dict(piece(None), notePitch=69), studio))
+    check('MM · bar' not in ' '.join(names) and 'MM · brass' in names, 'Studio dresses a platform in Gold (%s)' % names)
+    names = materials(skins.build_spec('piece', dict(piece({'colorSource': 'note'}), notePitch=69), studio))
     check('MM · note A' in names, 'Color: By Note on a selection without a skin of its own (%s)' % names)
-    names = materials(skins.build_spec('piece', dict(piece(linked_skin('platform:copper', colorSource='note')), notePitch=69), brass))
+    names = materials(skins.build_spec('piece', dict(piece(linked_skin('platform:copper', colorSource='note')), notePitch=69), studio))
     check('MM · note A' in names, 'Color: By Note on a chosen skin (%s)' % names)
-    names = materials(skins.build_spec('piece', piece({'colorSource': 'marble'}), brass))
+    names = materials(skins.build_spec('piece', piece({'colorSource': 'marble'}), studio))
     check('MM · metal #3478f6' in names, 'Color: Marble tints a metal skin (%s)' % names)
     pegboard = skins.skin_context('pegboard', RADIUS)
     names = materials(skins.build_spec('piece', piece({'colorSource': 'skin'}), pegboard))
     check('MM · wood' in names and not any(name.startswith('MM · flat') for name in names), 'Color: Skin shows Pegboard bare (%s)' % names)
-    names = materials(skins.build_spec('piece', piece(linked_skin('platform:device', variant='copper')), brass))
+    names = materials(skins.build_spec('piece', piece(linked_skin('platform:device', variant='copper')), studio))
     check('MM · bar copper' in names, 'Variant picks a Device trim (%s)' % names)
     # On Hit
-    check(skins.piece_reaction(piece({'onHit': 'wobble'}), brass)['wobble'] > 0, 'On Hit: Wobble wobbles')
-    check(skins.piece_reaction(piece({'onHit': 'none'}), brass)['preset'] == 'none', 'On Hit: None stops the reaction')
-    spec = skins.build_spec('piece', piece({'onHit': 'glow'}, 'rail'), brass)
+    check(skins.piece_reaction(piece({'onHit': 'wobble'}), studio)['wobble'] > 0, 'On Hit: Wobble wobbles')
+    check(skins.piece_reaction(piece({'onHit': 'none'}), studio)['preset'] == 'none', 'On Hit: None stops the reaction')
+    spec = skins.build_spec('piece', piece({'onHit': 'glow'}, 'rail'), studio)
     check(spec.get('flash', 0) > 0 and all(themes._principled(material).inputs['Emission Strength'].is_linked for material in spec['root'].materials),
           'On Hit: Glow flashes a piece with no moving part')
     # Glow Color
-    spec = skins.build_spec('piece', piece({'onHit': 'glow', 'glowColor': '#00ff88'}), brass)
+    spec = skins.build_spec('piece', piece({'onHit': 'glow', 'glowColor': '#00ff88'}), studio)
     bar = spec['parts'][0]['mesh'].materials[0]
     emission = themes._principled(bar).inputs['Emission Color'].default_value
     check(all(abs(a - b) < 1e-4 for a, b in zip(emission[:3], parse_color('#00ff88')[:3])) and '#00ff88' in bar.name, 'Glow Color sets the emission on a copy (%s)' % bar.name)
@@ -166,7 +166,7 @@ def check_properties():
     check('MM · bar copper' in names, 'a project theme says platforms: Copper (%s)' % names)
     check(skins.piece_reaction(piece(None), context)['preset'] == 'wobble', 'a project theme says platforms: On Hit Wobble')
     # The key rebuilds a skin when a property changes
-    keys = {skins.skin_key('piece', piece(fields or None), brass) for fields in ({}, {'colorSource': 'marble'}, {'glowColor': '#00ff88'}, {'onHit': 'glow'})}
+    keys = {skins.skin_key('piece', piece(fields or None), studio) for fields in ({}, {'colorSource': 'marble'}, {'glowColor': '#00ff88'}, {'onHit': 'glow'})}
     check(len(keys) == 4, 'each property change rebuilds the skin')
 
 
@@ -236,11 +236,11 @@ def check_apply():
 
 
 def check_gift_candy():
-    brass = skins.skin_context('brass', RADIUS)
+    studio = skins.skin_context('studio', RADIUS)
     thickness = 0.008
     for skin_id in ('platform:gift',):
         built = piece(linked_skin(skin_id))
-        spec = skins.build_spec('piece', built, brass)
+        spec = skins.build_spec('piece', built, studio)
         bars = [part for part in spec['parts'] if part['role'] == 'bar']
         check(len(bars) == 1 and bars[0]['reactive'], '%s moves as one part on a hit' % skin_id)
         vertices = [vertex.co for vertex in bars[0]['mesh'].vertices]
@@ -248,43 +248,43 @@ def check_gift_candy():
         check(abs(top - thickness / 2) < 1e-4, '%s tops out at the contact surface, bow included (%.5f)' % (skin_id, top))
         flat = [vertex for vertex in vertices if abs(vertex.z - top) < 1e-3]
         check(max(vertex.x for vertex in flat) - min(vertex.x for vertex in flat) > 0.055, '%s has a flat top the whole length of the piece' % skin_id)
-        frame = skins.PieceFrame(built, brass)
+        frame = skins.PieceFrame(built, studio)
         check(max(vertex.y for vertex in vertices) <= frame.wall_y + 1e-4, '%s stops at the wall' % skin_id)
         check(min(vertex.y for vertex in vertices) < frame.marble_y - RADIUS * 0.8, '%s is deep enough for the marble to roll on' % skin_id)
         check(len(vertices) < 3000, '%s stays cheap (%d vertices)' % (skin_id, len(vertices)))
-        ribbon = materials(skins.build_spec('piece', piece(linked_skin(skin_id, properties={'Ribbon Color': '#00ff88'})), brass))
+        ribbon = materials(skins.build_spec('piece', piece(linked_skin(skin_id, properties={'Ribbon Color': '#00ff88'})), studio))
         check(any('#00ff88' in name for name in ribbon), '%s takes its Ribbon Color (%s)' % (skin_id, ribbon))
-        check(any('#3478f6' in name for name in materials(skins.build_spec('piece', piece(linked_skin(skin_id, colorSource='marble')), brass))), '%s takes Color: Marble' % skin_id)
-        check(any('note' in name for name in materials(skins.build_spec('piece', dict(piece(linked_skin(skin_id, colorSource='note')), notePitch=69), brass))), '%s takes Color: By Note' % skin_id)
-        check(skins.skin_key('piece', piece(linked_skin(skin_id)), brass) != skins.skin_key('piece', piece(linked_skin(skin_id, properties={'Ribbon Color': '#00ff88'})), brass),
+        check(any('#3478f6' in name for name in materials(skins.build_spec('piece', piece(linked_skin(skin_id, colorSource='marble')), studio))), '%s takes Color: Marble' % skin_id)
+        check(any('note' in name for name in materials(skins.build_spec('piece', dict(piece(linked_skin(skin_id, colorSource='note')), notePitch=69), studio))), '%s takes Color: By Note' % skin_id)
+        check(skins.skin_key('piece', piece(linked_skin(skin_id)), studio) != skins.skin_key('piece', piece(linked_skin(skin_id, properties={'Ribbon Color': '#00ff88'})), studio),
               'a changed Ribbon Color rebuilds %s' % skin_id)
-        glow = skins.build_spec('piece', piece(linked_skin(skin_id, onHit='glow')), brass)
-        check(skins.piece_reaction(piece(linked_skin(skin_id, onHit='glow')), brass)['flash'] > 0 and glow['parts'], '%s can glow on a hit' % skin_id)
+        glow = skins.build_spec('piece', piece(linked_skin(skin_id, onHit='glow')), studio)
+        check(skins.piece_reaction(piece(linked_skin(skin_id, onHit='glow')), studio)['flash'] > 0 and glow['parts'], '%s can glow on a hit' % skin_id)
     # Each piece keeps its own wrapping on every apply, and the papers vary along a run
-    papers = {tuple(materials(skins.build_spec('piece', dict(piece(linked_skin('platform:gift')), id='gift-%d' % index), brass))) for index in range(12)}
+    papers = {tuple(materials(skins.build_spec('piece', dict(piece(linked_skin('platform:gift')), id='gift-%d' % index), studio))) for index in range(12)}
     check(len(papers) >= 3, 'a run of Gifts wears different papers (%d)' % len(papers))
-    first = materials(skins.build_spec('piece', dict(piece(linked_skin('platform:gift')), id='gift-1'), brass))
-    check(first == materials(skins.build_spec('piece', dict(piece(linked_skin('platform:gift')), id='gift-1'), brass)), 'a piece keeps its paper on every apply')
+    first = materials(skins.build_spec('piece', dict(piece(linked_skin('platform:gift')), id='gift-1'), studio))
+    check(first == materials(skins.build_spec('piece', dict(piece(linked_skin('platform:gift')), id='gift-1'), studio)), 'a piece keeps its paper on every apply')
 
     for element in ('rail',):
-        names = materials(skins.build_spec('piece', piece(linked_skin(element + ':candy'), element), brass))
+        names = materials(skins.build_spec('piece', piece(linked_skin(element + ':candy'), element), studio))
         check(any(name.startswith('MM · candy #c8202c') for name in names), 'Candy %s is striped red and white (%s)' % (element, names))
-        names = materials(skins.build_spec('piece', piece(linked_skin(element + ':candy', colorSource='marble'), element), brass))
+        names = materials(skins.build_spec('piece', piece(linked_skin(element + ':candy', colorSource='marble'), element), studio))
         check(any(name.startswith('MM · candy #3478f6') for name in names), 'Candy %s takes Color: Marble' % element)
-    marble = skins.build_spec('marble', {'radius': RADIUS, 'color': '#3478f6', 'skin': linked_skin('marble:glass-green')}, brass)
+    marble = skins.build_spec('marble', {'radius': RADIUS, 'color': '#3478f6', 'skin': linked_skin('marble:glass-green')}, studio)
     check(materials(marble)[0].startswith('MM · glass swirl ' + skin_materials.GLASS_GREEN_SKIN), 'Green Glass has a green swirl (%s)' % materials(marble))
     check(abs(max(abs(vertex.co.length) for vertex in marble['root'].vertices) - RADIUS) < 1e-5, 'Green Glass keeps the marble radius')
 
     # A wall kind that left the app (an old project's Tinsel, moved to Plaster on load) keeps the theme's here too
     themes.set_scene_look('tinsel', None)
-    check(themes.theme_settings('brass')['wall']['kind'] == 'plaster', 'an unknown wall kind keeps the theme')
+    check(themes.theme_settings('studio')['wall']['kind'] == 'plaster', 'an unknown wall kind keeps the theme')
     themes.set_scene_look(None, None)
 
 
 def check_none():
     """The skin None wears the label color the scene builder passes, whatever the theme"""
     label = parse_color('#c8102e')[:3]
-    for theme in ('pegboard', 'brass', 'neon'):
+    for theme in ('pegboard', 'studio', 'neon'):
         context = skins.skin_context(theme, RADIUS)
         for element in ('platform', 'rail', 'tunnel', 'windmill', 'bowl'):
             entity = piece(linked_skin(element + ':none'), element, color='#c8102e')

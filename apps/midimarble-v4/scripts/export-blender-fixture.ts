@@ -9,7 +9,7 @@ import { encodeWav, renderFilmSoundtrack } from '../src/modules/music/audio-engi
 import { parseProject, serializeProject } from '../src/modules/project/project-file';
 import { createSimulator } from '../src/modules/simulation/simulate';
 
-const [fixture = 'zigzag', packageDir, theme = 'brass', fpsText = '60'] = process.argv.slice(2);
+const [fixture = 'zigzag', packageDir, theme = 'studio', fpsText = '60'] = process.argv.slice(2);
 if (packageDir == null) throw new Error('Usage: export-blender-fixture <fixture> <package-dir> [theme] [fps]');
 
 const json = readFileSync(fixture.endsWith('.json') ? fixture : new URL(`../fixtures/${fixture}.marble.json`, import.meta.url), 'utf8');

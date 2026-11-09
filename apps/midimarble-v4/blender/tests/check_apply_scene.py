@@ -331,21 +331,21 @@ def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
     custom['mm_skin'] = 'user'
     user_material = bpy.data.materials.new('User paint')
     marble_skin.data.materials[0] = user_material
-    write_package(root, marble_records, hit, moved, 0.3, True, theme='brass', camera=rig)
+    write_package(root, marble_records, hit, moved, 0.3, True, theme='studio', camera=rig)
     report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
-    check(report['theme'] == 'brass' and report['themed'], 'theme switch to brass re-themes the studio')
+    check(report['theme'] == 'studio' and report['themed'], 'theme switch to studio re-themes the studio')
     check(report['skins'].get('marble-1') in ('edited', 'custom'), 'apply reports user-owned marble skins')
     check(marble_skin.data.materials[0] == user_material, 'a user-edited default skin is not rebuilt')
     check(custom.name in bpy.data.objects and custom.parent == marble, 'a custom skin stays untouched')
     platform_skin = platform.children[0]
     parts = {child['mm_part']: child for child in platform_skin.children if child.get('mm_part')}
-    check('bar' in parts, 'brass platform skin has a reactive bar part')
+    check('bar' in parts, 'studio platform skin has a reactive bar part')
     check(any(slot.material and slot.material.name == 'MM · chrome' for slot in platform_skin.material_slots), 'bracket is chrome')
     check(parts['bar'].material_slots[0].material.name == 'MM · brass', 'bar is brass')
     windmill = holder('windmill-1')
     check(windmill.children[0].data.materials[0].name == 'MM · brass', 'windmill skin is rebuilt in brass')
     wall = next(obj for obj in bpy.data.collections['MidiMarble · studio'].objects if obj.get('mm_role') == 'studio.wall')
-    check(wall.data.materials[0].name == 'MM · wall plaster', 'untouched wall gets the brass plaster')
+    check(wall.data.materials[0].name == 'MM · wall plaster', 'untouched wall gets the studio plaster')
 
     # Reactions: the bar dips at the hit and rests otherwise; holder keys and marble motion are unchanged
     keys_before = list(platform['mm_keys'])
@@ -381,10 +381,10 @@ def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
     report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
     check(report['camera'] == 'baked', 'a rig after that bakes over the edit')
     rig_manual = dict(rig, mode='manual')
-    write_package(root, marble_records, hit, moved, 0.3, True, theme='brass', camera=rig_manual)
+    write_package(root, marble_records, hit, moved, 0.3, True, theme='studio', camera=rig_manual)
     check(worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})['camera'] == 'manual', 'manual camera mode is left alone')
     channelbag.fcurves.find('location', index=2).keyframe_points[10].co.y += 0.05
-    write_package(root, marble_records, hit, moved, 0.3, True, theme='brass', camera=rig)
+    write_package(root, marble_records, hit, moved, 0.3, True, theme='studio', camera=rig)
     check(worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})['camera'] == 'baked', 'Follow Marbles turned back on bakes over an edit made while it was off')
 
     # Switching back rebuilds only untouched default skins
@@ -393,7 +393,7 @@ def check_themes_camera_and_render(worker, root, marble_records, hit, moved):
     check(holder('platform-1').children[0].children[0].material_slots[0].material.name.startswith('MM · flat'), 'pegboard rebuilds the bar')
     check(marble_skin.data.materials[0] == user_material, 'the edited marble skin still survives')
     check_neon_theme(worker, root, marble_records, hit, moved, rig)
-    write_package(root, marble_records, hit, moved, 0.3, True, theme='brass', camera=rig)
+    write_package(root, marble_records, hit, moved, 0.3, True, theme='studio', camera=rig)
     worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
     rim = studio_role('studio.rim')
     check(rim is not None and rim.hide_render, 'a theme without a back light hides it')
@@ -464,7 +464,7 @@ def check_neon_theme(worker, root, marble_records, hit, moved, rig):
 def check_device_skins():
     """Device skins keep the collider's top face as their contact surface; the knob glows on hits"""
     from mm_worker import skins
-    context = skins.skin_context('brass', RADIUS)
+    context = skins.skin_context('studio', RADIUS)
     for skin in ('device', 'device-copper', 'key', 'knob', 'silver', 'unknown'):
         piece = {'type': 'platform', 'params': PLATFORM, 'angle': 0.2, 'position': {'x': 0, 'y': 0},
                  'skin': {'assetId': 'platform:' + skin}}
@@ -481,7 +481,7 @@ def check_device_skins():
         if skin == 'device-copper':
             check('MM · bar copper' in materials and 'MM · slot' in materials, 'platform:device-copper has copper ends and a grille')
         if skin == 'unknown':
-            check(materials[0] == 'MM · brass', 'an unknown brass skin falls back to the gold bar')
+            check(materials[0] == 'MM · brass', 'an unknown studio skin falls back to the gold bar')
 
 
 
@@ -495,7 +495,7 @@ def check_color_by_note():
     expected = themes.neon_body_material(skins.neon_colors(skins.PieceFrame(neon_piece, skins.skin_context('neon', RADIUS, parts={'platform': {'colorSource': 'note'}})))[0]).name
     check(neon_on[0] == expected and neon_off[0] != expected and themes.note_color(69) is not None,
           'neon: Color by Note gives an A platform its note color (%s, %s)' % (neon_on[0], neon_off[0]))
-    for theme, plain in (('pegboard', 'MM · flat'), ('brass', 'MM · brass')):
+    for theme, plain in (('pegboard', 'MM · flat'), ('studio', 'MM · brass')):
         on = skins.skin_context(theme, RADIUS, parts={'platform': {'colorSource': 'note'}})
         off = skins.skin_context(theme, RADIUS)
         piece = {'type': 'platform', 'params': PLATFORM, 'angle': 0.2, 'position': {'x': 0, 'y': 0}, 'notePitch': 69}
@@ -509,26 +509,26 @@ def check_color_by_note():
         check(skins.skin_key('piece', piece, on) == skins.skin_key('piece', octave, on)
               and skins.skin_key('piece', piece, on) != skins.skin_key('piece', other, on),
               '%s: the skin key follows the pitch class' % theme)
-    # A chosen skin keeps its own color under Color by Note; Brass's Gold spelled out is still its default
+    # A chosen skin keeps its own color under Color by Note; Studio's Gold spelled out is still its default
     def platform_materials(theme, skin):
         piece = {'type': 'platform', 'params': PLATFORM, 'angle': 0.2, 'position': {'x': 0, 'y': 0}, 'notePitch': 60,
                  'skin': {'assetId': skin}}
         context = skins.skin_context(theme, RADIUS, parts={'platform': {'colorSource': 'note'}})
         return [material.name for material in skins.build_spec('piece', piece, context)['parts'][0]['mesh'].materials]
 
-    names = platform_materials('brass', 'platform:key')
+    names = platform_materials('studio', 'platform:key')
     check('MM · key' in names and not any(name.startswith('MM · note') for name in names), 'platform:key keeps its white key under Color by Note (%s)' % names)
     names = platform_materials('pegboard', 'platform:copper')
     check(names[0] == 'MM · bar copper', 'a Copper skin from More Skins keeps its copper under Color by Note (%s)' % names)
     names = platform_materials('pegboard', 'platform:gold')
     check(names[0] == 'MM · brass', 'a Gold skin chosen in Pegboard keeps its gold under Color by Note (%s)' % names)
-    names = platform_materials('brass', 'platform:gold')
-    check(names[0] == 'MM · note C', "Brass's Gold, its default spelled out, takes the note color (%s)" % names)
+    names = platform_materials('studio', 'platform:gold')
+    check(names[0] == 'MM · note C', "Studio's Gold, its default spelled out, takes the note color (%s)" % names)
 
 
 def check_marble_contrast():
     """Every marble stays 3:1 apart from its wall and from every surface of its own platform in Pegboard and Neon,
-    by the luminance of the materials Blender renders; Brass's clear glass reads by color on dark gold, so it only keeps
+    by the luminance of the materials Blender renders; Studio's clear glass reads by color on dark gold, so it only keeps
     its body apart from the wall; a dark project wall turns Pegboard's marbles pearl"""
     from mm_worker import themes, skins
     label_colors = ('#3478f6', '#ff9f0a', '#30d158', '#bf5af2', '#ff375f', '#64d2ff', '#808080')
@@ -541,7 +541,7 @@ def check_marble_contrast():
         return (high + 0.05) / (low + 0.05)
 
     for color in label_colors:
-        check(themes.marble_look('brass', color)['contrast'] >= 2.8, 'brass: a %s marble stands apart from the wall' % color)
+        check(themes.marble_look('studio', color)['contrast'] >= 2.8, 'studio: a %s marble stands apart from the wall' % color)
     for theme in ('pegboard', 'neon'):
         context = skins.skin_context(theme, RADIUS)
         wall = themes.wall_material(theme, 0.025).diffuse_color
@@ -597,7 +597,7 @@ def check_switchback_skins():
     wires = [[{'x': x, 'y': y} for x, y in wire] for wire in (first, second, stop)]
     piece = {'type': 'rail', 'layout': 'switchback', 'params': {'width': 0.1, 'turns': 2, 'radius': 0.0025, 'bend': bend}, 'angle': 0.0,
              'position': {'x': 0.0, 'y': 0.0}, 'paths': wires}
-    for theme in ('brass', 'pegboard', 'neon'):
+    for theme in ('studio', 'pegboard', 'neon'):
         mesh = skins.build_spec('piece', piece, skins.skin_context(theme, RADIUS))['root']
         xs = [vertex.co.x for vertex in mesh.vertices]
         zs = [vertex.co.z for vertex in mesh.vertices]
@@ -648,7 +648,7 @@ def check_wires_hold_marble():
         ('several paths', {'type': 'rail', 'paths': [points(rail_line), points(stop)]}, along_rail),
         ('bowl', {'type': 'bowl', 'paths': [points(arc)]}, around_bowl),
     )
-    context = skins.skin_context('brass', RADIUS)
+    context = skins.skin_context('studio', RADIUS)
     for label, shape, centers in cases:
         piece = {'id': 'wires-' + label, 'params': {'radius': physics_radius, 'gap': 0.0125}, 'angle': 0.0,
                  'position': {'x': 0.0, 'y': 0.0}, **shape}
@@ -692,7 +692,7 @@ def check_readable_camera_and_wall():
     def apply():
         description = {
             'version': 1, 'projectId': 'spread', 'revision': 1, 'fps': 30.0, 'duration': duration,
-            'frame': {'width': 1080, 'height': 1920}, 'theme': 'brass', 'marbles': marbles, 'pieces': pieces,
+            'frame': {'width': 1080, 'height': 1920}, 'theme': 'studio', 'marbles': marbles, 'pieces': pieces,
             'camera': rig,
         }
         (root / '.cache' / 'scene.json').write_text(json.dumps(description))

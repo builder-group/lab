@@ -49,7 +49,7 @@ SCREEN_STYLES = ('caption', 'songName', 'endCard')
 SCREEN_PROPERTY = 'mm_screen'
 # Screen titles sit this far along the way to the nearest wall in the frame, in front of bars on long posts at the default camera
 SCREEN_DEPTH = 0.65
-# Glow of a screen title: the themes darken the film (Brass exposure -1.25) and the view transform rolls off bright
+# Glow of a screen title: the themes darken the film (Studio exposure -1.25) and the view transform rolls off bright
 # values, so strength 3 still read pale lavender; at 6 a white title reads white
 SCREEN_GLOW = 6.0
 # Height of a screen title's center above the frame center, as a fraction of the half frame height; matches

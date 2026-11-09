@@ -26,7 +26,7 @@ function item(id: string, role: 'skin' | 'decoration', extra: Partial<TLibraryIt
 	};
 }
 
-const theme: TPackTheme = { id: 'cozy', name: 'Cozy', base: 'brass', parts: { platform: { skin: 'brass-bar' }, rail: { skin: 'rail:chrome' } } };
+const theme: TPackTheme = { id: 'cozy', name: 'Cozy', base: 'studio', parts: { platform: { skin: 'gold-bar' }, rail: { skin: 'rail:chrome' } } };
 
 function pack(items: TLibraryItem[], extra: Partial<TPack> = {}): TPack {
 	return { id: 'christmas', path: '/p', name: 'Christmas', version: '1.0', description: null, author: null, link: null, pictureUrl: null, themes: [], items, builtInDecor: [], ...extra };
@@ -34,24 +34,24 @@ function pack(items: TLibraryItem[], extra: Partial<TPack> = {}): TPack {
 
 describe('Packs', () => {
 	it('should read a theme\'s library items and leave built-in skins out', () => {
-		expect(themeAssetIds(theme)).toEqual(['brass-bar']);
-		expect(withThemeAssets(theme, new Map([['brass-bar', 'brass-bar-2']])).parts?.platform?.skin).toBe('brass-bar-2');
+		expect(themeAssetIds(theme)).toEqual(['gold-bar']);
+		expect(withThemeAssets(theme, new Map([['gold-bar', 'gold-bar-2']])).parts?.platform?.skin).toBe('gold-bar-2');
 	});
 
 	it('should wear a theme as one edit', () => {
 		const project = createProject({ title: 'Song' });
 		const commands = packThemeCommands(project, theme, { packId: 'christmas', packName: 'Christmas', version: '1.0' });
 		expect(commands).toHaveLength(1);
-		expect(apply(project, commands).film.theme).toEqual({ base: 'brass', parts: theme.parts, pack: { packId: 'christmas', packName: 'Christmas', version: '1.0', themeId: 'cozy', themeName: 'Cozy' } });
+		expect(apply(project, commands).film.theme).toEqual({ base: 'studio', parts: theme.parts, pack: { packId: 'christmas', packName: 'Christmas', version: '1.0', themeId: 'cozy', themeName: 'Cozy' } });
 	});
 
 	it('should export the shown theme and chosen items, with what the theme needs', () => {
 		const project = createProject({ title: 'Song' });
-		const withTheme = { ...project, film: { ...project.film, theme: { base: 'brass', parts: theme.parts } } };
-		const [isOk, , exported] = packExport(withTheme, [item('brass-bar', 'skin'), item('bauble', 'decoration'), item('tree', 'decoration')], { name: ' Christmas ', includesTheme: true, assetIds: ['bauble'] });
+		const withTheme = { ...project, film: { ...project.film, theme: { base: 'studio', parts: theme.parts } } };
+		const [isOk, , exported] = packExport(withTheme, [item('gold-bar', 'skin'), item('bauble', 'decoration'), item('tree', 'decoration')], { name: ' Christmas ', includesTheme: true, assetIds: ['bauble'] });
 		expect(isOk).toBe(true);
 		expect(exported?.manifest).toMatchObject({ id: 'christmas', name: 'Christmas', version: '1.0' });
-		expect(exported?.assetIds.sort()).toEqual(['bauble', 'brass-bar']);
+		expect(exported?.assetIds.sort()).toEqual(['bauble', 'gold-bar']);
 		expect(exported?.manifest.items.map((entry) => entry.kind).sort()).toEqual(['decor', 'skin', 'theme']);
 		const stored = JSON.parse(exported?.themes[0]?.json ?? '{}') as TPackTheme;
 		expect(stored.name).toBe('Christmas');
@@ -103,7 +103,7 @@ describe('Packs', () => {
 		const skins = (STARTER_PACK.builtIn ?? []).filter((entry) => entry.kind === 'skin').map((entry) => entry.source);
 		expect(skins.filter((source) => !source.startsWith('wall:'))).toEqual(offered);
 		expect(skins.filter((source) => source.startsWith('wall:')).map((source) => source.slice(5)).sort()).toEqual(WALL_KINDS.map((item) => item.kind).sort());
-		expect((STARTER_PACK.builtIn ?? []).filter((entry) => entry.kind === 'theme').map((entry) => entry.label)).toEqual(['Pegboard', 'Brass', 'Neon']);
+		expect((STARTER_PACK.builtIn ?? []).filter((entry) => entry.kind === 'theme').map((entry) => entry.label)).toEqual(['Pegboard', 'Studio', 'Neon']);
 		expect(STARTER_PACK.builtInDecor).toContain('decor:snowfall');
 		expect(STARTER_PACK.builtInDecor.every((source) => decorItem(source) != null)).toBe(true);
 		expect(packContents(STARTER_PACK)).toBe(`3 themes, ${skins.length} skins, 4 decor items`);

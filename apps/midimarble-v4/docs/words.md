@@ -18,7 +18,7 @@ One word per concept, used everywhere: in labels, menus, tooltips, errors and do
 - **Decor**: extras you add to the scene; marbles pass through them.
 - **Pack**: a file that brings more themes, skins and decor.
 
-No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for what a Title does. **From Brass** with its reset, the Skin row's **Gold Plate · From Brass** (a skin of its own reads its name, with the same reset), and the picker's **Theme: Gold Plate**, read the same on every layer, the Wall's and a marble's alike.
+No other word stands for these in the UI: not look, preset, style or asset. **Style** stays for what a Title does. **From Studio** with its reset, the Skin row's **Gold Plate · From Studio** (a skin of its own reads its name, with the same reset), and the picker's **Theme: Gold Plate**, read the same on every layer, the Wall's and a marble's alike.
 
 Every skin tile, Decor item and theme shows where it comes from as its quiet origin line: **Starter**, **Christmas Pack**, **Made by Agent**, **Imported**, **Based on Neon**. Everything comes from a Pack; nothing is called built-in.
 
@@ -93,10 +93,10 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Concept | Word | Not | Why |
 | --- | --- | --- | --- |
 | The two workspaces | **Track** ("Track: shapes and timing, in 2D, 3D or Camera") and **Film** ("Film: skins, camera and titles", and export) | Compose, Design, Build, Look | Track is the skeleton; Film is what the viewer sees |
-| The film's one set of skins and lights | **Theme** (Pegboard, Brass, Neon, and a Pack's); it only restyles what is there | style, material, look, custom theme | |
-| Changes on top of a theme | made on the layer itself: **From Brass** with its reset. The Theme row counts them, **Brass · 3 changes**, with Reset. Every theme keeps them, built-in or a Pack's; Reset clears them | Edit Theme, overrides | a theme has nothing to edit |
+| The film's one set of skins and lights | **Theme** (Pegboard, Studio, Neon, and a Pack's); it only restyles what is there | style, material, look, custom theme | |
+| Changes on top of a theme | made on the layer itself: **From Studio** with its reset. The Theme row counts them, **Studio · 3 changes**, with Reset. Every theme keeps them, built-in or a Pack's; Reset clears them | Edit Theme, overrides | a theme has nothing to edit |
 | Keeping a look | **Export This Look…** in **Packs…**, and the same title on the agents' `film.exportPack` | Save as Theme, Duplicate Theme, Save Look, Export Pack | one action, one name |
-| A piece's or marble's appearance | **Skin**, named by what it is: **Gold**, **Copper**, **Silver**, **Pegboard**, **Neon**, **Chrome Rail**, **Wood Rail**, **Glow Rail**, **Frosted Tunnel**, **Gold Windmill**, **Chrome Bowl**; hidden ones like **Gift**, **Candy Rail** or **Device** show while a project uses them | asset, mesh, model, Brass Copper | free of themes |
+| A piece's or marble's appearance | **Skin**, named by what it is: **Gold**, **Copper**, **Silver**, **Pegboard**, **Neon**, **Chrome Rail**, **Wood Rail**, **Glow Rail**, **Frosted Tunnel**, **Gold Windmill**, **Chrome Bowl**; hidden ones like **Gift**, **Candy Rail** or **Device** show while a project uses them | asset, mesh, model, Studio Copper | free of themes |
 | A marble's skins | **Glass** (Variant **Swirl** or **Cat's-Eye**), **Metal**, **Magic**, **Deep Glass**; the theme's own is **Pearl** or **Deep** | | |
 | No skin of its own | **None**: the plain Pegboard shape in its marble's color, plain wood without one | Plain, Default, No Skin | |
 | A skin's settings | **Color** (**Skin**, **Marble**, **By Note**), **On Hit** (**None**, **Press**, **Wobble**, **Glow**), **Variant**, **Glow Color** in the **Glow** sub-panel, and a skin's own such as Gift's **Ribbon Color**; at most about five | Reaction, Tint, Emission | the same names on every skin |
@@ -104,8 +104,8 @@ Every skin tile, Decor item and theme shows where it comes from as its quiet ori
 | Back to the theme | the picker's first tile, **Theme: Gold Plate**, or the reset beside a Skin row | Clear Skin, Reset to Theme | |
 | The inspector's sections, in this order | **Position**, **Shape**, **Appearance** (the **Skin** row and its properties), then the rest such as **Physics** and **Plays** | Look | Figma's sections |
 | Choosing a skin or theme | a floating **picker**, the same panel as Insert | tile grid in the inspector, drawer | Figma's pickers |
-| The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) in Film, each **From Brass** until changed | Backdrop, Environment, World | |
-| The room around the wall | **Background**, under the Scene's **Theme** in Film: never seen, it tints the fill light and reflections; **From Brass** until changed. The project keeps it with the Wall's values | Surroundings, World color, Environment | Blender's World color |
+| The layer of the wall | **Wall**: plain Pegboard in Track; **Skin** (None, Plain, Plaster, Pegboard, Grid), its one color (**Color** under None, **Wall** otherwise) in Film, each **From Studio** until changed | Backdrop, Environment, World | |
+| The room around the wall | **Background**, under the Scene's **Theme** in Film: never seen, it tints the fill light and reflections; **From Studio** until changed. The project keeps it with the Wall's values | Surroundings, World color, Environment | Blender's World color |
 | The theme's main light | **Key Light**, in **Lights**, with Color, Strength, Side and Height; **Reset to Theme**; it can't be deleted | Sun, main light | film lighting's word |
 | A light added | **Light** ("Light 1"), **Add Light** | lamp, sun, fill | "Sun" is Blender's, in tooltips at most |
 | Where a light stands | **Side** and **Height**, as % | azimuth, elevation | two plain sliders |
@@ -235,7 +235,7 @@ What gives a piece its look stays on top of Shape; its fine values sit in sub-pa
 - A marble's row shows its name and note count; it never expands.
 - A note belongs to one place, a marble or Backing, and a platform goes with its note. Handed to Backing the platform is removed, with a notice and Undo, as one tied to nothing would stand in every marble's way.
 
-**Inspector headers:** the name, then a subtitle of one short line: the type or the tie, never an explanation or a state such as "Changed from Brass". "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right; the Wall with its Skin ("Plain Pegboard" in Track), the Key Light "Light".
+**Inspector headers:** the name, then a subtitle of one short line: the type or the tie, never an explanation or a state such as "Changed from Studio". "Platform 3" with its tie as the subtitle, "Plays C4 · 0:03.2", "Follows Marble 1 at 0:03.2" or "None", and the status mark on the right; the Wall with its Skin ("Plain Pegboard" in Track), the Key Light "Light".
 
 ## Capitalization and punctuation
 

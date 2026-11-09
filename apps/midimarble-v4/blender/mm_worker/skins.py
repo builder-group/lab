@@ -961,7 +961,7 @@ def neon_colors(frame):
 
 
 def device_spec(frame, length, thickness):
-    """Brass device skins on a short wall stub. The top face is the collider's contact surface; the housing reaches
+    """Studio device skins on a short wall stub. The top face is the collider's contact surface; the housing reaches
     below the collider like a solid block. Seen from the follow camera the top and the face away from the wall show,
     so the detail sits there."""
     k = frame.marble_radius / 0.008
@@ -1328,7 +1328,7 @@ def rotated_blade(builder, reach, length, thickness, depth, center_y, angle):
 
 def marble_mesh(marble, context):
     """A marble in its skin. The theme's default keeps a body color that stays apart from its wall and pieces
-    (`themes.marble_look`): Neon's pearl marble with a glowing rim, Brass's glass core, Pegboard's gloss. Physics never
+    (`themes.marble_look`): Neon's pearl marble with a glowing rim, Studio's glass core, Pegboard's gloss. Physics never
     reads any of this: the sphere has the marble's radius in every skin."""
     theme = context['theme']
     look = marble_look(marble, context)
@@ -1354,7 +1354,7 @@ def marble_mesh(marble, context):
         tone = themes.marble_look(theme, color)
         if theme == 'neon' and tone['tone'] == 'pearl':
             material = themes.neon_marble_material(color)
-        elif theme == 'brass':
+        elif theme == 'studio':
             material = themes.deep_glass_marble_material(color)
         else:
             material = themes.glossy_marble_material(tone['body'])

@@ -1,6 +1,6 @@
 """Headless check of the background preview frames job on Jingle Bells.
 
-Expects the package written by `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package brass 30`
+Expects the package written by `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30`
 (the `blender:preview` script runs both). Applies the scene, starts `preview_render` at 10 s, retargets it to 25 s
 once a few frames exist and checks the next frames follow the new playhead, then lets it fill the whole song at
 Eevee. Pauses it in between and checks no frames appear while paused. Reports ms per frame and the time to fill the song,
@@ -82,7 +82,7 @@ def read_status(folder):
 
 def main():
     if not (PACKAGE / '.cache' / 'scene.json').is_file():
-        raise SystemExit('Run `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package brass 30` first')
+        raise SystemExit('Run `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30` first')
     bpy.ops.wm.read_homefile(use_empty=True)
     worker = Worker(PACKAGE)
     applied = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})

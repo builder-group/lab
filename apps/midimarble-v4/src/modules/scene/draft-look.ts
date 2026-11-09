@@ -56,16 +56,16 @@ export function trackWall(element: Element, labelColor: string | undefined): TWa
 		: { color: style.getPropertyValue('--track-wall').trim(), holes: style.getPropertyValue('--track-wall-hole').trim() };
 }
 
-const DRAFT_WALL_COLORS: Record<string, string> = { brass: '#888296', neon: '#141a2a' };
+const DRAFT_WALL_COLORS: Record<string, string> = { studio: '#888296', neon: '#141a2a' };
 
 /**
- * Birch hardboard with dark peg holes for Pegboard, matte lavender plaster for Brass, deep navy for Neon. A project
+ * Birch hardboard with dark peg holes for Pegboard, matte lavender plaster for Studio, deep navy for Neon. A project
  * theme's Wall color replaces the base's, and Pegboard keeps its holes.
  */
 export function draftWall(theme: string, overrides: Pick<TThemeColors, 'wallColor'> = {}, kind?: TWallKind): TWallLook {
 	const color = overrides.wallColor ?? DRAFT_WALL_COLORS[theme] ?? '#b3a38f';
 	// The Wall layer's Skin puts peg holes on any theme or takes them away; Grid draws flat here, its lines are Blender's
-	const hasHoles = kind != null ? kind === 'pegboard' : theme !== 'brass' && theme !== 'neon';
+	const hasHoles = kind != null ? kind === 'pegboard' : theme !== 'studio' && theme !== 'neon';
 	return hasHoles ? { color, holes: 'rgba(72, 56, 40, 0.75)', holeRadius: 0.1 } : { color, holes: null };
 }
 
@@ -73,16 +73,16 @@ export function draftWall(theme: string, overrides: Pick<TThemeColors, 'wallColo
 const WOOD = '#b98a5a';
 /** What the skin None shows on a piece with no label color and no marble */
 export const PLAIN_PIECE_COLOR = WOOD;
-/** Chrome brackets, rails and hubs in Brass */
+/** Chrome brackets, rails and hubs in Studio */
 const CHROME = '#cfd2d8';
-/** Brass bar finishes, after `FINISHES` in themes.py */
+/** Gold bar finishes, after `FINISHES` in themes.py */
 const FINISHES: Record<string, string> = {
 	gold: '#885e2c',
 	copper: '#b8704a',
 	silver: '#9c9ea6',
 	dark: '#2e3034'
 };
-/** Dark coated device housing of the Brass Key and Knob skins */
+/** Dark coated device housing of the Studio Key and Knob skins */
 const HOUSING = '#26282d';
 /** Gift's red paper and gold ribbon, `GIFT_PAPERS` in skins.py */
 const GIFT_PAPER = '#a01522';
@@ -218,7 +218,7 @@ export const MARBLE_CONTRAST = 3;
 /**
  * A marble's look in a theme. The marble is the subject of the film, so it stands apart from its wall and its own
  * pieces in every theme: pearl white with its marble's hue on the rim on a dark wall (Neon), or its marble's hue made
- * deep on a light one (Pegboard's birch, Brass's lavender), whichever contrasts more with both. A project theme's
+ * deep on a light one (Pegboard's birch, Studio's lavender), whichever contrasts more with both. A project theme's
  * Wall color can change the choice. The same rule as `marble_look` in themes.py.
  */
 export function draftMarble(theme: string, color: string, overrides: Pick<TThemeColors, 'wallColor'> = {}, skin?: TSkinLook): TDraftMarble {
@@ -265,19 +265,19 @@ function marbleLook(theme: string, color: string, overrides: Pick<TThemeColors, 
 		default:
 			break;
 	}
-	// Brass's marble is Deep Glass in every color, the reference's deep blue hero (`deep_glass_marble_material`)
-	if (theme === 'brass') return chosen(deep);
+	// Studio's marble is Deep Glass in every color, the reference's deep blue hero (`deep_glass_marble_material`)
+	if (theme === 'studio') return chosen(deep);
 	const [pearlContrast, deepContrast] = [lowest(pearl.body), lowest(deep.body)];
 	return pearlContrast >= deepContrast ? { marble: pearl, contrast: pearlContrast } : { marble: deep, contrast: deepContrast };
 }
 
 /**
  * Surfaces a marble must stand apart from in lightness, without Color by Note: Pegboard's tint of its color here and the
- * color itself on the film's platform, Neon's deep body in its hue. Brass has none: a glass marble reads by its color on
+ * color itself on the film's platform, Neon's deep body in its hue. Studio has none: a glass marble reads by its color on
  * dark gold, as in the reference. `marble_surfaces` in themes.py.
  */
 function marbleSurfaces(theme: string, color: string): string[] {
-	if (theme === 'brass') return [];
+	if (theme === 'studio') return [];
 	if (theme === 'neon') return [saturate(color, NEON_BODY_VALUE)];
 	return [tint(color, PEGBOARD_TINT), color];
 }

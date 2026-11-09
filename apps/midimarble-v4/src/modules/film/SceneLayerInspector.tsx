@@ -11,7 +11,7 @@ import { wallSkinLabel } from './skin-tiles';
 const PLAIN_PEGBOARD = 'Plain Pegboard';
 import { noneWallColor, resolveTheme, keyLightCommands, keyLightLayer, MAX_LIGHT_STRENGTH, resetKeyLightCommands, themeOriginLabel, updateLightCommands, wallCommands, wallLayer } from '@/modules/scene';
 
-// Inspectors of the Wall and Lights layers of Film. Values the theme sets read "From Brass"; a value the project sets
+// Inspectors of the Wall and Lights layers of Film. Values the theme sets read "From Studio"; a value the project sets
 // keeps its reset, like a piece's skin.
 
 /**

@@ -3,7 +3,7 @@ import { createId, type TFilm, type TKeyLightPose, type TLight, type TProject, t
 import { DEFAULT_THEME, noneWallColor, resolveTheme, themeDefaultColor } from './project-themes';
 
 // The Wall and Lights layers of Film. Each sets its values on top of the applied theme, like a piece's skin: unset
-// fields show the theme's, a Pack theme's own Wall and Lights over its base's, and read "From Brass". The project's
+// fields show the theme's, a Pack theme's own Wall and Lights over its base's, and read "From Studio". The project's
 // values live in `film.wall` and `film.lights`, the theme's in `film.theme`.
 
 type TSceneFilm = Pick<TFilm, 'theme' | 'wall' | 'lights'>;
@@ -24,14 +24,14 @@ export const MAX_LIGHT_STRENGTH = 20;
  */
 const BASE_SCENES: Record<string, { wallKind: TWallKind; strength: number; angle: number; direction: readonly [number, number, number] }> = {
 	pegboard: { wallKind: 'pegboard', strength: 3.2, angle: 12, direction: [0.62, 0.62, -0.48] },
-	brass: { wallKind: 'plaster', strength: 5.2, angle: 30, direction: [0.82, 0.4, -0.22] },
+	studio: { wallKind: 'plaster', strength: 5.2, angle: 30, direction: [0.82, 0.4, -0.22] },
 	neon: { wallKind: 'grid', strength: 2.6, angle: 10, direction: [0.55, 0.62, -0.56] }
 };
 
 /** The widest sun in degrees, `MAX_SUN_ANGLE` in themes.py: a Softness of 1 */
 const MAX_SUN_ANGLE = 60;
 
-/** Name a layer reads while the theme dresses it, as in "From Brass" */
+/** Name a layer reads while the theme dresses it, as in "From Studio" */
 export function themeOriginLabel(film: Pick<TFilm, 'theme'>): string {
 	return `From ${resolveTheme(film).name}`;
 }
@@ -55,7 +55,7 @@ export interface TWallLayer {
 	color: string;
 	backgroundColor: string;
 	kind: TWallSkin;
-	/** What the project set itself; absent fields read "From Brass" */
+	/** What the project set itself; absent fields read "From Studio" */
 	own: TFilm['wall'];
 	/** What the theme shows without the project's values */
 	theme: { color: string; backgroundColor: string; kind: TWallKind };

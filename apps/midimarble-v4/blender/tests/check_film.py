@@ -1,4 +1,4 @@
-"""Headless look and film check in the brass theme.
+"""Headless look and film check in the studio theme.
 
 Builds a synthetic but representative run (a zigzag of platform hits on brackets, a rail at the end and a spinning
 windmill), renders stills at hit times with Eevee and Cycles, then renders a film through `render_film` with a test
@@ -150,7 +150,7 @@ def write_package(root, records, hits, rail_path):
     })
     description = {
         'version': 1, 'projectId': 'film-check', 'revision': 1, 'fps': FPS, 'duration': DURATION,
-        'frame': {'width': 1080, 'height': 1920}, 'theme': 'brass',
+        'frame': {'width': 1080, 'height': 1920}, 'theme': 'studio',
         'marbles': [{'id': 'marble-1', 'name': 'Marble', 'radius': RADIUS, 'color': '#2f62d8',
                      'motionPath': '.cache/motion/marble-1.bin', 'sampleCount': len(records)}],
         'pieces': pieces,
@@ -196,7 +196,7 @@ def check_draft_film(worker, root, scene, final_started):
     envelope = render.wait_for_job(root, 'film-draft-check', timeout=1800)
     check(envelope['ok'], 'draft render_film finishes: %s' % envelope.get('error'))
     result = envelope['result']
-    film = OUT / 'brass-film-draft.mp4'
+    film = OUT / 'studio-film-draft.mp4'
     shutil.copy(result['path'], film)
     probe = ffprobe(film)
     streams = {stream['codec_type']: stream for stream in probe['streams']}
@@ -204,13 +204,13 @@ def check_draft_film(worker, root, scene, final_started):
           'draft film is Workbench at 720x1280')
     check(streams['audio']['codec_name'] == 'aac', 'draft film carries the AAC soundtrack')
     check(started['frames'] == final_started['frames'] and started['fps'] == 30, 'draft film covers the same frames as final')
-    # A frame at the fourth hit: the blue marble, deep navy against Brass's light wall and gold bars, and the brass
+    # A frame at the fourth hit: the blue marble, deep navy against Studio's light wall and gold bars, and the gold
     # bars must read as their colors on the wall
     pixels = film_frame(film, started['width'], started['height'], math.ceil(FIRST_HIT * 30 + 3 * HIT_GAP * 30) / 30)
     red, green, blue = (pixels[..., channel].astype(float) for channel in range(3))
     marble = int(((blue > red + 30) & (blue > green + 15) & (blue < 140)).sum())
-    brass = int(((red > blue + 50) & (green > blue + 20)).sum())
-    check(marble > 40 and brass > 400, 'draft frame shows the deep blue marble (%d px) and brass bars (%d px)' % (marble, brass))
+    gold = int(((red > blue + 50) & (green > blue + 20)).sum())
+    check(marble > 40 and gold > 400, 'draft frame shows the deep blue marble (%d px) and gold bars (%d px)' % (marble, gold))
     summary.append('draft film: %d frames in %.1f s (%.0f ms/frame render), total %.1f s' % (
         result['frames'], result['renderSeconds'], result['msPerFrame'], time.perf_counter() - began))
 
@@ -254,7 +254,7 @@ def main():
     write_package(root, records, hits, rail_path)
     worker = Worker(root)
     report = worker.handle('apply_scene', {'descriptionPath': '.cache/scene.json'})
-    check(report['theme'] == 'brass' and report['camera'] == 'baked', 'brass scene applies with a baked follow camera')
+    check(report['theme'] == 'studio' and report['camera'] == 'baked', 'studio scene applies with a baked follow camera')
     scene = bpy.context.scene
     marble = next(obj for obj in bpy.data.collections[MANAGED_COLLECTION].objects if obj.get('mm_role') == 'marble')
     views = []
@@ -276,12 +276,12 @@ def main():
     stills = [math.ceil(hits[4][0] * FPS) / FPS, math.ceil(hits[9][0] * FPS) / FPS, hits[-1][0] + 0.6]
     for seconds in stills[:1 if QUICK else 3]:
         began = time.perf_counter()
-        path = OUT / ('brass-eevee-%.2fs.png' % seconds)
+        path = OUT / ('studio-eevee-%.2fs.png' % seconds)
         render.render_still(scene, path, seconds, 1080, 'eevee')
         timings.setdefault('eevee 1080x1920', []).append(time.perf_counter() - began)
         check(path.is_file(), 'Eevee still at %.2f s' % seconds)
     began = time.perf_counter()
-    cycles_path = OUT / ('brass-cycles-%.2fs.png' % stills[0])
+    cycles_path = OUT / ('studio-cycles-%.2fs.png' % stills[0])
     render.render_still(scene, cycles_path, stills[0], 1080, 'cycles', 32 if QUICK else 64)
     timings['cycles 1080x1920'] = [time.perf_counter() - began]
     check(cycles_path.is_file(), 'Cycles still renders')
@@ -293,7 +293,7 @@ def main():
     envelope = render.wait_for_job(root, 'film-check', timeout=3600, on_progress=last.update)
     check(envelope['ok'], 'render_film finishes: %s' % envelope.get('error'))
     result = envelope['result']
-    film = OUT / 'brass-film-final.mp4'
+    film = OUT / 'studio-film-final.mp4'
     shutil.copy(result['path'], film)
     probe = ffprobe(film)
     streams = {stream['codec_type']: stream for stream in probe['streams']}

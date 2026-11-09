@@ -3,7 +3,7 @@ close to the Fast frame's in every built-in theme and in project themes with a c
 two points of the film whatever the camera does. The Draft export renders with these settings; Live Preview's Eevee
 frame is the Fast one.
 
-Expects the package `blender:preview` writes (`tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package brass 30`).
+Expects the package `blender:preview` writes (`tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30`).
 
 Run: Blender --background --factory-startup --python-exit-code 1 --python blender/tests/check_flat_colors.py
 """
@@ -31,9 +31,9 @@ FRAMES = (300, 760)
 WIDTH, HEIGHT = 360, 640
 CASES = (
     ('Pegboard', 'pegboard', None),
-    ('Brass', 'brass', None),
+    ('Studio', 'studio', None),
     ('Neon', 'neon', None),
-    ('Brass with an orange wall', 'brass', {'wallColor': '#c4623a'}),
+    ('Studio with an orange wall', 'studio', {'wallColor': '#c4623a'}),
     ('Pegboard with a blue wall', 'pegboard', {'wallColor': '#2f6f8f'}),
     ('Neon with a slate wall', 'neon', {'wallColor': '#405070'}),
 )
@@ -52,7 +52,7 @@ def median_color(scene, settings, path):
 def main():
     description = PACKAGE / '.cache' / 'scene.json'
     if not description.is_file():
-        raise SystemExit('Run `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package brass 30` first')
+        raise SystemExit('Run `tsx scripts/export-blender-fixture.ts jingle-bells .local/preview/package studio 30` first')
     base = json.loads(description.read_text())
     bpy.ops.wm.read_homefile(use_empty=True)
     worker = Worker(PACKAGE)

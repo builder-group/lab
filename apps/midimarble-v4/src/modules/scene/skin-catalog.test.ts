@@ -24,7 +24,7 @@ describe('skin catalog', () => {
 		}
 		expect(catalogSkins('platform').map((skin) => skin.label)).toEqual(['None', 'Gold', 'Copper', 'Silver', 'Gold Plate', 'Copper Plate', 'Wood Plate', 'Chrome Device', 'Dark Housing', 'Pegboard', 'Neon']);
 		expect(catalogSkins('marble').map((skin) => skin.label)).toEqual(['None', 'Glass', 'Metal', 'Magic', 'Deep Glass']);
-		expect(themeDefaultSkin('brass', 'rail')).toBe('rail:chrome');
+		expect(themeDefaultSkin('studio', 'rail')).toBe('rail:chrome');
 		expect(skinElement('unknown')).toBe('platform');
 	});
 
@@ -36,7 +36,7 @@ describe('skin catalog', () => {
 	});
 
 	it('should let any theme wear Gift, Candy and Green Glass, and register no Christmas theme', () => {
-		expect(resolveSkinLook('brass', { platform: { skin: 'platform:gift' } }, 'platform').skin).toBe('platform:gift');
+		expect(resolveSkinLook('studio', { platform: { skin: 'platform:gift' } }, 'platform').skin).toBe('platform:gift');
 		expect(resolveSkinLook('neon', null, 'marble', { assetId: 'marble:glass-green' }).variant).toBe('swirl');
 		expect(themeDefaultSkin('christmas', 'platform')).toBe(themeDefaultSkin('pegboard', 'platform'));
 	});
@@ -46,7 +46,7 @@ describe('skin catalog', () => {
 	});
 
 	it('should show only what a selection shares', () => {
-		const look = (element: TSkinElement, component?: TSkin) => ({ element, look: resolveSkinLook('brass', null, element, component) });
+		const look = (element: TSkinElement, component?: TSkin) => ({ element, look: resolveSkinLook('studio', null, element, component) });
 		const platforms = sharedSkinProperties([look('platform'), look('platform', { assetId: 'platform:device' })]);
 		expect(platforms.colorSources).toEqual(['skin', 'marble', 'note']);
 		expect(platforms.onHit).toEqual(['none', 'press', 'wobble', 'glow']);

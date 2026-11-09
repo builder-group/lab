@@ -38,7 +38,7 @@ for (const fixture of fixtures) {
 				'scripts/export-blender-fixture.ts',
 				fixture,
 				packageDir,
-				'brass',
+				'studio',
 				String(fps)
 			],
 			{

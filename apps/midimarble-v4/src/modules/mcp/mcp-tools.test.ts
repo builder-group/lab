@@ -515,7 +515,7 @@ describe('MCP tools', () => {
 		it("should change the theme's parts it names and keep the others", async () => {
 			// Prepare
 			const { cx } = studio();
-			await execute(cx, { type: 'applyTheme', theme: 'brass' }, { type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } });
+			await execute(cx, { type: 'applyTheme', theme: 'studio' }, { type: 'updateFilm', film: { theme: { parts: { platform: { skin: 'platform:gift' }, rail: { skin: 'rail:candy' }, marble: { skin: 'marble:glass', colorSource: 'marble' } } } } });
 
 			// Act
 			const reply = await execute(cx, { type: 'updateFilm', film: { theme: { parts: { marble: { skin: 'marble:deep' } } } } });
@@ -533,17 +533,17 @@ describe('MCP tools', () => {
 			expect(textOf(await execute(cx, { type: 'updateFilm', film: { wall: { paint: '#fff' } } }))).toContain('kind plain');
 			const unknown = textOf(await execute(cx, { type: 'updateFilm', film: { sky: {} } }));
 			expect(unknown).toContain('film takes theme, wall, lights, camera');
-			expect(unknown).not.toContain("theme: 'brass' } }.");
+			expect(unknown).not.toContain("theme: 'studio' } }.");
 		});
 
 		it("should apply an added Pack's theme by its id", async () => {
 			const { cx } = studio();
-			const theme = { id: 'theme-pack', name: 'Golden', base: 'brass', wall: { color: '#ffefc8' } };
+			const theme = { id: 'theme-pack', name: 'Golden', base: 'studio', wall: { color: '#ffefc8' } };
 			addedPacks.set([{ id: 'xmas', name: 'Christmas', version: '1.0', themes: [theme], items: [], builtInDecor: [] } as unknown as TPack]);
 			const state = JSON.parse(textOf(await runTool(cx, 'get_state', {}))) as { packThemes: { id: string; pack: string }[] };
 			expect(state.packThemes).toEqual([{ id: 'theme-pack', name: 'Golden', pack: 'Christmas' }]);
 			expect((await execute(cx, { type: 'applyTheme', theme: 'theme-pack' })).isError).toBe(false);
-			expect(cx.project?.film.theme).toMatchObject({ base: 'brass', pack: { packName: 'Christmas', themeId: 'theme-pack', themeName: 'Golden' } });
+			expect(cx.project?.film.theme).toMatchObject({ base: 'studio', pack: { packName: 'Christmas', themeId: 'theme-pack', themeName: 'Golden' } });
 			// The Pack theme's wall is its own look, under any change the project makes on the Wall
 			expect(cx.project?.film.theme.wall?.color).toBe('#ffefc8');
 			expect(cx.project?.film.wall.color).toBeUndefined();

@@ -15,11 +15,11 @@ describe('film commands', () => {
 	it('should dress a skin the same in every theme', () => {
 		// The Draft Preview dresses a skin the same in every theme, like the Blender worker
 		const copper = { type: 'platform', color: '#3478f6', skin: { assetId: 'platform:copper' } };
-		expect(draftPieceColors('neon', copper)).toEqual(draftPieceColors('brass', copper));
+		expect(draftPieceColors('neon', copper)).toEqual(draftPieceColors('studio', copper));
 	});
 
 	it('should link a built-in skin, and follow the theme again with the theme\'s own skin', () => {
-		const project = { ...createStaircaseProject(), film: { ...createStaircaseProject().film, theme: { base: 'brass' } } };
+		const project = { ...createStaircaseProject(), film: { ...createStaircaseProject().film, theme: { base: 'studio' } } };
 		const [first] = pieceIds(project);
 		if (first == null) throw new Error('fixture');
 		const linked = apply(project, builtInSkinCommands(project, { kind: 'pieceType', pieceType: 'platform' }, 'platform:copper'));
@@ -66,7 +66,7 @@ describe('film commands', () => {
 	it('should set the theme once and skip an unchanged theme', () => {
 		const project = createStaircaseProject();
 		expect(themeCommands(project, project.film.theme.base)).toEqual([]);
-		expect(apply(project, themeCommands(project, 'brass')).film.theme).toEqual({ base: 'brass' });
+		expect(apply(project, themeCommands(project, 'studio')).film.theme).toEqual({ base: 'studio' });
 	});
 
 	it('should keep the other camera settings when one changes', () => {
@@ -114,7 +114,7 @@ describe('film commands', () => {
 describe('skinAssetPath function', () => {
 	it('should point project items at their blend and leave built-in skins alone', () => {
 		expect(skinAssetPath('piano-key')).toBe('assets/piano-key/asset.blend');
-		expect(skinAssetPath('brass:gold')).toBeNull();
+		expect(skinAssetPath('studio:gold')).toBeNull();
 		expect(skinAssetPath(undefined)).toBeNull();
 	});
 });
@@ -200,7 +200,7 @@ describe('itemFitsPieceType function', () => {
 		const { decor } = addTextDecorCommands(project, { x: 0, y: 0 }, { frameHeight: 0.5 });
 		const text = { ...decor, text: { ...decor.text, color: defaultTitleColor(project.film) } };
 		const withTitles = apply(project, [{ type: 'updateFilm', film: { titles: [title, custom], decor: [text] } }]);
-		const other = withTitles.film.theme.base === 'brass' ? 'pegboard' : 'brass';
+		const other = withTitles.film.theme.base === 'studio' ? 'pegboard' : 'studio';
 		const next = apply(withTitles, themeCommands(withTitles, other));
 		expect(next.film.titles.find((item) => item.id === 'text-1')?.color).toBe(defaultTitleColor(next.film));
 		expect(next.film.titles.find((item) => item.id === 'text-2')?.color).toBe('#ff0000');
@@ -223,7 +223,7 @@ describe('hand changes', () => {
 
 	it("should leave a flattened Zigzag's column look out of the count and the Reset, as the Pattern gave it", () => {
 		const base = createStaircaseProject();
-		const project = apply(base, themeCommands(base, 'brass'));
+		const project = apply(base, themeCommands(base, 'studio'));
 		const partner = catalogSkin(resolveElementLook(project.film, 'platform', undefined).skin)?.partner;
 		const [first, second] = project.track.pieces.filter((piece) => piece.type === 'platform');
 		expect(partner).not.toBeNull();

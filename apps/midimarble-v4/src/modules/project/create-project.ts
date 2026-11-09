@@ -51,7 +51,7 @@ export function createProject(options: TCreateProjectOptions = {}): TProject {
 		marbles: [createMarble(0, { x: 0, y: 0.6 })],
 		track: { pieces: [], groups: [] },
 		film: {
-			theme: { base: 'brass' },
+			theme: { base: 'studio' },
 			wall: {},
 			lights: { added: [] },
 			decor: [],

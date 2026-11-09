@@ -9,7 +9,7 @@ function bar(index: number, skin?: TSkin): TPiece {
 	return { id: `p${index + 1}`, type: 'platform', params: {}, angle: 0, place, ...(skin != null ? { skin } : {}) } as unknown as TPiece;
 }
 
-function zigzag(pieces: TPiece[], kind = 'zigzag', base = 'brass'): TProject {
+function zigzag(pieces: TPiece[], kind = 'zigzag', base = 'studio'): TProject {
 	const project = createProject();
 	const group: TGroup = { id: 'g', name: 'Zigzag', marbleId: 'm', pieceIds: pieces.map((piece) => piece.id), pattern: { kind, hitIds: HITS, width: 0.1, bounce: 0.65 } };
 	return { ...project, film: { ...project.film, theme: { base } }, track: { pieces, groups: [group] } };

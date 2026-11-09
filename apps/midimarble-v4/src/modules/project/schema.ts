@@ -309,7 +309,7 @@ const SThemeWall = z.strictObject({ ...wallLookShape, kind: SWallKind.optional()
  * project's own changes are on the film's `wall` and `lights`, on top of it, and stay when another theme is chosen.
  */
 const SFilmTheme = z.strictObject({
-	// Built-in theme the look starts from: `pegboard`, `brass` or `neon`
+	// Built-in theme the look starts from: `pegboard`, `studio` or `neon`
 	base: z.string(),
 	parts: SThemeParts.optional(),
 	// Replaces the marble-colored glowing edges of a theme that has them (Neon)

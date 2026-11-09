@@ -71,7 +71,7 @@ export const AGENT_COMMAND_EXAMPLES: Record<TAgentCommand['type'], string> = {
 	...PROJECT_COMMAND_EXAMPLES,
 	placePiece: "{ type: 'placePiece', pieceType: 'platform', hit: { marbleId, hitId }, angle }",
 	applySkin: "{ type: 'applySkin', assetId, pieceType }",
-	applyTheme: "{ type: 'applyTheme', theme: 'brass' }",
+	applyTheme: "{ type: 'applyTheme', theme: 'studio' }",
 	placeDecor: "{ type: 'placeDecor', source: 'decor:snowfall', at: { x, y } }",
 	decorPattern: "{ type: 'decorPattern', layout: 'row', sources: ['decor:star'], at: { x, y }, count: 5 }",
 	flattenPattern: "{ type: 'flattenPattern', groupId: 'group-h1' }"
@@ -97,7 +97,7 @@ export interface TExpandedCommands {
 
 /** What `updateFilm` takes, field by field: an error shows the field that went wrong, not the same line every time */
 const FILM_EXAMPLES: Record<string, string> = {
-	theme: "To wear a theme use { type: 'applyTheme', theme: 'brass' }. updateFilm's theme changes the one worn: { type: 'updateFilm', film: { theme: { base: 'brass', parts: { platform: { skin: 'platform:copper' } }, glowColor: '#00ff88' } } }",
+	theme: "To wear a theme use { type: 'applyTheme', theme: 'studio' }. updateFilm's theme changes the one worn: { type: 'updateFilm', film: { theme: { base: 'studio', parts: { platform: { skin: 'platform:copper' } }, glowColor: '#00ff88' } } }",
 	wall: "{ type: 'updateFilm', film: { wall: { color: '#f6e3b8', backgroundColor: '#fff2d2', kind: 'plain' } } }, with kind plain, plaster, pegboard, grid or none, the plain Pegboard wall in wall.labelColor, the color it has in Track",
 	lights: "{ type: 'updateFilm', film: { lights: { key: { color: '#ffd08a', strength: 4, side: 0.4, height: 0.3, softness: 0.2, exposure: 0, bloom: 0.2, pool: 0.5 } } } }; lights has key and added, a film has one Key Light, and pool puts its light in a soft spot around the camera's view",
 	camera: "{ type: 'updateFilm', film: { camera: { distance: 0.55, tilt: 0.56, turn: 1.66, sway: 0, auto: true } } }; name only what changes. A shot looks like { id, time, distance: 1.1, hold: 2 }",
@@ -369,7 +369,7 @@ function valueProblem(project: TProject, items: readonly TLibraryItem[], packThe
 
 function filmProblem(project: TProject, items: readonly TLibraryItem[], film: Partial<Omit<TProject['film'], 'start'>>): string | null {
 	if (film.theme != null) {
-		if (!isBuiltInTheme(film.theme.base)) return `A theme's base is pegboard, brass or neon, not ${film.theme.base}.`;
+		if (!isBuiltInTheme(film.theme.base)) return `A theme's base is pegboard, studio or neon, not ${film.theme.base}.`;
 		for (const [element, part] of Object.entries(film.theme.parts ?? {})) {
 			const problem = part.skin != null ? skinProblem(part.skin, element as TSkinElement, items) : null;
 			if (problem != null) return problem;
