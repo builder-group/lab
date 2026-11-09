@@ -72,7 +72,7 @@ const HintPopover: React.FC<{ id: THintId; anchor: TAnchorRect }> = (props) => {
 	);
 };
 
-const hintSides: Record<THintId, 'right' | 'above' | 'below'> = { tap: 'right', film: 'below' };
+const hintSides: Record<THintId, 'right' | 'above' | 'below'> = { split: 'right', tap: 'right', film: 'below' };
 
 /** The canvas's tool rail's left edge when it stands to the right of the anchor, which a hint keeps clear of */
 function toolRailLeft(anchor: TAnchorRect): number | null {

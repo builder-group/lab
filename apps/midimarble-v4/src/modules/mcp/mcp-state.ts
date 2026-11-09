@@ -1,9 +1,9 @@
 import { PATTERN_KINDS, PATTERNS, patternSpan, problemSummary, type TExportPreflight } from '@/modules/building';
 import { resolveElementLook, resolveTheme, keyLightLayer, wallLayer } from '@/modules/scene';
 import type { TPiece, TProject, TSong } from '@/modules/project';
-import { DEFAULT_GRAVITY, isPatternGroup, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
+import { BACKING_ID, DEFAULT_GRAVITY, isPatternGroup, shownSongs, noteName, parseDecorKey, parseHitKey, parseLightKey, parseShotKey, toDecorKey, toHitKey, backingOf, tempoOf, tieOf } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
-import { hasSong } from '@/modules/music';
+import { hasSong, partNotes } from '@/modules/music';
 
 // The compact words `get_state` and every edit's reply give an agent, built from the same problem model as the hit
 // summary in the window.
@@ -66,7 +66,7 @@ export function projectState(project: TProject, result: TSimulationResult | null
 		playhead: round(view.playhead),
 		isPlaying: view.isPlaying,
 		selection: view.selection,
-		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
+		song: hasSong(project) ? { songs: shownSongs(project).map((song) => ({ id: song.id, name: song.name, kind: song.kind, start: song.start, backingNotes: song.backing.length, ...(song.backingSound != null ? { backingSound: song.backingSound } : {}), ...songParts(project, song), ...songPhrases(project, song) })), backingNotes: backingOf(project).length, tempo: tempoOf(project) ?? null } : null,
 		marbles: project.marbles.map((marble) => {
 			const own = hits.filter((hit) => hit.marbleId === marble.id);
 			return {
@@ -147,6 +147,22 @@ export function projectState(project: TProject, result: TSimulationResult | null
 const PHRASE_BARS = 4;
 /** How early a played note may come and still belong to the bar it starts */
 const BAR_LEEWAY = 0.05;
+
+/**
+ * A split recording's parts: each with how many notes it has, how many are still in Backing and which marbles play the
+ * rest. A part's notes are the hits with its `part`, in `hitList` once on a marble. None for a song not split.
+ */
+export function songParts(project: Pick<TProject, 'songs' | 'marbles'>, song: TSong): { parts: { id: string; name: string; kind: string; notes: number; inBacking: number; onMarbles: Record<string, number> }[] } | Record<string, never> {
+	if (song.parts == null || !song.parts.length) return {};
+	return {
+		parts: song.parts.map((part) => {
+			const notes = partNotes(project, song.id, part.id);
+			const onMarbles: Record<string, number> = {};
+			for (const note of notes) if (note.ownerId !== BACKING_ID) onMarbles[note.ownerId] = (onMarbles[note.ownerId] ?? 0) + 1;
+			return { id: part.id, name: part.name, kind: part.kind, notes: notes.length, inBacking: notes.filter((note) => note.ownerId === BACKING_ID).length, onMarbles };
+		})
+	};
+}
 
 /**
  * A song's phrases from its tempo, as timeline seconds: 4 bars each from the song's start, which is the MIDI file's

@@ -7,8 +7,8 @@ import type { TReadyPackTheme } from './project-commands';
 import { BUNDLED_PACKS, packOrigin, packOriginOf, filmFileName, addShotCommands, STARTER_PACK, STARTER_PACK_ID, toItemId, songDisplayName } from '@/modules/scene';
 import { BUILD_STEP, framingProblemAt, PATTERN_KINDS, PATTERNS, patternSpan, reasonWords, type TProposal } from '@/modules/building';
 import { addedPacks, isPackAdded, library } from '@/modules/library';
-import { namedParts, partCountWords, splitFailureWords, type TMidiFile } from '@/modules/music';
-import { createProject, isPatternGroup, CAMERA_KEY, parseHitKey, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
+import { canSplitSong, hasParts, namedPart, partCountWords, partNotes, splitFailureWords, type TMidiFile } from '@/modules/music';
+import { BACKING_ID, createProject, isPatternGroup, CAMERA_KEY, parseHitKey, parseSongKey, shownSongs, tieOf, WALL_KEY, toDecorKey, toShotKey, type TSong } from '@/modules/project';
 import type { StudioCx, TAgentStepNotice, TCommand, TCommandId } from '@/modules/studio';
 import { editPresenceLabel } from './agent-presence';
 import { hitReport, projectState, resolveSelection } from './mcp-state';
@@ -38,6 +38,7 @@ const REMOVE_PACK = 'film.removePack';
 const PLAY_RANGE = 'play.range';
 const SET_REFERENCES = 'agent.setReferences';
 const IMPORT_SONG = 'file.importMidi';
+const SPLIT_PARTS = 'song.splitParts';
 const EXPORT_FILM = 'file.export';
 const NO_PROJECT = 'No project is open. Run file.importMidi with args.path, or file.new or file.open.';
 
@@ -45,8 +46,11 @@ const NO_PROJECT = 'No project is open. Run file.importMidi with args.path, or f
 const PANEL_COMMANDS: Partial<Record<TCommandId, string>> = {
 	'file.open': 'args.path, the .marble package to open',
 	'file.saveAs': 'args.path, where to save',
-	'file.importMidi': "args.path, the absolute path of a MIDI file or a recording (a video's sound counts), and args.parts if wanted, the parts that each get a marble such as ['Melody', 'Bass']. For a recording args.split: true first splits it into Vocals, Drums, Bass, Guitar, Piano and Other with their notes, about 15 s a minute of song; args.parts then names those parts. It makes a project when none is open",
+	'file.importMidi': "args.path, the absolute path of a MIDI file or a recording (a video's sound counts), and for a MIDI file args.parts if wanted, the parts that each get a marble such as ['Melody', 'Bass']; it makes a project when none is open. A recording comes in whole; song.splitParts then finds its parts",
 	'file.replaceSong': 'removeSong, then file.importMidi with args.path',
+	'song.splitParts': "args.songId, a recording's, or the selected or only song. It answers once the split is done, about 15 s a minute of song",
+	'song.removeParts': 'args.songId, or the selected or only song',
+	'song.giveMarble': "args.part, such as 'Bass', and args.songId, or the selected or only song",
 	'file.export': 'args.quality, draft or final, and args.path, an absolute .mp4 path, if wanted; with no quality it says how the running export is going',
 	'film.exportPack': 'args.path, plus name and either theme or items',
 	'film.addPack': 'args.name, a Pack that comes with the app such as Christmas, or args.path to a .marblepack',
@@ -266,14 +270,14 @@ const TOOLS: Record<string, (cx: StudioCx, args: unknown) => Promise<TToolReply>
  * names, as checking them on the sheet does. The reply lists the file's parts and what each became
  */
 async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promise<TToolReply> {
-	const parsed = z.object({ path: SPath, parts: z.array(z.string().regex(/\S/)).min(1).optional(), split: z.boolean().optional() }).safeParse(args);
+	if (args['split'] != null) return fail(cx, `file.importMidi has no args.split: import the recording, then run ${SPLIT_PARTS}.`);
+	const parsed = z.object({ path: SPath, parts: z.array(z.string().regex(/\S/)).min(1).optional() }).safeParse(args);
 	if (!parsed.success) return fail(cx, `Import Song needs ${PANEL_COMMANDS[IMPORT_SONG] ?? 'args.path'}.`);
-	const { path, parts, split } = parsed.data;
+	const { path, parts } = parsed.data;
 	const name = path.split('/').pop() ?? path;
 	const kind = songFileKind(name);
 	if (kind == null) return fail(cx, `${name} isn't a song. Use a MIDI file or a recording.`);
-	if (split === true && kind !== 'audio') return fail(cx, `${name} is a MIDI file, whose parts are its tracks already: args.split is for a recording.`);
-	if (kind === 'audio') return runImportRecording(cx, { name, path, parts, split: split === true || parts != null });
+	if (parts != null && kind !== 'midi') return fail(cx, `${name} is a recording, which comes in whole: args.parts is for a MIDI file. Import it, then run ${SPLIT_PARTS} to find its parts.`);
 	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
 	// The import stops without a word at either of these, so the reply says it
 	if (cx.$path.get() == null) return fail(cx, `${name} wasn't imported: the project has no package to copy it into. Run file.save with args.path first.`);
@@ -307,62 +311,10 @@ async function runImportSong(cx: StudioCx, args: Record<string, unknown>): Promi
 			await cx.sources.confirmMidiImport();
 		},
 		{},
-		() => (imported != null ? partsReply(imported.tracks, imported.trackIds) : {})
+		() => (imported != null ? partsReply(imported.tracks, imported.trackIds) : kind === 'audio' ? { note: `The recording plays as the song. ${SPLIT_PARTS} finds its parts and the notes each plays.` } : {})
 	);
 	if (reply.isError || cx.project?.revision !== revision) return reply;
 	return fail(cx, `${name} wasn't imported and the project is as it was: it brought in no song. Check that ${path} is a MIDI file with notes or a recording.`);
-}
-
-/**
- * `file.importMidi` for a recording: the song, and with `split` Split into Parts first, as the import sheet does for a
- * person. The parts `parts` names each get a marble, else the sheet's default, the melodic part whose notes sit highest.
- * The reply lists the parts and what each became.
- */
-async function runImportRecording(cx: StudioCx, options: { name: string; path: string; parts: string[] | undefined; split: boolean }): Promise<TToolReply> {
-	const { name, path, parts, split } = options;
-	if (cx.project == null && !(await cx.openTemporary(createProject({ title: name.replace(/\.[^.]+$/, '') })))) return fail(cx, "A new project couldn't be made for the song.");
-	if (cx.$path.get() == null) return fail(cx, `${name} wasn't imported: the project has no package to copy it into. Run file.save with args.path first.`);
-	if (host.pickedFileUrl({ name, path }) == null) return fail(cx, `${name} wasn't imported: MidiMarble can't read ${path}. Outside the desktop app it reads only a file the person picked.`);
-	const revision = cx.project?.revision;
-	let became: Record<string, unknown> = {};
-	const reply = await editStep(
-		cx,
-		'Import Song',
-		async () => {
-			await cx.importSongFile({ name, path });
-			if (split) {
-				const state = await cx.sources.splitRecording();
-				if (state.status === 'failed') {
-					cx.sources.cancelRecordingImport();
-					const words = splitFailureWords(state.kind, name, state.details);
-					throw new Error(state.kind === 'start' || state.details === '' ? words : `${words} (${state.details})`);
-				}
-				if (state.status !== 'done') {
-					cx.sources.cancelRecordingImport();
-					throw new Error(`Splitting ${name} was stopped, so nothing was imported.`);
-				}
-				if (parts != null) {
-					const { ids, missing } = namedParts(state.result.parts, parts);
-					if (missing != null) {
-						cx.sources.cancelRecordingImport();
-						throw new Error(`${name} has no part called ${missing}. Its parts are ${state.result.parts.map((part) => `${part.name} (${partCountWords(part)})`).join(', ')}.`);
-					}
-					cx.sources.chooseParts(ids);
-				}
-				const chosen = cx.sources.$recordingImport.get()?.chosen ?? [];
-				became = {
-					parts: state.result.parts.map((part) => ({ name: part.name, notes: part.notes.length, as: chosen.includes(part.id) ? 'marble' : part.isSilent ? 'silent' : 'not used' })),
-					splitSeconds: Math.round(state.result.seconds),
-					note: "Each marble's notes are beats of the recording: timing alone, as the recording plays the music. Sung melodies come out about 70 to 80 % right; fix notes on the marble's row."
-				};
-			}
-			await cx.sources.confirmRecordingImport();
-		},
-		{},
-		() => became
-	);
-	if (reply.isError || cx.project?.revision !== revision) return reply;
-	return fail(cx, `${name} wasn't imported and the project is as it was. Check that ${path} is a recording MidiMarble can play.`);
 }
 
 /** The tracks of a MIDI file that `parts` names, by name or id, or why one isn't there with the parts there are */
@@ -371,6 +323,36 @@ function partTrackIds(midi: TMidiFile, parts: readonly string[]): TResult<string
 	const missing = parts.find((part) => named(part).length === 0);
 	if (missing != null) return Err(new Error(`${midi.name} has no part called ${missing}. Its parts are ${midi.tracks.map((track) => `${track.name} (${track.notes.length} notes${track.isDrums ? ', drums' : ''})`).join(', ')}.`));
 	return Ok([...new Set(parts.flatMap((part) => named(part).map((track) => track.id)))]);
+}
+
+/** The song `args.songId` names, else the selected or only one, as a person's song commands take it */
+function songOfArgs(cx: StudioCx, args: Record<string, unknown>): TSong {
+	const project = cx.project;
+	if (project == null) throw new Error(NO_PROJECT);
+	const { songId } = z.object({ songId: z.string().optional() }).parse(args);
+	const songs = shownSongs(project);
+	if (songId != null) {
+		const named = project.songs.find((song) => song.id === songId);
+		if (named == null) throw new Error(`There is no song ${songId}. get_state.song.songs lists them: ${songs.map((song) => `${song.id} (${song.name})`).join(', ')}.`);
+		return named;
+	}
+	const selected = cx.$selection.get().flatMap((key) => parseSongKey(key) ?? []);
+	const song = songs.find((item) => selected.includes(item.id)) ?? (songs.length === 1 ? songs[0] : undefined);
+	if (song == null) throw new Error(songs.length === 0 ? 'The project has no song. Run file.importMidi with args.path.' : `Name the song with args.songId: ${songs.map((item) => `${item.id} (${item.name})`).join(', ')}.`);
+	return song;
+}
+
+/** A split song's parts with their notes, for agents' replies */
+function partsWords(cx: StudioCx, songId: string): string {
+	const project = cx.project;
+	const song = project?.songs.find((item) => item.id === songId);
+	if (project == null || song == null || !hasParts(song)) return '';
+	const counts = song.parts.map((part) => {
+		const notes = partNotes(project, songId, part.id);
+		const inBacking = notes.filter((note) => note.ownerId === BACKING_ID).length;
+		return `${part.name} (${partCountWords(part, notes.length)}, ${inBacking} in Backing)`;
+	});
+	return `${song.name}'s parts: ${counts.join(', ')}. Part notes belong to Backing until handed over; song.giveMarble with args.part gives a part a marble. The recording plays the music, so part notes never sound on their own.`;
 }
 
 /** What each part of an imported MIDI file became, and how to give a Backing part a marble of its own */
@@ -455,6 +437,31 @@ const ARGUMENT_COMMANDS: Partial<Record<TCommandId, (cx: StudioCx, args: Record<
 		const from = cx.assist.rebuildTarget;
 		if (from == null) throw new Error('Rebuild From Here needs a note, or a piece that plays one: select it with args.select.');
 		if (cx.mcp.presence.stopEpoch === stopEpoch) await cx.assist.buildTrack(from);
+	},
+	// Like build.track, this answers when the split is done, with the parts and their notes
+	'song.splitParts': async (cx, args) => {
+		const song = songOfArgs(cx, args);
+		if (!canSplitSong(song)) throw new Error(hasParts(song) ? `${song.name} is split into parts already: ${partsWords(cx, song.id)}` : `${song.name} is a MIDI file, whose tracks are its parts already. Split into Parts is for a recording.`);
+		const outcome = await cx.sources.splitSong(song.id);
+		if (outcome.status === 'stopped') throw new Error(`Splitting ${song.name} was stopped, so the song is as it was.`);
+		if (outcome.status === 'failed') {
+			const words = splitFailureWords(outcome.kind, song.name, outcome.details);
+			throw new Error(outcome.kind === 'start' || outcome.details === '' ? words : `${words} (${outcome.details})`);
+		}
+		return [partsWords(cx, song.id)];
+	},
+	'song.removeParts': async (cx, args) => {
+		const song = songOfArgs(cx, args);
+		if (!hasParts(song)) throw new Error(`${song.name} has no parts to remove.`);
+		cx.sources.removeParts(song.id);
+	},
+	'song.giveMarble': async (cx, args) => {
+		const { part } = z.object({ part: z.string().regex(/\S/) }).parse(args);
+		const song = songOfArgs(cx, args);
+		if (!hasParts(song)) throw new Error(`${song.name} has no parts yet. Run ${SPLIT_PARTS} first.`);
+		const found = namedPart(song.parts, part);
+		if (found == null) throw new Error(`${song.name} has no part called ${part}. ${partsWords(cx, song.id)}`);
+		if (cx.sources.givePartMarble(song.id, found.id) == null) throw new Error(`${found.name} has no notes left in Backing to give a marble.`);
 	},
 	'film.addText': async (cx, args) => {
 		addText(cx, args);

@@ -103,8 +103,8 @@ export const commands = {
 	libraryExportPack: (packagePath: string, destinationPath: string, manifestJson: string, themes: PackThemeDto[], assetIds: string[]) => typedError<string, string>(__TAURI_INVOKE("library_export_pack", { packagePath, destinationPath, manifestJson, themes, assetIds })),
 	libraryRemovePack: (packId: string) => typedError<null, string>(__TAURI_INVOKE("library_remove_pack", { packId })),
 	/**
-	 *  Splits a recording into parts in the split helper; answers with the job's id at once. A recording split before
-	 *  answers from the package's cache.
+	 *  Splits a recording into parts in the split helper; answers with the job's id at once. A recording split before in
+	 *  this package answers from its parts folder.
 	 */
 	partsSplitStart: (packagePath: string, sourcePath: string) => typedError<string, string>(__TAURI_INVOKE("parts_split_start", { packagePath, sourcePath })),
 	partsSplitPoll: (jobId: string) => typedError<PartsSplitPollDto, string>(__TAURI_INVOKE("parts_split_poll", { jobId })),
@@ -274,7 +274,7 @@ export type PartsSplitPollDto = {
 	resultJson: string | null,
 	/**  `{"kind": "download" | "engine" | "read" | "split" | "stopped", "message"}` once it failed or was stopped */
 	errorJson: string | null,
-	/**  Package-relative folder holding the parts' WAV files */
+	/**  Package-relative folder holding the parts' M4A files */
 	folder: string,
 };
 

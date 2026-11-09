@@ -973,8 +973,8 @@ describe('MCP tools', () => {
 			expect(textOf(reply)).toContain('no part called Drums. Its parts are Melody (51 notes), Bass (64 notes)');
 			expect(cx.project?.songs).toEqual([]);
 			expect(cx.sources.$midiImport.get()).toBeNull();
-			// A recording has parts once Split into Parts finds them, which only the desktop app runs
-			expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/take.wav', parts: ['Melody'] } }))).toContain('Split into Parts works in the desktop app');
+			// A recording comes in whole; its parts come from Split into Parts on the song
+			expect(textOf(await runTool(cx, 'run_command', { id: 'file.importMidi', args: { path: '/x/take.wav', parts: ['Melody'] } }))).toContain('args.parts is for a MIDI file');
 		});
 	});
 

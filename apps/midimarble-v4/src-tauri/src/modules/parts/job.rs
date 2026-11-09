@@ -1,6 +1,6 @@
 //! The app's side of a split: one job at a time, the split helper started as a child process, its JSON lines kept for the
 //! front end to poll, and Stop ending the process. A recording split before by the same splitter answers from its folder
-//! in `.cache/parts/` at once.
+//! in `audio/parts/` at once.
 
 use super::split::{read_result, RESULT_FILE};
 use std::io::{BufRead, BufReader};
@@ -8,8 +8,11 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 
-/// Where a package keeps split parts: regenerable, so Save As and Packs leave them out
-pub const PARTS_FOLDER: &str = ".cache/parts";
+/// Where a package keeps a recording's parts, one folder per recording by its hash: saved with the project, as its songs
+/// are, so reopening it never splits again
+pub const PARTS_FOLDER: &str = "audio/parts";
+/// The helper's log of each split, which only the next split of that recording replaces; not saved
+const LOG_FOLDER: &str = ".cache/parts";
 
 /// Paths the helper needs, resolved by the app
 pub struct HelperPaths {
@@ -70,7 +73,9 @@ impl PartsState {
             return Ok(id);
         }
         std::fs::create_dir_all(&out_dir).map_err(|error| error.to_string())?;
-        let log = std::fs::File::create(out_dir.join("split.log")).map_err(|error| error.to_string())?;
+        let logs = package.join(LOG_FOLDER);
+        std::fs::create_dir_all(&logs).map_err(|error| error.to_string())?;
+        let log = std::fs::File::create(logs.join(format!("{}.log", &source_sha256[..16]))).map_err(|error| error.to_string())?;
         let mut child = Command::new(&paths.executable)
             .arg("split")
             .arg("--input")
@@ -214,7 +219,8 @@ mod tests {
         let id = state.start(&paths, &folder, &source).unwrap();
         let status = wait_until_done(&state, &id);
         assert!(status.error.unwrap().contains("offline"));
-        assert!(status.folder.starts_with(".cache/parts/"));
+        assert!(status.folder.starts_with("audio/parts/"));
+        assert!(folder.join(".cache/parts").read_dir().unwrap().any(|entry| entry.unwrap().file_name().to_string_lossy().ends_with(".log")));
         std::fs::remove_dir_all(folder).unwrap();
     }
 

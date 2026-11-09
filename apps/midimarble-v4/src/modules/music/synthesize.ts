@@ -87,9 +87,16 @@ export interface TBackingVoice {
 	level?: number;
 }
 
-/** Each song's Backing for rendering, for the songs that have notes */
+/**
+ * Each song's Backing for rendering, for the songs that have notes. A recording's Backing, such as its parts' notes,
+ * stays silent: the recording already plays it, as it does the marbles' notes tied to it.
+ */
 export function backingVoices(project: Pick<TProject, 'songs'>): TBackingVoice[] {
-	return project.songs.flatMap((song) => (song.backing.length > 0 ? [{ instrument: song.backingSound ?? DEFAULT_BACKING_INSTRUMENT, hits: song.backing, ...(song.backingLevel != null ? { level: song.backingLevel } : {}) }] : []));
+	return project.songs.flatMap((song) => (song.backing.length > 0 && !isRecording(song) ? [{ instrument: song.backingSound ?? DEFAULT_BACKING_INSTRUMENT, hits: song.backing, ...(song.backingLevel != null ? { level: song.backingLevel } : {}) }] : []));
+}
+
+function isRecording(song: TProject['songs'][number]): boolean {
+	return song.kind === 'audio' && song.path != null;
 }
 
 /**
@@ -97,7 +104,7 @@ export function backingVoices(project: Pick<TProject, 'songs'>): TBackingVoice[]
  * holds it. A hit without a pitch plays nothing.
  */
 export function soundingMarbles(project: Pick<TProject, 'songs' | 'marbles'>): TMarble[] {
-	const recordings = new Set(project.songs.filter((song) => song.kind === 'audio' && song.path != null).map((song) => song.id));
+	const recordings = new Set(project.songs.filter(isRecording).map((song) => song.id));
 	return project.marbles.map((marble) => {
 		const hits = marble.hits.filter((hit) => hit.pitch != null && (hit.songId == null || !recordings.has(hit.songId)));
 		return hits.length === marble.hits.length ? marble : { ...marble, hits };

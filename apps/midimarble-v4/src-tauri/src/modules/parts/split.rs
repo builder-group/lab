@@ -1,12 +1,13 @@
 //! The split helper: `<app binary> split …` in a process of its own, which the app starts for one recording and ends to
-//! stop it. It gets the splitter, decodes the recording, splits it into six parts, writes each as a WAV, finds the notes
-//! of each melodic part and the hits of the drums, and writes `parts.json`, reporting how far it is as JSON lines on stdout.
+//! stop it. It gets the splitter, decodes the recording, splits it into six parts, keeps each part the recording has as an
+//! M4A (`encode.rs`), finds the notes of each melodic part and the hits of the drums, and writes `parts.json`, reporting
+//! how far it is as JSON lines on stdout.
 //! A process of its own lets Stop end it at once and hand back all its memory, keeps ONNX Runtime and its threads out of
 //! the app, and a crash in native code can't take the window with it.
 
 use super::basic_pitch::{self, Transcriber};
 use super::cleanup::{clean_notes, Keep};
-use super::{audio, demucs, model, onsets, runtime};
+use super::{audio, demucs, encode, model, onsets, runtime};
 use serde::{Deserialize, Serialize};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -50,8 +51,9 @@ pub struct SplitPart {
     pub id: String,
     pub name: String,
     pub kind: PartKind,
-    /// The part's WAV, beside `parts.json`
-    pub audio: String,
+    /// The part's M4A, beside `parts.json`; none for a silent part
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audio: Option<String>,
     pub level_db: f64,
     pub is_silent: bool,
     pub notes: Vec<SplitNote>,
@@ -136,11 +138,21 @@ pub fn run(request: &SplitRequest, report: &mut dyn FnMut(Progress)) -> Result<S
     for (index, (id, name, kind)) in PARTS.iter().enumerate() {
         let source = demucs::SOURCES.iter().position(|source| source == id).expect("every part is one of the model's sources");
         let [part_left, part_right] = &separated[source];
-        let file = format!("{}.wav", id);
-        audio::write_wav(&request.out_dir.join(&file), demucs::SAMPLE_RATE, &[part_left, part_right]).map_err(|error| SplitError::new(SplitErrorKind::Split, error))?;
         let mono = audio::mono(part_left, part_right);
         let level_db = audio::level_db(&mono, &mix);
         let is_silent = level_db < SILENT_DB;
+        // A silent part is left out, so the project keeps only what plays
+        let file = if is_silent {
+            None
+        } else {
+            let file = format!("{}.{}", id, encode::PART_EXTENSION);
+            let wav = request.out_dir.join(format!("{}.wav", id));
+            audio::write_wav(&wav, demucs::SAMPLE_RATE, &[part_left, part_right]).map_err(|error| SplitError::new(SplitErrorKind::Split, error))?;
+            let encoded = encode::encode_part(&wav, &request.out_dir.join(&file));
+            let _ = std::fs::remove_file(&wav);
+            encoded.map_err(|error| SplitError::new(SplitErrorKind::Split, error))?;
+            Some(file)
+        };
         let notes = if is_silent {
             Vec::new()
         } else if *kind == PartKind::Drums {

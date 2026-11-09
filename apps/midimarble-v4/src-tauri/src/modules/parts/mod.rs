@@ -6,6 +6,7 @@ pub mod basic_pitch;
 pub mod cleanup;
 pub mod commands;
 pub mod demucs;
+pub mod encode;
 pub mod job;
 pub mod model;
 pub mod onsets;

@@ -1,7 +1,8 @@
 import React from 'react';
 import { StatusGlyph, tidyMenu, type TMenuEntry } from '@/components';
 import { canUngroup, FLATTEN_HELP, selectedPattern, canFollow, canPlayNote, detachSelection, followItems, hasTiedSelection, deleteHits, playedByMenu } from '@/modules/track';
-import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
+import { canSplitSong, hasParts } from '@/modules/music';
+import { createId, type TDecorGroup, type TPiece, type TMarble, type TSong, type TSongPart, type TProject, type TProjectCommand, type TTitle, formatTime, parseDecorKey, parseGroupKey, tiedToSong, tieLabel, toHitKey, tieOf } from '@/modules/project';
 import { problemSummary, problemWorkspace, type TPreflightIssue } from '@/modules/building';
 import { selectedDecorIds, updateDecorCommands } from '@/modules/scene';
 import { flattenDecorPattern, moveDecorClearAction } from '@/modules/film';
@@ -244,10 +245,28 @@ export function addHit(cx: StudioCx, marble: TMarble, time: number, songId?: str
 	if (cx.execute([{ type: 'upsertHits', marbleId: marble.id, hits: [hit] }])) cx.$selection.set([toHitKey(marble.id, hit.id)]);
 }
 
-/** A Song layer's menu, in Layers and on its timeline row */
+/**
+ * A Song layer's menu, in Layers and on its timeline row. A recording offers Split into Parts, like Logic's Stem Splitter
+ * on a region, and once split, Remove Parts.
+ */
 export function songMenu(cx: StudioCx, song: TSong): TMenuEntry[] {
-	return [
+	const isRecording = song.kind === 'audio' && song.path != null;
+	return tidyMenu([
 		{ section: song.path != null ? song.name : 'Song' },
+		// One song splits at a time; the running one says how far it is in its notice
+		isRecording && !hasParts(song) ? { label: 'Split into Parts', disabled: !canSplitSong(song) || cx.sources.isSplitting(), onSelect: () => void cx.sources.splitSong(song.id) } : null,
+		hasParts(song) ? { label: 'Remove Parts', onSelect: () => void cx.sources.removeParts(song.id) } : null,
+		'separator',
 		{ label: 'Delete Song', onSelect: () => void cx.sources.deleteSong(song.id) }
+	]);
+}
+
+/** A part's lane menu: Give Part a Marble, as checking an instrument on the MIDI import sheet does, then the song's Remove Parts */
+export function partMenu(cx: StudioCx, song: TSong, part: TSongPart): TMenuEntry[] {
+	return [
+		{ section: part.name },
+		{ label: 'Give Part a Marble', onSelect: () => void cx.sources.givePartMarble(song.id, part.id) },
+		'separator',
+		{ label: 'Remove Parts', onSelect: () => void cx.sources.removeParts(song.id) }
 	];
 }

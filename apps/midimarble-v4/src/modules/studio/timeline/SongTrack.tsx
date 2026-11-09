@@ -2,7 +2,7 @@ import { AudioLines, ChevronRight, Music } from 'lucide-react';
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { openContextMenu } from '@/components';
-import { BACKING_COLOR } from '@/modules/music';
+import { BACKING_COLOR, canSplitSong } from '@/modules/music';
 import { BACKING_ID, hitsOfSong, type TProject, type TSong, toHitKey, formatTime, toSongKey } from '@/modules/project';
 import { songMenu } from '../menus';
 import type { TSourceAnalysis } from '../SourcesCx';
@@ -21,7 +21,7 @@ import { toggleSongExpanded } from './timeline-state';
  * name in the header, the waveform of a recording or a small overview of every note for MIDI. A song with notes
  * expands into a piano roll of every note, where notes change pitch and are handed to marbles or to Backing. A recording
  * stays a flat waveform row, the hits drawn on it as ticks in their marbles' colors so they can be judged against the
- * waveform. Mute and Solo in the header take out what the song plays. Its notes or waveform sit on a clip, which drags to
+ * waveform; once split it expands into its parts' lanes (`PartLane`), which the timeline draws under it. Mute and Solo in the header take out what the song plays. Its notes or waveform sit on a clip, which drags to
  * move the song with everything tied to it, and a double-click on a recording adds a hit tied to it. The row exists only
  * while the project has a song file or Backing notes; without a file it reads Song and shows the Backing notes.
  */
@@ -29,13 +29,16 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 	const { cx, project, song, tint, name, analysis, zoom, width, range, isExpanded, isFirst, height, selection, drag, onDragStart, move, onMove, onAddHit, timeAt } = props;
 	const isAudio = song.kind === 'audio';
 	const backingCount = song.backing.length;
+	const partCount = song.parts?.length ?? 0;
+	// A recording expands into its parts' lanes once split, a MIDI song into its piano roll
+	const canExpand = range != null || partCount > 0;
 	// The kind, as the file's name is in Layers and the inspector, and with several songs leads the row
 	const file = isAudio ? 'Recording' : 'MIDI';
 	const details =
 		song.path == null
 			? ['Backing', backingCount === 1 ? '1 note' : `${backingCount} notes`]
 			: isAudio
-				? [file, analysis == null ? null : formatTime(analysis.duration)]
+				? [file, analysis == null ? null : formatTime(analysis.duration), partCount > 0 ? `${partCount} ${partCount === 1 ? 'part' : 'parts'}` : null]
 				: [file, song.tempo == null ? null : `${Math.round(song.tempo.bpm)} BPM`];
 	const span = songSpan(project, song, analysis?.duration);
 	const moved = move?.songId === song.id ? move.delta : 0;
@@ -110,23 +113,24 @@ export const SongTrack: React.FC<TSongTrackProps> = (props) => {
 		<div ref={rowRef} className="flex shrink-0" style={{ height }}>
 			<div
 				className="mm-track-header sticky left-0 z-20 flex shrink-0 items-start border-r border-b border-[var(--separator)] pl-1"
-				style={{ width: HEADER_WIDTH, paddingRight: isExpanded ? 0 : 8 }}
+				style={{ width: HEADER_WIDTH, paddingRight: isExpanded && range != null ? 0 : 8 }}
 				data-track={songKey}
 				data-quick-help={isFirst ? 'song' : undefined}
 				data-selected={isSelected}
-				data-expanded={isExpanded}
+				data-expanded={isExpanded && range != null}
 				data-muted={isMuted}
+				data-hint-anchor={canSplitSong(song) ? 'split' : undefined}
 				onClick={() => cx.$selection.set([songKey])}
 				onContextMenu={openMenu}
 				title={name}
 			>
 				<div className="flex min-w-0 flex-1 items-center gap-1.5 pr-1.5" style={{ height: SONG_ROW_HEIGHT }}>
-					{range != null ? (
+					{canExpand ? (
 						<button
 							className="mm-disclosure"
 							data-open={isExpanded}
 							onClick={() => toggleSongExpanded(song.id)}
-							title={isExpanded ? 'Collapse Song' : 'Show Every Note'}
+							title={isExpanded ? 'Collapse Song' : range != null ? 'Show Every Note' : 'Show Parts'}
 							aria-label={isExpanded ? 'Collapse Song' : 'Expand Song'}
 							aria-expanded={isExpanded}
 							type="button"
@@ -272,8 +276,8 @@ const NoteOverview: React.FC<{ project: TProject; song: TSong; zoom: number; wid
 	);
 };
 
-/** Waveform of a recording, drawn once per zoom on a canvas and redrawn when the appearance changes */
-const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoom: number; height: number }> = (props) => {
+/** Waveform of a recording or one of its parts, drawn once per zoom on a canvas and redrawn when the appearance changes */
+export const Waveform: React.FC<{ analysis: TSourceAnalysis; offset: number; zoom: number; height: number }> = (props) => {
 	const { analysis, offset, zoom, height } = props;
 	const canvasRef = React.useRef<HTMLCanvasElement>(null);
 	const width = Math.ceil(analysis.duration * zoom);

@@ -19,8 +19,8 @@ export function commitAtHit(cx: StudioCx, hit: THitResult, piece: TPiece, comman
 	if (project == null || !cx.execute(commands)) return false;
 	cx.$selection.set([piece.id]);
 	if (!cx.$playing.get()) cx.$playhead.set(hit.targetTime);
-	const pitch = project.marbles.find((marble) => marble.id === hit.marbleId)?.hits.find((item) => item.id === hit.hitId)?.pitch;
-	cx.audition(hit.marbleId, pitch);
+	const note = project.marbles.find((marble) => marble.id === hit.marbleId)?.hits.find((item) => item.id === hit.hitId);
+	cx.audition(hit.marbleId, note?.pitch, note?.songId);
 	return true;
 }
 

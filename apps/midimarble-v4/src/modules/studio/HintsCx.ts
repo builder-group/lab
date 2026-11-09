@@ -1,10 +1,11 @@
 import { createState } from 'feature-state';
+import { canSplitSong, hasParts } from '@/modules/music';
 import type { TProject } from '@/modules/project';
 import type { TSimulationResult } from '@/modules/simulation';
 import type { StudioCx, TWorkspace } from './StudioCx';
 
 /**
- * First-run hints: at most two one-line hints, each shown once, where the next step is. A hint opens when its
+ * First-run hints: at most three one-line hints, each shown once, where the next step is. A hint opens when its
  * step becomes possible, counts as seen once it is on screen, and closes by itself when its step is done.
  */
 export class HintsCx {
@@ -59,10 +60,11 @@ export class HintsCx {
 	}
 }
 
-export type THintId = 'tap' | 'film';
+export type THintId = 'split' | 'tap' | 'film';
 
 /** One line each, in the words of `docs/words.md` (sentence case, no period) */
 export const hintTexts: Record<THintId, string> = {
+	split: 'Right-click the song to split it into parts',
 	tap: 'Press T to add a note at the playhead, or play and tap along with T',
 	film: 'Switch to Film to choose a theme and export'
 };
@@ -70,6 +72,10 @@ export const hintTexts: Record<THintId, string> = {
 /** What the hints depend on, read from the open project and its latest run */
 export interface THintFacts {
 	hasSong: boolean;
+	// A recording that could be split into parts: one with its file, not split yet
+	hasRecordingToSplit: boolean;
+	// A song is split into parts
+	hasParts: boolean;
 	// Any marble has a hit
 	hasHits: boolean;
 	workspace: TWorkspace;
@@ -89,6 +95,8 @@ function hintFacts(project: TProject, editCount: number, result: TSimulationResu
 	const hits = isCurrent ? result.hits : [];
 	return {
 		hasSong: project.songs.some((song) => song.path != null),
+		hasRecordingToSplit: project.songs.some(canSplitSong),
+		hasParts: project.songs.some(hasParts),
 		hasHits: project.marbles.some((marble) => marble.hits.length > 0),
 		workspace,
 		editCount,
@@ -97,10 +105,11 @@ function hintFacts(project: TProject, editCount: number, result: TSimulationResu
 }
 
 /**
- * The next hint state. The open hint closes when its step is done: tapping once a marble has a hit, Film once Film is
- * open. Then the next unseen hint whose step is possible opens: tapping while a song has no hits yet, Film after the
- * first edit that leaves every hit on time. An imported song needs none: its first note opens selected, and the bar
- * says the next step.
+ * The next hint state. The open hint closes when its step is done: splitting once a song has parts or a marble has a hit,
+ * tapping once a marble has a hit, Film once Film is open. Then the next unseen hint whose step is possible opens:
+ * splitting while a fresh recording has no notes on a marble yet, tapping while a song has no hits yet and isn't split,
+ * Film after the first edit that leaves every hit on time. An imported MIDI file needs none: its first note opens
+ * selected, and the bar says the next step.
  */
 export function stepHints(state: THintState, facts: THintFacts): THintState {
 	let { open, seen } = state;
@@ -112,10 +121,12 @@ export function stepHints(state: THintState, facts: THintFacts): THintState {
 	return { open: hintOrder.find((id) => !seen.includes(id) && canOpen(id, facts)) ?? null, seen };
 }
 
-const hintOrder: THintId[] = ['tap', 'film'];
+const hintOrder: THintId[] = ['split', 'tap', 'film'];
 
 function isStepDone(id: THintId, facts: THintFacts): boolean {
 	switch (id) {
+		case 'split':
+			return facts.hasParts || facts.hasHits;
 		case 'tap':
 			return facts.hasHits;
 		case 'film':
@@ -126,8 +137,10 @@ function isStepDone(id: THintId, facts: THintFacts): boolean {
 function canOpen(id: THintId, facts: THintFacts): boolean {
 	if (facts.workspace !== 'track') return false;
 	switch (id) {
+		case 'split':
+			return facts.hasRecordingToSplit && !facts.hasHits;
 		case 'tap':
-			return facts.hasSong && !facts.hasHits;
+			return facts.hasSong && !facts.hasHits && !facts.hasParts;
 		case 'film':
 			return facts.isAllOnTime && facts.editCount > 0;
 	}

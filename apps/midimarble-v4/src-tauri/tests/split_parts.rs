@@ -89,8 +89,12 @@ fn splits_jingle_bells_into_parts_with_their_notes() {
     };
     let ids: Vec<String> = result["parts"].as_array().unwrap().iter().map(|part| part["id"].as_str().unwrap().to_string()).collect();
     assert_eq!(ids, ["vocals", "drums", "bass", "guitar", "piano", "other"]);
+    // Each part the clip has is kept as an M4A, a silent one not at all
     for id in &ids {
-        assert!(out.join(format!("{}.wav", id)).is_file());
+        let is_silent = part(id)["isSilent"].as_bool().unwrap();
+        assert_eq!(out.join(format!("{}.m4a", id)).is_file(), !is_silent, "{}", id);
+        assert_eq!(part(id)["audio"].as_str().is_some(), !is_silent, "{}", id);
+        assert!(!out.join(format!("{}.wav", id)).exists());
     }
 
     // The clip has no singing and no guitar

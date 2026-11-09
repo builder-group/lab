@@ -1,17 +1,19 @@
 import { Err, Ok, type TResult } from 'tuple-result';
 import { z } from 'zod';
-import { formatClock } from '@/modules/project';
+import { BACKING_ID, createId, formatClock, type THit, type TProject, type TProjectCommand, type TSong, type TSongPart } from '@/modules/project';
 import { proposeMarbles } from './marble-proposal';
 import type { TMidiNote } from './midi';
 
-// Split into Parts: what the host's split helper finds in a recording (`parts.json`), and which parts become marbles
+// Split into Parts: what the host's split helper finds in a recording (`parts.json`), the parts a song keeps from it with
+// their notes in its Backing, and what Give Part a Marble and Remove Parts change
 
 const SSplitNote = z.object({ time: z.number(), duration: z.number(), pitch: z.number().optional(), velocity: z.number().optional() });
 const SSplitPart = z.object({
 	id: z.string(),
 	name: z.string(),
 	kind: z.enum(['melodic', 'drums']),
-	audio: z.string(),
+	// The part's M4A beside `parts.json`; none for a silent part
+	audio: z.string().optional(),
 	levelDb: z.number(),
 	isSilent: z.boolean(),
 	notes: z.array(SSplitNote)
@@ -59,44 +61,113 @@ export function splitFraction(progress: TSplitProgress | null): number {
 	return progress.phase === 'split' ? SPLIT_SHARE * share : SPLIT_SHARE + (1 - SPLIT_SHARE) * share;
 }
 
-/** Parts with notes or hits a marble can play: a silent part, or one with nothing heard, has none */
-export function playableParts(parts: readonly TSplitPart[]): TSplitPart[] {
-	return parts.filter((part) => !part.isSilent && part.notes.length > 0);
+/** How full a running split's notice bar is, 0 to 1: the download first, then the split */
+export function splitBarFraction(progress: TSplitProgress | null): number {
+	if (progress?.phase === 'download') return progress.received / Math.max(1, progress.total);
+	return splitFraction(progress);
 }
 
-// A melodic part needs this share of the busiest melodic part's notes to be the melody, so leftovers in Other don't win
-const MELODY_MIN_SHARE = 0.25;
-const MELODY_MIN_NOTES = 4;
+// MARK: - The song's parts
 
-/**
- * What the sheet opens with after a split, as for a MIDI file: one marble for the melody, the melodic part whose notes
- * sit highest among those that play a real share of the notes. The drums never start checked.
- */
-export function splitPartDefaults(parts: readonly TSplitPart[]): string[] {
-	const melodic = playableParts(parts).filter((part) => part.kind === 'melodic');
-	const busiest = Math.max(0, ...melodic.map((part) => part.notes.length));
-	const pitch = (part: TSplitPart): number => part.notes.reduce((sum, note) => sum + (note.pitch ?? 0), 0) / part.notes.length;
-	const candidates = melodic.filter((part) => part.notes.length >= Math.max(MELODY_MIN_NOTES, busiest * MELODY_MIN_SHARE));
-	const melody = candidates.reduce<TSplitPart | null>((best, part) => (best == null || pitch(part) > pitch(best) ? part : best), null);
-	return melody != null ? [melody.id] : [];
+/** Whether Split into Parts applies to a song: a recording with its file, not split yet */
+export function canSplitSong(song: TSong): boolean {
+	return song.kind === 'audio' && song.path != null && !hasParts(song);
+}
+
+export function hasParts(song: TSong): song is TSong & { parts: TSongPart[] } {
+	return song.parts != null && song.parts.length > 0;
 }
 
 /**
- * The notes each chosen part gives its marble, at timeline times (`offset` added): one strike at a time and at least
- * `MIN_HIT_GAP` apart, as a marble plays. Parts keep the sheet's order.
+ * What a finished split adds to its song, as one edit: the parts the recording has, their sound in `folder`, and every
+ * note they play as the song's Backing, each with its part. Notes keep their pitch, so they show by pitch as a MIDI song's
+ * do, but they never sound: the recording plays them. A note that would fall before 0, where the song is cut, is left out.
  */
-export function splitPartMarbles(parts: readonly TSplitPart[], chosen: readonly string[], offset: number): { marbles: TMidiNote[][]; names: string[] } {
-	const marbles: TMidiNote[][] = [];
-	const names: string[] = [];
-	for (const part of playableParts(parts)) {
-		if (!chosen.includes(part.id)) continue;
-		const notes = part.notes.map((note) => ({ time: note.time + offset, duration: note.duration, pitch: note.pitch ?? 0, velocity: note.velocity ?? 1 }));
-		const [marble] = proposeMarbles(notes, { strategy: 'melody', maxMarbles: 1 }).marbles;
-		if (marble == null || marble.length === 0) continue;
-		marbles.push(marble);
-		names.push(part.name);
-	}
-	return { marbles, names };
+export function splitSongCommands(song: TSong, result: TSplitResult, folder: string): TProjectCommand[] {
+	const kept = result.parts.filter((part): part is TSplitPart & { audio: string } => !part.isSilent && part.audio != null);
+	const parts: TSongPart[] = kept.map((part) => ({ id: part.id, name: part.name, kind: part.kind, audio: `${folder}/${part.audio}` }));
+	const notes = kept.flatMap((part) => part.notes.flatMap((note) => toPartHit(song, part, note)));
+	const backing = [...song.backing.filter((hit) => hit.part == null), ...notes].sort((a, b) => a.time - b.time);
+	return [{ type: 'updateSong', songId: song.id, patch: { parts, backing } }];
+}
+
+function toPartHit(song: TSong, part: TSplitPart, note: TSplitNote): THit[] {
+	const time = roundTime(song.start + note.time);
+	if (time < 0) return [];
+	return [
+		{
+			id: createId('hit'),
+			time,
+			...(part.kind === 'melodic' && note.pitch != null ? { pitch: note.pitch } : {}),
+			...(note.velocity != null ? { velocity: Math.min(1, Math.max(0, note.velocity)) } : {}),
+			...(note.duration > 0 ? { duration: roundTime(note.duration) } : {}),
+			part: part.id
+		}
+	];
+}
+
+function roundTime(seconds: number): number {
+	return Math.round(seconds * 10000) / 10000;
+}
+
+/** A part's notes wherever they are: in the song's Backing, or handed to a marble */
+export function partNotes(project: Pick<TProject, 'songs' | 'marbles'>, songId: string, partId: string): { ownerId: string; hit: THit }[] {
+	const song = project.songs.find((item) => item.id === songId);
+	const onMarbles = project.marbles.flatMap((marble) => marble.hits.filter((hit) => hit.songId === songId && hit.part === partId).map((hit) => ({ ownerId: marble.id, hit })));
+	const inBacking = (song?.backing ?? []).filter((hit) => hit.part === partId).map((hit) => ({ ownerId: BACKING_ID, hit }));
+	return [...inBacking, ...onMarbles];
+}
+
+/**
+ * The notes Give Part a Marble hands to the new marble: the part's notes still in Backing that one marble can play, one
+ * strike at a time and at least `MIN_HIT_GAP` apart, the highest of notes struck together, as MIDI import gives an
+ * instrument its marble. The rest stay in Backing.
+ */
+export function partMarbleHitIds(project: Pick<TProject, 'songs' | 'marbles'>, songId: string, partId: string): string[] {
+	const backing = partNotes(project, songId, partId).filter((note) => note.ownerId === BACKING_ID);
+	const byNote = new Map<TMidiNote, string>();
+	const notes = backing.map(({ hit }) => {
+		const note: TMidiNote = { time: hit.time, duration: hit.duration ?? 0, pitch: hit.pitch ?? 0, velocity: hit.velocity ?? 1 };
+		byNote.set(note, hit.id);
+		return note;
+	});
+	const [marble = []] = proposeMarbles(notes, { strategy: 'melody', maxMarbles: 1 }).marbles;
+	return marble.flatMap((note) => byNote.get(note) ?? []);
+}
+
+/**
+ * Remove Parts, as one edit: the song keeps its recording and loses its parts, and the parts' notes still in Backing go
+ * with them. Notes handed to a marble stay that marble's, tied to the song as any of its beats; only their part goes.
+ */
+export function removePartsCommands(project: Pick<TProject, 'songs' | 'marbles'>, songId: string): TProjectCommand[] {
+	const song = project.songs.find((item) => item.id === songId);
+	if (song == null || !hasParts(song)) return [];
+	const untagged = project.marbles.flatMap((marble): TProjectCommand[] => {
+		const tagged = marble.hits.filter((hit) => hit.songId === songId && hit.part != null);
+		if (!tagged.length) return [];
+		return [{ type: 'upsertHits', marbleId: marble.id, hits: tagged.map(({ part: _part, ...hit }) => hit) }];
+	});
+	return [{ type: 'updateSong', songId, patch: { parts: null, backing: song.backing.filter((hit) => hit.part == null) } }, ...untagged];
+}
+
+/** What Remove Parts takes away and what stays, for its notice and the agents' reply */
+export function removePartsCounts(project: Pick<TProject, 'songs' | 'marbles'>, songId: string): { parts: number; backing: number; onMarbles: number } {
+	const song = project.songs.find((item) => item.id === songId);
+	const backing = song?.backing.filter((hit) => hit.part != null).length ?? 0;
+	const onMarbles = project.marbles.reduce((sum, marble) => sum + marble.hits.filter((hit) => hit.songId === songId && hit.part != null).length, 0);
+	return { parts: song?.parts?.length ?? 0, backing, onMarbles };
+}
+
+/**
+ * A part's key in Mute and Solo, beside marble and song IDs: `<songId>/<partId>`. A song's ID has no slash, so the two
+ * never meet.
+ */
+export function partMixId(songId: string, partId: string): string {
+	return `${songId}/${partId}`;
+}
+
+export function isPartMixId(id: string): boolean {
+	return id.includes('/');
 }
 
 // MARK: - Words
@@ -113,12 +184,6 @@ export function splitProgressWords(progress: TSplitProgress | null, left: string
 	return ['Splitting into parts', `${percent}%`, ...(left !== '' ? [left] : [])].join(' · ');
 }
 
-/** How full a running split's bar is, 0 to 1: the download first, then the split */
-export function splitBarFraction(progress: TSplitProgress | null): number {
-	if (progress?.phase === 'download') return progress.received / Math.max(1, progress.total);
-	return splitFraction(progress);
-}
-
 /** What went wrong, then what to do; what the helper said goes behind Details, but a refusal to start is said as the host says it */
 export function splitFailureWords(kind: TSplitFailure, fileName: string, details = ''): string {
 	switch (kind) {
@@ -129,34 +194,39 @@ export function splitFailureWords(kind: TSplitFailure, fileName: string, details
 		case 'engine':
 			return "The splitter can't run in this copy of MidiMarble. Install MidiMarble again, then try again.";
 		case 'read':
-			return `${fileName} couldn't be read as a recording. Choose a .wav, .mp3, .m4a or .mp4 file.`;
+			return `${fileName} couldn't be read as a recording. Replace the song with a .wav, .mp3, .m4a or .mp4 file, then try again.`;
 		case 'split':
-			return 'Splitting stopped before it was done. Try again.';
+			return `${fileName} couldn't be split into parts. Try again.`;
 	}
 }
 
-/** The helper's error kind as the sheet treats it */
+/** The helper's error kind as the song's split treats it */
 export function splitFailureKind(kind: string): TSplitFailure | 'stopped' {
 	return kind === 'download' || kind === 'engine' || kind === 'read' || kind === 'stopped' ? kind : 'split';
 }
 
-/** The notice once a split is done: "Split into 4 parts · 0:48", counting the parts that aren't silent */
+/** The notice once a split is done: "Split into 4 parts · 0:48", counting the parts the recording has */
 export function splitDoneNotice(result: TSplitResult): string {
 	const parts = result.parts.filter((part) => !part.isSilent).length;
 	return `Split into ${parts} ${parts === 1 ? 'part' : 'parts'} · ${formatClock(result.seconds)}`;
 }
 
-/** A part's count on the sheet: "54 notes", "128 beats" for the drums, "Silent" when the recording has none of it */
-export function partCountWords(part: TSplitPart): string {
-	if (part.isSilent) return 'Silent';
-	const count = part.notes.length;
+/** A part's count in its lane: "54 notes", "128 beats" for the drums */
+export function partCountWords(part: Pick<TSongPart, 'kind'>, count: number): string {
 	if (part.kind === 'drums') return `${count} ${count === 1 ? 'beat' : 'beats'}`;
 	return `${count} ${count === 1 ? 'note' : 'notes'}`;
 }
 
-/** The parts an agent names, by name or id, and the first name that isn't one */
-export function namedParts(parts: readonly TSplitPart[], names: readonly string[]): { ids: string[]; missing: string | null } {
-	const find = (name: string): TSplitPart | undefined => parts.find((part) => part.id === name.trim().toLowerCase() || part.name.toLowerCase() === name.trim().toLowerCase());
-	const missing = names.find((name) => find(name) == null) ?? null;
-	return { ids: [...new Set(names.flatMap((name) => find(name)?.id ?? []))], missing };
+/** Remove Parts' notice, saying what went and what stays: "Removed 4 parts and their 312 Backing notes. Marbles keep their 54." */
+export function removePartsNotice(counts: { parts: number; backing: number; onMarbles: number }): string {
+	const parts = counts.parts === 1 ? '1 part' : `${counts.parts} parts`;
+	const backing = counts.backing === 0 ? '' : ` and ${counts.backing === 1 ? 'its Backing note' : `their ${counts.backing} Backing notes`}`;
+	const kept = counts.onMarbles === 0 ? '' : counts.onMarbles === 1 ? ' The marble keeps its note.' : ` Marbles keep their ${counts.onMarbles} notes.`;
+	return `Removed ${parts}${backing}.${kept}`;
+}
+
+/** The part an agent names, by name or id */
+export function namedPart(parts: readonly TSongPart[], name: string): TSongPart | undefined {
+	const wanted = name.trim().toLowerCase();
+	return parts.find((part) => part.id === wanted || part.name.toLowerCase() === wanted);
 }

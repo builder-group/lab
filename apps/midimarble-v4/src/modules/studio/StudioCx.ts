@@ -256,12 +256,14 @@ export class StudioCx {
 	};
 
 	/**
-	 * Plays a note as feedback when it is placed or selected, with its marble's Sound. A tapped hit has nothing to play.
+	 * Plays a note as feedback when it is placed or selected, with its marble's Sound. A tapped hit has nothing to play, and
+	 * a note tied to a recording (`songId`) has none of its own: the recording plays it.
 	 */
-	audition(marbleId: string, pitch?: number): void {
+	audition(marbleId: string, pitch?: number, songId?: string): void {
 		const project = this.project;
 		const marble = project?.marbles.find((item) => item.id === marbleId);
-		if (project == null || marble == null || pitch == null) return;
+		const isInRecording = songId != null && project?.songs.some((song) => song.id === songId && song.kind === 'audio') === true;
+		if (project == null || marble == null || pitch == null || isInRecording) return;
 		void this.audio.audition(marble, pitch);
 	}
 
@@ -477,7 +479,7 @@ export class StudioCx {
 	async importSongFile(file: THostPickedFile): Promise<void> {
 		const kind = songFileKind(file.name);
 		if (kind === 'midi') await this.sources.openMidi(file);
-		else if (kind === 'audio') this.sources.openRecording(file);
+		else if (kind === 'audio') await this.sources.importAudio(file);
 		else this.notify(notSongFileMessage(file.name), 'error');
 	}
 
