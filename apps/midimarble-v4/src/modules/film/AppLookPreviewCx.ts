@@ -8,15 +8,15 @@ import type { StudioCx } from '@/modules/studio';
 import { imageToWall } from './image-to-wall';
 
 /**
- * Film Draft Preview: the scene in the app's look, as Track's Camera view draws it, through the film's follow camera at
+ * Film app's look: the scene in the app's look, as Track's Camera view draws it, through the film's follow camera at
  * the playhead, for wherever Blender's frames aren't there (browser, not installed, starting, not rendered yet). Film's
  * own layers lie over it plainly: titles, Decor and wall Text. The canvas is exactly the film frame.
  */
-export class DraftPreviewCx {
+export class AppLookPreviewCx {
 	/** Bumps after every draw, so the overlay of titles, Decor and selection reprojects */
 	readonly $frame = createState(0);
 	private flakes: { key: string; flakes: TFlake[] } | null = null;
-	/** The project's camera is manual, so the draft follows the automatic camera */
+	/** The project's camera is manual, so the app's look follows the automatic camera */
 	readonly $isManualCamera = createState(false);
 
 	private renderer: TrackRenderer | null = null;
@@ -77,7 +77,7 @@ export class DraftPreviewCx {
 		return this.pose != null ? imageToWall(this.pose, this.aspect(), u, v) : null;
 	}
 
-	/** Pieces in the draft: the run's pieces without the hidden ones, the same array until the run or the eyes change */
+	/** Pieces in the app's look: the run's pieces without the hidden ones, the same array until the run or the eyes change */
 	pieces(): readonly TResolvedPiece[] {
 		const result = this.studio.simulation.$result.get();
 		const hidden = this.studio.$hidden.get();
@@ -109,14 +109,14 @@ export class DraftPreviewCx {
 	}
 
 	/** Titles with their frame position, on-screen size and angle and their opacity at the playhead */
-	titles(): TDraftTitle[] {
+	titles(): TAppLookTitle[] {
 		const project = this.studio.project;
 		if (project == null || this.pose == null) return [];
 		const time = this.studio.$playhead.get();
 		const hidden = this.studio.$hidden.get();
 		const shownColor = defaultTitleColor(project.film);
 		// Text Decor on the wall, turned with it, by its Decor key so a click selects it
-		const onWall = project.film.decor.flatMap((decor): TDraftTitle[] => {
+		const onWall = project.film.decor.flatMap((decor): TAppLookTitle[] => {
 			if (decor.text == null || decor.hidden === true) return [];
 			const center = this.toScreen(decor.position, 0);
 			const step = 0.01;
@@ -136,7 +136,7 @@ export class DraftPreviewCx {
 			];
 		});
 		// Titles are drawn onto the encoded film: a fixed place and size in the frame, plain unless they ask for a plate
-		const onScreen = project.film.titles.flatMap((title): TDraftTitle[] => {
+		const onScreen = project.film.titles.flatMap((title): TAppLookTitle[] => {
 			if (hidden.includes(title.id)) return [];
 			const screen = previewScreenTitleLayout(title.style, title.size, this.size, project.format, project.film.quality);
 			return [{ titleId: title.id, text: title.text, color: title.color ?? shownColor, center: screen.center, fontSize: screen.fontSize, angle: 0, opacity: titleOpacity(time, title), screen, hasPlate: title.plate === true }];
@@ -148,7 +148,7 @@ export class DraftPreviewCx {
 	 * Decor at the playhead, each with the wall-to-screen matrix it is drawn through, so it stays flat on the wall as the
 	 * camera moves. Drawn plainly: Blender draws the real look.
 	 */
-	decor(): TDraftDecor[] {
+	decor(): TAppLookDecor[] {
 		const project = this.studio.project;
 		if (project == null || this.pose == null) return [];
 		const time = this.studio.$playhead.get();
@@ -163,12 +163,12 @@ export class DraftPreviewCx {
 		});
 	}
 
-	/** Particles at the playhead: what `DraftEffects` draws over the frame */
-	frameEffects(): TDraftEffect[] {
+	/** Particles at the playhead: what `AppLookEffects` draws over the frame */
+	frameEffects(): TAppLookEffect[] {
 		const project = this.studio.project;
 		if (project == null || this.pose == null) return [];
 		const time = this.studio.$playhead.get();
-		return decorList(project.film).flatMap((decor): TDraftEffect[] => {
+		return decorList(project.film).flatMap((decor): TAppLookEffect[] => {
 			const effect = decorItem(decor.source)?.effect;
 			const opacity = decor.hidden === true ? 0 : titleOpacity(time, decor);
 			if (effect == null || opacity <= 0) return [];
@@ -356,9 +356,9 @@ function wallReach(piece: TResolvedPiece): { minX: number; maxX: number; minY: n
 	return reach;
 }
 
-export type TDraftEffect = { kind: 'snowfall'; key: string; opacity: number; flakes: readonly TFlake[]; color: string; size: number; speed: number };
+export type TAppLookEffect = { kind: 'snowfall'; key: string; opacity: number; flakes: readonly TFlake[]; color: string; size: number; speed: number };
 
-export interface TDraftDecor {
+export interface TAppLookDecor {
 	key: string;
 	/** Null for an asset */
 	item: TDecorItem | null;
@@ -369,7 +369,7 @@ export interface TDraftDecor {
 	extent: { x: number; y: number };
 }
 
-export interface TDraftTitle {
+export interface TAppLookTitle {
 	titleId: string;
 	text: string;
 	color: string;

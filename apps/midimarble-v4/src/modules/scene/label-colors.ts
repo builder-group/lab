@@ -43,7 +43,7 @@ function pieceOf(project: TProject, pieceId: string): TPiece | undefined {
 const trackColors = new Map<string, TPieceColors>();
 
 /**
- * A piece in the app's look, in Track's 2D, 3D and Camera views and Film's Draft Preview, whatever the project's theme:
+ * A piece in the app's look, in Track's 2D, 3D and Camera views and Film's preview in the app's look, whatever the project's theme:
  * in its marble's toy palette color, or plain wood without a marble. The same object for the same colors, so memoized
  * shapes stay put.
  */

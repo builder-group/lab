@@ -126,7 +126,7 @@ export const menuLayout: readonly TMenuSection[] = [
 			{ command: 'view.showGuideLines' },
 			{ command: 'view.showRuns' },
 			{ command: 'view.showHitboxes' },
-			{ command: 'view.draftPreview' },
+			{ command: 'view.renderedPreview' },
 			{ command: 'view.follow' },
 			{ command: 'view.audioScrubbing' },
 			'separator',

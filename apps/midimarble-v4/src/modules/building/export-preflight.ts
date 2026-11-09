@@ -722,7 +722,7 @@ function restPaceIssues(project: TProject, result: TSimulationResult, names: TNa
 const LONG_OUT = 1.5;
 
 /**
- * Marbles the automatic camera leaves out of frame while they play, from the same camera track the Draft Preview
+ * Marbles the automatic camera leaves out of frame while they play, from the same camera track the app's look
  * draws and the film bakes: "Bass out of frame from 0:12.00 for 6 notes". A manual camera lives in Blender, which the
  * app cannot see, so it has none.
  */
@@ -791,7 +791,7 @@ const framings = new WeakMap<TSimulationResult['marbles'], Map<string, TFraming 
 
 export function checkFraming(project: TProject, result: TSimulationResult): TFraming | null {
 	if (!project.film.camera.auto) return null;
-	// `renderFps`: the film's frame rate, which the Draft Preview's camera uses too
+	// `renderFps`: the film's frame rate, which the app's look's camera uses too
 	const { fps } = getRenderPreset(project.film.quality);
 	const key = `${fps}:${JSON.stringify(project.film.camera)}:${project.format.width}x${project.format.height}:${result.duration}`;
 	let byKey = framings.get(result.marbles);

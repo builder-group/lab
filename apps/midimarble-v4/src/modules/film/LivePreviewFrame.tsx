@@ -5,13 +5,13 @@ import { framePath, framesAhead, lookupFrame } from './live-preview';
 import type { LivePreviewCx } from './LivePreviewCx';
 import { PreviewImageCache } from './preview-image-cache';
 
-/** Seconds the last Blender frame stays while the next one decodes, before the Draft Preview shows through */
+/** Seconds the last Blender frame stays while the next one decodes, before the app's look shows through */
 const HOLD_SECONDS = 0.25;
 /** Seconds of frames ahead of the playhead decoded early */
 const PRELOAD_SECONDS = 1;
 
 /**
- * Blender's background frame at the playhead, drawn over the Draft Preview. It follows the playhead outside React so
+ * Blender's background frame at the playhead, drawn over the app's look. It follows the playhead outside React so
  * playback does not re-render the tree, and fades out where no frame is rendered yet.
  */
 export const LivePreviewFrame: React.FC<TLivePreviewFrameProps> = (props) => {
@@ -59,7 +59,7 @@ export const LivePreviewFrame: React.FC<TLivePreviewFrameProps> = (props) => {
 				return;
 			}
 			if (url != null) cache.load(url, onReady);
-			// Keep the last frame briefly while the next one decodes, so playback does not flicker to the draft
+			// Keep the last frame briefly while the next one decodes, so playback does not flicker to the app's look
 			if (drawnTime == null || Math.abs(time - drawnTime) > HOLD_SECONDS) show(false);
 		}
 

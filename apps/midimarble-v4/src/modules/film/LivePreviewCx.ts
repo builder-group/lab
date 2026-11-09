@@ -2,7 +2,7 @@ import { createState } from 'feature-state';
 import { blender, type TApplySceneResult } from '@/modules/blender';
 import { frameIndexAt, LIVE_PREVIEW_FPS, LIVE_PREVIEW_LEAD, LIVE_PREVIEW_WIDTH, previewFrameOrder, previewTimeline, type TLivePreviewFrames } from './live-preview';
 
-const STORAGE_KEY = 'mm.draftPreview';
+const STORAGE_KEY = 'mm.renderedPreview';
 const POLL_MS = 400;
 /** Milliseconds without an edit, a scrub or playback before the job renders again, like Final Cut's background render */
 const IDLE_MS = 1500;
@@ -17,13 +17,13 @@ const PLAYBACK_AHEAD = 2;
 /**
  * Blender's look of Film in the background, like Final Cut's and After Effects' background render: after each scene
  * sync a separate Blender process renders small frames with Fast lighting around and ahead of the playhead, then
- * outward. Film plays them where they exist and draws the Draft Preview, the app's look, where not. The job pauses
+ * outward. Film plays them where they exist and draws the app's look where not. The job pauses
  * while the person presses, drags, scrubs or edits, and goes on from the playhead a moment after they stop; during
  * playback it keeps going from a little ahead of the playhead.
  */
 export class LivePreviewCx {
-	/** Whether Film shows Blender's look; the View menu's Draft Preview turns it off, which also saves CPU and battery */
-	readonly $enabled = createState(!readIsDraftPreview());
+	/** Whether Film shows Blender's look: the View menu's Rendered Preview, on by default; off also saves CPU and battery */
+	readonly $enabled = createState(readIsRenderedPreview());
 	/** Frames of the current scene on disk */
 	readonly $frames = createState<TLivePreviewFrames | null>(null);
 	/** Whether the job is rendering now, for the Blender chip and the render bar's tooltip */
@@ -66,7 +66,7 @@ export class LivePreviewCx {
 
 	setEnabled(isEnabled: boolean): void {
 		this.$enabled.set(isEnabled);
-		writeIsDraftPreview(!isEnabled);
+		writeIsRenderedPreview(isEnabled);
 		if (isEnabled) this.ensureJob(true);
 		else this.stopJob();
 	}
@@ -231,17 +231,17 @@ export class LivePreviewCx {
 	}
 }
 
-function readIsDraftPreview(): boolean {
+function readIsRenderedPreview(): boolean {
 	try {
-		return localStorage.getItem(STORAGE_KEY) === 'on';
+		return localStorage.getItem(STORAGE_KEY) !== 'off';
 	} catch {
-		return false;
+		return true;
 	}
 }
 
-function writeIsDraftPreview(isDraft: boolean): void {
+function writeIsRenderedPreview(isRendered: boolean): void {
 	try {
-		localStorage.setItem(STORAGE_KEY, isDraft ? 'on' : 'off');
+		localStorage.setItem(STORAGE_KEY, isRendered ? 'on' : 'off');
 	} catch {
 		// A blocked storage keeps the choice for this session only
 	}

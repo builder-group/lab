@@ -1,7 +1,7 @@
 import React from 'react';
-import type { TDraftDecor } from './DraftPreviewCx';
+import type { TAppLookDecor } from './AppLookPreviewCx';
 
-// A decoration in the Draft Preview, plainly in the app's look: its simple shape in one neutral color, drawn in the
+// A decoration in Film's preview in the app's look, plainly: its simple shape in one neutral color, drawn in the
 // item's own meters (x right, y down, centered) through a matrix that keeps it flat on the wall. Blender's frames
 // show the real look.
 
@@ -9,7 +9,7 @@ import type { TDraftDecor } from './DraftPreviewCx';
 const FILL = '#9a9187';
 const LINE = '#5f5850';
 
-export const DraftDecorShape: React.FC<{ decor: TDraftDecor }> = (props) => {
+export const AppLookDecorShape: React.FC<{ decor: TAppLookDecor }> = (props) => {
 	const { decor } = props;
 	return (
 		<g transform={decor.matrix} opacity={decor.opacity * (decor.item?.opacity ?? 1)}>
@@ -18,7 +18,7 @@ export const DraftDecorShape: React.FC<{ decor: TDraftDecor }> = (props) => {
 	);
 };
 
-const Shape: React.FC<{ decor: TDraftDecor }> = (props) => {
+const Shape: React.FC<{ decor: TAppLookDecor }> = (props) => {
 	const { item, extent } = props.decor;
 	switch (item?.id) {
 		case 'decor:bauble-red':

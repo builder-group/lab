@@ -25,7 +25,7 @@ export const PLACEMENT_LENGTH = 0.09;
 const MARBLE_WALL_GAP = 0.0005;
 
 /**
- * How far the marble's path runs out from the wall in the film and the Draft Preview: the middle of a typical platform's
+ * How far the marble's path runs out from the wall in the film and the app's look: the middle of a typical platform's
  * Depth, so the marble lands in the middle of its bars. Rails, Tunnels, Windmills and the Bowl run there too, on posts
  * back to the wall. Only a look: physics stays in one plane and never reads it.
  */

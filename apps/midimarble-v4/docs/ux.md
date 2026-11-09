@@ -39,7 +39,7 @@ Every command is in the macOS menu bar and ⌘K (design-language.md, Commands). 
 
 **Ways back.** Undo and Redo name the step ("Undo Move Platform"). Revert to Opened… is one more Undo step. The first save after opening keeps the overwritten file as `project.json1`, like Blender's `.blend1`. ⌘C and ⌘V copy pieces, titles and Decor, also into another project; a tied piece pastes free, clear of the run like Duplicate.
 
-**Hiding.** Marbles, the Wall and titles have an eye in Layers. A hidden layer leaves the views for this session only, never the film; a marble's eye hides its pieces too. While one is hidden Film's preview is the Draft Preview. Only Decor's eye is saved and leaves the film.
+**Hiding.** Marbles, the Wall and titles have an eye in Layers. A hidden layer leaves the views for this session only, never the film; a marble's eye hides its pieces too. While one is hidden Film's preview is the app's look. Only Decor's eye is saved and leaves the film.
 
 ## Onboarding
 
@@ -231,7 +231,7 @@ The app owns physics. Rapier and Blender's Bullet don't give identical results, 
 
 Film is art direction: the person chooses, describes and toggles, and Blender is the editor for fine work. Film owns lighting, the wall, titles, effects, Decor and the camera. It has no transform handles, since each change needs a Blender render and dragging would feel slow and duplicate Blender.
 
-Clicking the preview selects through an object ID pass, or in the Draft Preview as in Track. A piece selected outside the frame moves the playhead to when it plays. **Open in Blender** (the Blender button, ⌘K) opens the scene in a Blender window. Entering Film selects the Scene when Track left a piece or note selected, so the theme is in view.
+Clicking the preview selects through an object ID pass, or in the app's look as in Track. A piece selected outside the frame moves the playhead to when it plays. **Open in Blender** (the Blender button, ⌘K) opens the scene in a Blender window. Entering Film selects the Scene when Track left a piece or note selected, so the theme is in view.
 
 ### Themes and skins
 
@@ -301,9 +301,9 @@ The Camera layer's inspector has **Follow Marbles** (on by default) and Distance
 
 **Two looks,** like Blender's Solid and Rendered shading: the app's look, Track's pale Pegboard board with its toy-colored pieces and marbles in their color, and Blender's look, the film's theme, skins and lights.
 
-**Background render.** Film shows Blender's look by default: while the person isn't working, Blender renders small Eevee frames with the film's lights, around and ahead of the playhead first, like Final Cut's background render. It runs on low priority; any press, drag, key, scrub or edit pauses it, and it goes on 1.5 s after. During playback it keeps going from 2 s ahead of the playhead, so a second play finds more frames. Playback shows these frames where they exist; the render bar under the ruler is green over them. Any change starts again from the playhead; undo brings back frames already rendered. **View › Draft Preview** shows only the app's look and stops the background render.
+**Background render.** Film shows Blender's look by default: while the person isn't working, Blender renders small Eevee frames with the film's lights, around and ahead of the playhead first, like Final Cut's background render. It runs on low priority; any press, drag, key, scrub or edit pauses it, and it goes on 1.5 s after. During playback it keeps going from 2 s ahead of the playhead, so a second play finds more frames. Playback shows these frames where they exist; the render bar under the ruler is green over them. Any change starts again from the playhead; undo brings back frames already rendered. **View › Rendered Preview**, on by default like Blender's Rendered shading, shows these frames; off, Film shows only the app's look and nothing renders in the background.
 
-**Draft Preview,** like Final Cut's proxy playback, stands in wherever Blender's frames aren't there: Track's Camera view in the app's look, whatever the theme, through the same follow camera in the film's frame, without Track's editing helpers. Film's own layers lie over it plainly: titles as the film draws them, wall Text as text, Decor as simple shapes in one neutral color, snow as flakes, Made in Blender objects as dashed outlines; lights show only in Blender's frames. Picking, selection, drops, scrubbing and playback work the same.
+**The app's look,** like Final Cut's proxy playback, stands in wherever Blender's frames aren't there: Track's Camera view in the app's look, whatever the theme, through the same follow camera in the film's frame, without Track's editing helpers. Film's own layers lie over it plainly: titles as the film draws them, wall Text as text, Decor as simple shapes in one neutral color, snow as flakes, Made in Blender objects as dashed outlines; lights show only in Blender's frames. Picking, selection, drops, scrubbing and playback work the same.
 
 **Export.** The timeline is the film: 0 is its first frame. To start later, move the song. Two qualities:
 

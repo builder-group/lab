@@ -3,7 +3,7 @@ import type { TVec2 } from '@/modules/project';
 import { shownDepth, type TResolvedPiece } from '@/modules/simulation';
 
 /**
- * Selection outline of a solid piece through a camera, in Track's 3D and Camera views and Film's Draft Preview: the
+ * Selection outline of a solid piece through a camera, in Track's 3D and Camera views and Film's preview in the app's look: the
  * convex hull of its corners at the wall and at its front, as the steep film camera sees the whole bar, moved out by
  * `margin` pixels so the stroke clears the piece like the Track canvas's selection. Points that are not finite are
  * left out.

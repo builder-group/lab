@@ -5,7 +5,7 @@ export * from './PieceShapes';
 export * from './TrackRenderer';
 export * from './app-look';
 export * from './camera-orbit';
-export * from './draft-outline';
+export * from './selection-hull';
 export * from './hit-flash';
 export * from './hitbox-outline';
 export * from './piece-icons';

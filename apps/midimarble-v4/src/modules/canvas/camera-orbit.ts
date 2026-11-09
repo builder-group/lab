@@ -27,7 +27,7 @@ export function orbitedAngles(start: TCameraAngles, deltaX: number, deltaY: numb
 }
 
 /**
- * Orbits the film camera with a drag on the preview. The Draft Preview answers at once from `film.$orbit`; the project
+ * Orbits the film camera with a drag on the preview. The app's look answers at once from `film.$orbit`; the project
  * takes the angles on release, as one Undo step, and Blender catches up then.
  */
 export function startCameraOrbit(cx: StudioCx, event: React.PointerEvent): void {

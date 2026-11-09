@@ -1214,7 +1214,7 @@ button.mm-hit-summary:hover,
 	background-color: var(--canvas);
 }
 
-/* What is drawn on the scene, in Track and over Film's Draft Preview: selection, grips, handles, hints, dots and labels.
+/* What is drawn on the scene, in Track and over Film's preview in the app's look: selection, grips, handles, hints, dots and labels.
    The scene looks the same in light and dark, so what's drawn on it keeps the light look's values in both, like the
    overlays in Blender's viewport. The chrome around it, chips and popovers included, follows the system appearance. */
 .mm-scene {
