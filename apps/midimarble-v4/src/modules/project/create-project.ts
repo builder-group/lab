@@ -76,7 +76,7 @@ interface TCreateProjectOptions {
 	id?: string;
 }
 
-export const marbleColors = ['#3478f6', '#ff9f0a', '#30d158', '#bf5af2', '#ff375f', '#64d2ff'];
+export const marbleColors = ['#3478f6', '#8a3f9e', '#30d158', '#ff9f0a', '#ff375f', '#64d2ff'];
 
 export function createMarble(index: number, position: { x: number; y: number }, id = createId('marble')): TMarble {
 	return {
